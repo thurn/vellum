@@ -31,6 +31,7 @@ mod search;
 use costs::{cast_terms, face_generic_x, generic_x, no_mana, valid_rule};
 mod counters;
 mod craft;
+mod created;
 mod dice;
 mod distinct;
 mod doors;

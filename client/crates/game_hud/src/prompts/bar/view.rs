@@ -74,6 +74,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
             | Purpose::AddCounterKind
             | Purpose::Fabricate
             | Purpose::Endure
+            | Purpose::Form
             | Purpose::Anchor
     ) && (slots.is_some() || crate::prompts::modal_selection(prompt).is_some())
     {

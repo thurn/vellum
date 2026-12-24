@@ -1,5 +1,5 @@
-//! Removing counters of any kind, and "up to" a number of counters, one counter at a time,
-//! with a question of which kind where there is a choice.
+//! Removing counters of any kind, and "up to" a number of counters, one counter at a time, from
+//! permanents and players, with a question of which kind where there is a choice.
 //!
 //! See [CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221): "Counters with the
 //! same name or description are interchangeable." See
@@ -17,6 +17,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Shape, Stop};
+use crate::casting::parts::pay_player_counter_count;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
@@ -56,8 +57,21 @@ pub(crate) fn question<L: Layout>(
     kind: Option<CounterKind>,
     up_to: bool,
 ) -> Result<Option<Decision<L>>, Full> {
+    let prompt = Prompt::new(Purpose::RemoveCounterKind);
+    Ok(asking(player, kinds(s, slot, kind), up_to, prompt)?
+        .map(|d| d.about(Bitboard::single(slot))))
+}
+
+/// The question of which of `kinds` to remove a counter of next ([`question`]), as `prompt`
+/// asks it of `player`, about no object yet.
+fn asking<L: Layout>(
+    player: crate::ids::Seat,
+    kinds: impl Iterator<Item = CounterKind>,
+    up_to: bool,
+    prompt: Prompt,
+) -> Result<Option<Decision<L>>, Full> {
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    for k in kinds(s, slot, kind) {
+    for k in kinds {
         list.push(Opt::Number(L::Count::from(k as u8)))?;
     }
     if list.is_empty() || (list.len() == 1 && !up_to) {
@@ -67,10 +81,12 @@ pub(crate) fn question<L: Layout>(
         list.push(Opt::Done)?;
     }
     debug_assert_eq!(Purpose::RemoveCounterKind.shape(), Shape::Mode);
-    let prompt = Prompt::new(Purpose::RemoveCounterKind);
-    Ok(Some(
-        Decision::options(player, DecisionKind::Mode, list, prompt).about(Bitboard::single(slot)),
-    ))
+    Ok(Some(Decision::options(
+        player,
+        DecisionKind::Mode,
+        list,
+        prompt,
+    )))
 }
 
 /// The kind an answer to [`question`] names, or `None` for Done.
@@ -222,4 +238,64 @@ pub(crate) fn add_of_choice_instruction<L: Layout>(
         kind,
         Amount::Fixed(1),
     )?)
+}
+
+/// [`Effect::RemovePlayerCounters`](vellum_card::Effect::RemovePlayerCounters): from each player
+/// `players` names, in turn order, `count` counters of `kind`, or of kinds the controller of the
+/// spell or ability chooses one at a time, as [`remove_instruction`] takes them from a permanent
+/// (see [CR 122.1]): "A counter is a marker placed on an object or player". Each removal is told
+/// with the total left, as paying counters is. The outcome is the counters removed.
+///
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+#[cold]
+#[inline(never)]
+pub(crate) fn remove_player_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    kind: Option<CounterKind>,
+    count: Amount,
+    up_to: bool,
+) -> Result<Outcome<L>, Stop> {
+    let count = run.scene().amount(count)?.to_u64();
+    let Some(chooser) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut total = 0;
+    for player in run.in_turn_order(players) {
+        let mut removed = 0;
+        while removed < count {
+            let (game, resolution) = run.resolving();
+            let held = |k: &CounterKind| kind.is_none_or(|kind| kind == *k);
+            let kinds: Vec<CounterKind> = (game.state.player_counters(player))
+                .map(|(kind, _)| kind)
+                .filter(held)
+                .collect();
+            let prompt = Prompt::remove_counter_of(player);
+            let (chosen, n) = match asking(chooser, kinds.iter().copied(), up_to, prompt)? {
+                Some(d) => {
+                    let c = resolution.answer(game, &d)?;
+                    match answered(d.candidates.option(c)) {
+                        Some(chosen) => (chosen, 1),
+                        None => break,
+                    }
+                }
+                // One kind and no choice: as many as there are go at once (see CR 609.3).
+                None => match kinds.as_slice() {
+                    [only] => {
+                        let held = game.state.player_counters_of(player, *only).to_u64();
+                        (*only, (count - removed).min(held))
+                    }
+                    _ => break,
+                },
+            };
+            let taken = L::Count::try_from_u64(n).ok_or(Full::here())?;
+            pay_player_counter_count(game.state, game.sink, player, chosen, taken);
+            removed += n;
+        }
+        total += removed;
+    }
+    Ok(Outcome::of_count(
+        Bitboard::EMPTY,
+        L::Count::try_from_u64(total).ok_or(Full::here())?,
+    ))
 }

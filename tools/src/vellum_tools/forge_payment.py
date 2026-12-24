@@ -13,6 +13,7 @@ from .card_facts import (
     Unsupported,
 )
 from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
+from .oracle_choices import name_counter
 from .payment_mana import made_by
 from .payment_trace import (
     TAPPED_AS_COST,
@@ -69,6 +70,7 @@ def add_position_details(step: JsonObject, position: JsonObject) -> None:
     Forge still has it on its stack, and the harness passes until it resolves. The object can
     put a trigger on the stack in its place, which leaves both stacks the same size, so
     `held_ability` says that an ability, not a spell, was on top."""
+    name_counter(step, position)
     if step["op"] in ("cast", "activate") and position.get("kind") == "Priority":
         if stack := cast(list[JsonObject], position.get("stack", [])):
             step["held"] = len(stack)
@@ -125,9 +127,9 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
     resolution killed to the command zone (CR 903.9a)."""
     if before.get("purpose") == "pay-any-counters":
         return None
-    if before.get("purpose") in ("learn", "forage", "anchor"):
-        # Forge asks learn's one card, whether to forage, or an entering permanent's anchor word,
-        # inside the Resolve that resolves the trigger or spell, so nothing is left on its stack
+    if before.get("purpose") in ("learn", "forage", "anchor", "form"):
+        # Forge asks learn's one card, whether to forage, or an entering permanent's anchor word
+        # or form, inside the Resolve that resolves the trigger or spell, so nothing is left on its stack
         # after Vellum's mode.
         return None
     if before.get("purpose") in ("choose-pile", "choose-revealed-pile", "search-zone"):

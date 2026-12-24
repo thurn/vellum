@@ -148,6 +148,7 @@ impl Capability {
                             target.kind,
                             vellum_card::TargetKind::Player
                                 | vellum_card::TargetKind::PermanentOrPlayer
+                                | vellum_card::TargetKind::PermanentOrOpponent
                         )
                     })
             }) {

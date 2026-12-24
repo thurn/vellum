@@ -14,6 +14,7 @@ use kit_ui::widgets::{
 };
 use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptButton, PromptView, Purpose};
 use vellum_protocol::protocol::{Candidate, Counter, Side, Status};
+use vellum_protocol::script::Subject;
 
 use super::super::browser::place;
 use super::super::stands_in_toggle_slot;
@@ -80,16 +81,11 @@ pub(super) fn view(
                         } else {
                             option.name.as_deref().filter(|_| cost.is_some())
                         },
-                        // Arena lights only legal modes (krskVfn2v5Q 16:53.0).
                         ring: if (selection.range || option.additional_cost.is_some())
                             && *picked != 0
                         {
                             Some(color::GOLD)
-                        } else if matches!(
-                            prompt.purpose,
-                            Purpose::Modes | Purpose::Fabricate | Purpose::Endure | Purpose::Anchor
-                        ) && open.is_some()
-                        {
+                        } else if lights_legal(prompt.purpose) && open.is_some() {
                             Some(color::CYAN)
                         } else {
                             None
@@ -200,7 +196,16 @@ fn with_actions(panel: Panel, lines: Element, actions: Vec<Element>) -> Element 
         }))
 }
 
-/// Counter kinds use the scrollable chooser. Show the count still on the permanent
+/// Whether a choice for `purpose` outlines the options that can be taken: Arena lights only legal
+/// modes (krskVfn2v5Q 16:53.0).
+fn lights_legal(purpose: Purpose) -> bool {
+    matches!(
+        purpose,
+        Purpose::Modes | Purpose::Fabricate | Purpose::Endure | Purpose::Anchor | Purpose::Form
+    )
+}
+
+/// Counter kinds use the scrollable chooser. Show the count still on the permanent or player
 /// above each name, even on a phone where a card-sized tile cannot fit the words.
 fn counter_choices(
     prompt: &PromptView,
@@ -239,9 +244,17 @@ fn counter_badge(prompt: &PromptView, input: &HudIn<'_>, index: u16) -> Option<E
         return None;
     };
     let kind = Counter::from_index(n)?;
-    let slot = *prompt.about.first()?;
-    let source = view.objects.iter().find(|object| object.slot == slot)?;
-    let count = source.counters.iter().find(|c| c.kind == kind)?.count;
+    let count = if let Some(slot) = prompt.about.first() {
+        let source = view.objects.iter().find(|object| object.slot == *slot)?;
+        source.counters.iter().find(|c| c.kind == kind)?.count
+    } else {
+        let counted = (prompt.marks.iter()).find_map(|marked| match marked.on {
+            Subject::Player { player } => Some(player),
+            _ => None,
+        })?;
+        let counters = &view.players.at(counted).named_counters;
+        counters.iter().find(|c| c.name == kind.name())?.count
+    };
     let (label, ink) = match kind {
         Counter::PlusOne => (format!("+{count}"), color::STAT_UP),
         Counter::MinusOne => (format!("−{count}"), color::STAT_DOWN),

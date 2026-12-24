@@ -94,6 +94,7 @@ impl Ctx {
     ) -> Option<String> {
         self.any_opponent_may(first, second)
             .or_else(|| self.opponent_gains_control(first, second))
+            .or_else(|| self.remove_from_either(first, second))
     }
 
     /// What a [`Amount::ThatMany`] of life gained is for, after a loss of life or a destruction

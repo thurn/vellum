@@ -502,6 +502,13 @@ pub enum Effect {
         count: Amount,
         up_to: bool,
     },
+    /// "Remove [count] [kind] counters from [player]" ([`super::build::remove_a_player_counter`]).
+    RemovePlayerCounters {
+        player: Players,
+        kind: Option<CounterKind>,
+        count: Amount,
+        up_to: bool,
+    },
     /// "Remove all counters from [objects]": every counter of every kind (CR 122.1).
     RemoveAllCounters(Objects),
     /// "Double the number of [kind] counters on [objects]"
@@ -628,8 +635,7 @@ pub enum Effect {
         count: Amount,
         permanents: Objects,
     },
-    /// "[When], [effect]", said in the middle of an effect: a delayed triggered ability.
-    /// Its rules and rulings are on the docs of `build::delay`.
+    /// "[When], [effect]", said in an effect: a delayed triggered ability (`build::delay`).
     Delay {
         ability: AbilityIx,
         carrying: Option<Amount>,

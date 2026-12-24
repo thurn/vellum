@@ -684,6 +684,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
+        | Effect::RemovePlayerCounters { .. }
         | Effect::RemoveAllCounters(_)
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }

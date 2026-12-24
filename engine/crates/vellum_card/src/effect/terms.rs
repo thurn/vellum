@@ -10,11 +10,13 @@ use crate::index::GrantIx;
 use crate::mana::ManaCost;
 use crate::words::ColorWords;
 
+mod arrival;
 mod attacking;
 mod library;
 mod put;
 mod substitute;
 
+pub use arrival::Arrival;
 pub use library::{LibraryOrder, LibraryRest};
 
 pub use attacking::{Attacking, Defenders};
@@ -672,67 +674,8 @@ impl PutOnto {
             tapped: self.tapped,
             attacking: self.attacking,
             counters: self.counters,
+            attached_to: None,
         }
-    }
-}
-
-/// How a permanent arrives on the battlefield: a created token
-/// ([`crate::Effect::CreateTokens`], [`crate::Effect::CreateCopies`]) or one put there
-/// ([`PutOnto::arrival`]). A token's creator is its owner and controls it
-/// ([CR 111.2](https://yawgatog.com/resources/magic-rules/#R1112)): "The player who creates a
-/// token is its owner. The token enters the battlefield under that player's control." Generous
-/// Plunderer's opponent's tapped Treasure, Hero of Bladehold's tapped and attacking Soldiers
-/// and Flamerush Rider's tapped and attacking copy arrive this way.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Arrival {
-    /// "Tapped": it enters tapped, so it never becomes tapped (see CR 603.2e).
-    pub tapped: bool,
-    /// "And attacking": what it attacks as it enters (see CR 508.4), or `None` for not in
-    /// combat.
-    pub attacking: Option<Attacking>,
-    /// "With [n] [kind] counters on it": counters it is given as it enters (see CR 122.6), as
-    /// [`PutOnto::counters`] says.
-    pub counters: &'static [(CounterKind, Amount)],
-}
-
-impl Arrival {
-    /// Untapped, not attacking and with no counters.
-    pub const NONE: Arrival = Arrival {
-        tapped: false,
-        attacking: None,
-        counters: &[],
-    };
-    /// "Tapped": Magda, the Hoardmaster's Treasure and Baloth Prime's Beast.
-    pub const TAPPED: Arrival = Arrival {
-        tapped: true,
-        ..Arrival::NONE
-    };
-
-    /// Hero of Bladehold's Soldiers enter "tapped and attacking" and can attack a player,
-    /// planeswalker or battle (see CR 508.4). Adeline, Resplendent Cathar's Human attacks
-    /// "that player or a planeswalker they control". See [`Defenders::of`].
-    pub const fn attacking(players: Players) -> Arrival {
-        Arrival {
-            tapped: true,
-            attacking: Some(Attacking::Players(Defenders::of(players))),
-            counters: &[],
-        }
-    }
-
-    /// A token that is "tapped and attacking that opponent", and no planeswalker of theirs
-    /// ([`Attacking::ThatPlayer`]).
-    pub const fn attacking_that_player() -> Arrival {
-        Arrival {
-            tapped: true,
-            attacking: Some(Attacking::ThatPlayer),
-            counters: &[],
-        }
-    }
-
-    /// Whether it arrives as a permanent does by default: untapped, not attacking and with no
-    /// counters.
-    pub const fn is_none(&self) -> bool {
-        !self.tapped && self.attacking.is_none() && self.counters.is_empty()
     }
 }
 

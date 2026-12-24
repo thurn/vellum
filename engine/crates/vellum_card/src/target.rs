@@ -37,6 +37,13 @@ pub enum TargetKind {
     /// A permanent or a player, such as "any target". The filter applies to the permanents
     /// only: every player may be chosen.
     PermanentOrPlayer,
+    /// A permanent the filter accepts or an opponent, as Etched Slith's "another target permanent
+    /// or opponent" ([CR 115.1]): "Some spells and abilities require their controller to choose
+    /// one or more targets for them. The targets are object(s) and/or player(s) the spell or
+    /// ability will affect."
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    PermanentOrOpponent,
     /// An activated or triggered ability on the stack: "target activated or triggered
     /// ability". The filter of this and the next two is [`Filter::Any`]. A mana ability is
     /// never on the stack, so never a target ([CR 605.3b]): "An activated mana ability doesn't
@@ -77,8 +84,17 @@ impl TargetKind {
             | TargetKind::GraveyardOrExiledCard
             | TargetKind::ExiledCard
             | TargetKind::Player
-            | TargetKind::PermanentOrPlayer => None,
+            | TargetKind::PermanentOrPlayer
+            | TargetKind::PermanentOrOpponent => None,
         }
+    }
+
+    /// Whether it may be a permanent or a player.
+    pub const fn permanent_or_player(self) -> bool {
+        matches!(
+            self,
+            TargetKind::PermanentOrPlayer | TargetKind::PermanentOrOpponent
+        )
     }
 
     /// Whether it may be a spell on the stack.

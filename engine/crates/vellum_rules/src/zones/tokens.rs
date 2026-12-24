@@ -8,7 +8,7 @@ pub(crate) mod stack;
 mod together;
 
 pub(crate) use together::enter_as_its_kind;
-use together::{Kinds, add_kind, create_for, make_kind};
+use together::{Kinds, add_kind, create_for, host_left, make_kind};
 
 use vellum_card::{Amount, Arrival, Attacking, ExceptIx, Objects, Players};
 
@@ -441,8 +441,15 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     }
     let who = run.scene().players(players);
     let mut kinds = Kinds::<L>::default();
+    // The permanent they would be attached to has left. An Aura token has nothing to be attached
+    // to, so it isn't created (see CR 303.4i). An Equipment enters unattached.
+    let without_host = host_left(run, arrival);
+    let aura = table.subtypes().has(vellum_card::Subtype::Aura);
     let mut copy = |what: Copiable<L>, copies: L::Count, x: L::Count| -> Result<(), Full> {
-        let what = excepted(what.with_flipped_status(table, false))?;
+        let what = excepted(as_copied(table, what))?;
+        if without_host && aura.of(what.subtypes(table)) {
+            return Ok(());
+        }
         add_kind(&mut kinds, what, copies, x)
     };
     let mut originals = run.permanents(of);
@@ -498,6 +505,26 @@ fn of_each<C: vellum_kernel::UnsignedNumber>(count: C, n: u64) -> Result<C, Full
     }
     let total = (count.to_u64().saturating_mul(n)).min(vellum_kernel::stacks::MAX_MULTIPLICITY);
     C::try_from_u64(total).ok_or(Full::here())
+}
+
+/// The values a token copy takes of an object whose copiable values are `what`: not its flipped
+/// status, nor that it is bestowed. Being bestowed is an effect on the permanent and not a
+/// copiable value (see [CR 702.103b]): "it becomes an Aura enchantment and gains enchant
+/// creature. ... These effects last until the spell or the permanent it becomes ceases to be
+/// bestowed". So a token that copies a bestowed Aura is the enchantment creature its card is.
+///
+/// [CR 702.103b]: https://yawgatog.com/resources/magic-rules/#R702103b
+#[allow(
+    clippy::disallowed_methods,
+    reason = "whether the face is a bestowed one is asked of the values copied"
+)]
+fn as_copied<L: Layout>(t: &GameTable, what: Copiable<L>) -> Copiable<L> {
+    let what = what.with_flipped_status(t, false);
+    if what.face(t).is_bestowed() {
+        what.turned(t, FaceIx::FRONT)
+    } else {
+        what
+    }
 }
 
 /// The X a copy of a permanent whose copiable values are `what` and which remembers `x`

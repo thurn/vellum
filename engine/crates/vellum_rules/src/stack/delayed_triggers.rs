@@ -298,6 +298,10 @@ pub(crate) fn reflexive<L: Layout>(
                 .objects(Objects::Matching(&Objects::Those, filter));
             run.state().count_objects(matching)
         }
+        // Once for each counter the instruction before put (see CR 603.12a).
+        Some(Condition::DidEach) => {
+            vellum_kernel::UnsignedNumber::to_u64(run.scene().amount(Amount::ThatMany)?)
+        }
         Some(condition) => u64::from(run.scene().try_holds(&condition)?),
         None => 1,
     };

@@ -18,6 +18,7 @@ from .trigger_facts import (
     xmage_trigger_text,
 )
 from . import (
+    oracle_choices,
     xmage_behold,
     xmage_chosen_x,
     xmage_classes,
@@ -136,7 +137,7 @@ def queue_answer(
     longer holds it, as for a forced answer of a spell that has since resolved."""
     if id(action) in exporter.taken:
         return
-    if action.get("purpose", p.purpose) in TAPPED_FOR_A_SPELL:
+    if (asked := action.get("purpose", p.purpose)) in TAPPED_FOR_A_SPELL:
         raise Unsupported("convoke or improvise outside a scripted priority cast")
     who = exporter.player(action["player"])
     kind = cast(str, action["kind"])
@@ -151,20 +152,15 @@ def queue_answer(
         for line in asked_untapping:
             exporter.emit(line)
         return
-    if action.get("purpose", p.purpose) == "phyrexian-cost":
+    if asked == "phyrexian-cost":
         # XMage asks "Pay 2 life instead of {B}?" once for each symbol, which
         # `xmage_costs.phyrexian_life` answers from the mana the trace says was paid.
         life_in_resolution(exporter, action)
         return
-    if action.get("purpose", p.purpose) == "remove-counter-kind":
-        # XMage's RemoveCounterCost and RemoveCounterTargetEffect ask the kind of counter
-        # once, with how many of it, where Vellum asks a kind for each counter.
-        raise Unsupported("a choice of the kind of counter to remove")
-    if action.get("purpose", p.purpose) in (
-        "pay-any-counters",
-        "pay-any-life",
-        "put-counters",
-    ):
+    if chosen := oracle_choices.xmage_choice(exporter.faces.oracle, asked, pick, p):
+        exporter.emit(f"setChoice({who}, {chosen});")
+        return
+    if asked in ("pay-any-counters", "pay-any-life", "put-counters"):
         # XMage asks how many counters to pay or put with `getAmount`, which its test player answers
         # from an "X=" choice, and asks nothing when the player has none.
         n = cast(int, pick["n"])

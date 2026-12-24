@@ -133,7 +133,11 @@ impl Held {
             }
             Shape::YesNo => Shaped::YesNo(YesNo::open(&table, purpose, decision)?),
             Shape::Number => Shaped::Number(Number::open(purpose, decision, &record)?),
-            Shape::Mode => Shaped::Mode(Mode::open(purpose, decision)),
+            Shape::Mode => {
+                let counted = (d.zip(record.counters_of_player()))
+                    .map(|(d, player)| crate::protocol::side_in(shown, d.decider, player));
+                Shaped::Mode(Mode::open(purpose, decision).counting(counted))
+            }
             Shape::Catalog => Shaped::Catalog(Catalog::open(&table, decision)?),
             Shape::Divide => Shaped::Divide(Divide::open(&table, purpose, decision)?),
             Shape::Pay => Shaped::Pay(Box::new(Pay::open(&table, purpose, decision)?)),

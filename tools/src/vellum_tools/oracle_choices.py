@@ -1,0 +1,74 @@
+"""Choices that a card's Oracle text words and an oracle asks in its own way.
+
+Vellum answers with a number: the place of a form among those a creature may become as it
+enters, or a kind of counter. XMage asks for the form by its words, and asks "Remove a [kind]
+counter?" once for each kind. Forge asks whether to remove a counter before it asks which kind.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, cast
+
+from .card_facts import Json, Unsupported
+from .oracle_counters import forge_counters, require_counter
+
+if TYPE_CHECKING:
+    from .xmage_trace import Position
+
+FORM: re.Pattern[str] = re.compile(r"an? \d+/\d+ creature with [a-z ]+(?=,|\.)")
+# The purpose the Forge steps give the choice of a kind for a removal that may be declined.
+REMOVE_ONE = "remove-one-counter"
+
+
+def forms(oracle: Mapping[str, str]) -> list[str]:
+    """The forms of the one card in `oracle` that becomes one of several as it enters."""
+    for text in oracle.values():
+        if "it becomes your choice of" in text:
+            return FORM.findall(text)
+    raise Unsupported("a choice of form that no card's Oracle text words")
+
+
+def may_remove_one(oracle: Mapping[str, str], name: str) -> bool:
+    """Whether an ability of the card may remove a single counter of any kind, or none."""
+    return "you may remove a counter from" in oracle.get(name, "").lower()
+
+
+def forge_purpose(oracle: Mapping[str, str], purpose: object, position: Json) -> object:
+    """The purpose a step has for Forge: a kind of counter that an effect may remove one of is
+    asked of the player, and any other removal of any kind is chosen by Forge's AI."""
+    stack = cast(list[Json], position.get("stack", []))
+    if purpose != "remove-counter-kind" or not stack:
+        return purpose
+    source = cast(str, stack[-1]["name"])
+    return REMOVE_ONE if may_remove_one(oracle, source) else purpose
+
+
+def name_counter(step: Json, position: Json) -> None:
+    """Gives a Forge step that removes one counter the kind's name in Forge."""
+    pick = cast(Json, step.get("pick", {}))
+    if step.get("purpose") != REMOVE_ONE or pick.get("pick") != "Number":
+        return
+    offered = cast(list[tuple[int, str]], position["counter_kinds"])
+    kind = next(name for number, name in offered if number == pick["n"])
+    named = require_counter(forge_counters(), kind, "Forge", "in a choice of a kind")
+    step["pick"] = {**pick, "counter": named}
+
+
+def xmage_choice(
+    oracle: Mapping[str, str], purpose: object, pick: Json, p: Position
+) -> str | None:
+    """The choice XMage's test player queues for this answer, as a Java expression, or `None` for
+    a purpose that is not asked here."""
+    if purpose == "form":
+        return f'"{forms(oracle)[cast(int, pick["n"])]}"'
+    if purpose != "remove-counter-kind":
+        return None
+    source = cast(str, p.stack[-1]["name"]) if p.stack else ""
+    if may_remove_one(oracle, source) and len(p.counter_kinds) == 1:
+        return "false" if pick["pick"] == "Done" else "true"
+    # XMage's RemoveCounterCost and RemoveCounterTargetEffect ask the kind of counter once, with
+    # how many of it, where Vellum asks a kind for each counter. An effect that asks about each
+    # kind in turn does so in an order the script cannot know.
+    raise Unsupported("a choice of the kind of counter to remove")

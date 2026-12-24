@@ -661,6 +661,20 @@ impl Effect {
                 player,
                 of: objects,
                 count,
+                arrival:
+                    Arrival {
+                        attached_to: Some(host),
+                        ..
+                    },
+                ..
+            } => Operands {
+                to: Some(host),
+                ..Operands::of_players(player).objects(objects).amount(count)
+            },
+            Effect::CreateCopies {
+                player,
+                of: objects,
+                count,
                 ..
             }
             | Effect::UntapUpTo {
@@ -668,7 +682,8 @@ impl Effect {
                 count,
                 permanents: objects,
             } => Operands::of_players(player).objects(objects).amount(count),
-            Effect::AddPlayerCounters { player, count, .. } => {
+            Effect::AddPlayerCounters { player, count, .. }
+            | Effect::RemovePlayerCounters { player, count, .. } => {
                 Operands::of_players(player).amount(count)
             }
             Effect::AddCounters { objects, count, .. }

@@ -36,6 +36,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
+        | Condition::DidEach
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash

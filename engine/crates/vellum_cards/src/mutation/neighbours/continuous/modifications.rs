@@ -1,7 +1,7 @@
 //! Neighbours of [`Modification`]s in continuous effects.
 
 use vellum_card::{
-    Amount, ChosenKind, CounterKind, FlashbackCost, Lends, Lent, LentFrom, Modification,
+    Amount, ChosenKind, CounterKind, Duration, FlashbackCost, Lends, Lent, LentFrom, Modification,
     Replacement, Rewrite, Zone,
 };
 
@@ -265,6 +265,7 @@ pub(super) fn copy_rewrites(
         zone,
         except,
         when_you_do,
+        duration,
     } = replacement.rewrite
     else {
         return;
@@ -274,6 +275,7 @@ pub(super) fn copy_rewrites(
         zone,
         except,
         when_you_do,
+        duration,
     };
     let mut push = |name: &str, rewrite| {
         out.push((
@@ -294,6 +296,40 @@ pub(super) fn copy_rewrites(
     }
     if zone == Zone::Graveyard {
         push("a permanent", build(Zone::Battlefield, except, when_you_do));
+    }
+    if duration != Duration::Indefinite {
+        let lasting = Rewrite::EnterAsCopy {
+            of,
+            zone,
+            except,
+            when_you_do,
+            duration: Duration::Indefinite,
+        };
+        push("a copy for as long as it stays", lasting);
+    }
+}
+
+/// Neighbours of "it becomes your choice of [forms]" ([`Rewrite::EntersAsForm`]): the same choice
+/// without one of the forms.
+pub(super) fn form_rewrites(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    let Some(forms) = replacement.rewrite.forms().filter(|forms| forms.len() > 2) else {
+        return;
+    };
+    for left_out in 0..forms.len() {
+        let mut rest = forms.to_vec();
+        rest.remove(left_out);
+        out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            format!("no form {left_out}"),
+            Replacement {
+                rewrite: Rewrite::EntersAsForm(rest.leak()),
+                ..*replacement
+            },
+        ));
     }
 }
 

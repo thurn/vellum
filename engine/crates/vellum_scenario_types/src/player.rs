@@ -226,6 +226,12 @@ impl Player {
         self.answers(DecisionKind::Mode, Pick::Named { name: word })
     }
 
+    /// Chooses the form at `index` among those a permanent may become as it enters
+    /// ([`vellum_card::Purpose::Form`]), counting from 0 in the order its text says them.
+    pub const fn chooses_form(self, index: u8) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Number { n: index as u64 })
+    }
+
     /// Stops an "up to" removal of counters before its number is reached.
     pub const fn stops_removing(self) -> Action {
         self.answers(DecisionKind::Mode, Pick::Done)

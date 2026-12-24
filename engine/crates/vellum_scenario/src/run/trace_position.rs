@@ -4,7 +4,7 @@ use vellum_card::FlashbackCost;
 use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
 use vellum_engine::chance::Random;
 use vellum_engine::event::Event;
-use vellum_engine::state::{CastStep, Pending};
+use vellum_engine::state::{CastStep, CounterKind, Pending};
 use vellum_engine::{
     Choice, DecisionKind, GameTable, Layout, Opt, State, Step, Zone, ZoneKey, view,
 };
@@ -219,6 +219,7 @@ impl<L: Layout> Runner<L> {
             purpose: prompt.map(|p| p.purpose),
             sole_unless_candidate: self.sole_unless_candidate(step),
             gives_up: self.gives_up(step),
+            counter_kinds: counter_kinds(step),
             pairs_entering: prompt.is_some_and(|p| p.purpose == Purpose::Pair && p.count == 1),
             discards_hand,
             behold_hand,
@@ -449,4 +450,25 @@ fn take_by_type_limit(prompt: Option<&Prompt>) -> Option<u8> {
     prompt
         .filter(|p| p.purpose == Purpose::TakeByType)
         .map(|p| u8::try_from(p.most).unwrap_or(u8::MAX))
+}
+
+/// The kinds of counter `step` offers to remove one of ([`Purpose::RemoveCounterKind`]), each
+/// with the number that picks it.
+fn counter_kinds<L: Layout>(step: &Step<L>) -> Vec<(u64, String)> {
+    let Step::Decide(d) = step else {
+        return Vec::new();
+    };
+    if d.prompt.purpose != Purpose::RemoveCounterKind {
+        return Vec::new();
+    }
+    (d.candidates.options())
+        .filter_map(|option| {
+            let Opt::Number(n) = option else {
+                return None;
+            };
+            let n = vellum_engine::UnsignedNumber::to_u64(n);
+            let kind = CounterKind::ALL.get(usize::try_from(n).ok()?)?;
+            Some((n, format!("{kind:?}")))
+        })
+        .collect()
 }

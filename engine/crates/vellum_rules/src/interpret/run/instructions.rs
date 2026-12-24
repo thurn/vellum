@@ -447,6 +447,12 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
                 up_to,
             } => counters::remove_instruction(self, objects, kind, count, up_to)?,
+            Effect::RemovePlayerCounters {
+                player,
+                kind,
+                count,
+                up_to,
+            } => counters::any::remove_player_instruction(self, player, kind, count, up_to)?,
             Effect::RemoveAllCounters(objects) => counters::remove_all_instruction(self, objects)?,
             Effect::DoubleCounters { objects, kind } => counters::double(self, objects, kind)?,
             Effect::MoveCounter { kind, from, to } => counters::move_one(self, kind, from, to)?,
@@ -706,6 +712,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
+            | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }

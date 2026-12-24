@@ -219,7 +219,8 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::MayAddCounter { .. }
-                | Rewrite::EnterAsCopy { .. },
+                | Rewrite::EnterAsCopy { .. }
+                | Rewrite::EntersAsForm(_),
             )
             // Madness works from a hand, as its card is discarded: the discard reads the face of
             // each card it moves, in a game with an option that supplies a triggered ability
@@ -479,6 +480,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::PreventAndMill(_)
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::EntersAsForm(_)
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_),

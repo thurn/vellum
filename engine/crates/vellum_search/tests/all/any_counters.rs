@@ -104,3 +104,27 @@ fn a_rollout_removes_hurting_counters_from_its_own_creature_first() {
         Some(Opt::Number(CounterKind::MinusOne as u8))
     );
 }
+
+/// The same choice about a player's counters: an opponent loses energy and keeps their poison,
+/// and the decider removes their own poison.
+#[test]
+fn a_rollout_leaves_an_opponent_their_poison_and_takes_their_energy() {
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let s = State::new(&t, 1, Profile::EXACT).unwrap();
+    let about = |player, kinds: &[CounterKind]| {
+        let mut list = <Small as vellum_engine::Layout>::Queue::<Opt, OPTIONS>::default();
+        for &kind in kinds {
+            list.push(Opt::Number(kind as u8)).unwrap();
+        }
+        list.push(Opt::Done).unwrap();
+        let prompt = Prompt::remove_counter_of(player);
+        Decision::options(Seat::P0, DecisionKind::Mode, list, prompt)
+    };
+    let (energy, poison) = (CounterKind::Energy, CounterKind::Poison);
+    let answer = |d: Decision| answer(&t, &s, &d);
+    let d = about(Seat::P1, &[energy, poison]);
+    assert_eq!(answer(d), Some(Opt::Number(energy as u8)));
+    assert_eq!(answer(about(Seat::P1, &[poison])), Some(Opt::Done));
+    let d = about(Seat::P0, &[energy, poison]);
+    assert_eq!(answer(d), Some(Opt::Number(poison as u8)));
+}

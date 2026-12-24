@@ -23,6 +23,7 @@ pub(crate) use others::enters_with_additional;
 
 use vellum_card::{Amount, Behavior, ChosenKind, Condition, Effect, Filter, Objects};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
+use vellum_kernel::event::EnteringCopy;
 use vellum_kernel::query::Copiable;
 
 use super::{Move, Source, answer, replacements};
@@ -140,8 +141,9 @@ pub(super) fn entering<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     mut entry: Entry<L>,
-    copied: Option<Copiable<L>>,
+    taken: Option<copying::Taken<L>>,
 ) -> Result<Entry<L>, Full> {
+    let copied = taken.map(|(values, _)| values);
     let controller = entering_player(s, slot, entry.controller);
     let face = entering_values(s, t, slot, entry, copied).face(t);
     // Found at the first replacement of entering: most permanents have none.
@@ -272,11 +274,13 @@ pub(super) fn entering<L: Layout>(
                     turn_down::as_enters(s, t, sink, slot, controller, objects)?;
                 }
             }
+            // `EntersAsForm` is applied before these ([`entering_copy`]), after `EnterAsCopy`.
             // `EnterAsCopy` is applied first ([`copy_to_enter`]); a copied one finds the event
             // already modified by a copy effect, which it is one of (CR 614.5). `EntersUnless`
             // and `Devour` are applied last, by whatever moves the permanent, which can pay
             // its cost or sacrifice what it devours ([`super::paying_to_enter`]). The card table holds no other rewrite of entering.
             Rewrite::EnterAsCopy { .. }
+            | Rewrite::EntersAsForm(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
@@ -331,8 +335,12 @@ pub(super) fn entering<L: Layout>(
     {
         entry = others::counters_entering(s, t, sink, slot, entry, copied, controller)?;
     }
-    if let Some(values) = copied {
-        sink.copies.push((slot, values))?;
+    if let Some((values, duration)) = taken {
+        sink.copies.push(EnteringCopy {
+            copier: slot,
+            values,
+            duration,
+        })?;
         entry.face = values.record(t).1;
     }
     if t.can(Capability::DayNight) {
@@ -369,7 +377,7 @@ fn exiled_to_pay<L: Layout>(
 pub(super) fn selected_copy<L: Layout>(sink: &Sink<L>, slot: L::Slot) -> Option<Copiable<L>> {
     sink.copies
         .iter()
-        .find_map(|&(copier, values)| (copier == slot).then_some(values))
+        .find_map(|copy| (copy.copier == slot).then_some(copy.values))
 }
 
 /// The copiable values the object in `slot` enters with as `entry` says: those of the
@@ -451,6 +459,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::Plus(_)
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::EntersUnless { .. }
+            | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. } => None,
         })
 }
@@ -620,6 +629,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::Plus(_)
             | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::EntersUnless { .. }
+            | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. } => None,
         })
 }

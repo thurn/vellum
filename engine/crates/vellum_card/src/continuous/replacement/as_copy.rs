@@ -1,6 +1,7 @@
 //! Replacements that have a permanent enter as a copy of another object.
 
 use super::{Replacement, Rewrite};
+use crate::continuous::Duration;
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::{AbilityIx, ExceptIx};
@@ -28,6 +29,7 @@ impl Replacement {
             zone: Zone::Battlefield,
             except,
             when_you_do: None,
+            duration: Duration::Indefinite,
         })
     }
 
@@ -53,6 +55,47 @@ impl Replacement {
             zone: Zone::Graveyard,
             except,
             when_you_do,
+            duration: Duration::Indefinite,
         })
+    }
+
+    /// "As this enters, you may have it become a copy of any [permanent the filter accepts] on
+    /// the battlefield until [the duration ends], except [the exception at `except`]". The rules
+    /// are those of [`Replacement::enter_as_copy`]: it is the copy as it enters, so "any
+    /// enters-the-battlefield triggered abilities of the copy will have a chance to trigger"
+    /// ([CR 707.5]). When the duration ends it is what it was printed as, and keeps its counters
+    /// and what is attached to it that still may be. A permanent that copies it meanwhile does
+    /// not copy the duration (Cursed Mirror's ruling).
+    ///
+    /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
+    pub const fn become_copy_as_enters(
+        of: &'static Filter,
+        except: Option<ExceptIx>,
+        duration: Duration,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterAsCopy {
+            of,
+            zone: Zone::Battlefield,
+            except,
+            when_you_do: None,
+            duration,
+        })
+    }
+
+    /// "As this enters, it becomes your choice of [forms]", each the exception at one of `forms`
+    /// among the face's ([`crate::Face::excepts`]): "a 3/3 creature with flying" is a power and
+    /// toughness and keywords. What it becomes is part of its copiable values ([CR 707.2]): "The
+    /// copiable values are the values derived from the text printed on the object ... as modified
+    /// by other copy effects, by its face-down status, and by “as . . . enters” and “as . . . is
+    /// turned face up” abilities that set power and toughness (and may also set additional
+    /// characteristics)." So a permanent that enters as a copy of it has the form it copies and
+    /// then chooses one of its own: its power and toughness are the last chosen, and it has the
+    /// keywords of both. The choice is made before it enters ([CR 614.12a]) and is not optional.
+    /// Corrupted Shapeshifter.
+    ///
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    pub const fn enters_as_form(forms: &'static [ExceptIx]) -> Replacement {
+        Replacement::this_enters(Rewrite::EntersAsForm(forms))
     }
 }

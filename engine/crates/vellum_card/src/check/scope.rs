@@ -484,6 +484,7 @@ impl Scope<'_> {
                 Err(Malformed::NeedsSource)
             }
             Condition::Did
+            | Condition::DidEach
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash

@@ -19,6 +19,8 @@ impl Effect {
             | Effect::RemoveCounters { up_to: true, .. }
             // A move of any counter asks which kind.
             | Effect::MoveCounter { kind: None, .. }
+            | Effect::RemovePlayerCounters { kind: None, .. }
+            | Effect::RemovePlayerCounters { up_to: true, .. }
             | Effect::AddCountersUpTo { .. }
             | Effect::AddCounterOfChoice { .. }
             // Which defender each permanent arriving attacking attacks (see CR 508.4).
@@ -202,6 +204,7 @@ impl Effect {
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::RemoveCounters { .. }
+            | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
@@ -394,6 +397,7 @@ impl Effect {
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::RemoveCounters { .. }
+            | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }

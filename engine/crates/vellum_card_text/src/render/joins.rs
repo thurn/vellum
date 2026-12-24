@@ -562,6 +562,18 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
             (_, Effect::Amass { .. } | Effect::Shuffle { .. })
                 // "Put a blight counter on it. Then for each blight counter on it, ..."
                 | (Effect::AddCounters { .. }, Effect::LoseLifeUnlessEach { .. })
+                // "Double the number of each kind of counter on it. Then for each nontoken permanent
+                // attached to it, create a token that's a copy of that permanent ..."
+                | (
+                    Effect::DoubleCounters { .. },
+                    Effect::CreateCopies {
+                        arrival: crate::Arrival {
+                            attached_to: Some(_),
+                            ..
+                        },
+                        ..
+                    }
+                )
                 // "Copy that spell, except the copy isn't legendary. Then put a +1/+1 counter on
                 // this creature."
                 | (Effect::CopySpell { .. }, Effect::AddCounters { .. })

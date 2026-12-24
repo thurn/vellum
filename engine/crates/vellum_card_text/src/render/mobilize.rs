@@ -52,6 +52,7 @@ fn mobilize_parts(
                         tapped: true,
                         attacking: Some(Attacking::Players(Defenders::EachOpponent)),
                         counters: [],
+                        attached_to: None,
                     },
             },
             Effect::Delay {

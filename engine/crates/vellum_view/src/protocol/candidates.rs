@@ -25,11 +25,13 @@ mod ability;
 use ability::ability_text;
 mod division;
 mod doors;
+mod form;
 mod triggers;
 mod worded;
 pub(super) use activate::activate;
 pub use division::division_targets;
 pub(crate) use doors::door_label;
+pub use form::form_label;
 pub(super) use triggers::trigger;
 use worded::worded_option;
 
@@ -121,6 +123,16 @@ pub fn catalog_label<L: Layout>(
         return cost_choice_label(
             t,
             obs,
+            vellum_engine::UnsignedNumber::to_u8_saturating(index),
+        );
+    }
+    if d.prompt.purpose == vellum_card::Purpose::Form
+        && let Opt::Number(index) = o
+    {
+        return form_label(
+            t,
+            obs,
+            d,
             vellum_engine::UnsignedNumber::to_u8_saturating(index),
         );
     }

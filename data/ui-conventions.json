@@ -4833,7 +4833,7 @@
     {
       "kind": "not-seen",
       "name": "Choosing a counter to remove",
-      "rule": "Removing a counter whose kind the player chooses opens the choose-one chooser with one option per counter kind on the permanent, shown with its counter badge, and Done when the removal is 'up to'. The heading is Choose One. The composed instruction is Remove a counter."
+      "rule": "Removing a counter whose kind the player chooses opens the choose-one chooser with one option per counter kind on the permanent or player, shown with its counter badge, and Done when the removal is 'up to'. A player whose counter is removed has the outline of a chosen target. The heading is Choose One. The composed instruction is Remove a counter."
     },
     {
       "kind": "not-seen",
@@ -4890,6 +4890,11 @@
       "kind": "not-seen",
       "name": "Choosing the deck",
       "rule": "The deck screen of a Single Player format chooses each player's deck from a dropdown: Your Deck on the left and Opponent's Deck on the right, each a button showing the chosen deck that opens the list of decks under it, with the menu's look and a check mark on the chosen one. Both lists start with Random, a constructed deck the game's seed picks, so a seed replays the same decks, and both list only constructed decks. Dandân, whose players draw from one shared library, is a format of its own, so neither list offers it. The subtitle names the decks, as \"Dimir Hogaak vs. Random\". On a phone the dropdowns stand side by side in the row of the sound button. A press outside an open list, or Escape, closes it. Arena's play screen has no equivalent."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Choosing the form a creature enters in",
+      "rule": "A creature that becomes one of several forms as it enters, as Corrupted Shapeshifter does, uses the chooser of a modal spell's modes: \"Choose One\" over \"Choose options.\", with one card for each form side by side. Each shows the creature's card with the form's power, toughness and keywords, as \"3/3 with flying\". One press answers. There is no Cancel, since the choice is not optional. A creature that enters as a copy of it shows the copied card. The creature enters already in its form."
     },
     {
       "kind": "not-seen",

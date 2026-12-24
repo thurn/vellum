@@ -28,11 +28,11 @@ pub(super) fn start_copy<L: Layout>(
     permanent: Permanent<L>,
 ) -> Result<(), Full> {
     let slot = permanent.slot();
-    let Some(i) = sink.copies.iter().position(|&(copier, _)| copier == slot) else {
+    let Some(i) = (sink.copies.iter()).position(|copy| copy.copier == slot) else {
         return Ok(());
     };
-    let (_, values) = sink.copies.remove(i);
-    s.enter_as_copy(permanent, values)?;
+    let copy = sink.copies.remove(i);
+    s.enter_as_copy(permanent, copy.values, copy.duration)?;
     match sink.linked.iter().position(|linked| linked.copier == slot) {
         Some(i) => when_you_do(s, t, sink.linked.swap_remove(i)),
         None => Ok(()),

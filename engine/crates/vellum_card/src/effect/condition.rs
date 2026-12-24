@@ -26,6 +26,15 @@ pub enum Condition {
     /// "If you do", "if they do", "if a card was discarded this way": the instruction before
     /// did what it says (the [module](crate::effect) says which instruction that is).
     Did,
+    /// [`Condition::Did`] of a reflexive ability that triggers once for each counter the
+    /// instruction before put ([CR 603.12a]): "if the trigger event or events occur multiple times
+    /// during the resolution of the spell or ability that created it, the reflexive triggered
+    /// ability will trigger once for each of those times." Etched Slith's "Put a +1/+1 counter on
+    /// it. When you do" triggers twice where a replacement effect puts two counters, as its ruling
+    /// says. Anywhere else it is `Did`.
+    ///
+    /// [CR 603.12a]: https://yawgatog.com/resources/magic-rules/#R60312a
+    DidEach,
     /// "If a player is dealt damage this way": some instruction of this resolution, this one
     /// or an earlier one, dealt damage to a player, where [`Condition::Did`] reads only the
     /// instruction before. Damage to a creature or planeswalker does not count, and damage
@@ -440,6 +449,7 @@ impl Condition {
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
             Condition::Did
+            | Condition::DidEach
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
@@ -543,6 +553,7 @@ impl Condition {
                     conditions.iter().any(|condition| condition.any(test))
                 }
                 Condition::Did
+                | Condition::DidEach
                 | Condition::WasCastWith(..)
                 | Condition::DealtDamageToPlayer
                 | Condition::Paid(_)

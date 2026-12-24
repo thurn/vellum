@@ -21,7 +21,7 @@ use super::held::{Clicked, Run, Step, Want, labelled};
 use super::wording::{cast_caption, improvise_caption, keyword_caption};
 use super::{ButtonId, ButtonKind, Click, Marked, Pile, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
-use crate::protocol::{HandKeyword, ObjectId, mana_text};
+use crate::protocol::{HandKeyword, ObjectId, Side, mana_text};
 use crate::script::{Mark, Subject};
 use vellum_protocol::prompt::{ModeOption, ModeSelection, WayDisplay};
 
@@ -33,6 +33,8 @@ pub struct Mode {
     answers: Purpose,
     /// The cards the choice is about.
     about: Vec<ObjectId>,
+    /// The player whose counters the choice is about, marked as chosen.
+    counted: Option<Marked>,
     /// The piles the buttons choose between, one for each, where the choice is of a pile.
     piles: Vec<Pile>,
     buttons: Vec<PromptButton>,
@@ -234,6 +236,7 @@ impl Mode {
         Mode {
             answers: purpose,
             about: decision.prompt.about.clone(),
+            counted: None,
             piles,
             buttons,
             confirm,
@@ -242,6 +245,16 @@ impl Mode {
             displays,
             question: false,
         }
+    }
+
+    /// This choice about the counters of `player`, if it is about a player's
+    /// ([`vellum_engine::card::Prompt::counters_of_player`]), who is marked as chosen.
+    pub(super) fn counting(self, player: Option<Side>) -> Mode {
+        let counted = player.map(|player| Marked {
+            on: Subject::Player { player },
+            mark: Mark::Selected,
+        });
+        Mode { counted, ..self }
     }
 
     /// The choice among the ways to use the card called `name` at priority. When each way is to
@@ -339,6 +352,7 @@ impl Mode {
         Mode {
             answers: Purpose::Priority,
             about: vec![slot],
+            counted: None,
             piles: Vec::new(),
             confirm: None,
             spree: false,
@@ -388,6 +402,7 @@ impl Mode {
         let mode = Mode {
             answers: Purpose::Priority,
             about: vec![slot],
+            counted: None,
             confirm: None,
             spree: false,
             selection: None,
@@ -409,6 +424,7 @@ impl Mode {
         Mode {
             answers: Purpose::Improvise,
             about: vec![slot],
+            counted: None,
             piles: Vec::new(),
             confirm: None,
             spree: false,
@@ -465,7 +481,8 @@ impl Mode {
 
     /// Writes the state into `view`. The answers are buttons, so nothing is marked but the
     /// permanent that fabricates or endures, which Arena outlines under the chooser
-    /// (`SsXhLYvN2gk` 34:20): it need not be the source of the ability that asks.
+    /// (`SsXhLYvN2gk` 34:20): it need not be the source of the ability that asks. So is the player
+    /// a counter is removed from.
     pub fn show(&self, view: &mut PromptView) {
         let marked = matches!(self.answers, Purpose::Fabricate | Purpose::Endure);
         view.marks = (self.about.iter().filter(|_| marked))
@@ -473,6 +490,7 @@ impl Mode {
                 on: Subject::Object { slot },
                 mark: Mark::Selected,
             })
+            .chain(self.counted)
             .collect();
         view.buttons.clone_from(&self.buttons);
         if self

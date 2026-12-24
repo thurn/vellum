@@ -1559,5 +1559,19 @@
     "scenario": "Seedglaive Mentor triggers for each player who controls it in one turn",
     "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
     "reason": "XMage's watcher counts every spell and ability that targets the creature in a turn, whoever controls it. The trigger event is \"the target of a spell or ability you control for the first time each turn\", so the first spell of the player who has regained the creature triggers it, though its earlier controller targeted it that turn too. XMage puts no second counter on it (Forge and Vellum agree)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Corrupted Shapeshifter",
+    "scenario": "A copy of a 0/12 Corrupted Shapeshifter chooses a form of its own",
+    "cr": "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When copying an object, the copy acquires the copiable values of the original object's characteristics and, when copying a spell, choices made when casting or activating it (modes, targets, the value of X, whether it was kicked, how it will affect multiple targets, and so on). The copiable values are the values derived from the text printed on the object (that text being name, mana cost, color indicator, card type, subtype, supertype, rules text, power, toughness, loyalty, and/or defense), as modified by other copy effects, by its face-down status, and by 'as . . . enters' and 'as . . . is turned face up' abilities that set power and toughness (and may also set additional characteristics). Other effects (including type-changing and text-changing effects), status, counters, and stickers are not copied.\"",
+    "reason": "XMage gives the form's defender to the first Shapeshifter with an effect that a copy doesn't take, so the Image lacks it. The ruling says that the Image has the abilities of both forms."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Corrupted Shapeshifter",
+    "scenario": "A creature that becomes a copy of Corrupted Shapeshifter has its form",
+    "cr": "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When copying an object, the copy acquires the copiable values of the original object's characteristics and, when copying a spell, choices made when casting or activating it (modes, targets, the value of X, whether it was kicked, how it will affect multiple targets, and so on). The copiable values are the values derived from the text printed on the object (that text being name, mana cost, color indicator, card type, subtype, supertype, rules text, power, toughness, loyalty, and/or defense), as modified by other copy effects, by its face-down status, and by 'as . . . enters' and 'as . . . is turned face up' abilities that set power and toughness (and may also set additional characteristics). Other effects (including type-changing and text-changing effects), status, counters, and stickers are not copied.\"",
+    "reason": "XMage sets the form's power and toughness with an effect that a copy doesn't take, so the Shapesharer becomes a 0/0 and dies. The ruling says that an object that becomes a copy has the values the Shapeshifter chose."
   }
 ]

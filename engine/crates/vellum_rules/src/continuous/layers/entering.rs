@@ -16,7 +16,7 @@ use crate::card::Face;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Entry, Sink};
-use crate::state::{Derived, State, Zone};
+use crate::state::{Derived, Duration, State, Zone};
 use crate::table::GameTable;
 use crate::zone::Place;
 
@@ -69,7 +69,7 @@ pub(crate) fn entered<L: Layout, R>(
     let permanent = copy.permanent_at(slot).expect("a copy just entered");
     event::arrive(&mut copy, t, permanent, entry)?;
     if let Some(values) = copied {
-        copy.enter_as_copy(permanent, values)?;
+        copy.enter_as_copy(permanent, values, Duration::Indefinite)?;
     }
     super::refresh(&mut copy, t, &mut sink)?;
     Ok(read(&copy))

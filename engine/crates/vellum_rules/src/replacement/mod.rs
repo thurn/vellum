@@ -280,7 +280,8 @@ fn moving_with_replacements<L: Layout>(
                 add(Source::Ability(permanent, ability), instead)?;
             }
             if to == Zone::Battlefield {
-                entering_destinations(s, t, &proposal, copied, |source, zone| {
+                let values = copied.map(|(values, _)| values);
+                entering_destinations(s, t, &proposal, values, |source, zone| {
                     add(source, zone.into())
                 })?;
             }

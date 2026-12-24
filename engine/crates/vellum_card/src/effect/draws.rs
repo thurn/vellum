@@ -177,6 +177,7 @@ impl Effect {
             | Effect::Regenerate(_)
             | Effect::RemoveAllCounters(_)
             | Effect::RemoveCounters { .. }
+            | Effect::RemovePlayerCounters { .. }
             | Effect::Repeat { .. }
             | Effect::ReturnToBattlefield(_)
             | Effect::ReturnToHand(_)

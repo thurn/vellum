@@ -2910,7 +2910,8 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
 
 
 @pytest.mark.parametrize(
-    ("purpose", "resolves"), [("modes", True), ("learn", False), ("anchor", False)]
+    ("purpose", "resolves"),
+    [("modes", True), ("learn", False), ("anchor", False), ("form", False)],
 )
 def test_a_choice_asked_inside_a_resolution_adds_no_resolve(
     purpose: str, resolves: bool

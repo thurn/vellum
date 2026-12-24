@@ -389,6 +389,23 @@ impl Prompt {
         Self::new(Purpose::RemoveCounterEach).count(kind as u16)
     }
 
+    /// The choice of which kind of counter to remove next from `player`
+    /// ([`Purpose::RemoveCounterKind`]): the count is one more than their seat, since a prompt
+    /// about a player has no object to be about.
+    pub const fn remove_counter_of(player: crate::ids::Seat) -> Prompt {
+        Self::new(Purpose::RemoveCounterKind).count(player as u16 + 1)
+    }
+
+    /// The player a [`Purpose::RemoveCounterKind`] prompt removes a counter from, or `None` for one
+    /// about a permanent ([`Prompt::remove_counter_of`]).
+    pub fn counters_of_player(self) -> Option<crate::ids::Seat> {
+        if self.purpose != Purpose::RemoveCounterKind {
+            return None;
+        }
+        let seat = self.count.checked_sub(1)?;
+        u8::try_from(seat).ok().and_then(crate::ids::Seat::try_new)
+    }
+
     /// A choice of how many counters of `kind` to put on a permanent, from 0 to `most`.
     pub const fn put_counters(kind: CounterKind, most: u8) -> Prompt {
         Self::new(Purpose::PutCounters)

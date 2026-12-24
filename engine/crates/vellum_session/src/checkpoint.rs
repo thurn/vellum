@@ -18,7 +18,7 @@ use vellum_engine::additions::Addition;
 use vellum_engine::card::{CastingKind, CastingKinds, ExceptIx, FaceIx, Types};
 use vellum_engine::layout::Queue;
 use vellum_engine::query::Copiable;
-use vellum_engine::state::{Flag, Link, LinkKind, Memo, ObjectMarks};
+use vellum_engine::state::{Duration, Flag, Link, LinkKind, Memo, ObjectMarks};
 use vellum_engine::{
     CardId as _, CardIx, GameTable, Layout, Number as _, Seat, State, Zone, ZoneKey, ZoneRule,
 };
@@ -443,7 +443,8 @@ impl Checkpoint {
                 let permanent = s
                     .permanent_at(slot)
                     .expect("a permanent placed by the checkpoint");
-                s.enter_as_copy(permanent, values).map_err(full)?;
+                s.enter_as_copy(permanent, values, Duration::Indefinite)
+                    .map_err(full)?;
             }
             s.board().set_tapped(slot, b.tapped);
             s.board().set_sick(slot, b.sick);

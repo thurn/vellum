@@ -19,7 +19,9 @@ impl Ctx {
             {
                 (Kind::Permanent, "player or ")
             }
-            TargetKind::Permanent | TargetKind::PermanentOrPlayer => (Kind::Permanent, ""),
+            TargetKind::Permanent
+            | TargetKind::PermanentOrPlayer
+            | TargetKind::PermanentOrOpponent => (Kind::Permanent, ""),
             TargetKind::Spell | TargetKind::SpellOrAbility => (Kind::Spell, ""),
             TargetKind::SpellOrPermanent => (Kind::Permanent, "spell or "),
             TargetKind::SpellOrTriggeredAbility => (Kind::Spell, "triggered ability or "),
@@ -84,17 +86,13 @@ impl Ctx {
         };
         // "Return another target creature card": than the one that died.
         let of_the_dead = spec.other_than_that && spec.kind == TargetKind::GraveyardCard;
-        let other = if spec.other || spec.distinct || of_the_dead {
-            if spec.count == 1 && !spec.optional {
-                "another "
-            } else {
-                "other "
-            }
-        } else {
-            ""
+        let other = match spec.other || spec.distinct || of_the_dead {
+            true if spec.count == 1 && !spec.optional => "another ",
+            true => "other ",
+            false => "",
         };
         let count = how_many(spec);
-        let abilities = or_abilities(spec.kind, several);
+        let beside = beside_the_filter(spec.kind, several);
         // "From a single graveyard" follows the noun, and one target per opponent is worded
         // by the whole phrase.
         // "Cards from their graveyard", of the target player before it.
@@ -108,7 +106,7 @@ impl Ctx {
         } else {
             ""
         };
-        format!("{count}{other}target {prefix}{named}{abilities}{single}")
+        format!("{count}{other}target {prefix}{named}{beside}{single}")
     }
 
     /// `named` with the words that say whose permanents or cards the targets may be.
@@ -227,7 +225,8 @@ impl Ctx {
             }
             TargetKind::Permanent
             | TargetKind::SpellOrPermanent
-            | TargetKind::PermanentOrPlayer => Kind::Permanent,
+            | TargetKind::PermanentOrPlayer
+            | TargetKind::PermanentOrOpponent => Kind::Permanent,
         };
         let noun = self.noun(spec.filter, kind);
         noun.singular(kind)
@@ -341,11 +340,15 @@ fn how_many(spec: TargetSpec) -> String {
     }
 }
 
-/// "Target spell or ability": the filter names the spells, and this the abilities.
-fn or_abilities(kind: TargetKind, several: bool) -> &'static str {
+/// What `kind` names after the noun of its filter: "or ability" of "target spell or ability",
+/// whose filter names the spells, and "or opponent" of "another target permanent or opponent",
+/// whose filter names the permanents.
+fn beside_the_filter(kind: TargetKind, several: bool) -> &'static str {
     match (kind, several) {
         (TargetKind::SpellOrAbility, false) => " or ability",
         (TargetKind::SpellOrAbility, true) => " or abilities",
+        (TargetKind::PermanentOrOpponent, false) => " or opponent",
+        (TargetKind::PermanentOrOpponent, true) => " or opponents",
         _ => "",
     }
 }

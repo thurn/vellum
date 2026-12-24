@@ -226,7 +226,7 @@ fn declined<L: Layout>(
     m: Move<L>,
 ) -> Result<Option<Move<L>>, Full> {
     sink.chosen.retain(|&(p, _)| p != m.slot);
-    sink.copies.retain(|&(p, _)| p != m.slot);
+    sink.copies.retain(|copy| copy.copier != m.slot);
     if m.from == Zone::Graveyard {
         return Ok(None);
     }

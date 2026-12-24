@@ -352,6 +352,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
+        | Effect::RemovePlayerCounters { .. }
         | Effect::RemoveAllCounters(_)
         | Effect::DoubleCounters { .. }
         | Effect::Monstrosity(_)
