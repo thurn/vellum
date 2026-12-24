@@ -135,8 +135,8 @@ pub mod prelude {
     pub use crate::effect::{row, row_up};
     pub use crate::filter::stat::{
         mana_value_at_least, mana_value_at_most, mana_value_at_most_x, mana_value_is,
-        mana_value_is_x, mana_value_is_x_plus, power_at_least, power_at_most, toughness_at_least,
-        toughness_at_most,
+        mana_value_is_x, mana_value_is_x_plus, power_above_base, power_at_least, power_at_most,
+        toughness_at_least, toughness_at_most,
     };
     pub use crate::filter::{with_any_counter, with_counter};
     pub use crate::mana::Rider;

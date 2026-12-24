@@ -48,7 +48,7 @@ fn layout_contract() {
     assert_eq!(size_of::<TriggerInfo<Small>>(), 6);
     // Firebending's flag lives in a restriction bit of the existing entry.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 5);
-    assert_eq!(size_of::<State<Small>>(), 20_776);
+    assert_eq!(size_of::<State<Small>>(), 20_904);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();

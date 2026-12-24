@@ -101,6 +101,22 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         amount
     }
 
+    /// The amount `amount` says for the permanent in `slot`, which is [`Objects::Each`] in it
+    /// ([`Amount::OfEach`]): "put a number of +1/+1 counters on that creature equal to the
+    /// difference". One token of a stack is read, as each gets that many.
+    pub(crate) fn amount_of_each(
+        &mut self,
+        slot: L::Slot,
+        amount: Amount,
+    ) -> Result<L::Count, Full> {
+        let outer = self.registers.each.replace(slot);
+        let outer_is_one = std::mem::replace(&mut self.registers.each_is_one, true);
+        let amount = self.scene().amount(amount);
+        self.registers.each = outer;
+        self.registers.each_is_one = outer_is_one;
+        amount
+    }
+
     /// The same run knowing of the targets at the places `noted` what `known` says, from before
     /// earlier instructions of the effect that this run did not carry out.
     pub(in crate::interpret) fn knowing(

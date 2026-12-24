@@ -109,6 +109,8 @@ pub(crate) struct Registers<L: Layout> {
     /// The object an [`vellum_card::Effect::ForEachObject`] is being done for
     /// ([`Objects::Each`]).
     pub(crate) each: Option<L::Slot>,
+    /// Whether that object is read as one token where it is a stack of them ([`Amount::OfEach`]).
+    pub(crate) each_is_one: bool,
     /// The objects the last instruction to move any set out to move, by the player who
     /// controlled each as it did ([`Amount::ThoseOf`], [`Players::ControllerOf`] of
     /// [`Objects::Those`], CR 608.2h). Under an [`vellum_card::Effect::ForEachPlayer`], what
@@ -146,6 +148,7 @@ impl<L: Layout> Default for Registers<L> {
             excess: Vec::new(),
             that_player: None,
             each: None,
+            each_is_one: false,
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
             revealed: None,

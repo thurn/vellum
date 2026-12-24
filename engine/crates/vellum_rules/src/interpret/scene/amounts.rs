@@ -110,7 +110,10 @@ impl<L: Layout> Scene<'_, L> {
         known: impl Fn(&Known<L>) -> i64,
     ) -> i64 {
         let slots = self.objects(objects);
-        let here: i64 = if self.s.has_stacks() {
+        // Of the one object an amount is read for in turn, a stack of tokens counts as one token,
+        // because each token is given its own.
+        let one = self.registers.each_is_one && objects == Objects::Each;
+        let here: i64 = if self.s.has_stacks() && !one {
             slots.fold(0i64, |acc, slot| {
                 let mult = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
                 acc.saturating_add(of(self, slot).saturating_mul(mult))
@@ -412,6 +415,14 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| scene.s.power(scene.t, slot).to_i64(),
                 |known| known.power.to_i64(),
             ),
+            // The card table refuses it of anything but the object an amount is read for in turn.
+            Amount::BasePower(objects) => self.total(
+                objects,
+                |scene, slot| scene.s.base_power(scene.t, slot).to_i64(),
+                |_| 0,
+            ),
+            // Read for one permanent at a time (`Run::amount_of_each`).
+            Amount::OfEach(amount) => self.value(*amount)?,
             Amount::Toughness(objects) => self.total(
                 objects,
                 |scene, slot| scene.s.toughness(scene.t, slot).to_i64(),

@@ -319,7 +319,8 @@ fn copy_lacks_mana_cost<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
 
 /// The number a [`Filter::Stat`] compares with: its printed number, or else `x`, which the
 /// filter's reader evaluated for it (the spell's X, the source's power or an amount), or the
-/// tested object's own power, which `own_power` looks up. A
+/// tested object's own power, which `own_power` looks up. The base power of an object read by its
+/// printed characteristics alone is its power, and [`combined`] reads any other's. A
 /// negative number compares as one (see [CR 107.1b]): "If a calculation or comparison needs to
 /// use a negative value, it does so."
 ///
@@ -328,7 +329,7 @@ fn copy_lacks_mana_cost<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
 pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i64) -> i64 {
     match value {
         StatValue::Number(n) => i64::from(n),
-        StatValue::OwnPower => own_power(),
+        StatValue::OwnPower | StatValue::BasePower => own_power(),
         StatValue::XPlus(n) => i64::from(x) + i64::from(n),
         StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => i64::from(x),
     }

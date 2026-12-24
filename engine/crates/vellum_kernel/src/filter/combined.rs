@@ -82,6 +82,7 @@ pub(super) fn combined<L: Layout>(
                 StatValue::XPlus(n) => {
                     i64::try_from(wide.saturating_add(u64::from(n))).unwrap_or(i64::MAX)
                 }
+                StatValue::BasePower => crate::layout::Number::to_i64(s.base_power(t, slot)),
                 StatValue::Number(_)
                 | StatValue::SourcePower
                 | StatValue::OwnPower

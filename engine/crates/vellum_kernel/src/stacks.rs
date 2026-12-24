@@ -422,6 +422,7 @@ impl<L: Layout> State<L> {
         self.enter_battlefield(new_slot)?;
         let new_bf_idx = self.battlefield.len() - 1;
         self.derived[new_bf_idx] = derived;
+        self.split_base_power(old_bf_idx);
 
         for known in self.knowledge.as_mut_slice() {
             if known.contains(slot) {

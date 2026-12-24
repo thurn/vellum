@@ -417,6 +417,7 @@ impl<L: Layout> State<L> {
             subgame_turns: Default::default(),
             seating: Default::default(),
             command: Default::default(),
+            base_powers: Default::default(),
         }
     }
 }

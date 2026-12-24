@@ -553,3 +553,45 @@ fn tokens_split_from_a_carried_stack_are_carried_too() {
     assert_eq!(s.carried_group(info), both);
     s.check_invariants(&t).unwrap();
 }
+
+/// Splitting a stack and merging two mark no layer result stale, so the base powers kept beside
+/// the results move with the permanents.
+#[test]
+fn base_powers_follow_a_stack_that_splits_and_merges() {
+    static READER: CardDef = CardDef {
+        name: "Test Reader",
+        shape: Shape::Single,
+        faces: &[Face {
+            types: Types::SORCERY,
+            abilities: &[Ability::spell().effect(&Effect::Untap(permanents(
+                vellum_card::filter::stat::power_above_base(),
+            )))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+        tokens: &[],
+    };
+    static CARDS: CardTable = CardTable::new(&[&BEAR, &READER]);
+    let deck: &[(u8, &str)] = &[(59, "Test Bear"), (1, "Test Reader")];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    let mut s = State::<Small>::new(&t, 11, Profile::EXACT).unwrap().widen();
+    let what = Copiable::of_card(LargeCardIx::FIRST);
+    let stack = make_battlefield_stack(&t, &mut s, Seat::P0, 3, what);
+    let other = make_battlefield_stack(&t, &mut s, Seat::P1, 1, what);
+    s.base_powers = vec![1, 5];
+
+    let split = s
+        .split_token_stack(&mut Sink::recording(), stack, 1)
+        .unwrap();
+    assert_eq!(s.base_power(&t, split), 1);
+    assert_eq!(s.base_power(&t, other), 5);
+
+    let last = make_battlefield_stack(&t, &mut s, Seat::P1, 2, what);
+    s.base_powers.push(7);
+    s.derived[3].power = 9;
+    s.coalesce_token_stacks(|_, _| true);
+    assert_eq!(s.battlefield().len(), 3);
+    assert_eq!(s.base_power(&t, stack), 1);
+    assert_eq!(s.base_power(&t, other), 5);
+    assert_eq!(s.base_power(&t, last), 7);
+}

@@ -349,6 +349,29 @@ fn a_condition_reads_the_counters_it_compares() {
     ));
 }
 
+/// "As long as this creature has three or more counters on it" changes with a counter of any kind.
+#[test]
+fn a_condition_on_counters_of_every_kind_reads_each_kind() {
+    const THREE: Condition = Condition::Compare(
+        Amount::AllCounters(&Objects::This),
+        Comparison::AtLeast,
+        Amount::Fixed(3),
+    );
+    const OF_ANOTHER: Condition = Condition::Compare(
+        Amount::AllCounters(&Objects::AttachedTo),
+        Comparison::AtLeast,
+        Amount::Fixed(3),
+    );
+    assert!(
+        CounterKind::ALL
+            .iter()
+            .all(|&kind| reads_counters(&THREE, kind))
+    );
+    assert!(watched(&THREE));
+    assert!(!shared(&THREE));
+    assert!(!watched(&OF_ANOTHER));
+}
+
 #[test]
 fn a_granted_ability_cannot_define_power_and_toughness() {
     static SPEC: LayerSpec = LayerSpec {

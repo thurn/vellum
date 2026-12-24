@@ -26,6 +26,24 @@ impl Ctx {
         ))
     }
 
+    /// "It has three or more counters on it": the counters of every kind together
+    /// ([`crate::Amount::AllCounters`]) compared with `n`.
+    pub(super) fn any_counter_condition(
+        &mut self,
+        objects: Objects,
+        comparison: Comparison,
+        n: u8,
+    ) -> String {
+        let subject = self.objects(objects);
+        if n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost) {
+            return format!("{subject} has no counters on it");
+        }
+        if n == 1 && comparison == Comparison::AtLeast {
+            return format!("{subject} has a counter on it");
+        }
+        format!("{subject} has {} counters on it", how_many(comparison, n))
+    }
+
     /// "There are four or more chorus counters on this creature": a counter total compared with
     /// `n`. A set of objects is said "among" them.
     pub(super) fn counter_condition(

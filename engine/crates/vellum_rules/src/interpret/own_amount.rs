@@ -50,6 +50,8 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::AtMost(..)
         | Amount::Counters(..)
         | Amount::AllCounters(_)
+        | Amount::BasePower(_)
+        | Amount::OfEach(_)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)
         | Amount::Most(..)

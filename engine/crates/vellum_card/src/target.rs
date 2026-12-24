@@ -561,6 +561,7 @@ impl TargetSpec {
                     crate::StatValue::Number(_)
                     | crate::StatValue::SourcePower
                     | crate::StatValue::OwnPower
+                    | crate::StatValue::BasePower
                     | crate::StatValue::Amount(_) => {}
                 }
             }

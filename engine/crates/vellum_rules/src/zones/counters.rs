@@ -22,8 +22,10 @@ use crate::table::GameTable;
 
 pub(crate) mod any;
 pub(crate) mod distribute;
+mod picked;
 mod together;
 pub(crate) mod up_to;
+pub(crate) use picked::add_picked;
 pub(crate) use together::{Together, listened};
 
 /// Who puts counters on a permanent, and whether an effect has them do it, rather than a cost or
@@ -304,6 +306,9 @@ pub(crate) fn add_instruction<L: Layout>(
     if let Amount::Divided { spec, total } = count {
         return add_divided(run, spec, kind, total);
     }
+    if let Amount::OfEach(amount) = count {
+        return picked::add_of_each(run, objects, kind, *amount);
+    }
     // An effect puts these counters.
     let outcome = if together::listened(run.game().table) {
         together::add_instruction(run, objects, kind, count, CounterAction::Plain)?
@@ -317,53 +322,6 @@ pub(crate) fn add_instruction<L: Layout>(
         return Ok(outcome);
     }
     in_exile(run, objects, kind, count, true)
-}
-
-/// Puts `count` counters of `kind` on each of `picks` at the same time, once for each time it is
-/// among them, for "for each color" ([`vellum_card::Effect::ForEachColor`]). The outcome is the
-/// permanents that got a counter, which a permanent that can't have counters put on it did not,
-/// and how many were put.
-#[cold]
-#[inline(never)]
-pub(crate) fn add_picked<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    picks: &[Option<L::Slot>],
-    kind: CounterKind,
-    count: Amount,
-) -> Result<Outcome<L>, Full> {
-    let count = run.scene().amount(count)?;
-    let slots: Bitboard<L::Slot> = picks.iter().flatten().copied().collect();
-    let permanents = run.state().permanents_in(slots);
-    let before = counters_on(run, permanents, Some(kind));
-    let by = Putter::effect(run.you());
-    let mut together = together::listened(run.game().table).then(|| together::Together::new(by));
-    let mut got = Bitboard::EMPTY;
-    let mut left = permanents;
-    while let Some(object) = run.state().next_permanent(&mut left) {
-        let slot = object.slot();
-        let had = run.state().counters_of(slot, kind);
-        let mut amount = L::Count::ZERO;
-        for _ in picks.iter().filter(|&&pick| pick == Some(slot)) {
-            amount = amount.checked_add(count).ok_or_else(Full::here)?;
-        }
-        let game = run.game();
-        match &mut together {
-            Some(together) => together.add(game, object, kind, amount, CounterAction::Plain)?,
-            None => add(game, object, kind, amount, by)?,
-        }
-        if run.state().counters_of(slot, kind) > had {
-            got.insert(slot);
-        }
-    }
-    if let Some(together) = together {
-        let game = run.game();
-        together.finish(game.state, game.table)?;
-    }
-    let put = counters_on(run, permanents, Some(kind)).saturating_sub(before);
-    Ok(Outcome::of_count(
-        got,
-        L::Count::try_from_u64(put).ok_or_else(Full::here)?,
-    ))
 }
 
 /// Puts +1/+1 counters on the land an earthbend names (see CR 701.66a). The event says that

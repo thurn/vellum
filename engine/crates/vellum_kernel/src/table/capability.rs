@@ -788,6 +788,10 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Act::ActivatesAbility`]), so each activation is matched against the
         /// game's act triggers, and not only that of an exhaust ability.
         WatchesActivations = 193,
+        /// A card reads a creature's base power ([`vellum_card::StatValue::BasePower`],
+        /// [`vellum_card::Amount::BasePower`]), so each run of the layers keeps the power every
+        /// permanent has before counters and other changes apply ([`crate::State::base_power`]).
+        ReadsBasePower = 196,
     }
     numbers below Capabilities::BITS;
 }

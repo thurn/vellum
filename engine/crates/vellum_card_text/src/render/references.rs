@@ -504,7 +504,8 @@ impl Ctx {
             Amount::Divided {
                 total: crate::DividedTotal::Of(amount),
                 ..
-            } => self.amount(*amount),
+            }
+            | Amount::OfEach(amount) => self.amount(*amount),
             Amount::ThatMany => self
                 .paid_this_way
                 .clone()
@@ -594,6 +595,9 @@ impl Ctx {
                 format!("the total toughness of {}", self.counted_objects(objects))
             }
             Amount::Power(objects) => format!("{} power", self.objects_possessive(objects)),
+            Amount::BasePower(objects) => {
+                format!("{} base power", self.objects_possessive(objects))
+            }
             Amount::Toughness(objects) => {
                 format!("{} toughness", self.objects_possessive(objects))
             }

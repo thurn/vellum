@@ -428,6 +428,8 @@ impl Ctx {
             | Amount::Distinct(..)
             | Amount::Party(_)
             | Amount::Power(_)
+            | Amount::BasePower(_)
+            | Amount::OfEach(_)
             | Amount::Toughness(_)
             | Amount::Devoured(_)
             | Amount::Blockers { .. }

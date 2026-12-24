@@ -86,7 +86,8 @@ impl<L: Layout> State<L> {
             }
         }
 
-        // Phase 2: apply merges and reclaim duplicate slots, keeping `derived` aligned.
+        // Phase 2: apply merges and reclaim duplicate slots, keeping `derived` and the base
+        // powers aligned.
         for (keep, dup) in merges {
             let sum = self
                 .multiplicity(keep)
@@ -103,6 +104,7 @@ impl<L: Layout> State<L> {
                 .expect("duplicate token incarnation checked below u16::MAX");
             if let Some(i) = bf_idx {
                 self.derived.as_mut_slice().copy_within((i + 1)..bf_len, i);
+                self.merge_base_power(i);
             }
             self.flags.derived_dirty = false;
         }

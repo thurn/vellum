@@ -72,6 +72,15 @@ pub enum StatValue {
     ///
     /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
     OwnPower,
+    /// The object's own base power: "creatures you control each with power greater than its base
+    /// power". See [CR 208.4b]: "These effects see that creature’s characteristics after applying
+    /// any characteristic-defining abilities and abilities that set power and/or toughness,
+    /// ignoring any effects and counters that modify power and/or toughness without setting them."
+    /// A switch leaves it alone too. Only a [`Stat::Power`] is compared with it, for the object the
+    /// filter tests as it is now: last known information does not hold it.
+    ///
+    /// [CR 208.4b]: https://yawgatog.com/resources/magic-rules/#R2084b
+    BasePower,
     /// An amount that the filter's reader evaluates and passes in: Chalice of the Void's cast
     /// trigger "a spell with mana value equal to the number of charge counters on this
     /// artifact", Mockingbird's "with mana value less than or equal to the amount of mana spent
@@ -181,7 +190,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::Stat {
-                value: StatValue::Number(_) | StatValue::OwnPower,
+                value: StatValue::Number(_) | StatValue::OwnPower | StatValue::BasePower,
                 ..
             } => 0,
         }
@@ -267,6 +276,11 @@ pub const fn power_at_least(n: i8) -> Filter {
     Filter::stat(Stat::Power, Comparison::AtLeast, StatValue::Number(n))
 }
 
+/// "With power greater than its base power".
+pub const fn power_above_base() -> Filter {
+    Filter::stat(Stat::Power, Comparison::MoreThan, StatValue::BasePower)
+}
+
 /// "With toughness N or less".
 pub const fn toughness_at_most(n: i8) -> Filter {
     Filter::stat(Stat::Toughness, Comparison::AtMost, StatValue::Number(n))
@@ -278,6 +292,27 @@ pub const fn toughness_at_least(n: i8) -> Filter {
 }
 
 impl Filter {
+    /// Whether this compares with the base power of the object it tests
+    /// ([`StatValue::BasePower`]), itself or through a filter it is made of.
+    pub const fn reads_base_power(&self) -> bool {
+        if let Filter::Stat { value, .. } = self {
+            return matches!(value, StatValue::BasePower);
+        }
+        if let Filter::Not(filter) = self {
+            return filter.reads_base_power();
+        }
+        if let Filter::All(filters) | Filter::AnyOf(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if filters[i].reads_base_power() {
+                    return true;
+                }
+                i += 1;
+            }
+        }
+        false
+    }
+
     /// Whether this compares with the power of the object it is printed on
     /// ([`StatValue::SourcePower`]), itself or through a filter it is made of.
     pub const fn reads_source_power(&self) -> bool {

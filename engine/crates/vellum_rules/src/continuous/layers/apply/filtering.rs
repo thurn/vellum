@@ -281,7 +281,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // The card table refuses it in a layer effect ([`passes`]), but these filters would read power or toughness.
         Filter::Stat { stat, value, .. } => {
             if stat == Stat::ManaValue
-                && !matches!(value, StatValue::SourcePower | StatValue::OwnPower)
+                && !matches!(
+                    value,
+                    StatValue::SourcePower | StatValue::OwnPower | StatValue::BasePower
+                )
             {
                 Characteristics::NONE
             } else {

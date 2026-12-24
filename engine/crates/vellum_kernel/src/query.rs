@@ -20,6 +20,7 @@ use crate::object::{AbilityMask, CombatRole, Flag};
 use crate::state::{StackEntry, State};
 use crate::table::{Capability, GameTable};
 
+mod base_power;
 pub(crate) mod defined_power;
 mod names;
 pub mod zone_characteristics;

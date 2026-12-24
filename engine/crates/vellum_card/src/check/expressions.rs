@@ -288,6 +288,14 @@ impl Scope<'_> {
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects) => both(self.kept(objects), self.objects(objects)),
+            Amount::BasePower(objects @ Objects::Each) => self.objects(objects),
+            Amount::BasePower(_) => Err(Malformed::NotYet(
+                "Amount::BasePower of anything but Objects::Each",
+            )),
+            // `instruction.rs` checks the one place it is legal, as it does the next.
+            Amount::OfEach(_) => Err(Malformed::NotYet(
+                "Amount::OfEach outside the count of Effect::AddCounters",
+            )),
             // `Amount::Divided` is checked by `instruction.rs` in the two places it is legal.
             Amount::Divided { .. } => Err(Malformed::Target),
         }

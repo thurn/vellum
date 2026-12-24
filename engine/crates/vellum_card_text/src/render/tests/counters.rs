@@ -113,3 +113,46 @@ fn an_object_with_no_color_becomes_colorless() {
         "{T}: This permanent becomes colorless until end of turn."
     );
 }
+
+/// Sovereign Okinec Ahau's and Kutzil, Malamet Exemplar's sentences, and Warden of the Inner
+/// Sky's condition.
+#[test]
+fn a_base_power_is_each_creatures_own() {
+    use crate::filter::stat::power_above_base;
+    use crate::{Condition, Keywords, LayerSpec, Players, Trigger};
+    const RAISED: Filter = Filter::All(&[creature_you_control(), power_above_base()]);
+    static GROW: crate::Effect = crate::Effect::AddCounters {
+        objects: permanents(RAISED),
+        kind: CounterKind::PlusOne,
+        count: Amount::OfEach(&Amount::Difference(
+            &Amount::Power(Objects::Each),
+            &Amount::BasePower(Objects::Each),
+        )),
+    };
+    static DRAW: crate::Effect = crate::effect::build::draw(you(), 1);
+    static DAMAGE: Trigger = Trigger::combat_damage_batch(RAISED, Players::EachPlayer);
+    static FLIES: LayerSpec = LayerSpec {
+        affected: Objects::This,
+        condition: Some(Condition::Compare(
+            Amount::AllCounters(&Objects::This),
+            crate::Comparison::AtLeast,
+            Amount::Fixed(3),
+        )),
+        modifications: &[Modification::AddKeywords(Keywords::FLYING)],
+    };
+    assert_eq!(
+        render_ability(&Ability::triggered(&Trigger::ATTACKS).effect(&GROW)),
+        "Whenever this permanent attacks, for each creature you control with power greater than \
+         that creature's base power, put a number of +1/+1 counters on that creature equal to the \
+         difference."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&DAMAGE).effect(&DRAW)),
+        "Whenever one or more creatures you control each with power greater than its base power \
+         deals combat damage to a player, draw a card."
+    );
+    assert_eq!(
+        render_ability(&Ability::static_ability(&FLIES)),
+        "As long as this permanent has three or more counters on it, it has flying."
+    );
+}
