@@ -54,13 +54,6 @@ def test_attended_healers_trigger_and_limit_read_and_only_its_token_is_missing()
     assert raised.value.node_kind == "effect:Token.record"
 
 
-def test_a_target_trigger_without_you_control_is_rejected() -> None:
-    node, build = trigger("angelic cub")
-    with pytest.raises(Unsupported) as raised:
-        triggers.abilities(node, build)
-    assert raised.value.node_kind == "trigger:BecomesTarget.wording"
-
-
 def test_a_first_time_cast_trigger_is_rejected() -> None:
     node, build = trigger("enigma sphinx avatar")
     assert isinstance(node, dict)

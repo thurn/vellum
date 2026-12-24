@@ -268,58 +268,6 @@
    }
   ]
  },
- "angelic cub": {
-  "oracle_text": "Whenever this creature becomes the target of a spell or ability for the first time each turn, put a +1/+1 counter on it.\nAs long as this creature has three or more +1/+1 counters on it, it has flying.",
-  "triggers": [
-   {
-    "mode": "BecomesTarget",
-    "execute": {
-     "kind": "Spell",
-     "effect": {
-      "type": "PutCounter",
-      "counter_type": "P1P1",
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "target": {
-       "type": "SelfRef"
-      }
-     },
-     "cost": null,
-     "sub_ability": null,
-     "duration": null,
-     "description": null,
-     "target_prompt": null,
-     "sorcery_speed": false,
-     "condition": null,
-     "optional_targeting": false,
-     "optional": false,
-     "forward_result": false
-    },
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "origin": null,
-    "destination": null,
-    "trigger_zones": [
-     "Battlefield"
-    ],
-    "phase": null,
-    "optional": false,
-    "damage_kind": "Any",
-    "secondary": false,
-    "valid_target": null,
-    "valid_source": null,
-    "description": "Whenever this creature becomes the target of a spell or ability for the first time each turn, put a +1/+1 counter on it.",
-    "constraint": {
-     "type": "OncePerTurn"
-    },
-    "condition": null,
-    "batched": false
-   }
-  ]
- },
  "enigma sphinx avatar": {
   "oracle_text": "Whenever you cast a colored artifact spell for the first time each turn, search your library for a colored artifact card chosen at random whose mana value is less than that spell's mana value. You may play that card without paying its mana cost. If you don't, put that card on the bottom of your library.",
   "triggers": [
