@@ -129,13 +129,15 @@ impl Ctx {
 
     /// The players whose whole hands a discard empties: "each player discards their hand".
     pub(super) fn whole_hands(cards: Objects) -> Option<Players> {
-        match cards {
-            Objects::InZoneOf {
-                zone: Zone::Hand,
-                players: &players @ (Players::EachPlayer | Players::EachOpponent),
-                filter: Filter::Any,
-            } => Some(players),
-            _ => None,
+        if let Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: &players @ (Players::EachPlayer | Players::EachOpponent),
+            filter: Filter::Any,
+        } = cards
+        {
+            Some(players)
+        } else {
+            None
         }
     }
 }
