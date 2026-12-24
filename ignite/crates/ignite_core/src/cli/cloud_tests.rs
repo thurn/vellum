@@ -205,6 +205,7 @@ fn a_silent_session_is_released_and_a_stalled_one_woken_once_then_released() {
         last_post: None,
         last_progress: None,
         woken_at: None,
+        started: true,
         running_since: None,
     };
     assert_eq!(watch(&fresh, at(1799.0)), Watch::Wait);
@@ -258,6 +259,7 @@ fn a_running_codex_turn_holds_its_claim_for_two_hours_from_its_start() {
         last_post: None,
         last_progress: None,
         woken_at: None,
+        started: true,
         running_since: Some(at(10.0)),
     };
     let silent = Watched {
@@ -305,6 +307,7 @@ fn progress_from_an_attached_verb_holds_a_claim_until_it_stops() {
         last_post: Some(at(400.0)),
         last_progress: None,
         woken_at: None,
+        started: true,
         running_since: Some(at(10.0)),
     };
     let three_hours = at(10.0 + LONG_COMMAND_S + 3600.0);
@@ -352,4 +355,40 @@ fn progress_from_an_attached_verb_holds_a_claim_until_it_stops() {
         ..claimed
     };
     assert!(matches!(watch(&unclaimed, at(1800.0)), Watch::Release(r) if r.contains("code")));
+}
+
+/// A session whose `ignite start` never recorded a tree answers each wake message, and its
+/// ticket is given back all the same; a running start's progress report keeps it, and a
+/// started session that answers is not given back.
+#[test]
+fn a_session_with_no_tree_is_given_back_whatever_it_answers() {
+    let woken_at = at(30.0 + STALL_S);
+    let unstarted = Watched {
+        prompted_at: at(0.0),
+        code_expires_at: at(1800.0),
+        claimed_at: Some(at(30.0)),
+        last_post: Some(at(60.0)),
+        last_progress: None,
+        woken_at: None,
+        started: false,
+        running_since: None,
+    };
+    assert_eq!(watch(&unstarted, woken_at), Watch::Wake);
+    let answered = Watched {
+        last_post: Some(woken_at.plus_seconds(60.0)),
+        woken_at: Some(woken_at),
+        ..unstarted
+    };
+    let ends = woken_at.plus_seconds(STALL_S);
+    assert!(matches!(watch(&answered, ends), Watch::Release(r) if r.contains("never leased")));
+    let starting = Watched {
+        last_progress: Some(ends.plus_seconds(-60.0)),
+        ..answered
+    };
+    assert_eq!(watch(&starting, ends), Watch::Wait);
+    let started = Watched {
+        started: true,
+        ..answered
+    };
+    assert_eq!(watch(&started, ends), Watch::Wait);
 }
