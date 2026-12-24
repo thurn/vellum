@@ -156,6 +156,7 @@ const ANCHORS: &[Scenario] = &[
 const BECOMES_A_COPY: &[Scenario] = &[Scenario::new(
     "A permanent that becomes a copy of Hollowmurk Siege has neither of its abilities",
 )
+.interaction(&[SIEGE])
 .at(1, P0, TurnStep::PrecombatMain)
 .battlefield(P0, &[SWAMP, FOREST, ISLAND, ISLAND, BEARS, MIRROR])
 .hand(P0, &[SIEGE])
