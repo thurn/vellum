@@ -110,7 +110,6 @@
     "note": "\"He's a 3/4 Ninja creature\" replaces his types and sets his base power and toughness, which the renderer lists one by one under the same condition.",
     "missing": [
       "1",
-      "during",
       "least"
     ],
     "extra": [
@@ -231,14 +230,6 @@
     "missing": [],
     "extra": [
       "addition"
-    ]
-  },
-  "Teo, Spirited Glider": {
-    "reason": "wording",
-    "note": "\"Whenever you attack with one or more creatures with flying\" is the same event as \"whenever one or more creatures you control with flying attack\". One card is discarded, so \"one or more nonland cards\" counts at most that card.",
-    "missing": [],
-    "extra": [
-      "1"
     ]
   },
   "Palace Jailer": {
@@ -430,15 +421,6 @@
     ],
     "extra": [
       "not"
-    ]
-  },
-  "Sokka, Bold Boomeranger": {
-    "reason": "wording",
-    "note": "\"you may discard up to two cards\" permits what \"discard up to two cards\" permits, since the player may choose zero, and the draw still counts the cards discarded.",
-    "missing": [],
-    "extra": [
-      "may",
-      "you"
     ]
   },
   "Sparring Dummy": {
@@ -894,12 +876,15 @@
   },
   "Ride the Shoopuf": {
     "reason": "wording",
-    "note": "The renderer lists the base power and toughness, type and subtype that \"becomes a 7/7 Beast creature\" sets one by one.",
+    "note": "The renderer lists the base power and toughness, type and subtype that \"becomes a 7/7 Beast creature\" sets one by one, and says \"in addition to its other types\" for the type and again for the subtype.",
     "missing": [],
     "extra": [
+      "addition",
       "base",
+      "other",
       "power",
-      "toughness"
+      "toughness",
+      "type"
     ]
   },
   "Electro, Assaulting Battery": {
@@ -1131,15 +1116,6 @@
       "owner"
     ]
   },
-  "Joshua, Phoenix's Dominant // Phoenix, Warden of Fire": {
-    "reason": "wording",
-    "note": "\"you may discard up to two cards\" permits what \"discard up to two cards\" permits, since the player may choose zero, and the draw still counts the cards discarded.",
-    "missing": [],
-    "extra": [
-      "may",
-      "you"
-    ]
-  },
   "Vaan, Street Thief": {
     "reason": "wording",
     "note": "The renderer says \"or\" for \"and/or\" and for the \"and\" of \"each Scout, Pirate, and Rogue\". Each names a creature of any of the three types, once.",
@@ -1164,13 +1140,6 @@
     "extra": [
       "player"
     ]
-  },
-  "Flamecache Gecko": {
-    "reason": "wording",
-    "note": "Adding {B} and then {R} in one resolution, with no chance to act between them, leaves the same mana as adding {B}{R}.",
-    "missing": [],
-    "extra": [],
-    "order": "add -> add, add"
   },
   "Kastral, the Windcrested": {
     "reason": "wording",

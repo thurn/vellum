@@ -48,6 +48,15 @@ impl Ctx {
                 noun.suffix(self.mana_value_above(*amount));
                 return;
             }
+            // Only a trigger names the mana spent on this permanent as X, as Astelli Reclaimer's
+            // enters trigger does. Mockingbird's replacement says "less than or equal to the
+            // amount of mana spent to cast this creature".
+            StatValue::Amount(amount @ crate::Amount::ManaSpent(crate::Objects::This))
+                if self.trigger.is_none() =>
+            {
+                let amount = self.amount(*amount);
+                amount_phrase(cmp, &amount)
+            }
             // "Mana value X or less ..., where X is the sacrificed creature's mana value".
             StatValue::Amount(amount) if self.says_x(*amount) => number_phrase(cmp, "X"),
             // In a damage trigger the carried amount is the damage dealt: "with mana value
