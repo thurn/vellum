@@ -1,0 +1,44 @@
+//! The faces of face-down spells and permanents.
+
+use super::Face;
+use crate::ability::Ability;
+use crate::characteristics::Types;
+use crate::cost::Cost;
+use crate::mana::ManaCost;
+
+/// What a face-down permanent is
+/// ([CR 708.2a](https://yawgatog.com/resources/magic-rules/#R7082a)): "A permanent that enters
+/// the battlefield face down also has these characteristics unless otherwise specified by the
+/// effect that put it onto the battlefield face down": "a 2/2 face-down creature with no text,
+/// no name, no subtypes, and no mana cost." These are its copiable values, applied in layer 1b
+/// ([CR 613.2b](https://yawgatog.com/resources/magic-rules/#R6132b)): "Face-down spells and
+/// permanents have their characteristics modified as defined in rule 708.2." A manifested
+/// permanent (CR 701.40a) and a morph or megamorph spell list the same values.
+pub static FACE_DOWN: Face = Face {
+    types: Types::CREATURE,
+    power: Some(2),
+    toughness: Some(2),
+    ..Face::EMPTY
+};
+
+/// What a cloaked or disguised permanent is, the face [`FaceIx::DOWN_WARD`]: [`FACE_DOWN`]'s
+/// values with ward {2} ([CR 702.168b](https://yawgatog.com/resources/magic-rules/#R702168b)):
+/// "It becomes a 2/2 face-down creature card with ward {2}, no name, no subtypes, and no mana
+/// cost."
+pub static FACE_DOWN_WARD: Face = Face {
+    types: Types::CREATURE,
+    power: Some(2),
+    toughness: Some(2),
+    abilities: &[Ability::ward(Cost::mana(ManaCost::generic(2)))],
+    ..Face::EMPTY
+};
+
+/// Whether `face` is what a face-down spell or permanent is, [`FACE_DOWN`] or
+/// [`FACE_DOWN_WARD`]: the face a spell cast face down has, which "face-down spells" asks of it
+/// ([CR 708.4]): "effects that care about the characteristics of a spell will see only the
+/// face-down spell’s characteristics".
+///
+/// [CR 708.4]: https://yawgatog.com/resources/magic-rules/#R7084
+pub fn is_face_down_face(face: &Face) -> bool {
+    std::ptr::eq(face, &raw const FACE_DOWN) || std::ptr::eq(face, &raw const FACE_DOWN_WARD)
+}

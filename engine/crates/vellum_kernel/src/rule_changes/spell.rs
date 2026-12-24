@@ -202,6 +202,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Colored
         | Filter::Named(_)
         | Filter::Keywords(_)
+        | Filter::FaceDown
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX => true,
         Filter::Stat {
@@ -236,7 +237,6 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
-        | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal

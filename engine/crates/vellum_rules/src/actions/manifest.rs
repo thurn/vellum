@@ -2,7 +2,7 @@
 //! (see [CR 701.58](https://yawgatog.com/resources/magic-rules/#R70158)). Turning a manifested
 //! or cloaked permanent face up is a special action, in [`crate::objects::face_down`].
 //!
-//! Implements: CR 701.40a, CR 701.40e, CR 701.40f, CR 701.58a, CR 708.3, CR 708.5
+//! Implements: CR 701.40a, CR 701.40e, CR 701.40f, CR 701.58a, CR 701.58e, CR 708.3, CR 708.5
 
 use vellum_card::{FaceDownWay, Manifest, Objects};
 
@@ -117,6 +117,25 @@ pub fn manifest<L: Layout>(
     Ok(())
 }
 
+/// `player` manifests or cloaks each of `cards`, one at a time, those of a library from its top
+/// down ([CR 701.58e]): "If an effect instructs a player to cloak multiple cards from a single
+/// library, those cards are cloaked one at a time." A card that a rule keeps off the battlefield
+/// stays where it is ([`allowed`]). Returns the cards turned face down.
+///
+/// [CR 701.58e]: https://yawgatog.com/resources/magic-rules/#R70158e
+pub(crate) fn manifest_each<L: Layout>(
+    game: &mut Game<'_, L>,
+    cards: Bitboard<L::Slot>,
+    player: Seat,
+    way: FaceDownWay,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let cards = allowed(game, cards, player)?;
+    for &card in game.state.in_game_order(game.table, cards)?.iter() {
+        manifest(game, card, player, way, true)?;
+    }
+    Ok(cards)
+}
+
 /// [`vellum_card::Effect::Manifest`]: "[player] manifests [cards]" or "cloaks [cards]". The top
 /// of a library is manifested one card at a time
 /// ([CR 701.40e](https://yawgatog.com/resources/magic-rules/#R70140e)): "If an effect instructs
@@ -160,11 +179,7 @@ pub(crate) fn instruction<L: Layout>(
             return Ok(Outcome::default());
         };
         let (game, _) = run.resolving();
-        let cards = allowed(game, cards, player)?;
-        for &card in game.state.in_game_order(game.table, cards)?.iter() {
-            manifest(game, card, player, m.way, true)?;
-            manifested.insert(card);
-        }
+        manifested = manifest_each(game, cards, player, m.way)?;
     }
     Ok(run.now_in(manifested, Zone::Battlefield))
 }

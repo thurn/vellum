@@ -10,6 +10,21 @@ use super::filters::Kind;
 use super::words::{how_many, with_article};
 
 impl Ctx {
+    /// "Face-down spells you cast this turn cost {1} less to cast."
+    pub(super) fn costs_this_turn(
+        &mut self,
+        rule: &RuleChange,
+        duration: crate::Duration,
+    ) -> Option<String> {
+        if !matches!(rule.what, Governed::SpellCosts { .. })
+            || duration != crate::Duration::EndOfTurn
+        {
+            return None;
+        }
+        let costs = self.rule_change(rule);
+        Some(costs.replacen(" cost ", " this turn cost ", 1))
+    }
+
     /// Oracle puts the turn after an opponent's restriction ("your opponents can't cast
     /// spells during your turn"). Other conditions retain the usual "as long as" wording.
     pub(super) fn rule_condition(

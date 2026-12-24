@@ -2,7 +2,7 @@
 //! that name it ([`Choose`] for a look, [`Revealed`] for a reveal-until).
 
 use crate::characteristics::Types;
-use crate::effect::LibraryRest;
+use crate::effect::{FaceDownWay, LibraryRest};
 use crate::filter::Filter;
 
 /// Where chosen cards go. Onto the battlefield, they enter under the control of the player
@@ -21,6 +21,12 @@ pub enum PutTo {
     Hand { reveal: bool },
     /// "Onto the battlefield", tapped where `tapped` says so.
     Battlefield { tapped: bool },
+    /// "Cloak [them]" or "manifest [them]": each card enters face down, a 2/2 that its controller
+    /// may look at and turn face up ([`crate::Effect::Manifest`]), one at a time
+    /// ([CR 701.58e](https://yawgatog.com/resources/magic-rules/#R70158e)): "those cards are
+    /// cloaked one at a time." A card that a rule keeps off the battlefield stays where it is, so
+    /// a look puts it with the rest. Only a look's [`Choose`] names it. Hide in Plain Sight.
+    BattlefieldFaceDown(FaceDownWay),
     /// "Into [their] graveyard".
     Graveyard,
     /// "Exile [them]", face up.
@@ -52,6 +58,17 @@ pub struct Choose {
     pub up_to: bool,
     pub filter: Filter,
     pub to: PutTo,
+}
+
+impl PutTo {
+    /// How the cards are turned face down, if they enter so.
+    pub const fn face_down(self) -> Option<FaceDownWay> {
+        if let PutTo::BattlefieldFaceDown(way) = self {
+            Some(way)
+        } else {
+            None
+        }
+    }
 }
 
 impl Choose {

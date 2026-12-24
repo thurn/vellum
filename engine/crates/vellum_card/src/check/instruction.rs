@@ -74,7 +74,7 @@ impl Scope<'_> {
         } else {
             Ok(())
         };
-        if super::movement::misplaced_battlefield_or_hand(effect) {
+        if super::movement::misplaced_destination(effect) {
             return Err(Malformed::Dig);
         }
         if let Err(malformed) = super::both(

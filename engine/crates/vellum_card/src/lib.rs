@@ -83,7 +83,7 @@ pub use counter::CounterKind;
 pub use decision::DecisionKind;
 pub use definition::{
     BESTOW_ENCHANT, CardDef, Door, FACE_DOWN, FACE_DOWN_COPY, FACE_DOWN_WARD, FACE_DOWN_WARD_CARD,
-    Face, FaceAbility, FaceIx, FlavorWord, ObjectAbility, card, card_with_shape,
+    Face, FaceAbility, FaceIx, FlavorWord, ObjectAbility, card, card_with_shape, is_face_down_face,
 };
 pub use effect::CastSubstitute;
 pub use effect::{
@@ -126,6 +126,7 @@ pub use words::{
 pub mod prelude {
     pub use crate::CastSubstitute;
     pub use crate::CostKeyword;
+    pub use crate::FaceDownWay;
     pub use crate::SourceBound;
     pub use crate::backup;
     pub use crate::definition::{doors, halves, room};

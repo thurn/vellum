@@ -338,6 +338,9 @@ def test_choices_among_cards_go_to_the_queue_their_instruction_says() -> None:
     assert reveal.takes("Gadget") is None
     take = gadget(ability(0, "Spell", does("Dig", count=5, take=2)))
     assert take.takes("Gadget") == 2
+    cloaked: Json = {"count": 2, "up_to": False, "to": "BattlefieldFaceDown(Cloak)"}
+    cloak = gadget(ability(0, "Spell", does("Dig", count=5, take=cloaked)))
+    assert cloak.takes("Gadget") == 2
     put_back = gadget(ability(0, "Loyalty", does("PutBack", count=2)))
     assert put_back.choices_as_targets("Gadget")
     assert not choose_as_targets(put_back, "Gadget")

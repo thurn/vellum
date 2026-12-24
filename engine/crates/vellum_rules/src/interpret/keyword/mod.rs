@@ -27,13 +27,15 @@ mod suspect;
 
 pub(super) use behold::candidates as beholdable;
 pub(crate) use next_spell::protect as protect_next_spell;
-use vellum_card::{KeywordEffect, Objects};
+use vellum_card::{KeywordEffect, Objects, Players};
+use vellum_kernel::memos::LinkKind;
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::objects::linked;
 use crate::replacement::event::{Event, Impact, Reason};
 use crate::state::Zone;
 use crate::zones;
@@ -64,6 +66,10 @@ pub(crate) fn keyword<L: Layout>(
             attached::instruction(run, player, token, to)
         }
         KeywordEffect::ExileFaceDown(objects) => Ok(exile_face_down(run, objects)?),
+        KeywordEffect::ExileFaceDownLinked(objects) => Ok(exile_face_down_linked(run, objects)?),
+        KeywordEffect::ExileFaceDownSeenBy { cards, viewer } => {
+            Ok(exile_face_down_seen_by(run, cards, viewer)?)
+        }
         KeywordEffect::Connive { objects, count } => connive::instruction(run, objects, count),
         KeywordEffect::Endure {
             objects,
@@ -129,4 +135,38 @@ fn exile_face_down<L: Layout>(
     let taker = run.taker();
     zones::exile_face_down_by(run.game(), taker, objects, Reason::Exile)?;
     Ok(run.now_in(found, Zone::Exile))
+}
+
+/// [`KeywordEffect::ExileFaceDownLinked`]: [`exile_face_down`], with the cards linked to the
+/// object whose ability it is, if it is still that object ([`linked::link`], see CR 607.2a). An
+/// ability with no source links them to nothing.
+fn exile_face_down_linked<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Full> {
+    let source = run.resolution().source();
+    let cards = run.elsewhere_than(objects, Zone::Exile);
+    let outcome = exile_face_down(run, objects)?;
+    if let Some(source) = source {
+        let exiled = cards & run.state().in_zone(Zone::Exile);
+        linked::link(run.game(), exiled, source, LinkKind::ExiledWith)?;
+    }
+    Ok(outcome)
+}
+
+/// [`KeywordEffect::ExileFaceDownSeenBy`]: [`exile_face_down`], after which each of `viewer` may
+/// look at the cards while they stay exiled (see CR 406.3).
+fn exile_face_down_seen_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    viewer: Players,
+) -> Result<Outcome<L>, Full> {
+    let cards = run.elsewhere_than(objects, Zone::Exile);
+    let viewers = run.scene().players(viewer);
+    let outcome = exile_face_down(run, objects)?;
+    let exiled = cards & run.state().in_zone(Zone::Exile);
+    for player in viewers.in_seat_order() {
+        zones::look_at(run.game(), player, exiled);
+    }
+    Ok(outcome)
 }

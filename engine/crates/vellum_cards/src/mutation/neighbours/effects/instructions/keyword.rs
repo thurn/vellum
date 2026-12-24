@@ -63,7 +63,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             other_players(player, KeywordEffect::NextSpellCantBeCountered, add);
         }
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
-        KeywordEffect::ExileFaceDown(which) => exile_face_down(which, add),
+        KeywordEffect::ExileFaceDown(_)
+        | KeywordEffect::ExileFaceDownLinked(_)
+        | KeywordEffect::ExileFaceDownSeenBy { .. } => exiles_face_down(effect, add),
         KeywordEffect::BecomeRenowned(objects) => {
             status(objects, KeywordEffect::BecomeRenowned, add);
         }
@@ -204,13 +206,36 @@ fn clash(
     }
 }
 
-fn exile_face_down(which: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
-    add(
-        Kind::Keyword,
-        "exile face up".to_owned(),
-        Effect::Exile(which),
-    );
-    let down = |o| Effect::Keyword(leak(KeywordEffect::ExileFaceDown(o)));
+/// The neighbours of each way to exile cards face down: linked to nothing for one linked to its
+/// source, and seen by other players for one that some may look at.
+fn exiles_face_down(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
+    if let KeywordEffect::ExileFaceDown(which) = *effect {
+        exile_face_down(which, KeywordEffect::ExileFaceDown, Effect::Exile, add);
+    } else if let KeywordEffect::ExileFaceDownLinked(which) = *effect {
+        add(
+            Kind::Keyword,
+            "not linked".to_owned(),
+            Effect::Keyword(leak(KeywordEffect::ExileFaceDown(which))),
+        );
+        let down = KeywordEffect::ExileFaceDownLinked;
+        exile_face_down(which, down, Effect::ExileLinked, add);
+    } else if let KeywordEffect::ExileFaceDownSeenBy { cards, viewer } = *effect {
+        let down = |cards| KeywordEffect::ExileFaceDownSeenBy { cards, viewer };
+        exile_face_down(cards, down, Effect::Exile, add);
+        let seen_by = |viewer| KeywordEffect::ExileFaceDownSeenBy { cards, viewer };
+        other_players(viewer, seen_by, add);
+    }
+}
+
+/// The neighbours of an exile face down are the same exile face up, and of other cards.
+fn exile_face_down(
+    which: Objects,
+    down: impl Fn(Objects) -> KeywordEffect,
+    up: fn(Objects) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(Kind::Keyword, "exile face up".to_owned(), up(which));
+    let down = |o| Effect::Keyword(leak(down(o)));
     for (name, objects) in objects_in(which, &down) {
         add(Kind::EffectObjects, name, down(objects));
     }

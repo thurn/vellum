@@ -7,7 +7,7 @@ use std::ops::RangeInclusive;
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    CardDef, Colors, Effect, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx, Manifest,
+    CardDef, Colors, Effect, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx,
 };
 
 use crate::command_zone::COMMANDERS;
@@ -359,15 +359,7 @@ pub(super) fn gather_extra(
 /// [`FaceIx::DOWN_WARD`]: it has disguise, or an ability of it cloaks. Only a game with such a
 /// card holds [`FACE_DOWN_WARD_CARD`], whose ward ability no other game indexes.
 fn has_face_down_ward(def: &CardDef) -> bool {
-    let cloaks = |e: &Effect| {
-        matches!(
-            e,
-            Effect::Manifest(Manifest {
-                way: FaceDownWay::Cloak,
-                ..
-            })
-        )
-    };
+    let cloaks = |e: &Effect| e.turns_face_down(|way| way == FaceDownWay::Cloak);
     def.faces.iter().any(|face| {
         face.casting
             .iter()

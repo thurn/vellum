@@ -25,10 +25,11 @@ mod changes;
 mod chosen;
 mod nth;
 mod raises;
+mod started;
 use changes::CostChanges;
 use chosen::has_chosen_value;
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
-pub(crate) use raises::targets_only_raise;
+pub(crate) use raises::{target_raise, targets_only_raise};
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
@@ -112,6 +113,8 @@ pub(crate) struct SpellCosts<L: Layout> {
     any: CostChanges,
     active: [Option<(RuleId, L::Slot)>; 8],
     len: u8,
+    /// Those resolved effects make ([`started`]).
+    started: Rules,
     overflow: bool,
 }
 
@@ -122,11 +125,13 @@ impl<L: Layout> SpellCosts<L> {
     pub(crate) fn of(s: &State<L>, t: &GameTable, player: Seat) -> Self {
         let rules = t.rules_of(RuleKind::SpellCost);
         let (mut any, mut active, mut len) = (CostChanges::default(), [None; 8], 0usize);
+        let started = s.started_rules_for(player).common(rules);
         if rules.is_empty() || first_spell_has_no_tax(s, t, player, rules) {
             return SpellCosts {
                 any,
                 active,
                 len: 0,
+                started,
                 overflow: false,
             };
         }
@@ -172,6 +177,7 @@ impl<L: Layout> SpellCosts<L> {
                         any,
                         active,
                         len: 0,
+                        started,
                         overflow: true,
                     };
                 }
@@ -193,6 +199,7 @@ impl<L: Layout> SpellCosts<L> {
             any,
             active,
             len: u8::try_from(len).expect("at most 8 active spell-cost rules"),
+            started,
             overflow: false,
         }
     }
@@ -214,10 +221,10 @@ impl<L: Layout> SpellCosts<L> {
                 .filter_map(|id| drop_at(t.rule(id)))
                 .max()
         } else {
-            self.active[..usize::from(self.len)]
-                .iter()
-                .flatten()
-                .filter_map(|&(id, _)| drop_at(t.rule(id)))
+            (self.active[..usize::from(self.len)].iter().flatten())
+                .map(|&(id, _)| id)
+                .chain(self.started.iter())
+                .filter_map(|id| drop_at(t.rule(id)))
                 .max()
         };
         let own = face
@@ -248,8 +255,11 @@ impl<L: Layout> SpellCosts<L> {
         }
         let mut changes = self.any;
         let own = t.can(Capability::SelfCostReduction);
-        if self.len == 0 && changes.is_none() && !own {
+        if self.len == 0 && changes.is_none() && !own && self.started.is_empty() {
             return Ok(cost);
+        }
+        if !self.started.is_empty() {
+            started::add(s, t, self.started, player, spell, face, x, &mut changes);
         }
         if own {
             own_changes(s, t, player, spell, face, x, &mut changes)?;
@@ -584,6 +594,10 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     if t.can(Capability::SelfCostReduction) {
         own_changes(s, t, player, spell, face, x, &mut changes)?;
     }
+    let started = s.started_rules_for(player).common(rules);
+    if !started.is_empty() {
+        started::add(s, t, started, player, spell, face, x, &mut changes);
+    }
     if first_spell_has_no_tax(s, t, player, rules) {
         return Ok(changes.apply(cost));
     }
@@ -729,63 +743,4 @@ fn targeted<L: Layout>(
         | Filter::Blocking
         | Filter::Blocked => accepts(spells, face, x),
     }
-}
-
-/// How much the rules that change what a spell costs by what it targets add to the generic
-/// mana of casting `face` of `spell` for `player` were its targets `targets`, less what they
-/// take away, the spell's own abilities among them: what choosing a target would change of the total cost being determined (see
-/// [CR 601.2f]), which the caster must be able to pay (see [CR 601.2h]): "The player pays the
-/// total cost."
-///
-/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
-#[cold]
-#[inline(never)]
-pub(crate) fn target_raise<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    spell: Option<L::Slot>,
-    face: &Face,
-    x: u64,
-    targets: &[Target<L>],
-) -> Result<i64, Full> {
-    let mut changes = CostChanges::default();
-    if t.can(Capability::SelfCostReduction)
-        && let Some(spell) = spell
-    {
-        for ability in face.abilities {
-            if let Some(rule) = ability.rule()
-                && let Governed::SpellCosts { spells, change, .. } = rule.what
-                && spells.reads_spell_targets()
-                && ability.zones().contains(Zone::Stack)
-                && filter::is_for(&rule.players, player, player)
-                && targeted(s, t, spells, face, x, spell, player, targets)
-                && interpret::condition_holds_for(s, t, spell, player, ability)
-            {
-                let by = count_of(s, t, spell, player, player, change)?;
-                changes.add(change, by);
-            }
-        }
-    }
-    let rules = t.rules_of(RuleKind::SpellCost);
-    let lost = s.any_abilities_lost();
-    for (slot, d) in s.permanents_with_derived() {
-        for id in s.definition(slot).rules(t).common(rules).iter() {
-            let rule = t.rule(id);
-            let Governed::SpellCosts { spells, change, .. } = rule.what else {
-                unreachable!("a rule change about what a spell costs");
-            };
-            if spells.reads_spell_targets()
-                && filter::is_for(&rule.players, player, d.controller)
-                && targeted(s, t, spells, face, x, slot, d.controller, targets)
-                && cost_rule_holds(s, t, slot, id, lost)
-            {
-                let by = count_of(s, t, slot, d.controller, player, change)?;
-                changes.add(change, by);
-            }
-        }
-    }
-    let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
-    Ok(wide(changes.more).saturating_sub(wide(changes.less_in_all())))
 }

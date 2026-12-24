@@ -19,6 +19,7 @@ mod companion;
 mod copies;
 mod derive;
 mod equipment;
+mod face_down;
 mod facts;
 pub(crate) mod fixtures;
 mod knowledge;

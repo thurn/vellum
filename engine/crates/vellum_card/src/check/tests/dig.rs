@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::effect::Taken;
-use crate::effect::build::change_rule;
-use crate::{Amount, SpellCost};
+use crate::effect::build::{change_rule, dig};
+use crate::{Amount, Choose, FaceDownWay, PutTo, SpellCost};
 
 /// A look at another player's library does nothing but exile cards face down, and one or more.
 #[test]
@@ -30,6 +30,37 @@ fn a_look_at_another_library_only_exiles_face_down() {
     for refused in [NONE, TO_HAND, ON_TOP] {
         assert_eq!(checked(refused), Err(Malformed::Dig));
     }
+}
+
+/// Only the cards chosen from a look are put onto the battlefield face down, not those a search
+/// splits between two places.
+#[test]
+fn only_a_look_turns_cards_face_down() {
+    const CLOAKED: PutTo = PutTo::BattlefieldFaceDown(FaceDownWay::Cloak);
+    const LOOK: &[Ability] = &[Ability::spell().effect(&dig(
+        you(),
+        5,
+        Taken::Choose(&Choose {
+            count: 2,
+            up_to: false,
+            filter: Filter::Any,
+            to: CLOAKED,
+        }),
+        LibraryOrder::Random,
+    ))];
+    const fn search(first: PutTo, rest: PutTo) -> Effect {
+        Effect::Search {
+            player: you(),
+            filter: Filter::Any,
+            count: Amount::Fixed(2),
+            found: Found::Split { first, rest },
+        }
+    }
+    const FIRST: &[Ability] = &[Ability::spell().effect(&search(CLOAKED, PutTo::Exile))];
+    const REST: &[Ability] = &[Ability::spell().effect(&search(PutTo::Exile, CLOAKED))];
+    assert_eq!(checked(LOOK), Ok(()));
+    assert_eq!(checked(FIRST), Err(Malformed::Dig));
+    assert_eq!(checked(REST), Err(Malformed::Dig));
 }
 
 /// "Until you exile another card with this creature" is a permission's duration alone.

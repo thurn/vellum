@@ -430,7 +430,10 @@ pub(crate) fn attached_face_tone(face: &Face) -> Option<TargetTone> {
 fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
     match *kw {
         // It can no longer block.
-        KeywordEffect::ExileFaceDown(objects) | KeywordEffect::Suspect(objects) => {
+        KeywordEffect::ExileFaceDown(objects)
+        | KeywordEffect::ExileFaceDownLinked(objects)
+        | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. }
+        | KeywordEffect::Suspect(objects) => {
             if is_target_obj(objects, target) {
                 ToneAcc::One(TargetTone::Harmful)
             } else {

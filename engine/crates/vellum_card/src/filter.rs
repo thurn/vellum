@@ -240,7 +240,9 @@ pub enum Filter {
     /// Is a face-down permanent ([`crate::FaceIx::is_face_down`]): Ixidron's "face-down
     /// creatures" and Expose the Culprit's "target face-down creature";
     /// `Filter::Not(&Filter::FaceDown)` is Whisperwood Elemental's "face-up". A card in any
-    /// other zone than the battlefield never passes.
+    /// other zone than the battlefield never passes. A rule change about spells reads it of the
+    /// face the spell is cast with ([`crate::is_face_down_face`]): Goblin Maskmaker's "face-down
+    /// spells you cast".
     FaceDown,
     /// Is saddled ([CR 702.171b]): "Saddled is a designation that has no rules meaning other
     /// than to act as a marker that spells and abilities can identify." Only a permanent can

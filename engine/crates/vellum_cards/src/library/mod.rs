@@ -25,6 +25,7 @@ pub mod cast_memory;
 pub mod casting;
 pub mod choices;
 pub mod chosen;
+pub mod cloaks_and_exiles;
 pub mod coins;
 pub mod combat;
 pub mod combat_and_exile;
@@ -217,6 +218,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exiled_by_type::BY_CARD,
     expend::BY_CARD,
     face_down::BY_CARD,
+    cloaks_and_exiles::BY_CARD,
     first_of_turn::BY_CARD,
     first_time::BY_CARD,
     forage::BY_CARD,

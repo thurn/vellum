@@ -1,6 +1,6 @@
 //! Putting cards onto the battlefield face down by an effect: manifest and cloak.
 
-use super::{Effect, Objects, Players};
+use super::{Choose, Effect, Objects, Players, Taken};
 
 /// "[Player] manifests [cards]" or "[player] cloaks [cards]" ([`Effect::Manifest`]): each card
 /// becomes a 2/2 face-down creature and is put onto the battlefield under that player's
@@ -61,6 +61,30 @@ impl FaceDownWay {
 }
 
 impl Effect {
+    /// Whether this instruction, not one inside it, manifests or cloaks cards in a way `asked`
+    /// accepts: [`Effect::Manifest`], or a look that puts the cards chosen onto the battlefield
+    /// face down ([`crate::PutTo::BattlefieldFaceDown`]).
+    pub fn turns_face_down(&self, asked: impl Fn(FaceDownWay) -> bool) -> bool {
+        let puts = |choose: &Choose| choose.to.face_down().is_some_and(&asked);
+        if let Effect::Manifest(manifest) = self {
+            asked(manifest.way)
+        } else if let Effect::Dig {
+            take: Taken::Choose(choose) | Taken::ChooseRevealed(choose),
+            ..
+        } = self
+        {
+            puts(choose)
+        } else if let Effect::Dig {
+            take: Taken::ChooseThen(first, then),
+            ..
+        } = self
+        {
+            puts(first) || puts(then)
+        } else {
+            false
+        }
+    }
+
     /// "Manifest the top [count] cards of [players]'s library", as on Whisperwood Elemental
     /// and Soul Summons.
     pub const fn manifest_top(players: &'static Players, count: u8) -> Effect {

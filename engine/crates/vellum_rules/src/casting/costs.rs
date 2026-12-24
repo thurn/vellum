@@ -5,8 +5,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{
-    Ability, Castings, Chosen, CostAction, FACE_DOWN, Face, FaceIx, KeyedGrants, ManaCost, Types,
-    Words,
+    Ability, Castings, Chosen, CostAction, Face, FaceIx, KeyedGrants, ManaCost, Types, Words,
 };
 use crate::continuous::ability_cost;
 use crate::continuous::rule_change;
@@ -222,10 +221,7 @@ pub(super) fn any_type<L: Layout>(cost: PaymentCost<L>) -> Result<PaymentCost<L>
 fn mana_cost(face: &Face, free: bool) -> ManaCost {
     if free {
         ManaCost::NONE
-    } else if !face.has_mana_cost
-        && (std::ptr::eq(face, &raw const FACE_DOWN)
-            || std::ptr::eq(face, &raw const crate::card::FACE_DOWN_WARD))
-    {
+    } else if !face.has_mana_cost && vellum_card::is_face_down_face(face) {
         // See CR 702.37c: "pay {3} rather than pay its mana cost."
         ManaCost::generic(3)
     } else {

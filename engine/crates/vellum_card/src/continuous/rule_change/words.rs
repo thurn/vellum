@@ -233,6 +233,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         Filter::Types(types) if types == Types::SORCERY => "sorceries",
         Filter::Types(types) if types == Types::INSTANT => "instants",
         Filter::Types(types) if types == Types::CREATURE => "creature spells",
+        Filter::FaceDown => "face-down spells",
         Filter::Types(_)
         | Filter::Supertypes(_)
         | Filter::SubtypeWord(_)
@@ -283,7 +284,6 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
-        | Filter::FaceDown
         | Filter::Not(_)
         | Filter::All(_)
         | Filter::AnyOf(_)

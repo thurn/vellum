@@ -2,6 +2,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, CANT_BE_COUNTERED, CardDef, Filter, Governed, Objects, RuleChange,
+    SpellCost,
 };
 
 use crate::event::Replaces;
@@ -63,6 +64,23 @@ fn comes_with_a_phase(ability: &Ability, rule: &'static RuleChange) -> bool {
         matches!(instruction, vellum_card::Effect::AdditionalPhases { only: Some(only), .. }
             if std::ptr::eq(*only, rule))
     })
+}
+
+/// Whether a change to what spells cost says all of it by itself, so that a resolved effect may
+/// start it: an amount that is counted reads the permanent that makes the rule, and a target or
+/// a value chosen is read for that permanent too.
+fn prices_without_its_maker(rule: &RuleChange) -> bool {
+    matches!(
+        rule.what,
+        Governed::SpellCosts {
+            spells,
+            change: SpellCost::More(_)
+                | SpellCost::Less(_)
+                | SpellCost::AtLeast(_)
+                | SpellCost::LessMana(_),
+            ..
+        } if !spells.reads_spell_targets() && !spells.reads_chosen()
+    )
 }
 
 #[allow(clippy::too_many_lines)] // One arm per shape of rule change.
@@ -201,6 +219,11 @@ fn number_for(
             if kind.started_on_a_permanent()
                 || (kind == RuleKind::CreaturesCantAttack && comes_with_a_phase(ability, rule)) =>
         {
+            Ok(Replaces::NONE)
+        }
+        // "Face-down spells you cast this turn cost {1} less to cast.": started on the players it
+        // names, as an Effects entry each, which the rules' `spell_cost` adds up.
+        (false, false) if kind == RuleKind::SpellCost && prices_without_its_maker(rule) => {
             Ok(Replaces::NONE)
         }
         // "The next spell you cast this turn can't be countered": started on that spell as it
