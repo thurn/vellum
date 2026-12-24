@@ -436,7 +436,15 @@ impl Ctx {
             (When::AsInstant, Governed::ActivateLoyaltyAbilities(_)) => {
                 format!("{who} may {what} any time {they} could cast an instant")
             }
-            (When::AsInstant, _) => format!("{who} may {what} as though they had flash"),
+            (When::AsInstant, _) => {
+                // "Any player may cast Sliver spells as though they had flash".
+                let who = if who == "each player" {
+                    "any player"
+                } else {
+                    &who
+                };
+                format!("{who} may {what} as though they had flash")
+            }
             (When::AsUsual, _) => format!("{who} {what} as usual"),
             (When::Optionally, _) => format!("{who} may choose not to {what}"),
         }

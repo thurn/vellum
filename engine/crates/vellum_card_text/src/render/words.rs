@@ -76,6 +76,8 @@ pub(super) fn article(word: &str) -> &'static str {
     let digits = word.len() - word.trim_start_matches(|c: char| c.is_ascii_digit()).len();
     let number = &word[..digits];
     match word.chars().next() {
+        // "A unity counter": it starts with the sound of "you".
+        _ if word.starts_with("unity") => "a",
         Some(c) if "aeiouAEIOU".contains(c) => "an",
         // "eight", "eighty", "eight hundred", "eleven" and "eighteen".
         Some('8') => "an",

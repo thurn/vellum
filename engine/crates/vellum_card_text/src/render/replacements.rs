@@ -74,7 +74,7 @@ impl Ctx {
                 let kind = Kind::Permanent;
                 vec![format!(
                     "{} enter tapped",
-                    self.noun(*objects, kind).plural(kind)
+                    self.noun(*objects, kind).every(kind, true)
                 )]
             }
             (_, Rewrite::EntersTapped) => vec![format!("{this} enters tapped")],

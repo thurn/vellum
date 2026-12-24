@@ -59,6 +59,9 @@ impl Ctx {
         if let Some(said) = self.this_and_group(objects) {
             return said;
         }
+        if let Some(said) = self.all_for_now(objects) {
+            return said;
+        }
         if let Objects::All {
             zone: Zone::Battlefield,
             filter,
@@ -72,6 +75,30 @@ impl Ctx {
             return said;
         }
         self.objects(objects)
+    }
+
+    /// "All other creatures get -1/-1 until end of turn" and "all non-Zombie creatures":
+    /// what an effect that ends with the turn does to every permanent no player is named for.
+    fn all_for_now(&mut self, objects: Objects) -> Option<String> {
+        if !self.lasts_turn {
+            return None;
+        }
+        let (other, filter) = match objects {
+            Objects::Other(&Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }) => ("other ", filter),
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            } if says_not(filter) => ("", filter),
+            _ => return None,
+        };
+        if mentions_owner(filter) || filter.reads_amount().is_some() {
+            return None;
+        }
+        let noun = self.every_object(Zone::Battlefield, filter, true);
+        Some(format!("all {other}{noun}"))
     }
 
     pub(super) fn every_object(
@@ -545,4 +572,13 @@ pub(super) fn either_search(
     };
     let zones = super::words::list(zones, "and/or");
     format!("{whose} {zones} for {cards}{found}. If you search your library this way, {shuffle}")
+}
+
+/// Whether `filter` leaves out a type or a subtype: "nonartifact", "non-Zombie".
+fn says_not(filter: Filter) -> bool {
+    match filter {
+        Filter::All(parts) => parts.iter().any(|&part| says_not(part)),
+        Filter::Not(inner) => matches!(*inner, Filter::Types(_) | Filter::SubtypeWord(_)),
+        _ => false,
+    }
 }

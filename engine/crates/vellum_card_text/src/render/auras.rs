@@ -31,7 +31,10 @@ impl Ctx {
     /// [`Ctx::objects`], as an instruction that moves them names them: the card an Aura
     /// enchants in a graveyard is "enchanted creature card".
     pub(super) fn moved_card(&mut self, objects: Objects) -> String {
-        let named = self.objects(objects);
+        let mut named = self.objects(objects);
+        if objects == Objects::TriggeredOn && self.moves_what_died() && named == "that creature" {
+            "that card".clone_into(&mut named);
+        }
         match self.attached {
             Attached::Aura { card: true, .. } if objects == Objects::AttachedTo => {
                 format!("{named} card")

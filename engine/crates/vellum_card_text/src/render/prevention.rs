@@ -77,17 +77,15 @@ impl Ctx {
                 noun.singular(Kind::Permanent)
             )];
         }
-        let to = if let Recipients::Permanents(objects @ Objects::All { .. }) = to {
+        let to = if let Recipients::Permanents(
+            objects @ (Objects::All { .. } | Objects::Target(_)),
+        ) = to
+        {
             self.each_of(objects)
         } else if to == Recipients::Permanents(Objects::This) {
             // The object deals the damage, so it is dealt to "itself", as Stuffy Doll's
             // "{T}: This creature deals 1 damage to itself."
             "itself".to_owned()
-        } else if let Recipients::Permanents(Objects::Target(n)) = to
-            && self.targets.get(n.index()).is_some_and(|spec| spec.up_to_x)
-        {
-            // "Deals X damage to each of up to X target creatures": each takes all of it.
-            format!("each of {}", self.recipients(to))
         } else if let Recipients::Permanents(Objects::InZoneOf {
             zone: zone @ Zone::Battlefield,
             players: Players::ThatPlayer,
