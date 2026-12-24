@@ -33,7 +33,7 @@ impl Ctx {
 
     /// "You may have the base power and toughness of each other creature you control become
     /// equal to this creature's power until end of turn": one amount sets both numbers of
-    /// several creatures ([CR 613.4b](https://yawgatog.com/resources/magic-rules/#R6134b)).
+    /// each ([CR 613.4b](https://yawgatog.com/resources/magic-rules/#R6134b)).
     fn may_have_base_pt_become(&mut self, effect: &Effect) -> Option<String> {
         let Effect::Modify {
             objects,
@@ -45,7 +45,6 @@ impl Ctx {
         };
         if **power != **toughness
             || matches!(**power, Amount::Fixed(_) | Amount::X)
-            || !self.is_plural(objects)
         {
             return None;
         }

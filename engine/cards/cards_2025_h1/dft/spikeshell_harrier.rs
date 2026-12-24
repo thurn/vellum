@@ -41,3 +41,41 @@ pub static CARD: CardDef = Printed::SpikeshellHarrier
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const HARRIER: &str = Card::SpikeshellHarrier;
+    const THEIRS: &str = Prop::Flier;
+    const ISLANDS: [&str; 5] = [Card::Island; 5];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // "Players do not have speed until a rule or effect sets their speed to a specific
+        // value." (CR 702.179b)
+        Scenario::new("With no player having a speed, nothing is reduced")
+            .battlefield(P0, &ISLANDS)
+            .battlefield(P1, &[THEIRS])
+            .hand(P0, &[HARRIER])
+            .actions(&[
+                ME.casts(HARRIER),
+                Resolve,
+                Resolve,
+                ME.speed(0),
+                THEM.speed(0),
+            ]),
+        Scenario::new("An opponent at speed 3 against your 2 goes down to 2")
+            .battlefield(P0, &ISLANDS)
+            .battlefield(P1, &[THEIRS])
+            .hand(P0, &[HARRIER])
+            .speed(P0, 2)
+            .speed(P1, 3)
+            .actions(&[
+                ME.casts(HARRIER),
+                Resolve,
+                Resolve,
+                ME.speed(2),
+                THEM.speed(2),
+            ]),
+    ];
+}
