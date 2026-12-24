@@ -347,18 +347,20 @@ AND_WHEN: re.Pattern[str] = re.compile(r" and (?:when|whenever) ")
 
 def also_events(found: list[Node], build: Build, *, once: bool) -> list[Ability] | None:
     """One ability that any of the events of `found` triggers, with `once` each turn."""
-    suffix = f"){ONCE_METHOD}" if once else ")"
     events = [event_head(node, build) for node in found]
     heads: list[str] = []
+    after: set[str] = set()
     for one in events:
         if one is None:
             return None
-        head = one[1]
-        if not head.startswith(HEAD) or not head.endswith(suffix):
+        parts = split_head(one[1])
+        if parts is None:
             return None
-        heads.append(head.removeprefix(HEAD).removesuffix(suffix))
-        if not balanced(heads[-1]):
-            return None
+        heads.append(parts[0])
+        after.add(parts[1])
+    # What follows the trigger, such as the zone it works in, is one for the ability.
+    if len(after) != 1 or (ONCE_METHOD in (suffix := after.pop())) != once:
+        return None
     drafted = [one[0] for one in events if one is not None]
     if len(set(heads)) != len(heads) or any(
         (one.effects, one.targets) != (drafted[0].effects, drafted[0].targets)
@@ -373,17 +375,19 @@ def also_events(found: list[Node], build: Build, *, once: bool) -> list[Ability]
     for head in reversed(heads[1:-1]):
         joined = shared_trigger(build, f"{head}.also(&{joined})")
     both = shared_trigger(build, f"{heads[0]}.also(&{joined})")
-    return [replace(first, builder=f"{HEAD}{both}{suffix}")]
+    return [replace(first, builder=f"{HEAD}{both}){suffix}")]
 
 
-def balanced(head: str) -> bool:
-    """Whether `head` is one trigger expression, with no method of the ability after it."""
-    depth = 0
-    for char in head:
-        depth += {"(": 1, ")": -1}.get(char, 0)
-        if depth < 0:
-            return False
-    return depth == 0
+def split_head(head: str) -> tuple[str, str] | None:
+    """The trigger of a `Ability::triggered(&..)` head and what follows the call."""
+    if not head.startswith(HEAD):
+        return None
+    depth = 1
+    for index in range(len(HEAD), len(head)):
+        depth += {"(": 1, ")": -1}.get(head[index], 0)
+        if depth == 0:
+            return head[len(HEAD) : index], head[index + 1 :]
+    return None
 
 
 TRIGGERS.register("FullyUnlock", fully_unlock)
