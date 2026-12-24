@@ -290,7 +290,7 @@ pub(super) fn pays<L: Layout>(
         let with = reduced_by(s, t, c, keyword, candidate)?;
         let mut cost = total_cost(s, t, entry, &with)?;
         if raise != 0 {
-            cost.generic = target_costs::add(cost.generic, raise);
+            cost = target_costs::raised(cost, raise);
         }
         let kept = kept_slot(s, t, keyword, candidate);
         if (Payability::of(s, t, entry).excluding(kept)).covers(s, t, &with, entry, cost)? {
