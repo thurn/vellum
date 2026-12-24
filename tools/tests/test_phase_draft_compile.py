@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 from vellum_tools import phase_draft
 from vellum_tools.phase_draft import delayed, hoist
+from vellum_tools.phase_draft.bridge import b7_keywords_costs
 from vellum_tools.phase_draft.build import Build, put_onto
 from vellum_tools.phase_draft.targets import any_of
 
@@ -58,3 +59,14 @@ def test_put_onto_writes_a_literal_only_for_what_differs() -> None:
         "..onto_battlefield_under(those(), you()) })"
     )
     assert build.uses == {"use vellum_card::PutOnto;"}
+
+
+def test_a_noncreature_card_cannot_be_cast_face_down_for_its_disguise() -> None:
+    build = Build(
+        oracle_lines=["Disguise {W}"], card_type={"core_types": ["Enchantment"]}
+    )
+    with pytest.raises(phase_draft.Unsupported) as error:
+        b7_keywords_costs.casting("Disguise")(
+            {"type": "Cost", "shards": ["White"], "generic": 0}, build
+        )
+    assert error.value.node_kind == "keyword:Disguise.noncreature"
