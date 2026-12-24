@@ -477,15 +477,6 @@ class Cards:
             return cast("str | None", first[0].get("action")) if first else None
         return None
 
-    def taps_as_cost(self, card: str, face: int = 0) -> bool:
-        """Whether an additional cost of the face taps permanents its caster chooses ("tap two
-        untapped creatures and/or lands you control")."""
-        faces = self.faces.get(card, [])
-        return 0 <= face < len(faces) and any(
-            part.get("action") == "Tap"
-            for part in cast(list[Json], faces[face].get("additional_cost", []))
-        )
-
     def casting_bit(self, card: str, keyword: str, face: int = 0) -> int | None:
         return casting_bit(self.casting(card, face), keyword)
 

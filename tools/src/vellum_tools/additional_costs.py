@@ -1,0 +1,15 @@
+"""What a face's additional cost to cast makes its caster choose, for the oracle scripts."""
+
+from typing import cast
+
+from .card_facts import Cards, Json
+
+
+def taps_as_cost(cards: Cards, card: str, face: int = 0) -> bool:
+    """Whether an additional cost of the face taps permanents its caster chooses ("tap two
+    untapped creatures and/or lands you control")."""
+    faces = cards.faces.get(card, [])
+    return 0 <= face < len(faces) and any(
+        part.get("action") == "Tap"
+        for part in cast(list[Json], faces[face].get("additional_cost", []))
+    )

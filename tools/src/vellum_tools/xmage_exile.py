@@ -7,6 +7,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, cast
 
+from .additional_costs import taps_as_cost
 from .card_facts import FREE, Cards, Json, Unsupported
 from .casting_facts import GRANTED_HARMONIZE
 from . import xmage_costs
@@ -61,7 +62,7 @@ def harmonize(
     ex.emit(f"activateAbility({ex.at(p)}, {who}, {text});")
 
 
-def tap_cost(ex: Exporter, who: str, p: Position, card: str | None) -> None:
+def tap_cost(ex: Exporter, who: str, p: Position, card: str | None, spell: str) -> None:
     """Answers a creature tap as part of casting a spell. Conspire already queued whether
     to pay the cost. Harmonize asks whether to tap a creature, then chooses it and taps it.
     """
@@ -69,6 +70,10 @@ def tap_cost(ex: Exporter, who: str, p: Position, card: str | None) -> None:
         ex.emit(f"setChoice({who}, false);")
         return
     name = java_string(p.object_name(card))
+    if taps_as_cost(ex.cards, spell):
+        # An additional cost to cast: XMage asks which permanent, with no yes or no first.
+        ex.emit(f"setChoice({who}, {name});")
+        return
     if ex.conspire_taps_pending:
         ex.conspire_taps_pending -= 1
         ex.emit(f"setChoice({who}, {name});")
