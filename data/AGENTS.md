@@ -8,9 +8,9 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `audio/manifest.json` selects the sources and variants for the client's music
   and sound effects. `just audio` writes the media under `audio/assets/` and the
   exact music loop lengths to `audio/loops.json`.
-- `pytest-reads.json` maps each Python test file of `tools/` and `efficiency/` to
-  the tracked files, directories and modules its tests read or load while they
-  run, and each module to those it reads while it is imported, so a pytest
+- `pytest-reads.json` maps each Python test file of `tools/` and `efficiency/`
+  to the tracked files, directories and modules its tests read or load while
+  they run, and each module to those it reads while it is imported, so a pytest
   check's input hash covers them
   (`tools/src/vellum_tools/ignite/pytest_reads.py`). A test that reads something
   the record lacks fails with the entry to add;

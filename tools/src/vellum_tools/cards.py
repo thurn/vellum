@@ -144,38 +144,10 @@ def implemented_names() -> list[str]:
 def listed(path: Path = card_store.STORE) -> tuple[list[Json], list[Json]]:
     """The store's records for `implemented_names`' cards, each once, and for the tokens and emblems
     they make: the cards the tools work on. It looks up every implemented card, which takes
-    seconds, so code that knows which cards it needs calls `named`."""
+    seconds, so code that knows which cards it needs calls `card_store.named`."""
     with card_store.Store(path) as store:
         found = {str(r["scryfall_id"]): r for r in store.cards(implemented_names())}
-        return list(found.values()), made_by(store, found.values())
-
-
-def named(path: Path, names: Iterable[str]) -> tuple[list[Json], list[Json]]:
-    """The store's records for the cards of `names`, each once, and for the tokens and emblems of
-    `names` and those the cards make. A name the store has for neither (a prop's role) is
-    passed over. The cost grows with `names` alone, however many cards are implemented.
-    """
-    found: dict[str, Json] = {}
-    tokens: dict[str, Json] = {}
-    with card_store.Store(path) as store:
-        for name in dict.fromkeys(names):
-            record = store.card(name)
-            if record is not None:
-                found.setdefault(str(record["scryfall_id"]), record)
-            else:
-                tokens.update({str(t["scryfall_id"]): t for t in store.tokens(name)})
-        made = made_by(store, found.values())
-    # A token a named card makes comes last, so that it is the one a reader keeps of several
-    # tokens with one name.
-    for token in made:
-        tokens.pop(str(token["scryfall_id"]), None)
-    return list(found.values()), [*tokens.values(), *made]
-
-
-def made_by(store: card_store.Store, records: Iterable[Json]) -> list[Json]:
-    """The records of the tokens and emblems that the cards of `records` make, each once."""
-    made = {str(t["scryfall_id"]): t for r in records for t in store.made_by(r)}
-    return list(made.values())
+        return list(found.values()), store.all_made_by(found.values())
 
 
 def printings(path: Path) -> dict[str, Printing]:

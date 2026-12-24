@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from . import card_store, cards
+from . import card_store
 from .forge_payment import (
     add_mode_mana,
     add_position_details,
@@ -108,7 +108,7 @@ def card_faces(store: Path, names: Iterable[str]) -> dict[str, Card]:
     GameState line needs, its printed loyalty, which GameState does not supply on its own, and
     its Oracle text, from which Forge builds its description of an ability."""
     faces: dict[str, Card] = {}
-    found, tokens = cards.named(store, names)
+    found, tokens = card_store.named(store, names)
     for record in [*found, *tokens]:
         for face in cast(list[JsonObject], record["faces"]):
             loyalty = face.get("loyalty")

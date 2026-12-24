@@ -15,7 +15,7 @@ from typing import cast
 
 from . import paths, xmage_classes, xmage_commander
 from .oracle_counters import PT_COUNTERS, require_counter, xmage_counters
-from .cards import named
+from .card_store import named
 from .given_costs import given_keyed
 from .casting_facts import (
     FACE_DOWN_KEYWORDS,

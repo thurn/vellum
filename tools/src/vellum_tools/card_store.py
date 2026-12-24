@@ -181,6 +181,11 @@ class Store:
             ]
         return out
 
+    def all_made_by(self, records: Iterable[Json]) -> list[Json]:
+        """The records of the tokens and emblems that the cards of `records` make, each once."""
+        made = {str(t["scryfall_id"]): t for r in records for t in self.made_by(r)}
+        return list(made.values())
+
     def cards(self, names: Iterable[str]) -> list[Json]:
         """The cards of `names`, in order; a LookupError names those the store lacks."""
         found = {n: self.card(n) for n in dict.fromkeys(names)}
@@ -210,3 +215,25 @@ class Store:
             kind = name.split(b":", 1)[0].decode()
             if "alias" not in record and kind in KINDS:
                 yield cast(Kind, kind), record
+
+
+def named(path: Path, names: Iterable[str]) -> tuple[list[Json], list[Json]]:
+    """The store's records for the cards of `names`, each once, and for the tokens and emblems of
+    `names` and those the cards make. A name the store has for neither (a prop's role) is
+    passed over. The cost grows with `names` alone, however many cards are implemented.
+    """
+    found: dict[str, Json] = {}
+    tokens: dict[str, Json] = {}
+    with Store(path) as store:
+        for name in dict.fromkeys(names):
+            record = store.card(name)
+            if record is not None:
+                found.setdefault(str(record["scryfall_id"]), record)
+            else:
+                tokens.update({str(t["scryfall_id"]): t for t in store.tokens(name)})
+        made = store.all_made_by(found.values())
+    # A token a named card makes comes last, so that it is the one a reader keeps of several
+    # tokens with one name.
+    for token in made:
+        tokens.pop(str(token["scryfall_id"]), None)
+    return list(found.values()), [*tokens.values(), *made]
