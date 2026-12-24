@@ -8,8 +8,8 @@ use vellum_messages::{Arg, ArgName, MessageId, Msg};
 use vellum_words::Words;
 
 use super::{
-    Does, Holes, PassLeads, Said, cancel_word, class_level, counted, counters_asked, end_words, modal_target_title,
-    pass_words, pile_word, range_words,
+    Does, Holes, PassLeads, Said, cancel_word, class_level, counted, counters_asked, end_words,
+    modal_target_title, pass_words, pile_word, range_words,
 };
 use crate::protocol::Step;
 
