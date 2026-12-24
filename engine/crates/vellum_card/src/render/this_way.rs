@@ -80,6 +80,49 @@ impl Ctx {
             .then(|| "life equal to the life lost this way".to_owned())
     }
 
+    /// Records the kind of permanent a return of every one of them to its owner's hand names.
+    pub(super) fn note_returned(&mut self, objects: Objects) {
+        self.returned_this_way = None;
+        if let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+        {
+            let noun = self.noun(filter, Kind::Permanent);
+            self.returned_this_way = Some(noun.singular(Kind::Permanent));
+        }
+    }
+
+    /// "For each opponent who controlled a creature returned this way, you create two 1/1 blue
+    /// Faerie creature tokens", of tokens counted by the players a condition about what the
+    /// instruction before returned is true of.
+    pub(super) fn tokens_for_each_who(
+        &mut self,
+        player: Players,
+        token: &'static CardDef,
+        count: Amount,
+        arrival: Arrival,
+    ) -> Option<String> {
+        let (each, count) = if let Amount::Times(n, count) = count {
+            (n, *count)
+        } else {
+            (1, count)
+        };
+        let Amount::PlayersWho(players, condition) = count else {
+            return None;
+        };
+        if player != Players::You
+            || self.returned_this_way.is_none()
+            || !matches!(condition, Condition::AnyWasControlledBy(Objects::Those, _))
+        {
+            return None;
+        }
+        let (who, _) = self.players_who(players, *condition);
+        let tokens = self.created_tokens(token, Amount::Fixed(each), arrival);
+        self.plural = each != 1;
+        Some(format!("for each {who}, you create {tokens}"))
+    }
+
     /// Records the kind of permanent a destruction of every one of them names.
     pub(super) fn note_destroyed(&mut self, objects: Objects) {
         self.lost_this_way = false;

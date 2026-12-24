@@ -1,0 +1,44 @@
+//! What a filter that compares names says it compares with: "that card", "another permanent you
+//! control", "a token you control".
+
+use super::Kind;
+use crate::effect::Objects;
+use crate::filter::Filter;
+use crate::render::Ctx;
+use crate::target::TargetKind;
+
+impl Ctx {
+    /// The object a name is compared with ([`Filter::SameNameAs`]): a target said before is
+    /// "that card" in a graveyard, "that spell" on the stack and "that permanent" otherwise,
+    /// as Surgical Extraction and Maelstrom Pulse word it.
+    pub(in crate::render) fn same_name_as(&mut self, objects: Objects) -> String {
+        let Objects::Target(n) = objects else {
+            return self.objects(objects);
+        };
+        if let Some(phrase) = self.target(n) {
+            return phrase;
+        }
+        match self.targets.get(n.index()).map(|spec| spec.kind) {
+            Some(TargetKind::GraveyardCard) => "that card",
+            Some(TargetKind::Spell | TargetKind::SpellOrTriggeredAbility) => "that spell",
+            Some(TargetKind::SpellOrAbility) => "that spell or ability",
+            _ => "that permanent",
+        }
+        .to_owned()
+    }
+
+    /// The permanent a [`Filter::SharesNameWithAnother`] compares names with: "another permanent
+    /// you control", and "a token you control" of tokens, which The Apprentice's Folly's nontoken
+    /// creature is never one of.
+    pub(super) fn another_named(&mut self, other: Filter) -> String {
+        let kind = Kind::Permanent;
+        let tokens = other == Filter::Token
+            || matches!(other, Filter::All(parts) if parts.contains(&Filter::Token));
+        let noun = self.noun(other, kind);
+        if tokens {
+            noun.indefinite(kind)
+        } else {
+            format!("another {}", noun.singular(kind))
+        }
+    }
+}

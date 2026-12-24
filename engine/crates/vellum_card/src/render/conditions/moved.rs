@@ -80,6 +80,26 @@ impl Ctx {
         Some(format!("that {what} is {}", with_article(&kind)))
     }
 
+    /// "If the token is an Aura", of the one copy the instruction before created.
+    pub(super) fn token_is(
+        &mut self,
+        condition: Condition,
+        previous: Option<&Effect>,
+    ) -> Option<String> {
+        let (
+            Condition::Is(Objects::Those, filter @ (Filter::SubtypeWord(_) | Filter::Types(_))),
+            Some(Effect::CreateCopies {
+                count: Amount::Fixed(1),
+                ..
+            }),
+        ) = (condition, previous)
+        else {
+            return None;
+        };
+        let kind = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+        Some(format!("the token is {}", with_article(&kind)))
+    }
+
     /// "If you control a Squirrel or returned a Squirrel card to your hand this way", after a
     /// card was picked from among some and put into a hand.
     pub(super) fn controls_or_returned(&mut self, condition: Condition) -> Option<String> {

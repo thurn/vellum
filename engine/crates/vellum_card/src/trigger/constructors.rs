@@ -53,7 +53,18 @@ impl Trigger {
     /// Whether this is "whenever one or more ... enter": one event for all the permanents that
     /// enter together ([`Trigger::batched`]).
     pub const fn is_batched_entry(&self) -> bool {
-        self.batched && matches!(self.event, TriggerEvent::Enters)
+        self.batched
+            && matches!(
+                self.event,
+                TriggerEvent::Enters | TriggerEvent::EntersFromOrCastFrom(_)
+            )
+    }
+
+    /// Whether this or an event joined to it asks where a permanent's spell was cast from
+    /// ([`TriggerEvent::EntersFromOrCastFrom`]), which the permanent then has to remember.
+    pub fn reads_cast_zone(&self) -> bool {
+        self.events()
+            .any(|event| matches!(event.event, TriggerEvent::EntersFromOrCastFrom(_)))
     }
 
     /// "Whenever one or more [creatures] deal combat damage to [whose]", once for each player

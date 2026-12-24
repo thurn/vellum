@@ -37,6 +37,7 @@ mod faces;
 mod modified;
 mod operands;
 mod roles;
+mod shared_names;
 mod swapped;
 mod targets;
 #[cfg(test)]

@@ -56,10 +56,12 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             ability.trigger().map(|trigger| trigger.event),
         );
     }
+    let origin = (ability.trigger()).is_some_and(Trigger::reads_cast_zone);
+    found |= Capabilities::when(origin, Capability::RemembersCastZone);
     if (ability.trigger()).is_some_and(counts_a_zone_change_once) {
         found |= Capability::BatchedZoneTriggers.bit();
         found |= Capabilities::when(
-            (ability.trigger()).is_some_and(|trigger| trigger.event == TriggerEvent::Enters),
+            (ability.trigger()).is_some_and(Trigger::is_batched_entry),
             Capability::BatchedEntries,
         );
         found |= Capabilities::when(ability.names_entrants(), Capability::CarriesEntrants);

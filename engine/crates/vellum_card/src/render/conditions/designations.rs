@@ -2,6 +2,7 @@
 //! city's blessing), for a permanent's designation (monstrous, renowned), and for the game's day
 //! and night.
 
+use super::super::words::with_article;
 use super::{Ctx, be};
 use crate::PlayerDesignation;
 use crate::effect::Objects;
@@ -37,7 +38,8 @@ impl Ctx {
     }
 
     /// "A creature you controlled was destroyed this way", of what a destruction of targets
-    /// before it destroyed, or "you controlled any of them" of anything else.
+    /// before it destroyed, "you controlled a creature returned this way", of a return of
+    /// every one of a kind to hands, or "you controlled any of them" of anything else.
     pub(super) fn any_was_controlled(
         &mut self,
         objects: Objects,
@@ -45,9 +47,12 @@ impl Ctx {
         did: bool,
     ) -> String {
         let who = self.player(*players);
-        let text = match (&self.destroyed_target, objects) {
-            (Some(noun), Objects::Those) => {
+        let text = match (&self.destroyed_target, &self.returned_this_way, objects) {
+            (Some(noun), _, Objects::Those) => {
                 format!("{noun} {who} controlled was destroyed this way")
+            }
+            (None, Some(noun), Objects::Those) => {
+                format!("{who} controlled {} returned this way", with_article(noun))
             }
             _ => format!("{who} controlled any of {}", self.objects(objects)),
         };

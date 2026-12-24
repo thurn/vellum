@@ -138,6 +138,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
@@ -229,6 +230,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled

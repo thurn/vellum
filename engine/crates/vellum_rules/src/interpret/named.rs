@@ -25,10 +25,10 @@ use crate::ids::Seat;
 use crate::interpret::catalog::card_type_passes;
 use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::Layout;
-use crate::query::Copiable;
 use crate::table::GameTable;
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES};
 use vellum_kernel::event::Event;
+use vellum_kernel::filter::same_name;
 
 /// [`Effect::ChooseValue`](vellum_card::Effect::ChooseValue): "[player] chooses a [kind]", as
 /// the instruction is reached (see [CR 608.2d]): "If an effect of a spell or ability offers
@@ -220,6 +220,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::ManaCostHasX
             | Filter::Renowned
             | Filter::GreatestOfController(..)
+            | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -296,26 +297,12 @@ impl<L: Layout> Scene<'_, L> {
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     fn shares_a_name(&self, slot: L::Slot, others: Objects) -> bool {
-        // A name an effect sets is the only one the object has (see CR 612.8).
-        let set = self.s.name_set(self.t, slot);
-        let names = set.map_or_else(
-            || self.s.copiable(slot).names(self.t),
-            |name| [Some(name), None],
-        );
-        let shares = |other: Copiable<L>| {
-            names
-                .into_iter()
-                .flatten()
-                .any(|name| other.has_name(self.t, name))
-        };
+        let names = self.s.names_of(self.t, slot);
         self.objects(others)
-            .any(|other| match self.s.name_set(self.t, other) {
-                Some(name) => names.contains(&Some(name)),
-                None => shares(self.s.copiable(other)),
-            })
+            .any(|other| same_name(names, self.s.names_of(self.t, other)))
             || self
                 .moved(others)
                 .filter_map(|known| known.copiable)
-                .any(shares)
+                .any(|known| same_name(names, known.names(self.t)))
     }
 }

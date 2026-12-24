@@ -110,6 +110,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Commander => (false, true),
         Filter::Stat { .. }
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)

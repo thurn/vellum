@@ -2731,5 +2731,12 @@
     "card": "Echoes of Eternity",
     "scenario": "two of them each have the other trigger an additional time",
     "gap": "The two enchantments have the same name and the same ability, so when their triggers are put in order the script's text matches the triggers of both and the harness refuses to choose between them. The scenario has no way to name one of two permanents with the same name."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Yenna, Redtooth Regent",
+    "scenario": "Yenna stays tapped when the Aura token has nothing to enchant",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks what the copied Animate Dead enchants even when no graveyard has a creature card. Vellum asks nothing, so the exporter has no answer to this extra choice. Forge plays the scenario."
   }
 ]

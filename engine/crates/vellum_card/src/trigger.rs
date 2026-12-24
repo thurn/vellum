@@ -116,6 +116,16 @@ pub enum TriggerEvent {
     Enters,
     /// A permanent entered the battlefield directly from the specified zone.
     EntersFrom(Zone),
+    /// A permanent entered the battlefield from this zone, or was cast from it as a spell and
+    /// entered from the stack. Batched ([`Trigger::batched`]), it is "Whenever one or more nontoken
+    /// creatures enter, if one or more of them entered from exile or was cast from exile": one
+    /// such permanent is enough, and a group with none never makes the ability trigger, so it
+    /// doesn't use up "This ability triggers only once each turn." The "if" is part of the event
+    /// because nothing later changes where a permanent came from ([CR 603.4]): "If the ability
+    /// triggers, it checks the stated condition again as it resolves." Extraordinary Journey.
+    ///
+    /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+    EntersFromOrCastFrom(Zone),
     /// "Whenever [whose] play [subject]", a land: a player plays a land
     /// ([CR 305.1](https://yawgatog.com/resources/magic-rules/#R3051)): "Playing a land is a
     /// special action ... the player simply puts the land onto the battlefield." Only a land

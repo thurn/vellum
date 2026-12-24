@@ -24,7 +24,7 @@ use crate::facade::{
 
 use super::LAND;
 
-static WHITE_TOKEN_SOURCE: CardDef = CardDef {
+pub(super) static WHITE_TOKEN_SOURCE: CardDef = CardDef {
     name: "Test White Token Source",
     shape: Shape::Single,
     faces: &[Face {
@@ -276,7 +276,7 @@ const STACK_DECK: &Decklist = &[
     (4, "Test Escort"),
 ];
 
-fn large_game() -> (GameTable, State<Large>) {
+pub(super) fn large_game() -> (GameTable, State<Large>) {
     let t = GameTable::new(Format::CONSTRUCTED, &STACK_CARDS, [STACK_DECK, STACK_DECK]).unwrap();
     let mut s = State::<Large>::deal(&t, 42, Profile::EXACT).unwrap();
     let mut x = Scratch::new();

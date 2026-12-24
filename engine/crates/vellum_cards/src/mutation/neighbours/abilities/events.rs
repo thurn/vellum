@@ -71,6 +71,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // unlocks no door of its own unless it was cast.
         Event::EntersUntapped
         | Event::EntersFrom(_)
+        | Event::EntersFromOrCastFrom(_)
         | Event::UnlocksDoor
         | Event::FullyUnlocksRoom
         // As the attachment enters, attached or not.

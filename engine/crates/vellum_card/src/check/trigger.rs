@@ -106,6 +106,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
         && matches!(
             trigger.event,
             TriggerEvent::Enters
+                | TriggerEvent::EntersFromOrCastFrom(_)
                 | TriggerEvent::Dies
                 | TriggerEvent::DiesOrExiled
                 | TriggerEvent::Leaves
@@ -117,8 +118,7 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::DealtExcessNoncombatDamage
         )
-        && (!matches!(trigger.event, TriggerEvent::Enters)
-            || matches!(trigger.whose, crate::Players::EachPlayer))
+        && (!trigger.is_batched_entry() || matches!(trigger.whose, crate::Players::EachPlayer))
 }
 
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger

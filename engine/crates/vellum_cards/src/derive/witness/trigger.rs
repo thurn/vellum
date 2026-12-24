@@ -171,7 +171,8 @@ fn event_origins(def: &'static CardDef, place: Place, face: &Face, out: &mut Vec
             .map(move |trigger| (ability, trigger))
     }) {
         match trigger.event {
-            TriggerEvent::EntersFrom(Zone::Exile) => {
+            TriggerEvent::EntersFrom(Zone::Exile)
+            | TriggerEvent::EntersFromOrCastFrom(Zone::Exile) => {
                 let mut opening = Opening::new(def, place, "return a creature from exile");
                 opening.permanent(P0, props::GREEN_CREATURE.card);
                 add_mana_for(&mut opening, P0, names::MOMENTARY_BLINK, 1);

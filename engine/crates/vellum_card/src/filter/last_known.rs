@@ -52,6 +52,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::FaceDown
             | Filter::GreatestOfController(..)
+            | Filter::SharesNameWithAnother(_)
             | Filter::HasWarp
             | Filter::InZone(_)
             | Filter::Keywords(_)

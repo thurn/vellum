@@ -112,8 +112,10 @@ fn carried_x<L: Layout>(t: &GameTable, tr: &PendingTrigger<L>) -> L::Count {
     let carries_x = (ability(t, &tr.of).trigger()).is_some_and(|trigger| {
         trigger.is_this(TriggerEvent::Enters)
             || trigger.is_this(TriggerEvent::EntersUntapped)
-            || (matches!(trigger.event, TriggerEvent::EntersFrom(_))
-                && matches!(trigger.subject, vellum_card::Subject::This))
+            || (matches!(
+                trigger.event,
+                TriggerEvent::EntersFrom(_) | TriggerEvent::EntersFromOrCastFrom(_)
+            ) && matches!(trigger.subject, vellum_card::Subject::This))
             || trigger.is_this(TriggerEvent::BecomesMonstrous)
             || trigger.event == TriggerEvent::Cycles
     });

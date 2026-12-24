@@ -285,6 +285,7 @@ impl Ctx {
 
     /// "Return target creature to its owner's hand".
     pub(super) fn return_to_hand(&mut self, objects: Objects) -> Vec<String> {
+        self.note_returned(objects);
         // "Return this card from your graveyard to your hand": a card goes to its
         // owner's graveyard (CR 404.1), so "your" names the card's owner.
         if objects == Objects::This && self.in_graveyard {

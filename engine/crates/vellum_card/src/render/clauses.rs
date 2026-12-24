@@ -174,6 +174,8 @@ impl Ctx {
             let mut clauses = self.effect(effect);
             prefix(&mut clauses, &format!("{pay} or "));
             clauses
+        } else if let Some(clause) = Self::owner_may_play(objects, effect) {
+            vec![clause]
         } else {
             self.effect(effect)
         };
@@ -199,6 +201,8 @@ impl Ctx {
             && self.trigger.is_some_and(|trigger| {
                 matches!(trigger.event, TriggerEvent::Draws(_))
                     && trigger.whose == Players::EachOpponent
+                    // "If one or more of them entered from exile ..., you draw a card."
+                    || matches!(trigger.event, TriggerEvent::EntersFromOrCastFrom(_))
             });
         self.state_you |= self.opponent_attacks();
         if !additional {

@@ -5,6 +5,7 @@
 
 mod amounts;
 mod combined;
+mod names;
 mod warp;
 
 pub use vellum_card::Filter;
@@ -17,6 +18,7 @@ pub(crate) use self::amounts::reads_mana_value_of;
 pub(crate) use self::combined::passes_so_far;
 use self::combined::{combined, unblocked};
 pub use self::combined::{creature_types, targets_match};
+pub use self::names::same_name;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
@@ -250,6 +252,7 @@ impl Evaluate for Filter {
             | Filter::Stat { .. }
             | Filter::GreatestOfController(..)
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired
             | Filter::HasWarp
             | Filter::Warped
@@ -462,6 +465,7 @@ fn matches_printed(
         | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -681,6 +685,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

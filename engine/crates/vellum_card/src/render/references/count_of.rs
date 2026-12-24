@@ -110,6 +110,11 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 self.players_who(players, *condition).0
             ),
+            Amount::Times(n, &Amount::PlayersWho(players, condition)) => format!(
+                "{} for each {}",
+                counted(n, singular, plural),
+                self.players_who(players, *condition).0
+            ),
             // Luxurious Locomotive's "create a Treasure token for each creature that crewed it this
             // turn".
             Amount::CrewersThisTurn => format!(

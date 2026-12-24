@@ -103,6 +103,9 @@ pub(super) fn combined<L: Layout>(
             greatest_of_controller(s, t, slot, stat, types)
         }
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
+        Filter::SharesNameWithAnother(other) => {
+            super::names::shares_with_another(s, t, slot, other, (you, words, wide))
+        }
         // See CR 701.54e: "is on the battlefield under your control and has the Ring-bearer
         // designation." The designation is a player's, so only its own player's control counts.
         Filter::RingBearer(players) => {
@@ -461,6 +464,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

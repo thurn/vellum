@@ -246,6 +246,28 @@ impl Ctx {
         self.copies_of_exiled(previous, effect)
     }
 
+    /// "For each of those cards, its owner may play it for as long as it remains exiled."
+    pub(super) fn owner_may_play(objects: Objects, effect: &Effect) -> Option<String> {
+        let Effect::PermitCast {
+            player: Players::OwnerOf(Objects::Each),
+            cards: Objects::Each,
+            duration: crate::Duration::Indefinite,
+            terms,
+        } = *effect
+        else {
+            return None;
+        };
+        let play = if terms == CastTerms::PLAIN.played() {
+            "play"
+        } else if terms == CastTerms::PLAIN {
+            "cast"
+        } else {
+            return None;
+        };
+        (objects == Objects::Those)
+            .then(|| format!("its owner may {play} it for as long as it remains exiled"))
+    }
+
     /// "If you don't cast that card this way, put it into your hand."
     fn unless_cast(&mut self, card: Objects, then: &Effect) -> Vec<String> {
         let named = self.objects(card);

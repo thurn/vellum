@@ -660,7 +660,7 @@ impl<L: Layout> State<L> {
 fn depends_on_you(filter: Filter) -> bool {
     match filter {
         Filter::Whose(p) | Filter::Owned(p) => !matches!(p, Players::EachPlayer),
-        Filter::Not(f) => depends_on_you(*f),
+        Filter::Not(f) | Filter::SharesNameWithAnother(f) => depends_on_you(*f),
         // What a spell targets is read for its controller, and an Aura "you control" is one
         // of the reader's.
         Filter::Targets { .. } | Filter::EnchantedByYou => true,

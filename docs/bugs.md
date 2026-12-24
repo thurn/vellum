@@ -24,6 +24,14 @@ was not found and fixed in the same session. Newest first.
   was not added with these cards, whose change was limited to the renderer and
   card files.
 
+- An instruction after "create a token that's a copy of" an Aura acted as though
+  the token existed when it could not enter, because nothing was legal for it to
+  enchant (CR 303.4g). `create_batch` in `vellum_rules/src/zones/tokens.rs` left
+  such a token out of the created ones only when the effect itself named what
+  the token is attached to, as a Role's does. It now leaves out every token that
+  is still in no zone. Guard: `AURA_NOT_CREATED` in
+  `engine/crates/vellum_cards/src/library/names_and_origins.rs`.
+
 - **Painter's Servant did not color the cards that a permanent's power counts in
   exile.** With blue chosen, a Sunbird Effigy crafted with a colorless artifact
   could tap for {U} but was still 0/0. The layers stored the list of effects

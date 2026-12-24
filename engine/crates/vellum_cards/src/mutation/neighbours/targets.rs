@@ -17,7 +17,9 @@ use vellum_card::{
 mod subject;
 pub(super) use subject::subject_only_flips;
 
-use super::{Neighbours, at, leak, leak_slice, modified, operands, record, roles, what};
+use super::{
+    Neighbours, at, leak, leak_slice, modified, operands, record, roles, shared_names, what,
+};
 
 thread_local! {
     /// The targets of the ability whose neighbours are being made, for a helper such as
@@ -355,6 +357,7 @@ fn parts_with(
                 .collect()
         }
         Filter::Targets { what, only } => targets_filter_parts(what, only, scope, rebuild, valid),
+        Filter::SharesNameWithAnother(other) => shared_names::parts(other, rebuild, valid),
         _ => leaf_parts(filter, scope)
             .into_iter()
             .filter(|(_, changed)| valid(rebuild(*changed)))
@@ -732,6 +735,7 @@ fn not_parts(
                 | Filter::CrewedOrSaddledThisThisTurn
                 | Filter::DealtDamageByThisThisTurn
                 | Filter::GreatestOfController(..)
+                | Filter::SharesNameWithAnother(_)
                 | Filter::Unpaired
                 | Filter::Commander
                 | Filter::WithCounter(None)

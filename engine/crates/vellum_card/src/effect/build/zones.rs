@@ -546,6 +546,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
