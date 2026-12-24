@@ -118,10 +118,12 @@ class Tree:
         monkeypatch.setattr(draft_compile, "check_crates", self.check)
 
     def records(self) -> list[Json]:
-        return [
-            {"name": n, "first_set": self.sets.get(n, "lea"), "faces": [{"name": n}]}
-            for n in self.drafts.held
-        ]
+        records: list[Json] = []
+        for name in self.drafts.held:
+            record: Json = {"name": name, "faces": [{"name": name}]}
+            record["first_set"] = self.sets.get(name, "lea")
+            records.append(record)
+        return records
 
     def check(self, root: Path, crates: list[str]) -> list[str]:
         self.crates = crates
