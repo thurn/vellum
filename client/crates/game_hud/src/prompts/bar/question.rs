@@ -182,7 +182,8 @@ pub(super) fn row_gap(controls: f32, gaps: usize, words: &[TypeStyle], input: &H
     let lines: f32 = (words.iter())
         .map(|style| style.size * style.line_height * input.font_scale)
         .sum();
-    let room = (dock_foot(profile, slot.rect) - card.bottom()) / scale;
+    // The asking card is drawn a few points past its stack place, so the words stand clear of it.
+    let room = (dock_foot(profile, slot.rect) - card.bottom() - space::S) / scale;
     ((room - lines - controls) / gaps as f32).clamp(space::S, space::M)
 }
 

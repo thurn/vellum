@@ -268,7 +268,11 @@ fn on_table(
 ) -> (Rect, Option<f32>) {
     let clear = pill_slot(scene, slots, words, (preferred, needed), word_width);
     if clear.is_none() {
-        let fitted = text_scales(slots).find_map(|scale| {
+        // A question with no line under it may shrink further, down to the least text size, as in
+        // a locale whose reminder text runs long.
+        let floor = slots.text_points / slots.metrics.pill_text;
+        let further = Some(floor).filter(|&scale| words.1.is_none() && scale < slots.font_scale);
+        let fitted = text_scales(slots).chain(further).find_map(|scale| {
             let least = min_width * scale / slots.font_scale;
             let room = beside::place(scene, slots, controls, words, (least, scale))?;
             Some((room, Some(scale)))

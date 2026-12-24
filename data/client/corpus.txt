@@ -7213,6 +7213,7 @@ skullclamp/on-young-pyromancers-token-with-blood-artist-triggers-both-pass
 skycloud-expanse/generated-1-play-from-hand
 skycloud-expanse/generated-3-cast-wetland-sambar-paying-beside-island
 skycloud-expanse/generated-4-cast-wetland-sambar-paying-beside-plains
+skycloud-expanse/generated-6-cannot-spend-the-mana-of-ability-0-while-tapped-on-the-battlefield
 skycoach-waypoint/ability-1
 skycoach-waypoint/pays-for-an-artifact
 skycoach-waypoint/pays-for-an-artifact-next-turn

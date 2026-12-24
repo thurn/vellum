@@ -25,6 +25,7 @@ use crate::hud::HudIn;
 use crate::hud::placement_scene::{Group, PlacementScene, inset, rect};
 use crate::prompts::feature::Details;
 use kit_base::tokens::{color, ratio, size, space, type_style};
+use kit_base::typography::TypeStyle;
 use kit_frame::frame::ElementId;
 use kit_scene::hit::PRESS_MARGIN;
 use kit_scene::{Slot, hit::intersection};
@@ -246,6 +247,19 @@ fn share_control(share: Share, left: u64, input: &HudIn) -> Option<Vec<Element>>
     Some(vec![control])
 }
 
+/// Body type, scaled down as far as the profile's prompt title is from the desktop's, so that a
+/// share stays smaller than the title over it on a phone.
+fn share_style(input: &HudIn) -> TypeStyle {
+    let mut style = type_style::BODY;
+    if let Some(metrics) = input.profile.data().hud.floating_prompt {
+        let least = input.profile.data().checks.text_points.unwrap_or(0.0);
+        style.size = (style.size * metrics.pill_text / type_style::TITLE.size)
+            .max(least)
+            .min(style.size);
+    }
+    style
+}
+
 /// The phone's control for a recipient that is an object. A card on the phone's table can be
 /// as small as 56 by 76 points, too small to hold buttons of the phone's touch size
 /// (`checks.target_points` in the phone profile) and still leave a part of itself that size free to press. So
@@ -281,7 +295,7 @@ fn edge_share(
         });
     let mut shown = text(&share.amount.to_string())
         .name(&format!("{} {}", super::SHARE_AMOUNT, slot.0))
-        .style(type_style::BODY)
+        .style(share_style(input))
         .text_align(TextAlign::Center)
         .background(color::PANEL)
         .radius(space::S)
