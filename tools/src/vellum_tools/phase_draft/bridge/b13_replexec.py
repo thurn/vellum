@@ -310,7 +310,10 @@ def added_counter(node: Node, build: Build) -> Ability:
         matched.expect("type", "OfType", required=True)
         data = matched.take("data")
         matched.finish()
-        if PRINTED.get(data, data) != match["kind"].strip():
+        if (
+            not isinstance(data, str)
+            or PRINTED.get(data, data) != match["kind"].strip()
+        ):
             raise reject("replacement.counter_match", "not the kind the text names")
         kind = f"Some({counter_variant(data)})"
     elif counter is None:
