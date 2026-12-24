@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -280,7 +281,7 @@ class Borrowing:
         # The text the hand-written card renders to, and the draft that borrows it.
         self.rendered = "Draw a card."
         self.build_status = 0
-        self.binary = system.exe(engine / rust.SCENARIO_BINARY)
+        self.binary: Path = system.exe(engine / rust.SCENARIO_BINARY)
         self.binary.parent.mkdir(parents=True)
         self.binary.touch()
         monkeypatch.setattr(paths, "ENGINE", engine)
@@ -294,19 +295,19 @@ class Borrowing:
             return draft.Draft(OLD if lent.text == "Draw a card." else NEW)
 
         monkeypatch.setattr(draft.Drafter, "draft", made)
-        real = subprocess.run
+        real: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run
 
         def run(
             command: list[str], *args: object, **kwargs: object
         ) -> subprocess.CompletedProcess[str]:
             self.commands.append([str(part) for part in command])
             if tuple(command) == card_recall.ENGINE_BINS:
-                return subprocess.CompletedProcess(command, self.build_status, "no", "")
+                return subprocess.CompletedProcess[str](command, self.build_status, "no", "")
             if command[0] == str(self.binary):
                 face = {"name": "Lender", "text": self.rendered}
                 line = json.dumps({"name": "Lender", "faces": [face]})
-                return subprocess.CompletedProcess(command, 0, line, "")
-            return real(command, *args, **kwargs)  # type: ignore[call-overload,no-any-return]
+                return subprocess.CompletedProcess[str](command, 0, line, "")
+            return real(command, *args, **kwargs)
 
         monkeypatch.setattr(subprocess, "run", run)
 

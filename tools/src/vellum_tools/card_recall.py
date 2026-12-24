@@ -157,9 +157,7 @@ class Redraft:
 _worker: dict[str, draft.Drafter] = {}
 
 
-def _attempt(
-    record: Json, make: draft.Drafter
-) -> tuple[draft.Draft | None, bool]:
+def _attempt(record: Json, make: draft.Drafter) -> tuple[draft.Draft | None, bool]:
     """The draft of `record`, or `True` when its drafter lends none and it borrows."""
     try:
         return make.draft(record), False
@@ -188,9 +186,12 @@ def redraft(
     It writes nothing, so an `Unavailable` raised here leaves the tree as it was. The cards
     whose draft raises `Borrows` are added to `left` instead. With `workers`, more than
     `CHUNK` files are drafted by that many processes (drafting is Python that holds the
-    interpreter lock), each with a drafter of its own from `make`, which must then pickle."""
+    interpreter lock), each with a drafter of its own from `make`, which must then pickle.
+    """
     with card_store.Store(sources.store) as store:
-        records = [(name, path, store.card(name)) for name, path in sorted(found.items())]
+        records = [
+            (name, path, store.card(name)) for name, path in sorted(found.items())
+        ]
     known = [record for _, _, record in records if record is not None]
     attempts: list[tuple[draft.Draft | None, bool]] = []
     if workers > 1 and len(known) > CHUNK:
@@ -326,6 +327,7 @@ def recall(
     done = Recall(Report(crates, phase_coverage.release_of()))
     rewritten: list[driver.Card] = []
     for d in drafts:
+        record, proposal, text = d.record, d.proposal, d.text
         if d.unchanged:
             done.files["unchanged"].append(d.name)
             done.report.add(d.name)
@@ -335,22 +337,22 @@ def recall(
             done.edited.append(d.path)
             done.report.add(d.name)
             done.report.settle([d.name], "edited")
-        elif d.record is None or d.proposal is None or d.text is None:
+        elif record is None or proposal is None or text is None:
             done.files["withdrawn"].append(d.name)
             target = driver.Card(
-                d.name, d.path, "", d.proposal or draft.Draft(""), d.record or {}
+                d.name, d.path, "", proposal or draft.Draft(""), record or {}
             )
             done.report.reject(target, "withdrawn", d.reason(), "incomplete draft")
             target.remove()
         else:
-            d.path.write_text(d.text, encoding="utf-8")
+            d.path.write_text(text, encoding="utf-8")
             rewritten.append(
                 driver.Card(
-                    driver.engine_name(d.record),
+                    driver.engine_name(record),
                     d.path,
-                    groups.group_of(d.record),
-                    d.proposal,
-                    d.record,
+                    groups.group_of(record),
+                    proposal,
+                    record,
                 )
             )
     passed = verify(rewritten, done.report, False) if rewritten else []
