@@ -8,6 +8,7 @@
 //! Max speed — If a source you control would deal damage to an opponent or a permanent an opponent
 //! controls, it deals that much damage plus 1 instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

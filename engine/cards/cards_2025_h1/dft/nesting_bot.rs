@@ -7,6 +7,7 @@
 //! When this creature dies, create a 1/1 colorless Servo artifact creature token.
 //! Max speed — This creature gets +1/+0.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static SERVO: CardDef = Token::ServoToken.card();

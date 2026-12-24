@@ -7,6 +7,7 @@
 //! Max speed — {1}, Sacrifice this creature: Copy target spell you control. You may choose new
 //! targets for the copy. (A copy of a permanent spell becomes a token.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

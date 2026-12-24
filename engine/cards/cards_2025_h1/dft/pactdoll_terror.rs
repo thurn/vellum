@@ -5,6 +5,7 @@
 //! Whenever this creature or another artifact you control enters, each opponent loses 1 life and
 //! you gain 1 life.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

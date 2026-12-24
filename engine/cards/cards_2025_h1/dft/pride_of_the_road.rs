@@ -8,6 +8,7 @@
 //! Max speed — At the beginning of combat on your turn, target creature or Vehicle you control
 //! gains double strike until end of turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

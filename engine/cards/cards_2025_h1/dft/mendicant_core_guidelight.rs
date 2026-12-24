@@ -8,6 +8,7 @@
 //! Max speed — Whenever you cast an artifact spell, you may pay {1}. If you do, copy it. (The copy
 //! becomes a token.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
