@@ -129,7 +129,7 @@ def suspend_triggers(field: str, raw: dict[str, object]) -> bool:
     return (
         field == "triggers"
         and isinstance(said, str)
-        and said.startswith("CR 702.62a: ")
+        and said.startswith("CR 702.62a")
         and raw.get("trigger_zones") == ["Exile"]
         and raw.get("valid_card") == {"type": "SelfRef"}
     )
