@@ -675,8 +675,11 @@ impl Ctx {
                 if let Duration::WhileAffectedHas(kind) = duration {
                     return vec![self.modify_while_it_has(objects, modifications, kind)];
                 }
-                let was =
-                    std::mem::replace(&mut self.lasts_turn, duration == Duration::EndOfTurn);
+                let varies = modifications
+                    .iter()
+                    .any(|m| matches!(m, crate::Modification::ModifyPtBy { .. }));
+                let lasts = (duration == Duration::EndOfTurn).then_some(varies);
+                let was = std::mem::replace(&mut self.lasts_turn, lasts);
                 let mut text = self.modify(objects, modifications);
                 self.lasts_turn = was;
                 // "Gets +2/+2 and has trample for as long as ... remains tapped".

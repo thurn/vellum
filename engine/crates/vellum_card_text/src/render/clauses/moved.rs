@@ -15,7 +15,7 @@ impl Ctx {
             Objects::Other(&Objects::All {
                 zone: crate::Zone::Battlefield,
                 filter,
-            }) => {
+            }) if !super::super::references::mentions_owner(filter) => {
                 self.this_named.set(false);
                 let zone = crate::Zone::Battlefield;
                 format!("all other {}", self.every_object(zone, filter, true))

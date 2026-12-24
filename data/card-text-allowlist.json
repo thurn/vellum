@@ -675,15 +675,6 @@
       "Iron Spider, Stark Upgrade: {T} : put a +1/+1 counter on each artifact creature [-and/or-] {+and+} Vehicle you control ."
     ]
   },
-  "Miles Morales // Ultimate Spider-Man": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"each of\" before the targeted creatures, names the source again where Oracle says \"he\", and joins the two kinds of permanent with \"or\" where Oracle says \"each Spider and legendary creature\". Each permanent of either kind is doubled once either way.",
-    "diff": [
-      "Miles Morales: when ~ enters , put a +1/+1 counter on [-each of-] up to two target creatures .",
-      "Ultimate Spider-Man: camouflage — {2} : put a +1/+1 counter on ~ . [-it-] {+~+} gains hexproof and becomes colorless until end of turn .",
-      "Ultimate Spider-Man: whenever you attack , double the number of each kind of counter on each Spider [-and-] {+or+} legendary creature you control ."
-    ]
-  },
   "Villainous Wrath": {
     "reason": "wording",
     "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\", and \"then\" only marks the order that the sequence already has.",

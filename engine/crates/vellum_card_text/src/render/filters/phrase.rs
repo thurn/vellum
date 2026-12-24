@@ -164,12 +164,7 @@ impl crate::render::Ctx {
             filter,
         }) = objects
             && filter.reads_amount().is_none()
-            && (self.trigger).is_none_or(|t| {
-                matches!(
-                    t.event,
-                    crate::TriggerEvent::Enters | crate::TriggerEvent::Attacks
-                )
-            })
+            && (self.trigger).is_none_or(|t| t.event == crate::TriggerEvent::Enters)
         {
             let noun = self.noun(filter, Kind::Permanent);
             if !noun.speaks_of_it() {
