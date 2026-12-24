@@ -274,6 +274,14 @@
       "otherwise"
     ]
   },
+  "Sorcerous Spyglass": {
+    "reason": "wording",
+    "note": "\"Choose any card name\" and \"choose a card name\" both let the player name any card.",
+    "missing": [
+      "any"
+    ],
+    "extra": []
+  },
   "Surgical Extraction": {
     "reason": "wording",
     "note": "\"Target card that isn't a basic land card\" is \"target card other than a basic land card\".",

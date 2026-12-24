@@ -22,7 +22,10 @@ static BEGIN_ON_BATTLEFIELD: PutOnto = PutOnto {
 
 pub static CARD: CardDef = Printed::LeylineAxe
     .abilities(&[
-        Ability::opening_hand(&put_onto_battlefield(&BEGIN_ON_BATTLEFIELD)),
+        Ability::opening_hand(&OpeningHand {
+            only_if: None,
+            action: &put_onto_battlefield(&BEGIN_ON_BATTLEFIELD),
+        }),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
