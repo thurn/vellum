@@ -3695,5 +3695,10 @@
     "label": "A historical culprit search neither starts nor goes on beside a round that verifies a release train on the same machine, and a landing tree over its ceiling keeps the builds of the commit it has checked out up to 150% of the ceiling. In the first round of train 35 (December 24, 3:13 to 4:21 AM Pacific), searches built `rust-tests` for 34 minutes of wall-clock time beside the round, and a cleanup at 3:33 AM deleted an `ignite-tests` build that took 330 s to make again.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train's repair that conflicts with `staging` gets an adaptation ticket only when `staging` fails a check that the repair fixed or lacks one of its files. On December 24, 2026 a worker closed train 35's adaptation with nothing changed, because `staging` already had another fix of the same four tests.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

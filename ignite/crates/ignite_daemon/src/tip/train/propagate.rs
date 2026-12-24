@@ -14,6 +14,11 @@
 //! passed, because the copy asked for the `staging` lease once and landings held it nearly all the
 //! time. A copy now waits for the lease ahead of the queued landings, and gates again while it
 //! holds the lease if the tip moved (see `turn`).
+//!
+//! A repair that conflicts with `staging` is often not needed there, because `staging` already has
+//! another fix. On December 24 a worker closed such an adaptation of train 35 with nothing
+//! changed. So the checks that the repair fixed run at the tip before a ticket is filed, and
+//! before the copy asks for the lease (see `already`).
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
@@ -58,17 +63,17 @@ pub(in crate::tip) struct CopyOverruns {
 /// repair, so that the copy does not hold up every landing again and again.
 const MAX_OVERRUNS: u8 = 2;
 
-struct Gated {
-    target: Commit,
-    displaced: Vec<CheckName>,
-    passes: Vec<ResultKey>,
+pub(super) struct Gated {
+    pub(super) target: Commit,
+    pub(super) displaced: Vec<CheckName>,
+    pub(super) passes: Vec<ResultKey>,
 }
 
 /// Why a repair could not be copied to staging. `conflicts` is what the adaptation's gate must
 /// cover (see [`Action::ForwardFailed`]).
-struct Refusal {
-    reason: String,
-    conflicts: Option<Vec<String>>,
+pub(super) struct Refusal {
+    pub(super) reason: String,
+    pub(super) conflicts: Option<Vec<String>>,
 }
 
 impl From<String> for Refusal {
@@ -150,6 +155,10 @@ impl TipVerifier {
                 require_history(base)?;
                 self.gate_repair(ctx, repair, base, &decision.evidence)
             };
+            require_history(&ctx.git.tip(staging)?)?;
+            if let Some(settled) = self.copy_conflict(ctx, &claim, repair, decision)? {
+                return Ok(settled);
+            }
             let ahead = match turn.ahead(gate)? {
                 Ok(ahead) => ahead,
                 Err(NoTurn::Unwanted(by)) => return Ok(TipOutcome::Superseded { by }),
@@ -249,7 +258,7 @@ impl TipVerifier {
         {
             Rebase::Conflict { files } => {
                 return Ok(Err(Refusal {
-                    reason: format!("The patch conflicted in {}.", files.join(", ")),
+                    reason: super::already::conflicted(&files),
                     conflicts: Some(files),
                 }));
             }
@@ -349,7 +358,7 @@ impl TipVerifier {
     }
 }
 
-fn finish_propagate(
+pub(super) fn finish_propagate(
     ctx: &Context,
     lease: Lease,
     operation: Operation,

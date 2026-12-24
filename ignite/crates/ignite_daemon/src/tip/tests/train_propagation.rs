@@ -313,6 +313,57 @@ fn an_empty_replay_requires_fresh_covering_passes() {
     }
 }
 
+/// Train 35's repair conflicted with another fix of the same tests that had landed on `staging`,
+/// and a worker closed its adaptation with nothing changed.
+#[test]
+fn a_conflicting_repair_is_adapted_only_for_what_staging_lacks() {
+    for (passes, has_file) in [(true, true), (false, true), (true, false)] {
+        let fleet = queued();
+        fleet.land(LATER, false);
+        let git = &fleet.world.git;
+        git.set_replay_selected(
+            &commit(LATER),
+            &[commit("dddd003"), commit(FIX)],
+            Rebase::Conflict {
+                files: vec!["src/a".into()],
+            },
+        );
+        git.set_file(&commit(FIX), "src/a", "fixed");
+        if has_file {
+            git.set_file(&commit(LATER), "src/a", "fixed another way");
+        }
+        let check = check("a", 'c');
+        let work = &fleet.world.work;
+        work.set_checks(&commit(LATER), vec![check.clone()]);
+        if !passes {
+            work.set_outcome(&commit(LATER), &check.check, Outcome::Fail);
+        }
+
+        assert_eq!(fleet.copy(), TipOutcome::Recovered);
+
+        let decision = fleet.decisions().remove(0);
+        // Nothing was gated or pushed, so no landing waited for this.
+        assert!(work.gated.lock().unwrap().is_empty());
+        assert_eq!(git.pushes().len(), 1);
+        if passes && has_file {
+            assert_eq!(decision.staging, Branch::Equivalent(commit(LATER)));
+            assert_eq!(decision.evidence, [check.key]);
+            continue;
+        }
+        let Branch::Adaptation(owner) = decision.staging else {
+            panic!("{:?}", decision.staging);
+        };
+        let db = fleet.db.lock().unwrap();
+        let body = tickets::load(&db, owner.as_str()).unwrap().unwrap().body;
+        let lacks = if has_file {
+            format!("do not pass on staging at {LATER}: {}", check.check)
+        } else {
+            "Staging does not have src/a".to_owned()
+        };
+        assert!(body.contains(&lacks), "{body}");
+    }
+}
+
 #[test]
 fn conflict_or_gate_failure_gets_one_staging_owner_and_the_train_can_ship() {
     for conflict in [true, false] {

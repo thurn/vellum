@@ -5904,9 +5904,10 @@ After a repair lands on the train, the order is:
    the lease, for at most 15 minutes, and then pushed.
 4. When the train needs that machine, such as for a newer repair, the copy ends
    its gate or its wait, gives back the lease if it holds it, and is tried again
-   later. The repair gets an adaptation ticket only for a conflict, a failed
-   gate, a check that cannot run, or two rounds in a row in which the wait or
-   the gate under the lease ran out of time.
+   later. The repair gets an adaptation ticket only for a conflict that
+   `staging` has no other fix for, a failed gate, a check that cannot run, or
+   two rounds in a row in which the wait or the gate under the lease ran out of
+   time.
 5. The train is promoted only when every platform has passed and each repair is
    on `staging` or has an adaptation ticket.
 
@@ -5919,9 +5920,15 @@ patch applied and its gate passed, and the next train could not be cut.
 
 The hub queues each train fix for a gated cherry-pick onto current `staging`,
 once per source commit. It first proves whether an equivalent fix already
-exists. A conflict becomes a durable P0 adaptation ticket, and shipment does not
-wait for it. The train's join with `staging` waits for it for 20 minutes, and
-after that the next train owes it (see
+exists. On a conflict, the verifier runs the checks that the repair fixed at the
+`staging` tip. If they all pass and `staging` has every file that the repair
+changed, the repair counts as already there. This takes at most 15 minutes,
+holds no lease, and ends when the train needs the machine. Otherwise the
+conflict becomes a durable P0 adaptation ticket, which names the checks that do
+not pass on `staging`, and shipment does not wait for it. Until 2026-12-24 every
+conflict became a ticket, and train 35's was closed with nothing changed because
+`staging` had another fix of the same tests. The train's join with `staging`
+waits for it for 20 minutes, and after that the next train owes it (see
 [Adaptations that the next train owes](#adaptations-that-the-next-train-owes)).
 So the ticket has allocation 1000, counts as work that holds `master` back until
 then, and may use the build slot reserved for such work. The machine that holds
