@@ -7,6 +7,7 @@
 //! At the beginning of your first main phase, put a +1/+1 counter on Sab-Sunen. Then if it has an
 //! odd number of counters on it, draw two cards.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

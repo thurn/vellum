@@ -6,6 +6,7 @@
 //! Cycling {1}{R} ({1}{R}, Discard this card: Draw a card.)
 //! When you cycle this card, it deals 1 damage to each opponent.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

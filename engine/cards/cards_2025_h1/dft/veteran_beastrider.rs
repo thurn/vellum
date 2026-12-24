@@ -5,6 +5,7 @@
 //! At the beginning of your end step, untap each creature you control.
 //! {2}{G}{W}: Creatures you control get +1/+1 until end of turn.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

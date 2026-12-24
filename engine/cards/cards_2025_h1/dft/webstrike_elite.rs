@@ -6,6 +6,7 @@
 //! Cycling {X}{G}{G} ({X}{G}{G}, Discard this card: Draw a card.)
 //! When you cycle this card, destroy up to one target artifact or enchantment with mana value X.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

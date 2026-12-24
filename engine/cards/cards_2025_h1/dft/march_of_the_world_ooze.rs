@@ -7,6 +7,7 @@
 //! Whenever an opponent casts a spell, if it's not their turn, you create a 3/3 green Elephant
 //! creature token.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

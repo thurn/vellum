@@ -5,6 +5,7 @@
 //! Flying
 //! This creature gets +1/+0 for each artifact you control.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

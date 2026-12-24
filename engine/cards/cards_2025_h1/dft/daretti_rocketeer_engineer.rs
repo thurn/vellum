@@ -6,6 +6,7 @@
 //! Whenever Daretti enters or attacks, choose target artifact card in your graveyard. You may
 //! sacrifice an artifact. If you do, return the chosen card to the battlefield.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

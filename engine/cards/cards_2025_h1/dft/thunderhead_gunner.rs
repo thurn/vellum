@@ -5,6 +5,7 @@
 //! Reach
 //! Discard a card: Draw a card. Activate only as a sorcery and only once each turn.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
