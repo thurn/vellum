@@ -21,6 +21,7 @@ mod shields;
 mod standing;
 mod static_conditions;
 mod targets;
+mod temporary;
 mod triggers;
 mod unplayed;
 mod variants;
