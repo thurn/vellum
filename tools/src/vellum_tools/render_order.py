@@ -130,7 +130,8 @@ ONLY_WHEN = r"(during your upkeep|during your turn|once each turn|as a sorcery)"
 
 # A cost change of the card itself, and the line of a face-down keyword.
 LEADING_LINE: re.Pattern[str] = re.compile(
-    r"~ costs \{[^}]+\} less to cast\b|(?:mega)?morph \{", flags=re.I
+    r"(?:[\w' ]+ ?[—-] ?)?~ costs \{[^}]+\} less to cast\b|(?:mega)?morph \{",
+    flags=re.I,
 )
 
 
