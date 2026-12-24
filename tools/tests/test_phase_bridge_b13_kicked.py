@@ -99,9 +99,7 @@ def test_an_alternative_on_the_same_target() -> None:
     )
 
     def pump(power: int) -> str:
-        return (
-            f"modify({yours}, &[Modification::ModifyPt({power}, 1)], Duration::EndOfTurn)"
-        )
+        return f"modify({yours}, &[Modification::ModifyPt({power}, 1)], Duration::EndOfTurn)"
 
     assert spell("Dauntless Unity") == (
         "Ability::spell().effect(&if_else(Condition::Paid(CastingKind::Kicker), "
