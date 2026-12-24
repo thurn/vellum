@@ -66,7 +66,7 @@ pub(super) fn lent_mana<L: Layout>(
     color: ManaColor,
 ) -> Option<(L::Card, FaceIx, TriggeredAbility, &'static Ability)> {
     let (card, face, i, a) = s.lent_ability(t, slot, ability)?;
-    makes_now(s, t, slot, ability, a, color).then_some((card, face, TriggeredAbility::own(i), a))
+    makes_now(s, t, slot, ability, a, color).then_some((card, face, TriggeredAbility::of(i), a))
 }
 
 /// Whether `a`, an unrestricted mana ability of the permanent in `slot`, makes `color` and its
@@ -83,7 +83,7 @@ pub(super) fn makes_now<L: Layout>(
         return false;
     }
     let made = a.produces();
-    let words = || s.ability_words(slot, ability);
+    let words = || s.ability_words(t, slot, ability);
     let makes_color = made.includes(color)
         || (made == crate::card::ManaSet::NONE
             && crate::table::has_dynamic_kinds(a)

@@ -727,7 +727,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     // cost's parts in any order, and the order changes nothing here.
     let words = object_ability
         .filter(|ability| s.changes_text() || matches!(ability, ObjectAbility::Granted(_)))
-        .map(|ability| s.ability_words(slot, ability));
+        .map(|ability| s.ability_words(t, slot, ability));
     let tapped = ability.cost().does(CostAction::Tap);
     let has_changes = tapped && printed::tap_has_changes(s, t, slot, ability);
     let changed = if has_changes {

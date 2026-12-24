@@ -337,6 +337,18 @@ pub enum RuleKind {
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantTurnFaceUp,
+    /// The permanents a filter accepts can be the targets of the spells and abilities of the
+    /// controller of the permanent that says it, as though they didn't have hexproof (see
+    /// [CR 702.11b]). Asked of the permanents that say it as a hexproof permanent is refused as
+    /// a target.
+    ///
+    /// [CR 702.11b]: https://yawgatog.com/resources/magic-rules/#R70211b
+    IgnoresHexproof,
+    /// The ward abilities of the permanents a filter accepts don't trigger (see [CR 702.21a]).
+    /// Asked of the permanents that say it as a ward ability would trigger.
+    ///
+    /// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
+    WardNeverTriggers,
 }
 
 impl RuleKind {
@@ -344,7 +356,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantTurnFaceUp as usize + 1;
+    pub(super) const COUNT: usize = Self::WardNeverTriggers as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -651,6 +663,29 @@ impl RuleKind {
             {
                 Ok(RuleKind::Player)
             }
+            // "Enchanted player can't gain life.": of the player the Aura is attached to now,
+            // which only its static ability says (`number_for`).
+            (Governed::Player(_), When::AsUsual) if matches!(rule.players, Players::Enchanted) => {
+                Ok(RuleKind::Player)
+            }
+            // "Creatures your opponents control can be the targets of spells and abilities as
+            // though they didn't have hexproof." and "Ward abilities of those creatures don't
+            // trigger.": of the permanents a filter accepts on the battlefield, read for the
+            // controller of the one that says it.
+            (
+                Governed::IgnoreHexproof(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                }),
+                When::AsUsual,
+            ) if of_a_permanent(filter) => for_controller(RuleKind::IgnoresHexproof),
+            (
+                Governed::TriggerWard(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                }),
+                When::Never,
+            ) if of_a_permanent(filter) => for_controller(RuleKind::WardNeverTriggers),
             (
                 Governed::MustBlock(_)
                 | Governed::MustBeBlocked(_)
@@ -743,6 +778,8 @@ impl RuleKind {
                 | Governed::UmbraArmor(_)
                 | Governed::UntapAtMost { .. }
                 | Governed::TurnFaceUp(_)
+                | Governed::IgnoreHexproof(_)
+                | Governed::TriggerWard(_)
                 | Governed::StationsWith { .. }
                 | Governed::CrewsWith { .. },
                 _,

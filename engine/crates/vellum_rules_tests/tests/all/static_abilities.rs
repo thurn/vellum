@@ -545,7 +545,7 @@ static REFUSED_RULES: [(&str, Ability, Unchecked); 6] = [
     // A rule for players, as long as a condition the layers do not read holds.
     (
         "Test Vigil",
-        makes(&CURFEW_RULE).only_if(&Condition::EnteredThisTurn(Objects::This)),
+        makes(&CURFEW_RULE).only_if(&Condition::EnteredThisTurn(Objects::AttachedTo)),
         Unchecked::Condition,
     ),
     // An effect that would start a rule change asked of a permanent.

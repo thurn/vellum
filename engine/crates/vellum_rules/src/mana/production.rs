@@ -62,7 +62,7 @@ pub(super) fn activate_product<L: Layout>(
     }
     remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
     pay_cost_life(s, t, sink, player, crate::table::mana_life(printed))?;
-    let words = s.ability_words(slot, ability);
+    let words = s.ability_words(t, slot, ability);
     // Read before a sacrifice moves the source. Replacing or multiplying the ability's mana
     // leaves the restriction on it (see CR 106.6).
     let restricted = if printed.spend().is_some() {

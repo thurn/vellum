@@ -287,7 +287,10 @@ fn affected_creature_gets_only_activated_abilities_and_unaffected_gets_none() {
     let (_, face, index, _) =
         g.s.lent_ability(&g.t, mine, ObjectAbility::Lent(0, 0))
             .unwrap();
-    assert_eq!((face, index.get()), (FaceIx::FRONT, 2));
+    assert_eq!(
+        (face, index),
+        (FaceIx::FRONT, vellum_card::FaceAbility::own(2))
+    );
     assert_eq!(g.s.derived(mine).power, 1);
     assert_eq!(g.s.derived(mine).toughness, 1);
     // Opponent's creature is outside "creatures you control".

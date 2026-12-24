@@ -5,15 +5,17 @@
 use std::ops::ControlFlow;
 
 use vellum_card::{
-    Ability, AbilityIx, AbilityKind, FaceIx, Filter, Lends, Lent, LentFrom, Modification, Zone,
+    Ability, AbilityKind, BasicLandTypes, FaceAbility, FaceIx, Filter, Keywords, Lends, Lent,
+    LentFrom, Modification, ObjectAbility, Objects, Words, Zone,
 };
 
 use crate::bitboard::Bitboard;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
+use crate::memos::AbilityKey;
 use crate::memos::LinkKind;
-use crate::object::{CACHED_LENT, CachedLent, GrantRow, LentAbility, LentSpan};
+use crate::object::{AbilityMask, CACHED_LENT, CachedLent, GrantRow, LentAbility, LentSpan};
 use crate::state::{GRANTS, State};
 use crate::table::GameTable;
 
@@ -39,16 +41,52 @@ pub(crate) fn lent_spec<L: Layout>(t: &GameTable, row: GrantRow<L>) -> Option<&'
     None
 }
 
+/// Whether a lending effect gives `ability`, one of a donor's.
+fn gives(which: Lends, ability: &Ability) -> bool {
+    match ability.kind() {
+        AbilityKind::Activated | AbilityKind::Mana => true,
+        AbilityKind::Triggered => which.triggered(),
+        AbilityKind::Spell
+        | AbilityKind::Static
+        | AbilityKind::Replacement
+        | AbilityKind::ManaChange => false,
+    }
+}
+
+/// An ability a lending effect gives: the card and the face it is printed on, which of that
+/// face's abilities it is, and the ability.
+pub type LentIdentity<L> = (<L as Layout>::Card, FaceIx, FaceAbility, &'static Ability);
+
+/// Whether a lending effect of `lender` takes abilities from `donor`, a permanent on the
+/// battlefield, under `filter`. Two permanents share a name only if both have one: a face-down
+/// creature "has no name" (see CR 708.2a).
+fn lends<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: &Filter,
+    donor: L::Slot,
+    lender: L::Slot,
+    words: &Words,
+) -> bool {
+    if let Filter::SameNameAs(Objects::This) = filter {
+        let name = s.permanent_name(t, donor);
+        !name.is_empty() && s.has_name(t, lender, name)
+    } else if let Filter::Not(filter) = filter {
+        !lends(s, t, filter, donor, lender, words)
+    } else if let Filter::All(filters) = filter {
+        (filters.iter()).all(|f| lends(s, t, f, donor, lender, words))
+    } else if let Filter::AnyOf(filters) = filter {
+        (filters.iter()).any(|f| lends(s, t, f, donor, lender, words))
+    } else {
+        filter.matches(s, t, donor, s.controller(lender), words)
+    }
+}
+
 impl<L: Layout> State<L> {
     /// The abilities lent by one row, indexed in `State::in_game_order` of the donors and
     /// then by each donor's face order. A live read covers rows that cannot be cached.
     #[inline]
-    pub(super) fn lent_in_row(
-        &self,
-        t: &GameTable,
-        row: usize,
-        k: u8,
-    ) -> Option<(L::Card, FaceIx, AbilityIx, &'static Ability)> {
+    pub(super) fn lent_in_row(&self, t: &GameTable, row: usize, k: u8) -> Option<LentIdentity<L>> {
         if !self.is_derived_stale() {
             match self.grants.cached_lent(row, k) {
                 CachedLent::Found(entry) => {
@@ -56,7 +94,7 @@ impl<L: Layout> State<L> {
                     return Some((
                         card,
                         face,
-                        index,
+                        FaceAbility::Own(index),
                         &t.def(card).face(face).abilities[index.index()],
                     ));
                 }
@@ -64,7 +102,66 @@ impl<L: Layout> State<L> {
                 CachedLent::Uncached => {}
             }
         }
-        self.read_lent(t, row, k)
+        self.read_lent(t, row, k).map(|(_, _, lent)| lent)
+    }
+
+    /// The donor of the `k`th ability of the lent row at `row`, that ability as an ability of the
+    /// donor's, and the text changes its wording is read with: those of a permanent that lends an
+    /// ability of its own, or of the object that granted it the ability (see CR 612.3). A card
+    /// away from the battlefield is read as printed.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn lent_words(&self, t: &GameTable, row: u8, k: u8) -> Words {
+        match self.read_lent(t, usize::from(row), k) {
+            Some((donor, Some(ability), _)) => self.ability_words(t, donor, ability),
+            Some((_, None, _)) | None => Words::NONE,
+        }
+    }
+
+    /// The permanent that granted the donor of a lent ability that ability, if one did.
+    #[cold]
+    #[inline(never)]
+    pub fn lent_grant(
+        &self,
+        t: &GameTable,
+        ability: ObjectAbility,
+    ) -> Option<crate::object::GrantRow<L>> {
+        let ObjectAbility::Lent(row, k) = ability else {
+            return None;
+        };
+        let (donor, Some(ObjectAbility::Granted(k)), _) = self.read_lent(t, usize::from(row), k)?
+        else {
+            return None;
+        };
+        self.granted_row(donor, k).map(|(_, row)| row)
+    }
+
+    /// The key of `ability` of the object in `slot` for the memos that count its uses this turn
+    /// or since the object came to be. A lent ability is named by its donor and by which of the
+    /// donor's abilities it is, and not by its place among the abilities lent now, since donors
+    /// come and go between two uses.
+    #[inline]
+    pub fn ability_key(&self, t: &GameTable, ability: ObjectAbility) -> AbilityKey {
+        if let ObjectAbility::Lent(row, k) = ability {
+            self.lent_key(t, row, k)
+        } else {
+            AbilityKey::of(ability)
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn lent_key(&self, t: &GameTable, row: u8, k: u8) -> AbilityKey {
+        self.read_lent(t, usize::from(row), k).map_or_else(
+            || AbilityKey::of(ObjectAbility::Lent(row, k)),
+            |(donor, has, (_, _, printed, _))| {
+                let of_card = || match printed {
+                    FaceAbility::Own(i) => ObjectAbility::Own(i),
+                    FaceAbility::Grant(_) => unreachable!("a card lends its own abilities"),
+                };
+                AbilityKey::lent_by(donor, has.unwrap_or_else(of_card))
+            },
+        )
     }
 
     #[cold]
@@ -74,21 +171,29 @@ impl<L: Layout> State<L> {
         t: &GameTable,
         row: usize,
         k: u8,
-    ) -> Option<(L::Card, FaceIx, AbilityIx, &'static Ability)> {
+    ) -> Option<(L::Slot, Option<ObjectAbility>, LentIdentity<L>)> {
         let row = *self.grant_rows().get(row)?;
         let lender = row.lender()?;
         let spec = lent_spec(t, row)?;
-        let (pool, filter) = self.lent_pool(lender, spec.from);
-        let you = self.controller(lender);
-        let words = self.words_of(lender);
-        let matching = pool.filter(|slot| filter.matches(self, t, slot, you, &words));
+        let matching = self.donors(t, lender, spec.from);
         let mut remaining = usize::from(k);
-        self.walk_lent(t, matching, spec.which, |card, face, index, ability| {
+        let mut nth = |found| {
             if remaining == 0 {
-                return ControlFlow::Break((card, face, index, ability));
+                return ControlFlow::Break(found);
             }
             remaining -= 1;
             ControlFlow::Continue(())
+        };
+        if let LentFrom::Battlefield(_) = spec.from {
+            return self
+                .walk_permanents(t, matching, spec.which, |donor, ability, lent| {
+                    nth((donor, Some(ability), lent))
+                })
+                .ok()
+                .flatten();
+        }
+        self.walk_lent(t, matching, spec.which, |donor, lent| {
+            nth((donor, None, lent))
         })
         .ok()
         .flatten()
@@ -118,6 +223,10 @@ impl<L: Layout> State<L> {
                 }
                 let lender = row.lender()?;
                 let spec = lent_spec(t, row)?;
+                // What a permanent has changes with the layers, so it is read as it is asked.
+                if matches!(spec.from, LentFrom::Battlefield(_)) {
+                    return None;
+                }
                 let (pool, filter) = self.lent_pool(lender, spec.from);
                 let matching = if matches!(filter, Filter::Any) {
                     pool
@@ -133,16 +242,24 @@ impl<L: Layout> State<L> {
                 };
                 let mut mana = false;
                 let full = self
-                    .walk_lent(t, matching, spec.which, |card, face, index, ability| {
-                        let Some(identity) = LentAbility::new(card, face, index) else {
-                            return ControlFlow::Break(());
-                        };
-                        if lent.len() == LentSpan::MAX_END || lent.push(identity).is_err() {
-                            return ControlFlow::Break(());
-                        }
-                        mana |= ability.kind() == AbilityKind::Mana;
-                        ControlFlow::Continue(())
-                    })
+                    .walk_lent(
+                        t,
+                        matching,
+                        spec.which,
+                        |_, (card, face, index, ability)| {
+                            let FaceAbility::Own(index) = index else {
+                                return ControlFlow::Break(());
+                            };
+                            let Some(identity) = LentAbility::new(card, face, index) else {
+                                return ControlFlow::Break(());
+                            };
+                            if lent.len() == LentSpan::MAX_END || lent.push(identity).is_err() {
+                                return ControlFlow::Break(());
+                            }
+                            mana |= ability.kind() == AbilityKind::Mana;
+                            ControlFlow::Continue(())
+                        },
+                    )
                     .ok()?;
                 if full.is_some() {
                     return None;
@@ -175,9 +292,44 @@ impl<L: Layout> State<L> {
         if !spec.which.triggered() {
             return Bitboard::EMPTY;
         }
-        let (pool, filter) = self.lent_pool(lender, spec.from);
-        let you = self.controller(lender);
+        self.donors(t, lender, spec.from)
+    }
+
+    /// The mana abilities that the basic land types of the permanents which lend through `row` give
+    /// them (see [CR 305.6]): "An object with the land card type and a basic land type has the
+    /// intrinsic ability “{T}: Add [mana symbol]”". No face lists them, so a permanent that
+    /// borrows them gets them as an effect's basic land type gives them, by a keyword. `None` for
+    /// a row that lends no permanent's abilities.
+    ///
+    /// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn lent_land_mana(&self, t: &GameTable, row: GrantRow<L>) -> Option<Keywords> {
+        let lender = row.lender()?;
+        let from = lent_spec(t, row)?.from;
+        let LentFrom::Battlefield(_) = from else {
+            return None;
+        };
+        let kinds = self.donors(t, lender, from).fold(0, |kinds, donor| {
+            let row = self.derived(donor);
+            let printed = if { row.lost } == <L::AbilityMask as AbilityMask>::ALL {
+                0
+            } else {
+                crate::table::land_mana(self.definition(donor).face(t), &self.words_of(donor))
+            };
+            kinds | printed | { row.keywords }.intrinsic_mana()
+        });
+        Some(BasicLandTypes(kinds).mana())
+    }
+
+    /// The objects a lending effect of `lender` takes abilities from now.
+    fn donors(&self, t: &GameTable, lender: L::Slot, from: LentFrom) -> Bitboard<L::Slot> {
+        let (pool, filter) = self.lent_pool(lender, from);
         let words = self.words_of(lender);
+        if let LentFrom::Battlefield(_) = from {
+            return pool.filter(|donor| lends(self, t, &filter, donor, lender, &words));
+        }
+        let you = self.controller(lender);
         pool.filter(|slot| filter.matches(self, t, slot, you, &words))
     }
 
@@ -188,6 +340,8 @@ impl<L: Layout> State<L> {
                 filter,
             ),
             LentFrom::Graveyards(filter) => (self.in_zone(Zone::Graveyard), filter),
+            // The phased-out permanents are "treated as though they don't exist" (see CR 702.26b).
+            LentFrom::Battlefield(filter) => (self.battlefield().iter().copied().collect(), filter),
             LentFrom::LastChosen => (
                 self.linked(LinkKind::LastChosen, self.object_ref(lender)),
                 Filter::Any,
@@ -200,7 +354,7 @@ impl<L: Layout> State<L> {
         t: &GameTable,
         matching: Bitboard<L::Slot>,
         which: Lends,
-        mut visit: impl FnMut(L::Card, FaceIx, AbilityIx, &'static Ability) -> ControlFlow<B>,
+        mut visit: impl FnMut(L::Slot, LentIdentity<L>) -> ControlFlow<B>,
     ) -> Result<Option<B>, Full> {
         if matching.is_empty() {
             return Ok(None);
@@ -209,20 +363,57 @@ impl<L: Layout> State<L> {
         for &slot in ordered.as_slice() {
             let (card, face) = self.definition(slot).record(t);
             for (i, ability) in t.def(card).face(face).abilities.iter().enumerate() {
-                let matches = match which {
-                    Lends::Activated => {
-                        matches!(ability.kind(), AbilityKind::Activated | AbilityKind::Mana)
+                if !gives(which, ability) {
+                    continue;
+                }
+                let index = FaceAbility::own(u8::try_from(i).expect("abilities under 256"));
+                if let ControlFlow::Break(value) = visit(slot, (card, face, index, ability)) {
+                    return Ok(Some(value));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// [`State::walk_lent`] of permanents, each with the abilities it has now
+    /// ([`State::unlent_abilities`]) rather than those of its card.
+    #[cold]
+    #[inline(never)]
+    fn walk_permanents<B>(
+        &self,
+        t: &GameTable,
+        donors: Bitboard<L::Slot>,
+        which: Lends,
+        mut visit: impl FnMut(L::Slot, ObjectAbility, LentIdentity<L>) -> ControlFlow<B>,
+    ) -> Result<Option<B>, Full> {
+        for &donor in self.in_game_order(t, donors)?.as_slice() {
+            let (card, face) = self.definition(donor).record(t);
+            for (ability, a) in self.unlent_abilities(t, donor) {
+                if !gives(which, a) {
+                    continue;
+                }
+                let identity = match ability {
+                    ObjectAbility::Own(index) => (card, face, FaceAbility::Own(index), a),
+                    ObjectAbility::Merged(..) => {
+                        let Some((card, face, index, a)) = self.merged_ability(t, donor, ability)
+                        else {
+                            continue;
+                        };
+                        (card, face, FaceAbility::Own(index), a)
                     }
-                    Lends::ActivatedAndTriggered => matches!(
-                        ability.kind(),
-                        AbilityKind::Activated | AbilityKind::Mana | AbilityKind::Triggered
-                    ),
+                    ObjectAbility::Granted(k) => {
+                        let Some(grant) = self.granted_ability(donor, k) else {
+                            continue;
+                        };
+                        let (face, index) = grant.printed(t);
+                        (grant.card, face, FaceAbility::Grant(index), a)
+                    }
+                    ObjectAbility::Lent(..) => {
+                        unreachable!("a donor's lent abilities are left out")
+                    }
                 };
-                if matches {
-                    let index = AbilityIx::new(u8::try_from(i).expect("abilities under 256"));
-                    if let ControlFlow::Break(value) = visit(card, face, index, ability) {
-                        return Ok(Some(value));
-                    }
+                if let ControlFlow::Break(value) = visit(donor, ability, identity) {
+                    return Ok(Some(value));
                 }
             }
         }

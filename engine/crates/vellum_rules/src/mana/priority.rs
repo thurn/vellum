@@ -77,7 +77,7 @@ fn has_tap_product<L: Layout>(
     s.abilities(t, slot).any(|(ability, a)| {
         is_tap_product(a, individual)
             && !is_raised(s, t, player, slot, a)
-            && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+            && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
             && !super::limits::used_up(s, t, slot, ability, a)
     })
 }
@@ -174,7 +174,7 @@ fn has_mana_priced<L: Layout>(
                 player,
                 slot,
                 a,
-                &s.ability_words(slot, ability),
+                &s.ability_words(t, slot, ability),
                 funds,
             )
     })
@@ -278,7 +278,7 @@ fn list_instant_options<L: Layout>(
             let can_pay_tap =
                 !a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot));
             if !can_pay_tap
-                || !allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+                || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
                 || super::limits::used_up(s, t, slot, ability, a)
             {
                 return false;
@@ -707,7 +707,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 if a.kind() != AbilityKind::Mana {
                     continue;
                 }
-                let words = s.ability_words(slot, ability);
+                let words = s.ability_words(t, slot, ability);
                 let raised = is_raised(s, t, player, slot, a);
                 let tap_product = is_tap_product(a, individual)
                     && !raised
@@ -745,7 +745,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                             player,
                             slot,
                             a,
-                            &s.ability_words(slot, ability),
+                            &s.ability_words(t, slot, ability),
                             &funds,
                         ))
                 {

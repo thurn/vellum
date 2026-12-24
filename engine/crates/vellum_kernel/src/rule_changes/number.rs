@@ -103,9 +103,11 @@ fn number_for(
         {
             Err(Unchecked::Condition)
         }
-        // A resolved effect has no permanent whose chosen value it could read.
+        // A resolved effect has no permanent whose chosen value it could read, or whose enchanted
+        // player.
         (false, _)
             if kind.reads_its_maker()
+                || matches!(rule.players, vellum_card::Players::Enchanted)
                 || matches!(
                     rule.what,
                     Governed::SpellCosts {

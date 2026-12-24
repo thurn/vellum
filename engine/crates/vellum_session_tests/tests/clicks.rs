@@ -237,6 +237,39 @@ fn a_target_with_ward_is_asked_about() {
     );
 }
 
+/// [`OUST_WARD`] with a permanent of the caster's that keeps their opponents' ward abilities
+/// from triggering.
+const OUST_WITHOUT_WARD: Scenario = Scenario::new("ward that doesn't trigger")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[OUST])
+    .permanents(
+        P0,
+        &[
+            Permanent::new(PLAINS),
+            Permanent::new(vellum_cards::names::NOWHERE_TO_RUN),
+        ],
+    )
+    .permanents(
+        P1,
+        &[
+            Permanent::new(ELITE_SPELLBINDER),
+            Permanent::new(KAPPA_CANNONEER),
+        ],
+    )
+    .library(P0, &[PLAINS; 6])
+    .library(P1, &[PLAINS; 6]);
+
+/// A creature whose ward can't trigger is a target like any other: its click answers at once.
+#[test]
+fn a_target_whose_ward_does_not_trigger_is_not_asked_about() {
+    let mut play = Play::scenario(&OUST_WITHOUT_WARD);
+    let oust = play.named(OUST, ZoneName::Hand, Side::YOU)[0];
+    let kappa = play.named(KAPPA_CANNONEER, ZoneName::Battlefield, Side::OPPONENT)[0];
+    play.on(oust);
+    assert!(!play.prompt().contains("warned"), "{}", play.prompt());
+    assert_eq!(play.on(kappa), None);
+}
+
 /// P0 holds Get Lost, with three creatures of their own and the Plains for it and for a Map.
 const MAPS: Scenario = Scenario::new("own target")
     .at(3, P0, TurnStep::PrecombatMain)

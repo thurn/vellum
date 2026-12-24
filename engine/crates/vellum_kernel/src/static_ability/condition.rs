@@ -349,6 +349,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Monstrous(Objects::This)
         | Condition::Renowned(Objects::This)
         | Condition::Paired(Objects::This)
+        // "As long as this Aura entered this turn", of the permanent with the ability.
+        | Condition::EnteredThisTurn(Objects::This)
         // "As long as equipped creature is attacking", of the creature the permanent with the
         // ability is attached to.
         | Condition::Is(Objects::AttachedTo, Filter::Attacking)
@@ -550,6 +552,11 @@ pub fn holds<L: Layout>(
         // See CR 702.95e: paired while both are creatures one player controls, read from the
         // layer results so far, which the layers fill in place.
         Condition::Paired(Objects::This) => s.paired_with(s.battlefield()[at]).is_some(),
+        // Whoever has gained control of it since, it entered when it entered.
+        Condition::EnteredThisTurn(Objects::This) => s.tracked(
+            crate::trackers::Tracker::EnteredThisTurn,
+            s.battlefield()[at],
+        ),
         Condition::Compare(
             Amount::Count(Objects::All {
                 zone: Zone::Battlefield,

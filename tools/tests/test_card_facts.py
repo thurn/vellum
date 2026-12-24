@@ -588,3 +588,26 @@ def test_a_back_face_names_the_card_it_is_on() -> None:
     cards = Cards({"Front Face // Back Face": {"faces": faces}})
     assert cards.card_of("Back Face") == "Front Face // Back Face"
     assert cards.card_of("Another Card") == "Another Card"
+
+
+def test_a_lent_ability_is_the_one_another_card_has_or_grants() -> None:
+    borrower = {"faces": [{"name": "Mimic", "abilities": [ability(0, "Static")]}]}
+    pinger = {
+        "faces": [
+            {
+                "name": "Pinger",
+                "abilities": [ability(0, "Triggered"), ability(1, "Activated")],
+            }
+        ]
+    }
+    study = {
+        "faces": [{"name": "Study", "grants": [ability(0, "Activated")]}],
+    }
+    lent = {"Lent": [0, 0]}
+    one = Cards({"Mimic": borrower, "Pinger": pinger})
+    assert one.ability_card("Mimic", lent) == ("Pinger", "Own", 1)
+    granted = Cards({"Mimic": borrower, "Study": study})
+    assert granted.ability_card("Mimic", lent) == ("Study", "Granted", 0)
+    both = Cards({"Mimic": borrower, "Pinger": pinger, "Study": study})
+    with pytest.raises(Unsupported, match="one of several"):
+        both.ability_card("Mimic", lent)

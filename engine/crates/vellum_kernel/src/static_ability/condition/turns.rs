@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the turn for the conditions of the parent module.
 
-use vellum_card::{Amount, Condition, Players, TurnPhase, TurnPoint};
+use vellum_card::{Amount, Condition, Objects, Players, TurnPhase, TurnPoint};
 
 use crate::layout::Layout;
 use crate::state::State;
@@ -33,7 +33,8 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
 }
 
 /// Whether `condition` asks whose turn it is ([`Condition::TurnOf`], and [`Condition::During`]
-/// of a player's turn) or compares a tally of the
+/// of a player's turn), whether the permanent entered this turn
+/// ([`Condition::EnteredThisTurn`]) or compares a tally of the
 /// turn ([`Amount::Tally`]), which the beginning of a turn changes ([`super::super::Inputs::TURN`]).
 /// A tally also changes during the turn, which marks the results stale while the layers read
 /// one ([`crate::trackers::Tallies::in_layers`]).
@@ -41,7 +42,9 @@ pub(super) fn asks_turn(condition: &Condition) -> bool {
     condition.any(&|c| {
         matches!(
             c,
-            Condition::TurnOf(_) | Condition::During { turn: Some(_), .. }
+            Condition::TurnOf(_)
+                | Condition::During { turn: Some(_), .. }
+                | Condition::EnteredThisTurn(Objects::This)
         ) || matches!(
             c,
             Condition::Compare(Amount::Tally(..), _, _)

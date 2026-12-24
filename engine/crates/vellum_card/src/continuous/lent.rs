@@ -23,6 +23,17 @@ pub enum LentFrom {
     ExiledWithThis(Filter),
     /// The cards in all graveyards that the filter accepts.
     Graveyards(Filter),
+    /// The permanents on the battlefield that the filter accepts, read for the controller of the
+    /// lender: "creatures you control that don't have the same name as this creature", as Marvin,
+    /// Murderous Mimic says. The filter may compare names with the lender
+    /// ([`Filter::SameNameAs`] of [`crate::Objects::This`]). Each lends the abilities it has, its
+    /// own and those other effects gave it, but none that it was itself lent ([CR 613.1f]):
+    /// "Layer 6: Ability-adding effects, keyword counters, ability-removing effects, and effects
+    /// that say an object can't have an ability are applied." The lenders are read before layer 6
+    /// gives any lent ability, so two such permanents don't lend each other what they borrow.
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    Battlefield(Filter),
     /// The card last chosen for the permanent the lending static ability is on
     /// ([`crate::Effect::ChooseFor`]), while it is in exile: "the last chosen card", as Koh,
     /// the Face Stealer says.

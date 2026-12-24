@@ -347,6 +347,12 @@ impl Scope<'_> {
                 crate::LentFrom::ExiledWithThis(filter) | crate::LentFrom::Graveyards(filter) => {
                     self.filter(filter)
                 }
+                crate::LentFrom::Battlefield(filter) => match lent.which {
+                    crate::Lends::Activated => self.filter(filter),
+                    crate::Lends::ActivatedAndTriggered => Err(Malformed::NotYet(
+                        "triggered abilities lent from permanents on the battlefield",
+                    )),
+                },
                 crate::LentFrom::LastChosen => Ok(()),
             },
             Modification::Control

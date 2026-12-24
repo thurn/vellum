@@ -261,7 +261,7 @@ fn activations<L: Layout>(
         let mut options = Vec::new();
         let source = u8::try_from(permanents.len()).ok()?;
         for (ability, a) in s.abilities(t, slot) {
-            let words = s.ability_words(slot, ability);
+            let words = s.ability_words(t, slot, ability);
             if a.kind() != AbilityKind::Mana
                 || (!can_tap && a.cost().does(CostAction::Tap))
                 || (!can_untap && a.cost().untaps())
@@ -428,7 +428,7 @@ fn without_each<L: Layout>(
     sacrificed: &[(u8, L::Slot)],
 ) -> Option<Vec<(u8, usize)>> {
     let count = |s: &State<L>| {
-        let words = s.ability_words(slot, ability);
+        let words = s.ability_words(t, slot, ability);
         crate::interpret::amount_through(s, t, slot, amount, Some(words)).ok()
     };
     let now = count(s)?;

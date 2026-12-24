@@ -222,8 +222,10 @@ fn recompute<L: Layout>(
     } else {
         Inputs::NONE
     };
-    let granted_mana = t.can(Capability::GrantsMana) && s.summarize_granted_mana(t);
-    let mana_changed = ManaChanges::new(printed_mana_changed, granted_mana);
+    let grants_mana = t.can(Capability::GrantsMana);
+    let granted_mana = grants_mana && s.summarize_granted_mana(t);
+    let lent_land_mana = granted_mana && s.lend_land_mana(t);
+    let mana_changed = ManaChanges::new(printed_mana_changed || lent_land_mana, granted_mana);
     s.finish(
         (listening, replacing),
         rules,

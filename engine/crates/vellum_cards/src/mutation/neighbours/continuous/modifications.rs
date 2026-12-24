@@ -1,8 +1,8 @@
 //! Neighbours of [`Modification`]s in continuous effects.
 
 use vellum_card::{
-    Amount, ChosenKind, CounterKind, FlashbackCost, Lends, Lent, Modification, Replacement,
-    Rewrite, Zone,
+    Amount, ChosenKind, CounterKind, FlashbackCost, Lends, Lent, LentFrom, Modification,
+    Replacement, Rewrite, Zone,
 };
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands};
@@ -74,6 +74,17 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
             which: Lends::Activated,
             ..*lent
         }))),
+        // Permanents that a neighbouring filter accepts: with the lender's own name, say.
+        M::Lend(lent) => {
+            if let LentFrom::Battlefield(filter) = lent.from {
+                for (_, filter) in super::filters(filter) {
+                    add(M::Lend(leak(Lent {
+                        from: LentFrom::Battlefield(filter),
+                        ..*lent
+                    })));
+                }
+            }
+        }
         M::ModifyPtBy {
             power,
             toughness,

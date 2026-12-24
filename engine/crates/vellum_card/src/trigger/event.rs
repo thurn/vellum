@@ -1,6 +1,6 @@
 //! What a trigger event says about the spell or player it happens to.
 
-use super::{DealtTo, TriggerEvent};
+use super::{DamageTaker, DealtTo, TriggerEvent};
 use crate::ids::Zone;
 
 impl TriggerEvent {
@@ -22,6 +22,12 @@ impl TriggerEvent {
                     | Self::PlaysFrom { .. }
                     | Self::DealsDamage {
                         to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,
+                        ..
+                    }
+                    // The player dealt the damage: Grievous Wound's "Whenever enchanted player is
+                    // dealt damage, they lose half their life".
+                    | Self::IsDealtDamage {
+                        to: DamageTaker::Player | DamageTaker::PlayerBySource,
                         ..
                     }
                     | Self::Takes(_)

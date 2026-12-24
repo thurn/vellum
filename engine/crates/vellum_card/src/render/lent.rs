@@ -2,8 +2,9 @@
 //! flashback.
 
 use super::Ctx;
-use super::filters::Kind;
+use super::filters::{Kind, Noun};
 use crate::continuous::FlashbackCost;
+use crate::{Filter, Objects, Zone};
 
 impl Ctx {
     /// "All activated abilities of all creature cards exiled with this artifact" or "all
@@ -23,7 +24,38 @@ impl Ctx {
                 let cards = self.noun(filter, kind).plural(kind);
                 format!("{which} of all {cards} in all graveyards")
             }
+            // "Creatures you control that don't have the same name as this creature."
+            crate::LentFrom::Battlefield(filter) => {
+                let permanents = self.permanents_but_its_namesakes(filter);
+                format!("{which} of {permanents}")
+            }
             crate::LentFrom::LastChosen => format!("{which} of the last chosen card"),
+        }
+    }
+}
+
+impl Ctx {
+    /// The permanents a filter accepts, with a part that leaves out those named as the permanent
+    /// with the ability said last: "creatures you control that don't have the same name as this
+    /// creature".
+    fn permanents_but_its_namesakes(&mut self, filter: Filter) -> String {
+        const NAMESAKE: Filter = Filter::Not(&Filter::SameNameAs(&Objects::This));
+        let kind = Kind::of_zone(Zone::Battlefield);
+        let Filter::All(parts) = filter else {
+            return self.noun(filter, kind).plural(kind);
+        };
+        let mut noun = Noun::default();
+        for &part in parts.iter().filter(|&&part| part != NAMESAKE) {
+            self.add(&mut noun, part, kind);
+        }
+        let permanents = noun.plural(kind);
+        if parts.contains(&NAMESAKE) {
+            format!(
+                "{permanents} that don't have the same name as {}",
+                self.this
+            )
+        } else {
+            permanents
         }
     }
 }

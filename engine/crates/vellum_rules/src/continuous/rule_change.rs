@@ -29,6 +29,7 @@ mod composed;
 mod conditions;
 mod counter;
 mod crews;
+mod hexproof;
 mod legends;
 mod locks;
 mod makers;
@@ -47,6 +48,8 @@ pub(super) use conditions::{any_maker_holds, in_a_scene, maker_of, own_condition
 pub(crate) use cast_limit::{CastProbe, prohibits_cast_at_x};
 pub(crate) use counter::protects_abilities;
 pub use crews::crew_power;
+pub(crate) use hexproof::ignores_hexproof;
+pub use hexproof::ward_never_triggers;
 pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
 pub(crate) use makers::{makers, permissions};
@@ -185,6 +188,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)
+        | Governed::IgnoreHexproof(_)
+        | Governed::TriggerWard(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)

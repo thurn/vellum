@@ -25,6 +25,7 @@ use crate::table::{Capability, GameTable};
 
 mod lent;
 
+pub use lent::LentIdentity;
 pub(crate) use lent::lent_spec;
 
 impl<L: Layout> State<L> {
@@ -66,6 +67,18 @@ impl<L: Layout> State<L> {
             OWN_ONLY
         };
         self.ability_iter(t, slot, face, place, self.flags.abilities_lost)
+    }
+
+    /// The abilities the permanent in `slot` has now without those lent to it: what it lends in
+    /// turn ([`vellum_card::LentFrom::Battlefield`]).
+    fn unlent_abilities<'s>(&'s self, t: &'s GameTable, slot: L::Slot) -> Abilities<'s, L> {
+        let mut all = self.abilities(t, slot);
+        for (k, row) in self.grant_rows().iter().enumerate() {
+            if row.is_lent() {
+                all.granted = all.granted.without_row(k);
+            }
+        }
+        all
     }
 
     /// The abilities granted or lent to the permanent in `slot`, in the same order as
@@ -142,7 +155,7 @@ impl<L: Layout> State<L> {
         t: &GameTable,
         slot: L::Slot,
         ability: ObjectAbility,
-    ) -> Option<(L::Card, FaceIx, AbilityIx, &'static Ability)> {
+    ) -> Option<LentIdentity<L>> {
         let ObjectAbility::Lent(row, k) = ability else {
             return None;
         };
@@ -293,19 +306,24 @@ impl<L: Layout> State<L> {
 
     /// The text changes of the object that supplies the ability's wording. A text change on
     /// the holder applies to its own and merged text (see CR 612.1). A grant reads the
-    /// wording of its grantor, and a lent ability reads the text of a card in exile or a
-    /// graveyard as printed ([CR 612.3]): "any abilities that are granted to an object
+    /// wording of its grantor. A lent ability reads the text of a card in exile or a
+    /// graveyard as printed, and a permanent's as that permanent reads it ([CR 612.3]): "any abilities that are granted to an object
     /// can't be modified by text-changing effects that affect that object."
     ///
     /// [CR 612.3]: https://yawgatog.com/resources/magic-rules/#R6123
     #[inline]
-    pub fn ability_words(&self, slot: L::Slot, ability: ObjectAbility) -> vellum_card::Words {
+    pub fn ability_words(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        ability: ObjectAbility,
+    ) -> vellum_card::Words {
         match ability {
             ObjectAbility::Own(_) | ObjectAbility::Merged(..) => self.words_of(slot),
             ObjectAbility::Granted(k) => self
                 .granted_row(slot, k)
                 .map_or(vellum_card::Words::NONE, |(_, row)| self.grant_words(row)),
-            ObjectAbility::Lent(..) => vellum_card::Words::NONE,
+            ObjectAbility::Lent(row, k) => self.lent_words(t, row, k),
         }
     }
 

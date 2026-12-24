@@ -46,7 +46,7 @@ pub(super) fn can_activate<L: Layout>(
         || removed_counter(a)
             .is_some_and(|kind| vellum_kernel::Number::is_zero(s.counters_of(slot, kind)))
         || !crate::game::life::can_pay(s, t, player, mana_life(a))
-        || !allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+        || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         || used_up(s, t, slot, ability, a)
     {
         return false;
@@ -150,7 +150,7 @@ pub(super) fn is_life_mana_now<L: Layout>(
         && a.spend().is_none()
         && !is_raised(s, t, player, slot, a)
         && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
-        && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+        && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         && !used_up(s, t, slot, ability, a)
 }
 
@@ -172,6 +172,6 @@ pub(super) fn is_counter_mana_now<L: Layout>(
         && a.spend().is_none()
         && !is_raised(s, t, player, slot, a)
         && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
-        && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+        && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         && !used_up(s, t, slot, ability, a)
 }

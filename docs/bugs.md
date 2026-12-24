@@ -34,6 +34,30 @@ was not found and fixed in the same session. Newest first.
   listed `Effect::Mill` among the effects it asks about without a test. Guard:
   `MAY_MILL` in `engine/crates/vellum_cards/src/library/library_acts.rs`.
 
+- **Damage that two creatures dealt at once made one ability trigger twice.**
+  Allies at Last has two creatures deal damage to one creature, and that
+  creature's "Whenever this creature is dealt damage" triggered once for each of
+  them. It triggers once for each time damage is dealt to it, however many
+  sources deal it at once (CR 603.2c). Combat damage already kept a total for
+  each recipient, but an instruction with several sources offered each source's
+  part to the triggers as an event of its own. Those parts are now added up and
+  offered once (`AtOnce` in `vellum_rules/src/stack/trigger/damage.rs`). Guard:
+  `DEALT_AT_ONCE` in `vellum_cards/src/library/exempted.rs`, which XMage and
+  Forge play too. No type stops a new instruction with several sources from
+  dealing its damage without `AtOnce`.
+
+- **An ability borrowed from another card could be used twice in a turn.** Two
+  creature cards in a graveyard each lent Necrotic Ooze an ability with
+  "Activate only once each turn". The use was remembered by the ability's place
+  in the list of borrowed abilities, so when a card left the graveyard the use
+  moved to another card's ability. It is now remembered by the card that lends
+  the ability and by which of its abilities it is (`State::ability_key` in
+  `vellum_kernel/src/abilities/lent.rs`). Guard:
+  `a_use_stays_with_its_donor_as_others_come_and_go` in
+  `vellum_rules_tests/tests/all/lent_by_permanents.rs`. Rules code asks
+  `State::ability_key`, but no type yet stops it from calling `AbilityKey::of`
+  for a borrowed ability.
+
 - **A creature that deals damage to each other creature damaged only one.**
   Nibelheim Aflame's "It deals damage equal to its power to each other creature"
   killed one creature and left the rest unharmed. `Effect::DealDamageFrom` was

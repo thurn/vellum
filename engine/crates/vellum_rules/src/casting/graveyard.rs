@@ -53,7 +53,7 @@ pub(super) fn permitter<L: Layout>(
             && !s.cast_from_graveyard_this_turn(slot)
             && s.abilities(t, slot).any(|(index, ability)| {
                 ability.graveyard_cast().is_some_and(|spells| {
-                    let words: Words = s.ability_words(slot, index);
+                    let words: Words = s.ability_words(t, slot, index);
                     crate::filter::matches_cast_face(spells, face, player, &words, x)
                 })
             })

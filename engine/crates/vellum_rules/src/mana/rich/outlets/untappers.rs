@@ -69,7 +69,7 @@ pub(super) fn untappers<L: Layout>(
                 || a.timing() == Timing::AsInstant
                 || a.spend().is_some()
                 || used_up(s, t, slot, ability, a)
-                || !allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+                || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
             {
                 continue;
             }

@@ -159,7 +159,7 @@ fn explain<L: Layout>(
                 let text = s
                     .abilities(t, slot)
                     .find(|&(key, _)| key == id)
-                    .map(|(_, a)| render_ability_read(a, &s.ability_words(slot, id)))
+                    .map(|(_, a)| render_ability_read(a, &s.ability_words(t, slot, id)))
                     .unwrap_or_default();
                 ability_number += 1;
                 format!("activate #{ability_number} {text}")
@@ -229,7 +229,7 @@ fn details<L: Layout>(
         .join(" // ");
     lines.push(Line::plain(format!("current  {names}  {current}")));
     for (id, a) in s.abilities(t, slot) {
-        let text = render_ability_read(a, &s.ability_words(slot, id));
+        let text = render_ability_read(a, &s.ability_words(t, slot, id));
         lines.push(Line::plain(format!("  {text}")));
     }
     if s.object(slot).on_battlefield() {

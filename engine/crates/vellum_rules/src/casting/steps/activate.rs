@@ -13,7 +13,6 @@ use crate::state::{
     Tracker, Zone,
 };
 use crate::table::{Capability, GameTable};
-use vellum_kernel::memos::AbilityKey;
 
 use super::super::costs::lock_activation_changes;
 use super::super::parts;
@@ -45,7 +44,8 @@ pub(crate) fn begin_activate<L: Layout>(
     let a = source.face(t).ability(index);
     let (card, face) = source.record(t);
     if a.limit() != crate::card::Limit::None && t.can(Capability::AbilityUsedThisTurn) {
-        s.mark_limited_use(slot, a.limit(), AbilityKey::of(ability))?;
+        let key = s.ability_key(t, ability);
+        s.mark_limited_use(slot, a.limit(), key)?;
         if a.limit() == crate::card::Limit::Exhaust {
             rule_change::exhaust_begun(s, t, player)?;
         }
@@ -59,7 +59,7 @@ pub(crate) fn begin_activate<L: Layout>(
     if s.object(slot).zone() == Zone::Hand && !a.is_special_action() {
         parts::reveal_activation_source(s, sink, player, slot);
     }
-    let words = s.ability_words(slot, ability);
+    let words = s.ability_words(t, slot, ability);
     let captured = s.capture_ability_words(words)?;
     s.put_on_stack_with_words(
         sink,
@@ -116,10 +116,13 @@ fn granter<L: Layout>(
     if !t.can(Capability::ReadsGranter) || !a.names_granter() {
         return None;
     }
-    let ObjectAbility::Granted(k) = ability else {
-        return None;
+    let row = match ability {
+        ObjectAbility::Granted(k) => s.granted_row(slot, k)?.1,
+        // One that another effect gave the permanent that lends it.
+        ObjectAbility::Lent(..) => s.lent_grant(t, ability)?,
+        ObjectAbility::Own(_) | ObjectAbility::Merged(..) => return None,
     };
-    match s.granted_row(slot, k)?.1.source {
+    match row.source {
         GrantSource::Permanent(granter) => Some(s.object_ref(granter)),
         GrantSource::Effect(_) | GrantSource::Counter => None,
     }

@@ -30,6 +30,8 @@ from .mana_symbols import (
     split_color_tap,
     tap_text,
 )
+from .lent_facts import lender
+from .oracle_errors import Unsupported as Unsupported
 from .payment_trace import CAST_CHOICES as CAST_CHOICES
 from .payment_trace import payment_position as payment_position
 from .trace_answers import as_their_own as as_their_own
@@ -42,9 +44,8 @@ Json = dict[str, object]
 DESIGNATIONS = ("Monarch", "Initiative", "CitysBlessing")
 
 # The instructions whose choices of cards XMage takes from the target queue, where Vellum asks
-# them as choices: a library search, the cards put back on a library, the creature bolster
-# chooses among those tied for the least toughness, and the creature token populate copies
-# (neither of which is a target in either engine).
+# them as choices: a library search, the cards put back on a library, and the creatures that
+# bolster and populate choose (which are targets in neither engine).
 CHOICES_AS_TARGETS = ("Search", "PutBack", "Fateseal", "Bolster", "Populate")
 
 # Separate from sacrifice picks: the answer is a permanent that stays on the battlefield.
@@ -126,8 +127,11 @@ class Cards:
         """The card whose face has the ability a scenario activates of the permanent `card`
         as `ability`, `{how: index}`, with how and index on that card: an ability of a card
         under a merged permanent, `{"Merged": [place, i]}`, is that card's own ability `i`
-        (CR 702.140e). Any other is as given."""
+        (CR 702.140e), and `{"Lent": [row, k]}` is the `lender`'s. Any other is as given.
+        """
         ((how, index),) = cast(Json, ability).items()
+        if how == "Lent":
+            return lender(card, self.shapes, self.abilities, self.grants)
         if how != "Merged":
             return card, how, cast(int, index)
         place, i = cast(list[int], index)
@@ -414,7 +418,7 @@ class Cards:
         made_amount = cast(int, made.get("amount", 1))
         granted = [g for _, gs in self.grants for g in gs]
         abilities = self.abilities(source)
-        for a in (granted + abilities if grants_first else abilities + granted):
+        for a in granted + abilities if grants_first else abilities + granted:
             if a["kind"] != "Mana" or bool(a.get("restricted")) != made["restricted"]:
                 continue
             if a.get("cost") != {"parts": [{"action": "Tap", "of": "This"}]}:
@@ -776,10 +780,6 @@ def made_by(name: str, mana: list[Json]) -> Json:
         if made["source"] == name:
             return mana.pop(i)
     raise Unsupported(f"a payment tapping {name}, which the trace records no mana of")
-
-
-class Unsupported(Exception):
-    """A scenario, or a part of one, outside what the exporter can say in XMage's terms."""
 
 
 # The doors of a Room that each face of its definition has unlocked, the left one first

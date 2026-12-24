@@ -521,7 +521,7 @@ fn a_lent_exhaust_mana_ability_pays_once() {
     // Only the lent exhaust mana ability can pay {1}.
     use_it(&mut g, only_if);
     assert_eq!(life(&g), 21);
-    assert!(g.s.ability_used_once(borrower, AbilityKey::of(lent)));
+    assert!(g.s.ability_used_once(borrower, g.s.ability_key(&g.t, lent)));
     g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     g.s.board().set_tapped(borrower, false);

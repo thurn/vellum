@@ -19,7 +19,6 @@ use crate::mana;
 use crate::objects::designation;
 use crate::state::{State, Tracker, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
-use vellum_kernel::memos::AbilityKey;
 
 use super::super::activation_payment::{self, ActivationPayment};
 use super::super::convoke;
@@ -138,7 +137,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     // CR 118.3: "A player can't pay a cost without having the necessary resources to pay it
     // fully."
     if a.cost().chooses() {
-        let words = s.ability_words(slot, ability);
+        let words = s.ability_words(t, slot, ability);
         if a.takes_x_from_cost() {
             let aimed = TARGETS && a.modes().is_none();
             if let Some(reason) = x_from_cost::failure(s, t, player, slot, a, words, aimed) {
@@ -221,7 +220,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
                     Itself::default(),
                     0,
                     Some(s.object_ref(slot)),
-                    || s.ability_words(slot, ability),
+                    || s.ability_words(t, slot, ability),
                 )
         })
     .then_some(Failure::Target)
@@ -241,7 +240,7 @@ fn limit_allows<L: Layout>(
 ) -> bool {
     // The use is kept by the ability's kind as well as its index, so a granted, merged or lent
     // ability at the index of an own ability has a limit of its own.
-    let key = AbilityKey::of(ability);
+    let key = s.ability_key(t, ability);
     let allowed = match a.limit() {
         // Only a triggered ability says "for the first time each turn" or "do this only once
         // each turn".
@@ -273,7 +272,7 @@ fn limit_allows<L: Layout>(
                 slot,
                 player,
                 condition,
-                s.ability_words(slot, ability),
+                s.ability_words(t, slot, ability),
             )
         })
 }
@@ -324,7 +323,7 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
                 return None;
             };
             let chosen = parts::beside_source(CostAction::Tap, chosen, a.cost().parts());
-            let words = s.ability_words(slot, ability);
+            let words = s.ability_words(t, slot, ability);
             let action = CostAction::Tap;
             let able = parts::candidates_through(s, t, player, slot, action, &chosen, words);
             Some((able, u16::from(n)))
@@ -338,12 +337,12 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
                     player,
                     spent,
                     a,
-                    s.ability_words(slot, ability),
+                    s.ability_words(t, slot, ability),
                 )
                 .owing(paying)
             });
             if let Some((_, action, chosen, most)) = substitute {
-                let words = s.ability_words(slot, ability);
+                let words = s.ability_words(t, slot, ability);
                 let objects = parts::candidates_through(s, t, player, slot, action, chosen, words);
                 let cost = cost
                     .map_generic(L::Mana::from)
@@ -488,7 +487,7 @@ fn has_no_effect<L: Layout>(
     ability: &Ability,
 ) -> bool {
     ability.needs().is_some_and(|objects| {
-        crate::interpret::names_nothing(s, t, slot, objects, s.ability_words(slot, id))
+        crate::interpret::names_nothing(s, t, slot, objects, s.ability_words(t, slot, id))
     })
 }
 

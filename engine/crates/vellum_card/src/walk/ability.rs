@@ -404,6 +404,8 @@ impl crate::RuleChange {
             | Governed::BeSacrificed(objects)
             | Governed::UmbraArmor(objects)
             | Governed::TurnFaceUp(objects)
+            | Governed::IgnoreHexproof(objects)
+            | Governed::TriggerWard(objects)
             | Governed::StationsWith {
                 creatures: objects, ..
             }

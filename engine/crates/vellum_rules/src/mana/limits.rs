@@ -17,7 +17,6 @@ use crate::state::State;
 #[cfg(doc)]
 use crate::table::Capability;
 use crate::table::GameTable;
-use vellum_kernel::memos::AbilityKey;
 
 /// Whether `player` may activate a mana ability of the permanent in `slot` now (see
 /// [CR 602.5](https://yawgatog.com/resources/magic-rules/#R6025)): "A player can't begin to
@@ -80,7 +79,7 @@ pub(super) fn used_up<L: Layout>(
     if limit == Limit::None {
         return false;
     }
-    let key = AbilityKey::of(ability);
+    let key = s.ability_key(t, ability);
     if limit == Limit::Exhaust {
         s.ability_used_once(slot, key) && !again(s, t, slot)
     } else if limit.is_once() {
@@ -137,13 +136,14 @@ pub(super) enum ExhaustUse {
 impl ExhaustUse {
     pub(super) fn of<L: Layout>(
         s: &State<L>,
+        t: &GameTable,
         slot: L::Slot,
         ability: ObjectAbility,
         a: &Ability,
     ) -> ExhaustUse {
         if a.limit() != Limit::Exhaust {
             ExhaustUse::None
-        } else if s.ability_used_once(slot, AbilityKey::of(ability)) {
+        } else if s.ability_used_once(slot, s.ability_key(t, ability)) {
             ExhaustUse::Again
         } else {
             ExhaustUse::First
@@ -168,7 +168,8 @@ pub(super) fn mark_used<L: Layout>(
     if a.limit() == Limit::None {
         return Ok(());
     }
-    s.mark_limited_use(slot, a.limit(), AbilityKey::of(ability))?;
+    let key = s.ability_key(t, ability);
+    s.mark_limited_use(slot, a.limit(), key)?;
     if a.limit() == Limit::Exhaust
         && let Some(player) = s.controller_or_owner(slot)
     {

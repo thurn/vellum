@@ -63,7 +63,7 @@ pub(super) fn outlet_candidates<L: Layout>(
     action: CostAction,
     chosen: &Chosen,
 ) -> Bitboard<L::Slot> {
-    let words = s.ability_words(slot, ability);
+    let words = s.ability_words(t, slot, ability);
     let mut able =
         crate::casting::parts::candidates_through(s, t, player, slot, action, chosen, words);
     if action == CostAction::Tap && a.cost().does(CostAction::Tap) {
@@ -442,7 +442,7 @@ fn activate_outlet_whole<L: Layout>(
     let slot = permanent.slot();
     let controller = s.controller(slot);
     let source = permanent.into();
-    let words = s.ability_words(slot, ability);
+    let words = s.ability_words(t, slot, ability);
     let (card, face) = s.definition(slot).record(t);
     let (action, chosen) = way_paid(s, printed, taken);
     let tapped = printed.cost().does(CostAction::Tap);

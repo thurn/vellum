@@ -89,7 +89,9 @@ impl<L: Layout> Policy<'_, L> {
         let Some(spec) = ability.targets().first() else {
             return 0;
         };
-        let words = self.obs.ability_words(source, ObjectAbility::own(index));
+        let words = self
+            .obs
+            .ability_words(self.t, source, ObjectAbility::own(index));
         let only_payment = self.only_return_payment(source, ability, &words);
         let useful_target = self.obs.battlefield().iter().copied().any(|slot| {
             self.obs.controller(slot) == self.me
@@ -452,6 +454,9 @@ impl<L: Layout> Policy<'_, L> {
     fn ward_unpayable(&self, slot: L::Slot) -> bool {
         use vellum_engine::card::{Chosen, Measure};
         let s = self.obs.shown();
+        if vellum_engine::ward_never_triggers(s, self.t, slot) {
+            return false;
+        }
         let life = self.obs.player(self.me).life().quantity_i64();
         let sources = self.untapped_mana_sources(self.me);
         let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count();

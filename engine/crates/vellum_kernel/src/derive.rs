@@ -168,6 +168,35 @@ impl<L: Layout> Rederive<'_, L> {
         lends || !self.0.grants.mana.is_empty()
     }
 
+    /// Gives each permanent that borrows the abilities of others on the battlefield
+    /// ([`vellum_card::LentFrom::Battlefield`]) the mana abilities their basic land types make
+    /// (see CR 305.6), which are on no face, and returns whether any did. Called after the
+    /// layers finish in games with an ability that lends abilities.
+    #[inline]
+    pub fn lend_land_mana(&mut self, t: &crate::table::GameTable) -> bool {
+        self.0.grant_rows().iter().any(|row| row.is_lent()) && self.lend_land_mana_of(t)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn lend_land_mana_of(&mut self, t: &crate::table::GameTable) -> bool {
+        // Every layer has applied, so the results are read as they will be stored.
+        let dirty = std::mem::replace(&mut self.0.flags.derived_dirty, false);
+        let lent: Vec<_> = (self.0.grant_rows().iter().enumerate())
+            .filter_map(|(k, &row)| Some((k, self.0.lent_land_mana(t, row)?)))
+            .filter(|(_, mana)| !mana.is_empty())
+            .collect();
+        self.0.flags.derived_dirty = dirty;
+        for &(k, mana) in &lent {
+            for row in self.results() {
+                if row.granted.has_row(k) {
+                    row.keywords = { row.keywords }.union(mana);
+                }
+            }
+        }
+        !lent.is_empty()
+    }
+
     /// Starts each row at the permanent's printed values. Visits ordinary front faces
     /// without layer effects and stops at the first permanent that needs individual listing.
     /// The row at that position is initialized too, ready for copy exceptions.

@@ -157,7 +157,7 @@ fn enchantable<L: Layout>(
             t,
             host,
             s.controller(aura),
-            &s.ability_words(aura, ability),
+            &s.ability_words(t, aura, ability),
             0,
         )
         && !protection::protected(s, t, host, aura)
