@@ -123,6 +123,40 @@ inputs = [
   "tools/src/vellum_tools/**",
 ]
 
+# The readers write Rust as strings, so this compiles the drafts of the cards of
+# data/phase-draft-compile.json, a small set that holds every struct literal and `use` line they
+# write, in their card crates (tools/src/vellum_tools/draft_compile.py). Without it, a new field
+# of an engine struct fails a whole batch at ingest's first step: 138 drafts on 2026-12-23.
+# It runs when the vocabulary or the translator changes. On a 4-core container, 32 cards took
+# 48 s and 165 CPU-seconds with cold card crates, and 14 s with warm ones. A machine without the
+# pinned Phase JSON downloads it, and reports incomplete when it cannot.
+[family.phase-drafts-compile]
+stage = "gate"
+cpu_minutes = 0.5
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["python-env"]
+list_needs = ["python-env"]
+always = true
+always_when = [
+  "data/phase-draft-compile.json",
+  "data/phase-data.json",
+  "engine/crates/vellum_card/src/**",
+  "tools/src/vellum_tools/draft.py",
+  "tools/src/vellum_tools/draft_compile.py",
+  "tools/src/vellum_tools/draft_faces.py",
+  "tools/src/vellum_tools/draft_reading.py",
+  "tools/src/vellum_tools/phase_draft/**",
+]
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-compile"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-compile {checks}"
+inputs = [
+  "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/**",
+]
+
 # The two checks above over every file, whatever changed. A landing's pass covers only the drafts
 # it could change, and tip verification reuses that pass when the tip has the same inputs, so this
 # family is what drafts every file again once every 24 hours. It is also what finds a draft that a

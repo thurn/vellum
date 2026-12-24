@@ -187,9 +187,7 @@ def dig(code: Node, build: Build) -> str:
         f"to: {to} }}"
     )
     if look is None:
-        return (
-            f"dig_looking(you(), {look_amount}, Taken::Choose({choose}), {rest})"
-        )
+        return f"dig_looking(you(), {look_amount}, Taken::Choose({choose}), {rest})"
     return f"dig_choose(you(), {look}, {choose}, {rest})"
 
 

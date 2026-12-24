@@ -228,11 +228,7 @@ def taps_for_mana(node: Node, build: Build) -> list[Ability]:
         effect = _expect_plain_execute(Node(execute, "trigger.execute"))
         added = _read_added(effect, build.description)
         tapped = _read_tapped(valid_card, valid_target, build)
-        return [
-            Ability(
-                f"Ability::mana_change(&ManaChange::adds({tapped}, {added}))"
-            )
-        ]
+        return [Ability(f"Ability::mana_change(&ManaChange::adds({tapped}, {added}))")]
 
     if effect_type == "Unimplemented":
         tapped_expr = TYPE_PRODUCED_DESCRIPTIONS.get(build.description)

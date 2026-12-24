@@ -325,6 +325,19 @@ def phase_drafts(root: Path, base: str | None, part: str) -> list[str]:
         raise Incomplete(f"machine fault, not the change's: {reason}") from reason
 
 
+def draft_compile_check(root: Path) -> list[str]:
+    """What the translator writes still compiles against the engine's types
+    (`draft_compile.problems`). A machine without the pinned Phase JSON has no verdict.
+    """
+    # Imported here, as `phase_drafts` imports the translator.
+    from .. import card_recall, draft_compile
+
+    try:
+        return draft_compile.problems(root)
+    except card_recall.Unavailable as reason:
+        raise Incomplete(f"machine fault, not the change's: {reason}") from reason
+
+
 def banned_check(root: Path) -> list[str]:
     return banned.check(root)
 
@@ -615,6 +628,12 @@ CHECKS: tuple[Check, ...] = (
         "phase-drafts-daily",
         every_phase_draft_check,
         PHASE_DRAFT_INPUTS,
+    ),
+    Check(
+        "draft-literals",
+        "phase-drafts-compile",
+        draft_compile_check,
+        (*PHASE_DRAFT_INPUTS, "data/phase-draft-compile.json", "engine/crates/**"),
     ),
     Check(
         "markdown-conflict-markers",

@@ -364,6 +364,7 @@ def test_every_family_lists_its_checks_with_their_own_inputs(
         "markdown",
         "repository",
         "phase-drafts-borrowed",
+        "phase-drafts-compile",
         "phase-drafts-daily",
     ):
         assert rules.main(["list", family]) == 0
