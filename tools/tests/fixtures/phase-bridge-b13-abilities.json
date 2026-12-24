@@ -1,0 +1,851 @@
+{
+ "frogify": {
+  "name": "Frogify",
+  "oracle_text": "Enchant creature\nEnchanted creature loses all abilities and is a blue Frog creature with base power and toughness 1/1. (It loses all other card types and creature types.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "RemoveAllAbilities"
+     },
+     {
+      "type": "SetCardTypes",
+      "core_types": [
+       "Creature"
+      ]
+     },
+     {
+      "type": "SetColor",
+      "colors": [
+       "Blue"
+      ]
+     },
+     {
+      "type": "SetPower",
+      "value": 1
+     },
+     {
+      "type": "SetToughness",
+      "value": 1
+     },
+     {
+      "type": "RemoveAllSubtypes",
+      "set": "Creature"
+     },
+     {
+      "type": "AddSubtype",
+      "subtype": "Frog"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted creature loses all abilities and is a blue Frog creature with base power and toughness 1/1."
+   }
+  ],
+  "replacements": []
+ },
+ "merfolk trickster": {
+  "name": "Merfolk Trickster",
+  "oracle_text": "Flash\nWhen this creature enters, tap target creature an opponent controls. It loses all abilities until end of turn.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Wizard"
+   ]
+  },
+  "keywords": [
+   "Flash"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "Opponent",
+       "properties": []
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "Continuous",
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "modifications": [
+          {
+           "type": "RemoveAllAbilities"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "lose all abilities"
+        }
+       ],
+       "duration": "UntilEndOfTurn",
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, tap target creature an opponent controls. It loses all abilities until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": []
+ },
+ "alchemist's gift": {
+  "name": "Alchemist's Gift",
+  "oracle_text": "Target creature gets +1/+1 and gains your choice of deathtouch or lifelink until end of turn. (Any amount of damage a creature with deathtouch deals to a creature is enough to destroy it. Damage dealt by a creature with lifelink also causes its controller to gain that much life.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChooseOneOf",
+      "chooser": {
+       "type": "Controller"
+      },
+      "branches": [
+       {
+        "kind": "Spell",
+        "effect": {
+         "type": "GenericEffect",
+         "static_abilities": [
+          {
+           "mode": "Continuous",
+           "affected": {
+            "type": "ParentTarget"
+           },
+           "modifications": [
+            {
+             "type": "AddKeyword",
+             "keyword": "Deathtouch"
+            }
+           ],
+           "condition": null,
+           "affected_zone": null,
+           "effect_zone": null,
+           "active_zones": [],
+           "characteristic_defining": false,
+           "description": "gain Deathtouch"
+          }
+         ],
+         "duration": "UntilEndOfTurn",
+         "target": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "gain Deathtouch",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       {
+        "kind": "Spell",
+        "effect": {
+         "type": "GenericEffect",
+         "static_abilities": [
+          {
+           "mode": "Continuous",
+           "affected": {
+            "type": "ParentTarget"
+           },
+           "modifications": [
+            {
+             "type": "AddKeyword",
+             "keyword": "Lifelink"
+            }
+           ],
+           "condition": null,
+           "affected_zone": null,
+           "effect_zone": null,
+           "active_zones": [],
+           "characteristic_defining": false,
+           "description": "gain Lifelink"
+          }
+         ],
+         "duration": "UntilEndOfTurn",
+         "target": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "gain Lifelink",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "Target creature gets +1/+1 and gains your choice of deathtouch or lifelink until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": []
+ },
+ "assassin initiate": {
+  "name": "Assassin Initiate",
+  "oracle_text": "{1}: This creature gains your choice of flying, deathtouch, or lifelink until end of turn.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Assassin"
+   ]
+  },
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChooseOneOf",
+     "chooser": {
+      "type": "Controller"
+     },
+     "branches": [
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "GenericEffect",
+        "static_abilities": [
+         {
+          "mode": "Continuous",
+          "affected": {
+           "type": "SelfRef"
+          },
+          "modifications": [
+           {
+            "type": "AddKeyword",
+            "keyword": "Flying"
+           }
+          ],
+          "condition": null,
+          "affected_zone": null,
+          "effect_zone": null,
+          "active_zones": [],
+          "characteristic_defining": false,
+          "description": "gain Flying"
+         }
+        ],
+        "duration": "UntilEndOfTurn",
+        "target": null
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": "UntilEndOfTurn",
+       "description": "gain Flying",
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "GenericEffect",
+        "static_abilities": [
+         {
+          "mode": "Continuous",
+          "affected": {
+           "type": "SelfRef"
+          },
+          "modifications": [
+           {
+            "type": "AddKeyword",
+            "keyword": "Deathtouch"
+           }
+          ],
+          "condition": null,
+          "affected_zone": null,
+          "effect_zone": null,
+          "active_zones": [],
+          "characteristic_defining": false,
+          "description": "gain Deathtouch"
+         }
+        ],
+        "duration": "UntilEndOfTurn",
+        "target": null
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": "UntilEndOfTurn",
+       "description": "gain Deathtouch",
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "GenericEffect",
+        "static_abilities": [
+         {
+          "mode": "Continuous",
+          "affected": {
+           "type": "SelfRef"
+          },
+          "modifications": [
+           {
+            "type": "AddKeyword",
+            "keyword": "Lifelink"
+           }
+          ],
+          "condition": null,
+          "affected_zone": null,
+          "effect_zone": null,
+          "active_zones": [],
+          "characteristic_defining": false,
+          "description": "gain Lifelink"
+         }
+        ],
+        "duration": "UntilEndOfTurn",
+        "target": null
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": "UntilEndOfTurn",
+       "description": "gain Lifelink",
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      }
+     ]
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 1
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{1}: ~ gains your choice of flying, deathtouch, or lifelink until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": []
+ },
+ "hellspur posse boss": {
+  "name": "Hellspur Posse Boss",
+  "oracle_text": "Other outlaws you control have haste. (Assassins, Mercenaries, Pirates, Rogues, and Warlocks are outlaws.)\nWhen this creature enters, create two 1/1 red Mercenary creature tokens with \"{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.\"",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Lizard",
+    "Rogue"
+   ]
+  },
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Mercenary",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Mercenary"
+      ],
+      "colors": [
+       "Red"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false,
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "SelfRef"
+        },
+        "modifications": [
+         {
+          "type": "GrantAbility",
+          "definition": {
+           "kind": "Activated",
+           "effect": {
+            "type": "Pump",
+            "power": {
+             "type": "Fixed",
+             "value": 1
+            },
+            "toughness": {
+             "type": "Fixed",
+             "value": 0
+            },
+            "target": {
+             "type": "Typed",
+             "type_filters": [
+              "Creature"
+             ],
+             "controller": "You",
+             "properties": []
+            }
+           },
+           "cost": {
+            "type": "Tap"
+           },
+           "sub_ability": null,
+           "duration": "UntilEndOfTurn",
+           "description": "{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.",
+           "target_prompt": null,
+           "activation_restrictions": [
+            {
+             "type": "AsSorcery"
+            }
+           ],
+           "condition": null,
+           "optional_targeting": false,
+           "optional": false,
+           "forward_result": false
+          }
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": null
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, create two 1/1 red Mercenary creature tokens with \"{T}: Target creature you control gets +1/+0 until end of turn. Activate only as a sorcery.\"",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "AnyOf": [
+        {
+         "Subtype": "Assassin"
+        },
+        {
+         "Subtype": "Mercenary"
+        },
+        {
+         "Subtype": "Pirate"
+        },
+        {
+         "Subtype": "Rogue"
+        },
+        {
+         "Subtype": "Warlock"
+        }
+       ]
+      }
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddKeyword",
+      "keyword": "Haste"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Other outlaws you control have haste."
+   }
+  ],
+  "replacements": []
+ },
+ "highway robbery": {
+  "name": "Highway Robbery",
+  "oracle_text": "You may discard a card or sacrifice a land. If you do, draw two cards.\nPlot {1}{R} (You may pay {1}{R} and exile this card from your hand. Cast it as a sorcery on a later turn without paying its mana cost. Plot only as a sorcery.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "keywords": [
+   {
+    "Plot": {
+     "type": "Cost",
+     "shards": [
+      "Red"
+     ],
+     "generic": 1
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChooseOneOf",
+     "chooser": {
+      "type": "Controller"
+     },
+     "branches": [
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "Discard",
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "target": {
+         "type": "Controller"
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": "discard a card",
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "Sacrifice",
+        "target": {
+         "type": "Typed",
+         "type_filters": [
+          "Land"
+         ],
+         "controller": "You",
+         "properties": []
+        },
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": "sacrifice a land",
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      }
+     ]
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "EffectOutcome",
+      "signal": "OptionalEffectPerformed"
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "You may discard a card or sacrifice a land. If you do, draw two cards.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": true,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GrantCastingPermission",
+     "permission": {
+      "type": "Plotted",
+      "turn_plotted": 0
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Red"
+        ],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Exile",
+       "count": 1,
+       "zone": "Hand",
+       "filter": {
+        "type": "SelfRef"
+       }
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "activation_zone": "Hand",
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": []
+ }
+}

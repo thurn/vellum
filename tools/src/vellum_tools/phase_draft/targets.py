@@ -249,6 +249,11 @@ def type_filter(entry: object, kind: str, zoned: bool, targeted: bool = True) ->
                 return f"Filter::Not(&{inner})"
         if key == "Subtype" and isinstance(value, str):
             return subtype_filter(value)
+        if key == "AnyOf":
+            # Imported here because the bridge module imports this one.
+            from .bridge.b13_abilities import any_subtype
+
+            return any_subtype(value, kind, zoned, targeted)
     raise Unsupported(
         f"target.type_filters: unsupported type {entry!r}",
         node_kind(
