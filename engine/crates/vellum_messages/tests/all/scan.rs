@@ -98,3 +98,11 @@ fn an_unclosed_placeable_fails() {
     let error = scan("test.ftl", "broken = { $count\n").unwrap_err();
     assert!(error.contains("broken"), "{error}");
 }
+
+/// Fluent would show the comment to players as part of the text above it.
+#[test]
+fn an_indented_comment_fails() {
+    let text = "choose =\n    .title = Choose One\n    # A comment.\n    .any = Choose Any\n";
+    let error = scan("test.ftl", text).unwrap_err();
+    assert!(error.contains("test.ftl:3"), "{error}");
+}

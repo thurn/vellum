@@ -54,7 +54,8 @@ pub mod scenarios {
         &[
             Scenario::new("Fever Charm cannot be cast with no creature for any mode")
                 .battlefield(P0, &[Card::Mountain])
-                .hand(P0, &[CHARM])
+                // The land to play keeps P0's priority open: a player who can only pass is not asked.
+                .hand(P0, &[CHARM, Card::Mountain])
                 .actions(&[Action::assert(Assertion::CastAvailable {
                     player: P0,
                     zone: Zone::Hand,

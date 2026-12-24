@@ -58,6 +58,14 @@ pub fn scan(file: &str, text: &str) -> Result<Vec<Message>, String> {
                 return Err(format!("{}: an indented line belongs to no message", at()));
             };
             let trimmed = line.trim_start();
+            // Fluent reads `#` as a comment only in a line's first column.
+            if trimmed.starts_with('#') {
+                return Err(format!(
+                    "{}: an indented `#` line is part of the message's text, which players see: \
+                     move the comment above the message, or write `{{ \"#\" }}` for the character",
+                    at()
+                ));
+            }
             match trimmed
                 .strip_prefix('.')
                 .and_then(|rest| rest.split_once('='))
