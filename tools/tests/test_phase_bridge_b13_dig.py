@@ -102,4 +102,14 @@ def test_another_players_cards_are_not_put_back() -> None:
 
 
 def test_revealing_every_card_is_not_a_choice_to_reveal() -> None:
-    assert rejected("Muxus, Goblin Grandee") == "Dig.reveal"
+    value = copy.deepcopy(CARDS["Muxus, Goblin Grandee"])
+    # The mana value limit is read by a step that this test does not run.
+    value["effect"]["filter"]["properties"] = []  # type: ignore[index]
+    normalize(value)
+    text = str(value["description"])
+    build = phase_draft.Build(oracle_lines=[text])
+    build.description = text
+    (effect,) = compose.ability(value, build).effects
+    assert (
+        "take: Taken::ChooseRevealed(&Choose { count: u8::MAX, up_to: false" in effect
+    )
