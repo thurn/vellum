@@ -9,6 +9,7 @@ use super::*;
 mod cloud_cleanup;
 mod reserved;
 mod sizing;
+mod verification;
 
 #[test]
 fn slots_use_the_configured_space_or_the_tree_volume_and_round_down() {

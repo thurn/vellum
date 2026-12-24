@@ -493,6 +493,7 @@ fn a_ticket_whose_tree_was_freed_by_a_landing_is_no_longer_held() {
             last_used: None,
             owner: None,
             landing_refused_by_freeze: false,
+            verifies_staging: false,
             state: tree_rows::State::Leased.as_str().to_owned(),
         },
     )

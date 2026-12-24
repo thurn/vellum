@@ -7355,9 +7355,14 @@ slot. A cloud landing whose gate fails a check that also fails at staging files
 that request and waits for the fleet's result. One landing has at most one open
 request per platform: each further check it reports is added to that request,
 whose body lists the first 50 checks with both input hashes and the one
-`ignite test --rerun` call that runs them all. The request is filed at P0 with
-an allocation of 1000, because a finished landing waits for it, so it starts
-even on a full fleet.
+`ignite test --rerun` call that runs them all. Landings share requests. A
+landing without one joins a request for its platform that no worker has claimed
+yet, or a claimed one that already lists the same check with the same input
+hash, so that check runs once. A check that two landings saw with different
+input hashes is listed once for each hash. The request is filed at P0 with an
+allocation of 1000, because a finished landing waits for it, so it starts even
+on a full fleet, and one per machine starts without a free build slot (see the
+paragraph after **urgent** tickets below).
 
 `staging` often moves before the fleet answers, so an answer follows the check's
 inputs, not the commit. A result recorded under a request at any commit of
@@ -7369,7 +7374,15 @@ next pass, without waiting for the landing to ask again, up to an hour after the
 request closes. When the tip moves, upkeep makes an unclaimed request name the
 new tip while the landing's ticket is open. The request then says that its input
 hashes were computed at the older commit and that the worker's run records the
-new ones. Upkeep closes an unclaimed request when the landing's ticket closes.
+new ones. Upkeep closes an unclaimed request when the tickets of all its
+landings have closed, and takes the checks of a closed one off a request that
+another landing still waits for.
+
+Upkeep also tells each landing when the fleet has answered every check that this
+landing waits for: it comments on the landing's ticket with the results and ends
+a hold from `ignite release --hold-until <request>`. The landing doesn't wait
+for the checks of the other landings in the request. Its retry still reads each
+result under the exact check, platform and input hash.
 
 A checks-only machine takes these requests because each one needs the check's
 platform, and when every machine of that platform is checks-only, nothing else
@@ -8711,10 +8724,25 @@ expected cost of each ticket, so cheap tickets can run beside expensive ones.
   wait for admitted cores or for the pause between build-ticket handoffs, and it
   may take a machine one build ticket past its limit, so it starts in the next
   dispatch round when every machine is at its limit and the cloud is at its cap.
-  It still needs a free build slot, and still waits while the queue is
-  backlogged. When a machine cannot start it, that machine's snapshot in
-  `ignite status` says why after `Urgent:`, unless the ticket is already the one
-  named as the next start.
+  It still needs a free build slot, except as the next paragraph says, and still
+  waits while the queue is backlogged. When a machine cannot start it, that
+  machine's snapshot in `ignite status` says why after `Urgent:`, unless the
+  ticket is already the one named as the next start.
+
+- A request to verify a staging failure (a ticket with the metadata key
+  `baseline_verification`) can start on a machine with no free build slot. At
+  most one such ticket goes past the configured slots on each machine, and only
+  while the machine's free disk is larger than its tree ceiling. The hub starts
+  it and the daemon gives its tree the slot under the same two conditions, so
+  its first build does not wait. While it runs, it leaves the configured slots
+  to other tickets, including the slot kept while `master` is held back. Its
+  other limits stay: the build-ticket limit with the one more for urgent
+  tickets, the queue wait, and the disk and memory checks before each build. A
+  daemon that can give the slot reports `tree_ceiling_gb` with its build
+  pressure, and the hub starts none without a free slot on a daemon that
+  doesn't. On December 23, 2026, thirteen requests were claimed after a median
+  of 6 minutes and at most 33, and by 4:30 PM Pacific four more had waited 16 to
+  33 minutes because no machine had a free slot.
 
 - The `pool` line in `ignite status` and the Fleet page show the latest reason a
   machine received no ticket. It may have no ready work, no tree or worker room,

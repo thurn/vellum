@@ -44,6 +44,7 @@ use crate::upkeep::filing::Author;
 use crate::upkeep::{explore, justiciar, machines, regressions, reverted, silent, stuck};
 
 pub(crate) mod baseline;
+pub use baseline::verifies_staging;
 mod fixes;
 pub(crate) use fixes::fixes;
 mod selection_pages;

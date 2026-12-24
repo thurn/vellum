@@ -12,6 +12,8 @@ pub struct BuildChoice {
     /// metadata.
     pub families: Vec<String>,
     pub warm: Vec<String>,
+    /// Whether the ticket is a request to verify a staging failure.
+    pub verifies_staging: bool,
 }
 
 /// The prefix of [`adhoc_branch_name`].
@@ -55,6 +57,8 @@ impl BuildChoice {
                 })
                 .unwrap_or_default(),
             warm: detail.map(|d| d.warm_products.clone()).unwrap_or_default(),
+            verifies_staging: detail
+                .is_some_and(|d| ignite_hub::routes::checks::verifies_staging(&d.ticket)),
         }
     }
 }

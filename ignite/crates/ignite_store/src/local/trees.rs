@@ -35,7 +35,7 @@ impl State {
 }
 
 const COLUMNS: &str = "id, path, kind, state, ticket, session, branch, built_commit, leased_at, \
-                       last_used, owner, landing_refused_by_freeze";
+                       last_used, owner, landing_refused_by_freeze, verifies_staging";
 
 fn tree(row: &Row) -> rusqlite::Result<rows::Tree> {
     Ok(rows::Tree {
@@ -51,6 +51,7 @@ fn tree(row: &Row) -> rusqlite::Result<rows::Tree> {
         last_used: row.get(9)?,
         owner: row.get(10)?,
         landing_refused_by_freeze: row.get(11)?,
+        verifies_staging: row.get(12)?,
     })
 }
 
@@ -77,7 +78,7 @@ pub fn upsert(conn: &Connection, tree: &rows::Tree) -> Result<()> {
     conn.execute(
         &format!(
             "INSERT OR REPLACE INTO trees ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, \
-             ?10, ?11, ?12)"
+             ?10, ?11, ?12, ?13)"
         ),
         params![
             tree.id,
@@ -92,6 +93,7 @@ pub fn upsert(conn: &Connection, tree: &rows::Tree) -> Result<()> {
             tree.last_used,
             tree.owner,
             tree.landing_refused_by_freeze,
+            tree.verifies_staging,
         ],
     )?;
     Ok(())
@@ -115,7 +117,8 @@ pub fn lease(
     }
     let changed = conn.execute(
         "UPDATE trees SET state = ?2, ticket = ?3, session = ?4, branch = ?5, leased_at = ?6, \
-         last_used = ?6, landing_refused_by_freeze = 0 WHERE id = ?1 AND state = 'free'",
+         last_used = ?6, landing_refused_by_freeze = 0, verifies_staging = 0 \
+         WHERE id = ?1 AND state = 'free'",
         params![id, to.as_str(), ticket, session, branch, now],
     )?;
     Ok(changed == 1)
@@ -130,6 +133,16 @@ pub fn set_ticket(conn: &Connection, id: &str, ticket: &str) -> Result<bool> {
         params![id, ticket],
     )?;
     Ok(changed == 1)
+}
+
+/// Records that a leased tree's ticket is a request to verify a staging failure, until the lease
+/// ends.
+pub fn set_verifies_staging(conn: &Connection, id: &str) -> Result<()> {
+    conn.execute(
+        "UPDATE trees SET verifies_staging = 1 WHERE id = ?1 AND state = 'leased'",
+        [id],
+    )?;
+    Ok(())
 }
 
 /// Records whether a landing attempt was refused by a landings-only freeze, for this lease.
@@ -211,7 +224,7 @@ pub fn release(conn: &Connection, id: &str, built_commit: Option<&str>, now: &st
     let changed = conn.execute(
         "UPDATE trees SET state = 'free', ticket = NULL, session = NULL, branch = NULL, \
          leased_at = NULL, owner = NULL, built_commit = COALESCE(?2, built_commit), last_used = ?3, \
-         landing_refused_by_freeze = 0 WHERE id = ?1",
+         landing_refused_by_freeze = 0, verifies_staging = 0 WHERE id = ?1",
         params![id, built_commit, now],
     )?;
     Ok(changed == 1)
@@ -246,6 +259,7 @@ mod tests {
             last_used: None,
             owner: None,
             landing_refused_by_freeze: false,
+            verifies_staging: false,
         }
     }
 

@@ -279,6 +279,7 @@ impl TreeDesk for TreeDeskOver {
             files: build.files,
             families: build.families,
             warm: build.warm,
+            verifies_staging: build.verifies_staging,
         };
         let waiter = match self.trees.lease(request)? {
             trees::Lease::Ready(lease) => {

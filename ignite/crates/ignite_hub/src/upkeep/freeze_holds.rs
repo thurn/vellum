@@ -466,7 +466,7 @@ fn train_wait(
 
 /// Removes the hold's `mark`, and its `defer_until` when `clear` says the hold ended rather
 /// than lapsed or was changed by someone.
-fn unhold(id: String, clear: bool, mark: &str) -> Operation {
+pub(super) fn unhold(id: String, clear: bool, mark: &str) -> Operation {
     Operation::Update {
         id,
         set: Some(TicketFields {

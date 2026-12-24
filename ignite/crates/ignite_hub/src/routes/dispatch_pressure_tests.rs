@@ -783,3 +783,6 @@ fn claim_builds(conn: &mut Connection, ids: &[TicketId]) -> DispatchPressure {
 
 #[path = "dispatch_pressure_stall_tests.rs"]
 mod stall_tests;
+
+#[path = "dispatch_pressure_verification_tests.rs"]
+mod verification_tests;

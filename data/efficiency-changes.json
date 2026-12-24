@@ -3505,5 +3505,10 @@
     "label": "A landing's turn on the staging lease lasts at most 4 minutes instead of 8 to 15, and a landing whose recheck needs longer takes no turn: it rechecks without the lease and takes it only for its push. On December 23 three turns in a row held the lease for 777, 494 and 916 seconds and landed nothing, so nothing reached staging from 3:39 to 4:16 PM Pacific, and 16 landings were waiting at 4:06 PM.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A request to verify a staging failure starts on a machine with no free build slot, one past the configured slots on each machine while the free disk is larger than the tree ceiling. Cloud landings also share a request that no worker has claimed, and each is told when its own checks are answered. On December 23 thirteen requests were claimed after a median of 6 minutes and at most 33. By 4:30 PM Pacific four more had waited 16, 19, 25 and 33 minutes unclaimed, each holding a finished landing, and two of those four asked about the same check.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

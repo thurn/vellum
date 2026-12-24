@@ -251,6 +251,7 @@ fn interrupted(row: &rows::Tree) -> rows::Tree {
         branch: None,
         owner: None,
         landing_refused_by_freeze: false,
+        verifies_staging: false,
         ..row.clone()
     }
 }
@@ -269,6 +270,7 @@ pub(super) fn resetting_tree(path: &Path, id: &TreeId, kind: Kind) -> rows::Tree
         last_used: None,
         owner: None,
         landing_refused_by_freeze: false,
+        verifies_staging: false,
     }
 }
 
