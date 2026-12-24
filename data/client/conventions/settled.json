@@ -735,6 +735,11 @@
       "at": "end",
       "shows": "(Stuffy Doll) Choose a player."
     },
+    "Plot": {
+      "recording": "casting-plot",
+      "at": "end",
+      "shows": "Pressing Slickshot Show-Off in hand opens “Choose One”, with the ordinary cast next to the plot action, which has the card's name above it and “Plot {1}{R}” as its text."
+    },
     "Airbend": {
       "recording": "airbending-lesson/the-owner-of-an-airbent-creature-casts-it-from-exile-for-two-mana",
       "seat": "opponent",

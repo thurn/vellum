@@ -44,7 +44,7 @@ impl Game {
             }
         }
         self.shortcuts.show_told();
-        self.said = self.names.follow(&fresh);
+        self.said = self.names.follow(&self.table, &fresh);
         self.events = fresh;
         self.revealed = std::mem::take(&mut self.pending_revealed);
         self.paused = paused;

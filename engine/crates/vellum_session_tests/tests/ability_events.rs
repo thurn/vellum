@@ -74,7 +74,7 @@ fn events(
             tag: *tag,
         })
         .collect();
-    let said = vellum_session::script::Names::default().follow(&tagged);
+    let said = vellum_session::script::Names::default().follow(&t, &tagged);
     let view = player_view_said(
         &t,
         Observation::new(&s, viewer),

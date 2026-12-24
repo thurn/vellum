@@ -3,8 +3,8 @@
 
 use kit_base::atlas::{FaceId, FaceSize};
 use vellum_assets::{
-    AdventureBox, AdventureFace, FaceText, MatchFace, Plate, cost_over, dimensions, frame,
-    frames_drawn_on_this_thread, mode_over, plate_over, title_over, type_line_over,
+    AdventureBox, AdventureFace, FaceText, MatchFace, Plate, PlateKind, cost_over, dimensions,
+    frame, frames_drawn_on_this_thread, mode_over, plate_over, title_over, type_line_over,
 };
 
 const SIZES: [FaceSize; 2] = [FaceSize::Board, FaceSize::Full];
@@ -146,7 +146,7 @@ fn a_token_a_planeswalker_and_an_ability_plate_draw() {
     let mut plate = walker.clone();
     plate.plate = Some(Plate {
         source: FaceId(1),
-        triggered: false,
+        kind: PlateKind::Activated,
         choice: false,
         scroll: false,
         rules_size: 74,
@@ -178,7 +178,7 @@ fn a_scanned_ability_choice_preserves_the_art_and_covers_the_printed_text() {
     let scan = [80, 90, 100, 255];
     let plate = Plate {
         source: FaceId(1),
-        triggered: false,
+        kind: PlateKind::Activated,
         choice: true,
         scroll: false,
         rules_size: 74,
@@ -237,7 +237,7 @@ fn a_sagas_scroll_holds_the_art_of_its_scan() {
             );
             face.plate = Some(Plate {
                 source: FaceId(1),
-                triggered: true,
+                kind: PlateKind::Triggered,
                 choice: false,
                 scroll: true,
                 rules_size: 74,
@@ -316,7 +316,7 @@ fn each_frame_family_has_its_own_legible_plate() {
         );
         face.plate = Some(Plate {
             source: FaceId(1),
-            triggered: false,
+            kind: PlateKind::Activated,
             choice: false,
             scroll: false,
             rules_size: 74,
@@ -890,7 +890,7 @@ fn an_ability_s_own_title_is_printed_over_the_scan_s_name() {
     let mut forest = made_up("Forest", &[], FaceText::default());
     let mut plate = Plate {
         source: FaceId(0),
-        triggered: true,
+        kind: PlateKind::Triggered,
         choice: false,
         scroll: false,
         rules_size: 74,

@@ -284,13 +284,22 @@ pub struct FaceText {
     pub token: bool,
 }
 
+/// What a plate's label calls its ability.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlateKind {
+    Triggered,
+    Activated,
+    /// A special action, labelled "Ability" as Arena labels plot's.
+    Action,
+}
+
 /// The ability to print on a plate over a scan or a fallback frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plate {
     /// The face whose picture the plate covers.
     pub source: FaceId,
-    /// Whether the plate labels the ability as triggered.
-    pub triggered: bool,
+    /// What the plate's label calls the ability.
+    pub kind: PlateKind,
     /// Whether the choice button's centered layout is used.
     pub choice: bool,
     /// Whether the picture is the scroll of a Saga with the source's art, which says no ability.
@@ -367,7 +376,11 @@ fn key_suffix(
         // A plate face shares its source's scan but is a picture of its own, in the look of
         // its source's frame family. A plate (an ability's English text drawn over a scan) stays
         // English over a localized scan.
-        let kind = if plate.triggered { 't' } else { 'a' };
+        let kind = match plate.kind {
+            PlateKind::Triggered => 't',
+            PlateKind::Action => 's',
+            PlateKind::Activated => 'a',
+        };
         let family = crate::frame::family(colors, text);
         let _ = write!(suffix, "-plate-{kind}{family}-{:08x}", fnv(&plate.rules));
         if let Some(title) = &plate.title {

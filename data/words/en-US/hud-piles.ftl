@@ -58,16 +58,13 @@ hud-control-protector-you = You protect
 # Composed: as `hud-control-protector-you`, for a battle the other player protects.
 hud-control-protector-opponent = Opponent protects
 
-# Arena labels a plotted card in exile "Plotted" (nBj2ikeYCtk 0:37.5 and 25:48.0). The table draws
-# the same word as a label at the foot of the exiled card.
-hud-exile-plotted = Plotted
-
-# Not seen in Arena: the label an owner's foretold card wears in exile, in the style of "Plotted".
+# Not seen in Arena: the label an owner's foretold card wears at its foot in exile, in the style of
+# "Copy".
 hud-exile-foretold = Foretold
 
 # Not seen in Arena: Brawl has no commander tax (woCWwYZ7hcs 14:18, 17:32, 24:33: the commander's
 # cost never grows). The label a commander in the command zone wears at its foot, in the style
-# of "Plotted", once casting it costs more: "+2" for a tax of {2}. `$tax` is the tax in mana.
+# of "Copy", once casting it costs more: "+2" for a tax of {2}. `$tax` is the tax in mana.
 hud-command-tax = +{ $tax }
 
 # Composed: the name of the button of a stepper that takes one from a number.

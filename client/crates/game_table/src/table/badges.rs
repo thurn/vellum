@@ -33,7 +33,7 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, Text, TypeStyle};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    AIRBEND, BOOK, CHAIN, EARTHBEND, EXHAUST, GIFT, LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, OMEN,
+    AIRBEND, BOOK, CHAIN, EARTHBEND, EXHAUST, GIFT, LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, OMEN, PLOT,
     SADDLED, SHIELD, STUN, WARP, WEB,
 };
 
@@ -110,6 +110,7 @@ pub struct Badges {
     warp: Option<Sprite>,
     web: Option<Sprite>,
     airbend: Option<Sprite>,
+    plot: Option<Sprite>,
     mayhem: Option<Sprite>,
     gift: Option<Sprite>,
     omen: Option<Sprite>,
@@ -220,6 +221,7 @@ impl Badges {
             (WARP, &mut self.warp),
             (WEB, &mut self.web),
             (AIRBEND, &mut self.airbend),
+            (PLOT, &mut self.plot),
             (MAYHEM, &mut self.mayhem),
             (GIFT, &mut self.gift),
             (OMEN, &mut self.omen),
@@ -396,7 +398,7 @@ impl Badges {
             {
                 self.tax_label(line, (card, on), builder);
             }
-            // A plotted or foretold card's label, at the foot's left like a copy's.
+            // A foretold card's label, at the foot's left like a copy's.
             if object.zone == ZoneName::Exile
                 && let Some(line) = self.tags.status(object)
             {

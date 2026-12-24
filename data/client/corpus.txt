@@ -1454,6 +1454,7 @@ cast-kicker
 cast-oculus
 casting-aftermath
 casting-buyback
+casting-foretell
 casting-plot
 casting-splice
 cataclysm/an-artifact-creature-can-fill-either-or-both-cataclysm-choices
@@ -6366,6 +6367,7 @@ platinum-emperion/lightning-bolt-to-its-controller-changes-no-life-total
 player-counters
 player-protection-expires
 player-protection-targets
+plotted-cards
 polluted-delta/a-tapped-polluted-delta-cannot-be-activated
 polluted-delta/a-tapped-polluted-delta-cannot-be-activated-next-turn
 polluted-delta/a-tapped-polluted-delta-cannot-be-activated-pass

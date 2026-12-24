@@ -177,6 +177,8 @@ pub struct FaceList {
     /// many paragraphs of that kind come before it (`StackItem::Ability`'s `nth`).
     plates: BTreeMap<(FaceId, bool, u8), FaceId>,
     choice_plates: BTreeMap<(FaceId, u8), FaceId>,
+    /// The mode chooser's plate of a card's plot, foretell or suspend, by its source's face.
+    action_plates: BTreeMap<FaceId, FaceId>,
     /// The scroll of each Saga whose chapter ability has been on the stack, by its source's face.
     scrolls: Vec<(FaceId, FaceId)>,
     /// Each card's faces in its record's order, by the card's name and the name it was asked

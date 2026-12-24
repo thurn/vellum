@@ -19,6 +19,7 @@ impl Badges {
             (ZoneName::Exile, Some(ExileCastKind::Adventure)) => Some(&self.book),
             (ZoneName::Exile, Some(ExileCastKind::Warp)) => Some(&self.warp),
             (ZoneName::Exile, Some(ExileCastKind::Airbend)) => Some(&self.airbend),
+            (ZoneName::Exile, Some(ExileCastKind::Plot)) => Some(&self.plot),
             (ZoneName::Stack, _) if face.is_some_and(ListedFace::is_omen_active) => {
                 Some(&self.omen)
             }

@@ -37,7 +37,7 @@ use kit_base::atlas::AssetReady;
 pub use cache::{CacheKey, remove_leftovers};
 pub use encode::{ENCODER_VERSION, EncodeError, Format, Layer, decode, dimensions, encode};
 pub use faces::{
-    AdventureBox, AdventureFace, FaceText, FallbackScan, MatchFace, MatchFaces, Plate,
+    AdventureBox, AdventureFace, FaceText, FallbackScan, MatchFace, MatchFaces, Plate, PlateKind,
 };
 pub use frame::{
     card_back, cost_over, frame, frames_drawn_on_this_thread, inset_over, mode_over, plate_over,

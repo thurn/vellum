@@ -336,6 +336,10 @@ fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones(
     let airbent = view.card(ZoneName::Exile, Side::YOU, "Delver of Secrets");
     airbent.castable_from_exile = true;
     airbent.exile_cast_kind = Some(ExileCastKind::Airbend);
+    let plotted = view.card(ZoneName::Exile, Side::YOU, "Goblin Guide");
+    plotted.castable_from_exile_later = true;
+    plotted.entered_exile_this_turn = true;
+    plotted.exile_cast_kind = Some(ExileCastKind::Plot);
     let theirs = view.card(ZoneName::Exile, Side::YOU, "Lightning Bolt");
     theirs.entered_exile_this_turn = true;
     theirs.exile_permission = Some(CastDuration::EndOfTurn);
@@ -357,6 +361,10 @@ fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones(
     assert!(inspector(&mut page).is_none());
     hover(&mut page, "card \"Delver of Secrets\"");
     page.find("region \"Airbend\"");
+    assert!(inspector(&mut page).is_none());
+    hover(&mut page, "card \"Goblin Guide\"");
+    page.find("region \"Plotted\"");
+    page.find("text \"Entered Exile this turn.\"");
     assert!(inspector(&mut page).is_none());
 
     // An exiled card that the opponent may cast stays on the exile pile; opening the exile

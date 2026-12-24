@@ -88,8 +88,7 @@ pub(super) struct Tags {
     copy: Option<Line>,
     /// The label of each status in [`statuses`], once some view holds a permanent with it.
     statuses: [Option<Line>; STATUSES],
-    /// "Plotted" and "Foretold", once some view holds an exiled card with that status.
-    plotted: Option<Line>,
+    /// "Foretold", once some view holds a foretold card its viewer knows.
     foretold: Option<Line>,
     /// The commander tax of each card in a command zone that has one, by slot, as the last view
     /// given to `prepare` says it.
@@ -137,7 +136,6 @@ impl Tags {
         }
         for object in view.objects.iter().filter(|o| o.zone == ZoneName::Exile) {
             let (slot, msg) = match object.exile_status {
-                Some(ExileStatus::Plotted) => (&mut self.plotted, Msg::hud_exile_plotted()),
                 Some(ExileStatus::Foretold) => (&mut self.foretold, Msg::hud_exile_foretold()),
                 None => continue,
             };
@@ -192,7 +190,6 @@ impl Tags {
         let lines = (self.lines.values())
             .chain(&self.copy)
             .chain(self.statuses.iter().flatten())
-            .chain(&self.plotted)
             .chain(&self.foretold)
             .chain(self.tax_lines.values())
             .map(|line| &line.block);
@@ -223,7 +220,7 @@ impl Tags {
             .filter_map(|((shown, _), line)| line.as_ref().filter(|_| shown))
     }
 
-    /// The label of an exiled card that is plotted or foretold, or of a card in a command zone
+    /// The label of an exiled card that is foretold, or of a card in a command zone
     /// whose commander tax is more than zero, if it is shaped.
     pub fn status(&self, object: &ObjectView) -> Option<&Line> {
         if object.zone == ZoneName::Command {
@@ -231,7 +228,6 @@ impl Tags {
             return self.tax_lines.get(&tax);
         }
         match object.exile_status? {
-            ExileStatus::Plotted => self.plotted.as_ref(),
             ExileStatus::Foretold => self.foretold.as_ref(),
         }
     }

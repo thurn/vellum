@@ -28,7 +28,7 @@ use vellum_art::{ArtCache, Origins};
 use vellum_assets::glyphs::{GlyphWorker, IconSet, prepare_latin};
 use vellum_assets::{
     AdventureBox, AdventureFace, Config, FULL_LAYERS, FaceText, Format, Full, MatchFace,
-    MatchFaces, Placeholders, Plate, Prepared, Preparer, default_workers,
+    MatchFaces, Placeholders, Plate, PlateKind, Prepared, Preparer, default_workers,
 };
 use vellum_render::Renderer;
 
@@ -97,7 +97,13 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
             });
             let plate = face.plate.as_ref().map(|plate| Plate {
                 source: plate.source,
-                triggered: plate.triggered,
+                kind: if plate.triggered {
+                    PlateKind::Triggered
+                } else if vellum_protocol::protocol::special_action_words(&plate.rules).is_some() {
+                    PlateKind::Action
+                } else {
+                    PlateKind::Activated
+                },
                 choice: plate.choice,
                 scroll: plate.scroll,
                 rules_size: plate.rules_size,

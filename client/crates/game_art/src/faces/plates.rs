@@ -8,7 +8,7 @@
 
 use kit_ui::input::FaceId;
 use vellum_protocol::card_records::PrintingIx;
-use vellum_protocol::protocol::PlayerView;
+use vellum_protocol::protocol::{PlayerView, special_action_words};
 
 use super::{FaceList, ListedFace, Plate, STACK_RULES_SIZE, says_ability};
 
@@ -31,6 +31,9 @@ impl FaceList {
             let Some(rules) = self.faces[at].text.rules.clone() else {
                 continue;
             };
+            if let Some(action) = rules.lines().find_map(special_action_words) {
+                self.push_action_plate(source, action.to_owned());
+            }
             for triggered in [true, false] {
                 let mut nth = 0_u8;
                 for paragraph in rules.lines() {
@@ -70,6 +73,11 @@ impl FaceList {
             let Some(ordinary) = self.find(name) else {
                 continue;
             };
+            if let Some(plate) = (self.action_plates.get(&ordinary))
+                .and_then(|plate| self.faces[usize::from(plate.0)].plate.clone())
+            {
+                self.push_action_plate(printed, plate.rules);
+            }
             let plates: Vec<((bool, u8), FaceId)> = (self.plates.iter())
                 .filter(|&(&(source, ..), _)| source == ordinary)
                 .map(|(&(_, triggered, nth), &face)| ((triggered, nth), face))
@@ -161,26 +169,30 @@ impl FaceList {
         section
     }
 
+    /// Lists the plate of the special action that `rules` says, over the picture of `source`.
+    fn push_action_plate(&mut self, source: FaceId, rules: String) {
+        let id = FaceId(u16::try_from(self.faces.len()).expect("a match has under 2^16 faces"));
+        let plate = Plate {
+            source,
+            triggered: false,
+            choice: true,
+            scroll: false,
+            rules_size: STACK_RULES_SIZE,
+            rules,
+            title: None,
+            numeral: None,
+        };
+        let face = self.faces[usize::from(source.0)].clone();
+        self.faces.push(plated(face, plate));
+        self.action_plates.insert(source, id);
+    }
+
     /// Lists `plate` over the picture of `face` as the `nth` ability of its kind of the plate's
     /// source, with a second, centered plate for the mode chooser when it is an activated one.
     fn push_plate(&mut self, face: ListedFace, plate: Plate, nth: u8) {
         let id = FaceId(u16::try_from(self.faces.len()).expect("a match has under 2^16 faces"));
         let (source, triggered) = (plate.source, plate.triggered);
-        let ability = ListedFace {
-            image: face.image,
-            names: Vec::new(),
-            colors: face.colors,
-            printed: None,
-            text: face.text,
-            plate: Some(plate),
-            printed_cost: None,
-            printed_type_line: None,
-            title: None,
-            mode: None,
-            declared_x: None,
-            adventure: None,
-            half: false,
-        };
+        let ability = plated(face, plate);
         if triggered {
             self.faces.push(ability);
         } else {
@@ -249,7 +261,8 @@ impl FaceList {
     }
 
     /// The centered plate of an activated ability read in the mode chooser, over the picture
-    /// of `printing` when its source shows one.
+    /// of `printing` when its source shows one, or that of its special action from the hand, which
+    /// is no printed activated ability.
     #[must_use]
     pub fn choice_plate(
         &self,
@@ -258,7 +271,9 @@ impl FaceList {
         nth: u8,
     ) -> Option<FaceId> {
         let source = self.ability_source(name, printing)?;
-        self.choice_plates.get(&(source, nth)).copied()
+        (self.choice_plates.get(&(source, nth)))
+            .or_else(|| self.action_plates.get(&source))
+            .copied()
     }
 
     /// The scroll of the Saga named `name`, over the picture of `printing` when its permanent
@@ -300,5 +315,24 @@ impl FaceList {
         });
         self.scrolls.push((source, FaceId(id)));
         true
+    }
+}
+
+/// `face` with `plate` over it, which no card's name finds.
+fn plated(face: ListedFace, plate: Plate) -> ListedFace {
+    ListedFace {
+        image: face.image,
+        names: Vec::new(),
+        colors: face.colors,
+        printed: None,
+        text: face.text,
+        plate: Some(plate),
+        printed_cost: None,
+        printed_type_line: None,
+        title: None,
+        mode: None,
+        declared_x: None,
+        adventure: None,
+        half: false,
     }
 }

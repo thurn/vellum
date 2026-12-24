@@ -107,9 +107,11 @@ pub const SPEED_DOWN_SMALL: IconId = IconId(82);
 pub const CHEVRON_SIDE: u16 = 34;
 /// The atlas size of a small chevron, in logical points.
 pub const SMALL_CHEVRON_SIDE: u16 = 16;
+/// The spiked wheel of a spur, the corner badge of a plotted card (`table::badges`).
+pub const PLOT: IconId = IconId(83);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = SPEED_DOWN_SMALL.0 + 1;
+const PAD_FIRST: u16 = PLOT.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 
@@ -200,9 +202,9 @@ impl AbilityIcon {
 }
 
 /// The corner badges' icons, the counter marks and the exhaust tile's battery, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 15] = [
+pub const CORNER_MARKS: [IconId; 16] = [
     LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM,
-    GIFT, OMEN, EXHAUST,
+    GIFT, OMEN, EXHAUST, PLOT,
 ];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.

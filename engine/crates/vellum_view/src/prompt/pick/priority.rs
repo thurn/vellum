@@ -69,6 +69,8 @@ struct Used {
     taps: Vec<ObjectId>,
     /// Whether the ways are to cast the card and to cast it as an Omen.
     omen: bool,
+    /// The card's name, where a way is a special action and the choice shows the name over it.
+    name: Msg,
 }
 
 /// The card a candidate of a priority uses, and whether it does more than make mana.
@@ -155,6 +157,7 @@ impl Priority {
                     plays,
                     taps: Vec::new(),
                     omen: false,
+                    name: Msg::default(),
                 }),
             }
         }
@@ -164,6 +167,13 @@ impl Priority {
             card.ways = with_declined_gift(&decision.candidates, std::mem::take(&mut card.ways));
             card.omen = inset_first(table, decision, card.slot, &mut card.ways);
             card.taps = default_taps(decision, &card.ways);
+            if card.ways.iter().any(Way::is_special_action) {
+                card.name = (table.view.objects.iter())
+                    .find(|object| object.slot == card.slot)
+                    .and_then(|object| object.name.as_deref())
+                    .map(Msg::literal)
+                    .unwrap_or_default();
+            }
         }
         // Either of two interchangeable cards uses the one the engine offers for both.
         let offered: Vec<ObjectId> = cards.iter().map(|card| card.slot).collect();
@@ -273,7 +283,12 @@ impl Priority {
                         (prompt.title, prompt.subtitle) = (asks, Msg::default());
                         mode
                     } else {
-                        Mode::act(&self.offered, slot, &card.ways, &prompt.words.cancel)
+                        Mode::act(
+                            &self.offered,
+                            (slot, &card.name),
+                            &card.ways,
+                            &prompt.words.cancel,
+                        )
                     };
                     let trade = (card.slot != card.offered).then_some((card.slot, card.offered));
                     self.acting = Some(Acting {

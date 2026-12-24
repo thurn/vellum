@@ -67,8 +67,34 @@ fn spree_modes_are_toggled_and_paid_together() {
     assert!(!play.decision().prompt.is(Purpose::Modes));
 }
 
-/// A hand card with plot shows its cast face beside its plot action, captioned "Plot" as
-/// channel's ability is captioned "Channel", and the action plots it.
+/// Plot doesn't use the stack (CR 116.1), so no ability goes there for either player: the lands
+/// tap and the card flies to exile, as in Arena (`KjeB9GiU-3c 1:04:46.4`).
+#[test]
+fn a_plotted_card_goes_to_exile_with_nothing_on_the_stack() {
+    use vellum_cards::names::{MOUNTAIN, SLICKSHOT_SHOW_OFF};
+
+    const PLOT: Scenario = Scenario::new("Slickshot Show-Off is plotted")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[SLICKSHOT_SHOW_OFF])
+        .battlefield(P0, &[MOUNTAIN; 2])
+        .library(P0, &[PLAINS; 6])
+        .library(P1, &[PLAINS; 6])
+        .actions(&[vellum_scenario::Action::activate(P0, SLICKSHOT_SHOW_OFF, 1)]);
+
+    for seat in [0, 1] {
+        let script: String = (crate::common::scripts(&PLOT).iter())
+            .map(|scripts| scripts[seat].as_str())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(script.contains("tap "), "{script}");
+        assert!(script.contains("fly "), "{script}");
+        assert!(!script.contains("emerge "), "{script}");
+        assert!(!script.contains("vanish "), "{script}");
+    }
+}
+
+/// A hand card with plot shows its cast face beside its plot action, captioned with the
+/// card's name (`KjeB9GiU-3c 1:21:23.33`), and the action plots it.
 #[test]
 fn a_special_action_is_a_captioned_way_from_the_hand() {
     use vellum_cards::names::{MOUNTAIN, SLICKSHOT_SHOW_OFF};
@@ -103,7 +129,10 @@ fn a_special_action_is_a_captioned_way_from_the_hand() {
             })
     };
     assert_eq!(captions(option(cast)), Some(Vec::new()));
-    assert_eq!(captions(option(plot)), Some(vec!["Plot".to_owned()]));
+    assert_eq!(
+        captions(option(plot)),
+        Some(vec![SLICKSHOT_SHOW_OFF.to_owned()])
+    );
     assert_eq!(play.press(option(plot)), None);
     assert_eq!(
         play.named(SLICKSHOT_SHOW_OFF, ZoneName::Exile, Side::YOU)
