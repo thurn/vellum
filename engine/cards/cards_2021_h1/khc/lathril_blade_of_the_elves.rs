@@ -54,10 +54,7 @@ pub mod scenarios {
         Scenario::new("Lathril is not one of the ten Elves the ability taps")
             .interaction(&[ELF])
             .hand(P0, &[Card::Plains])
-            .battlefield(
-                P0,
-                &[LATHRIL, ELF, ELF, ELF, ELF, ELF, ELF, ELF, ELF, ELF],
-            )
+            .battlefield(P0, &[LATHRIL, ELF, ELF, ELF, ELF, ELF, ELF, ELF, ELF, ELF])
             .actions(&[ME.can_activate(LATHRIL, false)]),
         Scenario::new("Ten other Elves pay for Lathril's ability")
             .interaction(&[ELF])
