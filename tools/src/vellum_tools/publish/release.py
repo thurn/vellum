@@ -27,9 +27,10 @@ only by the host a manifest offers, and a library uses the features of a newer m
 host that has them. Windows does the same with `VellumSetup.exe` and the signed `Vellum.exe`
 inside it, but keeps the public `VellumSetup.exe` as it is unless the command was `installer
 --platform windows-x64`: download checks treat a rebuilt file as a new one, and an install made
-with an older installer gets the offered host from the manifest. Each platform uploads its installer to `installers/<platform>/<sha12>/<serial>/` and
-points `installers/<platform>/latest.json`, which the download page reads, at it. A copy goes to
-an address that never changes, which that page links to (`installers.DOWNLOADS`). Both add the
+with an older installer gets the offered host from the manifest. Each platform uploads its
+installer to `installers/<platform>/<sha12>/<serial>/` and points
+`installers/<platform>/latest.json`, which the download page reads, at it. A copy goes to an
+address that never changes, which that page links to (`installers.DOWNLOADS`). Both add the
 version to `releases.json`, which the releases page lists (`history`), and then upload the site
 under `data/site/` of the checkout running the tools (`page`), so the pages never fall behind
 the `releases.json` format these tools write. A host refuses a library
@@ -517,7 +518,8 @@ def publish(
         installer = True
     served = manifest.served(store, CHANNEL, platform)
     major = max(interface[0], manifest.UNSUFFIXED_MAJOR)
-    if served and major not in served and not installer:
+    new_installer = asked_for_installer if windows else installer
+    if served and major not in served and not new_installer:
         raise Stop(
             f"{platform}: nothing serves interface major {interface[0]} yet, and no installed "
             f"host can load it; run `publish installer --platform {platform}` for the first build "
@@ -611,7 +613,7 @@ def publish(
     public_host = pack_ios.PUBLIC_HOST
     if have.has("public_host"):
         public_host = str(have.get("public_host"))
-    if packed is not None and windows and not asked_for_installer:
+    if packed is not None and not new_installer:
         r.step(f"the public {packed.name} is unchanged; only its host is offered")
     elif packed is not None:
         image = packed.read_bytes()

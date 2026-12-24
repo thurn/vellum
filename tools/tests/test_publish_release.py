@@ -670,8 +670,11 @@ def test_a_windows_installer_offers_the_signed_host_it_installs(
     newest = history.parse(store.objects["releases.json"][0])[0]
     assert (newest.serial, newest.installer) == (3, None)
 
-    # Asking for a Windows installer replaces it.
-    r.runner = FakeGit(SHA_2)
+    # The old installer's host can never load a new major, so that needs a new installer.
+    r.runner, r.facts = FakeGit(SHA_2), lambda _: ((3, 0), 16)
+    with pytest.raises(release.Stop, match="installer --platform windows-x64"):
+        push(r, store)
+    assert store.objects["download/VellumSetup.exe"][0] == stable
     push(r, store, installer=True)
     assert store.objects["download/VellumSetup.exe"][0] != stable
 
