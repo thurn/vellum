@@ -156,6 +156,13 @@ impl<L: Layout> Target<L> {
         }
     }
 
+    /// Whether `other` is the same object, player or ability, whichever instance of "target"
+    /// each was chosen for.
+    #[inline]
+    pub fn same_choice(self, other: Self) -> bool {
+        self.slot == other.slot && self.rest == other.rest
+    }
+
     /// The targeted object, if it is one.
     #[inline]
     pub fn as_object(self) -> Option<ObjectRef<L>> {

@@ -29,7 +29,8 @@ mod started;
 use changes::CostChanges;
 use chosen::has_chosen_value;
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
-pub(crate) use raises::{target_raise, targets_only_raise};
+use raises::targeted;
+pub(crate) use raises::{TargetPrices, targets_only_raise};
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
@@ -496,7 +497,7 @@ fn own_changes<L: Layout>(
             continue;
         }
         // "If it targets a creature with flying" asks for the targets chosen so far, none
-        // before the spell is cast ([`target_raise`] finds what choosing some would change).
+        // before the spell is cast ([`TargetPrices`] finds what choosing some would change).
         let applies = if spells.reads_spell_targets() {
             targeted(s, t, spells, face, x, spell, player, chosen(s, spell))
         } else {
@@ -660,97 +661,4 @@ fn chosen<L: Layout>(s: &State<L>, spell: L::Slot) -> &[Target<L>] {
     s.spell(s.object_ref(spell))
         .and_then(|spell| s.spell_entry(spell))
         .map_or(&[], |entry| Queue::as_slice(&entry.targets))
-}
-
-/// Whether a rule's `spells`, which asks what a spell targets ([`Filter::Targets`]), accepts
-/// the spell with `face` whose targets are `targets`, for the rule's maker `source` and its
-/// controller `you`. The rest of the filter asks only for the spell's characteristics
-/// ([`accepts`]). The total cost is determined after the targets are announced (see
-/// [CR 601.2f]): "The player determines the total cost of the spell."
-///
-/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-#[cold]
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
-fn targeted<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    spells: Filter,
-    face: &Face,
-    x: u64,
-    source: L::Slot,
-    you: Seat,
-    targets: &[Target<L>],
-) -> bool {
-    let read = |f: Filter| targeted(s, t, f, face, x, source, you, targets);
-    match spells {
-        Filter::Targets { what, only } => filter::targets_match(
-            s,
-            t,
-            targets,
-            what,
-            only,
-            you,
-            &s.words_of(source),
-            filter::source_as_x(source),
-        ),
-        Filter::Not(inner) => !read(*inner),
-        Filter::All(filters) => filters.iter().all(|&f| read(f)),
-        Filter::AnyOf(filters) => filters.iter().any(|&f| read(f)),
-        Filter::Any
-        | Filter::Types(_)
-        | Filter::Supertypes(_)
-        | Filter::Keywords(_)
-        | Filter::SubtypeWord(_)
-        | Filter::ColorWords(_)
-        | Filter::Colorless
-        | Filter::SharesColorWithThis
-        | Filter::Colored
-        | Filter::Whose(_)
-        | Filter::Owned(_)
-        | Filter::OwnedByController
-        | Filter::Tapped
-        | Filter::EnteredThisTurn
-        | Filter::PutIntoGraveyardThisTurn
-        | Filter::DealtDamageThisTurn
-        | Filter::HasDealtDamage
-        | Filter::AttackedThisTurn
-        | Filter::WithCounter(_)
-        | Filter::Token
-        | Filter::Commander
-        | Filter::Named(_)
-        | Filter::SameNameAs(_)
-        | Filter::AttachedTo(_)
-        | Filter::OneOf(_)
-        | Filter::Chosen(_)
-        | Filter::Stat { .. }
-        | Filter::HasWarp
-        | Filter::Warped
-        | Filter::Renowned
-        | Filter::GreatestOfController(..)
-        | Filter::SharesNameWithAnother(_)
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::FaceDown
-        | Filter::Saddled
-        | Filter::HasFlashback
-        | Filter::Modal
-        | Filter::CrewedByThisThisTurn
-        | Filter::CrewedOrSaddledThisThisTurn
-        | Filter::DealtDamageByThisThisTurn
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::Enchanted { .. }
-        | Filter::EnchantedByYou
-        | Filter::Multicolored
-        | Filter::SharesCreatureTypeWithThis
-        | Filter::ManaCostIs(_)
-        | Filter::ManaCostHasX
-        | Filter::InZone(_)
-        | Filter::Attacking
-        | Filter::AttackingYouOrYourPlaneswalkers
-        | Filter::Unblocked
-        | Filter::Blocking
-        | Filter::Blocked => accepts(spells, face, x),
-    }
 }
