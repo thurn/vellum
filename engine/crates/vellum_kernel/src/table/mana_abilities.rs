@@ -242,6 +242,20 @@ pub fn is_granted_with_mana_price(a: &Ability) -> bool {
     is_tap_with_mana_price(a) && a.spend().is_none() && a.after_mana().is_empty()
 }
 
+/// Whether the mana solver reads `a`, a {T} mana ability whose mana is restricted, from the
+/// abilities a permanent has when a continuous effect grants it: "Artifacts you control have
+/// "{T}: Add {U}. Spend this mana only to cast a spell from anywhere other than your hand.""
+/// It makes a fixed product and does nothing more. A restriction to what the source chose
+/// ([`vellum_card::Filter::Chosen`]) is refused, since it would be read of the permanent the
+/// ability is granted to, which chose nothing.
+pub fn is_restricted_grant(a: &Ability) -> bool {
+    is_tap_for_mana(a)
+        && a.produces() != vellum_card::ManaSet::NONE
+        && a.after_mana().is_empty()
+        && a.spend()
+            .is_some_and(|restriction| !restriction.cast.reads_chosen())
+}
+
 /// Whether a mana ability's whole cost is a fixed mana price, with an optional payment of life
 /// ([`mana_life`]), as "{1}: Add one mana of any color." says. Its source need not be untapped,
 /// nor free of summoning sickness, which only {T} and {Q} ask (see [CR 302.6]): "A creature's

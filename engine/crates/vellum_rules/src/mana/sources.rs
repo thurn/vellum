@@ -36,7 +36,7 @@ use crate::state::{Derived, State};
 use crate::table::{Capability, FaceFacts, GameTable};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::remembered::{self, Paying};
+use super::remembered::{self, Paying, may_have_restricted};
 use super::rich::Extra;
 use super::solver::PlanRef;
 use super::{CLASSES, KINDS, Taps};
@@ -204,14 +204,15 @@ pub(crate) struct Sources<L: Layout = Small> {
 
 pub(super) use super::limits::allowed;
 
-/// Whether a source whose face has the facts `facts`, and which [`source`] found makes one mana
+/// Whether the source in `slot`, which [`source`] found makes one mana
 /// at a time and has another ability, may have mana abilities of two amounts
 /// ([`amount_alternatives`]), which [`source`] reads as one mana: whether its face has a mana
 /// ability that makes several, or the game's cards grant mana abilities. A source that also
 /// makes restricted mana stays one class, since a class has one twin.
 #[inline]
-pub(super) fn may_make_two_amounts(t: &GameTable, facts: crate::table::FaceFacts) -> bool {
-    (facts.taps_for_multiple() || t.can(Capability::GrantsMana)) && !facts.has_restricted_mana()
+pub(super) fn may_make_two_amounts<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    (s.definition(slot).facts(t).taps_for_multiple() || t.can(Capability::GrantsMana))
+        && !may_have_restricted(s, t, slot)
 }
 
 /// The rank (§10) of a class of sources that make `kinds`, that have another ability if `other`,
@@ -377,6 +378,7 @@ impl<L: Layout> Sources<L> {
             if exclude.stops(slot, d) {
                 continue;
             }
+            let makes_restricted;
             let plain = match scan.classify(slot, d) {
                 Production::Sequence => {
                     let changes = scan.changes.as_ref().map(|c| c.matching(s, t, slot));
@@ -397,6 +399,7 @@ impl<L: Layout> Sources<L> {
                     if let Some(candidate) = restricted {
                         restricted_slots.push(candidate)?;
                     }
+                    makes_restricted = restricted.is_some();
                     plain
                 }
             };
@@ -420,6 +423,12 @@ impl<L: Layout> Sources<L> {
                     flags: CLASS_CONSUMED,
                     twin: NO_TWIN,
                 };
+                // A Treasure that is also granted restricted mana is tapped for one or the other,
+                // so it is a class of its own, which its restricted class is the twin of.
+                if makes_restricted {
+                    push_stack(classes, class, stack, false)?;
+                    continue;
+                }
                 // Only permanents of one card are interchangeable when spending one: the
                 // payment sacrifices whichever comes first.
                 let same = |c: &Class<L>| {
@@ -427,6 +436,7 @@ impl<L: Layout> Sources<L> {
                         && !c.is_hand()
                         && c.has_room(stack)
                         && c.least == s.definition(slot).key()
+                        && !(restricted_slots.iter()).any(|r| c.members.contains(r.slot()))
                         // Not the consumed class of a source that also taps for mana without
                         // being sacrificed, as Svyelunite Temple does: that source is the one
                         // member of a class for its other mana too. Asking the member for a
@@ -478,7 +488,8 @@ impl<L: Layout> Sources<L> {
             let facts = other.then(|| s.definition(slot).facts(t));
             if !twin_alternative
                 && amount == 1
-                && facts.is_some_and(|f| may_make_two_amounts(t, f))
+                && other
+                && may_make_two_amounts(s, t, slot)
                 && let Some(amounts) = amount_alternatives(s, t, player, slot)
             {
                 push_amounts(classes, s, slot, amounts, stack)?;

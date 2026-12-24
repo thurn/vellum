@@ -71,6 +71,12 @@ impl Ctx {
                 "Spend this mana only to cast {spell} or activate an equip ability{rider}."
             );
         }
+        // "Spend this mana only to cast a spell from anywhere other than your hand."
+        if restriction.from == ZoneSet::OUTSIDE_HAND {
+            return format!(
+                "Spend this mana only to cast {spell} from anywhere other than your hand{rider}."
+            );
+        }
         if restriction.from != ZoneSet::ALL {
             // "Spend this mana only to cast spells from exile.": the plural, before the zones.
             let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);

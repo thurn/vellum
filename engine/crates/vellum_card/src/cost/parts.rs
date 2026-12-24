@@ -148,6 +148,20 @@ impl CostPart {
         CostPart::This(CostAction::RemoveCounters(Some(kind), n))
     }
 
+    /// "Remove a [kind] counter from a [filter] you control", as Sunstar Chaplain's "Remove a
+    /// +1/+1 counter from a creature you control". Its payer picks which of them it comes from.
+    pub const fn remove_counter_from(kind: CounterKind, filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::RemoveCounter(Some(kind)),
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::Count(1),
+            },
+        )
+    }
+
     /// "Remove `count` [kind] counters from among [filter]s you control", for `count` of 2 or
     /// more, as Iron Spider, Stark Upgrade's "Remove two +1/+1 counters from among artifacts you
     /// control". Each pick of a permanent takes one counter from it, and the same permanent may

@@ -1,0 +1,183 @@
+//! The change of a [`crate::Modification::ModifyPtBy`] after "gets": "+1/+1 for each artifact you
+//! control", "-X/-X, where X is your life total", "-0/-X".
+
+use super::super::Ctx;
+use super::super::filters::zone_name;
+use super::super::references::mentions_owner;
+use super::super::words::{number, plural};
+use crate::continuous::PtSigns;
+use crate::effect::{Amount, Objects, Quality};
+use crate::ids::Zone;
+
+impl Ctx {
+    /// The change of a [`Modification::ModifyPtBy`] after "gets", each side signed as `signs`
+    /// say: "+1/+1 for each artifact you control", "-X/-X", "+X/-X", or "-X/-X, where X is
+    /// your life total".
+    pub(in crate::render) fn pt_by(
+        &mut self,
+        power: Amount,
+        toughness: Amount,
+        signs: PtSigns,
+    ) -> String {
+        let mut said = self.raised_pt_by(power, toughness);
+        // The raised form starts "+[power]/+[toughness]"; a lowered side swaps its "+".
+        if signs.lowers_power() && said.starts_with('+') {
+            said.replace_range(0..1, "-");
+        }
+        if signs.lowers_toughness()
+            && let Some(slash) = said.find("/+")
+        {
+            said.replace_range(slash + 1..slash + 2, "-");
+        }
+        said
+    }
+
+    /// The change of a [`Modification::ModifyPtBy`] that raises both: "+1/+1 for each artifact
+    /// you control", "+1/+1 for each creature in your party", "+2/+2 for each Aura attached to
+    /// it", "+X/+X", or "+X/+X, where X is [amount]".
+    fn raised_pt_by(&mut self, power: Amount, toughness: Amount) -> String {
+        let scaled_count = |amount: Amount| {
+            let (n, amount) = if let Amount::Times(n, of) = amount {
+                (n, *of)
+            } else {
+                (1, amount)
+            };
+            if let Amount::DividedBy {
+                of: Amount::Count(objects),
+                by,
+            } = amount
+            {
+                Some((n, **objects, by))
+            } else {
+                None
+            }
+        };
+        if let Some((n, objects, by)) = scaled_count(power)
+            && let Some(toughness) = if power == toughness {
+                Some(n)
+            } else if let Amount::Fixed(0) = toughness {
+                Some(0)
+            } else {
+                scaled_count(toughness).and_then(|(m, other, divisor)| {
+                    (objects == other && by == divisor).then_some(m)
+                })
+            }
+            && let Some(group) = self.counted_group(objects, by)
+        {
+            return format!("+{n}/+{toughness} for every {group}");
+        }
+        // "+1/+0 for each color among Allies you control".
+        if let Amount::Distinct(Quality::Color, objects) = power
+            && let Some(toughness) = if toughness == power {
+                Some(1)
+            } else if let Amount::Fixed(0) = toughness {
+                Some(0)
+            } else {
+                None
+            }
+        {
+            let among = self.counted_objects(*objects);
+            return format!("+1/+{toughness} for each color among {among}");
+        }
+        if let Some(one_sided) = self.one_side_by(power, toughness) {
+            return one_sided;
+        }
+        if power != toughness {
+            return format!(
+                "+X/+Y, where X is {} and Y is {}",
+                self.amount(power),
+                self.amount(toughness)
+            );
+        }
+        if let Amount::Count(objects) = power {
+            return format!("+1/+1 for each {}", self.one_of_counted(*objects));
+        }
+        if let Amount::Sum(Amount::Count(a), Amount::Count(b)) = power {
+            let first = self.one_of_counted(**a);
+            return format!(
+                "+1/+1 for each {first} and each {}",
+                self.one_of_counted(**b)
+            );
+        }
+        if let Amount::Counters(objects, kind) = power {
+            return format!(
+                "+1/+1 for each {} counter on {}",
+                kind.name(),
+                self.objects(objects)
+            );
+        }
+        if let Amount::CreatureTypesOf(objects) = power {
+            let whose = self.objects_possessive(objects);
+            return format!("+1/+1 for each of {whose} creature types");
+        }
+        if let Amount::AtMost(most, of) = power {
+            let raised = self.raised_pt_by(*of, *of);
+            return format!("{raised}, to a maximum of {most}");
+        }
+        if let Amount::Times(n, Amount::Count(objects)) = power {
+            return format!("+{n}/+{n} for each {}", self.one_of_counted(**objects));
+        }
+        if let Amount::Party(players) = power {
+            return format!(
+                "+1/+1 for each creature in {} party",
+                self.possessive(players)
+            );
+        }
+        if power == Amount::X {
+            return "+X/+X".to_owned();
+        }
+        format!("+X/+X, where X is {}", self.amount(power))
+    }
+
+    /// The raised form where one side is a number and the other an amount: "+X/+0, where X is
+    /// [amount]" and "+0/+X".
+    fn one_side_by(&mut self, power: Amount, toughness: Amount) -> Option<String> {
+        if let Amount::Fixed(toughness) = toughness
+            && !matches!(power, Amount::Fixed(_))
+        {
+            let pt = format!("+X/{toughness:+}");
+            return Some(if power == Amount::X {
+                pt
+            } else {
+                format!("{pt}, where X is {}", self.amount(power))
+            });
+        }
+        // "-0/-X, where X is the number of artifacts you control".
+        if let Amount::Fixed(power) = power
+            && !matches!(toughness, Amount::Fixed(_))
+        {
+            let pt = format!("{power:+}/+X");
+            return Some(if toughness == Amount::X {
+                pt
+            } else {
+                format!("{pt}, where X is {}", self.amount(toughness))
+            });
+        }
+        None
+    }
+
+    /// A group of objects counted in one increment, such as "seven cards in your graveyard".
+    fn counted_group(&mut self, objects: Objects, size: u8) -> Option<String> {
+        if !matches!(objects, Objects::InZoneOf { .. } | Objects::All { .. }) {
+            return None;
+        }
+        if size != 1 {
+            return Some(format!(
+                "{} {}",
+                number(size),
+                self.counted_objects(objects)
+            ));
+        }
+        if let Objects::All { zone, filter } = objects
+            && matches!(zone, Zone::Library | Zone::Hand | Zone::Graveyard)
+            && !mentions_owner(filter)
+        {
+            return Some(format!(
+                "one {} in all {}",
+                self.one_of_counted(objects),
+                plural(zone_name(zone))
+            ));
+        }
+        Some(format!("one {}", self.one_of_counted(objects)))
+    }
+}

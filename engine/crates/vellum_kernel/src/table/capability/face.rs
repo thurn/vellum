@@ -165,8 +165,16 @@ impl Capability {
             crate::table::is_simple(a)
                 || crate::table::is_consumed(a)
                 || crate::table::is_granted_with_mana_price(a)
+                || crate::table::is_restricted_grant(a)
         }) {
             found |= Capability::GrantsMana.bit();
+        }
+        // The permanent may have a restricted mana ability of its own, or two such grants.
+        if face.grants.iter().any(crate::table::is_restricted_grant) {
+            found |= Capability::GrantsRestrictedMana.bit()
+                | Capability::SeveralRestrictedAbilities.bit()
+                // Beside a Treasure's own ability, which sacrifices it.
+                | Capability::SacrificeAlternative.bit();
         }
         for a in face.abilities.iter().chain(face.grants) {
             // A copy of a permanent with a target bounded by the mana spent to cast it reads

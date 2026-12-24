@@ -218,7 +218,7 @@ impl<L: Layout> Funds<L> {
                     }
                 } else if other
                     && amount == 1
-                    && may_make_two_amounts(t, s.definition(slot).facts(t))
+                    && may_make_two_amounts(s, t, slot)
                     && let Some([_, (kinds, amount, _)]) = amount_alternatives(s, t, player, slot)
                 {
                     // Its class of the larger amount, as `Sources::of` forms it.

@@ -13,6 +13,7 @@ mod convoke;
 mod cost_slots;
 mod evidence_strive;
 mod mana_spent;
+mod unless_tap;
 mod waterbend;
 pub use convoke::{CONVOKE, CONVOKED, DELVE_AND_CONVOKE};
 pub use cost_slots::{EQUIP_QUALITY, KICKER_SACRIFICE, TOP_X};
@@ -636,6 +637,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::KATARA_WATER_TRIBES_HOPE, WATERBEND_X),
     (names::HAMA_THE_BLOODBENDER, WATERBEND_INSTEAD),
     (names::WATERBENDING_LESSON, UNLESS_WATERBEND),
+    (unless_tap::BRIDGE, unless_tap::UNLESS_TAP),
     (names::THE_UNAGI_OF_KYOSHI_ISLAND, WARD_WATERBEND),
     (names::BENEVOLENT_RIVER_SPIRIT, FIXED),
     (names::FOGGY_SWAMP_VISIONS, X),

@@ -238,7 +238,7 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 ///
 /// The cost is mana, life, mana and life together, generic mana or life for an amount that is
 /// read now, the discard of one card, the sacrifice
-/// of one or more permanents, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard or sacrifice.
+/// of one or more permanents, tapping permanents, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard, sacrifice or tap.
 pub(crate) fn unless_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &'static Effect,
@@ -312,6 +312,10 @@ pub(crate) fn unless_instruction<L: Layout>(
                 ),
             ],
         ) if cost.mana.is_zero() && *n > 0 => unless_sacrifices(run, player, *filter, *n)?,
+        // "Unless you tap an untapped permanent you control".
+        (Some(player), [CostPart::Chosen(CostAction::Tap, chosen)]) if cost.mana.is_zero() => {
+            optional::may_tap(run, player, chosen)?.did
+        }
         // "Unless you waterbend {2}" and "Ward—Waterbend {4}".
         (Some(player), _) if cost.waterbends().is_some() => {
             let about = unless_about(run, effect);

@@ -10,6 +10,7 @@ use crate::state::State;
 use crate::table::{Capability, FaceFacts, GameTable, is_consumed};
 use vellum_kernel::abilities::Abilities;
 
+use super::super::remembered::is_granted_restricted;
 use super::{allowed, can_tap, source};
 
 /// A permanent's self-sacrificing mana ability beside its `{T}` mana ability.
@@ -133,5 +134,5 @@ pub(crate) fn is_alternative<L: Layout>(
             a == ability && printed.kind() == AbilityKind::Mana && is_consumed(printed)
         })
         && source(s, t, s.controller(slot), slot, s.derived(slot))
-            .is_some_and(|(.., consumed)| !consumed)
+            .is_some_and(|(.., consumed)| !consumed || is_granted_restricted(s, t, slot))
 }

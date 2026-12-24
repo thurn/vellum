@@ -13,9 +13,7 @@
 //!
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
-use vellum_card::{
-    AbilityIx, AlsoPays, Behavior, Effect, ManaRestriction, ObjectAbility, Players, ZoneSet,
-};
+use vellum_card::{AlsoPays, Behavior, Effect, ManaRestriction, ObjectAbility, Players, ZoneSet};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, ManaColor, Words};
@@ -32,7 +30,7 @@ use vellum_kernel::reference::{Permanent, Spell};
 use crate::state::{
     Continuous, Derived, Duration, ObjectRef, StackEntry, StackItem, State, Subject, Zone,
 };
-use crate::table::{Capability, GameTable, is_tap_for_mana};
+use crate::table::{Capability, GameTable, is_restricted_grant, is_tap_for_mana};
 
 use super::sources::{allowed, can_tap};
 
@@ -384,37 +382,77 @@ pub(crate) fn chosen_type<L: Layout>(s: &State<L>, slot: L::Slot) -> u8 {
         .map_or(RememberedMana::<L>::NO_TYPE, ChosenValue::number)
 }
 
+/// Whether the permanent in `slot` may have a mana ability whose mana is restricted: one its face
+/// prints, or one a continuous effect grants it (see CR 613.1f).
+#[inline]
+pub(super) fn may_have_restricted<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.definition(slot).facts(t).has_restricted_mana() || is_granted_restricted(s, t, slot)
+}
+
+/// Whether a continuous effect grants the permanent in `slot` a restricted mana ability: never,
+/// after one test, in a game with no card that grants one.
+#[inline]
+pub(super) fn is_granted_restricted<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    t.can(Capability::GrantsRestrictedMana) && has_restricted_grant(s, t, slot)
+}
+
+#[cold]
+#[inline(never)]
+fn has_restricted_grant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.abilities(t, slot)
+        .any(|(ability, a)| matches!(ability, ObjectAbility::Granted(_)) && is_restricted_grant(a))
+}
+
 /// The restricted mana ability of the permanent in `slot`, whose derived characteristics are
-/// `d`, if `player` may tap it for mana now, with its place on the face: the first of its
-/// abilities `wanted` accepts.
+/// `d`, if `player` may tap it for mana now, with which of its abilities it is: the first of its
+/// own and granted abilities that `wanted` accepts.
 fn restricted_ability<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     d: &Derived<L>,
-    wanted: impl Fn(&vellum_card::Ability) -> bool,
-) -> Option<(AbilityIx, &'static vellum_card::Ability)> {
-    if !s.definition(slot).facts(t).has_restricted_mana() || !can_tap(s, player, slot, d) {
+    wanted: impl Fn(ObjectAbility, &vellum_card::Ability) -> bool,
+) -> Option<(ObjectAbility, &'static vellum_card::Ability)> {
+    if !may_have_restricted(s, t, slot) || !can_tap(s, player, slot, d) {
         return None;
     }
     // Its own abilities, which `State::abilities` gives only while it has them.
     s.abilities(t, slot).find_map(|(ability, a)| match ability {
-        ObjectAbility::Own(index)
+        ObjectAbility::Own(_) | ObjectAbility::Granted(_)
             if is_tap_for_mana(a)
                 && a.spend().is_some()
                 // A product of several terms is planned in sequence (`super::rich`).
                 && a.produces() != vellum_card::ManaSet::NONE
-                && wanted(a)
-                && allowed(s, t, slot, a, player, || s.words_of(slot)) =>
+                && wanted(ability, a)
+                && allowed(s, t, slot, a, player, || s.ability_words(slot, ability)) =>
         {
-            Some((index, a))
+            Some((ability, a))
         }
         ObjectAbility::Own(_)
         | ObjectAbility::Granted(_)
         | ObjectAbility::Merged(..)
         | ObjectAbility::Lent(..) => None,
     })
+}
+
+/// The kinds of restricted mana `player` may tap the permanent in `slot` for now, with any of its
+/// abilities, as they float mana at priority.
+pub(super) fn restricted_kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    d: &Derived<L>,
+) -> u8 {
+    let kinds = std::cell::Cell::new(0);
+    // Accepts none, so that every ability is asked.
+    let none = restricted_ability(s, t, player, slot, d, |_, a| {
+        kinds.set(kinds.get() | a.produces().colors);
+        false
+    });
+    debug_assert!(none.is_none(), "no ability was accepted");
+    kinds.get()
 }
 
 /// [`restricted_ability`] for a payment: the one whose mana `paying` accepts, or the first.
@@ -427,9 +465,9 @@ fn paying_ability<L: Layout>(
     d: &Derived<L>,
     paying: &Paying<L>,
     wanted: impl Fn(&vellum_card::Ability) -> bool,
-) -> Option<(AbilityIx, &'static vellum_card::Ability)> {
+) -> Option<(ObjectAbility, &'static vellum_card::Ability)> {
     if t.can(Capability::SeveralRestrictedAbilities) {
-        let accepted = |a: &vellum_card::Ability| {
+        let accepted = |_: ObjectAbility, a: &vellum_card::Ability| {
             wanted(a)
                 && (a.spend().and_then(|r| t.restriction_id(r)))
                     .is_some_and(|id| paying.accepts(t, id, chosen_type(s, slot)))
@@ -438,7 +476,7 @@ fn paying_ability<L: Layout>(
             return Some(found);
         }
     }
-    restricted_ability(s, t, player, slot, d, wanted)
+    restricted_ability(s, t, player, slot, d, |_, a| wanted(a))
 }
 
 /// The sources of restricted mana a [`Small`] payment considers. One past it is [`Full`].
@@ -490,10 +528,10 @@ pub(crate) fn restricted_sources<L: Layout>(
     }
     let locked = super::sources::locked(s, t, player);
     for (slot, d) in super::sources::controlled(s, player) {
-        if !s.definition(slot).facts(t).has_restricted_mana() || locked.stops(slot, d) {
+        if !may_have_restricted(s, t, slot) || locked.stops(slot, d) {
             continue;
         }
-        let Some((first, a)) = restricted_ability(s, t, player, slot, d, |_| true) else {
+        let Some((first, a)) = restricted_ability(s, t, player, slot, d, |_, _| true) else {
             continue;
         };
         out.push(restricted_info(s, t, slot, a))?;
@@ -513,22 +551,22 @@ fn several_more<L: Layout>(
     player: Seat,
     slot: L::Slot,
     d: &Derived<L>,
-    first: AbilityIx,
+    first: ObjectAbility,
     out: &mut L::Queue<Restricted<L>, RESTRICTED>,
 ) -> Result<(), Full> {
     let mut seen = first;
     loop {
-        let after = |a: &vellum_card::Ability| {
+        let after = |ability: ObjectAbility, _: &vellum_card::Ability| {
             (s.abilities(t, slot))
-                .skip_while(|&(id, _)| id != ObjectAbility::Own(seen))
+                .skip_while(|&(id, _)| id != seen)
                 .skip(1)
-                .any(|(_, other)| std::ptr::eq(other, a))
+                .any(|(later, _)| later == ability)
         };
-        let Some((index, a)) = restricted_ability(s, t, player, slot, d, after) else {
+        let Some((ability, a)) = restricted_ability(s, t, player, slot, d, after) else {
             return Ok(());
         };
         out.push(restricted_info(s, t, slot, a))?;
-        seen = index;
+        seen = ability;
     }
 }
 
@@ -567,7 +605,7 @@ pub(super) fn makes<L: Layout>(
     permanent: Permanent<L>,
     color: ManaColor,
     paying: &Paying<L>,
-) -> Option<(AbilityIx, &'static vellum_card::Ability)> {
+) -> Option<(ObjectAbility, &'static vellum_card::Ability)> {
     if !t.can(Capability::RemembersMana) {
         return None;
     }
@@ -576,6 +614,28 @@ pub(super) fn makes<L: Layout>(
     paying_ability(s, t, player, slot, s.derived(slot), paying, |a| {
         a.produces().includes(color)
     })
+}
+
+/// Whether a source whose own mana ability sacrifices it taps for `color` with a restricted mana
+/// ability a continuous effect grants it instead, as a Treasure under Mm'menon, the Right Hand
+/// does for {U}: at priority, or toward a payment that accepts that mana. The sacrifice is then
+/// an option of its own ([`super::sources::is_alternative`]).
+pub(super) fn taps_beside_sacrifice<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    color: ManaColor,
+    paying: Option<&Paying<L>>,
+) -> bool {
+    is_granted_restricted(s, t, slot)
+        && restricted_ability(s, t, s.controller(slot), slot, s.derived(slot), |_, a| {
+            a.produces().includes(color)
+                && paying.is_none_or(|paying| {
+                    (a.spend().and_then(|r| t.restriction_id(r)))
+                        .is_some_and(|id| paying.accepts(t, id, chosen_type(s, slot)))
+                })
+        })
+        .is_some()
 }
 
 /// Adds mana in the amount left after replacements. Each unit has its own entry in the
