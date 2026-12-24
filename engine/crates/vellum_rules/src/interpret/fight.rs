@@ -140,7 +140,10 @@ pub(crate) fn deal_from<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut sources = run.permanents(from);
-    if sources.is_empty() && run.scene().departed(from).is_some() {
+    // "It deals damage equal to its power to each other creature" names several recipients, and
+    // each of them is dealt the whole amount.
+    let several = run.state().next_permanent(&mut targets).is_some();
+    if several || sources.is_empty() && run.scene().departed(from).is_some() {
         return deal_from_to_any(run, from, Recipients::Permanents(to), amount);
     }
     let mut hits = L::Queue::<_, 8>::default();

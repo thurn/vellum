@@ -20,7 +20,7 @@
 # Words of card names and Oracle text that `doc_markdown` would read as code. A card file's
 # header is generated from the card store, so it cannot put them in backticks. ".." keeps
 # clippy's own list.
-doc-valid-idents = ["SeeD", ".."]
+doc-valid-idents = ["SeeD", "PuPu", ".."]
 disallowed-methods = [
   { path = "vellum_card::definition::CardDef::face", reason = "ask a `State` query, which reads the characteristics the object's shape gives it, or allow this with the reason it means one printed face" },
   { path = "vellum_card::definition::CardDef::front", reason = "ask a `State` query, which reads the characteristics the object's shape gives it, or allow this with the reason it means the printed front face" },

@@ -204,6 +204,37 @@ impl Ctx {
                     target.with_this && target.kind == crate::TargetKind::ExiledCard))
     }
 
+    /// "Return this card from your graveyard to the battlefield tapped with a finality counter on
+    /// it", "put this card from your hand onto the battlefield": an ability that works in the
+    /// zone its card is in, and puts the card itself onto the battlefield.
+    fn put_itself_onto(&self, onto: &PutOnto, tapped: &str) -> Option<String> {
+        if onto.objects != Objects::This || onto.under.is_some() {
+            return None;
+        }
+        let counters = with_counters(onto, false);
+        let from = match self.ability?.zones() {
+            ZoneSet::GRAVEYARD => "your graveyard",
+            zones if zones == ZoneSet::GRAVEYARD.union(ZoneSet::EXILE) => {
+                "your graveyard or from exile"
+            }
+            // Ninjutsu puts the destination first (CR 702.49a).
+            ZoneSet::HAND if onto.attacking.is_some() => {
+                return Some(format!(
+                    "put this card onto the battlefield from your hand{tapped}{counters}"
+                ));
+            }
+            ZoneSet::HAND => {
+                return Some(format!(
+                    "put this card from your hand onto the battlefield{tapped}{counters}"
+                ));
+            }
+            _ => return None,
+        };
+        Some(format!(
+            "return this card from {from} to the battlefield{tapped}{counters}"
+        ))
+    }
+
     /// "Return enchanted creature card to the battlefield under your control", for a
     /// [`PutOnto`]. A card "returns" to the battlefield from a graveyard or from exile.
     pub(in crate::render) fn put_onto(&mut self, onto: &PutOnto) -> String {
@@ -213,28 +244,8 @@ impl Ctx {
             (false, true) => " attacking",
             (false, false) => "",
         };
-        if onto.objects == Objects::This
-            && onto.under.is_none()
-            && let Some(ability) = self.ability
-        {
-            let from = match ability.zones() {
-                ZoneSet::GRAVEYARD => Some("your graveyard"),
-                zones if zones == ZoneSet::GRAVEYARD.union(ZoneSet::EXILE) => {
-                    Some("your graveyard or from exile")
-                }
-                _ => None,
-            };
-            if let Some(from) = from {
-                return format!("return this card from {from} to the battlefield{tapped}");
-            }
-            if ability.zones() == ZoneSet::HAND {
-                // Ninjutsu puts the destination first (CR 702.49a).
-                return if onto.attacking.is_some() {
-                    format!("put this card onto the battlefield from your hand{tapped}")
-                } else {
-                    format!("put this card from your hand onto the battlefield{tapped}")
-                };
-            }
+        if let Some(itself) = self.put_itself_onto(onto, tapped) {
+            return itself;
         }
         // "Return this card and target land card from your graveyard to the battlefield": both
         // are cards of one graveyard, said once.

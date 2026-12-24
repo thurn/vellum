@@ -16,7 +16,7 @@ from .xmage_automatic import AutomaticTake
 from .casting_facts import GRANTED_HARMONIZE
 from .payment_trace import mana_taps
 from .xmage_java import REPEATED, Faces, java_string
-from .xmage_trample import blocking_name, division_amounts, queued_amount
+from .xmage_trample import attacker_now, blocking_name, division_amounts, queued_amount
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -695,7 +695,7 @@ class Combat:
     ) -> None:
         attackers = self.attackers.get(p.turn, [])
         if len(attackers) == 1:
-            attacker = attackers[0]
+            attacker = attacker_now(export.cards, attackers[0], p.combatants)
         elif len(attackers) > 1:
             following = self.after_declaration(export, action, p)
             if following is None or following.get("kind") != "BlockTarget":

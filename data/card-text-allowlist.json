@@ -1218,5 +1218,42 @@
     "extra": [
       "player"
     ]
+  },
+  "Cecil, Dark Knight // Cecil, Redeemed Paladin": {
+    "reason": "wording",
+    "note": "A life total is a whole number, so it is less than or equal to half the starting life total exactly when it is at most that half rounded down.",
+    "missing": [],
+    "extra": [
+      "down",
+      "rounded"
+    ]
+  },
+  "Light of Judgment": {
+    "reason": "wording",
+    "note": "Oracle says \"destroy up to one Equipment\" and the renderer says \"you may choose an Equipment\" and then \"destroy it\". Either way the controller picks one or none as the spell resolves, and the one picked is destroyed.",
+    "missing": [
+      "1",
+      "up"
+    ],
+    "extra": [
+      "may",
+      "you"
+    ]
+  },
+  "PuPu UFO": {
+    "reason": "wording",
+    "note": "Oracle says that the base power \"becomes equal to\" the number of Towns and the renderer says \"has base power equal to\" it. Both set the base power until end of turn.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Vincent Valentine // Galian Beast": {
+    "reason": "wording",
+    "note": "The renderer says \"under its owner's control\", which is where a card goes that returns with no controller named.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }

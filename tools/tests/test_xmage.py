@@ -2286,6 +2286,22 @@ def test_a_face_down_blocker_is_named_as_xmage_names_it() -> None:
     ]
 
 
+def test_an_attacker_that_transformed_is_named_by_its_face_now() -> None:
+    attacker, now = "Delver of Secrets", "Insectile Aberration"
+    cards = card_facts.Cards(
+        {
+            attacker: {
+                "shape": "Transforming",
+                "faces": [{"name": attacker}, {"name": now}],
+            }
+        }
+    )
+    after: list[card_facts.Json] = [{"card": now}, {"card": "Wetland Sambar"}]
+    assert xmage_trample.attacker_now(cards, attacker, after) == now
+    before: list[card_facts.Json] = [{"card": attacker}]
+    assert xmage_trample.attacker_now(cards, attacker, before) == attacker
+
+
 @pytest.mark.parametrize(
     ("pick", "expected"),
     [

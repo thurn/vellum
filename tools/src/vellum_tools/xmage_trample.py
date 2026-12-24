@@ -7,7 +7,7 @@ import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import Json, Unsupported
+from .card_facts import Cards, Json, Unsupported
 
 if TYPE_CHECKING:
     from .xmage_java import Faces
@@ -96,6 +96,17 @@ def division_amounts(
             "a damage division without one attacker and distinct scripted blockers"
         )
     return [by_name[blocker] for blocker in ordered]
+
+
+def attacker_now(cards: Cards, attacker: str, combatants: list[Json]) -> str:
+    """The name, among the trace's creatures at the choice of blockers, of the creature that was
+    declared as `attacker`. One that transformed after it attacked has its other face's name,
+    and XMage finds no attacking creature with the old one."""
+    now = {cast(str, c["card"]) for c in combatants}
+    if not now or attacker in now:
+        return attacker
+    sides = cards.faces.get(cards.card_of(attacker), [])
+    return next((cast(str, f["name"]) for f in sides if f["name"] in now), attacker)
 
 
 def blocking_name(setup: Json, seat: int, card: str) -> str:
