@@ -48,6 +48,18 @@ fn parts_with(
         Condition::FirstCountersThisTurn(which) => {
             object_condition(which, Condition::FirstCountersThisTurn, rebuild, valid)
         }
+        Condition::PutCounterThisTurn(who, which, kind) => {
+            let other = if who == Players::You {
+                Players::EachOpponent
+            } else {
+                Players::You
+            };
+            let changed = Condition::PutCounterThisTurn(other, which, kind);
+            let ok = valid(rebuild(changed));
+            ok.then(|| (format!("put by {other:?}"), changed))
+                .into_iter()
+                .collect()
+        }
         Condition::WasCastWith(which, kind) => {
             let mut out =
                 object_condition(which, |o| Condition::WasCastWith(o, kind), rebuild, valid);

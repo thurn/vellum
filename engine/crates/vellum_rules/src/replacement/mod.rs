@@ -38,6 +38,7 @@ mod amounts;
 mod counters;
 pub(crate) mod damage;
 mod destruction;
+mod exiled_by;
 mod finality;
 mod tokens;
 pub(crate) use amounts::{cards_milled, life_gained, wins_flips};
@@ -153,39 +154,43 @@ enum Source<S> {
     Finality,
 }
 
-/// The new destination, the counter the move itself puts on the object, and whether the
+/// The new destination, the counter the move itself puts on the object, whether the
 /// object is revealed and its new zone, its owner's library, shuffled
-/// ([`Rewrite::RevealAndShuffleIntoLibrary`]).
+/// ([`Rewrite::RevealAndShuffleIntoLibrary`]), and the permanent whose ability does something
+/// more once it is exiled ([`Rewrite::ExileLinked`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Destination {
+struct Destination<S> {
     zone: Zone,
     counter: Option<CounterKind>,
     shuffle: bool,
+    then: Option<(S, ObjectAbility)>,
 }
 
-impl From<Zone> for Destination {
+impl<S> From<Zone> for Destination<S> {
     fn from(zone: Zone) -> Self {
         Self {
             zone,
             counter: None,
             shuffle: false,
+            then: None,
         }
     }
 }
 
-impl Destination {
+impl<S> Destination<S> {
     /// "Reveal it and shuffle it into its owner's library instead."
-    const SHUFFLED_INTO_LIBRARY: Destination = Destination {
+    const SHUFFLED_INTO_LIBRARY: Self = Destination {
         zone: Zone::Library,
         counter: None,
         shuffle: true,
+        then: None,
     };
 }
 
 /// The most replacements one move can meet: [`moving_with_replacements`] holds this many.
 const MOST: usize = 16;
 
-type Destinations<S> = Fixed<Option<(Source<S>, Destination)>, MOST>;
+type Destinations<S> = Fixed<Option<(Source<S>, Destination<S>)>, MOST>;
 
 /// Applies the replacements that can redirect the move while the layer results are current.
 ///
@@ -258,7 +263,8 @@ fn moving_with_replacements<L: Layout>(
             }
         }
         if statics {
-            for (permanent, ability, instead) in static_destinations(s, t, slot, to) {
+            for (permanent, ability, instead) in static_destinations(s, t, slot, proposal.from, to)
+            {
                 add(Source::Ability(permanent, ability), instead)?;
             }
             if to == Zone::Battlefield {
@@ -306,6 +312,9 @@ fn moving_with_replacements<L: Layout>(
         proposal.to = instead.zone;
         proposal.entry.counters = instead.counter.map(|kind| (kind, L::Count::ONE));
         proposal.shuffle = instead.shuffle;
+        if let Some((permanent, ability)) = instead.then {
+            exiled_by::note(s, t, sink, slot, permanent, ability);
+        }
     }
     if proposal.to == Zone::Battlefield {
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
@@ -319,8 +328,8 @@ fn choose_destination<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     found: &Destinations<L::Slot>,
-) -> Result<Destination, Full> {
-    let mut destinations = Fixed::<Option<Destination>, MOST>::new();
+) -> Result<Destination<L::Slot>, Full> {
+    let mut destinations = Fixed::<Option<Destination<L::Slot>>, MOST>::new();
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     for &(source, destination) in found.iter().flatten() {
         if destinations.as_slice().contains(&Some(destination)) {
@@ -452,8 +461,9 @@ fn static_destinations<'a, L: Layout>(
     s: &'a State<L>,
     t: &'a GameTable,
     slot: L::Slot,
+    from: Zone,
     to: Zone,
-) -> impl Iterator<Item = (L::Slot, ObjectAbility, Destination)> + 'a {
+) -> impl Iterator<Item = (L::Slot, ObjectAbility, Destination<L::Slot>)> + 'a {
     let put_into = move |p, a: &Ability, r: &Replacement| match *r {
         Replacement {
             replaces: Replaced::PutInto(objects, zone),
@@ -468,8 +478,15 @@ fn static_destinations<'a, L: Layout>(
                 zone: instead,
                 counter: Some(counter),
                 shuffle: false,
+                then: None,
             },
         )),
+        Replacement {
+            replaces: Replaced::Dies(objects),
+            rewrite: Rewrite::ExileLinked,
+        } if from == Zone::Battlefield && to == Zone::Graveyard => {
+            Some((objects, Zone::Exile.into()))
+        }
         Replacement {
             replaces: Replaced::ThisPutInto(zone),
             rewrite: Rewrite::RevealAndShuffleIntoLibrary,
@@ -484,7 +501,10 @@ fn static_destinations<'a, L: Layout>(
                 return None;
             }
             crate::coverage::hit(a);
-            Some((p, ability, instead))
+            // Each such ability exiles it with its own permanent, so each is another result.
+            let linked = matches!(a.replacement(), Some(r) if r.rewrite == Rewrite::ExileLinked);
+            let then = linked.then_some((p, ability));
+            Some((p, ability, Destination { then, ..instead }))
         },
     )
 }

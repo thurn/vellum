@@ -544,6 +544,17 @@ impl<L: Layout> State<L> {
     pub fn declare_attacker(&mut self, attacker: Permanent<L>, player: Seat) {
         self.object_mut(attacker.slot()).combat =
             CombatRole::attacking(AttackTarget::Player(player));
+        self.attackers_changed();
+    }
+
+    /// Marks the layer results stale while a static ability on the battlefield asks which
+    /// creatures are attacking ([`Inputs::ATTACKERS`]). A permanent put onto the battlefield
+    /// attacking has them marked by its move.
+    #[inline]
+    fn attackers_changed(&mut self) {
+        if self.layer_inputs.contains(Inputs::ATTACKERS) {
+            self.flags.derived_dirty = true;
+        }
     }
 
     /// Sets the target that a creature attacks (see [CR 506.2]): "that player, planeswalkers
@@ -626,6 +637,7 @@ impl<L: Layout> State<L> {
         let slot = permanent.slot();
         self.forget_combat_bands(Some(slot));
         self.object_mut(slot).combat = CombatRole::None;
+        self.attackers_changed();
         for i in 0..self.battlefield.len() {
             let other = self.battlefield.as_slice()[i];
             self.object_mut(other).combat.forget(slot);
@@ -644,6 +656,7 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn end_combat(&mut self) {
         self.turn.attacked = false;
+        self.attackers_changed();
         self.release_combat_control();
         self.forget_combat_bands(None);
         for i in 0..self.battlefield.len() {

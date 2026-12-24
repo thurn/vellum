@@ -21,7 +21,7 @@ impl Ctx {
         if spec.kind == crate::TargetKind::GraveyardCard {
             text.push_str(" in a graveyard");
         }
-        if spec.put_with_this {
+        if spec.with_this {
             text.push_str(" put onto the battlefield with ");
             text.push_str(&self.this);
         }

@@ -145,6 +145,7 @@ impl Ability {
             }
             Some(
                 Replaced::PutInto(filter, _)
+                | Replaced::Dies(filter)
                 | Replaced::Enters {
                     objects: filter, ..
                 }
@@ -206,6 +207,7 @@ impl Ability {
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
+                | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
                 | Rewrite::EntersUntapped
                 | Rewrite::EntersTappedUnlessFewLands(_)
@@ -354,11 +356,16 @@ impl crate::RuleChange {
                     visit(Node::PlacedCounter(*kind));
                 }
             }
+            Governed::TriggersAgain { sources, cause } => {
+                if let Some(filter) = sources.filter() {
+                    filter.walk(visit);
+                }
+                if let crate::TriggerCause::PermanentEntering(filter) = cause {
+                    filter.walk(visit);
+                }
+            }
             Governed::CastSpells(filter)
             | Governed::CastFromLibraryTop { spells: filter, .. }
-            | Governed::TriggersAgain {
-                sources: filter, ..
-            }
             | Governed::CastFromZone { spells: filter, .. }
             | Governed::EnterFromZone {
                 objects: filter, ..

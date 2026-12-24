@@ -193,6 +193,15 @@ impl<L: Layout> Scene<'_, L> {
                 !objects.is_empty()
                     && !objects.any(|slot| self.s.marks(slot).contains(ObjectMarks::COUNTERS_PUT))
             }
+            // A Saga remembers each player who put a lore counter on it this turn, and so does
+            // each card exiled with it, in a game with a card that asks (`vellum_kernel`'s
+            // `Capability::LorePutBy`). The definition check admits no other kind of counter.
+            Condition::PutCounterThisTurn(players, names, _) => {
+                let objects = self.objects(names);
+                let mut who = self.players(players).in_seat_order();
+                !objects.is_empty()
+                    && who.any(|by| objects.all(|slot| self.s.lore_put_by(slot, by)))
+            }
             // See CR 702.33d: a permanent remembers each kind of cost its spell paid, and one that
             // no spell became remembers none.
             Condition::WasCastWith(names, kind) => {

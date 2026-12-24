@@ -73,14 +73,25 @@ impl Ctx {
                     parts: [],
                     enters_with: None,
                 },
-            ) => "cards from your graveyard",
+            ) => "cards from your graveyard".to_owned(),
             (
                 Governed::PlayLandsFrom(Zone::Library),
                 Governed::CastFromLibraryTop {
                     spells: Filter::Any,
                     pay_life: false,
                 },
-            ) => "the top card of your library",
+            ) => "the top card of your library".to_owned(),
+            // "You may play lands and cast Bird spells from the top of your library."
+            (
+                Governed::PlayLandsFrom(Zone::Library),
+                Governed::CastFromLibraryTop {
+                    spells,
+                    pay_life: false,
+                },
+            ) => {
+                let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+                format!("lands and cast {spells} from the top of your library")
+            }
             _ => return None,
         };
         if before.condition() != ability.condition() {

@@ -116,6 +116,7 @@ impl Change {
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::ExileLinked
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::WinFlips

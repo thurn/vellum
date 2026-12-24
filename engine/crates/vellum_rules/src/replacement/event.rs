@@ -725,6 +725,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if !returning.is_empty() {
         return_exiled(s, t, sink, returning)?;
     }
+    if !sink.exiled_by.is_empty() {
+        super::exiled_by::finish(s, t, sink)?;
+    }
     Ok(())
 }
 

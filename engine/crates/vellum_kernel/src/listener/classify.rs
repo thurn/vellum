@@ -7,11 +7,12 @@
 //! Implements: none. Groups trigger events by listener kind.
 
 use vellum_card::{
-    Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Declared, Draws, Filter,
+    Ability, Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Declared, Draws, Filter,
     PlayerDesignation, Players, TriggerEvent, TurnStep, Zone, ZoneSet,
 };
 
 use crate::event::EventKind;
+use crate::rule_changes::RuleKind;
 
 /// The [`TriggerEvent`] variants indexed under [`EventKind::Enters`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -378,4 +379,13 @@ impl ClassifiedTrigger {
             Self::ControlChanged { .. } => EventKind::ControlChanged,
         }
     }
+}
+
+/// Whether `ability` is a static ability that only has triggered abilities trigger again, as
+/// The Masamune gives the equipped creature. The rules find it among the abilities a permanent
+/// has as an ability triggers (the rules' `makers`).
+pub(super) fn triggers_again(ability: &Ability) -> bool {
+    (ability.rule()).is_some_and(|rule| matches!(RuleKind::of(rule), Ok(RuleKind::TriggersAgain)))
+        && ability.layer().is_none()
+        && ability.replacement().is_none()
 }

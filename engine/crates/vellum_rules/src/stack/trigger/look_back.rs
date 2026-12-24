@@ -11,7 +11,8 @@ use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::subject::MatchSubject;
-use super::{ability, enqueue, of_permanent, other_zones};
+use super::times::Caused;
+use super::{ability, enqueue_caused, of_permanent, other_zones};
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
@@ -49,6 +50,8 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsSourceStats,
         Capability::SharingTargets,
         Capability::ReadsDepartedHost,
+        Capability::CreaturesDyingAgain,
+        Capability::LorePutBy,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
@@ -71,7 +74,7 @@ pub(crate) fn match_look_back<L: Layout>(
         if t.can(Capability::ReadsPaid) {
             keep_paid_objects(s, leaving.clone().map(to))?;
         }
-        if t.can(Capability::ReadsSourceStats) {
+        if t.can_either(Capability::ReadsSourceStats, Capability::LorePutBy) {
             keep_source_stats(s, leaving.clone().map(to))?;
         }
         if t.can(Capability::ReadsDepartedHost) {
@@ -79,6 +82,11 @@ pub(crate) fn match_look_back<L: Layout>(
         }
         if t.can(Capability::SharingTargets) {
             keep_sharing_targets(s, t, leaving.clone().map(to))?;
+        }
+        if t.can(Capability::CreaturesDyingAgain)
+            && t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
+        {
+            keep_dying_creatures(s, leaving.clone().map(to))?;
         }
         if t.can(Capability::ReadsSaddled) {
             keep_saddled_sources(s, leaving.map(to))?;
@@ -195,7 +203,7 @@ fn match_batched_leaving<L: Layout>(
             }
             let controller = of.controller.seat();
             let source = of.source.map(|source| source.slot);
-            for (slot, to, reason) in leaving.clone() {
+            let is_one = |s: &State<L>, (slot, to, reason): (L::Slot, Zone, Reason)| {
                 let subject = MatchSubject {
                     state: s,
                     table: t,
@@ -203,19 +211,34 @@ fn match_batched_leaving<L: Layout>(
                     source,
                     controller,
                 };
-                let player = s.controller(slot);
-                let object = s.object_ref(slot);
-                if !look_back_kinds(to, reason).any(|happened| happened == kind)
-                    || !goes_there(trigger, to)
-                    || !crate::filter::is_for(&trigger.whose, player, controller)
-                    || !subject.matches(object, || {
+                look_back_kinds(to, reason).any(|happened| happened == kind)
+                    && goes_there(trigger, to)
+                    && crate::filter::is_for(&trigger.whose, s.controller(slot), controller)
+                    && subject.matches(s.object_ref(slot), || {
                         words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                     })
-                {
+            };
+            for (slot, to, reason) in leaving.clone() {
+                if !is_one(s, (slot, to, reason)) {
                     continue;
                 }
+                let player = s.controller(slot);
+                let object = s.object_ref(slot);
                 let info = TriggerInfo::new(Some(object), player, L::Count::ZERO);
-                if super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words)? {
+                // Of all it is about, one creature dying is enough to cause it.
+                let mut caused = Caused::leaving(trigger, object, to);
+                if t.can(Capability::CreaturesDyingAgain)
+                    && let Some((slot, to, _)) = leaving.clone().find(|&one| {
+                        one.1 == Zone::Graveyard
+                            && s.derived(one.0)
+                                .types
+                                .contains(vellum_card::Types::CREATURE)
+                            && is_one(s, one)
+                    })
+                {
+                    caused = Caused::leaving(trigger, s.object_ref(slot), to);
+                }
+                if super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)? {
                     if let Some(permanent) = s.permanent(object) {
                         s.record_last_known(permanent)?;
                     }
@@ -410,6 +433,27 @@ fn keep_hosts<L: Layout>(
     Ok(())
 }
 
+/// Keeps what each creature about to die was, for an ability that triggers once it is in the
+/// graveyard and an effect that asks whether a creature dying caused that
+/// ([`vellum_card::TriggerCause::CreatureDying`]). The Masamune's ruling: "Look at each creature
+/// as it exists on the battlefield, taking into account continuous effects".
+#[cold]
+#[inline(never)]
+fn keep_dying_creatures<L: Layout>(
+    s: &mut State<L>,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    for (slot, to) in leaving {
+        if to == Zone::Graveyard
+            && let Some(permanent) = s.permanent_at(slot)
+            && s.derived(slot).types.contains(vellum_card::Types::CREATURE)
+        {
+            s.record_last_known(permanent)?;
+        }
+    }
+    Ok(())
+}
+
 /// Keeps the last-known information of each departing target of an ability on the stack whose
 /// targets must share a creature type ([`vellum_card::TargetSpec::sharing`]): the other target
 /// is legal while it has a type this one had as it left (see CR 608.2b).
@@ -580,7 +624,7 @@ pub(super) fn look_back<L: Layout>(
     } else {
         None
     };
-    enqueue(
+    enqueue_caused(
         s,
         t,
         PendingTrigger {
@@ -589,6 +633,7 @@ pub(super) fn look_back<L: Layout>(
             words,
             batch,
         },
+        Caused::leaving(trigger, left, to),
     )
 }
 
@@ -695,7 +740,14 @@ fn match_batched_leaving_graveyards<L: Layout>(
                 words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
             });
             if let Some(info) = info
-                && super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words)?
+                && super::zone_batch::queue_batched_zone_trigger(
+                    s,
+                    t,
+                    of,
+                    info,
+                    words,
+                    Caused::Otherwise,
+                )?
             {
                 break;
             }

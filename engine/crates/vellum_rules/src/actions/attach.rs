@@ -67,7 +67,7 @@ pub(crate) fn may_enchant_player<L: Layout>(
             Some(s.controller(aura))
         })
         && may_enchant_host(s, t, aura, |_, spec| {
-            !spec.put_with_this && crate::casting::player_matches(spec, player, s.controller(aura))
+            !spec.with_this && crate::casting::player_matches(spec, player, s.controller(aura))
         })
 }
 
@@ -149,7 +149,7 @@ fn enchantable<L: Layout>(
         | TargetKind::SpellOrAbility => false,
     };
     in_zone
-        && (!spec.put_with_this
+        && (!spec.with_this
             || s.linked(LinkKind::PutOntoBattlefieldWith, s.object_ref(aura))
                 .contains(host))
         && spec.filter.matches_x(

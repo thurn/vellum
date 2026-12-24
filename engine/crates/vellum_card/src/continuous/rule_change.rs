@@ -26,7 +26,7 @@ mod words;
 pub use ability_sources::AbilitySources;
 pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
-pub use cause::TriggerCause;
+pub use cause::{TriggerCause, TriggerSources};
 pub use crew_power::CrewPower;
 pub use hand_size::HandSize;
 pub use named::Named;
@@ -567,17 +567,18 @@ pub enum Governed {
     /// additional time." ([CR 603.2d]): "An ability may state that a triggered ability triggers
     /// additional times. In this case, rather than simply determining that such an ability has
     /// triggered, determine how many times it should trigger, then that ability triggers that
-    /// many times." The filter is of the source, a permanent, read for the controller of the
-    /// permanent that says it, who must control the triggered ability too. Each permanent that
-    /// says it adds one, so two make an ability trigger three times. A delayed triggered
-    /// ability is not one its source has, so it is left alone. Made with [`When::AsUsual`] for
-    /// "you", as Katara, the Fearless says it. `cause` says which triggers it is about: any, or
-    /// those a permanent entering the battlefield caused ([`TriggerCause`]), as Starfield
-    /// Vocalist says.
+    /// many times." `sources` says whose abilities, read for the controller of the permanent
+    /// that says it ([`TriggerSources`]), and `cause` which triggers: any, or those a permanent
+    /// entering the battlefield or a creature dying caused ([`TriggerCause`]). Each static
+    /// ability that says it adds one, so two make an ability trigger three times. A delayed
+    /// triggered ability is not one its source has, so it is left alone. Made with
+    /// [`When::AsUsual`] for "you", as Katara, the Fearless, Starfield Vocalist, Traveling
+    /// Chocobo and Cloud, Midgar Mercenary say it. An Equipment may give it to the creature it is
+    /// attached to, as The Masamune does.
     ///
     /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
     TriggersAgain {
-        sources: Filter,
+        sources: TriggerSources,
         cause: TriggerCause,
     },
     /// "You may cast cards exiled with this creature": a permission to cast each card its linked

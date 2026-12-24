@@ -149,6 +149,11 @@ pub(crate) fn match_arrivals<L: Layout>(
 ) -> Result<(), Full> {
     for &slot in arrived {
         use vellum_kernel::Number as _;
+        // See CR 122.6a: "If the effect doesn’t specify a player, the object’s controller puts
+        // those counters on it."
+        if t.can(Capability::LorePutBy) && !s.counters_of(slot, CounterKind::Lore).is_zero() {
+            s.note_lore_put(slot, s.controller(slot))?;
+        }
         match_lore(s, t, slot, L::Count::ZERO)?;
     }
     Ok(())
@@ -209,6 +214,9 @@ pub fn advance<L: Layout>(
         befores.push(Some((s.counters_of(slot, CounterKind::Lore), amount)))?;
         let layered = s.layers_read_counters(t, slot, CounterKind::Lore);
         sink.push(s.add_counters(object, CounterKind::Lore, amount, layered)?);
+        if t.can(Capability::LorePutBy) && amount != L::Count::default() {
+            s.note_lore_put(slot, active)?;
+        }
     }
     layers::refresh(s, t, sink)?;
     for (&slot, &before) in ordered.as_slice().iter().zip(befores.as_slice()) {

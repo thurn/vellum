@@ -243,7 +243,9 @@ impl Ctx {
     ) -> Option<String> {
         let (layer, rule) = before.layer().zip(ability.rule())?;
         let condition = layer.condition?;
-        if ability.condition() != Some(&condition) || layer.affected != Objects::This {
+        if ability.condition() != Some(&condition)
+            || !matches!(layer.affected, Objects::This | Objects::AttachedTo)
+        {
             return None;
         }
         self.begin(&[], None);
@@ -254,6 +256,14 @@ impl Ctx {
             .filter(|rest| rest.starts_with(' '))?;
         let condition = self.condition(condition);
         let first = self.layered(layer);
+        // "As long as equipped creature is attacking, it has first strike and ...": the
+        // condition names it first.
+        let first = match first.strip_prefix(&who) {
+            Some(rest) if layer.affected == Objects::AttachedTo && condition.starts_with(&who) => {
+                format!("it{rest}")
+            }
+            _ => first,
+        };
         Some(super::words::sentence(&format!(
             "as long as {condition}, {first} and{rest}"
         )))

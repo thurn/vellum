@@ -1,6 +1,7 @@
 //! The templates of a change to a rule of the game ([`RuleChange`]) and of a restriction on
 //! the mana a mana ability makes ([`ManaRestriction`]).
 
+mod again;
 mod clauses;
 mod costs;
 mod requirements;
@@ -140,21 +141,7 @@ impl Ctx {
             // "If a triggered ability of an Ally you control triggers, that ability triggers an
             // additional time."
             Governed::TriggersAgain { sources, cause } => {
-                let source = self
-                    .noun(sources, Kind::Permanent)
-                    .indefinite(Kind::Permanent);
-                // "If a permanent entering the battlefield causes a triggered ability of a
-                // permanent you control to trigger, that ability triggers an additional time."
-                if cause == crate::TriggerCause::PermanentEntering {
-                    return format!(
-                        "if a permanent entering the battlefield causes a triggered ability of \
-                         {source} to trigger, that ability triggers an additional time"
-                    );
-                }
-                return format!(
-                    "if a triggered ability of {source} triggers, that ability triggers an \
-                     additional time"
-                );
+                return self.triggers_again(sources, cause);
             }
             // "You may cast cards exiled with Azula and you may cast them as though they had
             // flash." The mana that may be spent is its own sentence ([`Self::static_clauses`]).

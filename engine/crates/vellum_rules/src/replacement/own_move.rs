@@ -54,7 +54,7 @@ pub(super) fn destinations<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     to: Zone,
-) -> impl Iterator<Item = (ObjectAbility, Destination)> + use<L> {
+) -> impl Iterator<Item = (ObjectAbility, Destination<L::Slot>)> + use<L> {
     let from = s.object(slot).zone();
     let face = s.copiable(slot).face(t);
     (face.abilities.iter().enumerate()).filter_map(move |(i, ability)| {

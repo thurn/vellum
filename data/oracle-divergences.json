@@ -1153,5 +1153,19 @@
     "scenario": "A countered spell is still copied by granted storm",
     "cr": "CR 702.40a (https://yawgatog.com/resources/magic-rules/#R70240a): \"Storm is a triggered ability that functions on the stack. 'Storm' means 'When you cast this spell, copy it for each other spell that was cast before it this turn. If the spell has any targets, you may choose new targets for any of the copies.'\"",
     "reason": "Only one other spell was cast before the countered one this turn, so storm makes one copy. XMage counts as the trigger resolves, and counts the Counterspell that was cast after it too."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summon: Brynhildr",
+    "scenario": "the card is played this turn after its Saga left first",
+    "cr": "CR 113.7a (https://yawgatog.com/resources/magic-rules/#R1137a): \"Once activated or triggered, an ability exists on the stack independently of its source. Destruction or removal of the source after that time won't affect the ability. Note that some abilities cause a source to do something (for example, 'This creature deals 1 damage to any target') rather than the ability doing anything directly. In these cases, any activated or triggered ability that references information about the source for use while announcing an activated ability or putting a triggered ability on the stack checks that information when the ability is put onto the stack. Otherwise, it will check that information when it resolves. In both instances, if the source is no longer in the zone it's expected to be in at that time, its last known information is used. The source can still perform the action even though it no longer exists.\"",
+    "reason": "XMage looks up the lore counter by the Saga's current object, so it finds none once the Saga has left the battlefield."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Masamune",
+    "scenario": "the equipped creature's own dying triggers its ability twice",
+    "cr": "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): \"Some zone-change triggers look back in time. These are leaves-the-battlefield abilities, abilities that trigger when a player sacrifices a permanent, abilities that trigger when a card leaves a graveyard, and abilities that trigger when an object that all players can see is put into a hand or library.\"",
+    "reason": "XMage counts the triggers after the equipped creature has left, when it no longer has the ability The Masamune gave it, so its own dying triggers once."
   }
 ]

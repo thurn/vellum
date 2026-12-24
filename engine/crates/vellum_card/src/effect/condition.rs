@@ -1,6 +1,7 @@
 //! Conditions: whether an instruction is carried out, or an ability triggers.
 
 use crate::Colors;
+use crate::CounterKind;
 use crate::cost::CastingKind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
@@ -65,6 +66,18 @@ pub enum Condition {
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     FirstCountersThisTurn(Objects),
+    /// "You put a lore counter on this Saga this turn": one of these players put a counter of
+    /// this kind on the object this turn, or its controller was given it as it entered
+    /// ([CR 122.6a]): "If an object enters the battlefield with counters on it, the effect
+    /// causing the object to be given counters may specify which player puts those counters on
+    /// it. If the effect doesn’t specify a player, the object’s controller puts those counters
+    /// on it." It is the condition of a permission to play the card its Saga exiled
+    /// ([`crate::CastTerms::only_if`]), "During any turn you put a lore counter on this Saga, you
+    /// may play that card", and [`Objects::This`] is the Saga: the card remembers who has put
+    /// counters on it, after the Saga has left too. The engine keeps it of lore counters alone.
+    ///
+    /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
+    PutCounterThisTurn(Players, Objects, CounterKind),
     /// "If it's on the battlefield": there is such an object, on the battlefield. Of the
     /// ability's source, it is still the object that it was when the ability triggered: one
     /// that left and came back is a new object
@@ -358,6 +371,9 @@ impl Condition {
             Condition::Compare(left, _, right) => {
                 left.needs_a_resolution() || right.needs_a_resolution()
             }
+            Condition::PutCounterThisTurn(players, objects, _) => {
+                players.needs_a_resolution() || objects.needs_a_resolution()
+            }
             Condition::Is(objects, filter) => {
                 objects.needs_a_resolution() || filter.needs_a_resolution()
             }
@@ -423,6 +439,9 @@ impl Condition {
             | Condition::AttackedWith(players, _)
             | Condition::DealtCombatDamageBy { players, .. } => players.names_paid(),
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
+            Condition::PutCounterThisTurn(players, objects, _) => {
+                players.names_paid() || objects.names_paid()
+            }
             Condition::Is(objects, _)
             | Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
@@ -488,6 +507,7 @@ impl Condition {
                 | Condition::Is(..)
                 | Condition::EnteredThisTurn(_)
                 | Condition::FirstCountersThisTurn(_)
+                | Condition::PutCounterThisTurn(..)
                 | Condition::OnBattlefield(_)
                 | Condition::Token(_)
                 | Condition::Cast(_)

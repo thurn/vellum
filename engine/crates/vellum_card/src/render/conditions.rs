@@ -63,6 +63,9 @@ impl Ctx {
             Condition::FirstCountersThisTurn(_) => {
                 "it's the first time counters have been put on that creature this turn".to_owned()
             }
+            Condition::PutCounterThisTurn(who, what, kind) => {
+                self.put_counter(who, what, kind, true)
+            }
             Condition::EnteredThisTurn(objects) => {
                 format!("{} entered this turn", self.objects(objects))
             }
@@ -276,6 +279,9 @@ impl Ctx {
             Condition::FirstCountersThisTurn(_) => {
                 "it isn't the first time counters have been put on that creature this turn"
                     .to_owned()
+            }
+            Condition::PutCounterThisTurn(who, what, kind) => {
+                self.put_counter(who, what, kind, false)
             }
             Condition::EnteredThisTurn(objects) => {
                 format!("{} didn't enter this turn", self.objects(objects))

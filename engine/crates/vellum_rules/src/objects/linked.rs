@@ -66,6 +66,9 @@ fn exile_and_link<L: Layout>(
 ) -> Result<(), Full> {
     exile::exile(game, player, objects)?;
     let exiled = objects & game.state.in_zone(Zone::Exile);
+    if game.table.can(Capability::LorePutBy) {
+        game.state.learn_lore_put(exiled, source)?;
+    }
     link(game, exiled, source, LinkKind::ExiledWith)
 }
 

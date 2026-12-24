@@ -142,6 +142,9 @@ pub enum Malformed {
     /// counters-put trigger ([`crate::TriggerEvent::CountersPut`]), or of anything but the
     /// permanent the counters were put on ([`Objects::TriggeredOn`]).
     FirstCounters,
+    /// [`Condition::PutCounterThisTurn`] of counters other than lore counters, or of anything
+    /// but [`Objects::This`]: who put any other counter is not kept.
+    PutCounter,
     /// "Do this only once each turn" ([`crate::Ability::do_only_once_each_turn`]) on an
     /// ability whose effect offers no choice to take or decline (no `Effect::May`,
     /// `Effect::MayPay` or `Effect::MayPayAnyCounters`).
@@ -586,6 +589,9 @@ impl Malformed {
             Malformed::Expends => "an expend trigger's amount must be 1 or more",
             Malformed::FirstTime => {
                 "\"for the first time each turn\" works only on a trigger about this object (`Subject::This`) or on `TriggerEvent::GainsLife` or `TriggerEvent::LosesLife`, and never on a delayed or batched one"
+            }
+            Malformed::PutCounter => {
+                "`Condition::PutCounterThisTurn` asks only of lore counters put on `Objects::This`"
             }
             Malformed::FirstCounters => {
                 "`Condition::FirstCountersThisTurn` is only the whole `only_if` of a `Trigger::counters_put` ability, or its negation, and asks of `Objects::TriggeredOn`"

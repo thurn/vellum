@@ -122,7 +122,14 @@ pub(crate) fn match_batched_counters<L: Layout>(
                 });
             }
             if let Some(info) = all {
-                zone_batch::queue_batched_zone_trigger(s, t, of, info, words)?;
+                zone_batch::queue_batched_zone_trigger(
+                    s,
+                    t,
+                    of,
+                    info,
+                    words,
+                    super::times::Caused::Otherwise,
+                )?;
             }
         }
         Ok(())

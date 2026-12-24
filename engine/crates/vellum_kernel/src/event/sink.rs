@@ -35,6 +35,22 @@ pub struct LinkedCopy<L: Layout = Small> {
     pub copied: ObjectRef<L>,
 }
 
+/// A permanent that a replacement effect of another permanent exiles instead of having it die
+/// ([`vellum_card::Rewrite::ExileLinked`]), kept from the choice of the effect until the batch has
+/// moved and the rest of the effect is done. The other permanent may leave in the same batch,
+/// so this names the card and face that print the ability.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ExiledBy<L: Layout = Small> {
+    /// The permanent that would have died.
+    pub exiled: L::Slot,
+    /// The permanent with the ability, and the ability.
+    pub source: ObjectRef<L>,
+    pub card: L::Card,
+    pub face: FaceIx,
+    pub ability: AbilityIx,
+    pub controller: Seat,
+}
+
 /// Where executed events go for the UI or a replay (§8.2, step 6). Search leaves it off.
 ///
 /// A recording sink keeps a [`Tag`] beside each event, written from the scope the rules have
@@ -82,6 +98,9 @@ pub struct Sink<L: Layout = Small> {
     /// permanent arrives and the ability triggers. Beside `copies`, and empty without
     /// allocating, so that a game with no such card pays nothing for it.
     pub linked: Vec<LinkedCopy<L>>,
+    /// The permanents of the batch of moves under way that a replacement effect exiles instead
+    /// of having them die, and then does something more. Empty without allocating, as `linked` is.
+    pub exiled_by: Vec<ExiledBy<L>>,
     /// The replacement effects of permanents that have applied to the draw being made, or to
     /// a draw that replaced it, each as its permanent and its ability, which may be one of a
     /// card under a merged permanent ([`ObjectAbility::Merged`]): a draw
@@ -204,6 +223,7 @@ impl<L: Layout> Sink<L> {
             chosen: Default::default(),
             copies: Default::default(),
             linked: Vec::new(),
+            exiled_by: Vec::new(),
             applied: Default::default(),
             taker: None,
             parted: Default::default(),

@@ -3,12 +3,14 @@
 use super::super::Ctx;
 use super::super::abilities;
 use super::super::filters::Kind;
-use super::super::words::number;
+use super::super::words::{number, with_article};
+use super::replacement_destination;
 use crate::ability::Ability;
 use crate::continuous::{Replaced, Rewrite};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison};
 use crate::filter::{Filter, Stat};
+use crate::ids::Zone;
 
 impl Ctx {
     /// "Each other Vehicle and creature you control enters with an additional +1/+1 counter on
@@ -93,5 +95,30 @@ impl Ctx {
             self.count_of(n, &one, &format!("{one}s"))
         };
         format!("each other {what} enters with {counters} on it")
+    }
+}
+
+impl Ctx {
+    pub(super) fn replaced_enter(
+        &mut self,
+        objects: Filter,
+        not_cast: bool,
+        instead: Zone,
+    ) -> String {
+        let kind = Kind::Permanent;
+        let what = with_article(&self.noun(objects, kind).singular(kind));
+        let cast = if not_cast { " and it wasn't cast" } else { "" };
+        let instead = replacement_destination(instead);
+        format!("if {what} would enter{cast}, {instead}")
+    }
+
+    /// "If a nontoken creature an opponent controls would die, instead exile it and you gain 2
+    /// life", the body of `ability` being what is done beside the exile.
+    pub(super) fn exiled_dying(&mut self, objects: Filter, ability: &Ability) -> String {
+        let what = self
+            .noun(objects, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let then = self.body(ability.body()).join(" and ");
+        format!("if {what} would die, instead exile it and {then}")
     }
 }

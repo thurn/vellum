@@ -4,7 +4,8 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 use vellum_card::{
-    AbilitySources, Assigns, CostPart, Filter, Governed, Named, Objects, Players, RuleChange, When,
+    AbilitySources, Assigns, CostPart, Filter, Governed, Named, Objects, Players, RuleChange,
+    TriggerCause, When,
 };
 use vellum_card::{TurnStep, Zone};
 
@@ -489,10 +490,16 @@ impl RuleKind {
                 },
                 When::AsUsual,
             ) => for_controller(RuleKind::UntapsInOthersStep),
-            // "If a triggered ability of an Ally you control triggers, ...": the filter is of a
+            // "If a triggered ability of an Ally you control triggers, ...": each filter is of a
             // permanent, read for the controller of the one that says it.
-            (Governed::TriggersAgain { sources, .. }, When::AsUsual) => {
-                if !of_a_permanent(sources) {
+            (Governed::TriggersAgain { sources, cause }, When::AsUsual) => {
+                let entering = match cause {
+                    TriggerCause::PermanentEntering(filter) => Some(filter),
+                    TriggerCause::Any | TriggerCause::CreatureDying => None,
+                };
+                if !(sources.filter().into_iter().chain(entering))
+                    .all(|&filter| of_a_permanent(filter))
+                {
                     return Err(Unchecked::Filter);
                 }
                 for_controller(RuleKind::TriggersAgain)

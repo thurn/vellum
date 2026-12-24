@@ -271,6 +271,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::ExileLinked
             | Rewrite::Instead
             | Rewrite::Also
             | Rewrite::Dredge(_)
@@ -401,6 +402,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::ExileLinked
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
@@ -567,6 +569,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::ExileLinked
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)

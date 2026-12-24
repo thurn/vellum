@@ -23,7 +23,7 @@ pub use pt_signs::PtSigns;
 pub(crate) use rule_change::payment_keyword;
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CANT_BE_COUNTERED, CrewPower,
-    GOADED, Governed, HandSize, Named, RuleChange, SpellCost, TriggerCause, When,
+    GOADED, Governed, HandSize, Named, RuleChange, SpellCost, TriggerCause, TriggerSources, When,
 };
 
 mod replacement;

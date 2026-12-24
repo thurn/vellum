@@ -48,3 +48,20 @@ impl Ctx {
         }
     }
 }
+
+impl Ctx {
+    /// "You put a lore counter on this Saga this turn" ([`crate::Condition::PutCounterThisTurn`]),
+    /// or with `put` false, that you didn't.
+    pub(super) fn put_counter(
+        &mut self,
+        players: crate::Players,
+        objects: crate::Objects,
+        kind: crate::CounterKind,
+        put: bool,
+    ) -> String {
+        let counter = crate::render::words::with_article(&format!("{} counter", kind.name()));
+        let (who, what) = (self.player(players), self.objects(objects));
+        let verb = if put { "put" } else { "didn't put" };
+        format!("{who} {verb} {counter} on {what} this turn")
+    }
+}

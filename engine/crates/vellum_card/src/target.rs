@@ -175,9 +175,14 @@ pub struct TargetSpec {
     ///
     /// [CR 115.3]: https://yawgatog.com/resources/magic-rules/#R1153
     pub distinct: bool,
-    /// Only a permanent an ability of the object with this spec put onto the battlefield,
-    /// as Animate Dead's "enchant creature put onto the battlefield with this Aura" says.
-    pub put_with_this: bool,
+    /// Only an object an ability of the object with this spec moved ([CR 607.2a]): a permanent it
+    /// put onto the battlefield, as Animate Dead's "enchant creature put onto the battlefield
+    /// with this Aura" says ([`TargetSpec::put_with_this`]), or, of
+    /// [`TargetKind::ExiledCard`], a card it exiled, as The Darkness Crystal's "target creature
+    /// card exiled with The Darkness Crystal" says ([`TargetSpec::exiled_with_this`]).
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    pub with_this: bool,
     /// "Up to X target": at most the X announced for the spell or ability, in place of
     /// `count` ([`TargetSpec::up_to_x`]).
     pub up_to_x: bool,
@@ -236,7 +241,7 @@ impl TargetSpec {
             minimum: 0,
             other: false,
             distinct: false,
-            put_with_this: false,
+            with_this: false,
             up_to_x: false,
             up_to_carried: false,
             single_target: false,
@@ -551,6 +556,15 @@ impl TargetSpec {
         TargetSpec::one(TargetKind::ExiledCard, filter)
     }
 
+    /// "Target [card that passes `filter`] exiled with this", linked to it by the ability that
+    /// exiled it ([`crate::effect::Objects::ExiledWithThis`]).
+    pub const fn exiled_with_this(filter: Filter) -> TargetSpec {
+        TargetSpec {
+            with_this: true,
+            ..TargetSpec::exiled_card(filter)
+        }
+    }
+
     /// "Target creature".
     pub const fn creature() -> TargetSpec {
         TargetSpec::permanent(Filter::Types(Types::CREATURE))
@@ -582,7 +596,7 @@ impl TargetSpec {
     #[must_use]
     pub const fn put_with_this(self) -> TargetSpec {
         TargetSpec {
-            put_with_this: true,
+            with_this: true,
             ..self
         }
     }

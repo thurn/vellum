@@ -28,7 +28,9 @@ use crate::rule_changes::RuleKind;
 pub fn read_when_granted(ability: &Ability) -> bool {
     match ability.kind() {
         AbilityKind::Activated => ability.works_where_its_kind_does(),
-        AbilityKind::Static if ability.rule().is_some() => rule_of_its_own(ability),
+        AbilityKind::Static if ability.rule().is_some() => {
+            rule_of_its_own(ability) || super::classify::triggers_again(ability)
+        }
         // A granted effect on objects in every zone would leave the battlefield's layers for
         // reads the kernel makes from the face of the permanent with it (`crate::query::zone_characteristics`),
         // and the granted one is on no face.
