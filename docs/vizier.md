@@ -138,15 +138,22 @@ body names. It has two more levers inside that pool:
 When the operator's goal is to land whole Magic sets, the vizier keeps the pool
 supplied with them. One set cannot keep a wide pool busy, because its longest
 chain is about four tickets and little can start before its first ticket lands.
-So the vizier keeps one planned set in reserve and releases it when ready work
-runs short.
+So several sets are planned and released ahead of the work, and their weights
+decide the order. Each set weighs less than the older one before it, so a newer
+set takes only the workers that the older ones can't use. Workers move on to the
+next set by themselves, without waiting for a round to release it.
+
+An earlier policy kept one planned set parked and let a round judge when to
+release it. The rounds held Aetherdrift back because the older sets still had
+ready work, which its weight would have handled.
 
 A round does not plan a set. It files a planning ticket, whose Opus worker
 follows the `set-epic` skill and files the set's two top-level epics, Playable
-and Proven, parked. A later round checks the plan before it releases the
+and Proven, parked. The same worker then checks the plan and releases the
 Playable epic. That check is the only review a plan gets, so the body lists what
-it covers. After each set, one ticket measures how it went and improves the
-skill, so that the next plan starts from what the last one taught.
+it covers. The planning tickets for several sets are open at once, each waiting
+for the one before it. After each set, one ticket measures how it went and
+improves the skill, so that the next plan starts from what the last one taught.
 
 The Proven epic settles the testing that the cards still owe. It stays parked
 until the operator releases it, because new sets matter more to him than that

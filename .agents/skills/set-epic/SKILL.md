@@ -511,8 +511,10 @@ Acceptance of the Proven epic:
    and which clues are wrong. Fix the cause in the design or in the script. This takes
    about two minutes.
 3. `ignite ticket batch <file>`, then `ignite plan check` on both epics, and fix
-   what it finds. File both with allocation zero: the user or a vizier round releases
-   the Playable epic, and only the user releases the Proven one.
+   what it finds. File both with allocation zero. When your planning ticket says to
+   release the Playable epic, make the checks it names and set the allocation it gives.
+   Otherwise the user or a vizier round releases it. Only the user releases the Proven
+   one.
 4. Report to the user: the two epics, the cards per kind of ticket, the headline mechanics,
    the critical path in tickets and minutes, the total agent hours, the ids of the
    recordings you added, and what the oracles or Phase do not know. Give how many
