@@ -49,7 +49,7 @@ def paid(value: object, build: Build) -> tuple[str, str, str]:
 
         expression, words = may_tap(node, build)
         return "may_pay_cost", expression, words
-    if kind in ("Life", "PayLife", "Energy"):
+    if kind in ("Life", "PayLife", "Energy", "PayEnergy"):
         amount = Node(node.take("amount"), "PayCost.cost.amount")
         tag = amount.take("type")
         if tag != "Fixed":
@@ -67,7 +67,9 @@ def paid(value: object, build: Build) -> tuple[str, str, str]:
         if kind in ("Life", "PayLife"):
             part, words = f"CostPart::Life({n})", f"{n} life"
         else:
-            part, words = f"CostPart::PayCounters(CounterKind::Energy, {n})", "{E}" * n
+            from .b14_energy import may_pay_energy
+
+            part, words = may_pay_energy(n)
         return "may_pay_cost", f"Cost::of(ManaCost::NONE, &[{part}])", f"pay {words}"
     raise Unsupported(f"PayCost.cost: unsupported {kind!r}", f"cost:{kind}")
 
