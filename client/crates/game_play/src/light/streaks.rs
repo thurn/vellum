@@ -33,7 +33,8 @@
 //! Enhanced tier its head is also a procedural comet (`Vfx::Bolt`), long along its way with a
 //! rounded hot front, flickering wisps and sparks behind it, as Arena's projectile is
 //! (`VFX_Projectile_Generic_*`, recording `TbrYIs2juCw` at 20:07.75). The flashes where it
-//! leaves and lands are the `bolt-birth` and `bolt-hit` effects.
+//! leaves and lands are the `bolt-birth` and `bolt-hit` effects. Energy has the same head in the
+//! Enhanced tier, over the ribbon and core of the other streaks.
 
 use glam::{Affine3A, Vec2, Vec3, Vec3Swizzles};
 use vellum_protocol::protocol::Mana;
@@ -136,6 +137,11 @@ pub fn write(lit: &Lit, now: u64, scene: &Scene<'_>, builder: &mut FrameBuilder<
             );
         }
         if own_head {
+            // Arena's energy leaves its trail along the whole way it came (`Tg8DchnuSjE`
+            // 24:20.92, 29:31.32), so that a payment can be followed from the badge.
+            if energy {
+                write_tail(&comet, through, (tint, bolt), (eye, tuning), builder);
+            }
             write_sparks(&comet, through, (run, tint), eye, builder);
             let half = if fire {
                 // The pool's symbol is far smaller than the creature the fire leaves.
@@ -168,6 +174,31 @@ fn write_comet(
     comet: &Comet,
     through: f32,
     (run, tint, bolt): (&StreakRun, [u8; 4], bool),
+    (eye, tuning): (Vec3, &Streak),
+    builder: &mut FrameBuilder<'_>,
+) {
+    write_tail(comet, through, (tint, bolt), (eye, tuning), builder);
+    write_sparks(comet, through, (run, tint), eye, builder);
+    // The hot point at its head (the web's dot `5` times the head's width across).
+    let across = tuning.dot * comet.wide;
+    put(
+        builder,
+        bolt,
+        Draw::glow(
+            quad(comet.at(through), Vec3::X, eye, across, across),
+            hot(tint),
+            sprites::DISC,
+            0.0,
+        ),
+    );
+}
+
+/// Draws the light a streak leaves behind its head: the ribbon from its tail to its head, and the
+/// hot core down its middle.
+fn write_tail(
+    comet: &Comet,
+    through: f32,
+    (tint, bolt): ([u8; 4], bool),
     (eye, tuning): (Vec3, &Streak),
     builder: &mut FrameBuilder<'_>,
 ) {
@@ -209,19 +240,6 @@ fn write_comet(
         (tint, bolt),
         (eye, tuning),
         builder,
-    );
-    write_sparks(comet, through, (run, tint), eye, builder);
-    // The hot point at its head (the web's dot `5` times the head's width across).
-    let across = tuning.dot * comet.wide;
-    put(
-        builder,
-        bolt,
-        Draw::glow(
-            quad(comet.at(through), Vec3::X, eye, across, across),
-            hot(tint),
-            sprites::DISC,
-            0.0,
-        ),
     );
 }
 

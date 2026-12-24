@@ -7817,7 +7817,7 @@
     },
     {
       "name": "energy",
-      "shows": "Energy leaves a spell or ability on a curved streak and flashes at the player's badge as it lands. A payment reverses the direction. The streak and flash use the colorless palette. Enhanced draws a procedural head and flash. Baseline uses the streak, sparks and a soft flash.",
+      "shows": "Energy leaves a spell or ability on a curved streak and flashes at the player's badge as it lands. A payment reverses the direction. The streak and flash use the colorless palette. Enhanced draws a procedural head at the front of the streak and a procedural flash. Baseline uses the streak, sparks and a soft flash.",
       "layer": "over",
       "arena": {
         "does": "An electric blue streak curls between the stack and a seat's lightning badge. It starts with a bright point and scatters sparks in a flash at the destination.",

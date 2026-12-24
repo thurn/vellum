@@ -3881,12 +3881,12 @@ says what a player may do; an effect says what just happened, and is gone.
   Vellum: 600 ms, linear.
 - **energy.** Energy leaves a spell or ability on a curved streak and flashes at
   the player's badge as it lands. A payment reverses the direction. The streak
-  and flash use the colorless palette. Enhanced draws a procedural head and
-  flash. Baseline uses the streak, sparks and a soft flash. Drawn over its card.
-  An electric blue streak curls between the stack and a seat's lightning badge.
-  It starts with a bright point and scatters sparks in a flash at the
-  destination (g_Oit-lEcs4 12:28.5, 2VW6ZzmS8U4 28:49.2, bJQDi6NIrZA 20:46.5).
-  Vellum: 320 ms, linear.
+  and flash use the colorless palette. Enhanced draws a procedural head at the
+  front of the streak and a procedural flash. Baseline uses the streak, sparks
+  and a soft flash. Drawn over its card. An electric blue streak curls between
+  the stack and a seat's lightning badge. It starts with a bright point and
+  scatters sparks in a flash at the destination (g_Oit-lEcs4 12:28.5,
+  2VW6ZzmS8U4 28:49.2, bJQDi6NIrZA 20:46.5). Vellum: 320 ms, linear.
 - **mana-hit.** As mana lands on the spell or ability it pays for, a white
   four-point flare with long side rays flashes over it, light and wisps in the
   mana's color spread across it, and sparks of that color scatter outward, all
