@@ -1,0 +1,1021 @@
+{
+ "mistway spy": {
+  "name": "Mistway Spy",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Detective"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nDisguise {1}{U} (You may cast this card face down for {3} as a 2/2 creature with ward {2}. Turn it face up any time for its disguise cost.)\nWhen this creature is turned face up, until end of turn, whenever a creature you control deals combat damage to a player, investigate.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying",
+   {
+    "Disguise": {
+     "type": "Cost",
+     "shards": [
+      "Blue"
+     ],
+     "generic": 1
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "TurnFaceUp",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CreateDelayedTrigger",
+      "condition": {
+       "type": "WheneverEvent",
+       "trigger": {
+        "mode": "DamageDone",
+        "execute": null,
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+         "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "CombatOnly",
+        "secondary": false,
+        "valid_target": {
+         "type": "Player"
+        },
+        "valid_source": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": []
+        },
+        "description": null,
+        "constraint": null,
+        "condition": null,
+        "batched": false
+       }
+      },
+      "effect": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Investigate"
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "uses_tracked_set": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ is turned face up, until end of turn, whenever a creature you control deals combat damage to a player, investigate.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "87ccb151-a948-4e5a-878b-0d46c921a2b7",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MKM"
+  ]
+ },
+ "chandra, the firebrand": {
+  "name": "Chandra, the Firebrand",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Planeswalker"
+   ],
+   "subtypes": [
+    "Chandra"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": "3",
+  "defense": null,
+  "oracle_text": "+1: Chandra deals 1 damage to any target.\n−2: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.\n−6: Chandra deals 6 damage to each of up to six targets.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Any"
+     }
+    },
+    "cost": {
+     "type": "Loyalty",
+     "amount": 1
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "[+1]: ~ deals 1 damage to any target.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "CreateDelayedTrigger",
+     "condition": {
+      "type": "WhenNextEvent",
+      "trigger": {
+       "mode": "SpellCast",
+       "execute": null,
+       "valid_card": {
+        "type": "Or",
+        "filters": [
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Instant"
+          ],
+          "controller": null,
+          "properties": []
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Sorcery"
+          ],
+          "controller": null,
+          "properties": []
+         }
+        ]
+       },
+       "origin": null,
+       "destination": null,
+       "trigger_zones": [],
+       "phase": null,
+       "optional": false,
+       "damage_kind": "Any",
+       "secondary": false,
+       "valid_target": {
+        "type": "Controller"
+       },
+       "valid_source": null,
+       "description": null,
+       "constraint": null,
+       "condition": null,
+       "batched": false
+      },
+      "or_trigger": null
+     },
+     "effect": {
+      "kind": "Spell",
+      "effect": {
+       "type": "CopySpell",
+       "target": {
+        "type": "TriggeringSource"
+       },
+       "retarget": {
+        "type": "MayChooseNewTargets"
+       },
+       "starting_loyalty_from_casualty_sacrifice": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "uses_tracked_set": false
+    },
+    "cost": {
+     "type": "Loyalty",
+     "amount": -2
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "[−2]: When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 6
+     },
+     "target": {
+      "type": "Any"
+     }
+    },
+    "cost": {
+     "type": "Loyalty",
+     "amount": -6
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "[−6]: ~ deals 6 damage to each of up to six targets.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "multi_target": {
+     "min": 0,
+     "max": {
+      "type": "Fixed",
+      "value": 6
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "536c1112-694f-42f8-a7b1-604389e54a95",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "M12",
+   "M13"
+  ]
+ },
+ "sly instigator": {
+  "name": "Sly Instigator",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{U}, {T}: Until your next turn, target creature an opponent controls can't be blocked. Goad that creature. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "CantBeBlocked",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": "CantBeBlocked"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "can't be blocked"
+      }
+     ],
+     "duration": {
+      "UntilNextTurnOf": {
+       "player": {
+        "type": "Controller"
+       }
+      }
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "Opponent",
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Blue"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Goad",
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": {
+     "UntilNextTurnOf": {
+      "player": {
+       "type": "Controller"
+      }
+     }
+    },
+    "description": "{U}, {T}: Until your next turn, target creature an opponent controls can't be blocked. Goad that creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "8c2dd8dc-8623-4518-b3fd-dcb9f647fa98",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C21",
+   "CLB",
+   "PRM"
+  ]
+ },
+ "aven mimeomancer": {
+  "name": "Aven Mimeomancer",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Bird",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nAt the beginning of your upkeep, you may put a feather counter on target creature. If you do, that creature has base power and toughness 3/1 and has flying for as long as it has a feather counter on it.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "feather",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "Continuous",
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "modifications": [
+          {
+           "type": "SetPower",
+           "value": 3
+          },
+          {
+           "type": "SetToughness",
+           "value": 1
+          },
+          {
+           "type": "AddKeyword",
+           "keyword": "Flying"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "have base power and toughness 3/1 and has flying"
+        }
+       ],
+       "duration": {
+        "ForAsLongAs": {
+         "condition": {
+          "type": "RecipientHasCounters",
+          "counters": {
+           "type": "OfType",
+           "data": "feather"
+          },
+          "minimum": 1
+         }
+        }
+       },
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": {
+       "ForAsLongAs": {
+        "condition": {
+         "type": "RecipientHasCounters",
+         "counters": {
+          "type": "OfType",
+          "data": "feather"
+         },
+         "minimum": 1
+        }
+       }
+      },
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling",
+      "entry_onset": "WithEntry"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, you may put a feather counter on target creature. If you do, that creature has base power and toughness 3/1 and has flying for as long as it has a feather counter on it.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Blue",
+   "White"
+  ],
+  "color_identity": [
+   "Blue",
+   "White"
+  ],
+  "scryfall_oracle_id": "176c0ca2-0ca1-45e2-8412-86de5dbead48",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ARB",
+   "NCC"
+  ]
+ },
+ "garruk, curse breaker": {
+  "name": "Garruk, Curse Breaker",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Planeswalker"
+   ],
+   "subtypes": [
+    "Garruk"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": "5",
+  "defense": null,
+  "oracle_text": "Whenever a creature you control with power 4 or greater enters, draw a card.\n+2: Untap up to two target lands.\n−3: Create a 4/4 green Beast creature token with trample.\n−4: Until your next turn, whenever one or more creatures attack one of your opponents, those creatures get +2/+2 and gain trample until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SetTapState",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "scope": {
+      "type": "Single"
+     },
+     "state": {
+      "type": "Untap"
+     }
+    },
+    "cost": {
+     "type": "Loyalty",
+     "amount": 2
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "[+2]: Untap up to two target lands.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "multi_target": {
+     "min": 0,
+     "max": {
+      "type": "Fixed",
+      "value": 2
+     }
+    },
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Token",
+     "name": "Beast",
+     "power": {
+      "type": "Fixed",
+      "value": 4
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 4
+     },
+     "types": [
+      "Creature",
+      "Beast"
+     ],
+     "colors": [
+      "Green"
+     ],
+     "keywords": [
+      "Trample"
+     ],
+     "tapped": false,
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Loyalty",
+     "amount": -3
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "[−3]: Create a 4/4 green Beast creature token with trample.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "CreateDelayedTrigger",
+     "condition": {
+      "type": "WheneverEvent",
+      "trigger": {
+       "mode": "Attacks",
+       "execute": null,
+       "valid_card": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "origin": null,
+       "destination": null,
+       "trigger_zones": [
+        "Battlefield"
+       ],
+       "phase": null,
+       "optional": false,
+       "damage_kind": "Any",
+       "secondary": false,
+       "valid_target": {
+        "type": "Typed",
+        "type_filters": [],
+        "controller": "Opponent",
+        "properties": []
+       },
+       "valid_source": null,
+       "description": null,
+       "constraint": null,
+       "condition": null,
+       "batched": true,
+       "attack_target_filter": "Player"
+      },
+      "expiry": {
+       "UntilControllersNextTurn": {
+        "after": "AfterCreationTurn"
+       }
+      }
+     },
+     "effect": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "Continuous",
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "modifications": [
+          {
+           "type": "AddPower",
+           "value": 2
+          },
+          {
+           "type": "AddToughness",
+           "value": 2
+          },
+          {
+           "type": "AddKeyword",
+           "keyword": "Trample"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "get +2/+2 and gain trample"
+        }
+       ],
+       "duration": null,
+       "target": null
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "uses_tracked_set": false
+    },
+    "cost": {
+     "type": "Loyalty",
+     "amount": -4
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "[−4]: Until your next turn, whenever one or more creatures attack one of your opponents, those creatures get +2/+2 and gain trample until end of turn.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "PtComparison",
+       "stat": "Power",
+       "scope": "Current",
+       "comparator": "GE",
+       "value": {
+        "type": "Fixed",
+        "value": 4
+       }
+      }
+     ]
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a creature you control with power 4 or greater enters, draw a card.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "184d4672-05a9-4182-8b3f-3561fb33ed62",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "FRA",
+   "PFRA"
+  ]
+ }
+}
