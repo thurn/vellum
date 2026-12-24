@@ -631,7 +631,7 @@ fn attack_lower_life_attached(
 }
 
 /// Leave player 1 no permanents, and drop from `interaction` each card only they held.
-fn clear_opposing_permanents(start: &mut Scenario) {
+fn clear_opposing_permanents(start: &mut vellum_scenario::Scenario) {
     let removed = std::mem::take(&mut start.setup.players[P1.index()].permanents);
     let mine = &start.setup.players[0];
     let named = |card: &str| {
