@@ -146,12 +146,9 @@ def dropped(
     return hoist(TIMINGS[phrase][2], Ability("", (expression,), targets), build)
 
 
-def create(node: Node, build: Build, ability: AbilityReader) -> str:
-    """Phase's `CreateDelayedTrigger` at a step: the delayed ability its `effect` is, with
-    the trigger its `condition` and the ability's wording name. Delays on an event
-    ("When that creature dies this turn"), and ones whose ability names what the ability
-    that made it acted on, need the delayed ability to carry an object, and are rejected.
-    """
+def worded_timing(node: Node, build: Build) -> str:
+    """The trigger of the step a `CreateDelayedTrigger` waits for, which the ability's text
+    must say."""
     if build.scope.duration is not None:
         raise Unsupported(
             "CreateDelayedTrigger: a duration", "CreateDelayedTrigger.duration"
@@ -183,6 +180,16 @@ def create(node: Node, build: Build, ability: AbilityReader) -> str:
             "CreateDelayedTrigger.condition: the text does not say this timing",
             "CreateDelayedTrigger.condition@wording",
         )
+    return worded[0]
+
+
+def create(node: Node, build: Build, ability: AbilityReader) -> str:
+    """Phase's `CreateDelayedTrigger` at a step: the delayed ability its `effect` is, with
+    the trigger its `condition` and the ability's wording name. Delays on an event
+    ("When that creature dies this turn"), and ones whose ability names what the ability
+    that made it acted on, need the delayed ability to carry an object, and are rejected.
+    """
+    timing = worded_timing(node, build)
     nested = node.take("effect")
     if CARRIED.search(json.dumps(nested)):
         raise Unsupported(
@@ -196,7 +203,7 @@ def create(node: Node, build: Build, ability: AbilityReader) -> str:
         drafted = ability(nested, build, "Ability::triggered", parent=True)
     finally:
         build.targets = outer
-    return hoist(worded[0], drafted, build)
+    return hoist(timing, drafted, build)
 
 
 # The effect constructors whose first argument is the index of one of the face's abilities

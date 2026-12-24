@@ -103,7 +103,7 @@ def out_of_graveyards(code: Node, build: Build) -> str:
     return (
         f"put_onto_battlefield(&PutOnto {{ objects: {objects}, under: {player}, "
         f"tapped: {str(tapped).lower()}, linked: false, attacking: None, "
-        "counters: None })"
+        "counters: &[], changed: &[], attacking_if: None })"
     )
 
 

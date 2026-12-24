@@ -163,7 +163,7 @@ def change_zone(code: Node, build: Build) -> str:
     under = "Some(you())" if under_yours else "None"
     return (
         f"put_onto_battlefield(&PutOnto {{ objects: {subject.objects}, under: {under}, "
-        f"tapped: {str(tapped).lower()}, linked: false, attacking: None, counters: None }})"
+        f"tapped: {str(tapped).lower()}, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None }})"
     )
 
 

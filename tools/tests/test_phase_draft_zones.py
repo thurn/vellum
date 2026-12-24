@@ -140,7 +140,7 @@ def test_translates_a_hand_to_battlefield_choice_and_rejects_a_targeted_one() ->
         "cards_in(Zone::Hand, &you(), Filter::Types(Types::LAND)), Prompt::new(Purpose::Look)"
         ".most(1).places(Place::Battlefield, Place::None)), put_onto_battlefield(&PutOnto { "
         "objects: those(), under: None, tapped: false, linked: false, attacking: None, "
-        "counters: None })]))"
+        "counters: &[], changed: &[], attacking_if: None })]))"
     )
     ability["description"] = (
         "{T}: Put target land card from your hand onto the battlefield."
@@ -448,14 +448,14 @@ def test_rejects_a_sacrificer_the_text_does_not_name(
             ".effect(&put_onto_battlefield(&PutOnto { objects: "
             "cards_in(Zone::Graveyard, &you(), Filter::Types(Types::LAND)), "
             "under: None, tapped: true, linked: false, attacking: None, "
-            "counters: None }))",
+            "counters: &[], changed: &[], attacking_if: None }))",
         ),
         (
             "graveyard_all_under_you",
             "Ability::spell().effect(&put_onto_battlefield(&PutOnto { objects: "
             "Objects::All { zone: Zone::Graveyard, "
             "filter: Filter::Types(Types::CREATURE) }, under: Some(you()), "
-            "tapped: false, linked: false, attacking: None, counters: None }))",
+            "tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None }))",
         ),
         (
             "graveyard_to_battlefield",

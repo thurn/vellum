@@ -347,7 +347,7 @@ def return_exiled(under_yours: object, build: Build) -> str:
     under = "Some(you())" if under_yours else "None"
     return (
         f"put_onto_battlefield(&PutOnto {{ objects: those(), under: {under}, "
-        "tapped: false, linked: false, attacking: None, counters: None })"
+        "tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None })"
     )
 
 
