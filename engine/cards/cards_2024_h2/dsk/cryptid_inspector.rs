@@ -6,6 +6,7 @@
 //! Whenever a face-down permanent you control enters and whenever this creature or another
 //! permanent you control is turned face up, put a +1/+1 counter on this creature.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

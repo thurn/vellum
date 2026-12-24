@@ -2544,5 +2544,11 @@
     "card": "Liliana, Dreadhorde General",
     "scenario": "generated 9: activate ability 2 on the battlefield with several permanents of the same type",
     "gap": "XMage asks each opponent for the permanent to keep one card type at a time, including a choice the exporter has no command for, so the script stops with a wrong choice command."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vile Mutilator",
+    "scenario": "generated 5: cast from hand with two extra creatures",
+    "gap": "XMage asks the opponent which enchantment to sacrifice even when they control exactly one. Vellum sacrifices it without asking, so the exporter's next answer, which creature, reaches the wrong question."
   }
 ]

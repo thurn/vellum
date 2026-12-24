@@ -6,6 +6,7 @@
 //! Whenever a creature you control becomes blocked, you may exile it. You may play that card from
 //! exile this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
