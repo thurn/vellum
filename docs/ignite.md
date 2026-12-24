@@ -3347,35 +3347,35 @@ The steps, in order:
    every pass, except one that an open regression says fails on `staging`, which
    runs only when the change edits its own file (see
    [Comparing a failure with staging once](#comparing-a-failure-with-staging-once)).
-   The list defaults to empty. In this repository it contains `source:file-length` because
-   separate edits to one file can each pass the line limit and exceed it when
-   combined. With `[land] recheck_builds`, which this repository sets, a replay
-   onto any commit but the gated base also runs, in the landing tree that built
-   the most of their products, the checks of every family declared
-   `builds = true` that the gate judged whose inputs both the change and the
-   commits landed since its gated base touch. The gate compiled the change only
-   on its base, and two changes can each compile alone and not together: on
-   2026-12-10 a landing that added an argument to a kernel function was replayed
-   over a commit that added a call with the old arguments in another crate, and
-   the tip did not compile until a tip round reverted the landing. A check whose
-   inputs on the replayed commit only the commits since touch has the result it
-   had on the gated commit, which passed, and one whose inputs only the change
-   touches has the tip's result, so neither runs. For a `crate-closure` family
-   that leaves the packages whose closure holds a crate each side edits, which
-   on 2026-12-10 was `vellum_scenario`. The inputs are the paths each check's
-   result key hashes on the replayed commit, plus the check manifests, which
-   hold every check's command. A path one side deleted counts against each check
-   that reads anything in the nearest directory above it that is left. Running
-   every check of each family cost about 42 core-hours a week from 2026-12-14 to
-   2026-12-17. A check left incomplete by a failed build counts as failed here.
-   One that does not compile on the candidate's parent either is named on a
-   `known` line and does not hold the landing back, because the tip round that
-   finds it reverts the landing that broke it. A new failure or an incomplete
-   result refuses the push and names the check. A check that also fails on the
-   candidate's parent is attributed to staging as in the regular gate. It can be
-   filed only while `staging` has not moved in a way that may have fixed it.
-   When `staging` moves first, the pass is lost, and the next passes run that
-   check on the `staging` commit before the replay (see
+   The list defaults to empty. In this repository it contains
+   `source:file-length` because separate edits to one file can each pass the
+   line limit and exceed it when combined. With `[land] recheck_builds`, which
+   this repository sets, a replay onto any commit but the gated base also runs,
+   in the landing tree that built the most of their products, the checks of
+   every family declared `builds = true` that the gate judged whose inputs both
+   the change and the commits landed since its gated base touch. The gate
+   compiled the change only on its base, and two changes can each compile alone
+   and not together: on 2026-12-10 a landing that added an argument to a kernel
+   function was replayed over a commit that added a call with the old arguments
+   in another crate, and the tip did not compile until a tip round reverted the
+   landing. A check whose inputs on the replayed commit only the commits since
+   touch has the result it had on the gated commit, which passed, and one whose
+   inputs only the change touches has the tip's result, so neither runs. For a
+   `crate-closure` family that leaves the packages whose closure holds a crate
+   each side edits, which on 2026-12-10 was `vellum_scenario`. The inputs are
+   the paths each check's result key hashes on the replayed commit, plus the
+   check manifests, which hold every check's command. A path one side deleted
+   counts against each check that reads anything in the nearest directory above
+   it that is left. Running every check of each family cost about 42 core-hours
+   a week from 2026-12-14 to 2026-12-17. A check left incomplete by a failed
+   build counts as failed here. One that does not compile on the candidate's
+   parent either is named on a `known` line and does not hold the landing back,
+   because the tip round that finds it reverts the landing that broke it. A new
+   failure or an incomplete result refuses the push and names the check. A check
+   that also fails on the candidate's parent is attributed to staging as in the
+   regular gate. It can be filed only while `staging` has not moved in a way
+   that may have fixed it. When `staging` moves first, the pass is lost, and the
+   next passes run that check on the `staging` commit before the replay (see
    [A landing's turn](#a-landings-turn)). A check that fails on the replay and
    passes on the candidate's parent refuses the landing even when `staging` has
    moved since. When every landing tree is busy, the recheck waits for one,
@@ -3905,24 +3905,24 @@ releases the lease and exits with code 4.
   regression (by verdict, only when the base is the tip). A check that the hub
   already knows about does not run there (see
   [Comparing a failure with staging once](#comparing-a-failure-with-staging-once)).
-  The hub records the
-  failure immediately, so other gates can use the ticket as a known failure.
-  When `staging` moves during the comparison and the new commits touch a failing
-  check's inputs, the landing runs the failing checks again at the new tip and
-  reports them there if they all fail there too. It does so up to five times
-  before it rebases and runs its whole gate again, because the comparison runs
-  only the failing checks and a whole gate can take an hour. These runs belong
-  to one pass, so they have no pass comment of their own. A landing by verdict
-  does not repeat the comparison: it leaves the checks to its replay (see
-  [Landing by verdict](#landing-by-verdict)). It rebases and runs its whole gate
-  again at most six times before it gives up. A cloud session's landing posts
-  each pass that ended without landing, and why, as a comment on its ticket. If
-  every failure fails there too, the gate runs again with those checks
-  `known-failing`, and the checks that already passed come from the cache. If
-  any passes at the tip, the landing is refused and the `base` line says which
-  check passed there. A check that fails at the tip counts as known to fail even
-  when its failure in the landing reports more findings, because the adapters
-  report no list of individual findings to compare.
+  The hub records the failure immediately, so other gates can use the ticket as
+  a known failure. When `staging` moves during the comparison and the new
+  commits touch a failing check's inputs, the landing runs the failing checks
+  again at the new tip and reports them there if they all fail there too. It
+  does so up to five times before it rebases and runs its whole gate again,
+  because the comparison runs only the failing checks and a whole gate can take
+  an hour. These runs belong to one pass, so they have no pass comment of their
+  own. A landing by verdict does not repeat the comparison: it leaves the checks
+  to its replay (see [Landing by verdict](#landing-by-verdict)). It rebases and
+  runs its whole gate again at most six times before it gives up. A cloud
+  session's landing posts each pass that ended without landing, and why, as a
+  comment on its ticket. If every failure fails there too, the gate runs again
+  with those checks `known-failing`, and the checks that already passed come
+  from the cache. If any passes at the tip, the landing is refused and the
+  `base` line says which check passed there. A check that fails at the tip
+  counts as known to fail even when its failure in the landing reports more
+  findings, because the adapters report no list of individual findings to
+  compare.
 - The reporting daemon, or a much faster machine (see
   [Finding the culprit](#finding-the-culprit)), later runs the same bounded
   culprit search as tip verification in a separate command. A historical probe
