@@ -5,6 +5,7 @@
 //! Return target artifact card from your graveyard to the battlefield. If it's a Vehicle, it
 //! becomes an artifact creature.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

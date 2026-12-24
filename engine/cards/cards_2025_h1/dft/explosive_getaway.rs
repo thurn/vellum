@@ -6,6 +6,7 @@
 //! control at the beginning of the next end step.
 //! Explosive Getaway deals 4 damage to each creature.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

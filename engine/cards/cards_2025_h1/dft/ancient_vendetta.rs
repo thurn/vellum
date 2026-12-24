@@ -5,6 +5,7 @@
 //! Choose a card name. Search target opponent's graveyard, hand, and library for up to four cards
 //! with that name and exile them. Then that player shuffles.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
