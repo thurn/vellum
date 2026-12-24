@@ -1013,8 +1013,7 @@
     "note": "The renderer says each opponent loses life equal to the count and you gain 1 life for each of the same permanents. Both amounts are the Oracle text's X, read in one resolution with nothing able to change the count in between.",
     "missing": [],
     "extra": [
-      "1",
-      "and/or"
+      "1"
     ]
   },
   "Swallowed by Leviathan": {
