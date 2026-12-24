@@ -94,8 +94,12 @@ def test_return_all_a_target_player_controls() -> None:
     assert drafted.targets == ("TargetSpec::player()",)
 
 
-def test_a_name_shared_with_the_target_is_refused() -> None:
-    assert rejected("Echoing Truth") == "target_property:SameNameAsParentTarget"
+def test_a_target_and_its_namesakes_return_as_one_effect() -> None:
+    (effect,) = draft("Echoing Truth").effects
+    assert effect == (
+        "return_to_hand(Objects::And(&target(), &Objects::Other(&permanents("
+        "Filter::SameNameAs(&target())))))"
+    )
 
 
 def test_shrink_all_by_a_count() -> None:

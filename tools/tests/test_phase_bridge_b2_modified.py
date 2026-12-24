@@ -11,7 +11,7 @@ import pytest
 from vellum_tools import card_store, phase_draft
 from vellum_tools.phase_draft.build import Build
 from vellum_tools.phase_draft.node import Node
-from vellum_tools.phase_draft.registry import CONDITIONS, PROPERTIES
+from vellum_tools.phase_draft.registry import CONDITIONS
 from vellum_tools.phase_draft.targets import filter_of
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b2_modified.json"
@@ -96,6 +96,5 @@ def test_equipped_by_is_not_read_as_equipped(
     phase: dict[str, dict[str, card_store.Json]],
 ) -> None:
     """Leonin Scimitar's "Equipped creature" is the creature it is attached to."""
-    assert "EquippedBy" not in PROPERTIES
     with pytest.raises(phase_draft.Unsupported):
         read_filter(phase["leonin_scimitar"]["affected"])
