@@ -186,10 +186,10 @@ fn a_command_that_cannot_give_cores_back_keeps_to_two_in_a_container() {
 /// On 2026-12-23 cloud landings ran tests for 502 minutes on 1.5 of 4 cores: a run kept the one or
 /// two threads of the grant it started with, whatever ended meanwhile.
 #[test]
-fn a_test_runner_in_a_container_starts_a_thread_for_each_core() {
+fn a_test_runner_in_a_container_has_threads_for_every_core() {
     let limits = cloud_limits();
     for class in [Class::Land, Class::Agent] {
-        assert_eq!(limits.test_threads(class, None), Some(4), "{class:?}");
+        assert_eq!(limits.test_threads(class, None), Some(5), "{class:?}");
     }
     // An audit is held to its cores: four of them run side by side.
     assert_eq!(limits.test_threads(Class::Batch, None), None);

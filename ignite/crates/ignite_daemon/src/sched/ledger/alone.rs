@@ -17,7 +17,8 @@
 //!
 //! A test runner cannot: it keeps the number of threads it started with. A landing's run that was
 //! granted 1 or 2 of 4 cores therefore stayed there to its end, while the rest of the container
-//! was idle. So there a test runner starts one thread per core whatever its grant
+//! was idle. So there a test runner starts a thread per core, and one more for
+//! every four, whatever its grant
 //! ([`Limits::test_threads`]). Its grant stays its share, and a command that starts beside it
 //! gets the other cores. The two then compete for the CPU until one of them ends.
 
@@ -59,12 +60,14 @@ impl Limits {
     }
 
     /// The test threads of a command of `class` where one session has the machine to itself: one
-    /// per core, whatever its grant. `None` leaves the grant's size, as on every fleet machine
+    /// per core and one more for every four, whatever its grant. Tests that wait for a process
+    /// they started leave a core idle: 5,584 tests used 2.9 of 4 cores on 4 threads, 3.1 on 5
+    /// and 3.3 on 6, in 122, 107 and 104 seconds. `None` leaves the grant's size, as on every fleet machine
     /// and for work that is held to a number of cores: a reserve's, and the `tip`, `batch` and
     /// `idle` classes.
     pub fn test_threads(&self, class: Class, reserve: Option<Reserve>) -> Option<u32> {
         (self.one_session && matches!(class, Class::Land | Class::Agent) && reserve.is_none())
-            .then(|| self.max_alone())
+            .then(|| self.max_alone() + self.max_alone() / 4)
     }
 
     /// The cores `request` may grow to while nothing else wants them, if that is more than it

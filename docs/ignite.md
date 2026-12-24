@@ -1812,14 +1812,15 @@ Rules for cores:
   24 hours to 3:30 AM Pacific on 2026-12-23 averaged more than 2.1 cores.
 
 - In a cloud container, a landing's or a worker's test run starts one test per
-  core (`NEXTEST_TEST_THREADS`, `RUST_TEST_THREADS`), whatever its grant. A test
-  runner keeps the number of threads it starts with, so a run that was granted 1
-  or 2 of the 4 cores used no more until it ended, although the other commands
-  beside it ended first. Its grant stays at most two thirds, so a command that
-  starts beside it gets cores at once, and the two share the CPU. A
-  cargo-nextest listing, which first compiles what is out of date, asks for all
-  of a container's cores and gives them back as a build does. On a fleet machine
-  it asks for one, unless its family sets `list_cores`.
+  core and one more for every four cores (`NEXTEST_TEST_THREADS`,
+  `RUST_TEST_THREADS`), whatever its grant. A test runner keeps the number of
+  threads it starts with, so a run that was granted 1 or 2 of the 4 cores used
+  no more until it ended, although the other commands beside it ended first. Its
+  grant stays at most two thirds, so a command that starts beside it gets cores
+  at once, and the two share the CPU. A cargo-nextest listing, which first
+  compiles what is out of date, asks for all of a container's cores and gives
+  them back as a build does. On a fleet machine it asks for one, unless its
+  family sets `list_cores`.
 
 - Agent commands for a regression or a master-lag justiciar ticket go ahead of
   other waiting agent commands, even ones that have waited two minutes. Tip
