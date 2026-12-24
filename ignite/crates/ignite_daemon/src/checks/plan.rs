@@ -297,7 +297,8 @@ impl GateView {
                 scored.always = always || named;
                 if named
                     && declared.gate_inputs_direct_nextest
-                    && let Some(products) = &declared.list_needs {
+                    && let Some(products) = &declared.list_needs
+                {
                     scored.needs.clone_from(products);
                 }
                 scored.edited = edited(check, &index);

@@ -172,7 +172,12 @@ impl Landing {
     /// another crate: the gate had compiled only the change on its own base, and the replay
     /// onto the tip compiled nothing, so the tip stopped compiling until a tip round reverted
     /// the landing.
-    pub(super) fn replay_families(&self, ctx: &Context, judged: &Judged, changed: &[String]) -> Vec<String> {
+    pub(super) fn replay_families(
+        &self,
+        ctx: &Context,
+        judged: &Judged,
+        changed: &[String],
+    ) -> Vec<String> {
         let mut again: BTreeSet<String> = BTreeSet::new();
         if ctx.config.land.recheck_builds {
             again.extend(self.gate.build_families().into_keys());

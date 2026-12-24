@@ -11,9 +11,7 @@ use ignite_core::traits::Result;
 
 use super::output::{build_failure_text, failure_text, family_fault, unfinished};
 use super::{CheckVerdict, GateTree, LandGate};
-use crate::checks::{
-    Carried, CheckRun, Checks, Excused, GateRun, Prepared, RunOptions, Stopwatch,
-};
+use crate::checks::{Carried, CheckRun, Checks, Excused, GateRun, Prepared, RunOptions, Stopwatch};
 use crate::land::both_sides::Sides;
 use crate::server::Context;
 
