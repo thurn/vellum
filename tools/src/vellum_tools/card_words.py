@@ -74,7 +74,14 @@ PHRASES: list[tuple[str, str]] = [
         r"\1",
     ),
     # "They lose 3 life" names a player again: only players lose life.
-    (r"\bthey lose (?=(?:\d+|x) life\b)", "that player loses "),
+    (r"\bthey lose (?=(?:(?:\d+|x) life|half their life)\b)", "that player loses "),
+    # A card just exiled is played "from exile", which Oracle text says or leaves out.
+    (r"\b(may (?:play|cast) (?:it|that card|those cards|them)) from exile\b", r"\1"),
+    # A card returned under a player's control goes to the battlefield, said or not.
+    (
+        r"\b(return (?:it|that card|that creature)) to the battlefield (?=under\b)",
+        r"\1 ",
+    ),
     # Counters added to a permanent as it arrives are added to any it gets anyway.
     (r"\badditional (?=[+-]\d+/[+-]\d+ counters?\b)", ""),
     # Oracle text shortens "entered the battlefield this turn" to "entered this turn".

@@ -6,13 +6,23 @@ use crate::effect::{Condition, Effect, Objects};
 use crate::ids::Zone;
 
 impl Ctx {
-    /// A player reveals their hand, then someone chooses a card to discard or exile.
+    /// A player reveals their hand, or has it looked at, then someone chooses a card to
+    /// discard or exile.
     pub(super) fn revealed_hand_choose(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         let [
-            Effect::Reveal(Objects::InZoneOf {
+            shown @ (Effect::Reveal(Objects::InZoneOf {
                 zone: Zone::Hand,
                 players,
                 filter: crate::Filter::Any,
+            })
+            | Effect::LookAt {
+                cards:
+                    Objects::InZoneOf {
+                        zone: Zone::Hand,
+                        players,
+                        filter: crate::Filter::Any,
+                    },
+                ..
             }),
             Effect::Choose {
                 player,
@@ -50,9 +60,15 @@ impl Ctx {
         {
             return None;
         }
-        let reveal = self.clause(**players, ("reveal", "reveals"), |c| {
-            format!("{} hand", c.possessive(**players))
-        });
+        let reveal = if let Effect::LookAt { player, cards } = *shown {
+            self.clause(player, ("look", "looks"), |c| {
+                format!("at {}", c.objects(cards))
+            })
+        } else {
+            self.clause(**players, ("reveal", "reveals"), |c| {
+                format!("{} hand", c.possessive(**players))
+            })
+        };
         self.may |= optional;
         let choose = self.stated(*player, ("choose", "chooses"), |c| {
             let kind = Kind::Card(Some(Zone::Hand));

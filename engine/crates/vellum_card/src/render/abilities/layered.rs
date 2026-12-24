@@ -72,6 +72,23 @@ impl Ctx {
     /// What a static ability's continuous effect does to its affected objects
     /// ([CR 611.3](https://yawgatog.com/resources/magic-rules/#R6113)).
     pub(in crate::render) fn layered(&mut self, layer: &LayerSpec) -> String {
+        // Oracle text says an effect on your creatures wherever they are in two sentences, as
+        // Leyline of Transformation does.
+        let yours = crate::Filter::All(&[
+            crate::Filter::Types(crate::Types::CREATURE),
+            crate::Filter::Whose(&crate::effect::Players::You),
+        ]);
+        if layer.affected == Objects::Everywhere(yours) {
+            let permanents = LayerSpec {
+                affected: crate::effect::build::permanents(yours),
+                ..*layer
+            };
+            return format!(
+                "{}. The same is true for creature spells you control and creature cards you own \
+                 that aren't on the battlefield",
+                self.layered(&permanents)
+            );
+        }
         let (who, plural) = self.layered_subject(layer);
         if let Some(text) = self.becomes_artifact_creature(layer) {
             return text;

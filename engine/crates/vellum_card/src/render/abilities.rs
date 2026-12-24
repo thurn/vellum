@@ -230,7 +230,10 @@ impl Ctx {
         );
         // "Whenever a player cycles a card, return this creature" keeps "whenever".
         let cycles = matches!(trigger.event, TriggerEvent::Cycles);
-        if (removes_its_source(ability.body()) && !cycles || loses_host)
+        // "When enchanted creature is dealt damage, destroy it": it happens once.
+        if (removes_its_source(ability.body()) && !cycles
+            || loses_host
+            || super::triggers::destroys_damaged_host(trigger, &ability.body()))
             && let Some(rest) = lead.strip_prefix("whenever ")
         {
             lead = format!("when {rest}");

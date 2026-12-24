@@ -60,7 +60,9 @@ impl Ctx {
                 effect,
                 player,
                 cost,
-            } => self.unless_clauses(effect, player, cost),
+            } => self
+                .offered_before_return(effect, player, cost)
+                .unwrap_or_else(|| self.unless_clauses(effect, player, cost)),
             Effect::EachMayPay {
                 players,
                 cost,

@@ -168,4 +168,25 @@ impl Ctx {
         }
         clauses
     }
+
+    /// "Whenever a creature an opponent controls dies, they may pay 3 life. If they don't,
+    /// return that card under your control": life paid to keep a dead creature from coming
+    /// back is offered in a sentence of its own.
+    pub(super) fn offered_before_return(
+        &mut self,
+        effect: &Effect,
+        player: Players,
+        cost: Cost,
+    ) -> Option<Vec<String>> {
+        let (Effect::PutOntoBattlefield(_), [CostPart::Life(life)]) = (effect, cost.parts()) else {
+            return None;
+        };
+        if player != Players::ControllerOf(Objects::TriggeredOn) {
+            return None;
+        }
+        let mut clauses = self.effect(effect);
+        super::super::clauses::prefix(&mut clauses, "if they don't, ");
+        clauses.insert(0, format!("they may pay {life} life"));
+        Some(clauses)
+    }
 }
