@@ -7,7 +7,6 @@
 //! • Target creature gets +2/+0 until end of turn.
 //! • Fever Charm deals 3 damage to target Wizard creature.
 // End of the generated card header.
-// Phase draft 69b1b2e2af84: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -44,3 +43,23 @@ pub static CARD: CardDef = Printed::FeverCharm
         ),
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const CHARM: &str = Card::FeverCharm;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Fever Charm cannot be cast with no creature for any mode")
+                .battlefield(P0, &[Card::Mountain])
+                .hand(P0, &[CHARM])
+                .actions(&[Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: CHARM,
+                    available: false,
+                })]),
+        ];
+}

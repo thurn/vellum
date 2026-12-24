@@ -393,6 +393,16 @@ def test_a_cast_records_the_stack_it_was_held_over() -> None:
         assert second.get("held_ability", False) == (stack == [trigger])
 
 
+def test_a_scenario_that_opens_with_a_resolve_names_its_opening_stack() -> None:
+    """A GameState has no stack, so Forge's opening stack can only hold the triggers of
+    loading it: the harness must find them there before it resolves."""
+    entry = dumped()[0]
+    entry["actions"] = [{"action": "Resolve"}]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    assert scenarios[0]["opening_stack"] == 1
+
+
 def test_a_melded_permanent_starts_on_its_melded_face() -> None:
     """Forge finds Brisela's name on Gisela's card, and placed Gisela herself."""
     fading: Json = {"shape": "Meld", "faces": [{"name": "Bruna, the Fading Light"}]}
