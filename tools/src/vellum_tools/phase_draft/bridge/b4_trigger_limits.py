@@ -78,6 +78,10 @@ def becomes_target(node: Node, build: Build) -> list[Ability]:
         from .b13_trigsubj import targeted
 
         return targeted(node, build)
+    if " you control" not in build.description.split(", ")[0]:
+        from .b13_events import targeted_self
+
+        return targeted_self(node, build)
     node.expect("valid_card", {"type": "SelfRef"})
     node.expect("trigger_zones", ["Battlefield"])
     node.expect("origin", None)
