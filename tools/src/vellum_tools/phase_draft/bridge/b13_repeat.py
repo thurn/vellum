@@ -62,7 +62,9 @@ def other_player(value: object, build: Build) -> tuple[str, str]:
 
 
 def optional_player(value: object, build: Build, link: Link) -> Wrapper:
-    player, words = other_player(value, build)
+    named = other_player(value, build)
+    player: str = named[0]
+    words = named[1]
     if not re.search(words, build.description, re.IGNORECASE):
         raise Unsupported(
             "ability.optional_player: the text does not say who may",
