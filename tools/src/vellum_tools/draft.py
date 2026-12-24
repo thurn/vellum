@@ -343,11 +343,8 @@ def face_expression(
 
 
 def preamble(build: Build, expression: str | None = None) -> str:
-    """The `use` lines and card-local statics a draft needs above `pub static CARD`, whose
-    abilities `expression` holds."""
-    statics = build.statics
-    if expression is not None:
-        statics = phase_draft.hoist.referenced(statics, expression)
+    """The `use` lines and card-local statics a draft needs above `pub static CARD`."""
+    statics = phase_draft.hoist.referenced(build.statics, expression)
     return "".join(f"{line}\n" for line in [*sorted(build.uses), *statics])
 
 

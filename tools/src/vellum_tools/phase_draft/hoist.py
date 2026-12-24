@@ -13,10 +13,12 @@ CONST_TRIGGER = "Ability::triggered(&const { "
 TRIGGER_CONST: re.Pattern[str] = re.compile(r"^const (TRIGGER_\d+):")
 
 
-def referenced(statics: list[str], expression: str) -> list[str]:
+def referenced(statics: list[str], expression: str | None) -> list[str]:
     """`statics` without the hoisted triggers that neither `expression` nor another of them
     names: a reader that rewrote a trigger's head leaves its const unused, which the card's
-    crate refuses to compile."""
+    crate refuses to compile. With no expression, every static stays."""
+    if expression is None:
+        return statics
     kept: list[str] = []
     for line in statics:
         found = TRIGGER_CONST.match(line)
