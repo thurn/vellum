@@ -317,6 +317,10 @@ impl Ctx {
                 }
             }
             TriggerEvent::RingTempts => format!("whenever the Ring tempts {who}"),
+            TriggerEvent::UnlocksDoor => format!("when {} this door", player_verb("unlock")),
+            TriggerEvent::FullyUnlocksRoom => {
+                format!("whenever {} a Room", player_verb("fully unlock"))
+            }
             TriggerEvent::Discards => {
                 let card = if trigger.batched {
                     "one or more cards".to_owned()
@@ -470,6 +474,8 @@ impl Ctx {
             | TriggerEvent::State(_)
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
+            | TriggerEvent::UnlocksDoor
+            | TriggerEvent::FullyUnlocksRoom
             | TriggerEvent::Expends(_)
             | TriggerEvent::TappedForMana
             // "Whenever one or more counters are put on this creature, tap it."
@@ -604,6 +610,8 @@ impl Ctx {
             | TriggerEvent::PlaysFrom { .. }
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
+            | TriggerEvent::UnlocksDoor
+            | TriggerEvent::FullyUnlocksRoom
             | TriggerEvent::Expends(_)
             | TriggerEvent::TappedForMana
             | TriggerEvent::Discards

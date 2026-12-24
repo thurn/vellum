@@ -272,7 +272,7 @@ pub fn sideways(object: &ObjectView) -> bool {
 
 /// Whether the viewer sees a card's face: a face-up card whose name they know.
 pub(super) fn face_up(object: &ObjectView) -> bool {
-    object.facing == Facing::Up && object.name.is_some()
+    object.facing == Facing::Up && object.printed_name().is_some()
 }
 
 /// Whether the viewer sees the face of a card that lies under a permanent: as `face_up`, and
@@ -383,11 +383,13 @@ pub(super) fn plain(object: &ObjectView) -> bool {
 
 /// Whether two permanents are alike in everything the table shows of them.
 pub(super) fn twins(a: &ObjectView, b: &ObjectView) -> bool {
-    a.slot != b.slot && a.name.is_some() && same_pile_face(a, b)
+    a.slot != b.slot && a.printed_name().is_some() && same_pile_face(a, b)
 }
 
 fn same_pile_face(a: &ObjectView, b: &ObjectView) -> bool {
     a.name == b.name
+        // Two Rooms with every door locked have no name to tell them apart.
+        && a.doors == b.doors
         // Copies drawn with different art are different to the player.
         && a.printing == b.printing
         && a.token_printing == b.token_printing

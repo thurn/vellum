@@ -69,9 +69,11 @@
   "trigger:Cycled": "TriggerEvent::Cycles",
   "trigger:Discarded": "TriggerEvent::Discards",
   "trigger:Drawn": "TriggerEvent::Draws",
+  "trigger:FullyUnlock": "TriggerEvent::FullyUnlocksRoom",
   "trigger:LifeGained": "TriggerEvent::GainsLife",
   "trigger:Phase": "TriggerEvent::Step",
   "trigger:SpellCast": "TriggerEvent::Casts",
-  "trigger:SpellCastOrCopy": "TriggerEvent::CastsOrCopies"
+  "trigger:SpellCastOrCopy": "TriggerEvent::CastsOrCopies",
+  "trigger:UnlockDoor": "TriggerEvent::UnlocksDoor"
  }
 }

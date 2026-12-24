@@ -157,7 +157,11 @@ fn copy_to_enter<L: Layout>(
         return Ok(None);
     };
     crate::coverage::hit(ability);
-    let mut copy = s.copiable(copied).recorded(t).with_flipped_status(t, false);
+    let mut copy = s
+        .copiable(copied)
+        .recorded(t)
+        .with_flipped_status(t, false)
+        .as_entering(t);
     let x = crate::zones::tokens::sized_x(t, copy, s.x_of(copied));
     let (card, face) = values.record(t);
     if let Some(except) = except {

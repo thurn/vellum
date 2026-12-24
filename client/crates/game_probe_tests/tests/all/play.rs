@@ -471,6 +471,7 @@ fn a_step_about_an_ability_the_view_did_not_number_does_not_stop_the_show() {
     // an ability that had none, instead of placing the table whole.
     let (mut start, cards) = before();
     let ability = StackItem::Ability {
+        door: None,
         source: Some(cards.angel),
         ability: 0,
         granted: false,
@@ -522,6 +523,7 @@ fn a_later_script_finds_the_ability_an_earlier_script_numbered() {
     // find ability 7: those steps failed and the discard was placed whole.
     let (start, cards) = before();
     let ability = |x| StackItem::Ability {
+        door: None,
         source: Some(cards.angel),
         ability: 0,
         granted: false,

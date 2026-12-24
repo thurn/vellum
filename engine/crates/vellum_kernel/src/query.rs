@@ -11,7 +11,6 @@
 //! [`crate::Observation::card`] is the other door, for a player's view: nothing when the
 //! viewer does not know the card.
 
-use vellum_card::definition::Shape;
 use vellum_card::{AbilityIx, CardDef, Colors, FaceIx, Keywords, Subtype, Supertypes, Types, Zone};
 
 use crate::bitboard::Bitboard;
@@ -132,7 +131,9 @@ impl<L: Layout> State<L> {
         }
         let o = self.object(slot);
         if o.on_battlefield() && !o.flags.has(Flag::Copy) {
+            // A Room with both doors unlocked has two names, not its face's (see CR 709.4a).
             t.def(o.card).face_name(o.face) == name
+                || (o.face == FaceIx::FUSED && self.copiable(slot).has_name(t, name))
         } else {
             self.copiable(slot).has_name(t, name)
         }
@@ -177,9 +178,10 @@ impl<L: Layout> State<L> {
         }
         let definition = t.def(o.card);
         // see CR 709.4b: "A split card’s colors and mana value are determined from its combined
-        // mana cost." A spell on the stack used its chosen face above.
-        if matches!(definition.shape, Shape::Split { .. })
-            && o.zone != Zone::Stack
+        // mana cost." A spell on the stack used its chosen face above, and a Room on the
+        // battlefield has only its unlocked doors' (see CR 709.5), which its face gives.
+        if definition.shape.is_split()
+            && !matches!(o.zone, Zone::Stack | Zone::Battlefield)
             && !o.face.is_face_down()
         {
             return definition

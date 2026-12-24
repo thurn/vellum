@@ -2433,5 +2433,11 @@
     "card": "Unyielding Gatekeeper",
     "scenario": "generated 9: cast back face and turn face up from hand with a stolen creature",
     "gap": "Forge asks who controls the Ornithopter now that it is in exile, against the last known information of CR 608.2h, so it leaves it there and creates a Detective token. data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grand Entryway // Elegant Rotunda",
+    "scenario": "a Room is unlocked by its controller, who does not own it",
+    "gap": "XMage's test player picks a target by its name, and a Room with both doors locked has none (CR 709.5), so it never finds the Room that Avarice Totem's ability targets."
   }
 ]

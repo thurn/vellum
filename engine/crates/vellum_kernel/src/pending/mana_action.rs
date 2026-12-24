@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Stores an action's original question and the answers given during it.
 
-use vellum_card::{Cost, ManaCost, ObjectAbility};
+use vellum_card::{Cost, Door, ManaCost, ObjectAbility};
 
 use crate::decision::Opt;
 use crate::ids::Seat;
@@ -22,6 +22,7 @@ pub enum ManaActionStart<L: Layout> {
     FacingUp(L::Slot, Cost, FaceUpPayment<L>),
     Companion(Seat, ManaCost),
     Attacking(ManaCost<L::Mana>),
+    Unlocking(Seat, L::Slot, Door, ManaCost),
 }
 
 impl Copy for ManaActionStart<Small> {}
@@ -48,6 +49,12 @@ impl<L: Layout> ManaActionStart<L> {
             } => Self::FacingUp(*slot, *cost, *payment),
             &Pending::CompanionPayment { player, remaining } => Self::Companion(player, remaining),
             &Pending::PayingToAttack { remaining } => Self::Attacking(remaining),
+            &Pending::UnlockingDoor {
+                player,
+                slot,
+                door,
+                remaining,
+            } => Self::Unlocking(player, slot, door, remaining),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
@@ -98,6 +105,12 @@ impl<L: Layout> ManaActionStart<L> {
             },
             &Self::Companion(player, remaining) => Pending::CompanionPayment { player, remaining },
             &Self::Attacking(remaining) => Pending::PayingToAttack { remaining },
+            &Self::Unlocking(player, slot, door, remaining) => Pending::UnlockingDoor {
+                player,
+                slot,
+                door,
+                remaining,
+            },
         }
     }
 }

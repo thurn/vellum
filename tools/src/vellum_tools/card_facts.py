@@ -435,7 +435,7 @@ class Cards:
 
     def printed_name(self, card: str) -> str:
         """The name used to load a card, including both halves of a split card."""
-        if self.shapes.get(card) == "Split":
+        if self.shapes.get(card) in ("Split", "Room"):
             return " // ".join(cast(str, face["name"]) for face in self.faces[card][:2])
         return card
 
@@ -780,6 +780,16 @@ def made_by(name: str, mana: list[Json]) -> Json:
 
 class Unsupported(Exception):
     """A scenario, or a part of one, outside what the exporter can say in XMage's terms."""
+
+
+# The doors of a Room that each face of its definition has unlocked, the left one first
+# (`vellum_card`'s `Shape::Room`).
+UNLOCKED_DOORS: dict[int, tuple[bool, bool]] = {
+    0: (True, False),
+    1: (False, True),
+    2: (True, True),
+    3: (False, False),
+}
 
 
 def setup_face(spec: Json) -> int:

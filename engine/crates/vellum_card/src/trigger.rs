@@ -12,6 +12,7 @@ mod attackers;
 mod constructors;
 mod counters;
 mod damage;
+mod doors;
 mod event;
 mod identity;
 mod mana;
@@ -612,6 +613,20 @@ pub enum TriggerEvent {
     /// game's players than before, however that came about. The players are who gained control
     /// of it ([`Trigger::whose`]) and who lost it ([`TriggerEvent::ControlChanges::from`]).
     ControlChanges { from: Players },
+    /// "When you unlock this door" ([CR 709.5h]): "These abilities trigger when that permanent is
+    /// given the appropriate unlocked designation, regardless of whether it was given that
+    /// designation while entering the battlefield or after entering the battlefield." The door is
+    /// the half that has the ability ([`Trigger::UNLOCKS_THIS_DOOR`]).
+    ///
+    /// [CR 709.5h]: https://yawgatog.com/resources/magic-rules/#R7095h
+    UnlocksDoor,
+    /// "Whenever [whose] fully unlock a Room" ([CR 709.5i]): "Such an ability triggers when that
+    /// permanent has one of the two unlocked designations and gets the other, or when it has
+    /// neither designation and gains both." The object is the Room
+    /// ([`Trigger::fully_unlocks_room`]).
+    ///
+    /// [CR 709.5i]: https://yawgatog.com/resources/magic-rules/#R7095i
+    FullyUnlocksRoom,
 }
 
 impl Trigger {

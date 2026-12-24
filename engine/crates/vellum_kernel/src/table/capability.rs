@@ -712,6 +712,10 @@ vellum_card::bit_kinds! {
         /// ([`Condition::PutCounterThisTurn`]), so the Saga and the cards exiled with it
         /// remember each such player for the turn ([`crate::Memo::LorePutBy`]).
         LorePutBy = 178,
+        /// A card is a Room ([`vellum_card::definition::Shape::Room`]), so a permanent may have
+        /// locked doors: an entering one is given its face by the half cast, and a priority
+        /// decision looks for a door to unlock.
+        Rooms = 179,
     }
     numbers below Capabilities::BITS;
 }

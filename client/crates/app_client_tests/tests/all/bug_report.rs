@@ -175,6 +175,7 @@ fn exile_prompt() -> Page {
         decision.kind = Kind::YesNo;
         decision.cancellable = false;
         decision.resolving = Some(StackItem::Ability {
+            door: None,
             source: Some(converter),
             ability: 0,
             granted: false,

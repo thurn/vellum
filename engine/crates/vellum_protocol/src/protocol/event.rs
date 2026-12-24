@@ -2,7 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::{Counter, LossReason, Mana, ObjectId, Side, StackItem, Step, TargetRef, Why, ZoneName};
+use super::{
+    Counter, DoorSide, LossReason, Mana, ObjectId, Side, StackItem, Step, TargetRef, Why, ZoneName,
+};
 use crate::script::AffectTone;
 
 /// A card face captured when a private look took place.
@@ -184,6 +186,12 @@ pub enum GameEvent {
     ClassLevel {
         slot: ObjectId,
         level: u8,
+    },
+    /// A door of the Room in `slot` was unlocked, or locked.
+    DoorChanged {
+        slot: ObjectId,
+        door: DoorSide,
+        unlocked: bool,
     },
     /// The top ability finished resolving and left the stack.
     AbilityFinished,

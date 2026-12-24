@@ -524,6 +524,8 @@ class Exporter:
             self.answer(action, p, enter_as_copy=p.enter_as_copy)
         elif kind == "TurnFaceUp":
             self.turn_face_up(action, p)
+        elif kind == "Unlock":
+            self.unlock(action, p)
         else:
             raise Unsupported(f"action {kind}")
 
@@ -535,6 +537,17 @@ class Exporter:
         text = turn_face_up_rule(
             self.cards, card, self.faces.mana_cost[card], card in p.morphed
         )
+        self.emit(activate_on_stack(self.at(p), who, text, p.topmost_spell()))
+
+    def unlock(self, action: Json, p: Position) -> None:
+        """Unlocks a door of a Room, a special action XMage names by the side of the door."""
+        who = self.player(action["player"])
+        card, door = cast(str, action["card"]), cast(str, action["door"])
+        self.prepare(who, p)
+        self.pay(who, p, None)
+        halves = [cast(str, face["name"]) for face in self.cards.faces[card][:2]]
+        side = "left" if door == halves[0] else "right"
+        text = f"{self.faces.mana_cost[door]}: Unlock the {side} half"
         self.emit(activate_on_stack(self.at(p), who, text, p.topmost_spell()))
 
     def cast(self, action: Json, p: Position) -> None:
@@ -558,7 +571,7 @@ class Exporter:
             self.actions, self.trace, self.index, collect_delve=no_mana
         )
         # A split card is cast from its graveyard as one of its halves, never fused.
-        split_half = self.cards.shapes.get(card) == "Split" and face in (0, 1)
+        split_half = self.cards.shapes.get(card) in ("Split", "Room") and face in (0, 1)
         whole = face == 0 and name == card
         if card in p.flashback and name == chosen.name and (whole or split_half):
             if objects is not None:

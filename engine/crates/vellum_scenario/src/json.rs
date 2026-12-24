@@ -294,6 +294,12 @@ pub(crate) enum ActionDef {
         player: Seat,
         card: &'static str,
     },
+    Unlock {
+        #[serde(serialize_with = "seat")]
+        player: Seat,
+        card: &'static str,
+        door: &'static str,
+    },
     Companion {
         #[serde(serialize_with = "seat")]
         player: Seat,

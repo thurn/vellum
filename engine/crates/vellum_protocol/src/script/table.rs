@@ -429,7 +429,9 @@ impl Table {
                     step,
                 };
             }
-            Fact::Object { object } => self.place(object, None, None, note)?,
+            Fact::Object { object } | Fact::Door { object, .. } => {
+                self.place(object, None, None, note)?;
+            }
             // The table holds no designations: the view's players list them.
             Fact::SeenCards { .. } | Fact::Designations { .. } => {}
             Fact::Library { player, order } => {

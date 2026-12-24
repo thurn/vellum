@@ -6,7 +6,7 @@
 //!
 //! Implements: none. Defines event records and collects them for consumers.
 
-use vellum_card::{Castings, CounterKind, ManaColor, TurnStep, Zone};
+use vellum_card::{Castings, CounterKind, Door, ManaColor, TurnStep, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::cause::{Cause, StackIx, Tag};
@@ -492,6 +492,20 @@ pub enum Event<L: Layout = Small> {
         to: ObjectRef<L>,
         multiplicity: L::Multiplicity,
     },
+    /// The door `door` of the Room `object` changed as `change` says (see [CR 709.5c]): "“Left
+    /// half unlocked” and “right half unlocked” are designations that a permanent on the
+    /// battlefield can have." `player` is the one who unlocked or locked it: the player who took
+    /// the action, the controller of the ability that says to, or for a door unlocked as the
+    /// Room entered, the Room's controller. Appended after the others, so that adding it renumbered
+    /// none of them in a hash.
+    ///
+    /// [CR 709.5c]: https://yawgatog.com/resources/magic-rules/#R7095c
+    DoorChanged {
+        object: ObjectRef<L>,
+        player: Seat,
+        door: Door,
+        change: DoorChange,
+    },
 }
 
 impl Copy for Event<Small> {}
@@ -501,4 +515,22 @@ impl Copy for Event<Small> {}
 pub struct Tagged<L: Layout = Small> {
     pub event: Event<L>,
     pub tag: Tag<L>,
+}
+
+/// What happened to a door of a Room ([`Event::DoorChanged`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DoorChange {
+    /// It lost its unlocked designation (see [CR 709.5g]): "that permanent loses the appropriate
+    /// unlocked designation."
+    ///
+    /// [CR 709.5g]: https://yawgatog.com/resources/magic-rules/#R7095g
+    Locked,
+    /// It was given its unlocked designation, and the other door is locked.
+    Unlocked,
+    /// It was given its unlocked designation, and the other door had its own already, so the
+    /// Room is fully unlocked (see [CR 709.5i]): "Such an ability triggers when that permanent
+    /// has one of the two unlocked designations and gets the other".
+    ///
+    /// [CR 709.5i]: https://yawgatog.com/resources/magic-rules/#R7095i
+    FullyUnlocked,
 }

@@ -22,6 +22,6 @@ impl FaceList {
     /// draw it as the card back. Allocates nothing.
     #[must_use]
     pub fn faceless_object(&self, object: &ObjectView) -> bool {
-        object.name.is_some() && self.find_printed_object(object).is_none()
+        object.printed_name().is_some() && self.find_printed_object(object).is_none()
     }
 }

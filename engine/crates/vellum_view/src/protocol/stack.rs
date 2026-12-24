@@ -2,8 +2,8 @@
 
 use vellum_engine::card::CardShape as Shape;
 use vellum_engine::card::{
-    Act, Amount, Behavior, CastingIx, CastingOption, CostKeyword, Effect, FaceAbility, Measure,
-    ReducingKeyword, RewritingKeyword, TriggerEvent, Words,
+    Act, Amount, Behavior, CastingIx, CastingOption, CostKeyword, Door, Effect, FaceAbility,
+    FaceIx, Measure, ReducingKeyword, RewritingKeyword, TriggerEvent, Words,
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::stacks::TriggerBatch as _;
@@ -11,7 +11,7 @@ use vellum_engine::state::{AbilityTarget, StackEntry};
 use vellum_engine::{GameTable, Layout, Observation, SlotId, UnsignedNumber as _};
 
 use super::build::{ability_order, name};
-use super::{ObjectId, PaidCost, StackItem, TargetRef, side};
+use super::{DoorSide, ObjectId, PaidCost, StackItem, TargetRef, side};
 
 /// The costs the spell `e` was cast with: a flashback cost, which is an alternative cost
 /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)), or else the options of
@@ -174,8 +174,8 @@ pub(super) fn stack_item_cast<L: Layout>(
         };
     }
     let def = t.def(e.card());
-    let face = def.face(e.face());
-    let id = e.ability();
+    let (door, up, id) = door_with(t, e);
+    let face = def.face(up);
     let (index, granted, (triggered, nth), ability) = if let Some(id) = id {
         let (index, list, granted) = match id {
             FaceAbility::Own(i) => (i.get(), face.abilities, false),
@@ -198,14 +198,14 @@ pub(super) fn stack_item_cast<L: Layout>(
         Some(label)
     } else if chapter.is_some() || ability.room_of().is_some() {
         // A chapter's badge has its number, so its plate drops it; a room keeps its name.
-        let mut text = vellum_card::render::render_ability_of_read(def, e.face(), ability, &words);
+        let mut text = vellum_card::render::render_ability_of_read(def, up, ability, &words);
         let symbols = chapter
             .and(text.split_once(" — "))
             .map(|(s, _)| s.len() + " — ".len());
         text.drain(..symbols.unwrap_or(0));
         Some(text)
     } else if let Some(id) = id {
-        super::rules_text::unprinted_read(t, e.card(), e.face(), id, &words)
+        super::rules_text::unprinted_read(t, e.card(), up, id, &words)
     } else {
         Some(vellum_card::render::render_ability_read(ability, &words))
     };
@@ -256,6 +256,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         chapters,
         crew,
         related_object: related_trigger_object(obs, e, ability),
+        door,
         cycling: ability.is_cycling(),
         firebending: ability.is_firebending(),
         station: ability.is_station(),
@@ -302,7 +303,34 @@ fn ability_name<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntr
         .then(|| e.source().filter(|&source| obs.shown().is_current(source)))
         .flatten()
         .and_then(|source| name(t, obs, source.slot));
-    given.unwrap_or_else(|| def.face_name(e.face())).to_owned()
+    given
+        .unwrap_or_else(|| def.face_name(door_with(t, e).1))
+        .to_owned()
+}
+
+/// The door of a Room that has the ability `e`, the face whose printed text says it, and the
+/// ability on that face. With both doors unlocked the Room's face lists the abilities of both
+/// halves, the left one's first, and each is printed on its own half. For any other source, the
+/// face up and the ability as the entry names them.
+fn door_with<L: Layout>(
+    t: &GameTable,
+    e: &StackEntry<L>,
+) -> (Option<DoorSide>, FaceIx, Option<FaceAbility>) {
+    let (def, up, id) = (t.def(e.card()), e.face(), e.ability());
+    let Some(FaceAbility::Own(index)) = id.filter(|_| def.shape == Shape::Room) else {
+        return (None, up, id);
+    };
+    let left = u8::try_from(def.front().abilities.len()).expect("a face of a few abilities");
+    let (door, index) = match up {
+        FaceIx::FUSED if index.get() >= left => (Door::Right, index.get() - left),
+        FaceIx::BACK => (Door::Right, index.get()),
+        _ => (Door::Left, index.get()),
+    };
+    (
+        Some(door.into()),
+        door.face(),
+        Some(FaceAbility::own(index)),
+    )
 }
 
 /// The Vehicle or Mount that the triggering creature helped crew or saddle.

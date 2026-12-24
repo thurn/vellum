@@ -22,13 +22,14 @@
 //! Implements: none. Stores and applies effects with copiable values supplied by the caller.
 
 use vellum_card::FaceIx;
+use vellum_card::definition::Shape;
 
 use super::{Affects, Continuous, ContinuousEffect, Effects, Kinds, Payload};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::SlotId;
 use crate::invariants::{At, Violation, check};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue};
 use crate::memos::Memo;
 use crate::object::{Flag, ObjectRef};
 use crate::query::Copiable;
@@ -61,6 +62,22 @@ impl<L: Layout> Effects<L> {
                     && matches!(e.affected, Affects::Object { slot: s, .. } if s == slot)
             })
             .max_by_key(|e| e.timestamp)
+    }
+
+    /// Has each copy effect on the permanent in `slot` that gives it the values of a Room give
+    /// them with the face `up`: the doors are the permanent's own, whatever it copies (see
+    /// CR 709.5b).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn turn_copied_rooms(&mut self, t: &GameTable, slot: L::Slot, up: FaceIx) {
+        for e in self.entries.as_mut_slice() {
+            if matches!(e.affected, Affects::Object { slot: s, .. } if s == slot)
+                && let Payload::Copy(values) = &mut e.payload
+                && values.shape(t) == Shape::Room
+            {
+                *values = (*values).turned(t, up);
+            }
+        }
     }
 }
 
@@ -192,13 +209,10 @@ impl<L: Layout> State<L> {
         values: Copiable<L>,
         duration: Duration,
     ) -> Result<(), Full> {
-        let flipped = self.object(permanent.slot()).flags.has(Flag::Flipped);
-        self.set_copy(
-            source,
-            permanent,
-            values.with_flipped_status(t, flipped),
-            duration,
-        )
+        let slot = permanent.slot();
+        let flipped = self.object(slot).flags.has(Flag::Flipped);
+        let values = self.with_own_doors(t, slot, values.with_flipped_status(t, flipped))?;
+        self.set_copy(source, permanent, values, duration)
     }
 
     /// [`State::become_copy`] with a duration bound to `holder` (see CR 611.2b): starts the
@@ -221,7 +235,7 @@ impl<L: Layout> State<L> {
         if o.is_token() && !o.flags.has(Flag::Copy) {
             self.remember(slot, Memo::Really(o.card))?;
         }
-        let values = values.with_flipped_status(t, flipped);
+        let values = self.with_own_doors(t, slot, values.with_flipped_status(t, flipped))?;
         self.object_mut(slot).face = values.face_up();
         self.flags.derived_dirty = true;
         let copy = Continuous::Copy(permanent.into(), values);
@@ -286,17 +300,19 @@ impl<L: Layout> State<L> {
                     );
                     self.object(slot).card
                 });
+                // A Room has the doors it unlocked itself (see CR 709.5b).
+                let face = self.doors_under(slot).unwrap_or(FaceIx::FRONT);
                 let o = self.object_mut(slot);
                 o.card = card;
-                o.face = FaceIx::FRONT;
+                o.face = face;
                 o.flags.set(Flag::Copy, false);
                 cleared.insert(slot);
             }
         }
         if !cleared.is_empty() {
-            let _ = self
-                .memos
-                .end(|e| !(cleared.contains(e.slot) && matches!(e.memo, Memo::Really(_))));
+            let _ = self.memos.end(|e| {
+                !(cleared.contains(e.slot) && matches!(e.memo, Memo::Really(_) | Memo::Doors(_)))
+            });
         }
     }
 

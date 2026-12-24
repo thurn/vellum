@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use vellum_card::{CastingOption, CostKeyword, ReducingKeyword, RewritingKeyword};
 use vellum_messages::Msg;
 
-use super::{DecisionId, Kind, Mana, ObjectId, Side, StackItem, Step, TargetRef};
+use super::{DecisionId, DoorSide, Kind, Mana, ObjectId, Side, StackItem, Step, TargetRef};
 use crate::prompt::PromptView;
 
 /// A casting option ([`CastingOption`]) by its keyword.
@@ -497,6 +497,11 @@ pub enum Candidate {
     /// Turn the face-down permanent in `slot` face up, paying its card's mana cost.
     TurnFaceUp {
         slot: ObjectId,
+    },
+    /// Pay the mana cost of the locked half `door` of the Room in `slot` to unlock it.
+    Unlock {
+        slot: ObjectId,
+        door: DoorSide,
     },
     /// Pay {3} to put the player's revealed companion from outside the game into their hand.
     Companion,

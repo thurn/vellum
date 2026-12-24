@@ -92,6 +92,7 @@ pub mod replacement;
 pub mod resolving_choices;
 pub mod retarget;
 pub mod roles;
+pub mod rooms;
 pub mod rulings;
 pub mod seasons;
 pub mod second_halves;
@@ -226,6 +227,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     resolving_choices::BY_CARD,
     retarget::BY_CARD,
     roles::BY_CARD,
+    rooms::BY_CARD,
     behold_and_anchors::BY_CARD,
     second_halves::BY_CARD,
     rulings::BY_CARD,

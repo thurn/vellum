@@ -740,15 +740,15 @@ pub fn phyrexian_least_life<L: Layout>(
         | Opt::Ability(_)
         | Opt::Object(_)
         | Opt::TurnFaceUp(_)
+        | Opt::Unlock { .. }
         | Opt::Companion
         | Opt::ConvokeHybrid { .. }
         | Opt::FreeMulligan => 0,
     }
 }
 
-/// Appends the priority actions casting and activation add: spells and abilities, none while
-/// a spell with split second is on the stack (`activation_options` takes back the casts, see
-/// [`split_second`]).
+/// Appends the spells and abilities a player may cast or activate, none while a spell with
+/// split second is on the stack (`activation_options` takes back the casts, see [`split_second`]).
 pub(crate) fn priority_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,

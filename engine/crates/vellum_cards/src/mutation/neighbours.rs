@@ -26,6 +26,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 
+use vellum_card::definition::Shape;
 use vellum_card::{Ability, AbilityKind, Behavior, CardDef, Effect, Face, Node, Objects};
 
 mod abilities;
@@ -415,6 +416,11 @@ fn own_mutants(def: &'static CardDef) -> Vec<Mutant> {
     let mut out = Vec::new();
     let reads_link = reads_link(def);
     for (f, face) in def.faces.iter().enumerate() {
+        // Those of a Room with both doors unlocked or neither are made of its halves
+        // ([`with_face`]).
+        if face.is_doors() {
+            continue;
+        }
         let face_name = if f == 0 {
             String::new()
         } else {
@@ -593,6 +599,11 @@ fn with_face(def: &CardDef, index: usize, face: Face) -> &'static CardDef {
                 ..faces[1]
             }
         };
+    }
+    if def.shape == Shape::Room {
+        let both = [faces[0].abilities, faces[1].abilities].concat();
+        faces[2] = Face::both_doors(def.name, &faces[0], &faces[1], leak_slice(both));
+        faces[3] = Face::locked(&faces[0]);
     }
     leak(CardDef {
         name: def.name,

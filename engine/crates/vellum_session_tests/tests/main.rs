@@ -92,6 +92,7 @@ mod replacement_saves;
 mod resume_folder;
 mod revealed_hands;
 mod rewind;
+mod rooms;
 mod sacrifice_at_least;
 mod saves;
 mod script;

@@ -13,9 +13,9 @@ use vellum_engine::{
 };
 
 use super::{
-    CardType, DecisionId, Facing, Keyword, ObjectId, ObjectRecord, ObjectView, PlayerView, Players,
-    SHARED_PILE_SIDE, SharedPiles, Side, StackItem, Status, StopsSetting, TurnView, decision_view,
-    game_events, halt_view, outcome_view, own_number, stack_item,
+    CardType, DecisionId, DoorsView, Facing, Keyword, ObjectId, ObjectRecord, ObjectView,
+    PlayerView, Players, SHARED_PILE_SIDE, SharedPiles, Side, StackItem, Status, StopsSetting,
+    TurnView, decision_view, game_events, halt_view, outcome_view, own_number, stack_item,
 };
 
 mod ability_changes;
@@ -29,7 +29,7 @@ pub use drawn::Drawn;
 use marks::finish_objects;
 
 use objects::{
-    class_bars, combat_view, cost_to_cast, counter_views, designations, face_down_ward,
+    class_bars, combat_view, cost_to_cast, counter_views, designations, doors, face_down_ward,
     saga_chapters,
 };
 use players::{companion_payer, player_state};
@@ -423,6 +423,7 @@ fn is_transformed<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Sl
             .is_some_and(|card| t.def(card).shape == Shape::Transforming)
 }
 
+#[allow(clippy::too_many_lines, reason = "one record, field by field")]
 fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> ObjectView {
     let o = obs.object(slot);
     let on_battlefield = o.zone() == Zone::Battlefield;
@@ -435,16 +436,22 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     let chosen = obs.shown().chosen(slot);
     let class_bars = class_bars(t, obs, slot, on_battlefield);
     let designations = designations(obs, slot, on_battlefield, !class_bars.is_empty());
+    let doors = doors(t, obs, slot);
     ObjectView::from(ObjectRecord {
         slot: ObjectId(slot.num()),
         zone: o.zone().into(),
         owner,
         controller,
-        name: name(t, obs, slot).map(str::to_owned),
+        name: doors
+            .as_ref()
+            .map_or_else(|| name(t, obs, slot).map(str::to_owned), DoorsView::name),
         // Which copy of its name a card is, the engine cannot say: the game sets it
         // ([`show_printings`]).
         printing: None,
-        other_face: obs.other_face_name(t, slot).map(str::to_owned),
+        other_face: (obs.other_face_name(t, slot))
+            .filter(|_| doors.is_none())
+            .map(str::to_owned),
+        doors,
         transformed: on_battlefield && is_transformed(t, obs, slot),
         facing: if o.face().is_face_down() {
             Facing::Down

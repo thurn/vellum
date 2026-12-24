@@ -31,7 +31,10 @@ fn engine_names() -> Vec<&'static str> {
     }
     let mut names: Vec<_> = defs
         .iter()
-        .flat_map(|d| d.face_ixs().map(|f| d.face_name(f)))
+        .flat_map(|d| d.face_ixs().map(move |f| (d, f)))
+        // A Room with both doors locked has no name, and the UI draws it by its doors' names.
+        .filter(|(d, f)| !(d.shape == Shape::Room && *f == FaceIx::LOCKED))
+        .map(|(d, f)| d.face_name(f))
         .collect();
     names.sort_unstable();
     names.dedup();

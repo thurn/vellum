@@ -220,6 +220,8 @@ impl<L: Layout> Policy<'_, L> {
                     0
                 }
             },
+            // A locked half does for its cost what casting it would have done.
+            Opt::Unlock { slot, door } => self.cast(slot, door.face(), Castings::NONE),
             _ => 0,
         }
     }

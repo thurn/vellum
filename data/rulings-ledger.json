@@ -7360,6 +7360,117 @@
       ]
     }
   ],
+  "Grand Entryway // Elegant Rotunda": [
+    {
+      "published_at": "2024-09-20",
+      "hash": "51012d7972fe",
+      "untestable": "No scenario reads the name or mana value of a permanent with several. The vellum_rules test a_room_on_the_battlefield_has_the_names_and_mana_value_of_its_unlocked_doors shows it."
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "f2d37e947320",
+      "waiting": [
+        "Keys to the House"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "a33509bce7b0",
+      "scenario": [
+        "the half of a Room that was cast is unlocked as it enters, and the other later",
+        "the right half of a Room is cast, and its left door unlocked"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "bdaef0f2d754",
+      "untestable": "The engine has one object for each card, whatever faces its definition has, so no count can see two."
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "05ef3ca5ff6e",
+      "scenario": [
+        "a half of a Room is cast from a graveyard by its own mana value"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "facd441d9948",
+      "waiting": [
+        "Lithoform Engine"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "b5d8318e69ae",
+      "untestable": "Elegant Rotunda's ability has up to two targets, so it always has enough, and Grand Entryway's has none."
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "a6676270fda0",
+      "scenario": [
+        "the half of a Room that was cast is unlocked as it enters, and the other later",
+        "the right half of a Room is cast, and its left door unlocked"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "1505253b348b",
+      "scenario": [
+        "the half of a Room that was cast is unlocked as it enters, and the other later",
+        "a door is not unlocked in response to a spell"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "c8688b2c652c",
+      "waiting": [
+        "Keys to the House"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "2562933b72ca",
+      "scenario": [
+        "the half of a Room that was cast is unlocked as it enters, and the other later",
+        "the right half of a Room is cast, and its left door unlocked"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "2329b0d748bb",
+      "untestable": "No scenario reads the mana value of a card in a hidden zone. The vellum_rules test a_room_card_in_a_hand_has_both_names_and_the_mana_value_of_both_halves shows it."
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "7bb4ff9a131c",
+      "scenario": [
+        "a half of a Room is named, and the other half can still be cast"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "2898eeadca02",
+      "scenario": [
+        "a Room put onto the battlefield has both doors locked"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "67ce71ce7b72",
+      "scenario": [
+        "Eerie triggers as a Room enters and as it is fully unlocked",
+        "unlocking the first of a Room's two locked doors does not fully unlock it"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "9b97acacd535",
+      "scenario": [
+        "a Room put onto the battlefield has both doors locked"
+      ]
+    }
+  ],
   "Green Sun's Zenith": [
     {
       "published_at": "2011-06-01",
@@ -11833,6 +11944,23 @@
       "scenario": [
         "Ophidian that draws nothing deals its damage",
         "blocked Ophidian draws nothing"
+      ]
+    }
+  ],
+  "Optimistic Scavenger": [
+    {
+      "published_at": "2024-09-20",
+      "hash": "67ce71ce7b72",
+      "scenario": [
+        "Eerie triggers as a Room enters and as it is fully unlocked",
+        "unlocking the first of a Room's two locked doors does not fully unlock it"
+      ]
+    },
+    {
+      "published_at": "2024-09-20",
+      "hash": "983b00173076",
+      "waiting": [
+        "Replenish"
       ]
     }
   ],

@@ -370,6 +370,7 @@ fn option<L: Layout>(t: &GameTable, s: &State<L>, o: Opt<L>) -> String {
             None => "an ability".to_owned(),
         },
         Opt::TurnFaceUp(slot) => format!("turn {} face up", named(slot)),
+        Opt::Unlock { slot, door } => format!("unlock the {door:?} door of {}", named(slot)),
         Opt::Companion => "put their companion into their hand".to_owned(),
     }
 }

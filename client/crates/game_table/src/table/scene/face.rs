@@ -30,7 +30,7 @@ pub(super) fn card_layers<'a>(
         && shown.copy_name.is_none()
         && shown.text.is_none()
         && stack_x.is_none()
-        && let Some(name) = shown.name.as_deref()
+        && let Some(name) = shown.printed_name()
     {
         let id = faces.list().find(name);
         return CardLayers {
@@ -40,7 +40,7 @@ pub(super) fn card_layers<'a>(
         };
     }
     let (listed, board) =
-        faces.listed_board_of_with_x(shown, shown.name.as_deref().unwrap_or(""), stack_x);
+        faces.listed_board_of_with_x(shown, shown.printed_name().unwrap_or(""), stack_x);
     let full = full_size
         .then(|| faces.full_layers_of_object_with_x(shown, stack_x))
         .flatten();
@@ -55,7 +55,7 @@ pub(super) fn card_layers<'a>(
 /// printing, or a token's, which tells apart tokens that share a name, is found first.
 pub(in crate::table) fn face_of(faces: &Faces, shown: &ObjectView) -> Option<u16> {
     faces
-        .listed_board_of(shown, shown.name.as_deref().unwrap_or(""))
+        .listed_board_of(shown, shown.printed_name().unwrap_or(""))
         .1
 }
 

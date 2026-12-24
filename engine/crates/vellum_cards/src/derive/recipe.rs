@@ -160,6 +160,8 @@ pub(in crate::derive) enum Recipe {
     ActivateReduced {
         attach: bool,
     },
+    /// The player unlocks the second door of a Room of theirs beside the source.
+    FullyUnlockRoom(Seat),
     /// Player 0 casts the source, an Aura, from hand on a creature of this player's, then
     /// attacks.
     EnchantThenAttack(Seat),
@@ -377,6 +379,10 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::CountersPut(_)
         | TriggerEvent::Cycles
         | TriggerEvent::TappedForMana => Vec::new(),
+        // A door is unlocked as its half is cast, and by the special action, which the walk
+        // from each place of a Room with a locked door takes.
+        TriggerEvent::UnlocksDoor => vec![Recipe::PlaySource],
+        TriggerEvent::FullyUnlocksRoom => on(event, Recipe::FullyUnlockRoom),
         TriggerEvent::Chapter { first, .. } => vec![Recipe::Chapter(first)],
         TriggerEvent::ClassLevel(level) => vec![Recipe::ClassLevel(level)],
         TriggerEvent::State(condition) => vec![match *condition {

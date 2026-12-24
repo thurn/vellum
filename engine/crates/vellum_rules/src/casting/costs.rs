@@ -717,6 +717,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::ManaPrice { .. }
         | Pending::Companion { .. }
         | Pending::CompanionPayment { .. }
+        | Pending::UnlockingDoor { .. }
         | Pending::PayingToAttack { .. }
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }

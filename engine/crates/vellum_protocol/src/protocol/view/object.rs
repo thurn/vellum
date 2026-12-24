@@ -38,6 +38,16 @@ impl From<ObjectRecord> for ObjectView {
     }
 }
 
+impl ObjectView {
+    /// The name its card is found by, to draw it: its own, or for a Room with both doors locked,
+    /// which has no name, its left half's.
+    #[must_use]
+    pub fn printed_name(&self) -> Option<&str> {
+        let door = || self.doors.as_ref().map(|doors| doors.left.name.as_str());
+        self.name.as_deref().or_else(door)
+    }
+}
+
 impl Deref for ObjectView {
     type Target = ObjectRecord;
 

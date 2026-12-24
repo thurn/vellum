@@ -15,12 +15,14 @@ use super::{
 mod ability_changes;
 mod battle;
 mod designations;
+mod doors;
 mod exile;
 mod object;
 mod station;
 
 pub use ability_changes::{AbilityChange, MarkedAbility};
 pub use designations::{DesignationView, LevelBar};
+pub use doors::{Door, DoorSide, DoorsView};
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
 pub use object::ObjectView;
 pub use station::{StationSymbol, StationView};
@@ -411,6 +413,10 @@ pub struct ObjectRecord {
     /// When true, `other_face` names the front face it transformed from.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub transformed: bool,
+    /// On the battlefield: the doors of a Room. `name` is then its unlocked half's, both names,
+    /// or none while both doors are locked.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub doors: Option<DoorsView>,
     /// Whether a permanent is face up or face down, part of its status (CR 110.5). A face-down
     /// one is a 2/2 creature with no name or text, whatever its card (CR 708.2a).
     pub facing: Facing,
@@ -719,6 +725,9 @@ pub enum StackItem {
             skip_serializing_if = "Option::is_none"
         )]
         related_object: Option<ObjectId>,
+        /// The door that has the ability, where its source is a Room.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        door: Option<DoorSide>,
         /// The ability is cycling or typecycling.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         cycling: bool,

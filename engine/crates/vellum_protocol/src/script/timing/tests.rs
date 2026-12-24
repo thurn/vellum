@@ -52,6 +52,7 @@ pub(super) fn vanish(subject: Subject, why: Why, object: Option<ObjectView>) -> 
 
 fn ability(triggered: bool) -> StackItem {
     StackItem::Ability {
+        door: None,
         source: Some(ObjectId(1)),
         ability: 0,
         granted: false,
@@ -608,6 +609,7 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
     });
     table.stack.push(Entry {
         item: StackItem::Ability {
+            door: None,
             source: Some(ObjectId(2)),
             ability: 0,
             granted: false,

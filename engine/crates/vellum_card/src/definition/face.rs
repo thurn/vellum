@@ -11,7 +11,7 @@ use crate::mana::ManaCost;
 use crate::words::SubtypeWords;
 
 /// The characteristics printed on one face.
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct Face {
     /// The name of a split half or a back face. Other front faces take [`CardDef::name`], which
     /// is the card's name wherever it is not a permanent or spell with another face up
@@ -112,6 +112,9 @@ pub enum FaceUse {
     TransformingBack,
     Alternative,
     Fused,
+    /// A Room with both doors unlocked or with neither, which only a permanent can be
+    /// ([`Shape::Room`]).
+    Doors,
     /// The prototyped characteristics of a single-faced card ([`Face::prototyped`]).
     Prototype,
     /// The combined back face of a meld pair ([`Shape::Melded`]).

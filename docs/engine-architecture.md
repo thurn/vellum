@@ -628,11 +628,17 @@ from the card store's layout. `check` refuses a face count the shape does not
 allow, and the rules read the shape where they branch on it, never inferring it
 from the faces. A split card off the stack answers with both halves combined
 (two names, both sets of types and colors, the sum of the mana values), and on
-the stack is the half cast (CR 709.4). A prototype's inset is a face of its own
-at `FaceIx::PROTOTYPE`, and a face-down spell or permanent uses `FaceIx::DOWN`,
-a nameless 2/2. A face holds its printed characteristics and its abilities. An
-`Ability`'s fields are private, set by `const fn` builders (`vellum_card`'s
-`ability.rs`):
+the stack is the half cast (CR 709.4). A Room (`Shape::Room`, CR 709.5) is a
+split card whose permanent has only its unlocked halves, so its definition has
+two more faces, made of the halves by `room!`: `FaceIx::FUSED` with both doors
+unlocked, whose abilities are the left half's and then the right half's, and
+`FaceIx::LOCKED` with neither. The face up says which doors are unlocked, and no
+other state does, except under a copy effect (`Memo::Doors`).
+`State::change_door` is the one mutator, and it renumbers what names an ability
+by its index. A prototype's inset is a face of its own at `FaceIx::PROTOTYPE`,
+and a face-down spell or permanent uses `FaceIx::DOWN`, a nameless 2/2. A face
+holds its printed characteristics and its abilities. An `Ability`'s fields are
+private, set by `const fn` builders (`vellum_card`'s `ability.rs`):
 
 - its kind (spell, activated, mana, triggered, static, replacement), cost (mana,
   tap, sacrifice, discard, life, exile and the rest) and timing;
@@ -1195,7 +1201,9 @@ step-boundary events, or wait for their source to leave
   the nth cast (`stack/trigger/cast_number.rs`), both reading a count made
   before the trigger is matched.
 - `TriggerEvent::Room` carries the room whose ability a venture fired (§4.5,
-  `player_marks`).
+  `player_marks`). It is about dungeons: the doors of a Room card have
+  `TriggerEvent::UnlocksDoor` and `FullyUnlocksRoom`, both matched against
+  `Event::DoorChanged` (`objects/room.rs`).
 - A delayed triggered ability matches any event, not only a step's beginning or
   its source leaving, and may last for a duration kept in its card data, so an
   entry stores no expiry.
@@ -1669,6 +1677,8 @@ Combat is factored into single picks with legality-aware candidates:
   same one (the planeswalker is held by link, so one that has left is attacked
   by nothing). The memo is written only in a game with `Capability::Ninjutsu`.
   Crew taps creatures one pick at a time until the power requirement is met.
+  Unlocking a door (CR 116.2m) is `Opt::Unlock` at sorcery timing, paid through
+  the same questions as turning a permanent face up (`objects/room.rs`).
   Exalted, attack triggers (Adeline, Ragavan), combat-damage triggers (Coveted
   Jewel, Etali's poison) and planeswalker damage fall out of the event pipeline.
 

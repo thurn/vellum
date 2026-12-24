@@ -324,7 +324,7 @@ impl FaceList {
     pub(super) fn find_printed_object(&self, object: &ObjectView) -> Option<FaceId> {
         (object.printing.and_then(|ix| self.printing(ix)))
             .or_else(|| (object.token_printing.as_deref()).and_then(|printing| self.find(printing)))
-            .or_else(|| self.find(object.name.as_deref()?))
+            .or_else(|| self.find(object.printed_name()?))
     }
 
     /// The faces, in [`FaceId`] order.

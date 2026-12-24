@@ -233,6 +233,7 @@ pub fn shape_source(record: &Record) -> Option<String> {
         "transform" => "Transforming".into(),
         "double_faced_token" if transforming_token(record) => "Transforming".into(),
         "modal_dfc" => "Modal".into(),
+        "split" if is_room(record) => "Room".into(),
         "split" => {
             let fuse = record.keywords.iter().any(|keyword| keyword == "Fuse");
             format!("Split {{ fuse: {fuse} }}")
@@ -251,6 +252,19 @@ pub fn shape_source(record: &Record) -> Option<String> {
         _ => return None,
     };
     Some(format!("vellum_card::definition::Shape::{variant}"))
+}
+
+/// Whether the split card `record` is a Room, whose halves share one type line ([CR 709.5a]):
+/// "Each half of a split card with a shared type line shares the types and subtypes listed on
+/// that card's shared type line."
+///
+/// [CR 709.5a]: https://yawgatog.com/resources/magic-rules/#R7095a
+fn is_room(record: &Record) -> bool {
+    record.faces.first().is_some_and(|face| {
+        face.type_line
+            .split_once('—')
+            .is_some_and(|(_, subtypes)| subtypes.split_whitespace().any(|word| word == "Room"))
+    })
 }
 
 /// Whether the inset face of `record` is an Omen ([CR 721.2a]): "an object that has the

@@ -50,7 +50,8 @@ pub struct Paying<L: Layout = Small> {
     /// The spell on the stack, which a rider changes: none while the rules check whether a
     /// card could be cast at all.
     object: Option<Spell<L>>,
-    /// For an activated ability of a permanent, the restrictions whose
+    /// For the unlock cost of a door, the restrictions that let their mana pay it
+    /// ([`AlsoPays::UnlockCosts`]). For an activated ability of a permanent, the restrictions whose
     /// [`ManaRestriction::abilities`] accept that permanent, a bit per restriction by the
     /// game's number: read as the payment starts, while the permanent is on the battlefield.
     /// The game numbers such restrictions first ([`GameTable::restriction`]).
@@ -113,6 +114,22 @@ impl<L: Layout> Paying<L> {
             return Paying::NOTHING;
         }
         abilities_of(s, t, slot, equip)
+    }
+
+    /// A payment of the unlock cost of a door (see CR 116.2m): in a game whose cards make no
+    /// restricted mana, one for nothing.
+    #[inline]
+    pub(crate) fn unlocking(t: &GameTable) -> Paying<L> {
+        if !t.can(Capability::RemembersMana) {
+            return Paying::NOTHING;
+        }
+        let accepts = (t.restrictions().iter().enumerate())
+            .take_while(|(_, restriction)| restriction.also.pays_abilities())
+            .filter(|(_, restriction)| restriction.also == AlsoPays::UnlockCosts);
+        Paying {
+            abilities: accepts.fold(0, |bits, (i, _)| bits | 1 << i),
+            ..Paying::NOTHING
+        }
     }
 
     /// A payment for casting the card in `slot` as its face `face`, not yet on the stack: in a
@@ -334,7 +351,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
             break;
         }
         let Some(filter) = restriction.also.ability_sources() else {
-            if equip && permanent {
+            if equip && permanent && restriction.also == AlsoPays::EquipAbilities {
                 abilities |= 1 << i;
             }
             continue;

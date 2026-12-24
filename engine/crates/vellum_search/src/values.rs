@@ -366,6 +366,9 @@ pub(crate) fn by_shape(def: &CardDef, face_value: impl Fn(&Face) -> i16) -> i16 
             let mean = sum / i32::try_from(def.faces.len().max(1)).unwrap_or(1);
             i16::try_from(mean).unwrap_or(i16::MAX)
         }
+        // One half is cast, and the other may be unlocked later: worth its better half, not the
+        // two with both doors unlocked.
+        CardShape::Room => faces.take(2).max().unwrap_or(0),
         CardShape::Single
         | CardShape::Modal
         | CardShape::Split { .. }

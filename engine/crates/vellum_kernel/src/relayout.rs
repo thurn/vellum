@@ -466,6 +466,10 @@ impl<L: Layout> Relayout for Opt<L> {
             Opt::Ability(i) => Opt::Ability(index::<M>(i.into())),
             Opt::Object(s) => Opt::Object(slot(s)),
             Opt::TurnFaceUp(s) => Opt::TurnFaceUp(slot(s)),
+            Opt::Unlock { slot: s, door } => Opt::Unlock {
+                slot: slot(s),
+                door,
+            },
             Opt::Companion => Opt::Companion,
         }
     }

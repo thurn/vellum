@@ -232,6 +232,7 @@ pub fn draw(before: &GameUpdate, cards: Cards) -> (GameUpdate, Vec<StepTiming>) 
 /// A triggered ability of the viewer's Serra Angel in `source`, as a view's stack lists it.
 pub fn ability(source: ObjectId) -> StackItem {
     StackItem::Ability {
+        door: None,
         source: Some(source),
         ability: 0,
         granted: false,

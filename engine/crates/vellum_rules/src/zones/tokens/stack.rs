@@ -44,6 +44,10 @@ pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     if what.face(t).types.contains(Types::BATTLE) {
         return false;
     }
+    // The doors of one of the stacked Rooms could not be unlocked alone.
+    if what.shape(t) == vellum_card::definition::Shape::Room {
+        return false;
+    }
     let blocks_stack = |a: &vellum_card::Ability| {
         a.layer()
             .is_some_and(|spec| !matches!(spec.affected, Objects::This))

@@ -152,6 +152,7 @@ fn create_batch<L: Layout>(
         entry.attach = None;
         may_stack &= entry.x.is_zero();
     }
+    let what = what.as_entering(t);
     let count_u64 = vellum_kernel::UnsignedNumber::to_u64(count);
     let mut tokens = Bitboard::EMPTY;
     // A copy of a double-faced permanent enters with the same face up (CR 707.8a).

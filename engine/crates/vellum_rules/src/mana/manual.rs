@@ -88,6 +88,7 @@ impl<L: Layout> ManualOption<L> {
             | Opt::Ability(_)
             | Opt::Object(_)
             | Opt::TurnFaceUp(_)
+            | Opt::Unlock { .. }
             | Opt::Companion => None,
         }
     }

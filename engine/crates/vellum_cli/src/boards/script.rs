@@ -147,6 +147,7 @@ impl Scripted {
                 | Action::Cast { player, .. }
                 | Action::Activate { player, .. }
                 | Action::TurnFaceUp { player, .. }
+                | Action::Unlock { player, .. }
                 | Action::Companion { player }
                 | Action::Answer { player, .. } => {
                     if player == seat {

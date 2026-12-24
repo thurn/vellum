@@ -29,6 +29,7 @@ mod control;
 mod counters;
 pub(crate) mod damage;
 mod delayed;
+mod doors;
 mod draw;
 mod entered;
 mod exiled;

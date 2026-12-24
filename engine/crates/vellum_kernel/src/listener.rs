@@ -216,6 +216,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::TappedForMana
         // The permanent, and the player who gained control of it.
         | ClassifiedTrigger::ControlChanged { .. }
+        // The Room, and the player who unlocked its door.
+        | ClassifiedTrigger::DoorUnlocked { .. }
         // The permanent counters are put on, and the player who puts them.
         | ClassifiedTrigger::CountersPut(_) => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
@@ -454,6 +456,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::Crime
         | EventKind::SpellCopied
         | EventKind::Transformed
+        | EventKind::DoorUnlocked
         | EventKind::RingTempted
         | EventKind::Acted
         | EventKind::TappedForMana
@@ -696,6 +699,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::LeavesGraveyard
             | EventKind::PutIntoExile
             | EventKind::Transformed
+            | EventKind::DoorUnlocked
             | EventKind::RingTempted
             | EventKind::DesignationTaken
             | EventKind::DealtTotal

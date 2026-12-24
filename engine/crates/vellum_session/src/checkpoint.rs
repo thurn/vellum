@@ -259,6 +259,11 @@ pub enum Face {
     /// Face down with ward {2}, as a cloaked or disguised permanent is
     /// ([CR 701.58a](https://yawgatog.com/resources/magic-rules/#R70158a)).
     DownWard,
+    /// A Room with both doors unlocked. One with only its left or right door unlocked has
+    /// `Front` or `Back` up ([CR 709.5](https://yawgatog.com/resources/magic-rules/#R7095)).
+    BothDoors,
+    /// A Room with neither door unlocked.
+    Locked,
 }
 
 impl Face {
@@ -268,6 +273,8 @@ impl Face {
             FaceIx::BACK => Face::Back,
             FaceIx::DOWN => Face::Down,
             FaceIx::DOWN_WARD => Face::DownWard,
+            FaceIx::FUSED => Face::BothDoors,
+            FaceIx::LOCKED => Face::Locked,
             face => unreachable!("no face {}", face.get()),
         }
     }
@@ -278,6 +285,8 @@ impl Face {
             Face::Back => FaceIx::BACK,
             Face::Down => FaceIx::DOWN,
             Face::DownWard => FaceIx::DOWN_WARD,
+            Face::BothDoors => FaceIx::FUSED,
+            Face::Locked => FaceIx::LOCKED,
         }
     }
 }
@@ -605,7 +614,8 @@ impl Checkpoint {
             .battlefield
             .iter()
             .map(|b| {
-                let creature = game_index(t, &b.card).map_or(true, |card| {
+                let values = b.copy_of.as_ref().unwrap_or(&b.card);
+                let creature = game_index(t, values).map_or(true, |card| {
                     t.def(card)
                         .face(b.face.ix())
                         .types

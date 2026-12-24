@@ -77,7 +77,8 @@ fn used(option: &Candidate) -> Option<(ObjectId, bool)> {
         Candidate::PlayLand { slot }
         | Candidate::Cast { slot, .. }
         | Candidate::Activate { slot, .. }
-        | Candidate::TurnFaceUp { slot } => Some((slot, true)),
+        | Candidate::TurnFaceUp { slot }
+        | Candidate::Unlock { slot, .. } => Some((slot, true)),
         Candidate::Mana { slot, .. } => Some((slot, false)),
         _ => None,
     }
@@ -252,10 +253,15 @@ impl Priority {
                     offered,
                     ways,
                     ..
-                }) if let [Way::Offered { index: way, .. }] = ways[..] => Clicked::Answers(
-                    Run::new(Purpose::Priority, [Step::Index(way)]).trading(*slot, *offered),
-                ),
-                // Several ways to use it: the choice among them opens over the priority.
+                }) if let [Way::Offered { index: way, .. }] = ways[..]
+                    && !self.offered[usize::from(way)].unlocks =>
+                {
+                    Clicked::Answers(
+                        Run::new(Purpose::Priority, [Step::Index(way)]).trading(*slot, *offered),
+                    )
+                }
+                // Several ways to use it, or a door to unlock: the choice opens over the
+                // priority.
                 Some(card) => {
                     let mut prompt = act_prompt(slot);
                     if card.omen {

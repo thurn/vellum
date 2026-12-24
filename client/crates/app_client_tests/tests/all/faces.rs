@@ -442,6 +442,7 @@ fn a_trigger_with_no_plate_face_is_drawn_from_its_source_s_full_size_face() {
     let teferi = builder.card(ZoneName::Battlefield, Side::YOU, name).slot;
     let mut update = builder.update();
     update.view.stack.push(StackItem::Ability {
+        door: None,
         source: Some(teferi),
         ability: 0,
         granted: false,

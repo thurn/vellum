@@ -275,12 +275,17 @@ fn restrictions(
             }
         }
     }
-    if restriction.also == AlsoPays::EquipAbilities {
-        let next = leak(ManaRestriction {
-            also: AlsoPays::Nothing,
-            ..*restriction
-        });
-        out.push(("not for equip abilities".to_owned(), next));
+    for (also, costs) in [
+        (AlsoPays::EquipAbilities, "equip abilities"),
+        (AlsoPays::UnlockCosts, "unlocking doors"),
+    ] {
+        if restriction.also == also {
+            let next = leak(ManaRestriction {
+                also: AlsoPays::Nothing,
+                ..*restriction
+            });
+            out.push((format!("not for {costs}"), next));
+        }
     }
     if let Some(filter) = restriction.also.ability_sources() {
         let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));

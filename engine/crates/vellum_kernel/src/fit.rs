@@ -503,6 +503,7 @@ impl<L: Layout> State<L> {
             | Pending::ManaPrice { .. }
             | Pending::Companion { .. }
             | Pending::CompanionPayment { .. }
+            | Pending::UnlockingDoor { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }

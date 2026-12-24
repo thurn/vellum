@@ -352,6 +352,13 @@ pub enum Memo<L: Layout = Small> {
     /// turn" ([`vellum_card::ModeCount::ONE_UNCHOSEN_THIS_TURN`]): it ends as the next turn
     /// begins ([`State::forget_used_this_turn`]).
     ModeChosenThisTurn { ability: u8, mode: ModeIx },
+    /// The face of the Room this permanent is under a copy effect, which says which of its doors
+    /// are unlocked: the face it has again as the effect ends. The designations are the
+    /// permanent's own, whatever it copies (see [CR 709.5b]). Only a permanent whose own card is
+    /// a Room, and that is a copy, has one.
+    ///
+    /// [CR 709.5b]: https://yawgatog.com/resources/magic-rules/#R7095b
+    Doors(vellum_card::FaceIx),
 }
 
 impl<L: Layout> Memo<L> {
@@ -364,7 +371,7 @@ impl<L: Layout> Memo<L> {
             Memo::ExiledWith(_) | Memo::LastChosenBy(_) => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) => Kinds::EXILED_UNTIL,
             Memo::Chosen(_) | Memo::ModeChosen { .. } => Kinds::CHOSEN,
-            Memo::Really(_) => Kinds::REALLY,
+            Memo::Really(_) | Memo::Doors(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_) | Memo::PairedWith(_) | Memo::PairedUnder(_) => {
                 Kinds::PUT_WITH
             }
@@ -447,6 +454,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::LorePutBy(_)
+            | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::FirstCast(..)
             | Memo::FirstEntry(..) => Zone::Battlefield,
@@ -548,6 +556,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
+            | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
@@ -601,6 +610,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
+            | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
@@ -681,6 +691,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
+            | Memo::Doors(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
@@ -755,43 +766,12 @@ impl<L: Layout> Memo<L> {
             Memo::ReducedWith(link) => Memo::ReducedWith(link.relayout()),
             Memo::Holds(timestamp) => Memo::Holds(timestamp),
             Memo::TributePaid => Memo::TributePaid,
+            Memo::Doors(face) => Memo::Doors(face),
             Memo::DiscardedOn { turn, by } => Memo::DiscardedOn { turn, by },
             Memo::LorePutBy(player) => Memo::LorePutBy(player),
             Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
             Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
-        }
-    }
-
-    /// Whether `other` duplicates this memo on the same object. A permanent can use
-    /// several different abilities or convoke several different spells in a turn.
-    #[inline]
-    pub(super) fn same_variant(self, other: Memo<L>) -> bool {
-        match (self, other) {
-            (Memo::Convoked(a), Memo::Convoked(b))
-            | (Memo::CrewedBy(a), Memo::CrewedBy(b))
-            | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
-            (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
-            (Memo::LorePutBy(a), Memo::LorePutBy(b)) => a == b,
-            (Memo::Resolutions(a, _), Memo::Resolutions(b, _)) => a == b,
-            (Memo::AbilityUsedThisTurn(a), Memo::AbilityUsedThisTurn(b))
-            | (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,
-            // Several cards may be spliced onto one spell, two copies of one card among them
-            // (see CR 702.47b: "You can't splice any one card onto the same spell more than
-            // once", which says nothing of another card with the same name).
-            (Memo::Spliced(_), Memo::Spliced(_)) => false,
-            // A source may hold several effects, one memo for each timestamp.
-            (Memo::Holds(a), Memo::Holds(b)) => a == b,
-            // An object may have had several modes chosen, one memo for each.
-            (Memo::ModeChosen { .. }, Memo::ModeChosen { .. })
-            | (Memo::ModeChosenThisTurn { .. }, Memo::ModeChosenThisTurn { .. }) => self == other,
-            // A card remembers one thing its cost's creature attacked, a player or a
-            // planeswalker.
-            (
-                Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_),
-                Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_),
-            ) => true,
-            _ => std::mem::discriminant(&self) == std::mem::discriminant(&other),
         }
     }
 }

@@ -32,6 +32,7 @@ mod counters;
 mod craft;
 mod dice;
 mod distinct;
+mod doors;
 pub use distinct::MOST_LINKED;
 mod everywhere;
 mod expressions;
@@ -83,8 +84,12 @@ impl CardDef {
             return Err(match expected {
                 1 => Malformed::ExpectedOneFace,
                 2 => Malformed::ExpectedTwoFaces,
+                4 => Malformed::ExpectedDoors,
                 _ => Malformed::ExpectedFusedFace,
             });
+        }
+        if let Err(malformed) = doors::card(self) {
+            return Err(malformed);
         }
         let mut i = 0;
         while i < self.faces.len() {
@@ -93,6 +98,8 @@ impl CardDef {
                 FaceUse::Prototype
             } else if bestow && i == 1 {
                 FaceUse::Bestowed
+            } else if matches!(self.shape, Shape::Room) && i >= 2 {
+                FaceUse::Doors
             } else if i == 2 {
                 FaceUse::Fused
             } else {

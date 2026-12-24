@@ -9,5 +9,6 @@ pub mod mutate;
 pub mod one_shot;
 pub(crate) mod phasing;
 pub(crate) mod preparation;
+pub(crate) mod room;
 
 pub mod designation;

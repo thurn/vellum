@@ -3,7 +3,7 @@
 use super::build::Builder;
 use super::moves::{counted, set_counters};
 use super::{Act, Fact, Subject, Tally};
-use crate::protocol::{Counter, CounterAction, DesignationView, ObjectId, StackItem};
+use crate::protocol::{Counter, CounterAction, DesignationView, DoorSide, ObjectId, StackItem};
 
 impl Builder<'_> {
     /// The next event can already use the new slot, even if the token leaves before
@@ -43,6 +43,31 @@ impl Builder<'_> {
             },
             cause,
         );
+    }
+
+    /// A door of the Room in `slot` is unlocked, or locked: one step that says which, whose record
+    /// has the door and the name the Room has with it.
+    pub(super) fn change_door(
+        &mut self,
+        slot: ObjectId,
+        door: DoorSide,
+        unlocked: bool,
+        cause: Option<Subject>,
+    ) {
+        let Some(mut object) = self.table.objects.get(&slot).cloned() else {
+            return;
+        };
+        let Some(doors) = &mut object.doors else {
+            return;
+        };
+        doors.door_mut(door).unlocked = unlocked;
+        object.name = doors.name();
+        let fact = Fact::Door {
+            object,
+            door,
+            unlocked,
+        };
+        self.emit(Act::Set { fact }, cause);
     }
 
     /// Whether `cause` is a station ability of the permanent in `slot`.

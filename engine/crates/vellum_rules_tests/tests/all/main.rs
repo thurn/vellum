@@ -254,6 +254,7 @@ mod reveal_until;
 mod revealed_top;
 mod revolt;
 mod ring;
+mod rooms;
 mod rules;
 mod sacrifice_costs;
 mod sacrifice_mana;

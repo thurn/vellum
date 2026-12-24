@@ -101,6 +101,7 @@ fn numbers() {
         (EventKind::DealtTotal, 40),
         (EventKind::PlayerLost, 41),
         (EventKind::ControlChanged, 42),
+        (EventKind::DoorUnlocked, 44),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");
@@ -183,6 +184,7 @@ fn numbers() {
             },
             56,
         ),
+        (Memo::Doors(vellum_card::FaceIx::LOCKED), 57),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

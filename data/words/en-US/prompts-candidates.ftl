@@ -200,6 +200,9 @@ prompt-candidate-ability = Ability
 prompt-candidate-trigger = Put { POSSESSIVE($card) } trigger on the stack
 # Composed: turning a face-down permanent face up.
 prompt-candidate-turn-face-up = Turn { $card } face up
+# Composed: unlocking the one door of a Room that can be unlocked, on the choice a click on the
+# Room opens. Where both can be, each button is the name of its half.
+prompt-candidate-unlock = Unlock
 # Composed: from "Pay {1} to put into hand" on Arena's companion button (_IBqPx0gcag 5:05).
 # `$card` is the companion's name, or `prompt-candidate-companion-unnamed`.
 prompt-candidate-companion = Put { $card } into your hand

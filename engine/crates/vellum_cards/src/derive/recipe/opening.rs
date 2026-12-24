@@ -594,6 +594,25 @@ pub(in crate::derive) fn open_recipe(
             out.aim(player, props::VANILLA.card);
             out
         }
+        Recipe::FullyUnlockRoom(player) => {
+            let room = names::GRAND_ENTRYWAY_ELEGANT_ROTUNDA;
+            let mut out = new("unlock the second door of a Room");
+            if def.name != room {
+                out.start.interaction = Vec::leak([out.start.interaction, &[room]].concat());
+            }
+            let permanents = &mut out.start.setup.players[player.index()].permanents;
+            let mut beside = permanents.to_vec();
+            beside.push(Permanent::new(room).doors(false, true));
+            beside.extend([Permanent::new(names::PLAINS); 2]);
+            *permanents = Vec::leak(beside);
+            out.own_turn(player);
+            out.stimuli.push(Stimulus::Try(Action::Unlock {
+                player,
+                card: room,
+                door: "Grand Entryway",
+            }));
+            out
+        }
         Recipe::LoseLife(player, threshold) => {
             let mut out = new("lose life by paying for a land");
             out.start.setup.players[player.index()].life = i16::from(threshold) + 1;

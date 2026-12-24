@@ -11,6 +11,7 @@ use crate::fixed::Full;
 use crate::game::start;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::objects::room;
 use crate::profile::{self, Stops};
 use crate::replacement::event::{Cause, Sink, StackIx};
 #[cfg(debug_assertions)]
@@ -518,6 +519,7 @@ fn perform_priority<L: Layout>(
         | Opt::Cast { .. }
         | Opt::Activate { .. }
         | Opt::TurnFaceUp(_)
+        | Opt::Unlock { .. }
         | Opt::Companion
         | Opt::Mana { .. } => {
             // An action other than passing: no loop through it is one of mandatory actions
@@ -580,6 +582,7 @@ fn take_action<L: Layout>(
         Opt::TurnFaceUp(slot) => {
             face_down::begin_turning_face_up(s, t, &mut x.events, player, slot)
         }
+        Opt::Unlock { slot, door } => room::begin(s, t, &mut x.events, player, slot, door),
         Opt::Companion => crate::game::companion::begin(s, t, &mut x.events, player),
         Opt::Mana { slot, color } => {
             if let Some(permanent) = s.permanent_at(slot) {
@@ -703,6 +706,7 @@ fn perform_unpaused<L: Layout>(
             | Opt::Ability(_)
             | Opt::Object(_)
             | Opt::TurnFaceUp(_)
+            | Opt::Unlock { .. }
             | Opt::Companion => unreachable!("a trigger-order decision offers only triggers"),
         },
         DecisionKind::Attacker | DecisionKind::AttackTarget => combat::attack(s, t, sink, option()),

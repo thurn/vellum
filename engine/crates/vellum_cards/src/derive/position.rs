@@ -154,6 +154,9 @@ impl Place {
         {
             places.push(Place::Battlefield(FaceIx::BACK));
         }
+        if def.shape == vellum_card::definition::Shape::Room {
+            places.extend([FaceIx::BACK, FaceIx::LOCKED].map(Place::Battlefield));
+        }
         places.push(Place::Graveyard);
         if def
             .faces
@@ -174,12 +177,10 @@ impl Place {
     }
 
     pub(super) fn words(self) -> String {
-        let face = |face: FaceIx| {
-            if face == FaceIx::FRONT {
-                ""
-            } else {
-                " transformed"
-            }
+        let face = |face: FaceIx| match face {
+            FaceIx::FRONT => "",
+            FaceIx::LOCKED => " with both doors locked",
+            _ => " transformed",
         };
         match self {
             Place::Hand => "from hand".to_owned(),

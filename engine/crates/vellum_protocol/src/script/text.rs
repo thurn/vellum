@@ -422,6 +422,14 @@ impl Display for Fact {
                 ..
             } => write!(f, "turn {number} {} {}", wire(active), wire(step)),
             Fact::Object { object } => write!(f, "{} {}", Named(object), Status(object)),
+            Fact::Door {
+                object,
+                door,
+                unlocked,
+            } => {
+                let change = if *unlocked { "unlocks" } else { "locks" };
+                write!(f, "{} {change} its {} door", Named(object), wire(door))
+            }
             Fact::SeenCards { look } => {
                 write!(f, "{} ({})", MsgText(&look.title), look.cards.len())
             }

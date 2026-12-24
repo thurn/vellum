@@ -404,6 +404,17 @@ impl<L: Layout> Relayout for Event<L> {
             &Event::Transformed { object } => Event::Transformed {
                 object: object.relayout(),
             },
+            &Event::DoorChanged {
+                object,
+                player,
+                door,
+                change,
+            } => Event::DoorChanged {
+                object: object.relayout(),
+                player,
+                door,
+                change,
+            },
             &Event::Mutated { object, controller } => Event::Mutated {
                 object: object.relayout(),
                 controller,

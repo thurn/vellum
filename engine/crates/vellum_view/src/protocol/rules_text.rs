@@ -18,7 +18,8 @@ use vellum_card::render::{
 };
 use vellum_card_store::STORE;
 use vellum_engine::card::{
-    Amount, FaceAbility, FaceIx, Keywords, Players, Subtype, Supertypes, Types, Words,
+    Amount, CardDef, CardShape as Shape, FaceAbility, FaceIx, Keywords, Players, Subtype,
+    Supertypes, Types, Words,
 };
 use vellum_engine::state::{CastStep, Count, Flag, ObjectMarks, Pending, StackEntry};
 use vellum_engine::{CardId, GameTable, Layout, Observation, UnsignedNumber as _, Zone};
@@ -287,8 +288,9 @@ pub(super) fn object_rules<L: Layout>(
                 .filter(|&subtype| !printed.contains(t.subtypes(), subtype))
                 .map(Subtype::name)
                 .collect();
-            let line = type_line
-                .get_or_insert_with(|| printed_type_line(t.def(card).face_name(object.face())));
+            let line = type_line.get_or_insert_with(|| {
+                printed_type_line(type_line_face(t.def(card), object.face()))
+            });
             line.push_str(if line.contains(" — ") { " " } else { " — " });
             line.push_str(&added.join(" "));
         }
@@ -320,8 +322,9 @@ pub(super) fn object_rules<L: Layout>(
             };
             let effective =
                 effective_type_line(supertypes, types, shown_subtypes.iter(t.subtypes()));
-            type_line = (effective != printed_type_line(t.def(card).face_name(object.face())))
-                .then_some(effective);
+            type_line = (effective
+                != printed_type_line(type_line_face(t.def(card), object.face())))
+            .then_some(effective);
         }
         // CR 305.7: when an effect sets a land's subtype to one or more basic land types, the
         // land loses all abilities generated from its rules text and gains the intrinsic mana
@@ -535,6 +538,15 @@ fn type_line_with_subtypes(name: &str, subtypes: impl Iterator<Item = Subtype>) 
         types.to_owned()
     } else {
         format!("{types} — {}", subtypes.join(" "))
+    }
+}
+
+/// The name of the face whose printed type line the face `up` of `def` has: a Room has that of
+/// either half whatever doors are unlocked (see CR 709.5a).
+fn type_line_face(def: &CardDef, up: FaceIx) -> &'static str {
+    match def.shape {
+        Shape::Room => def.face_name(FaceIx::FRONT),
+        _ => def.face_name(up),
     }
 }
 

@@ -308,6 +308,11 @@ pub const fn when_enters(effect: &'static Effect) -> Ability {
     Ability::triggered(&Trigger::ENTERS).effect(effect)
 }
 
+/// When you unlock this door, do `effect`: of the half of a Room that has the ability.
+pub const fn when_unlocked(effect: &'static Effect) -> Ability {
+    Ability::triggered(&Trigger::UNLOCKS_THIS_DOOR).effect(effect)
+}
+
 /// When this permanent leaves the battlefield, do `effect`. A card whose one printed ability is
 /// "When this creature enters or leaves the battlefield, [effect]" (Keldon Marauders, Aven
 /// Riftwatcher) lists `when_enters(effect)` and then `when_leaves(effect).in_paragraph_before()`

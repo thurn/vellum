@@ -514,6 +514,16 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             slot: ObjectId(object.slot.num()),
             level,
         },
+        Event::DoorChanged {
+            object,
+            door,
+            change,
+            ..
+        } => GameEvent::DoorChanged {
+            slot: ObjectId(object.slot.num()),
+            door: door.into(),
+            unlocked: change != vellum_engine::event::DoorChange::Locked,
+        },
         Event::DesignationTaken {
             player,
             designation,

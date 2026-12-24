@@ -328,6 +328,7 @@ pub(super) fn gather_extra(
             | Shape::Transforming
             | Shape::Modal
             | Shape::Split { .. }
+            | Shape::Room
             | Shape::Adventure
             | Shape::Omen
             | Shape::Prepared

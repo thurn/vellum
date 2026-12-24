@@ -43,7 +43,7 @@ pub(super) fn card_names(defs: &[&'static CardDef]) -> (Vec<usize>, Vec<&'static
     let split_and_prepared_cards = names
         .iter()
         .map(|&i| defs[i])
-        .filter(|def| matches!(def.shape, Shape::Split { .. } | Shape::Prepared));
+        .filter(|def| def.shape.is_split() || matches!(def.shape, Shape::Prepared));
     let double_faced_cards = defs
         .iter()
         .copied()

@@ -94,6 +94,12 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::KeepTapped { kept } => (30_isize, kept).hash(state),
             Self::Enlist { attacker, seen } => (31_isize, attacker, seen).hash(state),
             Self::ChooseProtector { battle } => (32_isize, battle).hash(state),
+            Self::UnlockingDoor {
+                player,
+                slot,
+                door,
+                remaining,
+            } => (33_isize, player, slot, door, remaining).hash(state),
         }
     }
 }

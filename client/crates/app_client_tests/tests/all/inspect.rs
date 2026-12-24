@@ -618,6 +618,7 @@ fn tall_inspector_clears_revealed_cards_over_targets() {
         vec![timing(300.0)],
     ));
     after.view.stack.push(StackItem::Ability {
+        door: None,
         source: Some(chasm_slot),
         ability: 0,
         granted: false,

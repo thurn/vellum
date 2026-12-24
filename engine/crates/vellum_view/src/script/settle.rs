@@ -177,10 +177,14 @@ impl Builder<'_> {
             && now.other_face.is_some()
             && now.name == next.other_face
             && now.other_face == next.name;
-        if now.facing != next.facing || now.name.is_some() != next.name.is_some() || transformed {
+        // A Room with both doors locked has no name, and lies face up all the same.
+        let named = now.name.is_some() || now.doors.is_some();
+        let named_next = next.name.is_some() || next.doors.is_some();
+        if now.facing != next.facing || named != named_next || transformed {
             now.facing = next.facing;
             now.name.clone_from(&next.name);
             now.other_face.clone_from(&next.other_face);
+            now.doors.clone_from(&next.doors);
             now.types.clone_from(&next.types);
             now.keywords.clone_from(&next.keywords);
             now.pt = next.pt;
@@ -479,6 +483,7 @@ fn unknown_in_library(holder: Side, object: &ObjectView) -> ObjectView {
         name: None,
         other_face: None,
         transformed: false,
+        doors: None,
         types: Vec::new(),
         keywords: Vec::new(),
         pt: None,

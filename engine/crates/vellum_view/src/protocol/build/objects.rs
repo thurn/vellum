@@ -7,7 +7,9 @@ use vellum_engine::state::{
 use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
-use super::super::{Combat, CounterView, DesignationView, LevelBar, ObjectId, StationView};
+use super::super::{
+    Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId, StationView,
+};
 
 /// What the card in `slot` would cost its caster now, when that differs from its printed cost:
 /// a card in the viewer's own hand, or one in exile that the viewer may cast. An opponent of
@@ -210,6 +212,24 @@ pub(super) fn saga_chapters<L: Layout>(
 /// each with the paragraph that says it ([`super::ObjectRecord::class_bars`]); none unless it is a
 /// face-up Class on the battlefield, as `on_battlefield` says. A game with no Class pays one
 /// capability test.
+/// The doors of a Room on the battlefield, which every player sees.
+pub(super) fn doors<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<DoorsView> {
+    let up = obs.shown().room_face(t, slot)?;
+    let def = t.def(obs.card(slot)?);
+    let door = |door: vellum_card::Door| Door {
+        name: def.face_name(door.face()).to_owned(),
+        unlocked: door.is_unlocked(up),
+    };
+    Some(DoorsView {
+        left: door(vellum_card::Door::Left),
+        right: door(vellum_card::Door::Right),
+    })
+}
+
 pub(super) fn class_bars<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,

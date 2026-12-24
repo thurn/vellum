@@ -212,6 +212,11 @@ pub enum ClassifiedTrigger {
     CountersPut(Option<CounterKind>),
     /// A permanent transforms into the face with the ability ([`TriggerEvent::Transforms`]).
     Transformed,
+    /// The door with the ability becomes unlocked ([`TriggerEvent::UnlocksDoor`]), or with
+    /// `fully` the second door of a Room does ([`TriggerEvent::FullyUnlocksRoom`]).
+    DoorUnlocked {
+        fully: bool,
+    },
     /// A player cycles a card ([`TriggerEvent::Cycles`]): the card itself ("this card"), or
     /// one the subject's filter accepts.
     Cycled,
@@ -326,6 +331,8 @@ impl ClassifiedTrigger {
             TriggerEvent::PlayerLoses => Self::PlayerLost,
             TriggerEvent::CountersPut(kind) => Self::CountersPut(kind),
             TriggerEvent::Transforms => Self::Transformed,
+            TriggerEvent::UnlocksDoor => Self::DoorUnlocked { fully: false },
+            TriggerEvent::FullyUnlocksRoom => Self::DoorUnlocked { fully: true },
             TriggerEvent::EntersOrTransformsInto => Self::Enters(EntersTrigger::EntersOrTransforms),
             TriggerEvent::Cycles => Self::Cycled,
             TriggerEvent::Acts(acts) => Self::Acted(acts),
@@ -379,6 +386,7 @@ impl ClassifiedTrigger {
             Self::PlayerLost => EventKind::PlayerLost,
             Self::CountersPut(_) => EventKind::CountersPut,
             Self::Transformed => EventKind::Transformed,
+            Self::DoorUnlocked { .. } => EventKind::DoorUnlocked,
             Self::Cycled => EventKind::Cycled,
             Self::Acted(_) | Self::Expended(_) => EventKind::Acted,
             Self::TappedForMana => EventKind::TappedForMana,
