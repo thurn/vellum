@@ -228,6 +228,11 @@ impl Round<'_> {
             let has_independent = queue.iter().any(|(f, _)| !self.exclusive.contains(f));
             has_exclusive && has_independent
         };
+        let yields = self.phase == RunPhase::Deferred;
+        let canonical = yields && self.verifier.canonical_platform(self.ctx).is_some();
+        // Made before any batch starts. The renewer once made it when its thread began to run, and
+        // a train boundary that had passed by then went unseen until the next poll.
+        let polls = super::train::TrainPollSchedule::new(self.ctx, canonical, TRAIN_POLL);
         thread::scope(|scope| {
             let mut workers = Vec::new();
             if split {
@@ -258,7 +263,9 @@ impl Round<'_> {
                     }));
                 }
             }
-            let renewer = scope.spawn(|| self.renew_until(&done, self.verifier.renew_every));
+            let renewer = scope.spawn(|| {
+                self.renew_until(&done, self.verifier.renew_every, polls);
+            });
             let mut panicked = None;
             for worker in workers {
                 if let Err(panic) = worker.join() {
@@ -767,13 +774,15 @@ impl Round<'_> {
     /// a train, it also asks on each [`TRAIN_POLL`] and whenever a scheduled train boundary
     /// passes on a canonical host whether one needs this platform, and if so stops pending
     /// builds, waits and batches under way so a due train does not wait for them to finish.
-    fn renew_until(&self, done: &AtomicBool, every: Duration) {
+    fn renew_until(
+        &self,
+        done: &AtomicBool,
+        every: Duration,
+        mut poll_schedule: super::train::TrainPollSchedule,
+    ) {
         let nap = every.min(Duration::from_millis(100));
         let mut last = Instant::now();
         let yields = self.phase == RunPhase::Deferred;
-        let canonical = yields && self.verifier.canonical_platform(self.ctx).is_some();
-        let mut poll_schedule =
-            super::train::TrainPollSchedule::new(self.ctx, canonical, TRAIN_POLL);
         while !done.load(Ordering::SeqCst) {
             thread::sleep(nap);
             // The train lease's own timer records its loss (see `train::lease`). The batches
