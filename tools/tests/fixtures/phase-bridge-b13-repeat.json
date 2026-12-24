@@ -1,0 +1,1018 @@
+{
+ "70,000 Light-Years from Home": {
+  "name": "70,000 Light-Years from Home",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Exile target creature or Spacecraft. Its controller may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": null,
+     "destination": "Exile",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Spacecraft"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SearchLibrary",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "HasSupertype",
+         "value": "Basic"
+        }
+       ]
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "reveal": true,
+      "target_player": {
+       "type": "ParentTargetController"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": "Library",
+       "destination": "Hand",
+       "target": {
+        "type": "Any"
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "ChangeZone",
+        "origin": null,
+        "destination": "Hand",
+        "target": {
+         "type": "ParentTarget"
+        },
+        "owner_library": false,
+        "enter_transformed": false,
+        "enter_tapped": false,
+        "enters_attacking": false
+       },
+       "cost": null,
+       "sub_ability": {
+        "kind": "Spell",
+        "effect": {
+         "type": "Shuffle",
+         "target": {
+          "type": "ParentTargetController"
+         }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "optional_player": {
+      "type": "ParentTargetController"
+     },
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Exile target creature or Spacecraft. Its controller may search their library for a basic land card, reveal it, put it into their hand, then shuffle.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "9356aee1-3d2b-4d17-8863-663e1ddf56f3",
+  "metadata": {
+   "source_printing_ids": [
+    "02080f42-863a-471b-992b-67e35ef1b7b7"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "TRK"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Assassin's Trophy": {
+  "name": "Assassin's Trophy",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Green"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Permanent"
+      ],
+      "controller": "Opponent",
+      "properties": []
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SearchLibrary",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "HasSupertype",
+         "value": "Basic"
+        }
+       ]
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "reveal": false,
+      "target_player": {
+       "type": "ParentTargetController"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": "Library",
+       "destination": "Battlefield",
+       "target": {
+        "type": "Any"
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Shuffle",
+        "target": {
+         "type": "ParentTargetController"
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "optional_player": {
+      "type": "ParentTargetController"
+     },
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Destroy target permanent an opponent controls. Its controller may search their library for a basic land card, put it onto the battlefield, then shuffle.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Green"
+  ],
+  "scryfall_oracle_id": "ac10d218-f9a6-4058-9cda-a15ca1b0b7b5",
+  "metadata": {
+   "source_printing_ids": [
+    "0c4f4ff8-efd2-4d22-8491-54bd6e73006c",
+    "2b4c0e5f-3437-4fae-ab9f-36a36a086e88",
+    "5885c728-67a9-4f8c-943d-1dca22b9d8f9",
+    "5e530961-1cb5-4208-ac49-f0963bac0134",
+    "906b6e99-128f-4c11-8daf-16099d35b0d4",
+    "932efc19-9bfd-4501-a623-ff6765a356d8",
+    "aaf258fc-3ba4-4b83-bdbf-10a07e0b6c03",
+    "abd61b58-78d0-4e0c-aedd-d34feeaebe91",
+    "aeb63464-d06b-4626-a57a-1e393ef04a58",
+    "d00efb55-a859-408c-b727-6914584c06d2",
+    "d6644d62-3d2a-4db1-a387-736fcad9a851",
+    "d66da05e-b3a7-4557-a7c3-97051ba24cab",
+    "def90432-6d13-4d28-aa27-f75dd26456bb",
+    "ed6c7d29-71b4-4134-b591-5598f479d592"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2X2",
+   "ACR",
+   "ECC",
+   "GRN",
+   "MKM",
+   "PGRN",
+   "PMKM",
+   "PRM",
+   "SLD",
+   "SOC",
+   "TMC"
+  ],
+  "rulings": [
+   {
+    "date": "2018-10-05",
+    "text": "If the permanent's controller doesn't search their library, they don't shuffle their library."
+   },
+   {
+    "date": "2018-10-05",
+    "text": "If the target permanent is a legal target but isn't destroyed, most likely because it has indestructible, its controller may search their library."
+   },
+   {
+    "date": "2018-10-05",
+    "text": "If the target permanent is an illegal target by the time Assassin's Trophy tries to resolve, the spell doesn't resolve. No player searches their library."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "If the permanent's controller doesn't search their library, they don't shuffle their library."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "If the target permanent is a legal target but isn't destroyed, most likely because it has indestructible, its controller may search their library."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "If the target permanent is an illegal target by the time Assassin's Trophy tries to resolve, the spell doesn't resolve. No player searches their library."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Cleansing Wildfire": {
+  "name": "Cleansing Wildfire",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.\nDraw a card.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SearchLibrary",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "HasSupertype",
+         "value": "Basic"
+        }
+       ]
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "reveal": false,
+      "target_player": {
+       "type": "ParentTargetController"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": "Library",
+       "destination": "Battlefield",
+       "target": {
+        "type": "Any"
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": true,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Shuffle",
+        "target": {
+         "type": "ParentTargetController"
+        }
+       },
+       "cost": null,
+       "sub_ability": {
+        "kind": "Spell",
+        "effect": {
+         "type": "Draw",
+         "count": {
+          "type": "Fixed",
+          "value": 1
+         },
+         "target": {
+          "type": "Controller"
+         }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false,
+        "sub_link": "SequentialSibling"
+       },
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "optional_player": {
+      "type": "ParentTargetController"
+     },
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Destroy target land. Its controller may search their library for a basic land card, put it onto the battlefield tapped, then shuffle.\nDraw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "993b92f4-4160-4171-9e67-90dc935030fe",
+  "metadata": {
+   "source_printing_ids": [
+    "492d77e5-acc6-41b8-8930-f39d69234919"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ZNR"
+  ],
+  "rulings": [
+   {
+    "date": "2020-09-25",
+    "text": "If the target land is an illegal target by the time Cleansing Wildfire tries to resolve, the spell doesn\u2019t resolve. No player searches for a basic land card and you don\u2019t draw a card. If the target is legal but not destroyed (most likely because it has indestructible), its controller does search for a basic land card and you do draw a card."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "Glistening Dawn": {
+  "name": "Glistening Dawn",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Incubate X twice, where X is the number of lands you control. (To incubate X, create an Incubator token with X +1/+1 counters on it and \"{2}: Transform this token.\" It transforms into a 0/0 Phyrexian artifact creature.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Incubate",
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "ObjectCount",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Land"
+        ],
+        "controller": "You",
+        "properties": []
+       }
+      }
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Incubate X twice, where X is the number of lands you control.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "repeat_for": {
+     "type": "Fixed",
+     "value": 2
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "13ee85c3-a16a-41ac-bbaa-c7549c700a03",
+  "metadata": {
+   "related_token_ids": [
+    "4db065f6-6ce4-5ce5-a19a-02dfc694ba5b",
+    "f4fd5aae-f65c-5d73-88ce-2a052c7616f8"
+   ],
+   "source_printing_ids": [
+    "5443f4f6-a549-4912-a919-69e3570a9933",
+    "6f4cc2dc-9ae8-4da1-8d9d-b2999f37625e"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MOM",
+   "PMOM"
+  ],
+  "rulings": [
+   {
+    "date": "2023-04-14",
+    "text": "Use the number of lands you control as Glistening Dawn resolves to determine the value of X."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Carnage Interpreter": {
+  "name": "Carnage Interpreter",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "BlackRed",
+    "BlackRed"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Devil",
+    "Detective"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, discard your hand, then investigate four times. (To investigate, create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")\nAs long as you have one or fewer cards in hand, this creature gets +2/+2 and has menace.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Discard",
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "HandSize",
+        "player": {
+         "type": "Controller"
+        }
+       }
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Investigate"
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "repeat_for": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, discard your hand, then investigate four times.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 2
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     },
+     {
+      "type": "AddKeyword",
+      "keyword": "Menace"
+     }
+    ],
+    "condition": {
+     "type": "QuantityComparison",
+     "lhs": {
+      "type": "Ref",
+      "qty": {
+       "type": "HandSize",
+       "player": {
+        "type": "Controller"
+       }
+      }
+     },
+     "comparator": "LE",
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "As long as you have one or fewer cards in hand, ~ gets +2/+2 and has menace."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Red"
+  ],
+  "scryfall_oracle_id": "4bc79fb3-81bb-42ed-9bbb-93f8cede3094",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CLU"
+  ],
+  "rulings": [
+   {
+    "date": "2024-02-02",
+    "text": "Clue is an artifact type. Even though it appears on some cards with other permanent types, it's never a creature type, a land type, or anything but an artifact type."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "If an effect refers to a Clue, it means any Clue artifact, not just a Clue artifact token. For example, you can sacrifice Wrench to pay for Alquist Proft, Master Sleuth's activated ability."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "Once Carnage Interpreter has been blocked, causing it to gain menace by removing cards from your hand won't cause it to stop being blocked."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "Some abilities trigger \"whenever you sacrifice a Clue\". Those abilities trigger whenever you sacrifice a Clue for any reason, not just to activate a Clue's activated ability."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "Some spells and abilities that investigate may require targets. If each target chosen is an illegal target as that spell or ability tries to resolve, it won't resolve. You won't create any Clue tokens."
+   },
+   {
+    "date": "2024-02-02",
+    "text": "You can't sacrifice a Clue to pay multiple costs. For example, you can't sacrifice a Clue token to activate its own ability and also to activate Alquist Proft, Master Sleuth's ability."
+   }
+  ]
+ },
+ "Chain of Acid": {
+  "name": "Chain of Acid",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Destroy target noncreature permanent. Then that permanent's controller may copy this spell and may choose a new target for that copy.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Permanent",
+       {
+        "Non": "Creature"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CopySpell",
+      "target": {
+       "type": "SelfRef"
+      },
+      "retarget": {
+       "type": "MayChooseNewTargets"
+      },
+      "starting_loyalty_from_casualty_sacrifice": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "optional_player": {
+      "type": "ParentTargetController"
+     },
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Destroy target noncreature permanent. Then that permanent's controller may copy this spell and may choose a new target for that copy.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "0b1a27bd-bb98-44f8-8357-666fabfeabf0",
+  "metadata": {
+   "source_printing_ids": [
+    "fbc535ff-81d7-49cf-8f85-b6f45d9b6a44"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ONS",
+   "PLST"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ }
+}

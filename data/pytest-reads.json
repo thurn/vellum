@@ -1368,6 +1368,10 @@
     "tools/tests/test_phase_bridge_b13_persist.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-persist.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_repeat.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-repeat.json"
     ]
   }
 }
