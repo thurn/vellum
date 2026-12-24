@@ -382,14 +382,12 @@ def allowlist(name: str) -> str:
 
 CARD_NAME_TREE: list[str] = tree(card_names.SCOPE)
 CARD_NAME_MODULES: list[str] = [
-    module(m) for m in ("card_names", "cards", "card_files", "card_store", "set_groups")
+    module(m) for m in ("card_names", "card_names_lex", "card_store")
 ]
 
 CARD_NAME_INPUTS: list[str] = [
     *CARD_NAME_TREE,
     "engine/crates/**",
-    "engine/cards/**",
-    "docs/sample-decks/**",
     "data/card-store.tsv",
     allowlist("card-names"),
     *CARD_NAME_MODULES,

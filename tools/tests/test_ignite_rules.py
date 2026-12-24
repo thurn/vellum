@@ -174,56 +174,14 @@ def test_card_names_stay_out_of_generic_code(tmp_path: Path) -> None:
     assert outcome("card-names", root)["outcome"] == "fail"
 
 
-def test_card_names_allows_generic_vocabulary_and_rejects_card_references(
+def test_a_word_that_is_also_a_card_stays_out_of_the_card_names_check(
     tmp_path: Path,
 ) -> None:
     root = repository(tmp_path)
     write(root, "data/card-names-allowlist.json", '{"names": {}, "mechanics": []}')
-    # Benign generic vocabulary uses in Rust and Python pass without allowlist counts.
-    write(
-        root,
-        f"{KERNEL}/vocab.rs",
-        "fn f() {\n"
-        "    let _ = CounterKind::Charge;\n"
-        "    let _ = Subtype::Undercity;\n"
-        "}\n",
-    )
-    write(
-        root,
-        "tools/src/vellum_tools/vocab.py",
-        '_SHARED_WORD_COUNTERS = ("Charge", "Dread", "Fire")\n'
-        'CORE_FIELDS = """\n'
-        "vigilance: Option<game_probe::explain::Vigilance>\n"
-        '"""\n',
-    )
+    write(root, f"{KERNEL}/a.rs", 'fn f() { let _ = "Remove a charge counter"; }\n')
+    write(root, "tools/src/vellum_tools/a.py", 'VERBS = ("Remove", "Regenerate")\n')
     assert passes("card-names", root)
-
-    # Genuine card references alongside benign matches in Rust, Python, and TypeScript fail
-    # and report each responsible file and card name.
-    write(
-        root,
-        f"{KERNEL}/vocab.rs",
-        "fn f() {\n"
-        "    let _ = CounterKind::Charge;\n"
-        '    let _ = "Charge";\n'
-        "}\n",
-    )
-    write(
-        root,
-        "tools/src/vellum_tools/vocab.py",
-        '_SHARED_WORD_COUNTERS = ("Charge", "Dread")\n' 'CARD = "Dread"\n',
-    )
-    write(
-        root,
-        "tools/src/vellum_tools/ref.ts",
-        'const card = "Fire";\n',
-    )
-    result = outcome("card-names", root)
-    assert result["outcome"] == "fail"
-    problems = "\n".join(rules.card_names_check(root))
-    assert f"{KERNEL}/vocab.rs" in problems and "3: Charge" in problems
-    assert "tools/src/vellum_tools/vocab.py" in problems and "2: Dread" in problems
-    assert "tools/src/vellum_tools/ref.ts" in problems and "1: Fire" in problems
 
 
 def test_rules_code_keeps_to_two_players_the_board_and_pushes(tmp_path: Path) -> None:

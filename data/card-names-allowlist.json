@@ -1,12 +1,13 @@
 {
   "names": {
     "engine/crates/vellum_card/src/designations.rs": 2,
-    "engine/crates/vellum_card/src/render/effects.rs": 1,
-    "engine/crates/vellum_card_build/src/catalogs.rs": 1,
     "tools/src/vellum_tools/card.py": 2,
     "tools/src/vellum_tools/card_check.py": 1,
     "tools/src/vellum_tools/card_new.py": 1,
-    "tools/src/vellum_tools/unprinted_tokens.py": 4
+    "tools/src/vellum_tools/cards.py": 1,
+    "tools/src/vellum_tools/oracle_counters.py": 1,
+    "tools/src/vellum_tools/unprinted_tokens.py": 1,
+    "tools/src/vellum_tools/xmage_java.py": 1
   },
   "mechanics": []
 }

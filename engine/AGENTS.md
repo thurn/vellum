@@ -68,6 +68,7 @@ Each of these checks explains itself when it fails.
   citation of another module's rule with `see`. Two modules never declare the
   same rule. `CR 400.7 only` claims a rule without its subrules.
 - `card-names`: no card names in generic code, with exceptions in its allowlist.
+  A card named by one word, such as Remove, counts only as `names::REMOVE`.
 - `two-player`: rules, card, search and session code never name the other player
   of two. `Seat` has no `opponent` and no `BOTH`, and `TwoPlayerSeat` and the
   `two_player` module are gone, so the check refuses those names. Ask the game
