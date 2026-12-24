@@ -351,6 +351,8 @@ impl Ctx {
             .or_else(|| self.tap_others_and_lock_untap(effects))
             .or_else(|| self.fight_named_before(effects))
             .or_else(|| self.if_you_did_not(effects))
+            .or_else(|| self.any_number_tapped(effects))
+            .or_else(|| self.any_number_from_milled(effects))
         {
             return clauses;
         }

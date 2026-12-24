@@ -307,7 +307,12 @@ impl Ctx {
                 } else {
                     self.objects(cards)
                 };
-                vec![format!("shuffle {card} into its owner's library")]
+                let into = if matches!(cards, Objects::And(..)) {
+                    "their owners' libraries"
+                } else {
+                    "its owner's library"
+                };
+                vec![format!("shuffle {card} into {into}")]
             }
             // "Shuffle all nonland cards from your graveyard into your library."
             Effect::ShuffleInto {

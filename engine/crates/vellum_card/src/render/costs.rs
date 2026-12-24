@@ -330,10 +330,26 @@ impl Ctx {
     /// What paying a cost does besides its mana, each part as an instruction: "{T}",
     /// "sacrifice this land", "exile six cards from your graveyard", "pay 3 life".
     pub(super) fn cost_actions(&mut self, cost: Cost) -> Vec<String> {
-        cost.parts()
+        let mut actions: Vec<String> = cost
+            .parts()
             .iter()
             .filter_map(|&part| self.cost_part(part))
-            .collect()
+            .collect();
+        // "Exile this card and two other cards named [name] from your graveyard": the card and
+        // the others leave the same zone, which the text says once.
+        if let [
+            CostPart::This(CostAction::Exile),
+            CostPart::Chosen(CostAction::Exile, others),
+        ] = cost.parts()
+            && others.other
+            && others.zone == Zone::Graveyard
+            && let [this, rest] = actions.as_slice()
+            && let Some(this) = this.strip_suffix(" from your graveyard")
+            && let Some(rest) = rest.strip_prefix("exile ")
+        {
+            actions = vec![format!("{this} and {rest}")];
+        }
+        actions
     }
 
     /// A cost's parts as "by" introduces them: "discarding a card". Each is its instruction
@@ -503,6 +519,16 @@ impl Ctx {
             | Zone::Merged
             | Zone::Command => String::new(),
         };
+        // "Tap two untapped creatures and/or lands you control": more than one taken from
+        // either of two card types.
+        if action == CostAction::Tap
+            && !chosen.other
+            && matches!(chosen.measure, Measure::Count(2..))
+            && let Filter::AnyOf(kinds) = chosen.filter
+            && kinds.iter().all(|kind| matches!(kind, Filter::Types(_)))
+        {
+            return Some(format!("tap {}", self.untapped_things(chosen)));
+        }
         let mut noun = self.noun(chosen.filter, kind);
         // "Tap an untapped Ally you control": a player pays with a permanent they control that
         // can still be tapped (see CR 118.3).
