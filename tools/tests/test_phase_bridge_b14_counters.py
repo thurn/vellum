@@ -56,9 +56,9 @@ def test_counters_come_from_among_creatures() -> None:
 
 
 def test_counters_are_removed_as_the_permanent_is_sacrificed() -> None:
-    assert (
-        "CostPart::remove_n(CounterKind::Quest, 3), CostPart::SACRIFICE"
-    ) in read("khalni heart expedition", "abilities")
+    assert ("CostPart::remove_n(CounterKind::Quest, 3), CostPart::SACRIFICE") in read(
+        "khalni heart expedition", "abilities"
+    )
 
 
 def test_a_counter_of_the_cards_kind_is_removed_as_it_resolves() -> None:
@@ -104,9 +104,7 @@ def test_counters_are_doubled_on_the_creature_already_named() -> None:
 
 
 def test_a_filter_names_a_counter_kind() -> None:
-    assert "with_counter(CounterKind::Bounty)" in read(
-        "bounty hunter", "abilities", 1
-    )
+    assert "with_counter(CounterKind::Bounty)" in read("bounty hunter", "abilities", 1)
 
 
 def test_an_unknown_counter_cost_count_is_refused() -> None:
