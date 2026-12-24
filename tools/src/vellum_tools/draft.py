@@ -35,6 +35,7 @@ from .draft_wording import SENTENCE
 from .draft_wording import clauses as clauses
 from .draft_wording import lines_saying as lines_saying
 from .draft_wording import worded as worded
+from .draft_wording import worded_apart
 
 Json = card_store.Json
 Ability = phase_draft.Ability
@@ -509,17 +510,8 @@ def compose_face(
             assert ability is not None
             abilities = [ability, *candidate.following]
             if not candidate.keyword:
-                # A plain spell ability stays as it is: the spell's abilities merge into
-                # one, which is marked.
-                said = text[index : index + size]
-                abilities = [
-                    (
-                        drafted
-                        if drafted.builder == SPELL
-                        else worded(drafted, lines_saying(said, oracle.text, context))
-                    )
-                    for drafted in abilities
-                ]
+                lines = lines_saying(text[index : index + size], oracle.text, context)
+                abilities = worded_apart(abilities, lines)
             covered.extend(abilities)
             # A keyword, or a rule about the spell itself, is no part of the spell body.
             if candidate.keyword or clause_text.spell_static(ability.expression(0)):

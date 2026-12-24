@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 
 from . import render_diff
+from .draft_borrow import SPELL
 from .phase_draft.build import Ability
 
 # Oracle paragraph breaks also delimit abilities on permanents. On spells Phase
@@ -48,3 +49,12 @@ def worded(ability: Ability, lines: Sequence[str]) -> Ability:
     if any(RECIPIENT_FIRST.search(line) for line in lines):
         marks += ".recipient_first()"
     return replace(ability, builder=ability.builder + marks) if marks else ability
+
+
+def worded_apart(abilities: Sequence[Ability], lines: Sequence[str]) -> list[Ability]:
+    """`abilities`, each marked by `worded`. A plain spell ability stays as it is: the
+    spell's abilities merge into one, which is marked."""
+    return [
+        ability if ability.builder == SPELL else worded(ability, lines)
+        for ability in abilities
+    ]
