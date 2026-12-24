@@ -137,8 +137,10 @@ impl Ctx {
             if let (Some(first), Some(second)) =
                 (a.strip_suffix(" spells"), b.strip_suffix(" spells"))
             {
-                let joined = format!("{first} or {second} spells");
-                return plural.replacen(&joined, &format!("{a} and {b}"), 1);
+                let each = format!("{a} and {b}");
+                return plural
+                    .replacen(&format!("{first} or {second} spells"), &each, 1)
+                    .replacen(&format!("{first} and {second} spells"), &each, 1);
             }
         }
         plural.replacen("instant or sorcery", "instant and sorcery", 1)

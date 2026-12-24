@@ -19,6 +19,7 @@ const ARTIFACTS: Amount = Amount::Count(&permanents(Filter::All(&[
 pub static CARD: CardDef = Printed::MonoistCircuitFeeder
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
+        .where_x()
         .targeting(&[
             TargetSpec::permanent(creature_you_control()),
             TargetSpec::permanent(Filter::All(&[

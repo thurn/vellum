@@ -19,6 +19,17 @@ impl Ctx {
         toughness: Amount,
         signs: PtSigns,
     ) -> String {
+        // "+1/+0 for each creature you control", "+0/+1 for each Gate you control". A
+        // side that falls is said as "-X" instead.
+        if !self.where_x
+            && !signs.lowers_power()
+            && !signs.lowers_toughness()
+            && let Some((n, objects, raised_power)) = one_side_counted(power, toughness)
+        {
+            let each = self.one_of_counted(objects);
+            let (power, toughness) = if raised_power { (n, 0) } else { (0, n) };
+            return format!("+{power}/+{toughness} for each {each}");
+        }
         let mut said = self.raised_pt_by(power, toughness);
         // The raised form starts "+[power]/+[toughness]"; a lowered side swaps its "+".
         if signs.lowers_power() && said.starts_with('+') {
@@ -71,12 +82,6 @@ impl Ctx {
             && let Some(said) = self.pt_named_x(power, toughness)
         {
             return said;
-        }
-        // "+1/+0 for each creature you control", "+0/+1 for each Gate you control".
-        if let Some((n, objects, raised_power)) = one_side_counted(power, toughness) {
-            let each = self.one_of_counted(objects);
-            let (power, toughness) = if raised_power { (n, 0) } else { (0, n) };
-            return format!("+{power}/+{toughness} for each {each}");
         }
         // "+1/+0 for each color among Allies you control".
         if let Amount::Distinct(Quality::Color, objects) = power
