@@ -72,7 +72,7 @@ fn a_press_on_a_face_puts_the_counters_or_creates_the_tokens() {
                 "Put 3 +1/+1 counters on Grizzly Bears.",
                 "Create a 3/3 white Spirit creature token.",
             ],
-            "Spirit",
+            "Spirit Token",
             1,
         ),
         (
@@ -84,7 +84,7 @@ fn a_press_on_a_face_puts_the_counters_or_creates_the_tokens() {
                 "Put 2 +1/+1 counters on Visionary Augmenter.",
                 "Create 2 1/1 colorless Servo artifact creature tokens.",
             ],
-            "Servo",
+            "Servo Token",
             2,
         ),
     ] {
@@ -114,7 +114,7 @@ fn a_press_on_a_face_puts_the_counters_or_creates_the_tokens() {
             marked,
             [(Subject::Object { slot: subject }, Mark::Selected)]
         );
-        let number = u32::from(title.ends_with('3')) + 2;
+        let number = if purpose == Purpose::Endure { 3 } else { 2 };
         play.press(ButtonId::Option { index: 0 });
         assert_eq!(after(&play, creature, token), (number, 0));
 
