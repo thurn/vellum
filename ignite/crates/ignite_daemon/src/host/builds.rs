@@ -7,8 +7,9 @@
 //! process's activity, so the build is charged and stopped as one a verb on the daemon's own
 //! thread starts. If the verb process finishes before a build returns, the build gives up its
 //! wait or ends its command before releasing the reservation. The call answers `waiting`
-//! after [`Timing::block`](super::Timing::block), and a call with the same ID waits for the same
-//! thread. After a restart the build manager joins a build still running in its supervisor or
+//! after [`Timing::block`](super::Timing::block), and a repeated call waits for the same
+//! thread. A verb run again in a new process reuses the request IDs of the process that died, so
+//! a call with a known ID and another order starts its own build. After a restart the build manager joins a build still running in its supervisor or
 //! finds the product current, so nothing is built twice.
 
 use std::sync::{Arc, Weak};
@@ -26,17 +27,16 @@ use crate::server::Context;
 use crate::steps::Activity;
 use crate::steps::waited::BUILDING_PREFIX;
 
-// A delayed retry may reuse only its own result. The request ID covers
+// A repeated call may reuse only its own result. The request ID covers
 // polling, while the full request identifies the tree, product and scope.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Order {
     Build(Build),
     Express(ExpressBuild),
 }
-pub(super) type Completed = (Order, Result<BuildReply>);
-
 pub(super) struct PendingBuild {
-    pub(super) result: Arc<Pending<Completed>>,
+    order: Order,
+    pub(super) result: Arc<Pending<Result<BuildReply>>>,
     activity: Weak<Activity>,
     thread: ThreadId,
 }
@@ -107,7 +107,7 @@ impl Host {
         }
     }
 
-    /// A request ID belongs to one operation whether the caller retries or the reply is delayed.
+    /// A repeated call gets its own build's answer, however long the reply was delayed.
     fn build_call(
         self: &Arc<Self>,
         ctx: &Context,
@@ -124,10 +124,7 @@ impl Host {
         }
         let pending = self.pending_build(ctx, handle, id, order.clone(), work)?;
         match pending.result.wait(self.timing.block) {
-            Some((original, reply)) if &original == order => reply,
-            Some(_) => Err(Error::Invalid(format!(
-                "request {id} already names a different build"
-            ))),
+            Some(reply) => reply,
             None => Ok(BuildReply::Waiting {
                 what: pending
                     .activity
@@ -148,7 +145,7 @@ impl Host {
     ) -> Result<Arc<PendingBuild>> {
         let mut built = lock(&self.built);
         built.retain(|_, pending| !pending.result.stale());
-        if let Some(pending) = built.get(id) {
+        if let Some(pending) = built.get(id).filter(|pending| pending.order == order) {
             return Ok(pending.clone());
         }
         let activity = self.running(ctx, handle)?;
@@ -159,13 +156,14 @@ impl Host {
         let thread = format!("ignite-host-build-{id}");
         let spawned = std::thread::Builder::new().name(thread).spawn(move || {
             let _entered = activity.enter();
-            settled.settle((order, work(builds.as_ref())));
+            settled.settle(work(builds.as_ref()));
         });
         let thread = spawned
             .map_err(|error| Error::Io(format!("cannot start a build thread: {error}")))?
             .thread()
             .id();
         let pending = Arc::new(PendingBuild {
+            order,
             result,
             activity: owner,
             thread,
