@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import Cards, Json, Unsupported
 from .mana_symbols import NUMBER_WORDS
+from .payment_trace import turns_face_up
 from .xmage_java import ORDER, java_string
 
 if TYPE_CHECKING:
@@ -548,3 +549,13 @@ def has_tapped_for_mana_trigger(cards: Cards, taps: list[str]) -> bool:
         ):
             return True
     return False
+
+
+def refuse_unsaid_plan(exporter: Exporter) -> None:
+    """Refuses a payment plan that the taps the trace records don't say: which of two costs
+    turns a card face up, or which mana in the pool pays."""
+    if turns_face_up(exporter.actions, exporter.index):
+        raise Unsupported("a choice between two costs of turning a card face up")
+    after = exporter.trace[exporter.index + 1 : exporter.index + 2]
+    if after and not after[0].taps and not after[0].mana:
+        raise Unsupported("a payment plan of mana already in the pool")

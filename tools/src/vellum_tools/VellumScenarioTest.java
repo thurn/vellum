@@ -459,7 +459,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         @Override
         public boolean choose(Outcome outcome, Cards cards, TargetCard target, Ability source, Game game) {
             return withOptional(
-                    name -> selectable(name, outcome, target, source, game, cards),
+                    name -> name.equals(CHOICE_SKIP) && target.getMinNumberOfTargets() == 0
+                            && !target.possibleTargets(getId(), source, game, cards).isEmpty()
+                            || selectable(name, outcome, target, source, game, cards),
                     () -> super.choose(outcome, cards, target, source, game));
         }
 
@@ -774,6 +776,10 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return super.chooseReplacementEffect(effectsMap, objectsMap, game);
         }
 
+        /** More questions than any scenario leaves unanswered, so XMage is asking in a loop. */
+        private static final int MOST_UNSCRIPTED_NOS = 10_000;
+        private int unscriptedNos;
+
         /**
          * A yes or no from the queue, but for XMage's question whether a loop it found is a
          * draw (`GameImpl.checkInfiniteLoop`), always yes: in the rules a loop of mandatory
@@ -825,6 +831,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 // Vellum asks no yes or no where the player cannot pay or has nothing to
                 // choose (CR 118.3), where XMage asks anyway. The scenario's assertions catch
                 // a Vellum that did the thing without asking.
+                // Some of XMage's effects ask again until they hear a yes (Spellskite's).
+                unscriptedNos++;
+                Assert.assertTrue("XMage asks without end: " + message, unscriptedNos < MOST_UNSCRIPTED_NOS);
                 return false;
             }
             return withOptional(
@@ -920,8 +929,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
          * where Vellum tapped a Plains.
          */
         private boolean tap(String name, String text, Game game) {
+            // "{2}, {Q}: Add one mana of any color" untaps its source, so that one is tapped.
+            boolean untaps = text.split(": ", 2)[0].contains("{Q}");
+            // XMage's text has no reminder text ("({Q} is the untap symbol.)").
+            text = text.replaceFirst(" \\([^()]*\\)$", "");
             for (Permanent permanent : game.getBattlefield().getAllActivePermanents(getId())) {
-                if (permanent.isTapped() || !permanent.getName().equals(name)) {
+                if (permanent.isTapped() != untaps || !permanent.getName().equals(name)) {
                     continue;
                 }
                 for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
@@ -1191,6 +1204,21 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return super.putCardsOnTopOfLibrary(cards, game, source, anyOrder && differ);
         }
 
+        /**
+         * Removes `action` and the waits before it, which are over. A wait left behind would
+         * pass as soon as the command puts something on the stack, as sacrificing Chromatic
+         * Star for mana does.
+         */
+        private void finish(PlayerAction action) {
+            List<PlayerAction> actions = getActions();
+            List<PlayerAction> waits = actions.subList(0, actions.indexOf(action)).stream()
+                    .filter(a -> a.getAction().startsWith("waitStackResolved")
+                            && a.getTurnNum() == action.getTurnNum() && a.getStep() == action.getStep())
+                    .collect(Collectors.toList());
+            actions.removeAll(waits);
+            actions.remove(action);
+        }
+
         @Override
         public boolean priority(Game game) {
             if (game.getTurnStepType() == PhaseStep.DECLARE_ATTACKERS) {
@@ -1235,13 +1263,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     return false;
                 }
                 if (action.getAction().startsWith(TAP_CHANGED_MANA)) {
-                    getActions().remove(action);
+                    finish(action);
                     String[] parts = action.getAction().substring(TAP_CHANGED_MANA.length()).split("\t", -1);
                     tapChangedMana(parts[0], parts[1], parts[2], parts[3], game);
                     return true;
                 }
                 if (action.getAction().startsWith(TAP)) {
-                    getActions().remove(action);
+                    finish(action);
                     String[] parts = action.getAction().substring(TAP.length()).split("\t", 2);
                     tap(parts[0], parts[1], game);
                     return true;
@@ -1549,7 +1577,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
      * has controlled since the turn began. `addCard` places cards alone.
      */
     protected void tokenAtStart(TestPlayer player, PhaseStep step, String tokenClass, boolean tapped) {
-        runCode("create " + tokenClass + " at the start", 1, step, player, (info, who, game) -> {
+        // The active player has the step's first priority, and can cast before the other has any.
+        runCode("create " + tokenClass + " at the start", 1, step, playerA, (info, active, game) -> {
             try {
                 mage.game.permanent.token.Token token = (mage.game.permanent.token.Token) Class
                         .forName("mage.game.permanent.token." + tokenClass)
@@ -1557,8 +1586,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         .newInstance();
                 mage.abilities.Ability source = new mage.abilities.common.SimpleStaticAbility(
                         mage.constants.Zone.ALL, (mage.abilities.effects.Effect) null);
-                source.setControllerId(who.getId());
-                token.putOntoBattlefield(1, game, source, who.getId(), tapped, false);
+                source.setControllerId(player.getId());
+                token.putOntoBattlefield(1, game, source, player.getId(), tapped, false);
                 for (java.util.UUID id : token.getLastAddedTokenIds()) {
                     java.lang.reflect.Field field = mage.game.permanent.PermanentImpl.class
                             .getDeclaredField("controlledFromStartOfControllerTurn");

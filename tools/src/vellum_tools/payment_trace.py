@@ -65,3 +65,11 @@ def payment_position(
     if after >= len(taps):
         return None
     return after
+
+
+def turns_face_up(actions: Sequence[Json], index: int) -> bool:
+    """Whether `actions[index]` answers the turning of a card face up. A manifested card with
+    morph has two costs for it, and the plan chosen is by number, so it doesn't say which.
+    """
+    before = (a["action"] for a in reversed(actions[:index]) if a["action"] != "Assert")
+    return next(before, None) == "TurnFaceUp"

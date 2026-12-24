@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import FREE, Cards, Json, Unsupported
 from .casting_facts import GRANTED_HARMONIZE
+from . import xmage_costs
 from .xmage_java import activate_on_stack, java_string
 
 if TYPE_CHECKING:
@@ -142,6 +143,7 @@ def flashback(ex: Exporter, action: Json, p: Position, face: str) -> None:
     text = java_string(f"Flashback {cost}")
     ex.prepare(who, p, starts=True)
     ex.pay(who, p, None)
+    xmage_costs.phyrexian_life(ex, who, cost)
     ex.emit(f"activateAbility({ex.at(p)}, {who}, {text});")
 
 

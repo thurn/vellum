@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import Json, Unsupported
 from .xmage_java import java_string
 from .xmage_trace import Position, cast_targets
@@ -51,12 +52,39 @@ def retargets(
     """Queues the new target of a spell whose target `source`, resolving, must change
     ("change the target of", a `ChangeTargets` instruction of `ChangeTheTarget`), and says whether it did. XMage's
     `ChooseNewTargetsTargetEffect` with its change forced asks for the new target alone,
-    with no question whether to change it."""
-    if action.get("purpose", p.purpose) != "change-target" or not exporter.changers:
+    with no question whether to change it. Spellskite's effect asks of each target of the
+    spell in turn, and asks again until one is a yes."""
+    if action.get("purpose", p.purpose) != "change-target":
+        return False
+    if xmage_classes.uses(source, '"Change target from "'):
+        exporter.lines.extend(changed_in_turn(exporter, action, p, who))
+        return True
+    if not exporter.changers:
         return False
     exporter.changers.pop()
     exporter.emit(target_command(who, cast(Json, action["pick"]), p, exporter))
     return True
+
+
+def changed_in_turn(
+    exporter: Exporter, action: Json, p: Position, who: str
+) -> list[str]:
+    """A no for each target chosen before the one that changes, and a yes for that one. The
+    spell is the one below the resolving ability on the stack."""
+    spell = p.stack[-2]["name"] if len(p.stack) > 1 else None
+    chosen = [
+        cast(Json, answer["pick"])
+        for answer, at in zip(exporter.actions, exporter.trace[: exporter.index])
+        if answer.get("kind") == "Target"
+        and at.purpose == "target"
+        and at.stack
+        and at.stack[-1]["name"] == spell
+    ]
+    changed = cast(Json, action["pick"])
+    if chosen.count(changed) != 1:
+        raise Unsupported("a target change whose old target the trace does not show")
+    before = [f"setChoice({who}, false);"] * chosen.index(changed)
+    return [*before, f"setChoice({who}, true);"]
 
 
 def unchanged_targets(exporter: Exporter, p: Position) -> None:

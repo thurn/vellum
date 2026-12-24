@@ -75,6 +75,9 @@ def tapped_as_cost(
         and not exporter.trace[at].taps
         and exporter.actions[at]["action"] == "Answer"
     ):
+        if exporter.trace[at].purpose == "choose":
+            # The answer that picked one of them, which would queue it again.
+            exporter.taken.add(id(exporter.actions[at]))
         at += 1
     tapped = list(exporter.trace[at].taps) if at < len(exporter.trace) else []
     if any(p["action"] == "Tap" and p.get("of") == "This" for p in parts):

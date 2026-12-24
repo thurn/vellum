@@ -1194,7 +1194,11 @@ public final class VellumForgeHarness {
                         // Forge gives the player priority again after putting any triggers
                         // from the activation onto the stack (CR 117.5).
                         stopped = true;
-                        yield List.of(manaAbility(player, step));
+                        SpellAbility mana = manaAbility(player, step);
+                        // The card keeps its ability for later uses, so a copy gets the scripted
+                        // cost ("Sacrifice an artifact: Add {C}{C}").
+                        yield List.of(step.has("sacrifice-cost") || step.has("tap-chosen")
+                                ? withCostPayments(mana.copy(player), step) : mana);
                     }
                     taps = step.getAsJsonArray("taps");
                     yield List.of(withCostPayments(activate(player, step), step));
@@ -5370,6 +5374,9 @@ public final class VellumForgeHarness {
 
         @Override
         public Card chooseSingleCardForZoneChange(ZoneType destination, List<ZoneType> origin, SpellAbility sa, CardCollection fetchList, DelayedReveal delayedReveal, String selectPrompt, boolean isOptional, Player decider) {
+            if (isOptional && searchStopped(sa)) {
+                return null;
+            }
             // Vellum asks which zones of a "library and/or graveyard" search first; Forge
             // searches them all.
             takeSearchZone();
@@ -5386,13 +5393,38 @@ public final class VellumForgeHarness {
             if (picked == null) {
                 return super.chooseSingleCardForZoneChange(destination, origin, sa, fetchList, delayedReveal, selectPrompt, isOptional, decider);
             }
-            return picked.isEmpty() ? null : picked.get(0);
+            if (picked.isEmpty()) {
+                stoppedSearch = sa;
+                return null;
+            }
+            return picked.get(0);
+        }
+
+        /** The zone change in which the player last ended a search with cards left to find. */
+        private SpellAbility stoppedSearch;
+
+        /**
+         * Whether the player ended the search `sa` goes on with. "Search its owner's graveyard,
+         * hand, and library" is one search in Vellum and three abilities in a row in Forge, one
+         * for each zone, so ending it in one zone ends it in the rest. A further search that
+         * Vellum does ask about has its own answer next in the script.
+         */
+        private boolean searchStopped(SpellAbility sa) {
+            return stoppedSearch != null && sa != null && stoppedSearch != sa
+                    && stoppedSearch.getRootAbility() == sa.getRootAbility()
+                    && !run.isAnswerFor(run.peekPastAsserts(), player, "search");
         }
 
         @Override
         public List<Card> chooseCardsForZoneChange(ZoneType destination, List<ZoneType> origin, SpellAbility sa, CardCollection fetchList, int min, int max, DelayedReveal delayedReveal, String selectPrompt, Player decider) {
+            if (min == 0 && searchStopped(sa)) {
+                return new ArrayList<>();
+            }
             takeSearchZone();
             List<Card> picked = pickMany(List.copyOf(fetchList), min, max, "move " + selectPrompt);
+            if (picked != null && picked.size() < Math.min(max, fetchList.size())) {
+                stoppedSearch = sa;
+            }
             return picked != null ? picked : super.chooseCardsForZoneChange(destination, origin, sa, fetchList, min, max, delayedReveal, selectPrompt, decider);
         }
 

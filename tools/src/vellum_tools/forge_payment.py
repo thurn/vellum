@@ -14,7 +14,7 @@ from .card_facts import (
     Unsupported,
 )
 from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
-from .payment_trace import TAPPED_AS_COST
+from .payment_trace import TAPPED_AS_COST, turns_face_up
 
 JsonObject = dict[str, object]
 
@@ -270,6 +270,7 @@ def record_payment_pick(
         "saddle",
         "discard",
         "choose",
+        "tap-x",
         "behold",
     ):
         return False
@@ -277,14 +278,27 @@ def record_payment_pick(
         # Beholding changes nothing but what the players have seen, so Forge's AI may behold
         # another card of the quality than the one Vellum's player picked.
         return True
-    if paying is None or paying.get("mana") or answer["player"] != paying["player"]:
+    # "Sacrifice an artifact: Add {C}{C}" and "Tap an untapped Druid you control: Add {G}".
+    mana_cost = (
+        purpose == "sacrifice"
+        or purpose == "choose"
+        and (paying is not None and paying.get("taps_chosen"))
+    )
+    if (
+        paying is None
+        or paying.get("mana")
+        and not mana_cost
+        or answer["player"] != paying["player"]
+    ):
         if purpose == "return-to-hand-cost":
             raise Unsupported(
                 "a return-to-hand cost outside a scripted cast or non-mana activation"
             )
         return False
-    if purpose == "choose" and paying.get("taps_chosen"):
+    if purpose in ("choose", "tap-x") and paying.get("taps_chosen"):
         purpose = "tap-chosen"
+    if purpose == "tap-x":
+        return False
     if purpose == "choose" and "choose-cost" not in paying:
         return False
     if purpose == "tap-cost":
@@ -343,6 +357,30 @@ def record_payment_pick(
     elif purpose != "delve" or pick["pick"] != "Done":
         raise Unsupported(f"a {purpose} payment with a pick other than a card")
     return True
+
+
+def refuse_payment_choice(
+    actions: Sequence[JsonObject], trace: Sequence[JsonObject], index: int
+) -> None:
+    """Refuses a chosen payment that the taps the trace records don't say in full."""
+    action, position = actions[index], trace[index] if index < len(trace) else {}
+    plan = action.get("kind") == "PaymentPlan"
+    if not plan and position.get("purpose") != "phyrexian-cost":
+        return
+    if plan and position.get("mana"):
+        # Mana made before the plan, as by sacrificing an artifact to Krark-Clan Ironworks.
+        raise Unsupported("a payment plan after mana made while paying")
+    if plan and turns_face_up(actions, index):
+        raise Unsupported("a choice between two costs of turning a card face up")
+    paying = cast(list[JsonObject], position.get("stack", []))[-1:]
+    after = trace[index + 1 : index + 2]
+    if (
+        paying
+        and paying[0].get("spell")
+        and after
+        and paying[0] not in cast(list[JsonObject], after[0].get("stack", []))
+    ):
+        raise Unsupported("a spell that resolved with the answer that paid for it")
 
 
 def refuse_unexported_pick(

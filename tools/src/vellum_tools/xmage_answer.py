@@ -37,6 +37,8 @@ from .xmage_optional import (
     optional_answer,
     optional_pick,
     pick_hand_put,
+    skipped_zones,
+    x_answer,
 )
 from .xmage_order import order_by_card
 from .xmage_retarget import ability_target, retargets, unchanged_targets
@@ -259,6 +261,7 @@ def queue_answer(
             required.pop(source, None)
     if kind == "PaymentPlan" and (what == "Plan" or exporter.payments.as_made):
         # The payment's taps, replayed with the mana each made, chose the plan already.
+        xmage_guards.refuse_unsaid_plan(exporter)
         return
     if kind == "ChooseUpTo" and what == "Cast":
         # XMage asks separately whether to cast and which card to cast before the find.
@@ -665,6 +668,7 @@ def queue_answer(
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
         else:
             exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+            exporter.lines.extend(skipped_zones(exporter, who, resolving, p))
     elif kind == "CastOffer" and what == "Pass":
         exporter.emit(f"setChoice({who}, false);")
     elif kind == "CastOffer" and what == "Card" and card is not None:
@@ -683,7 +687,7 @@ def queue_answer(
             )
     elif kind == "X" and what == "Number":
         exporter.announced_x = cast(int, pick["n"])
-        exporter.emit(f'setChoice({who}, "X={pick["n"]}");')
+        exporter.emit(x_answer(exporter, who, p, exporter.announced_x))
     else:
         raise Unsupported(f"answering {kind} with {what}")
 

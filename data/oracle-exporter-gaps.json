@@ -2381,5 +2381,17 @@
     "card": "Glarb, Calamity's Augur",
     "scenario": "Glarb casts no spell with mana value 2 from the top",
     "gap": "Forge checks the mana value of a spell cast by this permission once the spell is on the stack, so the harness's test of whether a cast is available, which puts nothing on the stack, says yes."
+  },
+  {
+    "oracle": "forge",
+    "card": "Surgical Extraction",
+    "scenario": "Surgical Extraction may leave all of the cards, the target too",
+    "gap": "The opponent shuffles a library of two different cards and draws one of them before the scenario's counts are compared. Forge shuffles in its own order, so it draws the other card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kaito, Bane of Nightmares",
+    "scenario": "ninjutsu is paid with the mana of the attacker it returns",
+    "gap": "XMage pays the {2} of Pili-Pala's mana ability from the pool in its own order and spends the blue mana that ninjutsu needs. The exporter has no way to say which mana pays it."
   }
 ]

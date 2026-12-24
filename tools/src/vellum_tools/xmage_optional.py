@@ -43,6 +43,14 @@ def optional_answer(exporter: Exporter, who: str, p: Position, choice: str) -> s
     return f"setOptionalChoice({who}, {exporter.at(p)}, {java_string(choice)});"
 
 
+def x_answer(exporter: Exporter, who: str, p: Position, x: int) -> str:
+    """The number for X. XMage asks nothing where 0 is the only number, as with nothing to
+    tap for X."""
+    if x == 0:
+        return optional_answer(exporter, who, p, "X=0")
+    return f'setChoice({who}, "X={x}");'
+
+
 def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
     """Whether XMage asks a yes or no before picking a card, and which queue it uses."""
     for ability in exporter.cards.abilities(card):
@@ -109,3 +117,14 @@ def pick_hand_put(
         exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
     elif not asks:
         exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+
+
+def skipped_zones(exporter: Exporter, who: str, source: str, p: Position) -> list[str]:
+    """The skips after the first for a player who stops searching "graveyard, hand, and
+    library", as Surgical Extraction says. Vellum offers the cards of the three zones at once,
+    where XMage asks of each zone in turn, and only of one with a card to find."""
+    text = exporter.faces.oracle.get(source, "")
+    if "graveyard, hand, and library" not in text:
+        return []
+    skip = f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
+    return [skip, skip]

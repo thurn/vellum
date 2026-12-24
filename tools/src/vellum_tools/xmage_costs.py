@@ -214,21 +214,40 @@ def settled_x(exporter: Exporter, who: str) -> None:
         return
 
 
+def phyrexian_answer(exporter: Exporter) -> int | None:
+    """How many Phyrexian mana symbols of the cost at hand the player answered to pay with
+    life, or None where Vellum had one way to pay and did not ask. Taxes can add to the mana,
+    so the mana alone does not say."""
+    for i in range(exporter.index + 1, len(exporter.actions)):
+        action = exporter.actions[i]
+        if action["action"] not in ("Answer", "Assert"):
+            return None
+        if (
+            action["action"] == "Answer"
+            and exporter.trace[i].purpose == "phyrexian-cost"
+        ):
+            return cast(int, cast(Json, action["pick"])["n"])
+    return None
+
+
 def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
     """A yes for each Phyrexian mana symbol Vellum paid with life (CR 107.4f: "a cost that
-    can be paid either with one mana of its color or by paying 2 life"): as many as the mana
-    paid falls short of the cost. XMage asks of each symbol; the harness answers no."""
+    can be paid either with one mana of its color or by paying 2 life"): as many as the player
+    said, or as the mana paid falls short of the cost. XMage asks of each symbol; the harness answers no.
+    """
     symbols = re.findall(r"\{([^}]*)\}", cost)
     symbols = [s for s in symbols if s != "T"]  # an activation cost's {T}
     phyrexian = sum(symbol.endswith("/P") for symbol in symbols)
     if not phyrexian:
         return
-    total = sum(int(s) if s.isdigit() else s != "X" for s in symbols)
-    paid_at = exporter.payment()
-    paid = 0
-    if paid_at is not None:
-        paid = sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
-    with_life = min(phyrexian, max(0, total - paid))
+    with_life = phyrexian_answer(exporter)
+    if with_life is None:
+        total = sum(int(s) if s.isdigit() else s != "X" for s in symbols)
+        paid_at = exporter.payment()
+        paid = 0
+        if paid_at is not None:
+            paid = sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
+        with_life = min(phyrexian, max(0, total - paid))
     colors = {symbol for symbol in symbols if symbol.endswith("/P")}
     if len(colors) > 1 and 0 < with_life < phyrexian:
         raise Unsupported("a choice of which Phyrexian mana symbols to pay with life")

@@ -146,19 +146,28 @@ def test_xmage_is_told_what_a_mana_ability_taps() -> None:
     name = "Saruli Caretaker"
     ability = activated(None, {"action": "Tap", "of": "This"}, TAP_CHOSEN, kind="Mana")
     facts = cards(name, "", ability)
+    actions: list[Json] = [
+        {"action": "Activate"},
+        {"action": "Answer"},
+        {"action": "Assert"},
+    ]
+    taken: set[int] = set()
     exporter = SimpleNamespace(
         cards=facts,
         index=0,
-        actions=[{"action": "Activate"}, {"action": "Answer"}, {"action": "Assert"}],
+        taken=taken,
+        actions=actions,
         trace=[
             SimpleNamespace(taps=[]),
-            SimpleNamespace(taps=[]),
+            SimpleNamespace(taps=[], purpose="choose"),
             SimpleNamespace(taps=[name, "Grizzly Bears"]),
         ],
     )
     assert tapped_as_cost(cast(Any, exporter), "playerA", name, (name, "Own", 0)) == [
         'setChoice(playerA, "Grizzly Bears");'
     ]
+    # The answer that picked it is spent, so the exporter does not queue it a second time.
+    assert taken == {id(actions[1])}
 
 
 def test_the_sources_tapped_choose_a_payment_plan() -> None:

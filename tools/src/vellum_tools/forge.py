@@ -23,6 +23,7 @@ from .forge_payment import (
     payment,
     record_payment_pick,
     refuse_cost_choice,
+    refuse_payment_choice,
     refuse_unexported_pick,
     replays_plan,
     resolve_after_choice,
@@ -523,6 +524,7 @@ def export(
                 if record_payment_pick(paying, action, purpose):
                     continue
                 refuse_unexported_pick(paying, action, purpose)
+                refuse_payment_choice(actions, trace, i)
                 if (
                     action["action"] == "Answer"
                     and position.get("paying_objects")

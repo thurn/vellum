@@ -655,12 +655,13 @@ class Cards:
         """Whether XMage takes the choices resolving `card` from the target queue.
 
         A mandatory choice of a card to exile from hand uses the target queue, as does a
-        search of only the player's own library.
+        search of only the player's own library. A card found in "your library and/or
+        graveyard" is a choice.
         """
         return any(
             i["kind"] in CHOICES_AS_TARGETS
             or i["kind"] == "SearchZones"
-            and i.get("player") == i.get("others") == "You"
+            and "search your library for" in self.oracle.get(card, "").lower()
             for i in self.instructions(card)
         ) or any(not i.get("optional") for i in self.hand_exile_choices(card))
 

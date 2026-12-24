@@ -32,6 +32,7 @@ from vellum_tools import (
     xmage_optional,
     xmage_order,
     xmage_payment,
+    xmage_retarget,
     xmage_stack,
     xmage_take,
     xmage_trace,
@@ -3994,7 +3995,10 @@ def test_phyrexian_symbols_the_mana_did_not_pay_are_paid_with_life(
 ) -> None:
     lines: list[str] = []
     exporter = SimpleNamespace(
-        payment=lambda: SimpleNamespace(mana=[{"amount": 1}] * paid), emit=lines.append
+        payment=lambda: SimpleNamespace(mana=[{"amount": 1}] * paid),
+        emit=lines.append,
+        index=0,
+        actions=[],
     )
     xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{1}{B/P}{B/P}")
     assert lines == ["setChoice(playerA, true);"] * with_life
@@ -4014,19 +4018,18 @@ def test_a_creature_tapped_for_station_is_not_a_mana_source() -> None:
 
 
 @pytest.mark.parametrize(
-    ("instruction", "targets"),
+    ("text", "targets"),
     [
-        ({"kind": "SearchZones", "player": "You", "others": "You"}, True),
-        # Surgical Extraction's search of another player's zones is a choice.
-        ({"kind": "SearchZones", "player": "You", "others": "TargetPlayer"}, False),
+        ("−11: Search your library for any number of colorless nonland cards", True),
+        ("search your library and/or graveyard for an artifact card", False),
+        ("Search its owner's graveyard, hand, and library for any number", False),
     ],
 )
-def test_a_search_of_your_own_library_takes_targets(
-    instruction: card_facts.Json, targets: bool
-) -> None:
-    abilities: list[card_facts.Json] = [{"instructions": [instruction]}]
+def test_a_search_of_only_your_library_takes_targets(text: str, targets: bool) -> None:
+    abilities: list[card_facts.Json] = [{"instructions": [{"kind": "SearchZones"}]}]
     faces: list[card_facts.Json] = [{"name": "Searcher", "abilities": abilities}]
-    cards = card_facts.Cards({"Searcher": {"shape": "Single", "faces": faces}})
+    described: card_facts.Json = {"Searcher": {"shape": "Single", "faces": faces}}
+    cards = card_facts.Cards(described, {"Searcher": text})
     assert cards.choices_as_targets("Searcher") is targets
 
 
@@ -4056,6 +4059,87 @@ def test_a_granted_put_from_hand_asks_as_its_effect_does(
         "Grimoire",
     )
     assert emitted == lines
+
+
+@pytest.mark.parametrize(
+    ("changed", "answers"), [("Ox", ["true"]), ("Bear", ["false", "true"])]
+)
+def test_spellskite_declines_each_target_before_the_one_it_changes(
+    changed: str, answers: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(xmage_classes, "uses", lambda *_: True)
+    ox: card_facts.Json = {"kind": "Target", "pick": {"pick": "Card", "card": "Ox"}}
+    bear: card_facts.Json = {"kind": "Target", "pick": {"pick": "Card", "card": "Bear"}}
+    casting = SimpleNamespace(purpose="target", stack=[{"name": "Frost Breath"}])
+    resolving = SimpleNamespace(
+        purpose="change-target",
+        stack=[{"name": "Frost Breath"}, {"name": "Spellskite"}],
+    )
+    change: card_facts.Json = {"pick": {"pick": "Card", "card": changed}}
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        actions=[ox, bear, change],
+        trace=[casting, casting, resolving],
+        index=2,
+        lines=lines,
+    )
+    assert xmage_retarget.retargets(
+        cast(Any, exporter), change, cast(Any, resolving), "Spellskite", "playerB"
+    )
+    assert lines == [f"setChoice(playerB, {a});" for a in answers]
+
+
+@pytest.mark.parametrize("with_life", [0, 1, 2])
+def test_phyrexian_life_follows_the_answer_under_a_tax(with_life: int) -> None:
+    # Thalia adds {1} to Dismember, so the mana paid does not say how many symbols it paid.
+    answer: card_facts.Json = {
+        "action": "Answer",
+        "pick": {"pick": "Number", "n": with_life},
+    }
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        index=0,
+        actions=[{"action": "Cast"}, answer],
+        trace=[SimpleNamespace(), SimpleNamespace(purpose="phyrexian-cost")],
+        emit=lines.append,
+    )
+    xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{1}{B/P}{B/P}")
+    assert lines == ["setChoice(playerA, true);"] * with_life
+
+
+@pytest.mark.parametrize(
+    ("before", "taps", "refused"),
+    [("TurnFaceUp", ["Plains"], True), ("Cast", [], True), ("Cast", ["Plains"], False)],
+)
+def test_a_plan_the_trace_does_not_say_is_refused(
+    before: str, taps: list[str], refused: bool
+) -> None:
+    exporter = SimpleNamespace(
+        index=1,
+        actions=[{"action": before}, {"action": "Answer"}],
+        trace=[None, None, SimpleNamespace(taps=taps, mana=[])],
+    )
+    if refused:
+        with pytest.raises(card_facts.Unsupported):
+            xmage_guards.refuse_unsaid_plan(cast(Any, exporter))
+    else:
+        xmage_guards.refuse_unsaid_plan(cast(Any, exporter))
+
+
+def test_ending_a_search_of_three_zones_skips_each_of_them() -> None:
+    zones = "Search its owner's graveyard, hand, and library for any number of cards"
+    exporter = SimpleNamespace(
+        faces=SimpleNamespace(
+            oracle={"Extraction": zones, "Tutor": "Search your library"}
+        ),
+        at=lambda _: "1, PhaseStep.UPKEEP",
+    )
+    skip = "setOptionalChoice(playerA, 1, PhaseStep.UPKEEP, TestPlayer.CHOICE_SKIP);"
+    for card, lines in {"Extraction": [skip, skip], "Tutor": []}.items():
+        found = xmage_optional.skipped_zones(
+            cast(Any, exporter), "playerA", card, cast(Any, None)
+        )
+        assert found == lines
 
 
 def test_crewing_ends_with_an_optional_skip() -> None:

@@ -21,6 +21,7 @@ from vellum_tools.payment_trace import payment_position
 from vellum_tools.forge_payment import (
     floating_mana,
     record_payment_pick,
+    refuse_payment_choice,
     resolve_after_activation,
     resolve_after_cast,
     resolve_after_choice,
@@ -1269,6 +1270,43 @@ def test_station_pick_is_attached_to_the_activation() -> None:
     paying: Json = {"op": "activate", "player": 0, "card": "Galvanizing Sawship"}
     assert record_payment_pick(paying, answer, "station")
     assert paying["station"] == [pick]
+
+
+def test_the_cost_chosen_for_a_mana_ability_is_attached_to_it() -> None:
+    pick = {"pick": "Card", "card": "Ornithopter"}
+    answer: Json = {"action": "Answer", "player": 0, "pick": pick}
+    outlet: Json = {"op": "activate", "player": 0, "mana": True}
+    assert record_payment_pick(outlet, answer, "sacrifice")
+    assert outlet["sacrifice-cost"] == [pick]
+    druid: Json = {"op": "activate", "player": 0, "mana": True, "taps_chosen": True}
+    assert record_payment_pick(druid, answer, "choose")
+    assert druid["tap-chosen"] == [pick]
+
+
+@pytest.mark.parametrize(
+    ("before", "answer", "position", "stack", "reason"),
+    [
+        ("Cast", "PaymentPlan", {"mana": [{}]}, [], "mana made while paying"),
+        ("TurnFaceUp", "PaymentPlan", {}, [], "turning a card face up"),
+        (
+            "Cast",
+            "Mode",
+            {
+                "purpose": "phyrexian-cost",
+                "stack": [{"name": "Dismember", "spell": True}],
+            },
+            [],
+            "resolved with the answer",
+        ),
+    ],
+)
+def test_a_payment_the_taps_do_not_say_is_refused(
+    before: str, answer: str, position: Json, stack: list[Json], reason: str
+) -> None:
+    actions: list[Json] = [{"action": before}, {"action": "Answer", "kind": answer}]
+    trace: list[Json] = [{}, position, {"stack": stack}]
+    with pytest.raises(Unsupported, match=reason):
+        refuse_payment_choice(actions, trace, 1)
 
 
 def test_a_stationing_mana_creature_is_not_tapped_for_mana() -> None:
