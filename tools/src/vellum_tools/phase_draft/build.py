@@ -269,6 +269,9 @@ class Build:
     # the triggering object is. A `ParentTarget` in the effect of a trigger with no target
     # decides from it.
     trigger_card: object = None
+    # How many targets' filters named the player the trigger carries, which their
+    # `TargetSpec` says (`bridge/b13_controllers.py`).
+    carried_targets: int = 0
     # The Phase `type` of each effect already read in the ability being built, in order.
     chain: list[str] = field(default_factory=list)
     # For each effect already read, its `type`, the tag of its `target` and its

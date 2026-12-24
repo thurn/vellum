@@ -8,7 +8,7 @@ from functools import cache
 from .. import card_store
 from .build import Build, Target
 from .node import COLORS, TYPES, Node, Unsupported, items, node_kind
-from .registry import PROPERTIES, TARGETS
+from .registry import CONTROLLERS, PROPERTIES, TARGETS
 from .subtypes import subtype_variants
 from .target_counts import TargetCounts
 
@@ -308,6 +308,10 @@ def typed_filters(
         filters.append("Filter::Whose(&Players::You)")
     elif controller == "Opponent":
         filters.append("Filter::Whose(&Players::EachOpponent)")
+    elif controller in CONTROLLERS:
+        # Empty where the reader says the controller on the `TargetSpec` instead.
+        owner_filter = CONTROLLERS.reader(controller)(build, targeted)
+        filters.extend([owner_filter] if owner_filter else [])
     elif controller is not None:
         raise Unsupported(f"target.controller: unsupported value {controller!r}")
     filters.extend(zone_filters)
