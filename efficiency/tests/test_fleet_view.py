@@ -55,6 +55,7 @@ def test_the_fleet_metrics_are_trailing_weeks_by_day(
         "token-price",
         "dollars-per-landing",
         "repairs-per-100",
+        "land-minutes",
     ]
     cpu = metrics["cpu-price"]
     # The first window is the first whole day's week, 2026-11-21 to 2026-11-27, dated by
@@ -70,6 +71,48 @@ def test_the_fleet_metrics_are_trailing_weeks_by_day(
     assert metrics["dollars-per-landing"]["latest"] == 3.0
     assert metrics["repairs-per-100"]["latest"] == 0.0
 
+    assert metrics["land-minutes"]["points"] == []
+
     one = query(capsys, "fleet", "cpu-price")
     assert one["metric"] == "cpu-price"
     assert [m["name"] for m in one["metrics"]] == ["cpu-price"]  # type: ignore[union-attr]
+
+
+def test_land_duration_times_the_command_that_landed_each_ticket(
+    tmp_path: Path, cache: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    conn = store.open_store(paths.store())
+    # (ticket, the record's end, its seconds), all on 2026-12-05.
+    rows = (
+        # D15 lands at 12:30. Its first attempt fails; the one that lands it starts at 12:10
+        # and gates twice, two minutes apart.
+        ("by-d15", "11:00:00", 600.0),
+        ("by-d15", "12:15:00", 300.0),
+        ("by-d15", "12:29:00", 720.0),
+        # SLOW is a repair that takes 40 minutes.
+        ("by-slow", "14:40:00", 2400.0),
+        # EXPRESS lands hours after its only recorded command, by one that wrote no records.
+        ("by-express", "15:00:00", 600.0),
+    )
+    with conn:
+        seed(conn)
+        _seed_ticket(conn, "SLOW", landed_at="2026-12-05T14:40:00Z", repair=1)
+        _seed_ticket(conn, "EXPRESS", landed_at="2026-12-05T19:00:00Z")
+        for n, (ticket, ended, seconds) in enumerate(rows):
+            _seed_record(
+                conn,
+                1000 + n,
+                ticket=ticket,
+                session=f"lander-{ticket}",
+                klass="land",
+                verb="check",
+                wall_s=seconds,
+                at_time=f"2026-12-05T{ended}Z",
+            )
+    conn.close()
+
+    found = query(capsys, "fleet", "land-minutes")
+    (metric,) = found["metrics"]  # type: ignore[misc]
+    # D15 took 20 minutes and SLOW 40.
+    assert metric["points"] == [{"at": "2026-12-06T00:00:00Z", "value": 30.0}]
+    assert metric["unit"] == "min"

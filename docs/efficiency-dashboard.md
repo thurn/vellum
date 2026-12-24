@@ -1570,11 +1570,24 @@ weekly noise level from the backtests in
 | Token price index        | `fleet token-price`         | Dollars per request at a fixed mix of models, 100 at the first full week. Noise 5%.                     |
 | Dollars per landing      | `fleet dollars-per-landing` | All model dollars at API prices per delivered landing.                                                  |
 | Repairs per 100 landings | `fleet repairs-per-100`     | Regression repairs per 100 delivered landings, the guard against work made cheaper by being made worse. |
+| Land duration            | `fleet land-minutes`        | Mean minutes that the `ignite land` command that landed a ticket took.                                  |
 
-These five were chosen so that each pair says why a cost moved. A per-landing
-cost is its price index times a volume, so a per-landing cost that moves while
-its price index holds steady is a change in how much is done per landing. The
-repairs line shows whether a cheaper week was also a worse one.
+The first five were chosen so that each pair says why a cost moved. A
+per-landing cost is its price index times a volume, so a per-landing cost that
+moves while its price index holds steady is a change in how much is done per
+landing. The repairs line shows whether a cheaper week was also a worse one.
+
+The land duration runs from the start of the first build or check of the land
+command (grouped as `lands` is in [Fleet CPU efficiency](#fleet-cpu-efficiency),
+but run on until 30 minutes pass with no row running, and with the rows that
+used no CPU kept) to the ticket's landing, so it includes waits for cores and
+for the lease on the integration branch. It covers every landed ticket, repairs
+included. The hub does not record when a land command itself starts, so the
+minutes before its first build or check are missing. On jarvis from 2026-12-22
+to 2026-12-24, 136 landings had a mean of 25.7 minutes by this rule and 27.0
+minutes by the daemon's own handles. Attempts that did not land are left out,
+and so are landings whose command wrote no record, which are mostly quick ones
+through the express lane, so the mean of all landings is lower.
 
 Each day's value covers the 7 days before that day's start, in UTC. A point is
 as steady as a weekly figure, and the line still moves every day. The price

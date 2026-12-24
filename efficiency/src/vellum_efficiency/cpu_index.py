@@ -103,6 +103,8 @@ class Record(Protocol):
 
     @property
     def klass(self) -> str: ...
+    @property
+    def ticket(self) -> str: ...
 
 
 class Ticket(Protocol):
@@ -239,32 +241,52 @@ def agent_commands(records: Sequence[Record], anchor: str, other: str) -> int:
     return found
 
 
-def land_commands(records: Sequence[Record]) -> int:
-    """How many `ignite land` commands wrote `records`: see `LAND_IDLE_SECONDS`."""
-    lands: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
+@dataclass
+class LandCommand:
+    """One `ignite land`: when its first row started and its last row ended, and the tickets
+    its rows name."""
+
+    started: float
+    ended: float
+    tickets: set[str]
+
+
+def land_commands(
+    records: Sequence[Record], idle_seconds: float = LAND_IDLE_SECONDS
+) -> list[LandCommand]:
+    """The `ignite land` commands that wrote `records`, each running on until `idle_seconds`
+    pass with none of its rows running: see `LAND_IDLE_SECONDS`."""
+    lands: dict[tuple[str, str], list[tuple[float, float, str]]] = defaultdict(list)
     others: dict[tuple[str, str], list[float]] = defaultdict(list)
     for rec in records:
         if not rec.session:
             continue
         key = (rec.machine, rec.session)
         if rec.klass == "land":
-            lands[key].append((rec.started, end_of(rec)))
+            lands[key].append((rec.started, end_of(rec), rec.ticket))
         else:
             others[key].append(rec.started)
-    found = 0
-    for key, intervals in lands.items():
-        intervals.sort()
+    found: list[LandCommand] = []
+    for key, rows in lands.items():
+        rows.sort()
         between = sorted(others.get(key, ()))
-        reach = -math.inf
-        for start, end in intervals:
-            gap = start - reach
-            if gap > LAND_IDLE_SECONDS or (
-                gap > COMMAND_GAP_SECONDS
-                and bisect.bisect_left(between, start)
-                > bisect.bisect_right(between, reach)
+        command: LandCommand | None = None
+        for start, end, ticket in rows:
+            gap = math.inf if command is None else start - command.ended
+            if (
+                command is None
+                or gap > idle_seconds
+                or (
+                    gap > COMMAND_GAP_SECONDS
+                    and bisect.bisect_left(between, start)
+                    > bisect.bisect_right(between, command.ended)
+                )
             ):
-                found += 1
-            reach = max(reach, end)
+                command = LandCommand(start, end, set())
+                found.append(command)
+            command.ended = max(command.ended, end)
+            if ticket:
+                command.tickets.add(ticket)
     return found
 
 
@@ -381,7 +403,7 @@ def build(
                 tip_rounds(db, lo, hi),
                 each_landing(check_commands(week_records), landings),
                 each_landing(test_commands(week_records), landings),
-                each_landing(land_commands(week_records), landings),
+                each_landing(len(land_commands(week_records)), landings),
                 {
                     name: round(100 * area_counts[name] / landings, 1)
                     for name in AREA_NAMES

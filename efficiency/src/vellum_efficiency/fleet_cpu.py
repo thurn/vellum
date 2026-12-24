@@ -322,6 +322,8 @@ class RecordCpu:
     started: float = 0.0
     # The record's class: `land` for every row an `ignite land` wrote, builds included.
     klass: str = ""
+    # The ticket as the record names it, or empty; only `fleet_view.load_spans` fills it.
+    ticket: str = ""
 
 
 def load_records(
