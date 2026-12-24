@@ -277,11 +277,17 @@ fn scale_short_dock_above(mut dock: Element, profile: Profile, lift: f32) -> Ele
     // and reserve their full multi-line height.
     if let Some(max_width) = dock.style.max_width {
         for child in &mut dock.children {
-            if child.text.is_some()
-                && child.style.width.is_none()
-                && child.style.max_width.is_none()
-            {
-                child.style.max_width = Some(max_width);
+            // A question kept off the back row stands in a row that puts it at the dock's right.
+            let words = if child.text.is_some() {
+                Some(child)
+            } else {
+                child.children.iter_mut().find(|child| child.text.is_some())
+            };
+            if let Some(words) = words.filter(|words| words.style.width.is_none()) {
+                // A band behind the words reaches past the dock by its negative margins.
+                let across = max_width - words.style.margin[1] - words.style.margin[3];
+                let limit = words.style.max_width.map_or(across, |own| own.min(across));
+                words.style.max_width = Some(limit);
             }
         }
     }
