@@ -140,8 +140,7 @@ def event_turn(mode: str) -> TriggerReader:
         # The ability's text is the whole line.
         build.description = text
         if len(drafted) != 1 or any(
-            found in drafted[0].builder
-            for found in (".only_if(", ".triggers_while(")
+            found in drafted[0].builder for found in (".only_if(", ".triggers_while(")
         ):
             raise Unsupported(
                 "DuringPlayersTurn: a second condition",
@@ -181,7 +180,12 @@ QUALITIES: dict[str, tuple[str, object]] = {
     "": ("Filter::Any", None),
     "creature ": (
         "creature()",
-        {"type": "Typed", "type_filters": ["Creature"], "controller": None, "properties": []},
+        {
+            "type": "Typed",
+            "type_filters": ["Creature"],
+            "controller": None,
+            "properties": [],
+        },
     ),
     "noncreature ": (
         "Filter::Not(&Filter::Types(Types::CREATURE))",

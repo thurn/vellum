@@ -184,7 +184,17 @@ def sources_of(value: object, who: str, build: Build) -> str:
     return filter_of(Node(value, "ReduceAbilityCost.affected"), build)
 
 
+previous_ability_cost: AbilityReader = STATIC_MODES.reader("ReduceAbilityCost")
+
+
 def reduce_ability_cost(node: Node, build: Build) -> Ability:
+    given = node.fields.get("mode")
+    stated = (
+        cast(Json, given).get("ReduceAbilityCost") if isinstance(given, dict) else None
+    )
+    if not isinstance(stated, dict) or "mode" not in stated:
+        # A node that names no direction is `b7_statics`'s.
+        return previous_ability_cost(node, build)
     mode = Node(node.take("mode"), "static.mode")
     fields = Node(mode.take("ReduceAbilityCost"), "ReduceAbilityCost")
     mode.finish()
@@ -228,9 +238,7 @@ def reduce_ability_cost(node: Node, build: Build) -> Ability:
             or targets != ({"type": "SelfRef"} if found["this"] else None)
         ):
             raise refuse_ability_cost("activator")
-        targeting = (
-            "Some(&Filter::OneOf(&Objects::This))" if found["this"] else "None"
-        )
+        targeting = "Some(&Filter::OneOf(&Objects::This))" if found["this"] else "None"
         return ability_cost(
             "Players::You",
             "sources: AbilitySources::Any, mana_abilities: false, "
@@ -431,5 +439,7 @@ def lords(value: object, build: Build) -> str:
     either.take("type")
     branches = [subtype_of(branch) for branch in items(either.take("filters"))]
     either.finish()
-    objects = f"permanents(Filter::All(&[{head}, Filter::AnyOf(&[{', '.join(branches)}])]))"
+    objects = (
+        f"permanents(Filter::All(&[{head}, Filter::AnyOf(&[{', '.join(branches)}])]))"
+    )
     return f"Objects::Other(&{objects})" if other else objects

@@ -101,10 +101,10 @@ def test_lines_that_differ_from_the_modes_are_rejected() -> None:
     refused("Energy Chamber", f"{whole}\n• Draw a card.")
 
 
-def test_a_choice_limited_to_each_turn_is_rejected() -> None:
+def test_an_unknown_choice_limit_is_rejected() -> None:
     entry = copy.deepcopy(CARDS["Three Bowls of Porridge"])
     modal = entry["abilities"][0]["modal"]
-    modal["constraints"] = [{"type": "NoRepeatThisTurn"}]
+    modal["constraints"] = [{"type": "NoSuchKind"}]
     assert kinds(drafted("Three Bowls of Porridge", entry)) == {"modal.constraints"}
 
 
