@@ -116,8 +116,14 @@ def test_x_raises_one_side_and_lowers_the_other() -> None:
     )
 
 
-def test_an_unread_amount_is_refused() -> None:
-    assert rejected("Roilmage's Trick") == "qty:ManaSpentToCast"
+def test_shrink_all_by_the_colors_spent() -> None:
+    drafted = draft("Roilmage's Trick")
+    assert drafted.effects[0] == (
+        "modify(permanents(Filter::All(&[Filter::Types(Types::CREATURE), "
+        "Filter::Whose(&Players::EachOpponent)])), "
+        "&[Modification::minus_pt_by(&Amount::ColorsSpent, &Amount::Fixed(0))], "
+        "Duration::EndOfTurn)"
+    )
 
 
 def test_destroy_all_of_three_types() -> None:
