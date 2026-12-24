@@ -259,10 +259,11 @@ def arriving(
     )
 
 
-def battlefield_move(previous: Reader, code: Node, build: Build, *, told: bool) -> str:
+def battlefield_move(previous: Reader, code: Node, build: Build, control: str) -> str:
     """A move to the battlefield with what `previous` does not read taken off it, and
-    added to what it writes. With `told`, `previous` is told "under your control" in the
-    field it reads; without it, that is added to what it writes."""
+    added to what it writes. `control` says who reads "under your control": `previous`,
+    in the field it is "told", or nobody, so it is "added" to what `previous`
+    writes."""
     code.expect("destination", "Battlefield", required=True)
     code.fields["destination"] = "Battlefield"
     link = onset_link(build)
@@ -272,7 +273,7 @@ def battlefield_move(previous: Reader, code: Node, build: Build, *, told: bool) 
     said = re.search(r"\bunder your control\b", build.description) is not None
     if under == "You" and not said:
         raise refused("the text does not say whose", "effect.enters_under")
-    if under == "You" and told:
+    if under == "You" and control == "told":
         code.fields["under_your_control"] = True
     tapped = code.take("enter_tapped", False)
     if type(tapped) is not bool or (
@@ -292,7 +293,12 @@ def battlefield_move(previous: Reader, code: Node, build: Build, *, told: bool) 
     code.finish()
     build.chain_after = after
     return arriving(
-        expression, build, under == "You" and not told, tapped, counters, changes
+        expression,
+        build,
+        under == "You" and control == "added",
+        tapped,
+        counters,
+        changes,
     )
 
 
@@ -418,9 +424,9 @@ def moves(previous: Reader) -> Reader:
             assert first is not None
             raise first
         failed: Unsupported | None = None
-        for told in (True, False):
+        for control in ("told", "added"):
             try:
-                return battlefield_move(previous, code, build, told=told)
+                return battlefield_move(previous, code, build, control)
             except Unsupported as error:
                 failed = error
                 again()
