@@ -1594,5 +1594,13 @@
     "extra": [
       "nontoken"
     ]
+  },
+  "Fake Your Own Death": {
+    "reason": "wording",
+    "note": "The granted ability returns the card and then creates a Treasure token; its controller does both, so leaving out \"you\" before \"create\" changes nothing.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }
