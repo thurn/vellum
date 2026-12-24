@@ -105,6 +105,7 @@ fn matches_spell<L: Layout>(
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -128,6 +129,7 @@ fn matches_spell<L: Layout>(
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

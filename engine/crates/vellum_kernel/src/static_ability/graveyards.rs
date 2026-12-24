@@ -135,6 +135,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::AttackedThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
@@ -158,6 +159,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

@@ -88,6 +88,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::EachOther(_)) => self.player(players),
         }
     }

@@ -45,6 +45,9 @@ pub use shared::move_one_by;
 use shared::{assert_none_taken, claim_taken, disown_unmoved, match_shared, putters};
 pub(crate) use tapping::{set_tapped, untap};
 
+mod buried;
+mod prepared;
+use prepared::prepare_arrivals;
 mod face_down;
 use face_down::face_down;
 mod start_copy;
@@ -615,6 +618,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             None
         };
         s.move_object(sink, slot, dest, place)?;
+        if dest == Zone::Graveyard && t.can(Capability::ReadsGraveyardArrivals) {
+            buried::note(s, slot)?;
+        }
         if dest == Zone::Battlefield {
             let permanent = s
                 .permanent_at(slot)
@@ -676,6 +682,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         }
     }
     if !piles.is_empty() {
+        if t.can(Capability::ReadsGraveyardArrivals) {
+            buried::note_pile(s, t, piles)?;
+        }
         piles::open(s, piles);
     }
     if t.can(Capability::Preparation) && !arrived.is_empty() {
@@ -770,25 +779,4 @@ fn return_exiled<L: Layout>(
     );
     sink.apart();
     result
-}
-
-/// Creates the prepare spell copies for permanents that entered prepared before any enters
-/// trigger reads the completed batch (see CR 723.3c).
-#[cold]
-#[inline(never)]
-fn prepare_arrivals<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    moves: &[PreparedMove<L>],
-) -> Result<(), Full> {
-    for &(slot, _, dest, entry, _) in moves {
-        if dest == Zone::Battlefield
-            && entry.preparation == Preparation::Prepared
-            && let Some(permanent) = s.permanent_at(slot)
-        {
-            crate::objects::preparation::prepare(s, t, sink, permanent)?;
-        }
-    }
-    Ok(())
 }

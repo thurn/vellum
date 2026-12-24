@@ -70,6 +70,10 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .into_iter()
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
+        // Whoever's permanents it is, whether or not the source damaged them.
+        Players::DealtCombatDamageByThisThisTurn => {
+            vec![("Players::EachOpponent".to_owned(), Players::EachOpponent)]
+        }
         Players::ControllerOf(o) => vec![("Players::OwnerOf".to_owned(), Players::OwnerOf(o))],
         Players::OwnerOf(o) => vec![("Players::ControllerOf".to_owned(), Players::ControllerOf(o))],
         // "Each player" for "target player": in a two-player game the other player acts too,
@@ -227,6 +231,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         | Players::SubgameNonwinners
         | Players::Unable
         | Players::Unpaid
+        | Players::DealtCombatDamageByThisThisTurn
         | Players::ControllerOf(_)
         | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],
         _ => other_players(player),

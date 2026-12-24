@@ -2,6 +2,7 @@
 //! card from a graveyard".
 
 use crate::effect::{Objects, Players};
+use crate::filter::Filter;
 use crate::render::Ctx;
 use crate::target::TargetKind;
 
@@ -98,6 +99,13 @@ impl Ctx {
             } else {
                 " from a graveyard"
             });
+            // "... from a graveyard that was put there this turn" (Abyssal Harvester).
+            if let Objects::Target(spec) = objects
+                && (self.targets.get(spec.index()))
+                    .is_some_and(|t| t.filter.requires(Filter::PutIntoGraveyardThisTurn))
+            {
+                said.push_str(" that was put there this turn");
+            }
         }
         said
     }

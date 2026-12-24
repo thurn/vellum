@@ -2113,10 +2113,8 @@ public final class VellumForgeHarness {
             throw new StepFailed("Forge offers no mana ability of " + name + " matching " + selector + "; it offers " + seen);
         }
 
-        SpellAbility activate(Player player, JsonObject step) {
-            String name = step.get("card").getAsString();
-            String selector = step.get("ability").getAsString();
-            Card card = find(player, name, ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile);
+        /** The activated abilities other than mana abilities that `card` offers `player` now. */
+        List<SpellAbility> offeredBy(Player player, Card card, JsonObject step) {
             List<SpellAbility> offered = new ArrayList<>();
             for (SpellAbility sa : card.getAllPossibleAbilities(player, true)) {
                 if (sa.isSpell() || sa.isLandAbility() || sa.isManaAbility()) {
@@ -2128,6 +2126,23 @@ public final class VellumForgeHarness {
                     continue;
                 }
                 offered.add(sa);
+            }
+            return offered;
+        }
+
+        SpellAbility activate(Player player, JsonObject step) {
+            String name = step.get("card").getAsString();
+            String selector = step.get("ability").getAsString();
+            Card card = find(player, name, ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile);
+            List<SpellAbility> offered = offeredBy(player, card, step);
+            // The first of two permanents with one name can be tapped or used up, so the other
+            // is the one that can activate.
+            if (offered.isEmpty() && card.isInZone(ZoneType.Battlefield)) {
+                for (Card twin : player.getCardsIn(ZoneType.Battlefield)) {
+                    if (offered.isEmpty() && twin != card && named(twin, name)) {
+                        offered = offeredBy(player, twin, step);
+                    }
+                }
             }
             // A keyword's selector ("Equip") starts its own ability, where another ability of the
             // card may say the word: "Exile this Equipment, then return it to the battlefield".

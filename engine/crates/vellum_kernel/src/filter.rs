@@ -3,23 +3,23 @@
 //!
 //! Implements: CR 102.2
 
+mod amounts;
 mod combined;
 mod warp;
 
-use core::cell::Cell;
-
 pub use vellum_card::Filter;
 use vellum_card::{
-    Ability, Behavior, CardDef, ChosenKind, Colors, Comparison, Effect, Face, FaceIx, Keywords,
-    Players, Stat, StatValue, Words,
+    CardDef, ChosenKind, Colors, Comparison, Face, FaceIx, Keywords, Players, Stat, StatValue,
+    Words,
 };
 
+pub(crate) use self::amounts::reads_mana_value_of;
 pub(crate) use self::combined::passes_so_far;
 use self::combined::{combined, unblocked};
 pub use self::combined::{creature_types, targets_match};
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Number as _};
 use crate::state::{Flag, State};
 use crate::table::{Capability, GameTable};
 
@@ -221,9 +221,7 @@ impl Evaluate for Filter {
             Filter::DealtDamageThisTurn => s.was_damaged(slot),
             Filter::AttackedThisTurn => s.tracked(crate::trackers::Tracker::AttackedThisTurn, slot),
             Filter::EnteredThisTurn => s.tracked(crate::trackers::Tracker::EnteredThisTurn, slot),
-            Filter::WithCounter(Some(kind)) => {
-                !crate::layout::Number::is_zero(s.counters_of(slot, kind))
-            }
+            Filter::WithCounter(Some(kind)) => !s.counters_of(slot, kind).is_zero(),
             Filter::WithCounter(None) => s.counters(slot).any(),
             Filter::Token => o.is_token(),
             // See CR 903.3d: "If an effect refers to a commander in a specific zone, it refers
@@ -264,6 +262,8 @@ impl Evaluate for Filter {
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::PutIntoGraveyardThisTurn
+            | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -446,6 +446,7 @@ fn matches_printed(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -467,6 +468,7 @@ fn matches_printed(
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -582,6 +584,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::SubgameNonwinners
         | Players::Unable
         | Players::Unpaid
+        | Players::DealtCombatDamageByThisThisTurn
         | Players::EachOther(_) => {
             unreachable!("the card table refuses these players outside a resolution")
         }
@@ -606,7 +609,13 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
             read &= std::mem::take(&mut bound_casting_player)
                 || reads(players)
-                || matches!(players, Players::Chosen | Players::DefendingPlayer);
+                || matches!(
+                    players,
+                    Players::Chosen
+                        | Players::DefendingPlayer
+                        // The card's own checks let only a resolving instruction's set say it.
+                        | Players::DealtCombatDamageByThisThisTurn
+                );
         }
     });
     read
@@ -653,6 +662,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -679,6 +689,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -688,74 +699,6 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Targets { .. }
         | Filter::InZone(_) => 0,
     }
-}
-
-/// Whether every comparison "equal to" an amount ([`equals_amount`]) on `def` appears as a single direct term of a cast
-/// trigger's subject filter or of the filter of a search. Only the cast-trigger matcher and the
-/// search instructions evaluate its amount; everywhere else [`Evaluate::matches_x`] would silently compare against `x` (usually 0).
-pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
-    let mut total = 0usize;
-    def.filters(&mut |filter| {
-        if equals_amount(filter) {
-            total += 1;
-        }
-    });
-    if total == 0 {
-        return true;
-    }
-    let mut allowed = 0usize;
-    for face in def.faces {
-        for ability in face.abilities.iter().chain(face.grants) {
-            allowed += searches_for_amount(ability);
-            allowed += (ability.targets().iter())
-                .map(|spec| direct_equals_amount(&spec.filter))
-                .sum::<usize>();
-            let Some(trigger) = ability.trigger() else {
-                continue;
-            };
-            if !matches!(
-                trigger.event,
-                vellum_card::TriggerEvent::Casts
-                    | vellum_card::TriggerEvent::CastsFrom(_)
-                    | vellum_card::TriggerEvent::PlaysFrom { lands: false, .. }
-            ) {
-                continue;
-            }
-            if let vellum_card::Subject::A(filter) | vellum_card::Subject::Another(filter) =
-                trigger.subject
-            {
-                let count = direct_equals_amount(&filter);
-                if count > 1 {
-                    return false;
-                }
-                allowed += count;
-            }
-        }
-    }
-    allowed == total
-}
-
-/// How many comparisons "equal to" an amount are terms of what the searches of `ability` find,
-/// as "an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value".
-fn searches_for_amount(ability: &Ability) -> usize {
-    let found = Cell::new(0);
-    let count = |effect: &Effect| {
-        effect.any(&|instruction| {
-            if let Effect::Search { filter, .. } | Effect::SearchZones { filter, .. } = instruction
-            {
-                found.set(found.get() + direct_equals_amount(filter));
-            }
-            false
-        });
-    };
-    if let Behavior::Data(effect) = ability.body() {
-        count(effect);
-    }
-    if let Some(modal) = ability.modes() {
-        modal.shared.into_iter().for_each(count);
-        modal.modes.iter().for_each(|mode| count(mode.effect));
-    }
-    found.get()
 }
 
 /// [`Players::EachOpponent`]: whether `player` is one of `you`'s opponents ([CR 102.2]): "In a

@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::TheDarknessCrystal
             .target(&TargetSpec::exiled_with_this(creature()))
             .effect(&put_onto_battlefield(&PutOnto {
                 tapped: true,
-                counters: &[(CounterKind::PlusOne, 2)],
+                counters: &[(CounterKind::PlusOne, Amount::Fixed(2))],
                 ..onto_battlefield_under(target(), Players::You)
             })),
     ])

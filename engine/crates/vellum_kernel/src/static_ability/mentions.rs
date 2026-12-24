@@ -30,6 +30,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -53,6 +54,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -92,6 +94,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -114,6 +117,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -156,6 +160,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -176,6 +181,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou

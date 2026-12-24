@@ -6,9 +6,9 @@ use vellum_card::effect::build::{
     target, target_player,
 };
 use vellum_card::{
-    Ability, CardDef, ColorWords, Colors, Condition, Cost, Duration, Effect, Face, Governed,
-    Keywords, Modification, ObjectAbility, Objects, PlayerRules, Players, PutOnto, RuleChange,
-    TargetKind, TargetSpec, Types, When,
+    Ability, Amount, CardDef, ColorWords, Colors, Condition, Cost, Duration, Effect, Face,
+    Governed, Keywords, Modification, ObjectAbility, Objects, PlayerRules, Players, PutOnto,
+    RuleChange, TargetKind, TargetSpec, Types, When,
 };
 
 use super::LAND;
@@ -307,7 +307,7 @@ static STUNNED_ARRIVAL: CardDef = CardDef {
             tapped: false,
             linked: false,
             attacking: None,
-            counters: &[(CounterKind::Stun, 1)],
+            counters: &[(CounterKind::Stun, Amount::Fixed(1))],
             changed: &[],
             attacking_if: None,
         }))],
@@ -342,7 +342,7 @@ static DEATHTOUCH_ARRIVAL: CardDef = CardDef {
             tapped: false,
             linked: false,
             attacking: None,
-            counters: &[(CounterKind::Deathtouch, 1)],
+            counters: &[(CounterKind::Deathtouch, Amount::Fixed(1))],
             changed: &[],
             attacking_if: None,
         }))],

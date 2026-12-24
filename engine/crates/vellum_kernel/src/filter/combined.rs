@@ -10,6 +10,7 @@ use vellum_card::{
 use super::{Evaluate, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
+use crate::memos::LinkKind;
 use crate::object::AttackTarget;
 use crate::query::zone_characteristics::SoFar;
 use crate::state::State;
@@ -141,14 +142,9 @@ pub(super) fn combined<L: Layout>(
         // X is the ability's source as `super::object_as_x` writes it.
         Filter::CrewedOrSaddledThisThisTurn => s.mounted(slot, x),
         // X is the slot of the ability's source plus one, which a trigger's matcher passes.
-        Filter::CrewedByThisThisTurn => x
-            .checked_sub(1)
-            .and_then(|index| usize::try_from(index).ok())
-            .is_some_and(|index| {
-                let source = s.object_ref(L::Slot::from_index(index));
-                s.linked(crate::memos::LinkKind::Crewed, source)
-                    .contains(slot)
-            }),
+        Filter::CrewedByThisThisTurn => linked_to_source(s, slot, LinkKind::Crewed, x),
+        Filter::PutIntoGraveyardThisTurn => s.put_into_graveyard_this_turn(slot),
+        Filter::DealtDamageByThisThisTurn => linked_to_source(s, slot, LinkKind::Damaged, x),
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)
@@ -195,6 +191,19 @@ fn attacks_you_or_yours<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat) -> bo
             s.object(slot).attack_target(),
             Some(AttackTarget::Battle(_))
         )
+}
+
+/// Whether the permanent in `slot` remembers the object in the slot that `x` is one more than,
+/// the source of the ability whose filter this is ([`super::source_as_x`]), as `kind` says.
+#[cold]
+#[inline(never)]
+fn linked_to_source<L: Layout>(s: &State<L>, slot: L::Slot, kind: LinkKind, x: u32) -> bool {
+    x.checked_sub(1)
+        .and_then(|index| usize::try_from(index).ok())
+        .is_some_and(|index| {
+            let source = s.object_ref(L::Slot::from_index(index));
+            s.linked(kind, source).contains(slot)
+        })
 }
 
 /// Whether the permanent in `slot` is a creature whose `stat` no other creature its controller
@@ -425,6 +434,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -448,6 +458,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

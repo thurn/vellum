@@ -1,0 +1,79 @@
+//! Which cards may compare a characteristic with an amount: only where a reader evaluates it.
+//!
+//! Implements: none. Checks card definitions.
+
+use core::cell::Cell;
+
+use vellum_card::{Ability, Behavior, CardDef, Effect};
+
+#[cfg(doc)]
+use super::Evaluate;
+use super::{direct_equals_amount, equals_amount};
+
+/// Whether every comparison "equal to" an amount ([`equals_amount`]) on `def` appears as a single direct term of a cast
+/// trigger's subject filter or of the filter of a search. Only the cast-trigger matcher and the
+/// search instructions evaluate its amount; everywhere else [`Evaluate::matches_x`] would silently compare against `x` (usually 0).
+pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
+    let mut total = 0usize;
+    def.filters(&mut |filter| {
+        if equals_amount(filter) {
+            total += 1;
+        }
+    });
+    if total == 0 {
+        return true;
+    }
+    let mut allowed = 0usize;
+    for face in def.faces {
+        for ability in face.abilities.iter().chain(face.grants) {
+            allowed += searches_for_amount(ability);
+            allowed += (ability.targets().iter())
+                .map(|spec| direct_equals_amount(&spec.filter))
+                .sum::<usize>();
+            let Some(trigger) = ability.trigger() else {
+                continue;
+            };
+            if !matches!(
+                trigger.event,
+                vellum_card::TriggerEvent::Casts
+                    | vellum_card::TriggerEvent::CastsFrom(_)
+                    | vellum_card::TriggerEvent::PlaysFrom { lands: false, .. }
+            ) {
+                continue;
+            }
+            if let vellum_card::Subject::A(filter) | vellum_card::Subject::Another(filter) =
+                trigger.subject
+            {
+                let count = direct_equals_amount(&filter);
+                if count > 1 {
+                    return false;
+                }
+                allowed += count;
+            }
+        }
+    }
+    allowed == total
+}
+
+/// How many comparisons "equal to" an amount are terms of what the searches of `ability` find,
+/// as "an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value".
+fn searches_for_amount(ability: &Ability) -> usize {
+    let found = Cell::new(0);
+    let count = |effect: &Effect| {
+        effect.any(&|instruction| {
+            if let Effect::Search { filter, .. } | Effect::SearchZones { filter, .. } = instruction
+            {
+                found.set(found.get() + direct_equals_amount(filter));
+            }
+            false
+        });
+    };
+    if let Behavior::Data(effect) = ability.body() {
+        count(effect);
+    }
+    if let Some(modal) = ability.modes() {
+        modal.shared.into_iter().for_each(count);
+        modal.modes.iter().for_each(|mode| count(mode.effect));
+    }
+    found.get()
+}

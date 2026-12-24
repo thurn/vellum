@@ -2,8 +2,8 @@
 
 use super::super::words::how_many;
 use super::Ctx;
-use crate::CounterKind;
 use crate::effect::{Comparison, Objects};
+use crate::{CounterKind, Subject, TriggerEvent};
 
 impl Ctx {
     /// "There are four or more chorus counters on this creature": a counter total compared with
@@ -25,9 +25,15 @@ impl Ctx {
         };
         let set = matches!(objects, Objects::All { .. } | Objects::InZoneOf { .. });
         if n == 1 && comparison == Comparison::AtLeast && !set {
-            // "If Gemstone Caverns has a luck counter on it".
+            // "If Gemstone Caverns has a luck counter on it", and of a creature that died, "if it
+            // had a revival counter on it".
+            let died = objects == Objects::This
+                && self.trigger.is_some_and(|trigger| {
+                    trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
+                });
+            let has = if died { "had" } else { "has" };
             format!(
-                "{} has a {} counter on it",
+                "{} {has} a {} counter on it",
                 self.objects(objects),
                 kind.name()
             )

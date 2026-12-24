@@ -19,7 +19,7 @@ static RETURN_IT: Effect = put_onto_battlefield(&PutOnto {
     tapped: false,
     linked: false,
     attacking: None,
-    counters: &[(CounterKind::Finality, 1)],
+    counters: &[(CounterKind::Finality, Amount::Fixed(1))],
     changed: &[],
     attacking_if: None,
 });

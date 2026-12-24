@@ -288,6 +288,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::Tapped
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -312,6 +313,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

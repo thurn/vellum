@@ -10,8 +10,8 @@ use vellum_card::prelude::{
     restart_game, reveal, sequence, this, those, you,
 };
 use vellum_card::{
-    Ability, CardDef, Condition, CounterKind, Effect, Face, FaceIx, Filter, ManaCost, Objects,
-    OpeningHand, Place, Players, Prompt, PutOnto, Supertypes, Trigger, Types,
+    Ability, Amount, CardDef, Condition, CounterKind, Effect, Face, FaceIx, Filter, ManaCost,
+    Objects, OpeningHand, Place, Players, Prompt, PutOnto, Supertypes, Trigger, Types,
 };
 
 use super::{LAND, fixture_slots};
@@ -27,7 +27,7 @@ use vellum_kernel::format::Format;
 
 /// "Begin the game with it on the battlefield", under its owner's control, with these
 /// counters.
-const fn onto_battlefield(counters: &'static [(CounterKind, u8)]) -> PutOnto {
+const fn onto_battlefield(counters: &'static [(CounterKind, Amount)]) -> PutOnto {
     PutOnto {
         objects: Objects::This,
         under: None,
@@ -41,7 +41,7 @@ const fn onto_battlefield(counters: &'static [(CounterKind, u8)]) -> PutOnto {
 }
 
 static ONTO: PutOnto = onto_battlefield(&[]);
-static ONTO_LUCKY: PutOnto = onto_battlefield(&[(CounterKind::Luck, 1)]);
+static ONTO_LUCKY: PutOnto = onto_battlefield(&[(CounterKind::Luck, Amount::Fixed(1))]);
 static BEGIN_ON_BATTLEFIELD: Effect = put_onto_battlefield(&ONTO);
 
 /// An enchantment card's face: "If this card is in your opening hand, you may begin the game

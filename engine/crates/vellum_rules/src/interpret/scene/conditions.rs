@@ -5,7 +5,7 @@
 
 use std::cmp::Ordering;
 
-use vellum_card::{ColorWords, Condition, Filter, Objects, Players, TurnPhase, TurnPoint};
+use vellum_card::{ColorWords, Condition, Filter, Objects, Players, TurnPhase, TurnPoint, Zone};
 use vellum_kernel::Number as _;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
@@ -81,7 +81,7 @@ impl<L: Layout> Scene<'_, L> {
                 .is_some_and(vellum_kernel::state::LastKnown::was_cast),
             Condition::Cast(names) => {
                 let objects = self.objects(names);
-                !objects.is_empty() && objects.all(|slot| self.s.was_cast(slot))
+                !objects.is_empty() && objects.all(|slot| self.was_cast(slot))
             }
             // "If you cast it from your hand": a spell remembers the zone, and so does the
             // permanent it becomes, in a game with a card that asks (`vellum_kernel`'s
@@ -146,6 +146,11 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 608.2h: "the effect uses the object’s last known information."
             //
             // [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
+            Condition::Is(Objects::TriggeredOn, Filter::Attacking)
+                if let Some(known) = self.departed_triggered_on_row() =>
+            {
+                known.attacking
+            }
             Condition::Is(names, Filter::Attacking) => {
                 let objects = self.objects(names);
                 let mut moved = self.moved(names).peekable();
@@ -181,6 +186,13 @@ impl<L: Layout> Scene<'_, L> {
             {
                 (spell.copiable.excepted_subtypes(self.t))
                     .contains(self.t.subtypes(), word.read(&self.words()))
+            }
+            // "If it wasn't a Demon", asked after the creature died. See CR 608.2h: "the effect
+            // uses the object’s last known information."
+            Condition::Is(Objects::TriggeredOn, Filter::SubtypeWord(word))
+                if let Some(known) = self.departed_triggered_on_row() =>
+            {
+                (known.derived.subtypes).contains(self.t.subtypes(), word.read(&self.words()))
             }
             // "If the sacrificed permanent was a Vehicle". See CR 608.2h: "the effect uses the
             // object’s last known information."
@@ -521,6 +533,16 @@ impl<L: Layout> Scene<'_, L> {
         }
         self.objects(names)
             .any(|slot| who.contains(self.controller(slot, names == Objects::Those)))
+    }
+
+    /// Whether the object in `slot` was cast: a permanent remembers it, and a spell on the stack
+    /// that is no copy was, which "enters with eight counters on it if you cast it" asks of a
+    /// permanent that has yet to enter (see
+    /// [CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)). A copy of a spell
+    /// "isn't cast" (see [CR 707.10](https://yawgatog.com/resources/magic-rules/#R70710)).
+    fn was_cast(&self, slot: L::Slot) -> bool {
+        let object = self.s.object(slot);
+        self.s.was_cast(slot) || (object.zone() == Zone::Stack && !object.is_token())
     }
 
     /// Whether there is an object `names` names and every one is a token. The ability's own

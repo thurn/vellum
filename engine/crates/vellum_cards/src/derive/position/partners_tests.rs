@@ -67,6 +67,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
@@ -84,6 +85,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -95,6 +97,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasFlashback
         | Filter::Modal

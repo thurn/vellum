@@ -131,6 +131,8 @@ pub enum LinkKind {
     Buried,
     /// A creature was tapped to crew or saddle the source this turn ([`Memo::Mounted`]).
     Mounted,
+    /// A permanent the source dealt damage to this turn ([`Memo::DamagedBy`]).
+    Damaged,
 }
 
 impl LinkKind {
@@ -144,6 +146,7 @@ impl LinkKind {
             LinkKind::Convoked
             | LinkKind::Crewed
             | LinkKind::Mounted
+            | LinkKind::Damaged
             | LinkKind::WasAttachedTo
             | LinkKind::Buried => Kinds::CONVOKED,
         }
@@ -163,6 +166,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::Crewed => Memo::CrewedBy(link),
             LinkKind::Buried => Memo::BuriedWith(link),
             LinkKind::Mounted => Memo::Mounted(link),
+            LinkKind::Damaged => Memo::DamagedBy(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
         }
@@ -304,6 +308,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::CrewedBy(link)
             | Memo::BuriedWith(link)
             | Memo::Mounted(link)
+            | Memo::DamagedBy(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => {
@@ -356,6 +361,8 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::ModeChosenThisTurn { .. }
             | Memo::CastRank(..)
             | Memo::HeldAsCast(_)
+            | Memo::PutIntoGraveyardThisTurn
+            | Memo::CombatDamaged(_)
             | Memo::FirstCast(..)
             | Memo::FirstEntry(..) => true,
         });

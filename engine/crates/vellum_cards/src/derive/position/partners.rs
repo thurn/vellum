@@ -431,6 +431,7 @@ pub(in crate::derive) fn matches(
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
@@ -493,6 +494,7 @@ pub(in crate::derive) fn printed(
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -507,6 +509,7 @@ pub(in crate::derive) fn printed(
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

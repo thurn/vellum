@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::ValkyriesCall
         Ability::triggered(&DIES).effect(&put_onto_battlefield(&PutOnto {
             objects: Objects::TriggeredOnIn(Zone::Graveyard),
             under: None,
-            counters: &[(CounterKind::PlusOne, 1)],
+            counters: &[(CounterKind::PlusOne, Amount::Fixed(1))],
             changed: &[
                 Modification::AddKeywords(Keywords::FLYING),
                 Modification::AddSubtype(Subtype::Angel),

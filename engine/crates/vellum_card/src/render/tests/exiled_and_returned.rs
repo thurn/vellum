@@ -30,7 +30,7 @@ fn cards_exiled_with_an_artifact_return_as_spirits() {
         tapped: false,
         linked: false,
         attacking: None,
-        counters: &[(CounterKind::Flying, 1)],
+        counters: &[(CounterKind::Flying, Amount::Fixed(1))],
         changed: &[
             Modification::SetBasePt(&Amount::Fixed(1), &Amount::Fixed(1)),
             Modification::AddSubtype(Subtype::Spirit),

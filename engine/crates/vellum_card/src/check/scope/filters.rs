@@ -1,0 +1,155 @@
+//! The checks of a filter: the players and objects it names, and the values it compares with.
+
+use super::super::{Checked, Malformed, Scope};
+use crate::effect::{Comparison, Players};
+use crate::filter::{Filter, StatValue};
+
+#[cfg(doc)]
+use crate::effect::Objects;
+
+/// Why a filter outside a resolving instruction's set can't ask whom the source damaged.
+const DAMAGED_PLAYERS: Malformed =
+    Malformed::NotYet("the players dealt combat damage by this outside an instruction's set");
+
+impl Scope<'_> {
+    pub(in crate::check) const fn filters(self, filters: &[Filter]) -> Checked {
+        let mut i = 0;
+        while i < filters.len() {
+            if let Err(malformed) = self.filter(&filters[i]) {
+                return Err(malformed);
+            }
+            i += 1;
+        }
+        Ok(())
+    }
+
+    const fn set_filters(self, filters: &[Filter]) -> Checked {
+        let mut i = 0;
+        while i < filters.len() {
+            if let Err(malformed) = self.set_filter(&filters[i]) {
+                return Err(malformed);
+            }
+            i += 1;
+        }
+        Ok(())
+    }
+
+    /// Checks a filter whose reader doesn't pass the ability's source, as most don't.
+    pub(in crate::check) const fn filter(self, filter: &Filter) -> Checked {
+        if filter.reads_mounted_by() {
+            return Err(Malformed::NotYet(
+                "what crewed or saddled this outside a target or the objects an ability names",
+            ));
+        }
+        self.sourced_filter(filter)
+    }
+
+    /// [`Scope::filter`] where the reader passes the ability's source, which
+    /// [`Filter::CrewedOrSaddledThisThisTurn`] asks about: a target, or the objects a resolving
+    /// ability names. The players the source damaged
+    /// ([`Players::DealtCombatDamageByThisThisTurn`]) are known only to a resolution's scene, so
+    /// only [`Scope::set_filter`] accepts them.
+    pub(in crate::check) const fn sourced_filter(self, filter: &Filter) -> Checked {
+        if filter.reads_damaged_players() {
+            return Err(DAMAGED_PLAYERS);
+        }
+        self.set_filter(filter)
+    }
+
+    /// Checks `filter` as what a set of objects accepts ([`Objects::All`],
+    /// [`Objects::Matching`]).
+    pub(in crate::check) const fn set_filter(self, filter: &Filter) -> Checked {
+        let chosen = filter.chosen_values();
+        if self.casting() && chosen > 0 {
+            return Err(Malformed::CastCondition);
+        }
+        if filter.chooses_no_characteristic() || (chosen > 0 && chosen + filter.stat_values() > 1) {
+            return Err(Malformed::ChosenValues);
+        }
+        match filter {
+            Filter::Whose(Players::DealtCombatDamageByThisThisTurn) => Ok(()),
+            Filter::Whose(players) | Filter::Owned(players) => self.players(players),
+            Filter::Not(filter) => self.set_filter(filter),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                if filter.stat_values() > 1 {
+                    Err(Malformed::TwoStatValues)
+                } else {
+                    self.set_filters(filters)
+                }
+            }
+            Filter::Stat {
+                cmp,
+                value: value @ StatValue::Amount(amount),
+                ..
+            } => match cmp {
+                Comparison::Equal | Comparison::MoreThan => Err(Malformed::StatValue(*value)),
+                Comparison::AtMost | Comparison::AtLeast | Comparison::LessThan => {
+                    self.amount(amount)
+                }
+            },
+            Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
+                self.objects(objects)
+            }
+            // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
+            Filter::Targets { .. } => Err(Malformed::SpellTargets),
+            // Only amplify's entering choice passes the source it compares with.
+            Filter::SharesCreatureTypeWithThis => Err(Malformed::NotYet(
+                "a creature type shared with this outside amplify",
+            )),
+            // Only a trigger's matcher passes the source that crewed.
+            Filter::CrewedByThisThisTurn => Err(Malformed::NotYet(
+                "a Vehicle crewed by this outside a trigger's subject",
+            )),
+            // Only the matcher of a "dies" trigger passes the source that dealt the damage.
+            Filter::DealtDamageByThisThisTurn => Err(Malformed::NotYet(
+                "a creature dealt damage by this outside the subject of a \"dies\" trigger",
+            )),
+            Filter::Any
+            | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::SharesColorWithThis
+            | Filter::Colored
+            | Filter::OwnedByController
+            | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::Unblocked
+            | Filter::Blocking
+            | Filter::Blocked
+            | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisTurn
+            | Filter::DealtDamageThisTurn
+            | Filter::HasDealtDamage
+            | Filter::AttackedThisTurn
+            | Filter::WithCounter(_)
+            | Filter::Tapped
+            | Filter::Token
+            | Filter::Commander
+            | Filter::Chosen(_)
+            | Filter::Named(_)
+            | Filter::Stat { .. }
+            | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
+            | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
+            | Filter::Renowned
+            | Filter::GreatestOfController(_)
+            | Filter::Unpaired
+            | Filter::RingBearer(_)
+            | Filter::FaceDown
+            | Filter::Saddled
+            | Filter::HasFlashback
+            | Filter::Modal
+            | Filter::Modified
+            | Filter::Equipped
+            | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
+            | Filter::Multicolored
+            | Filter::InZone(_) => Ok(()),
+        }
+    }
+}

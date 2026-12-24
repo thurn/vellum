@@ -24,7 +24,7 @@ const RETURN_STUNNED: Effect = put_onto_battlefield(&PutOnto {
     tapped: true,
     linked: false,
     attacking: None,
-    counters: &[(CounterKind::Stun, 2)],
+    counters: &[(CounterKind::Stun, Amount::Fixed(2))],
     changed: &[],
     attacking_if: None,
 });

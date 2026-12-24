@@ -1,12 +1,14 @@
 //! The checks of one ability, run over a [`Scope`]: its instructions, targets, conditions and
 //! the objects they name.
 
+mod filters;
+
 use super::{
     Behavior, Branches, Checked, Condition, Cost, CostPart, Effect, Filter, LayerSpec, Malformed,
     Modification, Moved, Objects, Scope, SpecIx, TargetKind, Zone, admits_everywhere, both,
     flanking, moved_by, trigger, valid_rule,
 };
-use crate::{Comparison, Players, StatValue};
+use crate::{Players, StatValue};
 
 impl Scope<'_> {
     pub(super) const fn ability(self) -> Checked {
@@ -413,7 +415,7 @@ impl Scope<'_> {
                 None | Some(TargetKind::Player) => Err(Malformed::Target),
                 Some(_) => Ok(()),
             },
-            Objects::All { filter, .. } => self.sourced_filter(filter),
+            Objects::All { filter, .. } => self.set_filter(filter),
             Objects::InZoneOf {
                 zone,
                 players,
@@ -435,7 +437,7 @@ impl Scope<'_> {
             Objects::Everywhere(_) => Err(Malformed::Everywhere),
             Objects::Other(objects) | Objects::ExceptThose(objects) => self.objects(objects),
             Objects::Matching(objects, filter) => {
-                both(self.objects(objects), self.sourced_filter(filter))
+                both(self.objects(objects), self.set_filter(filter))
             }
         }
     }
@@ -545,130 +547,6 @@ impl Scope<'_> {
             Condition::MeldPair(partner) => self.filter(partner),
             Condition::Not(condition) => self.condition(condition),
             Condition::All(conditions) | Condition::Any(conditions) => self.conditions(conditions),
-        }
-    }
-
-    pub(super) const fn filters(self, filters: &[Filter]) -> Checked {
-        let mut i = 0;
-        while i < filters.len() {
-            if let Err(malformed) = self.filter(&filters[i]) {
-                return Err(malformed);
-            }
-            i += 1;
-        }
-        Ok(())
-    }
-
-    const fn sourced_filters(self, filters: &[Filter]) -> Checked {
-        let mut i = 0;
-        while i < filters.len() {
-            if let Err(malformed) = self.sourced_filter(&filters[i]) {
-                return Err(malformed);
-            }
-            i += 1;
-        }
-        Ok(())
-    }
-
-    /// Checks a filter whose reader doesn't pass the ability's source, as most don't.
-    pub(super) const fn filter(self, filter: &Filter) -> Checked {
-        if filter.reads_mounted_by() {
-            return Err(Malformed::NotYet(
-                "what crewed or saddled this outside a target or the objects an ability names",
-            ));
-        }
-        self.sourced_filter(filter)
-    }
-
-    /// [`Scope::filter`] where the reader passes the ability's source, which
-    /// [`Filter::CrewedOrSaddledThisThisTurn`] asks about: a target, or the objects a resolving
-    /// ability names.
-    pub(super) const fn sourced_filter(self, filter: &Filter) -> Checked {
-        let chosen = filter.chosen_values();
-        if self.casting() && chosen > 0 {
-            return Err(Malformed::CastCondition);
-        }
-        if filter.chooses_no_characteristic() || (chosen > 0 && chosen + filter.stat_values() > 1) {
-            return Err(Malformed::ChosenValues);
-        }
-        match filter {
-            Filter::Whose(players) | Filter::Owned(players) => self.players(players),
-            Filter::Not(filter) => self.sourced_filter(filter),
-            Filter::All(filters) | Filter::AnyOf(filters) => {
-                if filter.stat_values() > 1 {
-                    Err(Malformed::TwoStatValues)
-                } else {
-                    self.sourced_filters(filters)
-                }
-            }
-            Filter::Stat {
-                cmp,
-                value: value @ StatValue::Amount(amount),
-                ..
-            } => match cmp {
-                Comparison::Equal | Comparison::MoreThan => Err(Malformed::StatValue(*value)),
-                Comparison::AtMost | Comparison::AtLeast | Comparison::LessThan => {
-                    self.amount(amount)
-                }
-            },
-            Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
-                self.objects(objects)
-            }
-            // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
-            Filter::Targets { .. } => Err(Malformed::SpellTargets),
-            // Only amplify's entering choice passes the source it compares with.
-            Filter::SharesCreatureTypeWithThis => Err(Malformed::NotYet(
-                "a creature type shared with this outside amplify",
-            )),
-            // Only a trigger's matcher passes the source that crewed.
-            Filter::CrewedByThisThisTurn => Err(Malformed::NotYet(
-                "a Vehicle crewed by this outside a trigger's subject",
-            )),
-            Filter::Any
-            | Filter::CrewedOrSaddledThisThisTurn
-            | Filter::Types(_)
-            | Filter::Supertypes(_)
-            | Filter::SubtypeWord(_)
-            | Filter::ColorWords(_)
-            | Filter::Colorless
-            | Filter::SharesColorWithThis
-            | Filter::Colored
-            | Filter::OwnedByController
-            | Filter::Attacking
-            | Filter::AttackingYouOrYourPlaneswalkers
-            | Filter::Unblocked
-            | Filter::Blocking
-            | Filter::Blocked
-            | Filter::EnteredThisTurn
-            | Filter::DealtDamageThisTurn
-            | Filter::HasDealtDamage
-            | Filter::AttackedThisTurn
-            | Filter::WithCounter(_)
-            | Filter::Tapped
-            | Filter::Token
-            | Filter::Commander
-            | Filter::Chosen(_)
-            | Filter::Named(_)
-            | Filter::Stat { .. }
-            | Filter::ManaCostIs(_)
-            | Filter::ManaCostHasX
-            | Filter::Keywords(_)
-            | Filter::HasWarp
-            | Filter::Warped
-            | Filter::Renowned
-            | Filter::GreatestOfController(_)
-            | Filter::Unpaired
-            | Filter::RingBearer(_)
-            | Filter::FaceDown
-            | Filter::Saddled
-            | Filter::HasFlashback
-            | Filter::Modal
-            | Filter::Modified
-            | Filter::Equipped
-            | Filter::Enchanted { .. }
-            | Filter::EnchantedByYou
-            | Filter::Multicolored
-            | Filter::InZone(_) => Ok(()),
         }
     }
 }

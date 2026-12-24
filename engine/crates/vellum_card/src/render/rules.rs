@@ -267,6 +267,7 @@ impl Ctx {
                         | Players::SubgameNonwinners
                         | Players::Unable
                         | Players::Unpaid
+                        | Players::DealtCombatDamageByThisThisTurn
                         | Players::EachOther(_)
                         | Players::Enchanted
                         | Players::DefendingPlayer

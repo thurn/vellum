@@ -18,6 +18,7 @@ use crate::ids::{LargeSlot, Seat, Slot, SlotId};
 use crate::layout::{Large, Layout, Small};
 use crate::memos::{AbilityKey, Link, Memo, ObjectMarks, Remembered};
 use crate::player_marks::{DayNight, PlayerMarks};
+use crate::player_set::PlayerSet;
 use crate::stack::TriggerInfo;
 use crate::state::State;
 use crate::store::{Duration, SeatBound, SeatBoundKind};
@@ -47,7 +48,7 @@ fn layout_contract() {
     assert_eq!(size_of::<TriggerInfo<Small>>(), 6);
     // Firebending's flag lives in a restriction bit of the existing entry.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 4);
-    assert_eq!(size_of::<State<Small>>(), 20_696);
+    assert_eq!(size_of::<State<Small>>(), 20_728);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
@@ -77,7 +78,7 @@ fn seats() {
     reason = "one table of numbers for each kind, each line an assertion about a contract"
 )]
 fn numbers() {
-    assert_eq!(Capabilities::BITS, 192);
+    assert_eq!(Capabilities::BITS, 256);
 
     let kinds = [
         (EventKind::Blocked, 22),
@@ -190,6 +191,9 @@ fn numbers() {
         (Memo::BuriedWith(link), 59),
         (Memo::Mounted(link), 60),
         (Memo::TargetedBy(Seat::P0), 61),
+        (Memo::PutIntoGraveyardThisTurn, 62),
+        (Memo::DamagedBy(link), 63),
+        (Memo::CombatDamaged(PlayerSet::only(Seat::P0)), 64),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -92,9 +92,7 @@ impl Ctx {
             Objects::ExceptThose(&Objects::Other(&Objects::All { zone, filter })) => {
                 self.others_but_chosen(zone, filter)
             }
-            Objects::ExceptThose(objects) => {
-                format!("{} other than those", self.objects(*objects))
-            }
+            Objects::ExceptThose(objects) => self.except_those(*objects),
             // "The creature cards among the top ten cards of your library".
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);
@@ -233,6 +231,21 @@ impl Ctx {
             | Objects::Paid(_)
             | Objects::Other(_)) => self.objects(other),
         }
+    }
+
+    /// Objects but the ones the instruction before acted on: "all other Nightmare tokens you
+    /// control" than the token just created, "... other than those".
+    fn except_those(&mut self, objects: Objects) -> String {
+        if let Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter,
+        } = objects
+            && filter.requires(Filter::Token)
+        {
+            let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            return format!("all other {noun}");
+        }
+        format!("{} other than those", self.objects(objects))
     }
 
     /// Whose they are: "its", "this creature's", "target creature's".

@@ -286,6 +286,7 @@ impl Ctx {
                     | Players::SubgameNonwinners
                     | Players::Unable
                     | Players::Unpaid
+                    | Players::DealtCombatDamageByThisThisTurn
                     | Players::EachOther(_) => "their",
                 };
                 format!("{whose} {}", zone_name(zone))
@@ -346,6 +347,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::EachOther(_)) => (self.player(other), true),
         }
     }

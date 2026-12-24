@@ -5,7 +5,7 @@
 //! Return target creature card from your graveyard to the battlefield with a lifelink counter on
 //! it.
 // End of the generated card header.
-// Provisional (unread 1b059a434aaf, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::UnbreakableBond
             tapped: false,
             linked: false,
             attacking: None,
-            counters: &[(CounterKind::Lifelink, 1)],
+            counters: &[(CounterKind::Lifelink, Amount::Fixed(1))],
             changed: &[],
             attacking_if: None,
         }))])

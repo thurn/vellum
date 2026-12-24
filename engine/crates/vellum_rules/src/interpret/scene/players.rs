@@ -132,6 +132,7 @@ impl<L: Layout> Scene<'_, L> {
             }
             Players::SubgameNonwinners => self.registers.outcome.subgame_nonwinners,
             // "Each opponent who can't": those the sacrifice before found nothing for.
+            Players::DealtCombatDamageByThisThisTurn => self.damaged_by_source(),
             Players::Unable => self.registers.unable,
             Players::Unpaid => self.registers.unpaid,
             // An instruction under "each player" uses that player. Otherwise a cast
@@ -140,6 +141,21 @@ impl<L: Layout> Scene<'_, L> {
             // player or the controller of the recipient planeswalker.
             Players::ThatPlayer => PlayerSet::only(self.that_player()),
         }
+    }
+
+    /// The players the ability's source dealt combat damage to this turn. See CR 608.2h: the
+    /// source is read where it is, and once it has left the battlefield, from the row kept as it
+    /// left (`look_back::keep_damaging_sources`). One with no row had damaged nobody.
+    #[cold]
+    #[inline(never)]
+    fn damaged_by_source(&self) -> PlayerSet {
+        let Some(source) = self.subject.of.source else {
+            return PlayerSet::NOBODY;
+        };
+        if self.s.is_current(source) {
+            return self.s.combat_damaged(source.slot);
+        }
+        (self.s.last_known(source)).map_or(PlayerSet::NOBODY, |row| row.combat_damaged)
     }
 
     /// "That player": the player an instruction is being done for, or the player the

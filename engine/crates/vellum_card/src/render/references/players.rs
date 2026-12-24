@@ -38,6 +38,12 @@ impl Ctx {
                 Some(who) => who.clone(),
                 None => "each player who didn't".to_owned(),
             },
+            Players::DealtCombatDamageByThisThisTurn => {
+                format!(
+                    "each player dealt combat damage by {} this turn",
+                    self.this_word()
+                )
+            }
             Players::Enchanted => "enchanted player".to_owned(),
             Players::DefendingPlayer => "defending player".to_owned(),
             // CR 702.174d: "The chosen player", which a gift's reminder text calls "they".
@@ -76,6 +82,7 @@ impl Ctx {
                 | Players::SubgameNonwinners
                 | Players::Unable
                 | Players::Unpaid
+                | Players::DealtCombatDamageByThisThisTurn
                 | Players::EachOther(_)) => {
                     format!("each player other than {}", self.player(other))
                 }
@@ -116,6 +123,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
         }
     }

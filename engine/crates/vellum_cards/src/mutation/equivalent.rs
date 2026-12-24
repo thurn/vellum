@@ -355,4 +355,10 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "only creatures you don't control are exiled, so you control none of them and search \
          for zero cards, and a search for zero cards does nothing",
     ),
+    (
+        "Infernal Vessel",
+        "ability 0, condition",
+        "not Objects::This",
+        "the creature that died is the source itself, and both names read it as it last existed on the battlefield",
+    ),
 ];

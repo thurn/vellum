@@ -32,6 +32,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::EachOther(_)) => {
                 let among = self.player(other);
                 (

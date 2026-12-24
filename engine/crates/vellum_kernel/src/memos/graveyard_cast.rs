@@ -9,6 +9,7 @@ use vellum_card::ObjectAbility;
 
 use super::{Bitboard, Full, Kinds, Layout, Memo, Queue, State};
 use crate::object::ObjectRef;
+use crate::player_set::PlayerSet;
 
 /// The ability of a permanent that a use memo ([`Memo::AbilityUsedThisTurn`],
 /// [`Memo::AbilityUsedOnce`]) names, in two bytes of alignment 1, so an entry of the store
@@ -358,9 +359,79 @@ impl<L: Layout> State<L> {
             .has(Kinds::USED_THIS_TURN, slot, Memo::TargetedBy(by))
     }
 
+    /// Has the card in `slot`, just put into a graveyard, remember that it was this turn
+    /// ([`Memo::PutIntoGraveyardThisTurn`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_put_into_graveyard(&mut self, slot: L::Slot) -> Result<(), Full> {
+        self.remember(slot, Memo::PutIntoGraveyardThisTurn)
+    }
+
+    /// Whether the card in `slot` was put into the graveyard it is in this turn, in a game with
+    /// a card that asks ([`Memo::PutIntoGraveyardThisTurn`]).
+    #[inline]
+    pub fn put_into_graveyard_this_turn(&self, slot: L::Slot) -> bool {
+        (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::PutIntoGraveyardThisTurn)
+    }
+
+    /// Has the permanent in `slot` remember that `source` dealt damage to it this turn
+    /// ([`Memo::DamagedBy`]). Remembering it twice does nothing more.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_damaged_by(&mut self, slot: L::Slot, source: ObjectRef<L>) -> Result<(), Full> {
+        let kind = crate::memos::LinkKind::Damaged;
+        if self.linked(kind, source).contains(slot) {
+            return Ok(());
+        }
+        self.remember(slot, Memo::linked(kind, source))
+    }
+
+    /// Has the permanent in `slot` remember that it dealt combat damage to `player` this turn
+    /// ([`Memo::CombatDamaged`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn remember_combat_damaged(&mut self, slot: L::Slot, player: Seat) -> Result<(), Full> {
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot
+                && let Memo::CombatDamaged(players) = &mut e.memo
+            {
+                players.insert(player);
+                return Ok(());
+            }
+        }
+        self.remember(slot, Memo::CombatDamaged(PlayerSet::only(player)))
+    }
+
+    /// The players to whom the permanent in `slot` dealt combat damage this turn
+    /// ([`Memo::CombatDamaged`]). With no memo of the turn in the game, one AND.
+    #[inline]
+    pub fn combat_damaged(&self, slot: L::Slot) -> PlayerSet {
+        (self.memos)
+            .find(Kinds::USED_THIS_TURN, slot, |memo| {
+                if let Memo::CombatDamaged(players) = memo {
+                    Some(players)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(PlayerSet::NOBODY)
+    }
+
     /// Clears each object’s turn history as the next turn begins.
     pub(crate) fn forget_used_this_turn(&mut self) {
-        if self.memos.kinds.0 & Kinds::USED_THIS_TURN != 0 {
+        if self.memos.kinds.0 & (Kinds::USED_THIS_TURN | Kinds::CONVOKED) != 0 {
             let done = self.memos.end(|e| {
                 !matches!(
                     e.memo,
@@ -373,6 +444,9 @@ impl<L: Layout> State<L> {
                         | Memo::TargetedBy(_)
                         | Memo::FirstCast(..)
                         | Memo::FirstEntry(..)
+                        | Memo::PutIntoGraveyardThisTurn
+                        | Memo::DamagedBy(_)
+                        | Memo::CombatDamaged(_)
                         | Memo::ModeChosenThisTurn { .. }
                 )
             });

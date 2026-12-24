@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   that the object was still a legal target. `still_legal_for_spec` now asks both
   (`host_legal`). Guard: the scenario "Fiery Annihilation leaves the Equipment
   of a creature that gained protection".
+
 - **A creature that was to come back after dying stayed in the graveyard.** The
   first definitions of Unstoppable Slasher and Meathook Massacre II returned
   `Objects::TriggeredOn`, the permanent that died, which is nothing once it has
@@ -22,6 +23,7 @@ was not found and fixed in the same session. Newest first.
   `TriggeredOn` in a `PutOnto` under a dies trigger would guard the class, and
   was not added with these cards, whose change was limited to the renderer and
   card files.
+
 - **Painter's Servant did not color the cards that a permanent's power counts in
   exile.** With blue chosen, a Sunbird Effigy crafted with a colorless artifact
   could tap for {U} but was still 0/0. The layers stored the list of effects
@@ -308,6 +310,17 @@ was not found and fixed in the same session. Newest first.
   permanent. Guard: scenarios in `vellum_cards/src/library/mounted.rs`, which
   XMage and Forge play too. No type shows that a cost paid with the least a
   player may give lost a choice.
+
+- **A permanent that "enters with counters on it if you cast it" entered with
+  none.** Nine-Lives Familiar should enter with eight revival counters.
+  `Condition::Cast` read only what a permanent remembers of its spell, and the
+  permanent is told that after it has arrived, but the counters are decided
+  while it is still a spell on the stack (CR 614.12). The condition now also
+  holds of a spell on the stack that is no copy (`was_cast` in
+  `vellum_rules/src/interpret/scene/conditions.rs`). No implemented card said
+  this yet. Guard: "Nine-Lives Familiar returns with one fewer revival counter"
+  in `vellum_cards/src/library/memory.rs`. No type yet tells a condition asked
+  of an object as it enters from one asked once it is there.
 
 - **Pain for All dealt no damage when its creature was destroyed in response.**
   "When this Aura enters, enchanted creature deals damage equal to its power to

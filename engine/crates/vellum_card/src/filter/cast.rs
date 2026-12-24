@@ -58,6 +58,7 @@ impl Filter {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::AttackedThisTurn
@@ -85,6 +86,7 @@ impl Filter {
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

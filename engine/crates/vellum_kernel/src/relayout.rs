@@ -174,6 +174,8 @@ impl<L: Layout> Relayout for LastKnown<L> {
             counters: self.counters.relayout(),
             flags: self.flags,
             crewers: self.crewers,
+            attacking: self.attacking,
+            combat_damaged: self.combat_damaged,
             copiable: self.copiable.relayout(),
         }
     }

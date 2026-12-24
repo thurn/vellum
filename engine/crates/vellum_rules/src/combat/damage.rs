@@ -1,6 +1,6 @@
 //! Damage ([CR 120](https://yawgatog.com/resources/magic-rules/#R120)).
 //!
-//! Implements: CR 120, CR 120.3b, CR 120.3d, CR 702.2d, CR 702.2e, CR 702.15b, CR 702.15c, CR 702.15d, CR 702.15e, CR 702.54a, CR 702.80b, CR 702.80c, CR 702.90d, CR 702.90e, CR 702.164b, CR 702.164c
+//! Implements: CR 120, CR 120.3b, CR 120.3d, CR 702.2d, CR 702.2e, CR 702.15b, CR 702.15c, CR 702.15d, CR 702.15e, CR 702.80b, CR 702.80c, CR 702.90d, CR 702.90e, CR 702.164b, CR 702.164c
 
 use vellum_card::{Amount, Keywords, Objects, Recipients, Types};
 
@@ -20,7 +20,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::Prevented;
 use crate::replacement::event::Recipient;
-use crate::state::{Count, CounterKind, ObjectRef, State};
+use crate::state::{CounterKind, ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use crate::{continuous::rule_change, replacement};
 
@@ -31,12 +31,14 @@ pub(crate) mod excess;
 mod gathered;
 mod in_combat;
 mod one_gain;
+mod records;
 pub(crate) mod shields;
 pub(crate) mod split;
 
 pub(crate) use gathered::Gathered;
 pub(crate) use in_combat::dealt_in_combat;
 pub(crate) use one_gain::{OneGain, dealt_in_all};
+use records::{note_damaged_by, note_dealt_damage};
 
 /// Deals `amount` damage from `source` to a player or a permanent, combat damage with
 /// `combat` ([CR 120.3](https://yawgatog.com/resources/magic-rules/#R1203)). A permanent that
@@ -136,37 +138,6 @@ pub(crate) type Dealt<L> = (<L as Layout>::Count, Recipient<L>, Option<Seat>);
 /// [`Dealt`] with whether a shield counter's prevention effect applied to the damage, in the
 /// order [`dealt_gaining`] returns them: amount, recipient, shielded, lifelink.
 pub(crate) type Gained<L> = (<L as Layout>::Count, Recipient<L>, bool, Option<Seat>);
-
-/// Notes that `player` was dealt damage this turn, for bloodthirst ([CR 702.54a]): "If an
-/// opponent was dealt damage this turn, this permanent enters with N +1/+1 counters on it."
-/// Only damage more than 0 reaches here, after prevention, and damage to a planeswalker is
-/// dealt to the planeswalker, not its controller. The caller asks the table first, so a game
-/// with no card that reads the flag pays one test.
-///
-/// Combat damage is noted too, for a card that asks how much the player was dealt or by what
-/// kind of creature. What the source is counts as it deals the damage, so its kinds are read
-/// first, while the layer results are still fresh.
-///
-/// [CR 702.54a]: https://yawgatog.com/resources/magic-rules/#R70254a
-#[cold]
-#[inline(never)]
-fn note_dealt_damage<L: Layout>(
-    game: &mut Game<'_, L>,
-    source: ObjectRef<L>,
-    player: Seat,
-    amount: L::Count,
-    combat: bool,
-) -> Result<(), Full> {
-    let (s, t) = (&mut *game.state, game.table);
-    if combat && t.can(Capability::CombatDamageDealt) {
-        if s.is_current(source) && s.object(source.slot).on_battlefield() {
-            s.note_damager_kinds(t, player, source.slot)?;
-        }
-        s.count_by(t, Count::CombatDamageTaken, player, amount)?;
-    }
-    s.flag_turn(t, crate::state::TurnFlag::DealtDamage, player);
-    Ok(())
-}
 
 /// Deals combat damage from a stacked token source (`mult > 1`) in `Large`, scaling per-token
 /// damage, modifiers, and lifelink by `mult` in O(1) without splitting the attacking stack.
@@ -297,6 +268,9 @@ fn apply<L: Layout, const GAIN: bool>(
             {
                 game.state
                     .remember(permanent.slot(), vellum_kernel::state::Memo::Damaged)?;
+            }
+            if game.table.can(Capability::ReadsDamagedBy) {
+                note_damaged_by(game.state, source, permanent.slot())?;
             }
             battle = game.table.can(Capability::Battles);
             if L::Multiplicity::SUPPORTED && combat && game.state.multiplicity(permanent.slot()) > 1

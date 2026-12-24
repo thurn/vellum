@@ -1391,5 +1391,19 @@
     "scenario": "generated 1: cast with options 1 from hand",
     "cr": "CR 702.33g (https://yawgatog.com/resources/magic-rules/#R70233g): \"If part of a spell's ability has its effect only if that spell was kicked, and that part of the ability includes any targets, the spell's controller chooses those targets only if that spell was kicked. Otherwise, the spell is cast as if it did not have those targets. See rule 601.2c.\"",
     "reason": "A kicked Divine Resilience may target any number of creatures, including none. XMage offers the cast only when the unkicked spell's one target exists, so with no creature it cannot be cast kicked."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Infernal Vessel",
+    "scenario": "generated 13: return a creature controlled by a nonowner on the battlefield",
+    "cr": "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If an effect instructs a player to put an object onto the battlefield, that object enters the battlefield under that player's control unless the effect states otherwise.\"",
+    "reason": "The card states otherwise: it returns \"under its owner's control\". XMage's effect returns it under the control of the player whose trigger it is, so a stolen Infernal Vessel does not go back to its owner."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nine-Lives Familiar",
+    "scenario": "a stolen Nine-Lives Familiar returns to the player who controlled it",
+    "cr": "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If an effect instructs a player to put an object onto the battlefield, that object enters the battlefield under that player's control unless the effect states otherwise.\"",
+    "reason": "The card names no controller, so it returns to the player whose trigger returns it. In XMage that player does not have it after the end step's trigger, when another player owns the card."
   }
 ]

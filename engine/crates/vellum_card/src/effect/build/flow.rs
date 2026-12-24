@@ -328,6 +328,18 @@ pub const fn delay_with(ability: u8, object: Objects) -> Effect {
     }
 }
 
+/// [`Effect::Delay`] carrying a number and one or more objects: "return it ... with one fewer
+/// revival counter on it at the beginning of the next end step". The delayed triggered ability,
+/// the `ability`th of its face, reads `carrying` as [`carried`](super::carried) and `object` as
+/// [`carried_object`](super::carried_object).
+pub const fn delay_carrying_with(ability: u8, carrying: Amount, object: Objects) -> Effect {
+    Effect::Delay {
+        ability: AbilityIx::new(ability),
+        carrying: Some(carrying),
+        object: Some(object),
+    }
+}
+
 /// [`Effect::GrantTrigger`]: "until [duration], whenever [event], [effect]", the delayed
 /// triggered ability with a stated duration ([`crate::Trigger::until`]) that is the
 /// `ability`th of its face, counting from 0.

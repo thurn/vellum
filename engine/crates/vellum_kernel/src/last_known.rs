@@ -38,6 +38,7 @@ use crate::fixed::Full;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small};
 use crate::object::{Derived, ObjectRef};
+use crate::player_set::PlayerSet;
 use crate::query::Copiable;
 use crate::reference::{Permanent, Spell};
 use crate::stack::TriggerInfo;
@@ -63,6 +64,14 @@ pub struct LastKnown<L: Layout = Small> {
     pub flags: KnownFlags,
     /// How many creatures had crewed it that turn ([`State::crewers`]).
     pub crewers: u8,
+    /// Whether it was an attacking creature as it left (see [CR 508.1k]): "It remains an attacking
+    /// creature until it’s removed from combat or the combat phase ends, whichever comes first."
+    ///
+    /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
+    pub attacking: bool,
+    /// The players to whom it dealt combat damage the turn it left
+    /// ([`State::combat_damaged`]), in a game with a card that asks.
+    pub combat_damaged: PlayerSet,
     pub copiable: Copiable<L>,
 }
 
@@ -111,6 +120,14 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         self.derived.hash(h);
         self.counters.hash(h);
         self.flags.hash(h);
+        // Each is hashed only when it says something, so a row that says neither hashes as it did
+        // before either was kept.
+        if self.attacking {
+            self.attacking.hash(h);
+        }
+        if !self.combat_damaged.is_empty() {
+            self.combat_damaged.hash(h);
+        }
         self.copiable.hash(h);
         self.attached_to().hash(h);
         // Hashed only when a creature crewed it, so any other row hashes as it did before.
@@ -157,6 +174,8 @@ impl<L: Layout> LastKnown<L> {
             && self.counters == other.counters
             && self.flags == other.flags
             && self.crewers == other.crewers
+            && self.attacking == other.attacking
+            && self.combat_damaged == other.combat_damaged
             && self.copiable == other.copiable
             && self.attached_to() == other.attached_to()
     }
@@ -330,6 +349,8 @@ impl<L: Layout> State<L> {
             counters: KnownCounters::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token(), KnownFlags::TOKEN).union(self.known_marks(slot)),
             crewers: self.crewers(slot),
+            attacking: o.is_attacking(),
+            combat_damaged: self.combat_damaged(slot),
             copiable: self.copiable(slot),
         };
         self.last_known.push(row)

@@ -48,6 +48,7 @@ impl Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisTurn
             | Filter::Equipped
             | Filter::FaceDown
             | Filter::GreatestOfController(_)
@@ -69,6 +70,7 @@ impl Filter {
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
             | Filter::SameNameAs(_)
             | Filter::SharesColorWithThis
             | Filter::SharesCreatureTypeWithThis

@@ -294,6 +294,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::CrewedOrSaddledThisThisTurn) => {
             Capability::ReadsMountedBy.bit() | Capability::ManaValueAmount.bit()
         }
+        Node::Filter(Filter::PutIntoGraveyardThisTurn) => Capability::ReadsGraveyardArrivals.bit(),
+        Node::Filter(Filter::DealtDamageByThisThisTurn) => Capability::ReadsDamagedBy.bit(),
+        // Combat damage to a player is noted only in a game that counts it.
+        Node::Players(Players::DealtCombatDamageByThisThisTurn) => {
+            Capability::ReadsDamagedPlayers.bit() | Capability::CombatDamageDealt.bit()
+        }
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),
         Node::Filter(Filter::Chosen(_)) | Node::Players(Players::Chosen) => {
             Capability::ReadsChosen.bit()

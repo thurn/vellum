@@ -37,6 +37,7 @@ pub(super) fn each_total<L: Layout>(
         | Players::SubgameNonwinners
         | Players::Unable
         | Players::Unpaid
+        | Players::DealtCombatDamageByThisThisTurn
         | Players::EachOther(_) => s.opponents_of(controller),
     };
     who.in_seat_order()

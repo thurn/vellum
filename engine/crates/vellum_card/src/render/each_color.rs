@@ -110,13 +110,20 @@ mod tests {
     #[test]
     fn several_kinds_of_arrival_counter_are_a_list() {
         let list = super::super::arrival::arrival_counters;
-        let (hexproof, plus) = ((CounterKind::Hexproof, 1), (CounterKind::PlusOne, 2));
+        let (hexproof, plus) = (
+            (CounterKind::Hexproof, Amount::Fixed(1)),
+            (CounterKind::PlusOne, Amount::Fixed(2)),
+        );
         assert_eq!(
             list(&[hexproof, plus]),
             "a hexproof counter and two +1/+1 counters"
         );
         assert_eq!(
-            list(&[hexproof, plus, (CounterKind::Indestructible, 1)]),
+            list(&[
+                hexproof,
+                plus,
+                (CounterKind::Indestructible, Amount::Fixed(1))
+            ]),
             "a hexproof counter, two +1/+1 counters, and an indestructible counter"
         );
     }

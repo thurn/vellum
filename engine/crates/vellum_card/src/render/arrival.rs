@@ -33,11 +33,23 @@ pub fn render_counters(kind: CounterKind, count: u8) -> String {
     )
 }
 
+/// "Two +1/+1 counters", or "one fewer revival counter" than the number an ability carried
+/// (Nine-Lives Familiar).
+fn counters_of(kind: CounterKind, count: Amount) -> String {
+    if let Amount::Fixed(n) = count {
+        render_counters(kind, n)
+    } else if count == Amount::Difference(&Amount::Carried, &Amount::Fixed(1)) {
+        format!("one fewer {} counter", kind.name())
+    } else {
+        format!("[{count:?}] {} counters", kind.name())
+    }
+}
+
 /// The counters of [`crate::PutOnto::counters`]: "a +1/+1 counter", "a hexproof counter and an
 /// indestructible counter", "a flying counter, a first strike counter, and a lifelink counter".
-pub(super) fn arrival_counters(counters: &[(CounterKind, u8)]) -> String {
+pub(super) fn arrival_counters(counters: &[(CounterKind, Amount)]) -> String {
     let each: Vec<_> = (counters.iter())
-        .map(|&(kind, n)| render_counters(kind, n))
+        .map(|&(kind, n)| counters_of(kind, n))
         .collect();
     match each.as_slice() {
         [] => String::new(),

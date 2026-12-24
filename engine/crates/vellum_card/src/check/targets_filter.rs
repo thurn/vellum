@@ -53,6 +53,7 @@ impl Scope<'_> {
             | Filter::Blocking
             | Filter::Blocked
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::AttackedThisTurn
@@ -80,6 +81,7 @@ impl Scope<'_> {
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -123,6 +125,22 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     if filter.reads_mounted_by() {
         return Err(Malformed::NotYet(
             "what crewed or saddled this in a trigger's subject",
+        ));
+    }
+    // Only the matcher of a permanent about to die passes the source that dealt the damage, as
+    // X, so nothing else in the filter may read X.
+    if filter.reads_damaged_by()
+        && (!matches!(
+            (trigger.event, trigger.subject),
+            (TriggerEvent::Dies, Subject::A(_) | Subject::Another(_))
+        ) || trigger.delayed
+            || trigger.batched
+            || filter.chosen_values() > 0
+            || filter.stat_values() > 0
+            || filter.reads_spell_targets())
+    {
+        return Err(Malformed::NotYet(
+            "a creature dealt damage by this in a trigger other than \"dies\"",
         ));
     }
     if !filter.reads_spell_targets() {
@@ -179,6 +197,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -206,6 +225,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

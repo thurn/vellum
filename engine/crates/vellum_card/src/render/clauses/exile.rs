@@ -29,7 +29,7 @@ impl Ctx {
                 Effect::CreateCopies {
                     of: Objects::Those, ..
                 },
-            ) => Some(self.copy_each_exiled(*spec, effect)),
+            ) if self.target_is_plural(*spec) => Some(self.copy_each_exiled(*spec, effect)),
             (
                 Effect::CreateCopies {
                     of: Objects::Those, ..

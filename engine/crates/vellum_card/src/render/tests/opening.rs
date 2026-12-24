@@ -17,7 +17,7 @@ use crate::prompt::{Place, Prompt, Purpose};
 use crate::trigger::Trigger;
 
 /// "Begin the game with it on the battlefield", under its owner's control.
-const fn onto_battlefield(counters: &'static [(CounterKind, u8)]) -> PutOnto {
+const fn onto_battlefield(counters: &'static [(CounterKind, Amount)]) -> PutOnto {
     PutOnto {
         objects: Objects::This,
         under: None,
@@ -56,7 +56,7 @@ fn a_leyline_begins_the_game_on_the_battlefield() {
 /// do, exile a card from your hand."
 #[test]
 fn gemstone_caverns_asks_who_starts_and_enters_with_a_counter() {
-    static ONTO: PutOnto = onto_battlefield(&[(CounterKind::Luck, 1)]);
+    static ONTO: PutOnto = onto_battlefield(&[(CounterKind::Luck, Amount::Fixed(1))]);
     static NOT_STARTING: Condition = Condition::Not(&Condition::StartingPlayer(Players::You));
     static ACTION: Effect = sequence(&[
         put_onto_battlefield(&ONTO),

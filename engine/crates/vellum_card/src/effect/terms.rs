@@ -628,10 +628,11 @@ pub struct PutOnto {
     /// and also to an object that’s given counters as it enters the battlefield." Gemstone
     /// Caverns enters with a luck counter this way. Several kinds are all there as it arrives
     /// ("with a hexproof counter and an indestructible counter on it"), each kind once and at
-    /// most [`MOST_ARRIVAL_COUNTERS`] of them. Empty for none.
+    /// most [`MOST_ARRIVAL_COUNTERS`] of them. Each number is read before anything moves, and one
+    /// of 0 gives no counter ("with one fewer revival counter on it"). Empty for none.
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
-    pub counters: &'static [(CounterKind, u8)],
+    pub counters: &'static [(CounterKind, Amount)],
     /// "It's a Skeleton in addition to its other types and has no abilities": changes each
     /// permanent enters with and keeps as long as it stays. "It's an enchantment" sets its card
     /// types, and "each of them is a 1/1 Spirit in addition to its other types" sets base power
@@ -678,7 +679,7 @@ pub struct Arrival {
     pub attacking: Option<Attacking>,
     /// "With [n] [kind] counters on it": counters it is given as it enters (see CR 122.6), as
     /// [`PutOnto::counters`] says.
-    pub counters: &'static [(CounterKind, u8)],
+    pub counters: &'static [(CounterKind, Amount)],
 }
 
 impl Arrival {

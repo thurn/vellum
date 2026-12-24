@@ -573,6 +573,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
@@ -586,6 +587,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn => false,
         Filter::Not(filter) => read_when(*filter, settled),

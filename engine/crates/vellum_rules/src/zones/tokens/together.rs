@@ -59,9 +59,10 @@ pub(super) fn create_for<L: Layout>(
     if kinds.is_empty() {
         return Ok(created);
     }
+    let counters = arrival::counters(run, arrival)?;
     if players.sole().is_none() && arrival.attacking.is_none() {
         let by = run.state().players_in_turn_order(players);
-        let entry = arrival::entry(arrival);
+        let entry = arrival::entry(arrival, counters);
         let may_stack = entry.counters.is_none();
         return Ok(create_together(run.game(), by, kinds, entry, may_stack)?);
     }
@@ -77,7 +78,14 @@ pub(super) fn create_for<L: Layout>(
             }
             _ => create_together(game, std::iter::once(player), kinds, entry, may_stack),
         };
-        created |= arrival::arrive(game, resolution, player, arrival, defending, make)?;
+        created |= arrival::arrive(
+            game,
+            resolution,
+            player,
+            (arrival, counters),
+            defending,
+            make,
+        )?;
     }
     Ok(created)
 }

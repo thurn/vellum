@@ -68,6 +68,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
         | Filter::Commander
@@ -91,6 +92,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

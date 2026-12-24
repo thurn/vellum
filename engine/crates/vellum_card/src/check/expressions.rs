@@ -22,6 +22,9 @@ impl Scope<'_> {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife => Ok(()),
+            Players::DealtCombatDamageByThisThisTurn => Err(Malformed::NotYet(
+                "the players dealt combat damage by this other than as whose permanents",
+            )),
             Players::Target(target) => match self.target(*target) {
                 Some(TargetKind::Player | TargetKind::PermanentOrPlayer) => Ok(()),
                 Some(

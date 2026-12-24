@@ -17,6 +17,7 @@ mod combat;
 mod divided;
 mod modified;
 mod mounted;
+mod owner;
 mod phrase;
 mod stat;
 mod target;
@@ -331,6 +332,12 @@ impl Ctx {
             Filter::HasDealtDamage => noun.suffix("that has dealt damage".to_owned()),
             Filter::AttackedThisTurn => noun.suffix("that attacked this turn".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that entered this turn".to_owned()),
+            // "Target creature card from a graveyard that was put there this turn" says it after
+            // the graveyard ([`Ctx::taken_from`]).
+            Filter::PutIntoGraveyardThisTurn if kind == Kind::Card(Some(Zone::Graveyard)) => {}
+            Filter::PutIntoGraveyardThisTurn => {
+                noun.suffix("that was put into a graveyard this turn".to_owned());
+            }
             Filter::WithCounter(Some(counter)) => {
                 let name = counter.name();
                 noun.numbered_suffix(
@@ -389,6 +396,9 @@ impl Ctx {
             Filter::CrewedByThisThisTurn => {
                 noun.suffix(format!("crewed by {} this turn", self.this_word()));
             }
+            Filter::DealtDamageByThisThisTurn => {
+                noun.suffix(format!("dealt damage by {} this turn", self.this_word()));
+            }
             Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -421,6 +431,13 @@ impl Ctx {
     /// Adds whose `filter` is to `noun`: the zone's owner for a card, the controller for a
     /// permanent, a spell or an ability, and "opponent" for a player.
     fn add_whose(&mut self, noun: &mut Noun, players: Players, kind: Kind) {
+        if players == Players::DealtCombatDamageByThisThisTurn {
+            let this = self.this_word();
+            noun.suffix(format!(
+                "whose controller was dealt combat damage by {this} this turn"
+            ));
+            return;
+        }
         match kind {
             Kind::Card(Some(zone)) => {
                 let owner = self.zone_owner(players);
@@ -544,6 +561,9 @@ impl Ctx {
             Filter::HasDealtDamage => noun.suffix("that hasn't dealt damage yet".to_owned()),
             Filter::AttackedThisTurn => noun.suffix("that didn't attack this turn".to_owned()),
             Filter::EnteredThisTurn => noun.suffix("that didn't enter this turn".to_owned()),
+            Filter::PutIntoGraveyardThisTurn => {
+                noun.suffix("that wasn't put into a graveyard this turn".to_owned());
+            }
             Filter::WithCounter(Some(counter)) => {
                 let name = counter.name();
                 noun.numbered_suffix(
@@ -617,6 +637,7 @@ impl Ctx {
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -637,56 +658,6 @@ impl Ctx {
                 let inner = self.noun(filter, kind);
                 noun.suffix(format!("that isn't {}", inner.indefinite(kind)));
             }
-        }
-    }
-
-    /// "You control", "an opponent controls", and with `does` false, "you don't control".
-    pub(super) fn controls(&mut self, players: Players, does: bool) -> String {
-        let (who, third) = match players {
-            Players::You => ("you".to_owned(), false),
-            Players::EachOpponent => ("an opponent".to_owned(), true),
-            Players::EachPlayer => ("a player".to_owned(), true),
-            other @ (Players::Target(_)
-            | Players::ControllerOf(_)
-            | Players::OwnerOf(_)
-            | Players::Enchanted
-            | Players::DefendingPlayer
-            | Players::GiftRecipient
-            | Players::Chosen
-            | Players::MostLife
-            | Players::ThatPlayer
-            | Players::SubgameNonwinners
-            | Players::Unable
-            | Players::Unpaid
-            | Players::EachOther(_)) => (self.player(other), true),
-        };
-        match (does, third) {
-            (true, false) => format!("{who} control"),
-            (true, true) => format!("{who} controls"),
-            (false, false) => format!("{who} don't control"),
-            (false, true) => format!("{who} doesn't control"),
-        }
-    }
-
-    /// Whose zone it is, as the owner of the cards in it: "your", "an opponent's".
-    pub(super) fn zone_owner(&mut self, players: Players) -> String {
-        match players {
-            Players::EachOpponent => "an opponent's".to_owned(),
-            Players::EachPlayer => "a".to_owned(),
-            other @ (Players::You
-            | Players::Target(_)
-            | Players::ControllerOf(_)
-            | Players::OwnerOf(_)
-            | Players::Enchanted
-            | Players::DefendingPlayer
-            | Players::GiftRecipient
-            | Players::Chosen
-            | Players::MostLife
-            | Players::ThatPlayer
-            | Players::SubgameNonwinners
-            | Players::Unable
-            | Players::Unpaid
-            | Players::EachOther(_)) => self.possessive(other),
         }
     }
 }

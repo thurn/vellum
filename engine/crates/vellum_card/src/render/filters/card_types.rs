@@ -55,6 +55,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -71,7 +72,8 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
-        | Filter::EnteredThisTurn => None,
+        | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn => None,
     }
 }
 
@@ -134,6 +136,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
@@ -144,6 +147,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Blocking
         | Filter::Blocked
         | Filter::HasFlashback

@@ -75,6 +75,13 @@ impl Ctx {
             );
             return Some(format!("it had {counters} on it"));
         }
+        // "When this creature dies, if it wasn't a Demon": what it was as it died.
+        if let (Objects::TriggeredOn, Filter::SubtypeWord(word)) = (objects, filter)
+            && self.trigger.map(|trigger| trigger.event) == Some(TriggerEvent::Dies)
+        {
+            let name = with_article(word.read(&self.words).name());
+            return Some(format!("it was {name}"));
+        }
         // "Draw a card if it was attacking": what the creature that left was.
         if filter == Filter::Attacking
             && (objects == Objects::TriggeredOn
@@ -231,6 +238,13 @@ impl Ctx {
 
     /// "If it isn't a token", "if this creature hasn't dealt damage yet".
     pub(super) fn is_not_condition(&mut self, objects: Objects, filter: Filter) -> String {
+        if let Some(said) = self.said_of_what_left(objects, filter) {
+            return said.replacen("it was ", "it wasn't ", 1).replacen(
+                "it had ",
+                "it didn't have ",
+                1,
+            );
+        }
         let what = self.objects(objects);
         if filter == Filter::AttackedThisTurn {
             return format!("{what} didn't attack this turn");

@@ -8,13 +8,14 @@
 use std::cell::Cell;
 use vellum_card::PerPlayer;
 
-use vellum_card::trigger::Subject;
 use vellum_card::words::{ColorWords, SubtypeWord, Words};
 use vellum_card::{
-    Ability, Colors, Comparison, CounterKind, Declared, Filter, Keywords, Players, Recipients,
-    StatValue, Subtype, Supertypes, TargetKind, TargetSpec, Trigger, TriggerEvent, Types, Zone,
+    Ability, Colors, Comparison, CounterKind, Filter, Keywords, Players, Recipients, StatValue,
+    Subtype, Supertypes, TargetKind, TargetSpec, TriggerEvent, Types, Zone,
 };
-use vellum_kernel::listener::listens_to;
+
+mod subject;
+pub(super) use subject::subject_only_flips;
 
 use super::{Neighbours, at, leak, leak_slice, modified, operands, record, roles, what};
 
@@ -476,9 +477,15 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             vec![("filter attacking anyone".to_owned(), Filter::Attacking)]
         }
         Filter::Modified | Filter::Equipped | Filter::Multicolored => modified::swaps(filter),
+        // Damage dealt to it by anything, and not by this creature alone.
+        Filter::DealtDamageByThisThisTurn => vec![(
+            "dealt damage by anything".to_owned(),
+            Filter::DealtDamageThisTurn,
+        )],
         Filter::Tapped
         | Filter::Token
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
         | Filter::AttackedThisTurn
@@ -712,6 +719,7 @@ fn not_parts(
             Filter::Tapped
                 | Filter::Token
                 | Filter::EnteredThisTurn
+                | Filter::PutIntoGraveyardThisTurn
                 | Filter::DealtDamageThisTurn
                 | Filter::HasDealtDamage
                 | Filter::AttackedThisTurn
@@ -722,6 +730,7 @@ fn not_parts(
                 | Filter::Saddled
                 | Filter::CrewedByThisThisTurn
                 | Filter::CrewedOrSaddledThisThisTurn
+                | Filter::DealtDamageByThisThisTurn
                 | Filter::GreatestOfController(_)
                 | Filter::Unpaired
                 | Filter::Commander
@@ -736,60 +745,4 @@ fn not_parts(
         out.push((format!("not {name}"), Filter::Not(leak(changed))));
     }
     out
-}
-
-/// `trigger` with one part of its subject's filter substituted at a time, keeping only
-/// triggers that [`listens_to`] accepts in `ability`'s zones. Triggers that never test a
-/// subject (`Miracle`, `Room`, `Reflexive`, replicate) produce no subject filter mutant.
-pub(super) fn subject_only_flips(
-    trigger: &Trigger,
-    ability: &Ability,
-    node: &str,
-    fixed_subject: bool,
-    valid: &super::abilities::Placed,
-) -> Neighbours<Trigger> {
-    let (filter, wrap): (Filter, fn(Filter) -> Subject) = match trigger.subject {
-        Subject::A(filter) => (filter, Subject::A),
-        Subject::Another(filter) => (filter, Subject::Another),
-        Subject::ThisOr(filter) => (filter, Subject::ThisOr),
-        _ => return Vec::new(),
-    };
-    let subject_node = format!("{node}, trigger subject filter");
-    if fixed_subject && matches!(trigger.subject, Subject::A(Filter::Any)) {
-        record(
-            &subject_node,
-            || what("Filter", &filter),
-            roles::Coverage::FixedSubject,
-        );
-        return Vec::new();
-    }
-    let tests_subject = !fixed_subject
-        && !matches!(
-            trigger.event,
-            TriggerEvent::AttacksWith(declared) if declared != Declared::ALONE
-        );
-    let scope = Scope::for_trigger(trigger.event);
-    let zones = ability.zones();
-    let check = |f: Filter| {
-        if !tests_subject {
-            return false;
-        }
-        let changed = Trigger {
-            subject: wrap(f),
-            ..*trigger
-        };
-        listens_to(&changed, zones).is_ok() && valid(ability.with_trigger(leak(changed))).is_ok()
-    };
-    at(&subject_node, || filters_matching(filter, scope, &check))
-        .into_iter()
-        .map(|(name, filter)| {
-            (
-                name,
-                Trigger {
-                    subject: wrap(filter),
-                    ..*trigger
-                },
-            )
-        })
-        .collect()
 }

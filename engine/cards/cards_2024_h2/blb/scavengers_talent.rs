@@ -34,7 +34,7 @@ static REANIMATE: PutOnto = PutOnto {
     linked: false,
     attacking: None,
     attacking_if: None,
-    counters: &[(CounterKind::Finality, 1)],
+    counters: &[(CounterKind::Finality, Amount::Fixed(1))],
     changed: &[],
 };
 

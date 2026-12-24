@@ -91,7 +91,7 @@ pub static CARD: CardDef =
                         tapped: false,
                         linked: false,
                         attacking: None,
-                        counters: &[(CounterKind::PlusOne, 3)],
+                        counters: &[(CounterKind::PlusOne, Amount::Fixed(3))],
                         changed: &[],
                         attacking_if: None,
                     }),

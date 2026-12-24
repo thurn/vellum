@@ -675,6 +675,12 @@ impl<L: Layout> Scene<'_, L> {
         if self.t.can(crate::table::Capability::ReadsMountedBy) && filter.reads_mounted_by() {
             return self.passing_by_name(objects, filter);
         }
+        // The players the ability's source damaged are read from it, or as it last existed.
+        if self.t.can(crate::table::Capability::ReadsDamagedPlayers)
+            && filter.reads_damaged_players()
+        {
+            return self.passing_by_name(objects, filter);
+        }
         filter.select_x(
             self.s,
             self.t,

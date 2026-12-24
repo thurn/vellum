@@ -59,7 +59,7 @@ pub static CARD: CardDef = Printed::SotheraTheSupervoid
                     tapped: false,
                     linked: false,
                     attacking: None,
-                    counters: &[(CounterKind::PlusOne, 2)],
+                    counters: &[(CounterKind::PlusOne, Amount::Fixed(2))],
                     changed: &[],
                     attacking_if: None,
                 }),

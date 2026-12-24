@@ -3,7 +3,7 @@
 use crate::characteristics::{BasicLandTypes, Subtypes};
 use crate::continuous::Modification;
 use crate::counter::CounterKind;
-use crate::effect::{Branches, Effect};
+use crate::effect::{Amount, Branches, Effect};
 use crate::words::Words;
 
 use super::{Node, Visit};
@@ -195,7 +195,7 @@ impl Effect {
         clippy::wildcard_enum_match_arm,
         reason = "only these three put permanents onto the battlefield with counters"
     )]
-    fn arrival_counters(&self) -> &'static [(CounterKind, u8)] {
+    pub(crate) const fn arrival_counters(&self) -> &'static [(CounterKind, Amount)] {
         match self {
             Effect::PutOntoBattlefield(put) | Effect::PutOntoAttached { put, .. } => put.counters,
             Effect::CreateTokens { arrival, .. } => arrival.counters,
@@ -370,6 +370,9 @@ impl Effect {
         let arriving = self.arrival_counters().iter().map(|&(kind, _)| kind);
         for kind in self.placed_counter().into_iter().chain(arriving) {
             visit(Node::PlacedCounter(kind));
+        }
+        for (_, amount) in self.arrival_counters() {
+            amount.walk(visit);
         }
         let operands = self.operands();
         for players in [operands.players, operands.others].into_iter().flatten() {

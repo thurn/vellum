@@ -46,7 +46,7 @@ static NO_PLUS_COUNTERS: Condition = Condition::Compare(
 
 /// "Return it to the battlefield under its owner's control with a [kind] counter on it": the
 /// card the permanent became in its owner's graveyard (see CR 400.7e).
-const fn return_with(counters: &'static [(CounterKind, u8)]) -> PutOnto {
+const fn return_with(counters: &'static [(CounterKind, Amount)]) -> PutOnto {
     PutOnto {
         objects: Objects::TriggeredOnIn(Zone::Graveyard),
         under: None,
@@ -59,8 +59,8 @@ const fn return_with(counters: &'static [(CounterKind, u8)]) -> PutOnto {
     }
 }
 
-static PERSIST_PUT: PutOnto = return_with(&[(CounterKind::MinusOne, 1)]);
-static UNDYING_PUT: PutOnto = return_with(&[(CounterKind::PlusOne, 1)]);
+static PERSIST_PUT: PutOnto = return_with(&[(CounterKind::MinusOne, Amount::Fixed(1))]);
+static UNDYING_PUT: PutOnto = return_with(&[(CounterKind::PlusOne, Amount::Fixed(1))]);
 
 /// Persist's return, with a -1/-1 counter.
 pub(crate) static PERSIST_RETURN: Effect = Effect::PutOntoBattlefield(&PERSIST_PUT);

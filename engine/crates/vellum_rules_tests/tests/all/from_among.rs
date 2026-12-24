@@ -5,7 +5,7 @@
 use vellum_card::effect::build::{
     choose, creature, matching, put_onto_battlefield, reveal, sequence, those, top_of_library,
 };
-use vellum_card::{Effect, Objects, Place, Prompt, Purpose, PutOnto};
+use vellum_card::{Amount, Effect, Objects, Place, Prompt, Purpose, PutOnto};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -34,7 +34,7 @@ static EFFECT: Effect = sequence(&[
         tapped: false,
         linked: false,
         attacking: None,
-        counters: &[(CounterKind::PlusOne, 3)],
+        counters: &[(CounterKind::PlusOne, Amount::Fixed(3))],
         changed: &[],
         attacking_if: None,
     }),

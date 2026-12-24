@@ -531,6 +531,7 @@ impl Ctx {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::EachOther(_)) => format!("{}'s", self.player(players)),
         };
         let many = match count {

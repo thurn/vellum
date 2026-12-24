@@ -1,6 +1,8 @@
 //! The rooms of a dungeon and the condition of having completed one, against Oracle text.
 
-use crate::prelude::{Ability, Condition, Players, Room, Trigger, draw, if_then, scry, you};
+use crate::prelude::{
+    Ability, Amount, Condition, Players, Room, Trigger, draw, if_then, scry, you,
+};
 use crate::render::render_ability;
 
 /// Lost Mine of Phandelver's topmost room, whose arrows point to two rooms.
@@ -69,7 +71,7 @@ fn a_card_put_from_among_revealed_cards_renders_as_the_room_says() {
                     tapped: false,
                     linked: false,
                     attacking: None,
-                    counters: &[(CounterKind::PlusOne, 3)],
+                    counters: &[(CounterKind::PlusOne, Amount::Fixed(3))],
                     changed: &[],
                     attacking_if: None,
                 }),

@@ -121,6 +121,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)
@@ -128,6 +129,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
         | Filter::Blocking
         | Filter::Blocked
         | Filter::Chosen(_)

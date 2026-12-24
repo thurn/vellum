@@ -173,22 +173,56 @@ impl<L: Layout> MatchSubject<'_, L> {
     }
 
     /// [`MatchSubject::matches`] for a declared attacker, which a filter may ask to be a Vehicle
-    /// the source crewed this turn ([`Filter::CrewedByThisThisTurn`]). The source's slot is the
-    /// filter's X. One AND in a game with no such card.
+    /// the source crewed this turn ([`Filter::CrewedByThisThisTurn`]). One AND in a game with no
+    /// such card.
     #[inline]
     pub(super) fn matches_attacker(&self, attacker: ObjectRef<L>, words: Words) -> bool {
         if self.table.can(Capability::ReadsCrewedBy)
-            && let (Subject::A(filter) | Subject::Another(filter), Some(source)) =
-                (self.subject, self.source)
+            && let Some(filter) = self.filter()
             && filter.reads_crewed_by()
         {
-            let x = crate::filter::source_as_x(source);
-            let (s, t, you) = (self.state, self.table, self.controller);
-            return s.is_current(attacker)
-                && (source != attacker.slot || matches!(self.subject, Subject::A(_)))
-                && filter.matches_x(s, t, attacker.slot, you, &words, x);
+            return self.matches_by_source(attacker, filter, &words);
         }
         self.matches(attacker, || words)
+    }
+
+    /// [`MatchSubject::matches`] for a permanent about to leave the battlefield, which a filter
+    /// may ask to be one the source dealt damage to this turn
+    /// ([`Filter::DealtDamageByThisThisTurn`]). One AND in a game with no such card.
+    #[inline]
+    pub(super) fn matches_dying(&self, left: ObjectRef<L>, words: &Words) -> bool {
+        if self.table.can(Capability::ReadsDamagedBy)
+            && let Some(filter) = self.filter()
+            && filter.reads_damaged_by()
+        {
+            return self.matches_by_source(left, filter, words);
+        }
+        self.matches(left, || *words)
+    }
+
+    /// The filter of a subject that is "a [filter]" or "another [filter]".
+    fn filter(&self) -> Option<&Filter> {
+        if let Subject::A(filter) | Subject::Another(filter) = self.subject {
+            Some(filter)
+        } else {
+            None
+        }
+    }
+
+    /// Whether `object` passes `filter`, that of the subject, which asks what the source did to
+    /// it: the source's slot is the filter's X ([`crate::filter::source_as_x`]). Nothing passes
+    /// for an ability with no source.
+    #[cold]
+    #[inline(never)]
+    fn matches_by_source(&self, object: ObjectRef<L>, filter: &Filter, words: &Words) -> bool {
+        let Some(source) = self.source else {
+            return false;
+        };
+        let x = crate::filter::source_as_x(source);
+        let (s, t, you) = (self.state, self.table, self.controller);
+        s.is_current(object)
+            && (source != object.slot || matches!(self.subject, Subject::A(_)))
+            && filter.matches_x(s, t, object.slot, you, words, x)
     }
 
     /// The permanent the source is attached to at the instant the trigger is checked

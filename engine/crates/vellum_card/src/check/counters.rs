@@ -2,7 +2,7 @@
 //! that puts a counter whose keyword is also a triggered ability lists that ability for layer 6
 //! to grant ([`CounterKind::grants_ability`]).
 
-use super::{Checked, Malformed};
+use super::{Checked, Malformed, Scope};
 use crate::counter::CounterKind;
 use crate::definition::Face;
 use crate::effect::{Effect, MOST_ARRIVAL_COUNTERS};
@@ -14,7 +14,7 @@ use crate::effect::{Effect, MOST_ARRIVAL_COUNTERS};
     reason = "every other instruction puts no counter or one whose keyword has no ability"
 )]
 pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
-    let arriving = match effect {
+    match effect {
         Effect::AddCounters { kind, .. }
         | Effect::AddCountersUpTo { kind, .. }
         | Effect::EntersWithAdditional { kind, .. }
@@ -23,11 +23,9 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
             counters: Some((kind, _)),
             ..
         } => return placed(face, *kind),
-        Effect::PutOntoBattlefield(put) | Effect::PutOntoAttached { put, .. } => put.counters,
-        Effect::CreateTokens { arrival, .. } => arrival.counters,
-        Effect::CreateCopies { arrival, .. } => arrival.counters,
-        _ => return Ok(()),
-    };
+        _ => {}
+    }
+    let arriving = effect.arrival_counters();
     if arriving.len() > MOST_ARRIVAL_COUNTERS {
         return Err(Malformed::ArrivalCounters);
     }
@@ -46,6 +44,22 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+impl Scope<'_> {
+    /// Whether the ability can read the number of each counter `effect` has a permanent enter
+    /// with.
+    pub(super) const fn arrival_amounts(self, effect: &Effect) -> Checked {
+        let arriving = effect.arrival_counters();
+        let mut i = 0;
+        while i < arriving.len() {
+            if let Err(malformed) = self.amount(&arriving[i].1) {
+                return Err(malformed);
+            }
+            i += 1;
+        }
+        Ok(())
+    }
 }
 
 /// Whether `face` grants the ability that a counter of `kind` gives, if it gives one.

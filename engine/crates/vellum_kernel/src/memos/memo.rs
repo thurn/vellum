@@ -382,6 +382,22 @@ pub enum Memo<L: Layout = Small> {
     /// with a card that asks for the first time ([`crate::Capability::TargetedThisTurn`]), and
     /// ended as the next turn begins.
     TargetedBy(Seat),
+    /// The card was put into the graveyard it is in this turn, from any zone
+    /// ([`vellum_card::Filter::PutIntoGraveyardThisTurn`]). It ends as the card leaves the
+    /// graveyard, after which it is a new object (see CR 400.7), or as the next turn begins.
+    /// Written only in a game with a card that asks
+    /// ([`crate::Capability::ReadsGraveyardArrivals`]).
+    PutIntoGraveyardThisTurn,
+    /// The object the link names dealt damage to this permanent this turn
+    /// ([`vellum_card::Filter::DealtDamageByThisThisTurn`]). One memo for each source. Written
+    /// only in a game with a card that asks ([`crate::Capability::ReadsDamagedBy`]), and ended
+    /// as the next turn begins, not at cleanup: a creature may still die in the cleanup step.
+    DamagedBy(Link<L>),
+    /// The players to whom this permanent dealt combat damage this turn
+    /// ([`vellum_card::Players::DealtCombatDamageByThisThisTurn`]). Written only in a game with
+    /// a card that asks ([`crate::Capability::ReadsDamagedPlayers`]), and ended as the next turn
+    /// begins.
+    CombatDamaged(PlayerSet),
 }
 
 impl<L: Layout> Memo<L> {
@@ -419,11 +435,14 @@ impl<L: Layout> Memo<L> {
             | Memo::DiscardedOn { .. }
             | Memo::ModeChosenThisTurn { .. }
             | Memo::FirstCast(..)
+            | Memo::PutIntoGraveyardThisTurn
+            | Memo::CombatDamaged(_)
             | Memo::FirstEntry(..) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)
             | Memo::CrewedBy(_)
             | Memo::Mounted(_)
+            | Memo::DamagedBy(_)
             | Memo::WasAttachedTo(_)
             | Memo::BuriedWith(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
@@ -464,6 +483,7 @@ impl<L: Layout> Memo<L> {
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
             | Memo::Mounted(_)
+            | Memo::DamagedBy(_)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::PairedWith(_)
@@ -485,13 +505,16 @@ impl<L: Layout> Memo<L> {
             | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::FirstCast(..)
+            | Memo::CombatDamaged(_)
             | Memo::FirstEntry(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledUntil(_)
             | Memo::ExiledFromPileOf(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
-            Memo::DiscardedOn { .. } | Memo::BuriedWith(_) => Zone::Graveyard,
+            Memo::DiscardedOn { .. } | Memo::BuriedWith(_) | Memo::PutIntoGraveyardThisTurn => {
+                Zone::Graveyard
+            }
             Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::Spliced(_)
@@ -564,6 +587,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedBy(_)
             | Memo::BuriedWith(_)
             | Memo::Mounted(_)
+            | Memo::DamagedBy(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
@@ -593,6 +617,8 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
+            | Memo::PutIntoGraveyardThisTurn
+            | Memo::CombatDamaged(_)
             | Memo::FirstEntry(..)
             | Memo::HeldAsCast(_) => false,
         }
@@ -649,6 +675,8 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
+            | Memo::PutIntoGraveyardThisTurn
+            | Memo::CombatDamaged(_)
             | Memo::FirstEntry(..)
             | Memo::HeldAsCast(_) => None,
             Memo::Prepared(copy) => copy,
@@ -662,6 +690,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedBy(link)
             | Memo::BuriedWith(link)
             | Memo::Mounted(link)
+            | Memo::DamagedBy(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => Some(link.slot),
@@ -701,6 +730,7 @@ impl<L: Layout> Memo<L> {
             | Memo::CrewedBy(_)
             | Memo::BuriedWith(_)
             | Memo::Mounted(_)
+            | Memo::DamagedBy(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)
@@ -734,11 +764,13 @@ impl<L: Layout> Memo<L> {
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
             | Memo::Doors(_)
+            | Memo::PutIntoGraveyardThisTurn
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
             // Somebody knew the face-down card: at least its controller (see CR 708.5).
             Memo::FaceDownUnder(knew) => !knew.is_empty(),
+            Memo::CombatDamaged(players) => !players.is_empty(),
             // The card of the permanent it was under left a card or a token in its slot.
             Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
             // An object exiled "until" its exiler leaves returns as it leaves (see CR 610.3).

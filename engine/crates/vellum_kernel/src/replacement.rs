@@ -111,6 +111,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::SubgameNonwinners
         | Players::Unable
         | Players::Unpaid
+        | Players::DealtCombatDamageByThisThisTurn
         | Players::EachOther(_) => Err(Unreplaced::Players),
     }
 }

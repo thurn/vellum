@@ -6,7 +6,9 @@
 //!
 //! Implements: CR 506.3b, CR 506.3c, CR 508.4
 
+use vellum_card::effect::MOST_ARRIVAL_COUNTERS;
 use vellum_card::{Arrival, Attacking, Defenders};
+use vellum_kernel::Number as _;
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -16,11 +18,11 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::choices;
+use crate::interpret::{Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Entry;
 use crate::resolution::Resolution;
-use crate::state::AttackTarget;
+use crate::state::{AttackTarget, CounterKind};
 
 /// Permanents that arrive as `arrival` says under `controller`'s control: what they enter
 /// with ([`Arriving::entry`]) and, when they enter attacking, what their controller may
@@ -38,6 +40,25 @@ impl<L: Layout> Arriving<L> {
     pub fn may_stack(&self) -> bool {
         self.choices.is_none() && self.entry.counters.is_none()
     }
+}
+
+/// The counters each permanent of an arrival enters with, their numbers read ([`counters`]).
+pub(crate) type ArrivalCounters<L> =
+    [Option<(CounterKind, <L as Layout>::Count)>; MOST_ARRIVAL_COUNTERS];
+
+/// Reads how many of each kind of counter a permanent arriving as `arrival` says enters with,
+/// before anything moves. A number of 0 gives none.
+pub(crate) fn counters<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    arrival: Arrival,
+) -> Result<ArrivalCounters<L>, Full> {
+    let mut read = [None; MOST_ARRIVAL_COUNTERS];
+    debug_assert!(arrival.counters.len() <= read.len(), "the definition check");
+    for (place, &(kind, count)) in read.iter_mut().zip(arrival.counters) {
+        let n = run.scene().amount(count)?;
+        *place = (!n.is_zero()).then_some((kind, n));
+    }
+    Ok(read)
 }
 
 /// How permanents arrive under `controller`'s control as `arrival` says, attacking one of
@@ -70,10 +91,11 @@ impl<L: Layout> Arriving<L> {
 pub(crate) fn plan<L: Layout>(
     game: &Game<'_, L>,
     arrival: Arrival,
+    counters: ArrivalCounters<L>,
     controller: Seat,
     defending: PlayerSet,
 ) -> Result<Arriving<L>, Full> {
-    let mut entry = entry(arrival);
+    let mut entry = entry(arrival, counters);
     // "That opponent" and no planeswalker of theirs: nothing is chosen.
     let that_player = arrival.attacking == Some(Attacking::ThatPlayer);
     let Some(whom) = (match arrival.attacking {
@@ -125,13 +147,13 @@ pub(crate) fn plan<L: Layout>(
 
 /// How a permanent arriving as `arrival` says enters, but for what it attacks: tapped, and
 /// with its counters (see CR 122.6).
-pub(crate) fn entry<L: Layout>(arrival: Arrival) -> Entry<L> {
+pub(crate) fn entry<L: Layout>(arrival: Arrival, counters: ArrivalCounters<L>) -> Entry<L> {
     let mut entry = Entry {
         tapped: arrival.tapped,
         ..Entry::default()
     };
-    for &(kind, n) in arrival.counters {
-        (entry.enters_with(kind, L::Count::from(n)))
+    for &(kind, n) in counters.iter().flatten() {
+        (entry.enters_with(kind, n))
             .expect("the definition check bounds how many kinds a card gives");
     }
     entry
@@ -187,13 +209,14 @@ pub(crate) fn arrive<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     controller: Seat,
-    arrival: Arrival,
+    (arrival, counters): (Arrival, ArrivalCounters<L>),
     defending: PlayerSet,
     make: impl FnOnce(&mut Game<'_, L>, Entry<L>, bool) -> Result<Bitboard<L::Slot>, Full>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     if arrival.is_none() {
         return Ok(make(game, Entry::default(), true)?);
     }
+    let arrival = (arrival, counters);
     arrive_cold(game, resolution, controller, arrival, defending, make)
 }
 
@@ -203,11 +226,11 @@ fn arrive_cold<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     controller: Seat,
-    arrival: Arrival,
+    (arrival, counters): (Arrival, ArrivalCounters<L>),
     defending: PlayerSet,
     make: impl FnOnce(&mut Game<'_, L>, Entry<L>, bool) -> Result<Bitboard<L::Slot>, Full>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let arriving = plan(game, arrival, controller, defending)?;
+    let arriving = plan(game, arrival, counters, controller, defending)?;
     let arrived = make(game, arriving.entry, arriving.may_stack())?;
     aim(game, resolution, controller, arrived, &arriving)?;
     Ok(arrived)

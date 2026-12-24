@@ -174,6 +174,9 @@ impl<L: Layout> Scene<'_, L> {
                 words,
                 self.chosen_x(filter),
             ),
+            Filter::Whose(&players @ Players::DealtCombatDamageByThisThisTurn) => {
+                self.players(players).contains(self.s.controller(slot))
+            }
             // The amount is evaluated here, for the resolving ability, and compared as X is.
             Filter::Stat {
                 value: StatValue::Amount(amount),
@@ -202,6 +205,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::OwnedByController
             | Filter::Tapped
             | Filter::EnteredThisTurn
+            | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::AttackedThisTurn
@@ -223,6 +227,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::DealtDamageByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

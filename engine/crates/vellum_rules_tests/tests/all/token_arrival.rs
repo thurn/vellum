@@ -38,7 +38,7 @@ static COUNTED_INSECT: Ability = does(&create_tokens_arriving(
     &INSECT,
     Amount::Fixed(1),
     Arrival {
-        counters: &[(CounterKind::PlusOne, 2)],
+        counters: &[(CounterKind::PlusOne, Amount::Fixed(2))],
         ..Arrival::NONE
     },
 ));

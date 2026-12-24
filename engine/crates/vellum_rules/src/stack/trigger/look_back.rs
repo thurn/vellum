@@ -54,6 +54,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsDepartedHost,
         Capability::CreaturesDyingAgain,
         Capability::LorePutBy,
+        Capability::ReadsDamagedPlayers,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
@@ -97,6 +98,7 @@ pub(crate) fn match_look_back<L: Layout>(
             Capability::ReadsSaddled,
             Capability::RemembersCast,
             Capability::ReadsCrewedBy,
+            Capability::ReadsDamagedPlayers,
         ]) {
             keep_marked_sources(s, leaving.map(to))?;
         }
@@ -495,8 +497,10 @@ fn keep_sharing_targets<L: Layout>(
 }
 
 /// Keeps the last-known information of each departing permanent that was saddled, crewed this turn
-/// or cast and is the source of an ability waiting or on the stack, which asks that of it once it
-/// has left, or how many creatures crewed it ([`vellum_card::Amount::CrewersThisTurn`]):
+/// or cast, or dealt combat damage to a player this turn, and is the source of an ability waiting
+/// or on the stack, which asks that of it once it has left, or how many creatures crewed it
+/// ([`vellum_card::Amount::CrewersThisTurn`]), or whom it damaged
+/// ([`vellum_card::Players::DealtCombatDamageByThisThisTurn`]):
 /// "When this creature enters, if you cast it, ..." still does what it says if the creature is
 /// destroyed in response (see CR 608.2h). Caustic
 /// Bronco's ruling: "If Caustic Bronco isn't on the battlefield as its triggered ability
@@ -514,6 +518,7 @@ fn keep_marked_sources<L: Layout>(
         };
         if !s.was_cast(slot)
             && s.crewers(slot) == 0
+            && s.combat_damaged(slot).is_empty()
             && !s
                 .marks(slot)
                 .contains(vellum_kernel::memos::ObjectMarks::SADDLED)
@@ -622,7 +627,7 @@ pub(super) fn look_back<L: Layout>(
         source: of.source.map(|source| source.slot),
         controller: of.controller.seat(),
     };
-    if !subject.matches(left, || *words) {
+    if !subject.matches_dying(left, words) {
         return Ok(());
     }
     let batch = if L::Batch::SUPPORTED {

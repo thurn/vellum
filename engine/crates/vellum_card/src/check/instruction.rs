@@ -50,7 +50,10 @@ impl Scope<'_> {
             return Err(Malformed::Dig);
         }
         if let Err(malformed) = super::both(
-            super::counters::placed_by(self.face, effect),
+            both(
+                super::counters::placed_by(self.face, effect),
+                self.arrival_amounts(effect),
+            ),
             both(
                 super::prevention::rider(self.face, effect),
                 both(super::costs::restricted_mana(effect), self.followed(effect)),

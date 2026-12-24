@@ -24,7 +24,10 @@ pub static CARD: CardDef = Printed::Perennation
             tapped: false,
             linked: false,
             attacking: None,
-            counters: &[(CounterKind::Hexproof, 1), (CounterKind::Indestructible, 1)],
+            counters: &[
+                (CounterKind::Hexproof, Amount::Fixed(1)),
+                (CounterKind::Indestructible, Amount::Fixed(1)),
+            ],
             changed: &[],
             attacking_if: None,
         }))])

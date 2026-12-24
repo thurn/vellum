@@ -11,7 +11,7 @@ use crate::effect::build::{
     add_counters, choose, draw, for_each_color, prevent_next_damage_then, put_onto_battlefield,
     sequence, target, those, you,
 };
-use crate::effect::{Effect, Objects, PutOnto};
+use crate::effect::{Amount, Effect, Objects, PutOnto};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::prompt::{Prompt, Purpose};
@@ -47,7 +47,7 @@ fn a_decayed_counter_needs_the_ability_it_gives() {
     assert_eq!(decaying(&[]), Err(Malformed::DecayedCounter));
 }
 
-const fn returned(counters: &'static [(CounterKind, u8)]) -> PutOnto {
+const fn returned(counters: &'static [(CounterKind, Amount)]) -> PutOnto {
     PutOnto {
         objects: target(),
         under: None,
@@ -63,9 +63,18 @@ const fn returned(counters: &'static [(CounterKind, u8)]) -> PutOnto {
 #[test]
 fn a_permanent_enters_with_each_kind_of_counter_once() {
     use CounterKind::{Flying, Haste, Hexproof, Lifelink};
-    static THREE: PutOnto = returned(&[(Flying, 1), (Haste, 1), (Hexproof, 2)]);
-    static FOUR: PutOnto = returned(&[(Flying, 1), (Haste, 1), (Hexproof, 1), (Lifelink, 1)]);
-    static TWICE: PutOnto = returned(&[(Flying, 1), (Flying, 1)]);
+    static THREE: PutOnto = returned(&[
+        (Flying, Amount::Fixed(1)),
+        (Haste, Amount::Fixed(1)),
+        (Hexproof, Amount::Fixed(2)),
+    ]);
+    static FOUR: PutOnto = returned(&[
+        (Flying, Amount::Fixed(1)),
+        (Haste, Amount::Fixed(1)),
+        (Hexproof, Amount::Fixed(1)),
+        (Lifelink, Amount::Fixed(1)),
+    ]);
+    static TWICE: PutOnto = returned(&[(Flying, Amount::Fixed(1)), (Flying, Amount::Fixed(1))]);
     const CARD: &[TargetSpec] = &[TargetSpec::graveyard_card(Filter::Any)];
     const fn spell(effect: &'static Effect) -> [Ability; 1] {
         [Ability::spell().targeting(CARD).effect(effect)]

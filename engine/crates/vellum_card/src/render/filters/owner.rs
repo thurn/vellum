@@ -1,0 +1,58 @@
+//! Who controls what a noun names, and whose zone it is in.
+
+use super::super::Ctx;
+use crate::effect::Players;
+
+impl Ctx {
+    /// "You control", "an opponent controls", and with `does` false, "you don't control".
+    pub(in crate::render) fn controls(&mut self, players: Players, does: bool) -> String {
+        let (who, third) = match players {
+            Players::You => ("you".to_owned(), false),
+            Players::EachOpponent => ("an opponent".to_owned(), true),
+            Players::EachPlayer => ("a player".to_owned(), true),
+            other @ (Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen
+            | Players::MostLife
+            | Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::Unable
+            | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
+            | Players::EachOther(_)) => (self.player(other), true),
+        };
+        match (does, third) {
+            (true, false) => format!("{who} control"),
+            (true, true) => format!("{who} controls"),
+            (false, false) => format!("{who} don't control"),
+            (false, true) => format!("{who} doesn't control"),
+        }
+    }
+
+    /// Whose zone it is, as the owner of the cards in it: "your", "an opponent's".
+    pub(in crate::render) fn zone_owner(&mut self, players: Players) -> String {
+        match players {
+            Players::EachOpponent => "an opponent's".to_owned(),
+            Players::EachPlayer => "a".to_owned(),
+            other @ (Players::You
+            | Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen
+            | Players::MostLife
+            | Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::Unable
+            | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
+            | Players::EachOther(_)) => self.possessive(other),
+        }
+    }
+}

@@ -44,6 +44,10 @@ impl Ctx {
         } else {
             None
         };
+        // "When this creature dies, return it to the battlefield ... at the beginning of the next
+        // end step": the trigger's own object is still "it".
+        let died = matches!(object, Some(Objects::TriggeredOnIn(_)));
+        let tokens = tokens.or(died.then_some(false));
         let saved = std::mem::replace(&mut self.carried_tokens_plural, tokens);
         let mut clauses = self.delayed(delayed);
         self.carried_tokens_plural = saved;

@@ -178,6 +178,7 @@ impl<L: Layout> State<L> {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::EachOther(_) => self.players(),
         }
     }

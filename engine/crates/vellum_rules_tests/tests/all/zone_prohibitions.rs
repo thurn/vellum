@@ -1,7 +1,7 @@
 //! Zone-based casting and battlefield entry restrictions.
 
 use vellum_card::effect::build::{onto_battlefield_under, put_onto_battlefield, target, you};
-use vellum_card::{CounterKind, Governed, PutOnto, RuleChange, TargetSpec, When, ZoneSet};
+use vellum_card::{Amount, CounterKind, Governed, PutOnto, RuleChange, TargetSpec, When, ZoneSet};
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
@@ -96,7 +96,7 @@ static PERSIST: CardDef = vellum_card::card(
         .abilities(&[Ability::spell()
             .target(&TargetSpec::graveyard_card(Filter::Types(Types::CREATURE)))
             .effect(&put_onto_battlefield(&PutOnto {
-                counters: &[(CounterKind::MinusOne, 1)],
+                counters: &[(CounterKind::MinusOne, Amount::Fixed(1))],
                 ..onto_battlefield_under(target(), you())
             }))])],
 );

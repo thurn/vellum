@@ -250,13 +250,14 @@ pub(crate) fn put_onto_instruction<L: Layout>(
         .then(|| run.resolution().needed_source())
         .flatten();
     let arrival = onto.arrival();
+    let counters = arrival::counters(run, arrival)?;
     // Attacking players: under the one player who puts them there, or else under the player
     // whose ability it is, who chooses what each attacks.
     let (entry, aimed) = match arrival.attacking {
         Some(how) if let Some(players) = how.defenders() => {
             let defending = run.scene().players(*players);
             let attacker = controller.unwrap_or_else(|| run.resolution().controller());
-            let arriving = arrival::plan(run.game(), arrival, attacker, defending)?;
+            let arriving = arrival::plan(run.game(), arrival, counters, attacker, defending)?;
             (arriving.entry, Some((arriving, attacker)))
         }
         _ => {
@@ -270,7 +271,7 @@ pub(crate) fn put_onto_instruction<L: Layout>(
             });
             let entry = Entry {
                 attacking,
-                ..arrival::entry(arrival)
+                ..arrival::entry(arrival, counters)
             };
             (entry, None)
         }

@@ -1515,5 +1515,16 @@
     "extra": [
       "total"
     ]
+  },
+  "Nine-Lives Familiar": {
+    "reason": "wording",
+    "note": "Oracle names no controller for the card it returns, which CR 110.2a says is the player told to return it; the renderer says that as \"under your control\".",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "control",
+      "your"
+    ]
   }
 }

@@ -206,6 +206,14 @@ pub enum Filter {
     Unblocked,
     /// Entered the battlefield this turn and is still the same permanent.
     EnteredThisTurn,
+    /// Is a card that was put into the graveyard it is in this turn, from any zone (Abyssal
+    /// Harvester's "creature card from a graveyard that was put there this turn"). It is judged
+    /// by its latest arrival ([CR 400.7]): "An object that moves from one zone to another
+    /// becomes a new object with no memory of, or relation to, its previous existence." An
+    /// object anywhere else never passes.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    PutIntoGraveyardThisTurn,
     /// Is renowned ([CR 702.112b]): "Renowned is a designation that has no rules meaning other
     /// than to act as a marker that the renown ability and other spells and abilities can
     /// identify." Only a permanent can be, as Enshrouding Mist's "If it's renowned" and
@@ -273,6 +281,13 @@ pub enum Filter {
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
     CrewedOrSaddledThisThisTurn,
+    /// "Dealt damage by [this] this turn": a permanent to which the ability's own source dealt
+    /// damage this turn, in combat or not. It is read only as the subject of a "dies" trigger
+    /// ([CR 603.10a]): "Some zone-change triggers look back in time." The trigger's matcher
+    /// passes the slot of the source plus one as X. Predator Ooze.
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    DealtDamageByThisThisTurn,
     /// A blocking creature ([CR 509.1g]): "Each chosen creature still controlled by the
     /// defending player becomes a blocking creature. ... It remains a blocking creature until
     /// it's removed from combat or the combat phase ends, whichever comes first."
@@ -418,6 +433,7 @@ pub enum Filter {
 mod cast;
 mod colors;
 mod crewed;
+mod damaged;
 mod last_known;
 mod queries;
 pub mod stat;

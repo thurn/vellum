@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::LilysplashMentor
                 tapped: false,
                 linked: false,
                 attacking: None,
-                counters: &[(CounterKind::PlusOne, 1)],
+                counters: &[(CounterKind::PlusOne, Amount::Fixed(1))],
                 changed: &[],
                 attacking_if: None,
             }),

@@ -261,7 +261,7 @@ pub fn create_attacking<L: Layout>(
         game,
         resolution,
         controller,
-        arrival,
+        (arrival, Default::default()),
         defending,
         |game, entry, stack| create_batch(game, controller, what, count, entry, stack),
     )
@@ -292,6 +292,7 @@ pub(crate) fn create_instruction<L: Layout>(
         let tokens = create_for(run, who, &[(what, count, L::Count::ZERO)], arrival)?;
         return Ok(Outcome::acted_on(run.state(), tokens));
     }
+    let arrival = (arrival, arrival::counters(run, arrival)?);
     let mut tokens = Bitboard::EMPTY;
     for player in run.state().players_in_turn_order(who) {
         let (game, resolution) = run.resolving();

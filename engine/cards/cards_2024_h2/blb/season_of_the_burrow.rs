@@ -36,7 +36,7 @@ static MODAL: Modal = Modal::choose(
                 linked: false,
                 attacking: None,
                 attacking_if: None,
-                counters: &[(CounterKind::Indestructible, 1)],
+                counters: &[(CounterKind::Indestructible, Amount::Fixed(1))],
                 changed: &[],
             }),
             &[TargetSpec::graveyard_card(PERMANENT_CARD_OF_YOURS)],

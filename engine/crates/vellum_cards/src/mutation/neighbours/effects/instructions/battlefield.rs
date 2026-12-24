@@ -1,6 +1,6 @@
 //! Neighbouring values of instructions that put objects onto the battlefield.
 
-use vellum_card::{CounterKind, Effect, Filter, Players, PutOnto};
+use vellum_card::{Amount, CounterKind, Effect, Filter, Players, PutOnto};
 
 use super::super::super::operands::{counters, single_in};
 use super::super::super::targets::{Scope, filters_in};
@@ -58,11 +58,23 @@ pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String
             },
         );
     }
-    // Another kind in the place of each, and each of several left out.
+    arrival_counters(onto, &mut put);
+}
+
+/// Another kind in the place of each counter it enters with, each of several left out, and as
+/// many in the place of one fewer.
+fn arrival_counters(onto: &'static PutOnto, put: &mut impl FnMut(Kind, String, PutOnto)) {
     for (i, &(kind, count)) in onto.counters.iter().enumerate() {
         for (name, other) in counters(kind) {
             let mut changed = onto.counters.to_vec();
             changed[i] = (other, count);
+            put(Kind::PlacedCounter, name, with_counters(onto, changed));
+        }
+        // "With one fewer revival counter on it": with as many as it had.
+        if let Amount::Difference(&all, _) = count {
+            let mut changed = onto.counters.to_vec();
+            changed[i] = (kind, all);
+            let name = format!("as many {} counters", kind.name());
             put(Kind::PlacedCounter, name, with_counters(onto, changed));
         }
         if onto.counters.len() > 1 {
@@ -145,7 +157,7 @@ pub(super) fn put_attached(
 }
 
 /// `onto` with `counters` in the place of its own.
-fn with_counters(onto: &PutOnto, counters: Vec<(CounterKind, u8)>) -> PutOnto {
+fn with_counters(onto: &PutOnto, counters: Vec<(CounterKind, Amount)>) -> PutOnto {
     PutOnto {
         counters: Vec::leak(counters),
         ..*onto

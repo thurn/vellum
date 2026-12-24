@@ -347,6 +347,15 @@ pub enum Players {
     /// did not pay it, because they declined or could not. Nobody before one. Osseous
     /// Sticktwister.
     Unpaid,
+    /// The players to whom the ability's source dealt combat damage this turn, only as whose
+    /// permanents a filter accepts: "each nonland permanent ... whose controller was dealt combat
+    /// damage by this creature this turn" (Steel Hellkite). A source that has left the
+    /// battlefield is read as it last existed there ([CR 608.2h]): "if it’s no longer in that
+    /// zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses
+    /// the object’s last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    DealtCombatDamageByThisThisTurn,
     /// "Each player other than [players]", "each other player": everyone in the game (CR
     /// 102.1) but them.
     EachOther(&'static Players),
@@ -500,6 +509,7 @@ impl Players {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::DefendingPlayer
             | Players::GiftRecipient => true,
             Players::ControllerOf(objects) | Players::OwnerOf(objects) => {
@@ -524,6 +534,7 @@ impl Players {
             | Players::SubgameNonwinners
             | Players::Unable
             | Players::Unpaid
+            | Players::DealtCombatDamageByThisThisTurn
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

@@ -14,6 +14,7 @@ impl<L: Layout> Memo<L> {
             (Memo::Convoked(a), Memo::Convoked(b))
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
             | (Memo::Mounted(a), Memo::Mounted(b))
+            | (Memo::DamagedBy(a), Memo::DamagedBy(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
@@ -72,6 +73,9 @@ impl<L: Layout> Memo<L> {
             Memo::Convoked(link) => Memo::Convoked(link.relayout()),
             Memo::WasAttachedTo(link) => Memo::WasAttachedTo(link.relayout()),
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
+            Memo::DamagedBy(link) => Memo::DamagedBy(link.relayout()),
+            Memo::PutIntoGraveyardThisTurn => Memo::PutIntoGraveyardThisTurn,
+            Memo::CombatDamaged(players) => Memo::CombatDamaged(players),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
             Memo::Mounted(link) => Memo::Mounted(link.relayout()),
             Memo::Modes(picks) => Memo::Modes(picks),
