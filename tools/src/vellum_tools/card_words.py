@@ -62,6 +62,14 @@ PHRASES: list[tuple[str, str]] = [
         r"\buntil the end of your next turn, you may (cast|play) that card\b",
         r"you may \1 it until the end of your next turn",
     ),
+    # A spell's own timing permission: "~ has flash as long as [X]" or "If [X], you may cast ~
+    # as though it had flash".
+    (
+        r"~ has flash as long as ([^.]+)",
+        r"if \1, you may cast ~ as though it had flash",
+    ),
+    # A rule for one object stands under either word: "~ can't be blocked if [X]".
+    (r"(~ can't be blocked) if\b", r"\1 as long as"),
     # A void spell's "[X]. Void — [Y] instead if [void]." renders as "If [void], [Y].
     # Otherwise, [X].". A spell's paragraphs are one, so the ability word is mid-text. Both
     # rewrites are tied to void, so no other "otherwise" is read away.

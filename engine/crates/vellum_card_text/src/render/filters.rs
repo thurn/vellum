@@ -611,6 +611,11 @@ impl Ctx {
                 noun.suffix(format!("other than {excluded}"));
             }
             Filter::AnyOf(parts)
+                if alternatives::is_outlaw(parts) && !self.words.changes_subtypes() =>
+            {
+                noun.adjectives.push("non-outlaw".to_owned());
+            }
+            Filter::AnyOf(parts)
                 if !parts.is_empty() && parts.iter().all(|p| matches!(p, Filter::OneOf(_))) =>
             {
                 let was = std::mem::replace(&mut self.excluding, true);

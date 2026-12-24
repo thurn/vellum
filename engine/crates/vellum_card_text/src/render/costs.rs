@@ -75,12 +75,18 @@ impl Ctx {
         };
         // "Activate only if you control ten or more permanents and only as a sorcery."
         let as_a_sorcery = ability.timing() == Timing::Sorcery;
+        // "Activate only as a sorcery and only once each turn."
+        let once_too =
+            as_a_sorcery && ability.condition().is_none() && ability.limit() == Limit::OnceEachTurn;
         let one_sentence = as_a_sorcery
             && ability.condition().is_some()
             && when.is_none()
             && ability.limit() == Limit::None;
         match ability.timing() {
             Timing::Sorcery if one_sentence => {}
+            Timing::Sorcery if once_too => {
+                text.push_str(" Activate only as a sorcery and only once each turn.");
+            }
             Timing::Sorcery => text.push_str(" Activate only as a sorcery."),
             Timing::YourTurn => text.push_str(" Activate only during your turn."),
             // Suspend's special action says its timing in the keyword's own words.
@@ -112,7 +118,9 @@ impl Ctx {
                 };
                 let _ = write!(text, " Activate only if {condition}{sorcery}.");
             }
-            (None, Limit::OnceEachTurn) => text.push_str(" Activate only once each turn."),
+            (None, Limit::OnceEachTurn) if !once_too => {
+                text.push_str(" Activate only once each turn.");
+            }
             (None, Limit::Once) => text.push_str(" Activate only once."),
             (None, _) => {}
         }

@@ -405,6 +405,15 @@ impl Amount {
         Amount::Distinct(Quality::CardType, objects)
     }
 
+    /// "The number of other spells you've cast this turn", as a resolving spell counts them.
+    /// A spell that was cast is one of the spells counted and is left out, and a copy that was
+    /// not cast is not counted to begin with.
+    pub const OTHER_SPELLS_CAST: Amount = Amount::If {
+        condition: &crate::Condition::Cast(Objects::This),
+        then: &Amount::Difference(&Amount::SpellsCast(Players::You), &Amount::Fixed(1)),
+        otherwise: &Amount::SpellsCast(Players::You),
+    };
+
     /// "The number of different powers among [objects]", what coven compares.
     #[allow(non_snake_case, reason = "it keeps the name of the amount it became")]
     pub const fn DifferentPowers(objects: &'static Objects) -> Amount {

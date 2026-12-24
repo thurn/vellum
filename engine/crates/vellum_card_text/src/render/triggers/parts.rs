@@ -523,6 +523,16 @@ impl Ctx {
     }
 }
 
+/// Your second spell of the turn or a later one, on your own turn.
+pub(in crate::render) const LATER_SPELL_ON_YOUR_TURN: Condition = Condition::All(&[
+    Condition::TurnOf(Players::You),
+    Condition::Compare(
+        Amount::Tally(Players::You, Tally::SpellsCast, Span::ThisTurn),
+        Comparison::AtLeast,
+        Amount::Fixed(2),
+    ),
+]);
+
 /// Two or more spells cast this turn, as a spell asks it once it has been cast.
 const ANOTHER_SPELL_BESIDE_THIS: Condition = Condition::Compare(
     Amount::Tally(Players::You, Tally::SpellsCast, Span::ThisTurn),

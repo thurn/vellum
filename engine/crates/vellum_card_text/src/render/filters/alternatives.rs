@@ -11,6 +11,11 @@ use crate::render::words::{colors, list, plural, with_article};
 /// "Other": every object but this one.
 const OTHER: Filter = Filter::Not(&Filter::OneOf(&Objects::This));
 
+/// Whether "any of" `filters` is [`Filter::OUTLAW`].
+pub(super) fn is_outlaw(filters: &[Filter]) -> bool {
+    matches!(Filter::OUTLAW, Filter::AnyOf(outlaws) if outlaws == filters)
+}
+
 /// Whether `filter` says "other" among what else it says.
 pub(super) fn leaves_out_this(filter: Filter) -> bool {
     matches!(filter, Filter::All(parts) if parts.contains(&OTHER))
@@ -127,6 +132,12 @@ impl Ctx {
     /// Adds the one phrase that `filters`, read as "any of", say together, and returns whether
     /// it did. Returns false for alternatives that are plain nouns.
     pub(super) fn add_special_alternatives(&mut self, noun: &mut Noun, filters: &[Filter]) -> bool {
+        // "Outlaw" is a noun of its own (CR 700.12).
+        if is_outlaw(filters) && !self.words.changes_subtypes() {
+            noun.kind_or_adjective(vec!["outlaw".to_owned()]);
+            noun.one_article = true;
+            return true;
+        }
         if let [first, second] = filters
             && let (Some((Comparison::AtMost, power)), Some((Comparison::AtMost, toughness))) =
                 match first.stat_number(Stat::Power) {
