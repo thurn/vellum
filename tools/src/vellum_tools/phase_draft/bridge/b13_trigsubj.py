@@ -137,6 +137,12 @@ def triggered(trigger: str) -> str:
     return f"Ability::triggered(&const {{ {trigger} }})"
 
 
+def lasting(code: str) -> str:
+    """`code` in its own const block if it borrows something, so that what a const fn
+    builds inside it lives long enough."""
+    return f"const {{ {code} }}" if "&" in code else code
+
+
 def object_filter(value: object, event: str, build: Build) -> str:
     """The `Filter` of one `Typed` object with no controller."""
     if not isinstance(value, dict) or tag(value) != "Typed":
@@ -255,7 +261,7 @@ def blocking(node: Node, build: Build) -> list[Ability]:
         NEEDS_PROPERTY.search(what) and not properties
     ):
         raise refuse(event, "wording")
-    code = object_filter(other, event, build)
+    code = lasting(object_filter(other, event, build))
     node.expect("batched", False)
     node.expect("destination", None)
     node.expect("origin", None)

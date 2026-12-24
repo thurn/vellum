@@ -215,8 +215,6 @@ def test_sacrificing_itself_leaves_that_creature_the_entering_one(
 @pytest.mark.parametrize(
     ("name", "links", "why"),
     [
-        # A blocker and the blocked creature are two objects.
-        ("ashmouth hound", [], "SelfBlocksOrBecomesBlocked"),
         # "A spell that targets this creature": the counter goes on the creature.
         ("lagonna-band trailblazer", [], "EventSpellCast"),
         # After a token is made, "that creature" may be the token.

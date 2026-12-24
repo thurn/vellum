@@ -1,0 +1,887 @@
+{
+ "bomber corps": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "57c8165f-1118-4505-bb8d-0376d543e90a",
+    "5bbe9f73-5515-48c4-8b3d-d544d369e013",
+    "65078778-8291-43d0-adf0-05e0e7b671d2",
+    "9b1675f2-e950-4f3c-9dd3-29ead615ff23"
+   ]
+  },
+  "name": "Bomber Corps",
+  "non_ability_text": null,
+  "oracle_text": "Battalion \u2014 Whenever this creature and at least two other creatures attack, this creature deals 1 damage to any target.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "GK1",
+   "GTC",
+   "PLST",
+   "RVR"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2013-04-15",
+    "text": "Once a battalion ability has triggered, it doesn't matter how many creatures are still attacking when that ability resolves."
+   },
+   {
+    "date": "2013-04-15",
+    "text": "The effects of battalion abilities vary from card to card. Read each card carefully."
+   },
+   {
+    "date": "2024-01-12",
+    "text": "The three attacking creatures don't have to be attacking the same player, planeswalker, or battle."
+   }
+  ],
+  "scryfall_oracle_id": "a429c351-d281-4e49-8564-bd96bdf5c41b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "minimum": 2,
+     "type": "MinCoAttackers"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ and at least two other creatures attack, ~ deals 1 damage to any target.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Any"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "dread specter": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Specter"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Dread Specter",
+  "non_ability_text": null,
+  "oracle_text": "Whenever this creature blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "MIR"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "da21c21c-88d8-4a93-b2b4-6d7bb28959c9",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "condition": {
+       "phase": "EndCombat",
+       "type": "AtNextPhase"
+      },
+      "effect": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "cant_regenerate": false,
+        "target": {
+         "type": "ParentTarget"
+        },
+        "type": "Destroy"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "type": "CreateDelayedTrigger",
+      "uses_tracked_set": false
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "BlocksOrBecomesBlocked",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": null,
+     "properties": [
+      {
+       "color": "Black",
+       "type": "NotColor"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    }
+   }
+  ]
+ },
+ "eternal of harsh truths": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie",
+    "Cleric"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Afflict": 2
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "0389daf7-0818-488f-8e6a-94818a6c94a6"
+   ]
+  },
+  "name": "Eternal of Harsh Truths",
+  "non_ability_text": null,
+  "oracle_text": "Afflict 2 (Whenever this creature becomes blocked, defending player loses 2 life.)\nWhenever this creature attacks and isn't blocked, draw a card.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "AKR",
+   "HOU"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2017-07-14",
+    "text": "Afflict causes the defending player to lose life; it's not damage or combat damage."
+   },
+   {
+    "date": "2017-07-14",
+    "text": "Afflict resolves before combat damage is dealt. If this loss of life brings a player to 0 life or less, that player loses the game immediately. A blocking creature with lifelink won't deal combat damage in time to save that player."
+   },
+   {
+    "date": "2017-07-14",
+    "text": "An ability that triggers when something \"attacks and isn't blocked\" triggers in the declare blockers step after blockers are declared if (1) that creature is attacking and (2) no creatures are declared to block it. It will trigger even if that creature was put onto the battlefield attacking rather than having been declared as an attacker in the declare attackers step."
+   },
+   {
+    "date": "2017-07-14",
+    "text": "If multiple creatures block a creature with afflict, afflict triggers only once."
+   },
+   {
+    "date": "2023-07-28",
+    "text": "If a creature is attacking a planeswalker, that planeswalker's controller is the defending player. If a creature is attacking a battle, that battle's protector is the defending player."
+   }
+  ],
+  "scryfall_oracle_id": "5c09d646-afea-4fd0-9752-04820b81cc5b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks and isn't blocked, draw a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "AttackerUnblocked",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "CR 702.130a: Afflict 2 \u2014 whenever this creature becomes blocked, the defending player loses 2 life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": "CR 702.130a: Afflict 2 \u2014 defending player loses 2 life",
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "DefendingPlayer"
+      },
+      "type": "LoseLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "AttackerBlocked",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "ferocity": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Ferocity",
+  "non_ability_text": null,
+  "oracle_text": "Enchant creature\nWhenever enchanted creature blocks or becomes blocked, you may put a +1/+1 counter on it.",
+  "power": null,
+  "printings": [
+   "MMQ"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "1b1a0f35-3126-4b88-90aa-c56e67850a9d",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever enchanted creature blocks or becomes blocked, you may put a +1/+1 counter on it.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "BlocksOrBecomesBlocked",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "ornery goblin": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Goblin",
+    "Warrior"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "be1c1353-b315-4a0e-80b5-0d9a2962e35f"
+   ]
+  },
+  "name": "Ornery Goblin",
+  "non_ability_text": null,
+  "oracle_text": "Whenever this creature blocks or becomes blocked by a creature, this creature deals 1 damage to that creature.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "CLU",
+   "GRN",
+   "JMP"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-10-05",
+    "text": "The triggered ability triggers once for each creature blocking or blocked by Ornery Goblin. The ability resolves and deals damage to that creature before combat damage is dealt. If that damage destroys all creatures blocking Ornery Goblin, Ornery Goblin doesn\u2019t become unblocked."
+   }
+  ],
+  "scryfall_oracle_id": "cbd4e160-9eb1-42de-aee8-6f1d1398f633",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ blocks or becomes blocked by a creature, ~ deals 1 damage to that creature.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "BlocksOrBecomesBlocked",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    }
+   }
+  ]
+ },
+ "raging gorilla": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Ape"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Raging Gorilla",
+  "non_ability_text": null,
+  "oracle_text": "Whenever this creature blocks or becomes blocked, it gets +2/-2 until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "VIS"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "1dd6df3f-eac4-4f30-b832-4a3f3a97632f",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ blocks or becomes blocked, it gets +2/-2 until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "power": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "SelfRef"
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": -2
+      },
+      "type": "Pump"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "BlocksOrBecomesBlocked",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "swamp mosquito": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Insect"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Swamp Mosquito",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhenever this creature attacks and isn't blocked, defending player gets a poison counter. (A player with ten or more poison counters loses the game.)",
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "printings": [
+   "ALL",
+   "TSB"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Triggers immediately after blocking is declared if at that time no blockers are assigned to it."
+   },
+   {
+    "date": "2013-04-15",
+    "text": "An ability that triggers when something \u201cattacks and isn\u2019t blocked\u201d triggers in the declare blockers step after blockers are declared if (1) that creature is attacking and (2) no creatures are declared to block it. It will trigger even if that creature was put onto the battlefield attacking rather than having been declared as an attacker in the declare attackers step."
+   }
+  ],
+  "scryfall_oracle_id": "4bb4844c-2678-45c7-8f5e-9cf185fd484b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks and isn't blocked, defending player gets a poison counter.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_kind": "Poison",
+      "target": {
+       "type": "DefendingPlayer"
+      },
+      "type": "GivePlayerCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "AttackerUnblocked",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}

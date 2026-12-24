@@ -38,7 +38,7 @@ from ..registry import TRIGGER_QUALIFIERS
 SUBJECTS: dict[str, tuple[str, str]] = {
     "SelfRef": (
         "Subject::This",
-        r"Whenever (?:this creature|[A-Z][^,.]*?) and at least ",
+        r"Whenever (?:this creature|~|[A-Z][^,.]*?) and at least ",
     ),
     "AttachedTo": ("Subject::AttachedTo", r"Whenever equipped creature and at least "),
 }

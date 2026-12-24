@@ -31,6 +31,7 @@ from ..registry import EFFECTS, TARGETS, Reader
 from ..target_counts import TargetCounts
 
 KEY = "TriggeringSource"
+BLOCK_MODES: tuple[str, ...] = ("Blocks", "BecomesBlocked", "BlocksOrBecomesBlocked")
 
 # An ability word ("Landfall — ") and the trigger's condition, up to its first comma.
 OPENING: re.Pattern[str] = re.compile(
@@ -53,6 +54,9 @@ SELF_DIES: re.Pattern[str] = re.compile(
     rf"{SELF} (?:dies|is put into a graveyard from the battlefield)", re.IGNORECASE
 )
 SELF_CAST: re.Pattern[str] = re.compile(r"you cast this spell(?: from your hand)?")
+ATTACHED_BLOCKS: re.Pattern[str] = re.compile(
+    r"(?:equipped|enchanted) creature blocks or becomes blocked"
+)
 # The events whose one object is the trigger's, by the trigger's mode.
 EVENTS: dict[str, re.Pattern[str]] = {
     mode: re.compile(words)
@@ -96,11 +100,12 @@ def triggering_source(node: Node, build: Build, up_to: TargetCounts | None) -> T
     # Imported here: the bridge modules import in name order.
     from .b13_trigsubj import says_the_other_creature
 
-    if mode in ("Blocks", "BecomesBlocked") and says_the_other_creature(
-        condition, effect
-    ):
+    if mode in BLOCK_MODES and says_the_other_creature(condition, effect):
         return found_object("Objects::TriggeredOn")
     card = build.trigger_card
+    if card == {"type": "AttachedTo"} and ATTACHED_BLOCKS.fullmatch(condition):
+        # "it" after a block that names no other creature is the attached one.
+        return found_object("Objects::AttachedTo")
     if isinstance(card, dict) and tag(card) == "SelfRef":
         if mode == "SpellCast" and SELF_CAST.fullmatch(condition):
             return found_object("that_card()")
