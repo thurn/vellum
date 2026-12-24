@@ -115,7 +115,7 @@ impl ChangedPaths {
     }
 
     /// Whether some changed path is `dir` or lies below it.
-    fn holds_within(&self, dir: &str) -> bool {
+    pub fn holds_within(&self, dir: &str) -> bool {
         count_matches(1);
         if dir.is_empty() {
             return !self.is_empty();

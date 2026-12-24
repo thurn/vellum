@@ -80,6 +80,32 @@ fn a_prefixed_name_builds_only_the_package_that_defines_it() {
     }
 }
 
+/// A finished landing waits for a request to verify a staging failure, so what its worker runs
+/// is built and tested in the class of a landing. Any other ticket's run is an agent's.
+#[test]
+fn a_staging_verification_runs_in_the_class_of_a_landing() {
+    for (verifies, class) in [(true, Class::Land), (false, Class::Agent)] {
+        let (world, checks) = tested_world();
+        change_both(&world, "#[test]\nfn a() {}\n");
+        checks
+            .cache
+            .conn()
+            .execute(
+                "INSERT INTO trees (id, path, kind, state, verifies_staging)
+                 VALUES ('tree-01', '/tree-01', 'ticket', 'leased', ?1)",
+                [verifies],
+            )
+            .unwrap();
+        built_for(&world, &checks, "rs:cards::exiles_it");
+        let built = world.builds.requests_for();
+        assert!(!built.is_empty());
+        assert!(built.iter().all(|(_, who)| who.class == class), "{built:?}");
+        let records = world.hub.stored_records();
+        let test = records.iter().find(|r| r.verb == "test").unwrap();
+        assert_eq!(test.class, class);
+    }
+}
+
 /// A new cloud container holds no listing to compare with.
 #[test]
 fn a_prefixed_name_on_a_machine_with_no_listing_builds_only_its_package() {

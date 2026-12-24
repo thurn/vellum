@@ -601,6 +601,118 @@ fn a_claimed_request_takes_only_the_checks_it_already_lists() {
     assert_eq!(verification(&hubs, &second, &shared), request);
 }
 
+/// On December 24 two landings reported one check at one commit with different input hashes. The
+/// first one's request was already claimed, so the second got a request of its own, and two
+/// workers built the same tests. One fleet run at that commit now answers both. The landing whose
+/// hash the run does not have compares the check again, and only the repair excuses it.
+#[test]
+fn two_hashes_of_one_check_at_one_commit_share_a_claimed_request() {
+    let (hubs, first, shared) = setup("baseline-two-hashes");
+    let second = second_landing(&hubs);
+    let request = verification(&hubs, &first, &shared);
+    let mut conn = hubs.db();
+    conn.execute(
+        "UPDATE tickets SET status = 'in_progress', machine = 'm-1' WHERE id = ?1",
+        [&request],
+    )
+    .unwrap();
+    let mut other = shared.clone();
+    other.key.hash = "d".repeat(64).parse().unwrap();
+    assert_eq!(verification(&hubs, &second, &other), request);
+    // The run that the worker was already asked for is enough.
+    assert!(tickets::comments(&conn, &request).unwrap().is_empty());
+    let filed: i64 = conn
+        .query_row(
+            "SELECT count(*) FROM tickets
+             WHERE json_extract(metadata, '$.baseline_verification') IS NOT NULL",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(filed, 1);
+
+    store_result(
+        &mut conn,
+        &shared,
+        &request,
+        shared.baseline.as_str(),
+        Outcome::Fail,
+    );
+    assert!(matches!(
+        send_report(&hubs, &first, &shared),
+        BaselineResolution::Repair { .. }
+    ));
+    assert_eq!(verification(&hubs, &second, &other), request);
+
+    // At another commit the check may read other inputs, so the claimed run does not answer it.
+    let mut later = other.clone();
+    later.baseline = advance_staging(&hubs);
+    let third = hubs.create("A third cloud landing", None);
+    let third = hubs.session_as(&third, "cse_1234567890abcdefghijKLMN");
+    let claim = hubs.cloud("POST", "/claim", Some(&third.work), br#"{"tree":"third"}"#);
+    assert_eq!(claim.status, 200, "{}", claim.text());
+    later.key.hash = "e".repeat(64).parse().unwrap();
+    assert_ne!(verification(&hubs, &third, &later), request);
+}
+
+/// A tip round, or a fleet landing's comparison, that already ran the check on `staging` with the
+/// same inputs answers without a request. A worker's own run in some other ticket's tree does not.
+#[test]
+fn a_fleet_verdict_with_the_same_inputs_answers_without_a_request() {
+    use ignite_core::protocol::hub::{
+        ComparedCheck, ComparisonRequest, ComparisonStep,
+    };
+    use ignite_store::hub::staging_comparisons::{self, Place};
+    for (name, verb, outcome) in [
+        ("tip-fail", "tip", Outcome::Fail),
+        ("tip-pass", "tip", Outcome::Pass),
+        ("compared", "land", Outcome::Fail),
+        ("land-alone", "land", Outcome::Fail),
+        ("own-run", "test", Outcome::Fail),
+    ] {
+        let (hubs, tokens, report) = setup(&format!("baseline-known-{name}"));
+        let mut conn = hubs.db();
+        let other = hubs.create("Another ticket", None);
+        let commit = report.baseline.as_str();
+        store_result(&mut conn, &report, &other, commit, outcome);
+        conn.execute("UPDATE records SET verb = ?1", [verb]).unwrap();
+        if name == "compared" {
+            let ask = |step| ComparisonRequest {
+                ticket: other.parse().unwrap(),
+                os: ignite_core::config::Os::Linux,
+                step,
+            };
+            let checks = vec![report.key.check.clone()];
+            let begin = ComparisonStep::Begin {
+                commit: report.baseline.clone(),
+                checks: checks.clone(),
+            };
+            staging_comparisons::answer(&mut conn, Place::Fleet, &ask(begin), now()).unwrap();
+            let verdict = ComparedCheck {
+                check: report.key.check.clone(),
+                outcome: Outcome::Fail,
+                failed_key: Some(report.key.clone()),
+                platform: report.key.platform,
+                inputs: Vec::new(),
+                output: String::new(),
+            };
+            let end = ComparisonStep::End {
+                commit: report.baseline.clone(),
+                checks,
+                verdicts: vec![verdict],
+            };
+            staging_comparisons::answer(&mut conn, Place::Fleet, &ask(end), now()).unwrap();
+        }
+        let answer = send_report(&hubs, &tokens, &report);
+        let expected = match name {
+            "tip-pass" => matches!(answer, BaselineResolution::Passed),
+            "tip-fail" | "compared" => matches!(answer, BaselineResolution::Repair { .. }),
+            _ => matches!(answer, BaselineResolution::Verification { .. }),
+        };
+        assert!(expected, "{name}: {answer:?}");
+    }
+}
+
 /// A landing whose gate ran before `staging` moved doesn't move a shared request back to its
 /// older commit, and the request says where that landing's hashes come from.
 #[test]

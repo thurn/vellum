@@ -218,6 +218,17 @@ impl<'a> Placement<'a> {
             offers: self.asker.offers.as_deref(),
             batch_runs: self.batch_runs,
         };
+        // A landing waits for the run of such a request, so it goes where its build is.
+        let verified;
+        let ready = if ready.baseline_verification && ready.files.is_empty() {
+            verified = ReadyTicket {
+                files: super::families::verified_paths(conn, ready)?,
+                ..ready.clone()
+            };
+            &verified
+        } else {
+            ready
+        };
         let ticket = PlacementTicket {
             ready,
             pins: &ready.pins,

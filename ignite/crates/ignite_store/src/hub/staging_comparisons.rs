@@ -15,7 +15,7 @@ use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     ComparedCheck, ComparisonReply, ComparisonRequest, ComparisonRun, ComparisonStep, KnownCheck,
-    KnownRegression,
+    KnownRegression, ResultKey,
 };
 use ignite_core::time::Timestamp;
 
@@ -51,6 +51,30 @@ impl Place {
             Place::Fleet => "fleet",
         }
     }
+}
+
+/// The commits where a landing on a fleet machine compared the check of `key` and saw it fail with
+/// exactly that key.
+pub fn fleet_failures(conn: &Connection, key: &ResultKey) -> Result<Vec<Commit>> {
+    let rows: Vec<(String, String)> = conn
+        .prepare(
+            "SELECT commit_sha, verdict FROM staging_comparisons
+             WHERE check_name = ?1 AND place = ?2 AND verdict IS NOT NULL",
+        )?
+        .query_map(
+            params![key.check.as_str(), Place::Fleet.as_str()],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut commits = Vec::new();
+    for (commit, verdict) in rows {
+        let verdict: ComparedCheck =
+            serde_json::from_str(&verdict).map_err(|error| StoreError::Invalid(error.to_string()))?;
+        if verdict.outcome == Outcome::Fail && verdict.failed_key.as_ref() == Some(key) {
+            commits.push(parse("commit", &commit)?);
+        }
+    }
+    Ok(commits)
 }
 
 /// Answers `request`, from a landing at `place`.

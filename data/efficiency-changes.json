@@ -3770,5 +3770,10 @@
     "label": "The landing gate no longer builds or lists a test family when every package it would list is one the family's filterset leaves out (`listing_excludes`). On December 23, 2026 three such `client-test` listings took 697, 723 and 972 seconds, compiled 144 crates each and listed 0 tests.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "Cloud landings that see one check fail at one `staging` commit share one fleet run, a verdict that a tip round or a fleet landing already has for the same inputs answers without a run, and the run gets a landing's cores on a machine that holds its build. On December 24, 2026 three landings waited 59 minutes in 6 hours for such runs, and two requests for one check at one commit held two trees for over 19 minutes.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

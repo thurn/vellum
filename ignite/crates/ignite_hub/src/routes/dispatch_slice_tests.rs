@@ -165,6 +165,19 @@ fn a_warm_build_needs_a_fresh_report_with_a_shorter_queue_than_the_build() {
     record(&db, "m-1", &sample, at(1.));
     assert_eq!(warm_products(&db, &ticket, at(2.)).unwrap(), ["client"]);
     assert!(warm_products(&db, &ticket, at(125.)).unwrap().is_empty());
+    // A request to verify a staging failure names a check and no files.
+    let mut request = ticket.clone();
+    request.body = String::new();
+    request.acceptance = String::new();
+    assert!(warm_products(&db, &request, at(2.)).unwrap().is_empty());
+    let (commit, hash) = ("a".repeat(40), "b".repeat(64));
+    request.metadata.insert(
+        "baseline_verification".to_owned(),
+        json!({"baseline": commit, "landing": "T1", "platform": null, "checks": [
+            {"key": {"check": "fast:one", "platform": null, "hash": hash}, "candidate_hash": hash}
+        ]}),
+    );
+    assert_eq!(warm_products(&db, &request, at(2.)).unwrap(), ["client"]);
     sample.queue_seconds = 100_000.;
     record(&db, "m-1", &sample, at(2.));
     assert!(warm_products(&db, &ticket, at(3.)).unwrap().is_empty());

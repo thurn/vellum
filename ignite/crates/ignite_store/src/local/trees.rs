@@ -145,6 +145,18 @@ pub fn set_verifies_staging(conn: &Connection, id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Whether the tree is leased to a request to verify a staging failure.
+pub fn verifies_staging(conn: &Connection, id: &str) -> Result<bool> {
+    let found = conn
+        .query_row(
+            "SELECT verifies_staging FROM trees WHERE id = ?1 AND state = 'leased'",
+            [id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    Ok(found.unwrap_or(false))
+}
+
 /// Records whether a landing attempt was refused by a landings-only freeze, for this lease.
 pub fn set_landing_refused_by_freeze(
     conn: &Connection,

@@ -3574,7 +3574,7 @@ One landing built it at 18 commits for one test. So a landing asks the hub first
   for its verdict, for up to 20 minutes, without the `staging` lease. A landing
   in its turn does not wait. The hub keeps each verdict for a day in
   `staging_comparisons`, and it also answers for a commit where none of the
-  check's inputs differs. Cloud containers and fleet machines do not share
+  check's inputs differs, which includes every file inside an input directory. Cloud containers and fleet machines do not share
   verdicts, and neither do operating systems, because a check can fail only in a
   container. A comparison that ends without a verdict, or that has run for 30
   minutes, can be begun again by any landing.
@@ -7764,16 +7764,26 @@ request per platform: each further check it reports is added to that request,
 whose body lists the first 50 checks with both input hashes and the one
 `ignite test --rerun` call that runs them all. Landings share requests. A
 landing without one joins a request for its platform that no worker has claimed
-yet, or a claimed one that already lists the same check with the same input
-hash, so that check runs once. A check that two landings saw with different
-input hashes is listed once for each hash. The request is filed at P0 with an
-allocation of 1000, because a finished landing waits for it, so it starts even
-on a full fleet, and one per machine starts without a free build slot (see the
-paragraph after **urgent** tickets below).
+yet, or a claimed one that already lists the same check with the same input hash
+or at the same commit, so that check runs once. A check that two landings saw
+with different input hashes is listed once for each hash, and one run at the
+commit where they were computed, or a newer one, answers both. The request is
+filed at P0 with an allocation of 1000, because a finished landing waits for it,
+so it starts even on a full fleet, and one per machine starts without a free
+build slot (see the paragraph after **urgent** tickets below). It goes to a
+machine and a tree that hold the builds its checks need, when there is one, and
+its `ignite test` gets cores in the `land` class.
+
+No request is filed for a check whose exact input hash the fleet has already
+judged on `staging`, in a tip round or in the comparison of a landing on a fleet
+machine. A failure files the repair and a pass sends the failure back to the
+landing, as if a request had been answered. A worker's own run in another
+ticket's tree does not count. When `staging` has moved past the commit that the
+landing reports, only a pass answers this way.
 
 `staging` often moves before the fleet answers, so an answer follows the check's
 inputs, not the commit. A result recorded under a request at any commit of
-`staging` answers the landing while the check, its platform and its input hash
+`staging` lets the landing go on while the check, its platform and its input hash
 at the current tip are the same as in that run. A different input hash is never
 excused by an old result, and a pass sends the failure back to the landing. When
 a run under a request fails a check it lists, upkeep files the repair on its

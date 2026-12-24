@@ -146,6 +146,36 @@ fn the_warm_machine_takes_the_ticket_and_reservation_clears_the_deferral() {
     assert_eq!(placement_deferrals::first(&conn, &ticket).unwrap(), None);
 }
 
+/// A request to verify a staging failure names a check and no files, and a landing waits for its
+/// run, so it goes to the machine that holds the build the check needs.
+#[test]
+fn a_staging_verification_goes_to_the_machine_that_holds_its_build() {
+    let mut conn = machines();
+    let ticket = file(&mut conn, &[("verify a staging failure", &[], &[])]).remove(0);
+    let (commit, hash) = ("a".repeat(40), "b".repeat(64));
+    let asked = json!({"baseline": commit, "landing": "T1", "platform": null, "checks": [
+        {"key": {"check": "fast:one", "platform": null, "hash": hash}, "candidate_hash": hash}
+    ]});
+    conn.execute(
+        "UPDATE tickets SET metadata = json_object('baseline_verification', json(?2))
+         WHERE id = ?1",
+        (ticket.as_str(), asked.to_string()),
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT OR REPLACE INTO meta (key, value) VALUES ('dispatch_check_families', ?1)",
+        [json!({"fast": {"paths": ["engine/**"], "products": ["client"], "platforms": "any"}})
+            .to_string()],
+    )
+    .unwrap();
+    record(&conn, "m-2", &capacity(true), start());
+    let cold = ask(&mut conn, &request("m-1", &capacity(false), 0), at(1.0));
+    let why = cold["nothing"].as_str().unwrap_or_default();
+    assert!(why.contains(&format!("it holds {OUTPUT}")), "{cold}");
+    let warm = ask(&mut conn, &request("m-2", &capacity(true), 0), at(2.0));
+    assert_eq!(warm["ticket"], ticket.as_str(), "{warm}");
+}
+
 /// A machine reinstalled under its name registers with a new ID, and the hub keeps the old
 /// record as replaced. A capacity report still stored for the replaced record must not stand
 /// for the name.

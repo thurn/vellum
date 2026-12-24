@@ -252,7 +252,9 @@ fn tell_answered(
 
 /// What the fleet found for `check` under the request `id`, in words, or `None` while no run
 /// answers it. A run answers a check when it passed or failed with the listed input hash, or at
-/// a newer staging commit than the one where that hash was computed.
+/// the staging commit where that hash was computed or a newer one. Two landings can list one
+/// check at one commit with different hashes, and one run there answers both: each landing then
+/// compares the check again and needs the repair, or a result under its own hash, to go on.
 fn answer(
     conn: &Connection,
     repo: &StagingRepo,
@@ -267,7 +269,7 @@ fn answer(
     let hashed_at = check.hashed_at.as_ref().unwrap_or(&request.baseline);
     if !on_staging(&repo.repo, &run.commit, tip)?
         || (run.hash != check.key.hash
-            && (run.commit == *hashed_at || !on_staging(&repo.repo, hashed_at, &run.commit)?))
+            && !on_staging(&repo.repo, hashed_at, &run.commit)?)
     {
         return Ok(None);
     }

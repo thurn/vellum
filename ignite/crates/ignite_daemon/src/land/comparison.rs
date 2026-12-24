@@ -294,12 +294,15 @@ fn holds(ctx: &Context, regression: &KnownRegression, onto: &Commit, landing: &T
 }
 
 /// The verdict `run` gives at `onto`: it was made there, or nothing the check reads differs
-/// between the two commits.
+/// between the two commits. Most of a check's inputs are directories, such as a crate's, so a
+/// changed file inside one counts. When only a changed file with an input's own path did, a
+/// landing on 2026-12-24 reported a verdict 26 commits old, with the input hash of the old
+/// commit, and the hub took it for a different failure from another landing's at the tip.
 fn verdict_at(ctx: &Context, run: &ComparisonRun, onto: &Commit) -> Option<CheckVerdict> {
     let verdict = run.verdict.clone()?;
     if run.commit != *onto {
-        let moved = ctx.git.changed(&run.commit, onto).ok()?;
-        if verdict.inputs.is_empty() || verdict.inputs.iter().any(|path| moved.contains(path)) {
+        let moved = ChangedPaths::new(&ctx.git.changed(&run.commit, onto).ok()?);
+        if verdict.inputs.is_empty() || verdict.inputs.iter().any(|path| moved.holds_within(path)) {
             return None;
         }
     }

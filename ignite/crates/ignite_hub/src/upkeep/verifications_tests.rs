@@ -387,3 +387,42 @@ fn a_shared_request_drops_the_checks_of_a_closed_landing() {
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert_eq!(ticket(&conn, &id).status, Status::Closed);
 }
+
+/// Two landings listed one check at one commit with different input hashes. The one fleet run
+/// there answers both, and each is told of the repair it needs to go on.
+#[test]
+fn one_run_answers_both_hashes_of_a_check_at_one_commit() {
+    let repos = GitRepos::new("two-hashes");
+    let clock = FakeClock::new(Timestamp::EPOCH);
+    let mut conn = hub::open_in_memory().unwrap();
+    let baseline = git(&repos.worker_checkout, &["rev-parse", "HEAD"]);
+    let [first, second] = [(); 2].map(|()| landing(&mut conn, clock.now()));
+    let id = request(&mut conn, &first, "unit:shared", &baseline, clock.now());
+    let mut shared = stored(&ticket(&conn, &id));
+    shared.checks.push(RequestedCheck {
+        key: key("unit:shared", 'b'),
+        landings: vec![second.clone()],
+        ..shared.checks[0].clone()
+    });
+    apply(&mut conn, vec![shared.update(&id)], clock.now());
+    claim(&conn, &id);
+    let mut upkeep = Upkeep::new(None).unwrap().with_staging(repos.staging());
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    for landing in [&first, &second] {
+        assert!(comments(&conn, landing).is_empty());
+    }
+
+    let ran = key("unit:shared", 'a');
+    run(&mut conn, &id, ran, &baseline, Outcome::Fail, clock.now());
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    let open = tips::open_regressions(&conn).unwrap();
+    assert_eq!(open.len(), 1, "{open:?}");
+    for landing in [&first, &second] {
+        let told = comments(&conn, landing);
+        assert_eq!(told.len(), 1, "{told:?}");
+        let repair = format!("`unit:shared` failed, and {} repairs it", open[0].1);
+        assert!(told[0].contains(&repair), "{told:?}");
+    }
+}

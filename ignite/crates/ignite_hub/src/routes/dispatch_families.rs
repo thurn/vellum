@@ -6,7 +6,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use ignite_core::config::Os;
-use ignite_core::dispatch::RequiredFamily;
+use ignite_core::dispatch::{ReadyTicket, RequiredFamily};
 use ignite_core::dispatch_pressure::likely_compiles;
 use ignite_core::ids::CheckName;
 use ignite_core::inputs::path_matches;
@@ -532,10 +532,35 @@ pub(crate) fn warm_products(
     }
     let paths = super::named_files(&format!("{}\n{}", ticket.body, ticket.acceptance));
     let mut products = BTreeSet::new();
-    for family in declarations(conn)?.into_values() {
-        if matches_files(&family.paths, &paths) {
+    let verified = verified_families(ticket);
+    for (name, family) in declarations(conn)? {
+        if verified.contains(&name) || matches_files(&family.paths, &paths) {
             products.extend(family.products);
         }
     }
     Ok(products.into_iter().collect())
+}
+
+/// The families of the checks that `ticket` asks the fleet to run on `staging`, if it is such a
+/// request.
+fn verified_families(ticket: &Ticket) -> BTreeSet<String> {
+    crate::routes::checks::baseline::Request::of(ticket).map_or_else(BTreeSet::new, |request| {
+        let checks = request.checks.iter();
+        checks.map(|c| c.key.check.family().to_owned()).collect()
+    })
+}
+
+/// The paths that the checks of the request `ready` to verify a staging failure read, by which
+/// placement finds the build outputs its run needs. Such a request names no files.
+pub(super) fn verified_paths(conn: &Connection, ready: &ReadyTicket) -> Result<Vec<String>> {
+    let Some(ticket) = ignite_store::hub::tickets::load(conn, ready.id.as_str())? else {
+        return Ok(Vec::new());
+    };
+    let mut declared = declarations(conn)?;
+    let paths: BTreeSet<String> = verified_families(&ticket)
+        .iter()
+        .filter_map(|family| declared.remove(family))
+        .flat_map(|family| family.paths)
+        .collect();
+    Ok(paths.into_iter().collect())
 }

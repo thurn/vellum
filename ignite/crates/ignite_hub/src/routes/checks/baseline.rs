@@ -1,13 +1,13 @@
 //! A cloud landing's report can request a fleet run. Only a fleet result for the exact check,
-//! platform and input hash, recorded under such a request at a commit of `staging`, can allow a
-//! retry to leave the check out of the gate. The commit may be older than the tip: `staging`
-//! moves every few minutes, and a result with the same input hash says the same about both.
+//! platform and input hash, recorded at a commit of `staging`, can allow a retry to leave the
+//! check out of the gate ([`evidence`]). The commit may be older than the tip: `staging` moves
+//! every few minutes, and a result with the same input hash says the same about both.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::ControlFlow::{Break, Continue};
 use std::path::Path;
 
-use rusqlite::{Connection, OptionalExtension, Transaction, params};
+use rusqlite::{Connection, Transaction, params};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -31,6 +31,10 @@ use crate::staging_landings::StagingRepo;
 use crate::upkeep::fenced::{ATTEMPTS, fenced};
 use crate::upkeep::filing::{self, Author, Filing, UPKEEP};
 use crate::upkeep::{regressions, signature::Signature};
+
+mod evidence;
+
+use evidence::{Source, cached_evidence, observed_failure};
 
 /// The metadata key of a request for the fleet to verify staging failures. Its value is a
 /// [`Request`].
@@ -94,17 +98,18 @@ pub(in crate::routes) fn resolve(
     }
     let cached = cached_evidence(conn, &target.repo, report)?;
     match cached.as_ref() {
-        Some(result) if result.verification && result.outcome == "pass" => {
+        Some(result) if result.source.on_staging() && result.outcome == "pass" => {
             return Ok(BaselineResolution::Passed);
         }
         // The commits since may have fixed the check, so no repair is filed at an older commit.
         // Until the fleet has answered, a request loses nothing by naming one: it asks for a run
-        // at that commit or a newer one.
-        Some(result) if moved && result.verification => {
+        // at that commit or a newer one. A failure that no request asked for still needs one
+        // here, because upkeep files the repair of a requested run only.
+        Some(result) if moved && result.source == Source::Request => {
             return Ok(BaselineResolution::Moved { tip });
         }
         _ if moved => return request_verification(conn, &target.repo, landing, report, now),
-        Some(result) if result.verification && result.outcome == "fail" => {}
+        Some(result) if result.source.on_staging() && result.outcome == "fail" => {}
         Some(result) if result.outcome == "pass" => {
             return request_verification(conn, &target.repo, landing, report, now);
         }
@@ -137,10 +142,12 @@ fn still_waiting(
         baseline: tip.clone(),
         ..report.clone()
     };
-    if let Some(result) = cached_evidence(conn, repo, &at_tip)?.filter(|found| found.verification) {
+    if let Some(result) = cached_evidence(conn, repo, &at_tip)? {
         match result.outcome.as_str() {
-            "pass" => return Ok(BaselineResolution::Passed),
-            "fail" => return Ok(BaselineResolution::Moved { tip }),
+            "pass" if result.source.on_staging() => return Ok(BaselineResolution::Passed),
+            "fail" if result.source == Source::Request => {
+                return Ok(BaselineResolution::Moved { tip });
+            }
             _ => {}
         }
     }
@@ -157,60 +164,6 @@ fn still_waiting(
     })
 }
 
-struct CachedEvidence {
-    outcome: String,
-    machine: String,
-    verification: bool,
-}
-
-/// The fleet's result for the report's exact key. It verifies the failure when it was recorded
-/// under a hub-owned verification request, at the reported tip or an earlier commit of
-/// `staging`: the key's input hash already says that the check's inputs are the same at both.
-fn cached_evidence(
-    conn: &Connection,
-    repo: &Path,
-    report: &BaselineFailure,
-) -> Result<Option<CachedEvidence>> {
-    let row = conn
-        .query_row(
-            "SELECT r.outcome, r.machine, (
-                 SELECT b.commit_sha FROM records b JOIN tickets t ON t.id = b.ticket
-                 WHERE b.id = r.record AND b.machine = r.machine AND b.verb = 'test'
-                   AND b.family = ?4 AND t.created_by = ?5
-                   AND json_extract(t.metadata, ?6) IS NOT NULL
-             ) FROM results r WHERE r.check_name = ?1 AND r.hash = ?2 AND r.platform = ?3
-                  AND r.machine NOT GLOB 'cloud-*'",
-            params![
-                report.key.check.as_str(),
-                report.key.hash.as_str(),
-                report.key.platform.map_or("", Os::as_str),
-                report.key.check.family(),
-                UPKEEP.actor,
-                format!("$.{VERIFICATION_KEY}"),
-            ],
-            |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, Option<String>>(2)?,
-                ))
-            },
-        )
-        .optional()?;
-    let Some((outcome, machine, commit)) = row else {
-        return Ok(None);
-    };
-    let verification = match commit.and_then(|commit| commit.parse::<Commit>().ok()) {
-        Some(commit) => on_staging(repo, &commit, &report.baseline)?,
-        None => false,
-    };
-    Ok(Some(CachedEvidence {
-        outcome,
-        machine,
-        verification,
-    }))
-}
-
 /// Whether `commit` is the `staging` commit `tip` or an ancestor of it.
 pub(crate) fn on_staging(repo: &Path, commit: &Commit, tip: &Commit) -> Result<bool> {
     if commit == tip {
@@ -218,26 +171,6 @@ pub(crate) fn on_staging(repo: &Path, commit: &Commit, tip: &Commit) -> Result<b
     }
     ignite_git::refs::is_ancestor(repo, commit, tip)
         .map_err(|error| StoreError::Invalid(error.to_string()))
-}
-
-/// Tip verification also records exact result keys at the commit where the fleet saw them.
-fn observed_failure(conn: &Connection, report: &BaselineFailure) -> Result<bool> {
-    let rows = conn
-        .query_row(
-            "SELECT observed_failures, json_extract(failure, '$.checks')
-             FROM tips WHERE commit_sha = ?1 AND state != 'verified'",
-            [report.baseline.as_str()],
-            |row| Ok([row.get::<_, Option<String>>(0)?, row.get(1)?]),
-        )
-        .optional()?;
-    for text in rows.into_iter().flatten().flatten() {
-        let keys: Vec<ignite_core::protocol::hub::ResultKey> =
-            serde_json::from_str(&text).map_err(|error| StoreError::Invalid(error.to_string()))?;
-        if keys.contains(&report.key) {
-            return Ok(true);
-        }
-    }
-    Ok(false)
 }
 
 /// Files the repair of a failure the fleet confirmed, or returns the open one the check already
@@ -392,6 +325,18 @@ impl Request {
         self.checks
             .iter()
             .filter(move |check| self.waiting_for(check).iter().any(|id| id == landing))
+    }
+
+    /// Whether the run this request asks for answers a failure of `key` at the staging commit
+    /// `baseline`: it lists the check with the same inputs, or at the same commit. What a check
+    /// was seen to read can differ between two machines, and so can its hash at one commit.
+    fn answers(&self, key: &ResultKey, baseline: &Commit) -> bool {
+        self.checks.iter().any(|check| {
+            check.key == *key
+                || (check.key.check == key.check
+                    && check.key.platform == key.platform
+                    && check.hashed_at.as_ref().unwrap_or(&self.baseline) == baseline)
+        })
     }
 
     /// Lists `check` for `landing`, in place of an entry the landing had for the same check with
@@ -628,7 +573,7 @@ fn request_verification(
         repair: None,
         landings: Vec::new(),
     };
-    let id = if let Some(open) = open_request(conn, landing, key)? {
+    let id = if let Some(open) = open_request(conn, landing, key, baseline)? {
         open
     } else {
         let request = Request {
@@ -667,15 +612,20 @@ fn request_verification(
     Ok(BaselineResolution::Verification { ticket })
 }
 
-/// The open request that takes a failure of `key` which `landing` reports, whatever staging
-/// commit it names. The first of these:
+/// The open request that takes a failure of `key` which `landing` reports at the staging commit
+/// `baseline`, whatever commit the request names. The first of these:
 ///
 /// 1. the request the landing already waits for on this platform, claimed or not, so that a
 ///    landing never waits for two;
-/// 2. a request that already lists the same check with the same input hash, claimed or not, so
-///    that the check runs once;
+/// 2. a request that already lists the same check with the same input hash or at the same
+///    commit, claimed or not, so that the check runs once ([`Request::answers`]);
 /// 3. a request for this platform that no worker has claimed yet.
-fn open_request(conn: &Connection, landing: &str, key: &ResultKey) -> Result<Option<String>> {
+fn open_request(
+    conn: &Connection,
+    landing: &str,
+    key: &ResultKey,
+    baseline: &Commit,
+) -> Result<Option<String>> {
     let ids: Vec<String> = conn
         .prepare(&format!(
             "SELECT id FROM tickets
@@ -699,7 +649,7 @@ fn open_request(conn: &Connection, landing: &str, key: &ResultKey) -> Result<Opt
         };
         let rank = if request.checks_of(landing).next().is_some() {
             0
-        } else if request.checks.iter().any(|check| check.key == *key) {
+        } else if request.answers(key, baseline) {
             1
         } else if ticket.status == Status::Open {
             2
@@ -716,7 +666,7 @@ fn open_request(conn: &Connection, landing: &str, key: &ResultKey) -> Result<Opt
 /// Makes the request `id` name `baseline`, unless it already names a newer commit of the
 /// `staging` in `repo`, and list `check` as `landing` saw it at `baseline`, and
 /// rewrites the title and body to match. A worker who already claimed the request also gets a
-/// comment naming the check, unless the request already listed it with the same input hash.
+/// comment naming the check, unless the run the request already asks for answers it.
 fn add_check(
     conn: &mut Connection,
     repo: &Path,
@@ -734,7 +684,7 @@ fn add_check(
         let Some(mut request) = Request::of(&ticket) else {
             return Ok(Break(()));
         };
-        let known = request.checks.iter().any(|listed| listed.key == check.key);
+        let known = request.answers(&check.key, baseline);
         // A landing can report at a commit older than the one the request already names, which
         // stays the newest.
         let older = request.baseline != *baseline && on_staging(repo, baseline, &request.baseline)?;

@@ -239,3 +239,52 @@ fn a_landing_waits_for_the_comparison_another_one_is_making() {
     assert_eq!(runs(&world), 0);
     assert_eq!(world.hub.hub.regressions().len(), 1);
 }
+
+/// Most of a check's inputs are directories. A verdict made before a file inside one changed says
+/// nothing about the newer commit, so the landing runs the check there itself. One landing used
+/// to report such a verdict with the old commit's input hash.
+#[test]
+fn a_verdict_from_before_a_change_inside_an_input_directory_is_not_used() {
+    for (changed, runs_here) in [("lib/deep/b.txt", 1), ("library/b.txt", 0)] {
+        let (world, bad) = broken_on_staging();
+        let check: ignite_core::ids::CheckName = "unit:both".parse().unwrap();
+        world.git.check_out(Path::new("/other"), &bad);
+        let failed = super::super::fakes::key(
+            &world.ctx,
+            Path::new("/other"),
+            "unit:both",
+            &["a.txt", "b.txt"],
+        );
+        let ask = |step| ComparisonRequest {
+            ticket: "t.2".parse().unwrap(),
+            os: Os::current().unwrap(),
+            step,
+        };
+        let checks = vec![check.clone()];
+        let begin = ComparisonStep::Begin {
+            commit: bad.clone(),
+            checks: checks.clone(),
+        };
+        world.hub.comparisons(&ask(begin)).unwrap();
+        let verdict = ComparedCheck {
+            check,
+            outcome: Outcome::Fail,
+            failed_key: Some(failed),
+            platform: None,
+            inputs: vec!["b.txt".to_owned(), "lib".to_owned()],
+            output: "broken".to_owned(),
+        };
+        let end = ComparisonStep::End {
+            commit: bad,
+            checks,
+            verdicts: vec![verdict],
+        };
+        world.hub.comparisons(&ask(end)).unwrap();
+        world.git.land_other(&[(changed, "later")]);
+
+        let reply = land(&world, "mine");
+
+        assert_eq!(reply.exit, Exit::Success, "{changed}: {}", reply.text);
+        assert_eq!(runs(&world), runs_here, "{changed}");
+    }
+}

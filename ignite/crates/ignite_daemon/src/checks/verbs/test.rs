@@ -3,7 +3,10 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use ignite_core::ids::TreeId;
+use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
+use ignite_store::local::trees;
 
 use super::{
     TreeVerb, built_lines, failure_lines, listed_line, options, ran_line, render, reply, split_args,
@@ -24,6 +27,15 @@ pub struct TestVerb {
     pub express: Option<Arc<dyn ExpressLane>>,
 }
 
+/// The class of a run in `tree`. A finished landing waits for what a request to verify a staging
+/// failure runs, so its builds and checks get the cores that a landing's own would.
+fn class_in(checks: &Checks, tree: &TreeId) -> Class {
+    let verifies = trees::verifies_staging(&checks.cache.conn(), tree.as_str()).unwrap_or(false);
+    let class = if verifies { Class::Land } else { Class::Agent };
+    crate::steps::set_class(class);
+    class
+}
+
 impl Verb for TestVerb {
     fn name(&self) -> &'static str {
         "test"
@@ -42,7 +54,7 @@ impl Verb for TestVerb {
                 "usage: ignite test <names> [--rerun] [--all] [--all-matches]",
             );
         }
-        let options = options("test", req, flags.contains(&"--rerun"));
+        let mut options = options("test", req, flags.contains(&"--rerun"));
         let mut run = CheckRun::default();
         let started = Stopwatch::start(ctx);
         let measurement = crate::steps::timing::measure();
@@ -51,6 +63,7 @@ impl Verb for TestVerb {
             Err(reply) => return reply,
         };
         run.stage(ctx, "opening the tree", started);
+        options.class = class_in(&checks, &tree.id);
         let all_matches = flags.contains(&"--all-matches");
         let (names, mut hints) = match selectors(&checks, &words, all_matches) {
             Ok(selected) => selected,
