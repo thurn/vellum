@@ -99,7 +99,9 @@ vellum_card::bit_kinds! {
         /// A card has delve, convoke or improvise ([`vellum_card::Keywords::DELVE`],
         /// [`vellum_card::Keywords::CONVOKE`], [`vellum_card::Keywords::IMPROVISE`]), so paying a
         /// spell's mana looks for objects to pay with instead (cards in its caster's graveyard,
-        /// creatures or artifacts they control), and whether a spell is castable counts them.
+        /// creatures or artifacts they control), and whether a spell is castable counts them. So has
+        /// a card whose cost exiles objects that its permanent refers to as "exiled with" it
+        /// ([`vellum_card::Face::links_exiled_cost`]).
         PaysWithObjects = 13,
         /// A card's copy exception gives a triggered ability ([`vellum_card::CopyChange::Has`]),
         /// which a permanent whose copiable values carry the exception has on no face of its

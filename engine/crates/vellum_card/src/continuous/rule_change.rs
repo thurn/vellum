@@ -591,9 +591,21 @@ pub enum Governed {
     /// type can be spent to cast those spells", for their `{C}` symbols too. Made with
     /// [`When::AsUsual`] for "you", as Azula, Cunning Usurper says it during your turn.
     ///
+    /// With `lands`, "you may play cards exiled with this creature": their land cards too, each
+    /// as one of the player's land plays (see [CR 305.9]). With `pay_life`, "if you cast a spell
+    /// this way, pay life equal to its mana value rather than pay its mana cost", an alternative
+    /// cost (see [CR 118.9]), so no other may be paid for it. Valgavoth, Terror Eater says both.
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    /// [CR 305.9]: https://yawgatog.com/resources/magic-rules/#R3059
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
-    CastExiledWithThis { flash: bool, any_mana: bool },
+    CastExiledWithThis {
+        flash: bool,
+        any_mana: bool,
+        lands: bool,
+        pay_life: bool,
+    },
     /// Umbra armor ([CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be
     /// destroyed, instead remove all damage marked on it and destroy this Aura.”" It is asked
     /// of each Aura attached to a permanent about to be destroyed, with the ability's

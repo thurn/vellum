@@ -2,9 +2,13 @@
 //! ([`Rewrite::ExileLinked`]): "If a nontoken creature an opponent controls would die, instead
 //! exile it and you gain 2 life."
 //!
+//! A permanent that exiles cards instead of them being put into a graveyard, and has an ability
+//! about the cards "exiled with" it, only links them ([`ReplacementKind::ExileLink`]).
+//!
 //! Implements: none. Finishes the moves its parent module replaces.
 //!
 //! [`Rewrite::ExileLinked`]: vellum_card::Rewrite::ExileLinked
+//! [`ReplacementKind::ExileLink`]: vellum_kernel::event::ReplacementKind::ExileLink
 
 use vellum_card::ObjectAbility;
 use vellum_kernel::event::ExiledBy;

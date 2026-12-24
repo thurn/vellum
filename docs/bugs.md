@@ -38,6 +38,25 @@ was not found and fixed in the same session. Newest first.
   won't take. No scenario covers it, because no implemented card makes a Food
   that can't be sacrificed.
 
+- **A noncreature card that died as a copy of a creature was no creature.**
+  "When this dies, if it was a creature, return it to the battlefield" was asked
+  again as the ability resolved, of the card in the graveyard. A Mirage Mirror
+  that died as a copy of Enduring Courage is an artifact card there, so it
+  stayed. "If it was a [card type]" of what an ability triggered on now reads
+  the permanent as it last existed (CR 608.2h). Guard: "an artifact that died as
+  a copy of the creature returns as an enchantment" in
+  `vellum_cards/src/library/exiled_and_returned.rs`. Found by review of new
+  code: no type yet tells a condition about the card from one about the
+  permanent.
+
+- **A stack of tokens counted "plus N damage" once.** The damage that an ability
+  counts as it prevents it was scaled to the whole stack before the other
+  replacements applied, so with The Mindskinner "that much damage plus 2" added
+  2 to the damage of five tokens and not to each. What was prevented is now
+  scaled as it is noted (`Prevented::of_tokens`). Guard:
+  `damage_milled_for_and_added_to_counts_each_token_of_a_stack` in
+  `vellum_rules_tests/tests/all/combat/stacks.rs`.
+
 - **Pain for All dealt no damage when its creature was destroyed in response.**
   "When this Aura enters, enchanted creature deals damage equal to its power to
   any other target" found no creature as it resolved, because a permanent that

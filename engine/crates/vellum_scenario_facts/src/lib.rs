@@ -94,6 +94,10 @@ pub struct AbilityFacts {
     /// A boast, exhaust or power-up ability's limit: `Boast`, `Exhaust` or `PowerUp`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub limit: Option<&'static str>,
+    /// A static ability that lets its controller cast cards for life rather than their mana cost
+    /// alone, so an oracle asks nothing about the cost.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub casts_for_life: bool,
     /// A spell with this static ability can only be cast without spending mana.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub forbids_spending_mana: bool,
@@ -422,6 +426,16 @@ fn ability_instructions(ability: &Ability) -> (Vec<Instruction>, bool) {
     (instructions, custom)
 }
 
+/// Whether the static ability lets its controller cast cards only for life.
+fn casts_for_life(ability: &Ability) -> bool {
+    ability.rule().is_some_and(|rule| {
+        matches!(
+            rule.what,
+            Governed::CastExiledWithThis { pay_life: true, .. }
+        )
+    })
+}
+
 fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts {
     let kind = match ability.kind() {
         AbilityKind::Activated if ability.is_loyalty() => "Loyalty",
@@ -444,6 +458,7 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
         restricted: ability.spend().is_some(),
         once_each_turn: ability.is_once_each_turn(),
         limit: ability.limit().keyword_name(),
+        casts_for_life: casts_for_life(ability),
         forbids_spending_mana: ability.forbids_spending_mana(),
         split_second: ability.is_split_second(),
         trigger: ability.trigger().map(|trigger| variant(&trigger.event)),

@@ -82,6 +82,7 @@ impl Ctx {
         condition: Option<Condition>,
         text: String,
         any_mana: bool,
+        pay_life: bool,
     ) -> Vec<String> {
         let mut clauses = vec![match condition {
             Some(Condition::TurnOf(Players::You)) => format!("during your turn, {text}"),
@@ -90,6 +91,9 @@ impl Ctx {
         }];
         if any_mana {
             clauses.push("mana of any type can be spent to cast those spells".to_owned());
+        }
+        if pay_life {
+            clauses.push(super::permissions::PAY_LIFE_FOR_MANA.to_owned());
         }
         clauses
     }
@@ -155,9 +159,11 @@ impl Ctx {
             (None, String::new())
         };
         if let Some(rule) = ability.rule()
-            && let Governed::CastExiledWithThis { any_mana, .. } = rule.what
+            && let Governed::CastExiledWithThis {
+                any_mana, pay_life, ..
+            } = rule.what
         {
-            return self.casts_exiled(condition, text, any_mana);
+            return self.casts_exiled(condition, text, any_mana, pay_life);
         }
         let text = if condition.is_some()
             && (ability.rule()).is_some_and(|rule| matches!(rule.what, Governed::UmbraArmor(_)))

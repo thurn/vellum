@@ -126,6 +126,7 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndMill(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::PlusAmount(_)
                 | Rewrite::Plus(_) => None,

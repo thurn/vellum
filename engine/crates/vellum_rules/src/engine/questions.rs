@@ -342,7 +342,8 @@ fn other_lands<L: Layout>(
     } else {
         rule_lands(s, t, player)
     };
-    Ok(by_rule | self_permitted_lands(s, t, player))
+    let exiled = crate::casting::exiled_lands(s, t, player);
+    Ok(by_rule | self_permitted_lands(s, t, player) | exiled)
 }
 
 /// Whether `d` is a priority decision whose only action is passing, but for activating mana

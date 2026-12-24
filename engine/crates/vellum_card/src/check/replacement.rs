@@ -77,6 +77,7 @@ impl Scope<'_> {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndMill(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)

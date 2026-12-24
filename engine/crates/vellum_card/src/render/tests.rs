@@ -20,6 +20,7 @@ mod dice;
 mod dies_keywords;
 mod draws;
 mod dungeons;
+mod exiled_and_returned;
 mod graveyards;
 mod groups;
 mod investigates;

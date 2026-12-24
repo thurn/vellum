@@ -67,10 +67,11 @@ pub(crate) use departed::settle as settle_departed;
 pub(crate) use divide::announced_total;
 pub use divide::divides_among;
 pub use exiled::castable_from_exile;
+pub(crate) use exiled::lands as exiled_lands;
 pub(crate) use graveyard::counter_entering;
 pub use graveyard::graveyard_life_cost;
 pub use legal::{
-    Action, Failure, castable_from_graveyard, library_life_cost, miracle_payable,
+    Action, Failure, castable_from_graveyard, life_cost_for_mana, miracle_payable,
     payable_responses, phyrexian_least_life, pointless, why,
 };
 pub(crate) use legal::{priority_options, refusal};

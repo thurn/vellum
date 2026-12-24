@@ -8,7 +8,7 @@ use super::super::Ctx;
 use super::super::arrival::arrival_counters;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
-use super::super::words::{keywords, list, number, possessive, with_article};
+use super::super::words::{a_types, capitalized, keywords, list, number, possessive, with_article};
 use super::owners;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed};
@@ -245,6 +245,18 @@ impl Ctx {
         format!("{text} attached to {host}")
     }
 
+    /// "Put each creature card exiled with this artifact onto the battlefield under your control
+    /// with a flying counter on it": the cards of `onto`, each named alone.
+    fn each_exiled(&mut self, onto: &PutOnto) -> Option<String> {
+        let Objects::Matching(&Objects::ExiledWithThis, filter) = onto.objects else {
+            return None;
+        };
+        onto.under?;
+        let kind = Kind::of_matching(Objects::ExiledWithThis);
+        let noun = self.noun(filter, kind).singular(kind);
+        Some(format!("each {noun} exiled with {}", self.this))
+    }
+
     /// "Return enchanted creature card to the battlefield under your control", for a
     /// [`PutOnto`]. A card "returns" to the battlefield from a graveyard or from exile.
     pub(in crate::render) fn put_onto(&mut self, onto: &PutOnto) -> String {
@@ -272,18 +284,13 @@ impl Ctx {
                 "return this card and {other} from your graveyard to the battlefield{tapped}"
             );
         }
+        let each_exiled = self.each_exiled(onto);
         let plural = self.is_plural(onto.objects);
         let control = match onto.under {
             None => owners(plural, "control"),
             Some(Players::EachOpponent) => "an opponent's control".to_owned(),
-            Some(player) => {
-                let who = self.player(player);
-                if who == "you" {
-                    "your control".to_owned()
-                } else {
-                    format!("{} control", possessive(&who))
-                }
-            }
+            Some(Players::You) => "your control".to_owned(),
+            Some(player) => format!("{} control", possessive(&self.player(player))),
         };
         let mut what = self.moved_card(onto.objects);
         let from_graveyard = matches!(onto.objects, Objects::Target(spec) if
@@ -305,6 +312,9 @@ impl Ctx {
                 what.push_str(" from a graveyard");
             }
             (("put", "puts"), "onto")
+        } else if let Some(each) = &each_exiled {
+            what.clone_from(each);
+            (("put", "puts"), "onto")
         } else if self.puts_what_it_exiled(onto) {
             (("put", "puts"), "onto")
         } else {
@@ -316,7 +326,7 @@ impl Ctx {
         if yours {
             what = what.replacen(" in your graveyard", " from your graveyard", 1);
         }
-        let counters = with_counters(onto, plural);
+        let counters = with_counters(onto, plural && each_exiled.is_none());
         // "Onto the battlefield under your control tapped and attacking" names the control
         // first.
         let rest = if from_graveyard && onto.attacking.is_some() && onto.under.is_some() {
@@ -331,7 +341,7 @@ impl Ctx {
         let clause = self.clause(Players::You, verbs, |_| format!("{what}{rest}"));
         self.plural = plural;
         match self.changed_as_entering(onto.changed, plural) {
-            Some(changed) => format!("{clause}. {changed}"),
+            Some(changed) => format!("{clause}. {}", capitalized(&changed)),
             None => clause,
         }
     }
@@ -353,6 +363,18 @@ impl Ctx {
         // Only the first part names the permanent: "it has flying and is an Angel in addition
         // to its other types".
         let mut parts: Vec<String> = Vec::new();
+        // "Each of them is a 1/1 Spirit in addition to its other types."
+        if let [
+            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
+            Modification::AddSubtypeWord(word),
+        ] = changed
+        {
+            let who = if plural { "each of them is" } else { "it's" };
+            let word = word.read(&self.words).name();
+            return Some(format!(
+                "{who} a {power}/{toughness} {word} in addition to its other types"
+            ));
+        }
         for &modification in changed {
             let first = parts.is_empty();
             if let Modification::AddSubtypeWord(word) = modification {
@@ -378,6 +400,24 @@ impl Ctx {
             } else if matches!(modification, Modification::LoseAllAbilities) {
                 let has = if plural { "have" } else { "has" };
                 parts.push(format!("{has} no abilities"));
+            } else if let Modification::SetTypes(set) = modification {
+                // "It's an enchantment." The other card types go (see CR 205.1a).
+                let types = a_types(set);
+                parts.push(match (first, plural) {
+                    (true, true) => format!("each of them is {types}"),
+                    (true, false) => format!("it's {types}"),
+                    (false, true) => format!("are each {types}"),
+                    (false, false) => format!("is {types}"),
+                });
+            } else if let Modification::SetBasePt(Amount::Fixed(p), Amount::Fixed(t)) = modification
+            {
+                let has = if plural { "have" } else { "has" };
+                let who = match (first, plural) {
+                    (false, _) => "",
+                    (true, true) => "they ",
+                    (true, false) => "it ",
+                };
+                parts.push(format!("{who}{has} base power and toughness {p}/{t}"));
             }
         }
         (!parts.is_empty()).then(|| parts.join(" and "))

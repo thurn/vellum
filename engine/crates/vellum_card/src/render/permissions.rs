@@ -23,9 +23,9 @@ pub fn opponents_exiled_counter_card(kind: CounterKind) -> String {
     format!("an exiled card an opponent owns with {name} counter on it")
 }
 
-/// What a permission to cast from the top of a library says of its cost
-/// ([`Governed::CastFromLibraryTop`]'s `pay_life`).
-const PAY_LIFE_FOR_MANA: &str = "if you cast a spell this way, pay life equal to its mana value \
+/// What a permission to cast from the top of a library, or cards a permanent exiled, says of its
+/// cost ([`Governed::CastFromLibraryTop`]'s and [`Governed::CastExiledWithThis`]'s `pay_life`).
+pub(super) const PAY_LIFE_FOR_MANA: &str = "if you cast a spell this way, pay life equal to its mana value \
      rather than pay its mana cost";
 
 impl Ctx {

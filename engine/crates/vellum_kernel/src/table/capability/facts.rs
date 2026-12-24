@@ -631,7 +631,9 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     found |= Capabilities::when(
         matches!(
             rule.what,
-            Governed::AlternativeCost { .. } | Governed::CastFromLibraryTop { pay_life: true, .. }
+            Governed::AlternativeCost { .. }
+                | Governed::CastFromLibraryTop { pay_life: true, .. }
+                | Governed::CastExiledWithThis { pay_life: true, .. }
         ),
         Capability::AlternativeCostRule,
     ) | Capabilities::when(

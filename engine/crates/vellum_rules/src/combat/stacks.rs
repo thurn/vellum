@@ -71,7 +71,7 @@ pub(super) fn attack_all<L: Layout>(
 /// Scales a per-token damage amount by a stack's multiplicity in 64-bit safe arithmetic, capping
 /// at `MAX_MULTIPLICITY / 2` so subtracting from a player's life total never underflows `i64`.
 #[inline]
-pub(super) fn scale_damage<L: Layout>(per_token: L::Count, mult: u64) -> L::Count {
+pub(crate) fn scale_damage<L: Layout>(per_token: L::Count, mult: u64) -> L::Count {
     if !L::Multiplicity::SUPPORTED || mult <= 1 {
         return per_token;
     }

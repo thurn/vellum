@@ -200,7 +200,9 @@ impl Ability {
                     amount.walk(visit);
                 }
                 Rewrite::PlusAmount(amount) => amount.walk(visit),
-                Rewrite::LookAtHand(players) => players.walk(visit),
+                Rewrite::LookAtHand(players) | Rewrite::PreventAndMill(players) => {
+                    players.walk(visit);
+                }
                 Rewrite::EnterAsCopy { of, .. } => of.walk(visit),
                 Rewrite::MayCreateCopiesOf(of) => of.walk(visit),
                 Rewrite::ForEach { filter, .. } => {

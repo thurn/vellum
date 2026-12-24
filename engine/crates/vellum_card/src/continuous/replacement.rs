@@ -409,7 +409,7 @@ pub enum Replaced {
     /// the word 'instead' are replacement effects." With [`Rewrite::Multiply`], "it deals
     /// double (triple) that damage instead" (Furnace of Rath, Fiery Emancipation); with
     /// [`Rewrite::Plus`], "it deals that much damage plus N instead" (Torbran, Thane of Red
-    /// Fell).
+    /// Fell). With [`Rewrite::PreventAll`] and [`Rewrite::PreventAndMill`], a prevention effect.
     Damage(&'static DamageMatch),
     /// Damage any source would deal to these players, "you" being the permanent's controller.
     /// With [`Rewrite::PreventAll`], a prevention effect
@@ -618,6 +618,13 @@ pub enum Rewrite {
     ///
     /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
     PreventAndAddCounters(CounterKind),
+    /// Prevents all of the damage ([`Replaced::Damage`]), and these players each mill that many
+    /// cards, "you" being the controller of the permanent with the ability: "prevent that damage
+    /// and each opponent mills that many cards" ([`Replacement::prevents_damage_to_mill`]). As
+    /// with [`Rewrite::PreventAndAddCounters`], the mill takes place immediately after the damage
+    /// would have been dealt (see CR 615.5), once for all the damage dealt at that time, and
+    /// also for damage that can't be prevented (see CR 615.12), which is dealt.
+    PreventAndMill(Players),
     /// Deals the damage ([`Replaced::DamageTo`], [`Replaced::Damage`]) to this permanent instead, a redirection effect
     /// ([CR 614.9]): "Some effects replace damage dealt to one battle, creature, planeswalker, or
     /// player with the same damage dealt to another battle, creature, planeswalker, or player;

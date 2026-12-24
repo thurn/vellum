@@ -38,7 +38,11 @@ pub(super) fn free_options<L: Layout, const TARGETS: bool>(
     in_own_hand: &dyn Fn() -> bool,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
-    if t.can(Capability::LibraryTop) && costs_life(s, t, now.player, slot, face) {
+    // A resolving effect that lets the card be cast is another permission, which asks no life.
+    if !matches!(from, From::Resolution { .. })
+        && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+        && costs_life(s, t, now.player, slot, face)
+    {
         return library_top::life_options(s, t, now, slot, face, ways, out);
     }
     let def_face = s.copiable(slot).turned(t, face).face(t);

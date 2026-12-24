@@ -588,7 +588,8 @@ fn casting_capabilities(face: &Face) -> Capabilities {
     found |= cost_choice_capabilities(face);
     // A spell's waterbend cost taps artifacts and creatures for generic mana, as improvise does
     // (see CR 701.67a).
-    if face.waterbends() {
+    // The objects another cost exiles may be linked as those delve exiles are (see CR 607.2q).
+    if face.waterbends() || face.links_exiled_cost() {
         found |= Capability::PaysWithObjects.bit();
     }
     for option in face.casting {

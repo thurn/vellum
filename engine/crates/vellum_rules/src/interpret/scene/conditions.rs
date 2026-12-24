@@ -153,6 +153,15 @@ impl<L: Layout> Scene<'_, L> {
                     |kind| !known.counters.get(kind).is_zero(),
                 )
             }
+            // "When it dies, if it was a creature", asked again as the ability resolves, when the
+            // card in the graveyard may have other types than the permanent had: a noncreature
+            // card that was a copy of a creature. See CR 608.2h: "the effect uses the object’s
+            // last known information."
+            Condition::Is(Objects::TriggeredOn, Filter::Types(types))
+                if let Some(known) = self.departed_triggered_on_row() =>
+            {
+                known.derived.types.intersects(types)
+            }
             // "If that spell is a Lesson", asked after the spell left the stack: its
             // subtypes are read from the row kept as it left. See CR 608.2h: "the effect uses
             // the object’s last known information."

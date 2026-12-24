@@ -235,7 +235,7 @@ fn spell_parts_payable<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> Result<bool, Full> {
-    if t.can(Capability::LibraryTop)
+    if t.can_either(Capability::LibraryTop, Capability::CastsExiled)
         && !super::life_for_mana::payable(s, t, player, slot, face, costs)
     {
         return Ok(false);

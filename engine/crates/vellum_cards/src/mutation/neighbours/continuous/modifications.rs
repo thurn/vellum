@@ -281,7 +281,8 @@ pub(super) fn copy_rewrites(
 }
 
 /// The rewrite that is one word from a rewrite with no number: a second token of the same kind
-/// for one more of another, and entering tapped for entering untapped.
+/// for one more of another, entering tapped for entering untapped, and damage prevented with
+/// nothing milled for it.
 pub(super) fn other_rewrites(
     replacement: &Replacement,
     out: &mut Vec<(&'static str, Kind, String, Replacement)>,
@@ -289,6 +290,7 @@ pub(super) fn other_rewrites(
     let (name, rewrite) = match replacement.rewrite {
         Rewrite::PlusToken(_) => ("one more of those tokens", Rewrite::Plus(1)),
         Rewrite::EntersUntapped => ("tapped", Rewrite::EntersTapped),
+        Rewrite::PreventAndMill(_) => ("milling nothing", Rewrite::PreventAll),
         _ => return,
     };
     out.push((

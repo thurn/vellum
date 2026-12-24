@@ -24,8 +24,9 @@ pub enum CostChange {
     /// mana ([`vellum_card::ManaCost::as_any_type`]).
     AnyType,
     /// Life equal to its mana value is paid rather than its mana cost, an alternative cost
-    /// (see CR 118.9), as the rule change that let it be cast from the top of a library says
-    /// (`vellum_card`'s [`Governed::CastFromLibraryTop`](vellum_card::Governed)).
+    /// (see CR 118.9), as the rule change that let it be cast from the top of a library or from
+    /// among the cards a permanent exiled says (`vellum_card`'s
+    /// [`Governed::CastFromLibraryTop`](vellum_card::Governed) and `CastExiledWithThis`).
     LifeForMana,
     /// It was cast from a graveyard as this rule change allows (`vellum_card`'s
     /// [`Governed::CastFromGraveyard`](vellum_card::Governed)), which may ask for life beside its

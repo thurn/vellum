@@ -226,8 +226,12 @@ fn deal_from_to_any<L: Layout>(
     let mut total = L::Count::default();
     let mut damaged = Bitboard::EMPTY;
     let mut to_players = false;
+    // The damage of all the sources is dealt at the same time, so what abilities count of the
+    // damage they prevent is one total.
+    let mut prevented = None;
     for &(source, n) in sources.as_slice() {
         let mut gain = OneGain::new(run.game());
+        gain.after(prevented.take());
         if let Some(players) = players {
             for player in run.in_turn_order(players) {
                 let (dealt, to) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
@@ -245,8 +249,12 @@ fn deal_from_to_any<L: Layout>(
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }
+        prevented = gain.take_prevented();
         let mut excess = Excess::new(run.game().table);
         gain.gain(run.game(), &mut excess)?;
+    }
+    if let Some(prevented) = prevented {
+        prevented.put(run.game())?;
     }
     run.dealt_to_player(to_players);
     let dealt = Outcome::of_count(damaged, total);

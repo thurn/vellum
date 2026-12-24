@@ -422,6 +422,20 @@ impl Ctx {
         format!("if {source} would deal {damage} to {to}, it deals {dealt}{that} instead")
     }
 
+    /// "If a source you control would deal damage to an opponent, prevent that damage and each
+    /// opponent mills that many cards" ([`crate::Rewrite::PreventAndMill`]).
+    pub(super) fn prevented_to_mill(&mut self, matching: DamageMatch, players: Players) -> String {
+        let source = self.noun(matching.source, Kind::Source);
+        let source = source.indefinite(Kind::Source);
+        let damage = damage_kind(matching.combat);
+        let to = matching.to.map_or_else(
+            || "a permanent or player".to_owned(),
+            |to| self.one_recipient(to),
+        );
+        let mills = self.clause(players, ("mill", "mills"), |_| "that many cards".to_owned());
+        format!("if {source} would deal {damage} to {to}, prevent that damage and {mills}")
+    }
+
     /// "All damage that would be dealt to you and other permanents you control is dealt to this
     /// creature instead" ([`crate::Rewrite::DealtTo`]).
     pub(super) fn redirected_damage(&mut self, matching: DamageMatch, instead: Objects) -> String {

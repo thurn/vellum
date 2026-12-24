@@ -106,7 +106,13 @@ pub(super) fn casts<L: Layout>(
     ways: Ways,
 ) -> impl Iterator<Item = (FaceIx, Castings)> {
     let down = face_down_face(def.front());
-    let morph = t.can(Capability::Morph) && ways.plain && !ways.alternative && down.is_some();
+    let morph = t.can(Capability::Morph)
+        && ways.plain
+        && !ways.alternative
+        && down.is_some()
+        // A card that may be cast only for life has no other alternative cost (see CR 118.9a).
+        && !(t.can(Capability::CastsExiled)
+            && super::super::exiled::asks_life(s, t, player, slot));
     let fuse = can_fuse(s, def, player, slot);
     [
         (morph, down.unwrap_or(FaceIx::DOWN), Castings::NONE),

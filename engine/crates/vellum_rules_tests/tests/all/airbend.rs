@@ -478,6 +478,8 @@ static KEEPER: CardDef = card(
                 what: Governed::CastExiledWithThis {
                     flash: false,
                     any_mana: false,
+                    lands: false,
+                    pay_life: false,
                 },
                 when: When::AsUsual,
             }),

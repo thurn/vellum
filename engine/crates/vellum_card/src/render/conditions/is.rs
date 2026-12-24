@@ -101,6 +101,13 @@ impl Ctx {
         if let Some(said) = self.said_of_what_left(objects, filter) {
             return said;
         }
+        // "When this dies, if it was a creature": the permanent as it last existed, not the card.
+        if let (Objects::TriggeredOn, Filter::Types(set)) = (objects, filter)
+            && (self.ability.and_then(|ability| ability.trigger()))
+                .is_some_and(|trigger| trigger.event == crate::trigger::TriggerEvent::Dies)
+        {
+            return format!("it was {}", crate::render::words::a_types(set));
+        }
         if filter == Filter::HasDealtDamage {
             return format!("{} has dealt damage", self.objects(objects));
         }

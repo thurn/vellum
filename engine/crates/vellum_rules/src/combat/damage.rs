@@ -229,7 +229,22 @@ fn replaced_stacked<L: Layout>(
     if proposal.amount.is_zero() {
         return Ok(proposal);
     }
-    let mut replaced = replacement::damage(game, proposal, together)?;
+    // What an ability counts of the damage it prevents is of every token.
+    let mut own = None;
+    let mut together = match together {
+        None => (Prevented::while_replacing(game.state())).map(|prevented| own.insert(prevented)),
+        together => together,
+    };
+    if !whole && let Some(prevented) = &mut together {
+        prevented.of_tokens(mult);
+    }
+    let mut replaced = replacement::damage(game, proposal, together.as_deref_mut())?;
+    if let Some(prevented) = together {
+        prevented.of_tokens(1);
+    }
+    if let Some(own) = own {
+        own.put(game)?;
+    }
     if !whole && !replaced.amount.is_zero() {
         replaced.amount = stacks::scale_damage::<L>(replaced.amount, mult);
     }

@@ -23,6 +23,7 @@ from vellum_tools import (
     xmage_classes,
     xmage_costs,
     xmage_devour,
+    xmage_exile,
     card_facts,
     casting_facts,
     xmage_export,
@@ -4490,3 +4491,24 @@ def test_one_optional_card_of_a_look_is_a_yes_or_no_and_a_target(
 def test_counters_that_need_the_card_cast_are_not_added_by_add_card() -> None:
     myojin = "This enters with a divinity counter on it if you cast it from your hand."
     assert xmage_java.entering_counters(myojin, "Divinity") == 0
+
+
+@pytest.mark.parametrize(
+    ("ability", "asked"),
+    [
+        ({"index": "Own 0", "kind": "Static", "casts_for_life": True}, 0),
+        ({"index": "Own 0", "kind": "Static"}, card_facts.FREE),
+    ],
+)
+def test_a_card_cast_only_for_life_leaves_xmage_no_cost_to_choose(
+    ability: dict[str, Any], asked: int
+) -> None:
+    cards = card_facts.Cards(
+        {
+            "Eater": {
+                "shape": "Single",
+                "faces": [{"name": "Eater", "abilities": [ability]}],
+            }
+        }
+    )
+    assert xmage_exile.asked_costs(cards, card_facts.FREE) == asked

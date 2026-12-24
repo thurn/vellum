@@ -662,7 +662,7 @@ fn cast_candidate<L: Layout>(
         });
         Some(Msg::prompt_candidate_face_down())
     } else if let Some(card) = obs.card(slot) {
-        let face = t.def(card).face(face);
+        let (cast_face, face) = (face, t.def(card).face(face));
         let options = costs.paid(face, t.keyed_grants());
         let flashback = granted_flashback(t, obs, slot, face, costs);
         if let Some(cost) = flashback {
@@ -679,7 +679,8 @@ fn cast_candidate<L: Layout>(
             options.for_each(drop);
             Some(Msg::prompt_candidate_with_flashback())
         } else if costs.is_free()
-            && let Some(life) = vellum_engine::library_life_cost(obs.shown(), t, obs.viewer(), slot)
+            && let Some(life) =
+                vellum_engine::life_cost_for_mana(obs.shown(), t, obs.viewer(), slot, cast_face)
         {
             let (cost, words) = for_life(life, casting_options(options));
             casting_costs.push(cost);
