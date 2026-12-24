@@ -505,10 +505,12 @@ fn keying_shares_inputs_across_checks_and_tip_records() {
     ));
 
     world.git.set_object("data", oid('a'));
-    let declared = |test, path: &str| Listed {
-        check: name(test),
-        inputs: vec![path.to_owned()],
-        ..plain.listed.clone()
+    let declared = |test, path: &str| {
+        Arc::new(Listed {
+            check: name(test),
+            inputs: [path.to_owned()].into(),
+            ..plain.listed.as_ref().clone()
+        })
     };
     let listing = Listing {
         partial: false,

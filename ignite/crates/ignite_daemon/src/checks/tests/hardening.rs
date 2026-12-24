@@ -641,7 +641,7 @@ fn gate_world(changed: &[&str]) -> World {
     let stats = CheckStats {
         last_result: None,
         check: name("unit:b"),
-        family: "unit".to_owned(),
+        family: "unit".into(),
         state: CheckState::On,
         areas: vec![AreaStats {
             area: "game_rules/tests/".to_owned(),
@@ -649,7 +649,7 @@ fn gate_world(changed: &[&str]) -> World {
             failures: 50,
         }],
         median_cost: Some(1.0),
-        unit: "instructions".to_owned(),
+        unit: "instructions".into(),
     };
     let mut history = FakeHistory::default();
     history.replies.insert(
@@ -741,11 +741,11 @@ fn the_gate_runs_its_own_switched_off_regression_check_and_no_other() {
     let off = |check: &str| CheckStats {
         last_result: None,
         check: name(check),
-        family: "unit".to_owned(),
+        family: "unit".into(),
         state: CheckState::Off,
         areas: Vec::new(),
         median_cost: Some(1.0),
-        unit: "instructions".to_owned(),
+        unit: "instructions".into(),
     };
     let mut history = FakeHistory::default();
     history.replies.insert(

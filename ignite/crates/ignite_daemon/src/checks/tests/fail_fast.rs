@@ -358,11 +358,11 @@ fn history(family: &str, checks: &[&str], cost: f64) -> CheckStatsReply {
             .map(|check| CheckStats {
                 last_result: None,
                 check: name(check),
-                family: family.to_owned(),
+                family: family.into(),
                 state: CheckState::On,
                 areas: Vec::new(),
                 median_cost: Some(cost),
-                unit: "instructions".to_owned(),
+                unit: "instructions".into(),
             })
             .collect(),
     }

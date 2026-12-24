@@ -591,7 +591,7 @@ impl Prices {
             if !missing.is_empty() {
                 spare = before;
                 price.deferred_products.extend(missing);
-                skipped.extend(items.drain(..).map(|(k, _)| k.listed.check));
+                skipped.extend(items.drain(..).map(|(k, _)| k.key.check));
             }
         }
         families.retain(|(_, items)| !items.is_empty());

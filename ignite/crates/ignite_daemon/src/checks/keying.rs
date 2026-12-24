@@ -6,7 +6,7 @@ use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use ignite_core::hash;
+use ignite_core::hash::{self, HashedInputs};
 use ignite_core::ids::{CheckName, InputHash, Oid};
 use ignite_core::inputs;
 use ignite_core::manifest::{Family, InputPattern};
@@ -24,6 +24,9 @@ type ListKey<'a> = (Option<&'a str>, bool, &'a [String]);
 /// The paths of each pattern that a check's own inputs name, by the check's package, which
 /// `crate-closure` starts from, and the pattern.
 type PatternPaths<'a> = HashMap<(Option<&'a str>, &'a str), Vec<String>>;
+
+/// The object IDs of the paths a group of checks hashes, and their hash.
+type HashedGroup = (Arc<[(String, Oid)]>, HashedInputs);
 
 /// What one pass over a listing has already resolved.
 #[derive(Default)]
@@ -82,7 +85,7 @@ impl Checks {
             .reads
             .as_ref()
             .map(|reads| observed::tracked_only(reads, &tree.tracked));
-        let wanted: Vec<&Listed> = listing
+        let wanted: Vec<&Arc<Listed>> = listing
             .checks
             .iter()
             .filter(|listed| only.is_none_or(|set| set.contains(&listed.check)))
@@ -162,15 +165,11 @@ impl Checks {
             own.sort();
             own
         };
-        let mut shared = HashSet::new();
-        let mut groups: Vec<_> = path_groups.into_iter().collect();
-        groups.sort_by_key(|(_, group)| *group);
-        let groups: Vec<_> = groups
-            .into_iter()
-            .map(|(paths, _)| share_inputs(&mut shared, own_ids(&paths)))
-            .collect();
+        let groups = hashed_groups(path_groups, own_ids);
+        keyed.reserve_exact(resolved.len());
         for (listed, group, run) in resolved {
-            keyed.push(self.keyed(family, listed.clone(), Arc::clone(&groups[group]), run));
+            let (ids, hashed) = &groups[group];
+            keyed.push(self.keyed(family, Arc::clone(listed), Arc::clone(ids), hashed, run));
         }
         // A family whose listing ignores comments compares its sources by their code alone.
         let sources = Self::sources_hash(&Self::listing_ids(ctx, tree, family, own_ids(&sources)));
@@ -199,7 +198,7 @@ impl Checks {
     ) -> Result<Arc<[String]>> {
         let digested = listed.digest.is_some() && !family.digest_inputs.is_empty();
         let package = listed.package.as_deref();
-        let memo_key = (package, digested, listed.inputs.as_slice());
+        let memo_key = (package, digested, listed.inputs.as_ref());
         if let Some(paths) = memo.lists.get(&memo_key) {
             return Ok(Arc::clone(paths));
         }
@@ -267,18 +266,20 @@ impl Checks {
         (family.inputs.clone(), inherited)
     }
 
-    /// The check's key from the object IDs of its paths, sorted by path.
+    /// The check's key from the object IDs of its paths, sorted by path, and their hash.
     pub(super) fn keyed(
         &self,
         family: &Family,
-        listed: Listed,
+        listed: Arc<Listed>,
         ids: Arc<[(String, Oid)]>,
+        hashed: &HashedInputs,
         reads: RunReads,
     ) -> Keyed {
+        let platform = hash::platform(&family.platforms, self.settings.os);
         let key = ResultKey {
             check: listed.check.clone(),
-            hash: self.hash(family, &ids, listed.digest.as_deref()),
-            platform: hash::platform(&family.platforms, self.settings.os),
+            hash: self.hash_from(hashed, family, &ids, listed.digest.as_deref(), platform),
+            platform,
         };
         Keyed {
             listed,
@@ -287,6 +288,25 @@ impl Checks {
             reads,
         }
     }
+}
+
+/// The object IDs of each group of paths, as `own_ids` gives them, with their hash, in the order
+/// of the groups' numbers. Groups with equal IDs share one list.
+fn hashed_groups(
+    groups: HashMap<Arc<[String]>, usize>,
+    own_ids: impl Fn(&[String]) -> Vec<(String, Oid)>,
+) -> Vec<HashedGroup> {
+    let mut shared = HashSet::new();
+    let mut groups: Vec<_> = groups.into_iter().collect();
+    groups.sort_by_key(|(_, group)| *group);
+    groups
+        .into_iter()
+        .map(|(paths, _)| {
+            let ids = share_inputs(&mut shared, own_ids(&paths));
+            let hashed = HashedInputs::new(&ids);
+            (ids, hashed)
+        })
+        .collect()
 }
 
 /// A check's `base` paths with its own inputs added. A list of tracked files is added without
@@ -307,7 +327,7 @@ fn with_own_inputs<'a>(
     });
     if all_literal_files {
         let mut paths = None;
-        for input in &listed.inputs {
+        for input in listed.inputs.iter() {
             let file = input.trim_end_matches('/');
             if !paths
                 .as_deref()
@@ -328,7 +348,7 @@ fn with_own_inputs<'a>(
     }
     let package = listed.package.as_deref();
     let mut combined: BTreeSet<String> = base.iter().cloned().collect();
-    for input in &listed.inputs {
+    for input in listed.inputs.iter() {
         let paths = match resolved.entry((package, input.as_str())) {
             Entry::Occupied(found) => found.into_mut(),
             Entry::Vacant(new) => {

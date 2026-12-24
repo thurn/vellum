@@ -1,3 +1,4 @@
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use ignite_core::protocol::Class;
@@ -116,7 +117,7 @@ pub(super) fn timeout_env(options: &RunOptions) -> Option<(String, String)> {
 /// What a cargo-nextest run reported. When Ignite ended the command itself, a test that the
 /// signal stopped did not fail, so it counts as not reported.
 pub(super) fn nextest_reported(output: &RunResult, checks: &[Keyed]) -> Vec<Reported> {
-    let listed: Vec<Listed> = checks.iter().map(|k| k.listed.clone()).collect();
+    let listed: Vec<Arc<Listed>> = checks.iter().map(|k| k.listed.clone()).collect();
     let text = std::fs::read_to_string(&output.output).unwrap_or_default();
     let mut reported = super::adapters::nextest_results(&text, &listed);
     reported.retain(|r| !(output.hung && r.interrupted));

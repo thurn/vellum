@@ -39,7 +39,7 @@ fn seeded() -> World {
     let stats = |check: &str, runs: u32, failures: u32, cost: f64| CheckStats {
         last_result: None,
         check: name(check),
-        family: name(check).family().to_owned(),
+        family: name(check).family().into(),
         state: CheckState::On,
         areas: vec![AreaStats {
             area: area.to_owned(),
@@ -47,7 +47,7 @@ fn seeded() -> World {
             failures,
         }],
         median_cost: Some(cost),
-        unit: "instructions".to_owned(),
+        unit: "instructions".into(),
     };
     let mut script = vec![stats("script:aura/enters-attached/you", 74, 9, 0.79)];
     let mut listing = vec!["script:aura/enters-attached/you".to_owned()];
@@ -260,7 +260,7 @@ fn recent_catch_world_declaring(
         records.push(CheckStats {
             last_result: None,
             check,
-            family: "unit".to_owned(),
+            family: "unit".into(),
             state,
             areas: vec![AreaStats {
                 area: area.to_owned(),
@@ -268,7 +268,7 @@ fn recent_catch_world_declaring(
                 failures: 30,
             }],
             median_cost: Some(cost),
-            unit: "instructions".to_owned(),
+            unit: "instructions".into(),
         });
     }
     history.replies.insert(
@@ -617,11 +617,11 @@ fn tip_verification_lists_the_regression_checks_the_hub_has_not_switched_off() {
     let off = CheckStats {
         last_result: None,
         check: name("unit:b"),
-        family: "unit".to_owned(),
+        family: "unit".into(),
         state: CheckState::Off,
         areas: Vec::new(),
         median_cost: None,
-        unit: "cpu_s".to_owned(),
+        unit: "cpu_s".into(),
     };
     history.replies.insert(
         "unit".to_owned(),

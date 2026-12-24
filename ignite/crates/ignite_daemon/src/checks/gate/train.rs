@@ -166,7 +166,9 @@ impl Checks {
                 narrowed.own.insert(name.to_owned());
                 kept.push((name, family));
             } else if family.builds {
-                narrowed.named.extend(listed().into_iter().map(|c| c.check));
+                narrowed
+                    .named
+                    .extend(listed().iter().map(|c| c.check.clone()));
             } else if listed().iter().any(|c| plan::edited(&c.check, &index)) {
                 kept.push((name, family));
             } else {
@@ -222,15 +224,18 @@ impl Checks {
             let checks = self.latest_listing(name).map_or(Vec::new(), |k| k.checks);
             let mut readers = 0;
             for listed in checks {
-                let own = listed.package.is_some_and(|p| packages.contains(&p))
+                let own = listed
+                    .package
+                    .as_ref()
+                    .is_some_and(|p| packages.contains(p))
                     || plan::edited(&listed.check, &index);
                 if own {
-                    covering.push(listed.check);
+                    covering.push(listed.check.clone());
                 } else if readers < COVERING_PER_FAMILY
                     && listed.inputs.iter().any(|input| files.contains(input))
                 {
                     readers += 1;
-                    covering.push(listed.check);
+                    covering.push(listed.check.clone());
                 }
             }
         }

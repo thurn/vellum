@@ -403,11 +403,11 @@ fn stats_range(
         let areas = areas_by_check.remove(&name).unwrap_or_default();
         checks.push(CheckStats {
             check: parse("check name", &name)?,
-            family: family.to_owned(),
+            family: family.into(),
             state: state_from(&state)?,
             areas,
             median_cost,
-            unit: unit.unwrap_or_default(),
+            unit: unit.unwrap_or_default().into(),
             last_result: None,
         });
     }

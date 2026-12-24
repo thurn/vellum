@@ -24,7 +24,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use ignite_core::config::Os;
 use ignite_core::hash;
@@ -51,13 +51,13 @@ type Key = (String, Vec<String>, i64, Option<Os>);
 struct Kept {
     key: Key,
     at: Timestamp,
-    reply: CheckStatsReply,
+    reply: Arc<CheckStatsReply>,
 }
 
 /// The family records read for tips, with when each was read.
 #[derive(Default)]
 pub(crate) struct TipStats {
-    memory: Mutex<HashMap<Key, (Timestamp, CheckStatsReply)>>,
+    memory: Mutex<HashMap<Key, (Timestamp, Arc<CheckStatsReply>)>>,
     /// The folder that keeps them for later rounds; none keeps them in memory only.
     folder: OnceLock<PathBuf>,
     /// How many times a kept file was looked for, for the tests.
@@ -119,7 +119,7 @@ impl TipStats {
         families: impl Iterator<Item = &'a str>,
         areas: &[String],
         tip: TipView<'_>,
-    ) -> BTreeMap<String, CheckStatsReply> {
+    ) -> BTreeMap<String, Arc<CheckStatsReply>> {
         // One empty area asks the hub for states and costs with no area counts.
         let none = [String::new()];
         let areas = if tip.shares { &none } else { areas };
@@ -142,7 +142,7 @@ impl TipStats {
             for family in families {
                 let key = key(family);
                 if let Some((_, reply)) = memory.get(&key).filter(|(at, _)| fresh(at)) {
-                    found.insert(family.to_owned(), reply.clone());
+                    found.insert(family.to_owned(), Arc::clone(reply));
                     continue;
                 }
                 let opened = tip.clock.now();
@@ -153,7 +153,7 @@ impl TipStats {
                     eprintln!("{line}");
                 }
                 if let Some(kept) = kept.filter(|kept| fresh(&kept.at)) {
-                    found.insert(family.to_owned(), kept.reply.clone());
+                    found.insert(family.to_owned(), Arc::clone(&kept.reply));
                     memory.insert(key, (kept.at, kept.reply));
                 } else {
                     missing.push(family);
@@ -167,16 +167,18 @@ impl TipStats {
         let mut memory = self.memory.lock().unwrap_or_else(PoisonError::into_inner);
         memory.retain(|_, (at, _)| fresh(at));
         let mut saved = None;
-        for (family, reply) in &read {
-            let key = key(family);
-            saved = self.save(&key, now, reply).or(saved);
-            memory.insert(key, (now, reply.clone()));
+        for (family, mut reply) in read {
+            let key = key(&family);
+            reply.share_texts();
+            let reply = Arc::new(reply);
+            saved = self.save(&key, now, &reply).or(saved);
+            memory.insert(key, (now, Arc::clone(&reply)));
+            found.insert(family, reply);
         }
         drop(memory);
         if let Some(saved) = saved {
             self.prune(&saved);
         }
-        found.extend(read);
         found
     }
 
@@ -185,22 +187,24 @@ impl TipStats {
         self.loads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
         let path = file(self.folder.get()?, key);
         let text = std::fs::read(path).ok()?;
-        serde_json::from_slice::<Kept>(&text)
+        let mut kept = serde_json::from_slice::<Kept>(&text)
             .ok()
-            .filter(|kept| kept.key == *key)
+            .filter(|kept| kept.key == *key)?;
+        Arc::make_mut(&mut kept.reply).share_texts();
+        Some(kept)
     }
 
     /// Writes the record to a temporary file and renames it into place, so that a round reading
     /// it meanwhile sees the old copy or the new one. A failure is logged: the next round reads
     /// the hub instead. Returns the file written.
-    fn save(&self, key: &Key, at: Timestamp, reply: &CheckStatsReply) -> Option<PathBuf> {
+    fn save(&self, key: &Key, at: Timestamp, reply: &Arc<CheckStatsReply>) -> Option<PathBuf> {
         let folder = self.folder.get()?;
         let path = file(folder, key);
         let written = std::fs::create_dir_all(folder).and_then(|()| {
             let kept = Kept {
                 key: key.clone(),
                 at,
-                reply: reply.clone(),
+                reply: Arc::clone(reply),
             };
             let text = serde_json::to_vec(&kept).map_err(std::io::Error::other)?;
             let temporary = path.with_extension(format!("{}.tmp", std::process::id()));

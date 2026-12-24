@@ -31,10 +31,13 @@ mod declared;
 mod foreign;
 mod history;
 mod selected;
+mod shared;
 mod sources;
 pub(super) use declared::Declared;
 pub(super) use history::Signals;
 pub(super) use selected::GatePaths;
+pub(super) use shared::InputLists;
+use shared::read_checks;
 use sources::refuse_undeclared_inputs;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -77,7 +80,10 @@ fn remember(memory: &mut HashMap<ListingKey, Arc<Kept>>, key: ListingKey, kept: 
 pub(crate) struct Kept {
     /// The hash of the listing's sources in the tree it was made in (see [`Checks::sources`]).
     pub sources: InputHash,
-    pub checks: Vec<Listed>,
+    /// Shared with every check keyed from the listing, and with the family's other listings in
+    /// memory that hold an equal entry (see [`shared`]).
+    #[serde(deserialize_with = "read_checks")]
+    pub checks: Vec<Arc<Listed>>,
     /// For a `nextest` family, what each package's compile units were observed to read (see
     /// [`observed`]). A `nextest` listing without it, as older daemons kept, is not used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -112,7 +118,7 @@ pub(crate) enum Origin {
 pub(crate) struct Listing {
     /// An edited-path or named-group listing belongs only in the daemon's memory.
     pub partial: bool,
-    pub checks: Vec<Listed>,
+    pub checks: Vec<Arc<Listed>>,
     pub origin: Origin,
     /// What each package's compile units were observed to read, for a `nextest` family whose
     /// target directory could be read; `None` otherwise.
@@ -365,15 +371,16 @@ impl Checks {
             return found;
         }
         let answers = self.cache.listings(&asked);
-        let mut memory = self.listings.lock().unwrap_or_else(PoisonError::into_inner);
         for (key, answer) in asked.into_iter().zip(answers) {
-            let Some(kept) = answer
+            let Some(mut kept) = answer
                 .and_then(|text| serde_json::from_str::<Kept>(&text).ok())
                 .filter(|kept| kept.reads.is_some() || !self.observes(&key.family))
             else {
                 continue;
             };
+            kept.checks = self.share_entries(&key.family, kept.checks);
             let kept = Arc::new(kept);
+            let mut memory = self.listings.lock().unwrap_or_else(PoisonError::into_inner);
             remember(&mut memory, key.clone(), Arc::clone(&kept));
             found.insert(key.family.clone(), (key, kept));
         }
@@ -679,7 +686,7 @@ impl Checks {
                 };
                 return Ok(Listing {
                     partial,
-                    checks: listed,
+                    checks: self.share_entries(name, listed.into_iter().map(Arc::new).collect()),
                     origin,
                     reads,
                 });
@@ -731,7 +738,7 @@ impl Checks {
 
     /// Remembers that `name` has listed checks, if it has, so a later empty listing of it is
     /// taken for a broken `list` command.
-    pub(super) fn note_listed(&self, name: &str, listed: &[Listed]) {
+    pub(super) fn note_listed<L>(&self, name: &str, listed: &[L]) {
         if !listed.is_empty() {
             let mut seen = self
                 .listed_before

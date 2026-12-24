@@ -25,6 +25,9 @@
 //! Commands are split on whitespace and run without a shell, so a check name is always one
 //! argument however it is spelled.
 
+use std::borrow::Borrow;
+use std::sync::Arc;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -65,9 +68,9 @@ pub struct Listed {
     /// Stable identity across a test rename, independent of result reuse.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location: Option<String>,
-    /// Path patterns the check reads beyond its family's `inputs`.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub inputs: Vec<String>,
+    /// Path patterns the check reads beyond its family's `inputs`. Equal lists share one text.
+    #[serde(default, skip_serializing_if = "<[String]>::is_empty")]
+    pub inputs: Arc<[String]>,
     /// What the check reads that no file in the tree holds, as the family's `list` command
     /// summarizes it, such as the commit subjects since the branch left staging. It enters the
     /// input hash, so a pass is reused only while it is unchanged.
@@ -173,6 +176,7 @@ pub fn jsonl_list(text: &str, family: &str) -> Vec<Listed> {
         package: Option<String>,
     }
     let mut listed = Vec::new();
+    let mut lists = super::listings::InputLists::default();
     let mut refused = Vec::new();
     for text in text.lines().map(str::trim) {
         let Ok(value) = serde_json::from_str::<Value>(text) else {
@@ -189,7 +193,7 @@ pub fn jsonl_list(text: &str, family: &str) -> Vec<Listed> {
                 check: line.check,
                 location: line.location,
                 candidate_required: line.candidate_required,
-                inputs: line.inputs,
+                inputs: lists.share(line.inputs.into()),
                 digest: line.digest,
                 package: line.package,
                 target: None,
@@ -205,7 +209,7 @@ pub fn jsonl_list(text: &str, family: &str) -> Vec<Listed> {
             location: None,
             candidate_required: false,
             check,
-            inputs: Vec::new(),
+            inputs: Arc::default(),
             digest: None,
             package: None,
             target: None,
@@ -434,7 +438,7 @@ pub fn nextest_list(text: &str, family: &str) -> Option<Vec<Listed>> {
                 location: None,
                 candidate_required: false,
                 check,
-                inputs: Vec::new(),
+                inputs: Arc::default(),
                 digest: None,
                 package: Some(package.to_owned()),
                 target: Some(Target {
@@ -452,7 +456,7 @@ pub fn nextest_list(text: &str, family: &str) -> Option<Vec<Listed>> {
 /// The outcomes in cargo-nextest's libtest JSON for the tests in `listed`. A test that started
 /// and never finished is not reported. A failed test that nextest's own status lines say a
 /// signal from outside ended is marked `interrupted` (see [`killed_from_outside`]).
-pub fn nextest_results(text: &str, listed: &[Listed]) -> Vec<Reported> {
+pub fn nextest_results<L: Borrow<Listed>>(text: &str, listed: &[L]) -> Vec<Reported> {
     let mut reported = Vec::new();
     let killed = killed_from_outside(text);
     for event in text
@@ -471,7 +475,7 @@ pub fn nextest_results(text: &str, listed: &[Listed]) -> Vec<Reported> {
         else {
             continue;
         };
-        let Some(found) = listed.iter().find(|l| {
+        let Some(found) = listed.iter().map(Borrow::borrow).find(|l: &&Listed| {
             l.target
                 .as_ref()
                 .is_some_and(|t| t.libtest == libtest && t.test == test_name)
@@ -610,7 +614,7 @@ mod tests {
         let listed = jsonl_list(listing, "py");
         assert_eq!(listed.len(), 2);
         assert_eq!(listed[0].package, None);
-        assert_eq!(listed[0].inputs, ["t/a.py"]);
+        assert_eq!(*listed[0].inputs, ["t/a.py"]);
         assert_eq!(listed[0].digest, None);
         assert_eq!(listed[1].digest.as_deref(), Some("d1"));
         let results = "{\"check\": \"py:a\", \"outcome\": \"incomplete\"}\n\

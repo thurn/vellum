@@ -64,6 +64,7 @@ fn large_native_listings_are_returned_in_request_order_with_missing_slots() {
                 target: None,
                 refused: None,
             })
+            .map(std::sync::Arc::new)
             .collect();
         serde_json::to_string(&Kept {
             sources: key.hash.clone(),

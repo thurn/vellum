@@ -12,7 +12,7 @@ use std::panic::resume_unwind;
 use std::sync::Arc;
 use std::thread;
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, InputHash};
 use ignite_core::manifest::Family;
 use ignite_core::protocol::Class;
 use ignite_core::protocol::hub::{CachedResult, ListingKey};
@@ -405,16 +405,16 @@ impl Checks {
         let head = self.trees.head(&tree.path).ok()?;
         Some(Listing {
             partial: false,
-            checks: vec![super::Listed {
+            checks: vec![Arc::new(super::Listed {
                 check: CheckName::new(format!("{name}:{head}")).ok()?,
                 digest: Some(format!("{}:{head}", ctx.machine)),
                 candidate_required: false,
                 location: None,
-                inputs: Vec::new(),
+                inputs: Arc::default(),
                 package: None,
                 target: None,
                 refused: None,
-            }],
+            })],
             origin: Origin::Made { key: None },
             reads: None,
         })
@@ -658,10 +658,10 @@ impl Checks {
                 (family.family, items.collect())
             })
             .collect();
-        let hashes: HashMap<CheckName, String> = families
+        let hashes: HashMap<CheckName, InputHash> = families
             .iter()
             .flat_map(|(_, items)| items)
-            .map(|(keyed, _)| (keyed.listed.check.clone(), keyed.key.hash.to_string()))
+            .map(|(keyed, _)| (keyed.listed.check.clone(), keyed.key.hash.clone()))
             .collect();
         let _pending = self.stage_execution_builds(ctx, tree, &families, options);
         let stop = stop.map(super::execute::Stop::external);
@@ -689,7 +689,7 @@ impl Checks {
         tree: &OpenTree,
         family: &Family,
         kept: &Kept,
-    ) -> Option<BTreeMap<String, ignite_core::ids::InputHash>> {
+    ) -> Option<BTreeMap<String, InputHash>> {
         let named = kept.checks.iter().all(|c| c.package.is_some());
         (family.adapter == ignite_core::manifest::Adapter::Nextest && named)
             .then(|| self.package_hashes(ctx, tree, family, kept))

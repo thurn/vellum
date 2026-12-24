@@ -20,7 +20,7 @@ pub(crate) fn own_inputs_changed(own: &[String], changed: &ChangedPaths) -> bool
 
 pub(super) fn cost(stats: &CheckStats) -> Option<Cost> {
     stats.median_cost.map(|median| {
-        if stats.unit == "cpu_s" {
+        if &*stats.unit == "cpu_s" {
             Cost::CpuSeconds(median)
         } else {
             Cost::Billions(median)

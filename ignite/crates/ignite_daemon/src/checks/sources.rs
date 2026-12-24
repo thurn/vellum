@@ -3,7 +3,7 @@
 //! real implementations.
 
 use std::path::{Path, PathBuf};
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -157,16 +157,28 @@ pub(super) fn scoring_stats<'a>(
     families: impl Iterator<Item = &'a str>,
     areas: &[String],
     catches: &[ProductCatch],
-    tip: Option<TipView<'_>>,
 ) -> BTreeMap<String, CheckStatsReply> {
-    let mut stats = match tip {
-        Some(tip) => checks
-            .tip_stats
-            .read(checks.history.as_ref(), families, areas, tip),
-        None => stats_of(checks.history.as_ref(), families, areas, None),
-    };
+    let mut stats = stats_of(checks.history.as_ref(), families, areas, None);
     for reply in stats.values_mut() {
         score::use_product_catches(reply, catches, areas);
+    }
+    stats
+}
+
+/// [`scoring_stats`] as tip verification reads the records, which it keeps for its next scoring.
+/// The kept ones stay as they were read, so the caller's copies last only while it scores.
+pub(super) fn tip_scoring_stats<'a>(
+    checks: &super::Checks,
+    families: impl Iterator<Item = &'a str>,
+    areas: &[String],
+    catches: &[ProductCatch],
+    tip: TipView<'_>,
+) -> BTreeMap<String, Arc<CheckStatsReply>> {
+    let mut stats = checks
+        .tip_stats
+        .read(checks.history.as_ref(), families, areas, tip);
+    for reply in stats.values_mut() {
+        score::use_product_catches(Arc::make_mut(reply), catches, areas);
     }
     stats
 }
@@ -495,11 +507,11 @@ mod tests {
                     check: format!("replay:scenario-{i}/answer/you/852x393@3")
                         .parse()
                         .unwrap(),
-                    family: "replay".to_owned(),
+                    family: "replay".into(),
                     state: CheckState::On,
                     areas: counts.clone(),
                     median_cost: Some(1.0),
-                    unit: "instructions".to_owned(),
+                    unit: "instructions".into(),
                 })
                 .collect(),
             startup_billions: None,

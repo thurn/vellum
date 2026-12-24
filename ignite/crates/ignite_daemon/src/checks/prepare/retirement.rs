@@ -4,6 +4,7 @@ use super::{Checks, OpenTree};
 use crate::checks::Listed;
 use ignite_core::protocol::hub::retired::{self, Page};
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 pub(super) fn allowed(
     ctx: &super::Context,
@@ -34,7 +35,7 @@ pub(super) fn allowed(
 pub(in crate::checks) fn check(
     engine: &Checks,
     family: &str,
-    listed: &[Listed],
+    listed: &[Arc<Listed>],
 ) -> Result<(), String> {
     let ledger = engine
         .history
@@ -43,7 +44,7 @@ pub(in crate::checks) fn check(
     guard(&ledger, listed)
 }
 
-fn guard(ledger: &Page, listed: &[Listed]) -> Result<(), String> {
+fn guard(ledger: &Page, listed: &[Arc<Listed>]) -> Result<(), String> {
     if ledger.names.is_empty() && ledger.signatures.is_empty() {
         return Ok(());
     }
@@ -163,10 +164,12 @@ mod tests {
         assert_eq!(old[0].1, new[0].1);
         let mut listed = crate::checks::adapters::jsonl_list(r#"{"check":"unit:new"}"#, "unit");
         listed[0].location = Some(new[0].1.clone());
+        let moved: Vec<_> = listed.iter().cloned().map(Arc::new).collect();
         let mut ledger = Page::default();
         ledger.signatures.insert(format!("source:{}", old[0].1));
-        assert!(guard(&ledger, &listed).is_err());
+        assert!(guard(&ledger, &moved).is_err());
         listed[0].location = None;
-        assert!(guard(&ledger, &listed).is_ok());
+        let unlocated: Vec<_> = listed.into_iter().map(Arc::new).collect();
+        assert!(guard(&ledger, &unlocated).is_ok());
     }
 }

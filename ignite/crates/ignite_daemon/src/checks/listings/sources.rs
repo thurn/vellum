@@ -8,6 +8,7 @@
 //! in the same directory.
 
 use std::collections::{BTreeSet, HashSet};
+use std::sync::Arc;
 
 use ignite_core::hash::{self, HashParts};
 use ignite_core::ids::{InputHash, Oid};
@@ -23,13 +24,13 @@ impl Checks {
     pub(crate) fn source_patterns(
         tree: &OpenTree,
         family: &Family,
-        checks: &[Listed],
+        checks: &[Arc<Listed>],
     ) -> Vec<InputPattern> {
         let tracked: HashSet<&str> = tree.tracked.iter().map(String::as_str).collect();
         let widen_files = family.check_inputs.is_empty();
         let mut patterns = BTreeSet::new();
         // Thousands of checks name the same few hundred paths.
-        let named: HashSet<&String> = checks.iter().flat_map(|c| &c.inputs).collect();
+        let named: HashSet<&String> = checks.iter().flat_map(|c| c.inputs.iter()).collect();
         for text in named {
             if widen_files
                 && tracked.contains(text.as_str())
@@ -44,7 +45,11 @@ impl Checks {
 
     /// The paths of a listing's sources in the tree. A pattern that names nothing now names no
     /// path, so a file that is gone changes the hash.
-    pub(crate) fn source_paths(tree: &OpenTree, family: &Family, checks: &[Listed]) -> Vec<String> {
+    pub(crate) fn source_paths(
+        tree: &OpenTree,
+        family: &Family,
+        checks: &[Arc<Listed>],
+    ) -> Vec<String> {
         let mut paths = BTreeSet::new();
         for pattern in Self::source_patterns(tree, family, checks) {
             let one = std::slice::from_ref(&pattern);

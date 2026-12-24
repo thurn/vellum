@@ -14,7 +14,7 @@ use ignite_core::protocol::hub::{CachedResult, CheckState, CheckStats, CheckStat
 use ignite_core::score::{self, AreaRecord, Cost, ProductCatch};
 use ignite_core::time::Timestamp;
 
-use super::sources::{TipView, scoring_stats};
+use super::sources::{TipView, tip_scoring_stats};
 use super::{Checks, OpenTree, Prepared};
 use crate::server::Context;
 #[path = "plan_history.rs"]
@@ -442,7 +442,7 @@ impl super::Checks {
             shares: ctx.config.family_shares(),
             platforms: &platforms,
         };
-        let stats = scoring_stats(self, families, &areas, &catches, Some(tip));
+        let stats = tip_scoring_stats(self, families, &areas, &catches, tip);
         let regressions = super::verbs::open_regressions(ctx);
         let medians: HashMap<_, _> = stats
             .iter()
@@ -481,7 +481,7 @@ impl super::Checks {
                 let mut scored = scored_record(
                     check,
                     declared,
-                    reply,
+                    reply.map(AsRef::as_ref),
                     record,
                     median,
                     regressions.get(check).cloned(),

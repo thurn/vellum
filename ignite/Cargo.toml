@@ -17,7 +17,8 @@ ignite_store = { path = "crates/ignite_store" }
 ignite_hub = { path = "crates/ignite_hub" }
 ignite_daemon = { path = "crates/ignite_daemon" }
 # Serialization of the protocol, the records and the JSON columns; replaces hand-written JSON.
-serde = { version = "1.0.229", features = ["derive"] }
+# `rc` writes what the kept listings share between checks as if each check held its own.
+serde = { version = "1.0.229", features = ["derive", "rc"] }
 serde_json = "1.0.154"
 # Parses `ignite.toml` and the check manifests; replaces a hand-written TOML reader.
 toml = "1.2.0"

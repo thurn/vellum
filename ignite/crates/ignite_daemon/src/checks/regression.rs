@@ -413,7 +413,8 @@ impl Checks {
             .into_iter()
             .zip(answers)
             .filter_map(|(key, answer)| {
-                let kept: Kept = serde_json::from_str(&answer?).ok()?;
+                let mut kept: Kept = serde_json::from_str(&answer?).ok()?;
+                kept.checks = self.share_entries(&key.family, kept.checks);
                 (kept.reads.is_some() || !self.observes(&key.family))
                     .then(|| (key.family.clone(), (key, Arc::new(kept))))
             })

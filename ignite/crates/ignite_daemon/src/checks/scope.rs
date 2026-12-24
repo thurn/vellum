@@ -51,6 +51,7 @@
 
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
+use std::sync::Arc;
 
 use ignite_core::ids::CheckName;
 use ignite_core::inputs::{self, ChangedPaths, CrateGraph};
@@ -325,7 +326,7 @@ impl Checks {
         &self,
         tree: &OpenTree,
         family: &Family,
-        checks: impl Iterator<Item = &'a Listed>,
+        checks: impl Iterator<Item = &'a Arc<Listed>>,
         deleted: &ChangedPaths,
     ) -> BTreeSet<CheckName> {
         if deleted.is_empty() {
@@ -444,7 +445,7 @@ impl Checks {
         ctx: &Context,
         tree: &OpenTree,
         (name, family): (&str, &Family),
-        checks: &[Listed],
+        checks: &[Arc<Listed>],
     ) -> Vec<InputPattern> {
         if !run_reads::records(family) {
             return Vec::new();
@@ -503,7 +504,7 @@ fn matches_check_patterns(
 /// `crate-closure` reads its own package and the packages that package depends on, which
 /// [`inputs::touched`] follows from a `crate:` pattern. Where a check belongs to no package,
 /// nothing narrower can be said, and `crate-closure` is kept.
-fn listed_packages(patterns: Vec<InputPattern>, checks: &[Listed]) -> Vec<InputPattern> {
+fn listed_packages(patterns: Vec<InputPattern>, checks: &[Arc<Listed>]) -> Vec<InputPattern> {
     if !patterns.contains(&InputPattern::CrateClosure) {
         return patterns;
     }

@@ -3585,5 +3585,10 @@
     "label": "The hourly prune of `$VELLUM_CACHE` always leaves the newest 10 GB of recordings packs, baselines and sweep checkpoints, and counts a hard-linked file once. On cygnus the publish builds, Wine and the oracles alone passed the 40 GB limit, so every hourly prune deleted all of them. Each client check then recorded its 130 MB baseline pack again (131 to 158 seconds), and a `client-corpus` sweep of all 44 crates on December 23 stopped after three.",
     "metric": "bead.core-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing or tip round keeps one copy of what its checks share: each listed check, each distinct list of input paths, each check's name and each family's record from the hub. The checks' keys also hash a shared list of inputs once. On December 23 at 9:38 PM Pacific Ignite's processes held 10.9 of the 31 GiB of cygnus, one landing 4.9 GiB of it (6.2 at its peak), and the hub gave the machine no work while 40 tickets were ready. A tip round on a Mac held 4.2 GB. Listing, keying and scoring that round's 882,356 checks again from its kept listings peaks at 1.7 GB instead of 3.6 and takes 18 CPU seconds instead of 42.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

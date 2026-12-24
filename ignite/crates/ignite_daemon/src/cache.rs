@@ -22,7 +22,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use rusqlite::Connection;
 
 use ignite_core::config::Os;
-use ignite_core::ids::{CheckName, Commit, MachineId, RecordId, SessionId};
+use ignite_core::ids::{CheckName, Commit, InputHash, MachineId, RecordId, SessionId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     CachedResult, FlakyReport, ListingKey, NewResult, Record, ResultKey, StoredListing,
@@ -150,7 +150,7 @@ impl ResultCache {
         session: Option<&SessionId>,
         verb: &str,
         run: &crate::checks::CheckRun,
-        hashes: &HashMap<CheckName, String>,
+        hashes: &HashMap<CheckName, InputHash>,
         head: Option<&Commit>,
     ) {
         let Some(session) = session else {
@@ -182,7 +182,7 @@ impl ResultCache {
                     check_name: check.to_string(),
                     verb: verb.to_owned(),
                     outcome: outcome.to_owned(),
-                    hash: hashes.get(check).cloned(),
+                    hash: hashes.get(check).map(ToString::to_string),
                     first_line,
                     tip_unknown: 0,
                     at: at.clone(),
@@ -515,7 +515,6 @@ fn row(result: &CachedResult) -> rows::CachedResult {
 mod tests {
     use super::*;
     use ignite_core::fakes::{FakeClock, FakeHub};
-    use ignite_core::ids::{CheckName, InputHash};
 
     fn key(name: &str) -> ResultKey {
         ResultKey {
@@ -749,7 +748,10 @@ mod tests {
             ..CheckRun::default()
         };
         let session = SessionId::new("local_s1").unwrap();
-        let hashes = HashMap::from([(CheckName::new("rust:b").unwrap(), "h".to_owned())]);
+        let hashes = HashMap::from([(
+            CheckName::new("rust:b").unwrap(),
+            InputHash::new("d".repeat(64)).unwrap(),
+        )]);
         let head = Commit::new("abc1234").unwrap();
         cache.note_sightings(Some(&session), "status", &run, &hashes, Some(&head));
         assert!(
@@ -777,7 +779,7 @@ mod tests {
                     Some(text("assertion failed")),
                     None
                 ),
-                (text("rust:b"), text("fail"), None, Some(text("h"))),
+                (text("rust:b"), text("fail"), None, Some("d".repeat(64))),
                 (text("rust:c"), text("pass"), None, None),
             ]
         );

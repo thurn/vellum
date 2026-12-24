@@ -24,8 +24,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
-use std::sync::PoisonError;
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, PoisonError};
 use std::time::{Duration, SystemTime};
 
 use serde::{Deserialize, Serialize};
@@ -352,7 +352,8 @@ impl Checks {
                 let mut reported = match family.adapter {
                     Adapter::Jsonl => jsonl_reports(&dead),
                     Adapter::Nextest => {
-                        let listed: Vec<Listed> = same.iter().map(|k| k.listed.clone()).collect();
+                        let listed: Vec<Arc<Listed>> =
+                            same.iter().map(|k| k.listed.clone()).collect();
                         let text = fs::read_to_string(&dead.output).unwrap_or_default();
                         adapters::nextest_results(&text, &listed)
                     }

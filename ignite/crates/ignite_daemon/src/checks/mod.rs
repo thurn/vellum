@@ -99,7 +99,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use ignite_core::config::Os;
-use ignite_core::hash::{self, HashParts};
+use ignite_core::hash::{self, HashParts, HashedInputs};
 use ignite_core::ids::{CheckName, Commit, InputHash, Oid, SessionId, TicketId, TreeId};
 use ignite_core::inputs::CrateGraph;
 use ignite_core::manifest::{Adapter, Family, Manifest};
@@ -367,7 +367,7 @@ enum Foreign {
 /// A listed check with its input hash.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Keyed {
-    pub listed: Listed,
+    pub listed: Arc<Listed>,
     pub key: ResultKey,
     /// The paths the hash covers, with their git object IDs.
     pub inputs: Arc<[(String, Oid)]>,
@@ -666,6 +666,8 @@ impl Checks {
             .map(|(name, declared)| (name.as_str(), &declared.family))
     }
 
+    /// Only the tests hash a check on its own (see [`Checks::keyed`]).
+    #[cfg(test)]
     fn hash(&self, family: &Family, ids: &[(String, Oid)], digest: Option<&str>) -> InputHash {
         self.hash_for(
             family,
@@ -695,6 +697,18 @@ impl Checks {
         digest: Option<&str>,
         platform: Option<Os>,
     ) -> InputHash {
+        self.hash_from(&HashedInputs::new(ids), family, ids, digest, platform)
+    }
+
+    /// [`Checks::hash_for`] with `ids` hashed already.
+    fn hash_from(
+        &self,
+        hashed: &HashedInputs,
+        family: &Family,
+        ids: &[(String, Oid)],
+        digest: Option<&str>,
+        platform: Option<Os>,
+    ) -> InputHash {
         let mut commands = hash::commands(family, &self.settings.manifest);
         if family.machine_relative {
             commands.push("ignite machine-relative check".to_owned());
@@ -705,7 +719,7 @@ impl Checks {
         } else {
             &self.settings.toolchain
         };
-        hash::input_hash(&HashParts {
+        hashed.finish(&HashParts {
             inputs: ids,
             digest,
             commands: &commands,

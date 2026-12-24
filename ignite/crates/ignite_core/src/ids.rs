@@ -4,9 +4,12 @@
 //! commit is expected. Parsing checks only the shape of an identifier, never that it exists.
 
 use std::fmt;
+use std::marker::PhantomData;
 use std::str::FromStr;
+use std::sync::Arc;
 
-use serde::{Deserialize, Serialize};
+use serde::de::Visitor;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// Why a string is not a valid identifier of some kind.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -26,12 +29,14 @@ impl std::error::Error for IdError {}
 
 /// Defines a string newtype with `as_str`, `Display`, transparent serde and a `FromStr` that
 /// runs the given validation. A `const fn` cannot generate trait impls, so this is a macro.
+///
+/// Clones share one text. A tip round names each of its 880,000 checks in its listing, its keys,
+/// its records and its set of checks, and a copy of the name in each took hundreds of megabytes.
 macro_rules! string_id {
     ($(#[$doc:meta])* $name:ident, $kind:literal, $check:expr) => {
         $(#[$doc])*
-        #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
-        #[serde(try_from = "String", into = "String")]
-        pub struct $name(String);
+        #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+        pub struct $name(Arc<str>);
 
         impl $name {
             /// Parses and validates `value`.
@@ -39,7 +44,7 @@ macro_rules! string_id {
                 let value = value.into();
                 let check: fn(&str) -> Result<(), &'static str> = $check;
                 match check(&value) {
-                    Ok(()) => Ok(Self(value)),
+                    Ok(()) => Ok(Self(value.into())),
                     Err(reason) => Err(IdError { kind: $kind, value, reason }),
                 }
             }
@@ -58,7 +63,23 @@ macro_rules! string_id {
         impl FromStr for $name {
             type Err = IdError;
             fn from_str(value: &str) -> Result<Self, IdError> {
-                Self::new(value)
+                let check: fn(&str) -> Result<(), &'static str> = $check;
+                match check(value) {
+                    Ok(()) => Ok(Self(value.into())),
+                    Err(reason) => Err(IdError { kind: $kind, value: value.to_owned(), reason }),
+                }
+            }
+        }
+
+        impl Serialize for $name {
+            fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+                serializer.serialize_str(&self.0)
+            }
+        }
+
+        impl<'de> Deserialize<'de> for $name {
+            fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+                deserializer.deserialize_str(Parsed(PhantomData))
             }
         }
 
@@ -71,10 +92,25 @@ macro_rules! string_id {
 
         impl From<$name> for String {
             fn from(id: $name) -> String {
-                id.0
+                id.0.as_ref().to_owned()
             }
         }
     };
+}
+
+/// Reads an ID from its text without a `String` in between.
+struct Parsed<T>(PhantomData<T>);
+
+impl<T: FromStr<Err = IdError>> Visitor<'_> for Parsed<T> {
+    type Value = T;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a string")
+    }
+
+    fn visit_str<E: serde::de::Error>(self, text: &str) -> Result<T, E> {
+        text.parse().map_err(E::custom)
+    }
 }
 
 fn non_empty_token(value: &str) -> Result<(), &'static str> {
@@ -153,7 +189,7 @@ impl TicketId {
     pub fn parent(&self) -> Option<TicketId> {
         self.0
             .rsplit_once('.')
-            .map(|(parent, _)| TicketId(parent.to_owned()))
+            .map(|(parent, _)| TicketId(parent.into()))
     }
 }
 

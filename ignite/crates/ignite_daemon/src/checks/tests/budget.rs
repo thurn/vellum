@@ -37,7 +37,7 @@ fn stats(check: &str, failures: u32, cost: f64) -> CheckStats {
     CheckStats {
         last_result: None,
         check: name(check),
-        family: name(check).family().to_owned(),
+        family: name(check).family().into(),
         state: CheckState::On,
         areas: vec![AreaStats {
             area,
@@ -45,7 +45,7 @@ fn stats(check: &str, failures: u32, cost: f64) -> CheckStats {
             failures,
         }],
         median_cost: Some(cost),
-        unit: "instructions".to_owned(),
+        unit: "instructions".into(),
     }
 }
 

@@ -38,38 +38,55 @@ pub struct HashParts<'a> {
 /// The input hash of one check. The order of `inputs` does not matter; the order of `commands`
 /// does, because [`commands`] gives them in a fixed order.
 pub fn input_hash(parts: &HashParts<'_>) -> InputHash {
-    let mut hasher = Sha256::new();
-    field(&mut hasher, LAYOUT);
-    if parts.inputs.windows(2).all(|w| w[0] < w[1]) {
-        count(&mut hasher, parts.inputs.len());
-        for (path, oid) in parts.inputs {
-            field(&mut hasher, path);
-            field(&mut hasher, oid.as_str());
+    HashedInputs::new(parts.inputs).finish(parts)
+}
+
+/// An input hash after its inputs and before everything else. Thousands of checks can share one
+/// list of inputs and differ only in their digests, so the list is hashed once for all of them.
+#[derive(Clone)]
+pub struct HashedInputs(Sha256);
+
+impl HashedInputs {
+    pub fn new(inputs: &[(String, Oid)]) -> Self {
+        let mut hasher = Sha256::new();
+        field(&mut hasher, LAYOUT);
+        if inputs.windows(2).all(|w| w[0] < w[1]) {
+            count(&mut hasher, inputs.len());
+            for (path, oid) in inputs {
+                field(&mut hasher, path);
+                field(&mut hasher, oid.as_str());
+            }
+        } else {
+            let mut inputs: Vec<&(String, Oid)> = inputs.iter().collect();
+            inputs.sort();
+            inputs.dedup();
+            count(&mut hasher, inputs.len());
+            for (path, oid) in inputs {
+                field(&mut hasher, path);
+                field(&mut hasher, oid.as_str());
+            }
         }
-    } else {
-        let mut inputs: Vec<&(String, Oid)> = parts.inputs.iter().collect();
-        inputs.sort();
-        inputs.dedup();
-        count(&mut hasher, inputs.len());
-        for (path, oid) in inputs {
-            field(&mut hasher, path);
-            field(&mut hasher, oid.as_str());
+        Self(hasher)
+    }
+
+    /// The input hash of `parts`, whose `inputs` are the ones this was made from.
+    pub fn finish(&self, parts: &HashParts<'_>) -> InputHash {
+        let mut hasher = self.0.clone();
+        match parts.digest {
+            Some(digest) => {
+                count(&mut hasher, 1);
+                field(&mut hasher, digest);
+            }
+            None => count(&mut hasher, 0),
         }
-    }
-    match parts.digest {
-        Some(digest) => {
-            count(&mut hasher, 1);
-            field(&mut hasher, digest);
+        count(&mut hasher, parts.commands.len());
+        for command in parts.commands {
+            field(&mut hasher, command);
         }
-        None => count(&mut hasher, 0),
+        field(&mut hasher, parts.toolchain);
+        field(&mut hasher, parts.platform.map_or("", Os::as_str));
+        finish(hasher)
     }
-    count(&mut hasher, parts.commands.len());
-    for command in parts.commands {
-        field(&mut hasher, command);
-    }
-    field(&mut hasher, parts.toolchain);
-    field(&mut hasher, parts.platform.map_or("", Os::as_str));
-    finish(hasher)
 }
 
 /// The exact inventory of a listing, including names, uncommitted bytes and file boundaries.

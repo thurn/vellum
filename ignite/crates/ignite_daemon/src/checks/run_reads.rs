@@ -30,6 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, PoisonError};
 
+use ignite_core::hash::HashedInputs;
 use ignite_core::ids::{CheckName, Oid};
 use ignite_core::inputs;
 use ignite_core::manifest::{Adapter, Family, InputPattern};
@@ -334,7 +335,7 @@ impl Checks {
             };
             // The same original inputs and read changes give the same replacement IDs.
             let recipe = (Arc::as_ptr(&keyed.inputs), old.to_vec(), added.clone());
-            let inputs = rekeyed.entry(recipe).or_insert_with(|| {
+            let (inputs, hashed) = rekeyed.entry(recipe).or_insert_with(|| {
                 let mut inputs: Vec<_> = keyed
                     .inputs
                     .iter()
@@ -347,13 +348,16 @@ impl Checks {
                         .filter_map(|p| ids.get(p).map(|oid| (p.clone(), oid.clone()))),
                 );
                 inputs.sort();
-                share_inputs(&mut shared, inputs)
+                let inputs = share_inputs(&mut shared, inputs);
+                let hashed = HashedInputs::new(&inputs);
+                (inputs, hashed)
             });
             let check = keyed.listed.check.clone();
             *keyed = self.keyed(
                 family,
                 keyed.listed.clone(),
                 Arc::clone(inputs),
+                hashed,
                 RunReads::Known {
                     key: key.clone(),
                     added,

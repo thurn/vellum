@@ -50,26 +50,26 @@ fn setup(os: Os) -> World {
     let base_hash = w.checks.hash_for(family, &base_ids, None, Some(Os::Macos));
     let base_kept = Kept {
         checks: vec![
-            Listed {
+            Arc::new(Listed {
                 location: None,
                 candidate_required: false,
                 check: name("ui:scene-a"),
                 package: None,
                 target: None,
-                inputs: Vec::new(),
+                inputs: Arc::default(),
                 digest: Some("allow-1".to_owned()),
                 refused: None,
-            },
-            Listed {
+            }),
+            Arc::new(Listed {
                 location: None,
                 candidate_required: false,
                 check: name("ui:scene-b"),
                 package: None,
                 target: None,
-                inputs: Vec::new(),
+                inputs: Arc::default(),
                 digest: Some("allow-2".to_owned()),
                 refused: None,
-            },
+            }),
         ],
         sources: ignite_core::ids::InputHash::new("0".repeat(64)).unwrap(),
         reads: None,

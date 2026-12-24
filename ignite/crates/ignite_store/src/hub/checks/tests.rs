@@ -155,7 +155,7 @@ fn costs_keep_the_last_twenty_and_their_median() {
     assert!((kept[0] - 100.0).abs() < 1e-9);
     let reply = stats(&conn, "rust").unwrap();
     assert_eq!(reply.checks[0].median_cost, Some(109.5));
-    assert_eq!(reply.checks[0].unit, "cpu_s");
+    assert_eq!(&*reply.checks[0].unit, "cpu_s");
 }
 
 #[test]
@@ -166,7 +166,7 @@ fn a_new_unit_starts_the_costs_over() {
     add_cost(&conn, "rust:a", 2.0, "instructions", 0).unwrap();
     let reply = stats(&conn, "rust").unwrap();
     assert_eq!(reply.checks[0].median_cost, Some(2.0));
-    assert_eq!(reply.checks[0].unit, "instructions");
+    assert_eq!(&*reply.checks[0].unit, "instructions");
 }
 
 #[test]
@@ -183,7 +183,7 @@ fn a_check_only_its_runs_and_costs_name_is_in_its_family() {
     let names: Vec<&str> = reply.checks.iter().map(|c| c.check.as_str()).collect();
     assert_eq!(names, ["alloc:a", "alloc:b"]);
     assert_eq!(reply.checks[0].median_cost, Some(1500.0));
-    assert_eq!(reply.checks[0].unit, "instructions");
+    assert_eq!(&*reply.checks[0].unit, "instructions");
     assert_eq!(reply.checks[0].state, CheckState::On);
     assert_eq!(reply.checks[1].median_cost, None);
     assert!((reply.family_rate - 0.5).abs() < 1e-9);

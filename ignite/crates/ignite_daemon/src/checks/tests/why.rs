@@ -102,12 +102,12 @@ fn the_hub_can_narrow_a_cold_search_or_report_ambiguity_before_a_build() {
                 startup_cpu_s: None,
                 checks: vec![CheckStats {
                     check,
-                    family: family.to_owned(),
+                    family: family.into(),
                     last_result: None,
                     state: CheckState::On,
                     areas: Vec::new(),
                     median_cost: Some(2.5),
-                    unit: "cpu_s".to_owned(),
+                    unit: "cpu_s".into(),
                 }],
             },
         );
@@ -174,12 +174,12 @@ fn an_exact_known_name_reads_its_record_without_listing_but_inputs_still_list() 
             checks: ["unit:core::one", "unit:core::two"]
                 .map(|check| CheckStats {
                     check: name(check),
-                    family: "unit".to_owned(),
+                    family: "unit".into(),
                     last_result: None,
                     state: CheckState::On,
                     areas: Vec::new(),
                     median_cost: Some(2.5),
-                    unit: "cpu_s".to_owned(),
+                    unit: "cpu_s".into(),
                 })
                 .into(),
         },

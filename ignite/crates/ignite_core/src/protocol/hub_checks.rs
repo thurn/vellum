@@ -1,6 +1,7 @@
 //! Check results, statistics and state on the hub's wire.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
@@ -345,13 +346,13 @@ pub struct AreaStats {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct CheckStats {
     pub check: CheckName,
-    pub family: String,
+    pub family: Arc<str>,
     pub state: CheckState,
     pub areas: Vec<AreaStats>,
     /// The median of the last 20 costs.
     pub median_cost: Option<f64>,
     /// `instructions` (billions) or `cpu_s`.
-    pub unit: String,
+    pub unit: Arc<str>,
     /// When the newest result of this check at any input hash was stored, on the platform the
     /// request named with `platform=` (empty for portable checks). Read from the result cache
     /// when asked, never from the record frozen at the day's start, so it is current. `None`
@@ -379,6 +380,23 @@ pub struct CheckStatsReply {
     pub startup_billions: Option<f64>,
     #[serde(default)]
     pub startup_cpu_s: Option<f64>,
+}
+
+impl CheckStatsReply {
+    /// Keeps the family's name and each unit once, instead of once for each check. A family can
+    /// have hundreds of thousands of checks.
+    pub fn share_texts(&mut self) {
+        let mut shared: Vec<Arc<str>> = Vec::new();
+        for check in &mut self.checks {
+            for text in [&mut check.family, &mut check.unit] {
+                if let Some(found) = shared.iter().find(|found| *found == text) {
+                    *text = Arc::clone(found);
+                } else {
+                    shared.push(Arc::clone(text));
+                }
+            }
+        }
+    }
 }
 
 /// The most history rows the hub includes in one page.

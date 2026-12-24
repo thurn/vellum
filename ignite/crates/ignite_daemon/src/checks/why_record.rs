@@ -43,7 +43,7 @@ pub(super) fn head_lines(
             let runs: u32 = s.areas.iter().map(|a| a.runs).sum();
             let failures: u32 = s.areas.iter().map(|a| a.failures).sum();
             let cost = s.median_cost.map_or_else(String::new, |c| {
-                let unit = if s.unit == "cpu_s" {
+                let unit = if &*s.unit == "cpu_s" {
                     "CPU s"
                 } else {
                     "billion"

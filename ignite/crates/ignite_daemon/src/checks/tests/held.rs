@@ -19,11 +19,11 @@ fn an_empty_change_still_gates_each_held_check_with_its_exact_key() {
                 .map(|check| CheckStats {
                     last_result: None,
                     check: name(check),
-                    family: "pytest".to_owned(),
+                    family: "pytest".into(),
                     state: CheckState::Off,
                     areas: Vec::new(),
                     median_cost: Some(1.0),
-                    unit: "instructions".to_owned(),
+                    unit: "instructions".into(),
                 })
                 .collect(),
         },

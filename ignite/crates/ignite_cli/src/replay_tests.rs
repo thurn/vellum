@@ -126,7 +126,7 @@ fn hub_records_become_gate_checks_without_switched_off_checks_or_left_out_famili
     let stats = |name: &str, state, median_cost, unit: &str| CheckStats {
         last_result: None,
         check: CheckName::new(name).unwrap(),
-        family: name.split(':').next().unwrap().to_owned(),
+        family: name.split(':').next().unwrap().into(),
         state,
         areas: vec![AreaStats {
             area: "core".to_owned(),
@@ -134,7 +134,7 @@ fn hub_records_become_gate_checks_without_switched_off_checks_or_left_out_famili
             failures: 1,
         }],
         median_cost,
-        unit: unit.to_owned(),
+        unit: unit.into(),
     };
     let replies = vec![
         CheckStatsReply {
