@@ -724,6 +724,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-replcond.json"
     ],
+    "tools/tests/test_phase_bridge_b13_controllers.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-controllers.json"
+    ],
     "tools/tests/test_phase_bridge_b13_props.py": [
       "data/card-store.tsv",
       "data/catalogs.json",

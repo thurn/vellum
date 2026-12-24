@@ -101,6 +101,9 @@ TargetHead = Callable[
     [Node, Build, object, object, TargetCounts | None, bool, str],
     tuple[str, ...] | None,
 ]
+# A `controller` of a `Typed` filter other than you and opponents, told whether the filter
+# is a target's: the filter it adds, or "".
+ControllerReader = Callable[[Build, bool], str]
 # A node that Vellum states as a change to the ability expression it is given.
 Modifier = Callable[[Node, Build, str], str]
 # A replacement or static ability node.
@@ -254,6 +257,9 @@ def duration_key(value: object) -> object:
 
 TARGETS: Registry[TargetReader] = Registry("target")
 PROPERTIES: Registry[Reader] = Registry("properties", "target_property")
+CONTROLLERS: Registry[ControllerReader] = Registry(
+    "controller", "target.controller", bridge_only=True
+)
 QUANTITIES: Registry[Reader] = Registry("qty")
 CONDITIONS: Registry[Reader] = Registry("condition", bridge_only=True)
 EFFECTS: Registry[Reader] = Registry("effect")
@@ -382,6 +388,7 @@ class Listed(Protocol):
 ALL: dict[str, Listed] = {
     "TARGETS": TARGETS,
     "PROPERTIES": PROPERTIES,
+    "CONTROLLERS": CONTROLLERS,
     "QUANTITIES": QUANTITIES,
     "CONDITIONS": CONDITIONS,
     "EFFECTS": EFFECTS,
