@@ -95,6 +95,7 @@ was not found and fixed in the same session. Newest first.
   `Capability::ReadsSourceStats` in
   `vellum_kernel/src/table/capability/face.rs`. Guard: `DEPARTED_SOURCE` in
   `vellum_cards/src/library/damage_and_life.rs`.
+
 - **Damage that two creatures dealt at once made one ability trigger twice.**
   Allies at Last has two creatures deal damage to one creature, and that
   creature's "Whenever this creature is dealt damage" triggered once for each of
