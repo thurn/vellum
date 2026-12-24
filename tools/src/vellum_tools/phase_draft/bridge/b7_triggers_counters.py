@@ -254,7 +254,13 @@ def subject(value: object, build: Build) -> str:
 
 def validate_added(node: Node) -> None:
     node.path = "triggers:CounterAdded"
-    if node.fields.get("counter_filter") is not None:
+    counter_filter = node.fields.get("counter_filter")
+    from .b13_events import is_named_counter, validate_counters
+
+    if is_named_counter(counter_filter):
+        validate_counters(node)
+        return
+    if counter_filter is not None:
         intrinsic(node)
         return
     # Phase can omit the intervening if for each permanent's first counter placement.
@@ -272,6 +278,10 @@ def validate_added(node: Node) -> None:
 
 def counter_added(node: Node, build: Build) -> list[Ability]:
     counter_filter = node.take("counter_filter")
+    from .b13_events import counters_put, is_named_counter
+
+    if is_named_counter(counter_filter):
+        return counters_put(node, build, counter_filter)
     if counter_filter is not None:
         chapter = chapter_number(counter_filter)
         if build.description != f"Chapter {chapter}":
