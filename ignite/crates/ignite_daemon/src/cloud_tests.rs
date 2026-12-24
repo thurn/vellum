@@ -507,3 +507,17 @@ fn an_unusable_answer_about_the_staging_lease_is_an_error_and_never_a_grant() {
     };
     stopped.lease("staging", op).unwrap_err();
 }
+
+#[test]
+fn a_result_lookup_reply_over_ten_mebibytes_is_read_whole() {
+    use ignite_core::traits::Hub as _;
+    let reply = format!(r#"{{"results":[null]}}{}"#, " ".repeat(11 * 1024 * 1024));
+    let hub = FakeHttpHub::start(move |_, _, _| (200, reply.clone()));
+    let key = ignite_core::protocol::hub::ResultKey {
+        check: "rust:big".parse().unwrap(),
+        hash: "0".repeat(64).parse().unwrap(),
+        platform: None,
+    };
+    let results = cloud_hub(hub.port).lookup(&[key]).unwrap();
+    assert!(matches!(results.as_slice(), [None]));
+}

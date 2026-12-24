@@ -797,6 +797,10 @@ fn a_ticket_whose_history_is_over_ten_mebibytes_is_read_whole() {
     assert!(body.len() > 10 * 1024 * 1024);
     let hub = FakeHttpHub::start(move |_, _, _| (200, body.clone()));
     let id = TicketId::new("BIG01").unwrap();
-    let detail = hub.client().ticket(&id).unwrap();
-    assert_eq!(detail.history.unwrap().len(), 6000);
+    for detail in [
+        hub.client().ticket(&id),
+        crate::cloud::tests::cloud_hub(hub.port).ticket(&id),
+    ] {
+        assert_eq!(detail.unwrap().history.unwrap().len(), 6000);
+    }
 }

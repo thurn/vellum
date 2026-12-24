@@ -368,7 +368,7 @@ impl CloudHub {
         };
         let answered = sent.and_then(|mut response| {
             let status = response.status().as_u16();
-            let text = if path == "/candidate/recovery" && status == 200 {
+            let text = if status == 200 && reply_may_be_large(path) {
                 response
                     .body_mut()
                     .with_config()
@@ -396,6 +396,12 @@ impl CloudHub {
             )))
         }
     }
+}
+
+/// Whether the reply to `path` can pass the HTTP client's default 10 MiB cap: a tip candidate,
+/// a long-lived ticket's history, or the cached verdicts of thousands of results.
+fn reply_may_be_large(path: &str) -> bool {
+    path == "/candidate/recovery" || path == "/results/lookup" || path.starts_with("/tickets/")
 }
 
 /// The error of a call a cloud session never makes to the hub.
