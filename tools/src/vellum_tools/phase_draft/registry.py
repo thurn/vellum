@@ -238,6 +238,15 @@ EFFECTS: Registry[Reader] = Registry("effect")
 FOLDS: Ordered[Fold] = Ordered("sub_ability", bridge_only=True)
 TARGET_HEADS: Ordered[TargetHead] = Ordered("effect", bridge_only=True)
 ABILITY_FIELDS = AbilityFieldRegistry()
+# The reader of an ability's `multi_target`, keyed by that field's name: its counts.
+TARGET_COUNTS: Registry[Callable[[object, bool], TargetCounts]] = Registry(
+    "multi_target", bridge_only=True
+)
+# Keyed by the type of an effect that acts on every target of an instance of "target":
+# gives the target its reader added, after that many earlier ones, its counts.
+TARGET_SETS: Registry[Callable[[Build, int, TargetCounts], None]] = Registry(
+    "effect", "ability.multi_target", bridge_only=True
+)
 DURATIONS: Registry[DurationReader] = Registry("duration")
 # A play permission's own `duration` other than `UntilEndOfTurn`, which the
 # `GrantCastingPermission` reader reads itself: the `Duration::` expression, once the
@@ -353,6 +362,8 @@ ALL: dict[str, Listed] = {
     "FOLDS": FOLDS,
     "TARGET_HEADS": TARGET_HEADS,
     "ABILITY_FIELDS": ABILITY_FIELDS,
+    "TARGET_COUNTS": TARGET_COUNTS,
+    "TARGET_SETS": TARGET_SETS,
     "DURATIONS": DURATIONS,
     "PERMISSION_DURATIONS": PERMISSION_DURATIONS,
     "TRIGGERS": TRIGGERS,

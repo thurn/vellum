@@ -1,0 +1,771 @@
+{
+  "Early Frost": {
+    "name": "Early Frost",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 1
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Tap up to three target lands.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "SetTapState",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Land"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "scope": {
+            "type": "Single"
+          },
+          "state": {
+            "type": "Tap"
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Tap up to three target lands.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "multi_target": {
+          "min": 0,
+          "max": {
+            "type": "Fixed",
+            "value": 3
+          }
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Blue"
+    ],
+    "scryfall_oracle_id": "9f9cdbc2-d2f2-4390-8506-350fabf3f89a",
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "5DN"
+    ]
+  },
+  "Sea Drake": {
+    "name": "Sea Drake",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Drake"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 3
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flying\nWhen this creature enters, return two target lands you control to their owner's hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flying"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Bounce",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Land"
+              ],
+              "controller": "You",
+              "properties": []
+            },
+            "destination": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "multi_target": {
+            "min": 2,
+            "max": {
+              "type": "Fixed",
+              "value": 2
+            }
+          },
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When ~ enters, return two target lands you control to their owner's hand.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Blue"
+    ],
+    "scryfall_oracle_id": "44d1029f-604e-44d6-89f6-bd18344f5d79",
+    "metadata": {
+      "source_printing_ids": [
+        "5a8b69ff-22ef-451f-8322-b54eec79bacf"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "ME2",
+      "MH2",
+      "P02",
+      "VMA"
+    ],
+    "rulings": [
+      {
+        "date": "2021-06-18",
+        "text": "Although you must choose two lands you control as the targets of Sea Drake's triggered ability, there is no consequence to Sea Drake if the ability doesn't resolve. If one of the lands becomes an illegal target in response, the remaining legal target will be returned to its owner's hand. If both targets have become illegal in response, nothing happens."
+      },
+      {
+        "date": "2021-06-18",
+        "text": "If you can't target two lands you control with the triggered ability (perhaps because you control fewer than two lands), the ability will be removed from the stack. You won't return any lands. There is no consequence for this."
+      }
+    ],
+    "rarities": [
+      "uncommon"
+    ]
+  },
+  "Glimpse the Sun God": {
+    "name": "Glimpse the Sun God",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "X",
+        "White"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Tap X target creatures. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "SetTapState",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "scope": {
+            "type": "Single"
+          },
+          "state": {
+            "type": "Tap"
+          }
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Scry",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Controller"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false,
+          "sub_link": "SequentialSibling"
+        },
+        "duration": null,
+        "description": "Tap X target creatures. Scry 1.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "multi_target": {
+          "min": {
+            "type": "Ref",
+            "qty": {
+              "type": "Variable",
+              "name": "X"
+            }
+          },
+          "max": {
+            "type": "Ref",
+            "qty": {
+              "type": "Variable",
+              "name": "X"
+            }
+          }
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "White"
+    ],
+    "scryfall_oracle_id": "87cc3a67-b4f0-41f0-9e34-745ef23aa479",
+    "metadata": {
+      "source_printing_ids": [
+        "f241e5f7-3168-4bd2-b586-185aad3ae9d9"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "BNG"
+    ],
+    "rulings": [
+      {
+        "date": "2013-09-15",
+        "text": "Scry appears on some spells and abilities with one or more targets. If all of the spell or ability\u2019s targets are illegal when it tries to resolve, it won\u2019t resolve and none of its effects will happen. You won\u2019t scry."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "When you scry, you may put all the cards you look at back on top of your library, you may put all of those cards on the bottom of your library, or you may put some of those cards on top and the rest of them on the bottom."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "You choose how to order cards returned to your library after scrying no matter where you put them."
+      },
+      {
+        "date": "2013-09-15",
+        "text": "You perform the actions stated on a card in sequence. For some spells and abilities, that means you\u2019ll scry last. For others, that means you\u2019ll scry and then perform other actions."
+      },
+      {
+        "date": "2014-02-01",
+        "text": "If you choose zero targets, you\u2019ll just scry 1 when the spell resolves. However, if you choose at least one target and all of Glimpse the Sun God\u2019s targets are illegal as it tries to resolve, the spell won\u2019t resolve and none of its effects will happen. You won\u2019t scry in that case."
+      }
+    ],
+    "rarities": [
+      "uncommon"
+    ]
+  },
+  "Ambush Wolf": {
+    "name": "Ambush Wolf",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Green"
+      ],
+      "generic": 2
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Wolf"
+      ]
+    },
+    "power": {
+      "type": "Fixed",
+      "value": 4
+    },
+    "toughness": {
+      "type": "Fixed",
+      "value": 2
+    },
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Flash (You may cast this spell any time you could cast an instant.)\nWhen this creature enters, exile up to one target card from a graveyard.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [
+      "Flash"
+    ],
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": "Graveyard",
+            "destination": "Exile",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Card"
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "InZone",
+                  "zone": "Graveyard"
+                }
+              ]
+            },
+            "owner_library": false,
+            "enter_transformed": false,
+            "enter_tapped": false,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "multi_target": {
+            "min": 0,
+            "max": {
+              "type": "Fixed",
+              "value": 1
+            }
+          },
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When ~ enters, exile up to one target card from a graveyard.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Green"
+    ],
+    "scryfall_oracle_id": "4c48de92-e053-4af7-b936-d7ec0875e0d3",
+    "metadata": {
+      "source_printing_ids": [
+        "2903832c-318e-42ab-bf58-c682ec2f7afd"
+      ]
+    },
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "pioneer": "legal",
+      "standard": "legal",
+      "standardbrawl": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "FDN"
+    ],
+    "rarities": [
+      "common"
+    ]
+  },
+  "March of the Returned": {
+    "name": "March of the Returned",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Black"
+      ],
+      "generic": 3
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "Return up to two target creature cards from your graveyard to your hand.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "ChangeZone",
+          "origin": "Graveyard",
+          "destination": "Hand",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": "You",
+            "properties": [
+              {
+                "type": "InZone",
+                "zone": "Graveyard"
+              }
+            ]
+          },
+          "owner_library": false,
+          "enter_transformed": false,
+          "enter_tapped": false,
+          "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Return up to two target creature cards from your graveyard to your hand.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "multi_target": {
+          "min": 0,
+          "max": {
+            "type": "Fixed",
+            "value": 2
+          }
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Black"
+    ],
+    "scryfall_oracle_id": "53a40369-0e62-4ad2-a6bd-65a5ff0da65e",
+    "metadata": {
+      "source_printing_ids": [
+        "983f7521-16e3-4057-a482-7d86392daa57"
+      ]
+    },
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "modern": "legal",
+      "oathbreaker": "legal",
+      "pauper": "legal",
+      "paupercommander": "legal",
+      "pioneer": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "THS"
+    ],
+    "rarities": [
+      "common"
+    ]
+  },
+  "Bilbo's Burglaring": {
+    "name": "Bilbo's Burglaring",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Blue",
+        "Blue"
+      ],
+      "generic": 4
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Sorcery"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "For each opponent, gain control of up to one target artifact that player controls.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "GainControl",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ],
+            "controller": "TargetPlayer",
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "For each opponent, gain control of up to one target artifact that player controls.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "multi_target": {
+          "min": 0,
+          "max": {
+            "type": "Ref",
+            "qty": {
+              "type": "PlayerCount",
+              "filter": {
+                "type": "Opponent"
+              }
+            }
+          }
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Blue"
+    ],
+    "scryfall_oracle_id": "b98f6ff6-780f-420e-af22-67c9834db2a9",
+    "legalities": {
+      "brawl": "legal",
+      "commander": "legal",
+      "duel": "legal",
+      "historic": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "timeless": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "HOC"
+    ]
+  },
+  "Dwarven Song": {
+    "name": "Dwarven Song",
+    "mana_cost": {
+      "type": "Cost",
+      "shards": [
+        "Red"
+      ],
+      "generic": 0
+    },
+    "card_type": {
+      "supertypes": [],
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": []
+    },
+    "power": null,
+    "toughness": null,
+    "loyalty": null,
+    "defense": null,
+    "oracle_text": "One or more target creatures become red until end of turn.",
+    "non_ability_text": null,
+    "flavor_name": null,
+    "keywords": [],
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "GenericEffect",
+          "static_abilities": [
+            {
+              "mode": "Continuous",
+              "affected": {
+                "type": "ParentTarget"
+              },
+              "modifications": [
+                {
+                  "type": "SetColor",
+                  "colors": [
+                    "Red"
+                  ]
+                }
+              ],
+              "condition": null,
+              "affected_zone": null,
+              "effect_zone": null,
+              "active_zones": [],
+              "characteristic_defining": false,
+              "description": "become red"
+            }
+          ],
+          "duration": "UntilEndOfTurn",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "One or more target creatures become red until end of turn.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "multi_target": {
+          "min": 1,
+          "max": null
+        },
+        "forward_result": false
+      }
+    ],
+    "triggers": [],
+    "static_abilities": [],
+    "replacements": [],
+    "color_override": null,
+    "color_identity": [
+      "Red"
+    ],
+    "scryfall_oracle_id": "29b7a220-cfcf-4b44-a5fb-737fd47d46cb",
+    "legalities": {
+      "commander": "legal",
+      "duel": "legal",
+      "legacy": "legal",
+      "oathbreaker": "legal",
+      "vintage": "legal"
+    },
+    "printings": [
+      "LEG"
+    ]
+  }
+}

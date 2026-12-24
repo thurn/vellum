@@ -12,6 +12,7 @@ from .registry import (
     DURATIONS,
     EFFECTS,
     PLAYER_SCOPES,
+    TARGET_SETS,
     Reader,
     Registry,
     duration_key,
@@ -58,12 +59,15 @@ def effect(
             f"ability.distribute: unsupported on {kind}", f"distribute:{kind}"
         )
     reader = EFFECTS.reader(kind)
-    if up_to is not None and distribute is None and up_to.most != 1 and kind != "Pump":
-        raise Unsupported(
-            f"ability.multi_target: unsupported on {kind}",
-            node_kind("ability.multi_target", kind),
-        )
-    build.scope = Scope(duration, up_to, keyword, all_players)
+    # Counts the reader never sees: its target is read as one, then counted.
+    several = None
+    if up_to is not None and distribute is None and up_to.stated:
+        if kind in TARGET_SETS:
+            several, up_to = up_to, None
+        elif up_to.most != 1 or up_to.least:
+            TARGET_SETS.reader(kind)
+    before = len(build.targets)
+    build.scope = Scope(duration, up_to, keyword, all_players, several is not None)
     build.consumer = kind
     target_tag = tag(code.fields.get("target")) or ""
     destination = code.fields.get("destination")
@@ -72,6 +76,8 @@ def effect(
     else:
         result = reader(code, build)
     code.finish()
+    if several is not None:
+        TARGET_SETS.reader(kind)(build, before, several)
     build.chain.append(kind)
     build.links.append(
         (kind, target_tag, destination if isinstance(destination, str) else "")

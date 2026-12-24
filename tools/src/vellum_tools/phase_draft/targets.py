@@ -456,6 +456,7 @@ def controller_of_parent(
     first = build.targets[0] if build.targets else ""
     if (
         len(build.targets) != 1
+        or ".range(" in first
         or "controller" not in build.description.lower()
         or not first.startswith(
             ("TargetSpec::creature", "TargetSpec::one(TargetKind::Permanent")
