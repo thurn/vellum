@@ -98,14 +98,13 @@ impl Ctx {
         let mut dealt = Vec::new();
         for &(to, amount) in parts {
             // "3 damage to each of up to two other targets": several targets each take it.
-            let each = match to {
-                Recipients::Permanents(Objects::Target(n))
-                | Recipients::Both(_, Objects::Target(n))
-                    if self.target_is_plural(n) =>
-                {
-                    "each of "
-                }
-                _ => "",
+            let each = if let Recipients::Permanents(Objects::Target(n))
+            | Recipients::Both(_, Objects::Target(n)) = to
+                && self.target_is_plural(n)
+            {
+                "each of "
+            } else {
+                ""
             };
             let to = match to {
                 Recipients::Permanents(objects) if objects == from => "itself".to_owned(),
