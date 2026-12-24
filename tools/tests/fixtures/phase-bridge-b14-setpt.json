@@ -1,0 +1,953 @@
+{
+ "biomass mutation": {
+  "oracle_text": "Creatures you control have base power and toughness X/X until end of turn.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       },
+       "modifications": [
+        {
+         "type": "SetPowerDynamic",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "CostXPaid"
+          }
+         }
+        },
+        {
+         "type": "SetToughnessDynamic",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "CostXPaid"
+          }
+         }
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "have base power and toughness X/X"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Creatures you control have base power and toughness X/X until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "entry_onset": "WithEntry"
+   }
+  ],
+  "static_abilities": [],
+  "triggers": [],
+  "keywords": []
+ },
+ "island of wak-wak": {
+  "oracle_text": "{T}: Target creature with flying has base power 0 until end of turn.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "SetPower",
+         "value": 0
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "have base power 0"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "WithKeyword",
+        "value": "Flying"
+       }
+      ]
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{T}: Target creature with flying has base power 0 until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "entry_onset": "WithEntry"
+   }
+  ],
+  "static_abilities": [],
+  "triggers": [],
+  "keywords": []
+ },
+ "turn to frog": {
+  "oracle_text": "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "RemoveAllAbilities"
+        },
+        {
+         "type": "SetPower",
+         "value": 1
+        },
+        {
+         "type": "SetToughness",
+         "value": 1
+        },
+        {
+         "type": "SetPower",
+         "value": 1
+        },
+        {
+         "type": "SetToughness",
+         "value": 1
+        },
+        {
+         "type": "SetColor",
+         "colors": [
+          "Blue"
+         ]
+        },
+        {
+         "type": "SetCardTypes",
+         "core_types": [
+          "Creature"
+         ]
+        },
+        {
+         "type": "RemoveAllSubtypes",
+         "set": "Creature"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Frog"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "lose all abilities and becomes a blue Frog with base power and toughness 1/1"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Until end of turn, target creature loses all abilities and becomes a blue Frog with base power and toughness 1/1.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "static_abilities": [],
+  "triggers": [],
+  "keywords": []
+ },
+ "mirror entity": {
+  "oracle_text": "Changeling (This card is every creature type.)\n{X}: Until end of turn, creatures you control have base power and toughness X/X and gain all creature types.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Shapeshifter"
+   ]
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       },
+       "modifications": [
+        {
+         "type": "SetPowerDynamic",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "CostXPaid"
+          }
+         }
+        },
+        {
+         "type": "SetToughnessDynamic",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "CostXPaid"
+          }
+         }
+        },
+        {
+         "type": "AddAllCreatureTypes"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "have base power and toughness X/X and gain all creature types"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "X"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{X}: Until end of turn, creatures you control have base power and toughness X/X and gain all creature types.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "entry_onset": "WithEntry"
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [
+     {
+      "type": "AddAllCreatureTypes"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": true,
+    "description": null
+   }
+  ],
+  "triggers": [],
+  "keywords": [
+   "Changeling"
+  ]
+ },
+ "sydri, galvanic genius": {
+  "oracle_text": "{U}: Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn.\n{W}{B}: Target artifact creature gains deathtouch and lifelink until end of turn.",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ]
+  },
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "SetPowerDynamic",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "ObjectManaValue",
+           "scope": {
+            "type": "Recipient"
+           }
+          }
+         }
+        },
+        {
+         "type": "SetToughnessDynamic",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "ObjectManaValue",
+           "scope": {
+            "type": "Recipient"
+           }
+          }
+         }
+        },
+        {
+         "type": "AddType",
+         "core_type": "Artifact"
+        },
+        {
+         "type": "AddType",
+         "core_type": "Creature"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "become an artifact creature with power and toughness each equal to its mana value"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact",
+       {
+        "Non": "Creature"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Blue"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{U}: Target noncreature artifact becomes an artifact creature with power and toughness each equal to its mana value until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "AddKeyword",
+         "keyword": "Deathtouch"
+        },
+        {
+         "type": "AddKeyword",
+         "keyword": "Lifelink"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "gain deathtouch and lifelink"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact",
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "White",
+       "Black"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{W}{B}: Target artifact creature gains deathtouch and lifelink until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "static_abilities": [],
+  "triggers": [],
+  "keywords": []
+ },
+ "into the night": {
+  "oracle_text": "It becomes night. Discard any number of cards, then draw that many cards plus one.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "SetDayNight",
+     "to": "Night"
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Discard",
+      "count": {
+       "type": "UpTo",
+       "max": {
+        "type": "Ref",
+        "qty": {
+         "type": "HandSize",
+         "player": {
+          "type": "Controller"
+         }
+        }
+       }
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Draw",
+       "count": {
+        "type": "Offset",
+        "inner": {
+         "type": "Ref",
+         "qty": {
+          "type": "EventContextAmount"
+         }
+        },
+        "offset": 1
+       },
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "It becomes night. Discard any number of cards, then draw that many cards plus one.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "static_abilities": [],
+  "triggers": [],
+  "keywords": []
+ },
+ "obuun, mul daya ancestor": {
+  "oracle_text": "At the beginning of combat on your turn, up to one target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is Obuun's power. It's still a land.\nLandfall — Whenever a land you control enters, put a +1/+1 counter on target creature.",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Spirit"
+   ]
+  },
+  "abilities": [],
+  "static_abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "SetPowerDynamic",
+          "value": {
+           "type": "Ref",
+           "qty": {
+            "type": "Power",
+            "scope": {
+             "type": "Source"
+            }
+           }
+          }
+         },
+         {
+          "type": "SetToughnessDynamic",
+          "value": {
+           "type": "Ref",
+           "qty": {
+            "type": "Power",
+            "scope": {
+             "type": "Source"
+            }
+           }
+          }
+         },
+         {
+          "type": "AddKeyword",
+          "keyword": "Trample"
+         },
+         {
+          "type": "AddKeyword",
+          "keyword": "Haste"
+         },
+         {
+          "type": "AddType",
+          "core_type": "Creature"
+         },
+         {
+          "type": "RemoveAllSubtypes",
+          "set": "Creature"
+         },
+         {
+          "type": "AddSubtype",
+          "subtype": "Elemental"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "become an X/X Elemental creature with trample and haste"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "Continuous",
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "modifications": [
+          {
+           "type": "AddType",
+           "core_type": "Land"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "It's still a land"
+        }
+       ],
+       "duration": "UntilEndOfTurn",
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "BeginCombat",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of combat on your turn, up to one target land you control becomes an X/X Elemental creature with trample and haste until end of turn, where X is ~'s power. It's still a land.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a land you control enters, put a +1/+1 counter on target creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "keywords": []
+ },
+ "opalescence": {
+  "oracle_text": "Each other non-Aura enchantment is a creature in addition to its other types and has base power and base toughness each equal to its mana value.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "abilities": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Enchantment",
+      {
+       "Non": {
+        "Subtype": "Aura"
+       }
+      }
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddType",
+      "core_type": "Creature"
+     },
+     {
+      "type": "SetPowerDynamic",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectManaValue",
+        "scope": {
+         "type": "Recipient"
+        }
+       }
+      }
+     },
+     {
+      "type": "SetToughnessDynamic",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectManaValue",
+        "scope": {
+         "type": "Recipient"
+        }
+       }
+      }
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Each other non-Aura enchantment is a creature in addition to its other types and has base power and base toughness each equal to its mana value."
+   }
+  ],
+  "triggers": [],
+  "keywords": []
+ },
+ "march of the machines": {
+  "oracle_text": "Each noncreature artifact is an artifact creature with power and toughness each equal to its mana value. (Equipment that's a creature can't equip a creature.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "abilities": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Artifact",
+      {
+       "Non": "Creature"
+      }
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "modifications": [
+     {
+      "type": "AddType",
+      "core_type": "Creature"
+     },
+     {
+      "type": "SetPowerDynamic",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectManaValue",
+        "scope": {
+         "type": "Recipient"
+        }
+       }
+      }
+     },
+     {
+      "type": "SetToughnessDynamic",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectManaValue",
+        "scope": {
+         "type": "Recipient"
+        }
+       }
+      }
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Each noncreature artifact is an artifact creature with power and toughness each equal to its mana value."
+   }
+  ],
+  "triggers": [],
+  "keywords": []
+ }
+}
