@@ -3,10 +3,12 @@
 
 use super::super::words::{self, with_article};
 use super::super::{Attached, Ctx};
+use crate::LayerSpec;
+use crate::Modification;
 use crate::ability::Ability;
 use crate::characteristics::{Keywords, Subtype, Supertypes, Types};
 use crate::definition::{CardDef, Face};
-use crate::effect::{Amount, Players};
+use crate::effect::{Amount, Objects, Players};
 
 impl Ctx {
     /// "Two 2/1 white Insect creature tokens with flying", "a Treasure token"
@@ -212,7 +214,20 @@ impl Ctx {
             self.attached = Attached::Equipment;
         }
         let mut abilities = words::keywords(face.keywords);
-        abilities.extend(self.token_abilities(face));
+        // "A land token named Everywhere that is every basic land type": its types, which
+        // the token's definition gives it by an ability (CR 305.7).
+        let every_type = abilities.is_empty()
+            && matches!(face.abilities, [only] if matches!(
+                only.layer(),
+                Some(LayerSpec {
+                    affected: Objects::This,
+                    condition: None,
+                    modifications: [Modification::AddEveryBasicLandType],
+                })
+            ));
+        if !every_type {
+            abilities.extend(self.token_abilities(face));
+        }
         (self.this, self.attached) = (spell_this, attached);
         // A quotation that the list goes on after has no period.
         if let Some((_, before)) = abilities.split_last_mut() {
@@ -222,7 +237,9 @@ impl Ctx {
                 }
             }
         }
-        let with = if abilities.is_empty() {
+        let with = if every_type {
+            " that is every basic land type".to_owned()
+        } else if abilities.is_empty() {
             String::new()
         } else {
             format!(" with {}", words::list(&abilities, "and"))

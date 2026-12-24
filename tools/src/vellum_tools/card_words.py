@@ -56,6 +56,9 @@ PHRASES: list[tuple[str, str]] = [
     # rewrites are tied to void, so no other "otherwise" is read away.
     (r"\. ?void ?— ?", ". "),
     (r"(\ba spell was warped this turn, .*?\. )otherwise,", r"\1instead"),
+    # A permanent remembers only that it was cast, whoever cast it, and Oracle text says so
+    # either way of the permanent that just entered.
+    (r"\bif it was cast\b", "if you cast it"),
     # A condition made of filler alone: without it, what follows always happens.
     (
         r"\b(if|when) (?:you|they|(?:that|the|a) player|its controller) do(?:es)?\b",

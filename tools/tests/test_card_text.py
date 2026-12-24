@@ -110,6 +110,10 @@ def compared(oracle: str, rendered: str) -> Diff:
             "If an effect would create one or more tokens under your control, it creates "
             "twice that many of those tokens instead.",
         ),
+        (
+            "When this enters, if it was cast, draw a card.",
+            "When this enters, if you cast it, draw a card.",
+        ),
     ],
 )
 def test_the_same_words_pass_except_for_a_card_that_needs_its_exact_text(

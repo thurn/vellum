@@ -1,6 +1,10 @@
+use crate::SpecIx;
+use crate::effect::{Amount, Found};
 use crate::ids::Zone;
 use crate::phrases::instant_or_sorcery;
-use crate::prelude::{Ability, Effect, Filter, Players, gain_life, you};
+use crate::prelude::{
+    Ability, Cost, CostPart, Effect, Filter, ManaCost, Objects, Players, TargetSpec, gain_life, you,
+};
 use crate::render::render_ability;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
@@ -192,4 +196,45 @@ fn exiling_this_card_from_graveyard_renders_its_graveyard_zone() {
         render_ability(&graveyard),
         "{1}{U}, Exile this card from your graveyard: Draw a card."
     );
+}
+
+/// Say Its Name's cost of the card and two others from the graveyard, and its search of the
+/// zones its player chooses among three.
+#[test]
+fn a_card_exiled_with_others_searches_the_zones_its_player_chooses() {
+    static SEARCH: Effect = Effect::SearchZones {
+        searcher: Players::You,
+        owner: &Players::You,
+        zones: &[Zone::Graveyard, Zone::Hand, Zone::Library],
+        filter: Filter::Named("Altanak, the Thrice-Called"),
+        count: Amount::Fixed(1),
+        found: Found::OntoBattlefield,
+        either: true,
+    };
+    static PARTS: [CostPart; 2] = [
+        CostPart::EXILE,
+        CostPart::exile_other(2, Zone::Graveyard, Filter::Named("Say Its Name")),
+    ];
+    let cost = Cost::of(ManaCost::NONE, &PARTS);
+    assert_eq!(
+        render_ability(&Ability::activated(cost).in_graveyard().effect(&SEARCH)),
+        "Exile this card and two other cards named Say Its Name from your graveyard: Search \
+         your graveyard, hand, and/or library for a card named Altanak, the Thrice-Called and \
+         put it onto the battlefield. If you search your library this way, shuffle."
+    );
+}
+
+/// Floodpits Drowner's "Shuffle this creature and target creature ... into their owners'
+/// libraries".
+#[test]
+fn two_permanents_shuffled_away_go_to_their_owners_libraries() {
+    static BOTH: Objects = Objects::And(&Objects::This, &Objects::Target(SpecIx::new(0)));
+    static SHUFFLE: Effect = Effect::ShuffleInto {
+        player: Players::OwnerOf(BOTH),
+        cards: BOTH,
+    };
+    static CREATURE: TargetSpec = TargetSpec::creature();
+    let cost = Cost::of(ManaCost::NONE, &[CostPart::TAP]);
+    let text = render_ability(&Ability::activated(cost).target(&CREATURE).effect(&SHUFFLE));
+    assert!(text.ends_with("into their owners' libraries."), "{text}");
 }

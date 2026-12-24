@@ -12,14 +12,16 @@
 use crate::prelude::*;
 
 // Token printings as made by: Overlord of the Hauntwoods
+/// The token is every basic land type by an ability of its own: its printed type line in the
+/// card store has no subtypes.
+static EVERY_BASIC_LAND_TYPE: LayerSpec = LayerSpec {
+    affected: Objects::This,
+    condition: None,
+    modifications: &[Modification::AddEveryBasicLandType],
+};
+
 static EVERYWHERE: CardDef = Token::Everywhere
-    .subtypes(Subtypes::of(&[
-        Subtype::Plains,
-        Subtype::Island,
-        Subtype::Swamp,
-        Subtype::Mountain,
-        Subtype::Forest,
-    ]))
+    .abilities(&[Ability::static_ability(&EVERY_BASIC_LAND_TYPE)])
     .card();
 
 const EFFECT: Effect =

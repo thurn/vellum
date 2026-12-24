@@ -2,9 +2,10 @@
 //! exiles all creature cards from their graveyard, then sacrifices all creatures they
 //! control, then puts all cards they exiled this way onto the battlefield".
 
-use super::Ctx;
 use super::filters::Kind;
-use crate::effect::{Effect, Objects, Players, PutOnto};
+use super::{Ctx, words};
+use crate::Filter;
+use crate::effect::{Amount, Effect, KeywordEffect, Objects, Players, PutOnto};
 use crate::ids::Zone;
 
 impl Ctx {
@@ -18,6 +19,9 @@ impl Ctx {
         else {
             unreachable!("only an instruction for each player is written here")
         };
+        if let Some(clause) = all_but_bottom(players, effect) {
+            return vec![clause];
+        }
         let mut clauses = self.for_each_player(players, effect);
         if starting_with_you {
             super::clauses::prefix(&mut clauses, "starting with you, ");
@@ -87,4 +91,31 @@ impl Ctx {
              they control, then puts all cards they exiled this way onto the battlefield"
         )])
     }
+}
+
+/// "Each player exiles all but the bottom six cards of their library face down": each
+/// player's library less six, counted from the top.
+fn all_but_bottom(players: Players, effect: &Effect) -> Option<String> {
+    let (
+        Players::EachPlayer,
+        &Effect::Keyword(&KeywordEffect::ExileFaceDown(Objects::LibraryTop {
+            players: &Players::ThatPlayer,
+            count:
+                &Amount::Difference(
+                    &Amount::Count(&Objects::InZoneOf {
+                        zone: Zone::Library,
+                        players: &Players::ThatPlayer,
+                        filter: Filter::Any,
+                    }),
+                    &Amount::Fixed(bottom),
+                ),
+        })),
+    ) = (players, effect)
+    else {
+        return None;
+    };
+    Some(format!(
+        "each player exiles all but the bottom {} cards of their library face down",
+        words::number(bottom)
+    ))
 }

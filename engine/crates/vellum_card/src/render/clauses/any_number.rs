@@ -3,9 +3,11 @@
 //! any number of Equipment you control to target creature you control" and "you may remove a lore
 //! counter from each of any number of Sagas you control".
 
-use super::super::Ctx;
 use super::super::filters::Kind;
-use crate::effect::{Amount, Effect, Objects, Players};
+use super::super::{Ctx, words};
+use crate::Filter;
+use crate::effect::{Amount, Condition, Effect, Objects, Players};
+use crate::{Duration, Modification};
 
 /// What an ability's choice of any number of objects ([`Effect::ChooseCards`] with `up_to`) picks
 /// among, for its prompt: "other creatures", "Equipment", "Sagas". The player who controls them is
@@ -82,6 +84,101 @@ impl Ctx {
             let said = c.several(among, unsaid);
             format!("{before}any number of {said}{after}")
         }))
+    }
+
+    /// "Tap any number of untapped creatures you control. This creature gets +1/+1 until end
+    /// of turn for each creature tapped this way." The text offers no "may": the choice of
+    /// any number already allows none.
+    pub(super) fn any_number_tapped(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        static EACH: Modification = Modification::plus_pt_by(&Amount::ThatMany, &Amount::ThatMany);
+        let [
+            Effect::ChooseCards {
+                player: Players::You,
+                among: among @ Objects::All { filter, .. },
+                count: Amount::Fixed(u8::MAX),
+                up_to: true,
+                ..
+            },
+            Effect::Tap(Objects::Those),
+            Effect::Modify {
+                objects: Objects::This,
+                modifications: [by],
+                duration: Duration::EndOfTurn,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if *by != EACH {
+            return None;
+        }
+        let tapped = self.several(*among, false);
+        let Filter::All(parts) = *filter else {
+            return None;
+        };
+        let kind = parts.iter().find_map(|&part| {
+            if let Filter::Types(set) = part {
+                Some(words::types(set).join(" "))
+            } else {
+                None
+            }
+        })?;
+        let this = self.objects(Objects::This);
+        self.plural = false;
+        Some(vec![
+            format!("tap any number of {tapped}"),
+            format!("{this} gets +1/+1 until end of turn for each {kind} tapped this way"),
+        ])
+    }
+
+    /// "Mill that many cards. You may put any number of legendary and/or enchantment cards
+    /// from among them into your hand. If you put no cards into your hand this way, ...". The
+    /// cards are the ones you milled, so their owners' hands are yours.
+    pub(super) fn any_number_from_milled(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            mill @ Effect::Mill {
+                player: Players::You,
+                ..
+            },
+            Effect::ChooseCards {
+                player: Players::You,
+                among: Objects::Matching(&Objects::Those, Filter::AnyOf(either)),
+                count: Amount::Fixed(u8::MAX),
+                up_to: true,
+                ..
+            },
+            Effect::ReturnToHand(Objects::Those),
+            Effect::If {
+                condition: Condition::Not(&Condition::Did),
+                then,
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        #[allow(
+            clippy::wildcard_enum_match_arm,
+            reason = "only supertypes and types are adjectives of \"cards\""
+        )]
+        let kinds = either
+            .iter()
+            .map(|&each| match each {
+                Filter::Supertypes(set) => Some(words::supertypes(set).join(" ")),
+                Filter::Types(set) => Some(words::types(set).join(" ")),
+                _ => None,
+            })
+            .collect::<Option<Vec<_>>>()?;
+        let mut clauses = self.effect(&mill);
+        clauses.push(format!(
+            "you may put any number of {} cards from among them into your hand",
+            words::list(&kinds, "and/or")
+        ));
+        let then = self.effect(then).join(" ");
+        clauses.push(format!(
+            "if you put no cards into your hand this way, {then}"
+        ));
+        Some(clauses)
     }
 
     /// The objects of `among` in the plural, for a choice of any number of them: "other creatures you

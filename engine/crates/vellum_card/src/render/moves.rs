@@ -585,7 +585,7 @@ impl Ctx {
     /// "Search its owner's graveyard, hand, and library for any number of cards with the same
     /// name as that card and exile them. Then that player shuffles." A search of the
     /// searcher's own zones reads as [`Ctx::search`] does: "exile them, then shuffle".
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // One arm per found kind.
     pub(super) fn search_zones(
         &mut self,
         searcher: Players,
@@ -673,10 +673,17 @@ impl Ctx {
             let zones = list(&names, "and");
             if either {
                 let shuffle = c.verb("shuffle", "shuffles");
-                let found = found.replacen(", put", ", and put", 1);
+                // "..., reveal it, and put it into your hand", or "... and put it onto the
+                // battlefield" where one verb follows.
+                let found = if found.contains(", put") {
+                    format!(", {}", found.replacen(", put", ", and put", 1))
+                } else {
+                    format!(" and {found}")
+                };
+                let zones = list(&names, "and/or");
                 return format!(
-                    "{whose} library and/or graveyard for {cards}, {found}. If you search \
-                     your library this way, {shuffle}"
+                    "{whose} {zones} for {cards}{found}. If you search your library this way, \
+                     {shuffle}"
                 );
             }
             if own && library {
