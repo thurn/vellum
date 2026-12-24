@@ -107,6 +107,16 @@ def tag(value: object) -> str | None:
     return None
 
 
+def color_list(value: object) -> list[object]:
+    """A list of colors, which Phase gives plainly or as `{"type": "Fixed", "value": [..]}`."""
+    if tag(value) == "Fixed":
+        node = Node(value, "colors")
+        node.expect("type", "Fixed")
+        value = node.take("value")
+        node.finish()
+    return items(value)
+
+
 COLORS: dict[str, str] = dict(
     zip(("White", "Blue", "Black", "Red", "Green", "Colorless"), "WUBRGC")
 )

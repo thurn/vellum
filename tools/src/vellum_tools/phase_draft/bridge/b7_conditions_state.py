@@ -14,6 +14,7 @@ from ..node import (
     TYPES,
     Node,
     Unsupported,
+    color_list,
     items,
     node_kind,
     number,
@@ -218,7 +219,7 @@ def monarch(node: Node, build: Build) -> str:
 
 def devotion(node: Node, build: Build) -> str:
     kind = "condition:DevotionGE.colors"
-    colors = [color(value, kind) for value in items(node.take("colors"))]
+    colors = [color(value, kind) for value in color_list(node.take("colors"))]
     if len(colors) == 1:
         mask = colors[0]
     elif len(colors) == 2 and colors[0] != colors[1]:

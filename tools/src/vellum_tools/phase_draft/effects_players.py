@@ -25,7 +25,7 @@ import re
 from .amounts import amount
 from .build import Build, Target
 from .effects import PLAYER_COUNTS, affected, targeted, unsupported
-from .node import COLORS, Node, Unsupported, fixed, items, tag
+from .node import COLORS, Node, Unsupported, color_list, fixed, items, tag
 from .registry import DURATIONS, EFFECTS, Reader, duration_key
 from .targets import filter_of, take_another, target
 
@@ -446,7 +446,7 @@ def mana(code: Node, build: Build) -> str:
     # an effect cannot hold, so a colorless `Ref` is rejected.
     count = fixed(raw, 1, 255) if kind == "Colorless" else 0
     if kind == "Fixed":
-        colors = items(produced.take("colors"))
+        colors = color_list(produced.take("colors"))
         names = {color for color in colors if isinstance(color, str)}
         if len(names) != 1:
             raise reject("Mana", "produced.colors", "expected one color")
@@ -461,7 +461,7 @@ def mana(code: Node, build: Build) -> str:
             f"add_mana_of_kind(you(), ManaColor::Colorless, Amount::Fixed({count}))"
         )
     elif kind == "AnyOneColor":
-        options = items(produced.take("color_options"))
+        options = color_list(produced.take("color_options"))
         if sorted(map(str, options)) != sorted(c for c in COLORS if c != "Colorless"):
             raise reject("Mana", "produced.color_options", "not all five colors")
         result = f"add_mana_of_one_color(you(), {amount(raw, build)})"

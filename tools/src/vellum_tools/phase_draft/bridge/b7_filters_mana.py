@@ -5,7 +5,7 @@ from __future__ import annotations
 from math import comb
 
 from ..build import Build
-from ..node import COLORS, Node, Unsupported, fixed, items, node_kind
+from ..node import COLORS, Node, Unsupported, color_list, fixed, items, node_kind
 from ..registry import PRODUCED, PROPERTIES, Reader
 
 
@@ -48,7 +48,7 @@ def power_or_toughness(node: Node, build: Build) -> str:
 
 def colors(value: object, *, colorless: bool = False) -> list[str]:
     result: list[str] = []
-    for color in items(value):
+    for color in color_list(value):
         if (
             not isinstance(color, str)
             or color not in COLORS
