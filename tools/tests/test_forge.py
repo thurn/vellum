@@ -1815,7 +1815,7 @@ def test_a_source_of_restricted_mana_is_tapped_for_the_mana_vellum_made() -> Non
         {"taps": ["Cavern"], "mana": [made]},
     ]
     tapped = forge.taps(cast, actions, trace, 0, cards, set())
-    assert tapped == [{"card": "Cavern", "color": "U", "restricted": True}]
+    assert tapped == [{"card": "Cavern", "color": "U", "restricted": True, "units": 1}]
     assert forge.replays_plan(plan, paid_as_made=True)
     assert not forge.replays_plan(plan, paid_as_made=False)
     # A trace with no mana of the source can't say which ability it activated.
