@@ -43,6 +43,16 @@ was not found and fixed in the same session. Newest first.
   Guard: `a_search_reads_an_amount_as_its_bound` in
   `vellum_rules_tests/tests/all/taken_costs.rs`. No type yet tells a filter
   whose reader must evaluate an amount from one that reads X.
+
+- **A "one or more" ability that triggered twice asked for an order in one
+  layout and not in the other.** With Traveling Chocobo, the two triggers of
+  Valley Questcaller's ability waited apart in `Small` and as one batch in
+  `Large`, even in a game whose table has no batches, so the two layouts asked
+  different questions. `queue_batched_zone_trigger` now queues each trigger
+  through `queue`, as every other trigger is. Guard: "a one or more ability that
+  a Bird entering caused triggers twice" in
+  `vellum_cards/src/library/again.rs`, which is played in both layouts.
+
 - **A creature spell given haste until end of turn entered without it.** "When
   you next cast a creature spell this turn, it gains haste until end of turn"
   changed nothing, because an effect was started on a spell only when it lasted

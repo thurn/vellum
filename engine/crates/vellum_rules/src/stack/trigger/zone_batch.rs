@@ -6,7 +6,9 @@
 use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TriggerBatch as _;
 
+use super::times::Caused;
 use super::{ability, graveyard, subject::MatchSubject, visit_kind};
+use crate::bitboard::Bitboard;
 use crate::card::{TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -43,10 +45,18 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             let TriggerEvent::PutIntoGraveyard { from: origin } = trigger.event else {
                 return Ok(());
             };
-            for (slot, from) in moved.clone() {
+            // One creature dying among the cards is enough to cause it, so in a game that asks,
+            // the cards of those creatures are matched before the rest.
+            let creatures_first = t.can(Capability::CreaturesDyingAgain);
+            let first = moved.clone().filter(|&(slot, from)| {
+                creatures_first && Caused::arrived(s, slot, from).is_a_creature_dying(s)
+            });
+            let first: Vec<_> = first.collect();
+            for (slot, from) in first.into_iter().chain(moved.clone()) {
                 if origin.is_some_and(|origin| origin != from) {
                     continue;
                 }
+                let caused = Caused::arrived(s, slot, from);
                 let object = s.object_ref(slot);
                 // The shared graveyard has no owner. Match with the player who put the card
                 // there, just as ordinary graveyard arrival triggers do.
@@ -71,7 +81,8 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                 let info = graveyard::arrival(s, object, &trigger.whose, &subject, || {
                     words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                 });
-                let matched = info.map(|info| queue_batched_zone_trigger(s, t, of, info, words));
+                let matched =
+                    info.map(|info| queue_batched_zone_trigger(s, t, of, info, words, caused));
                 if putter.is_some() {
                     s.disown(slot);
                 }
@@ -110,43 +121,32 @@ pub(crate) fn match_batched_entering<L: Layout>(
             source,
             controller,
         };
-        let entered = arrived
-            .iter()
-            .map(|&slot| s.object_ref(slot))
-            .find(|&object| {
-                subject.matches(object, || {
-                    words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
-                })
-            });
-        if let Some(object) = entered {
+        let mut entered = arrived.iter().copied().filter(|&slot| {
+            subject.matches(s.object_ref(slot), || {
+                words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
+            })
+        });
+        if let Some(first) = entered.next() {
+            // Any one of them may be what an effect asks of the cause.
+            let mut all = Bitboard::single(first);
+            entered.for_each(|slot| all.insert(slot));
+            let object = s.object_ref(first);
             let info = TriggerInfo::new(Some(object), controller, L::Count::ZERO);
-            queue_occurrence(s, t, of, info, words, true)?;
+            queue_batched_zone_trigger(s, t, of, info, words, Caused::Entering(all))?;
         }
         Ok(())
     })
 }
 
-/// Queues one occurrence for each source permanent of a "one or more" ability about permanents
-/// that did not enter the battlefield.
+/// Queues one occurrence for each source permanent of a "one or more" ability, which `caused`
+/// made trigger.
 pub(super) fn queue_batched_zone_trigger<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     of: AbilityRef<L, TriggeredAbility>,
     info: TriggerInfo<L>,
     words: Option<Words>,
-) -> Result<bool, Full> {
-    queue_occurrence(s, t, of, info, words, false)
-}
-
-/// [`queue_batched_zone_trigger`], where `entering` says that permanents entering the
-/// battlefield caused it, which some effects that make abilities trigger again ask.
-fn queue_occurrence<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    of: AbilityRef<L, TriggeredAbility>,
-    info: TriggerInfo<L>,
-    words: Option<Words>,
-    entering: bool,
+    caused: Caused<L>,
 ) -> Result<bool, Full> {
     let mut pending = PendingTrigger {
         of,
@@ -177,10 +177,10 @@ fn queue_occurrence<L: Layout>(
     let again = if t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn() {
         0
     } else {
-        super::times::additional(s, t, &of, entering)
+        super::times::additional(s, t, &of, || caused)
     };
     for _ in 0..=again {
-        s.queue_trigger(pending)?;
+        super::queue(s, t, pending)?;
     }
     Ok(true)
 }

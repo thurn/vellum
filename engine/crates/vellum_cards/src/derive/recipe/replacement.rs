@@ -37,6 +37,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             Zone::Stack => vec![Recipe::Cast(P0, *filter, zone, 1)],
             Zone::Nowhere | Zone::Merged | Zone::Command => vec![],
         },
+        Replaced::Dies(_) => vec![Recipe::Destroy(P0), Recipe::Destroy(P1)],
         // The source itself put into a graveyard: removed from the battlefield, or discarded.
         Replaced::ThisPutInto(Zone::Graveyard) => vec![
             Recipe::RemoveSource,

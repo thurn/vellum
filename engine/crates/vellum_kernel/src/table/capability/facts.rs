@@ -265,6 +265,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
 /// The facts a condition about what happened earlier in the turn needs a game to keep: the spells
 /// a player cast, or the combat damage one was dealt. None for any other condition.
 fn facts_of_the_turn(condition: &Condition) -> Capabilities {
+    if matches!(condition, Condition::PutCounterThisTurn(..)) {
+        return Capability::LorePutBy.bit();
+    }
     if matches!(condition, Condition::CastSpellOfColor(..)) {
         Capability::SpellColorsCast.bit()
     } else if matches!(condition, Condition::CastSpellThisTurn(..)) {

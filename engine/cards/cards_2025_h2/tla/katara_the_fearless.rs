@@ -14,7 +14,10 @@ use crate::prelude::*;
 static ALLIES_TRIGGER_AGAIN: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::TriggersAgain {
-        sources: Filter::All(&[Filter::Subtype(Subtype::Ally), yours()]),
+        sources: TriggerSources::Permanents(Filter::All(&[
+            Filter::Subtype(Subtype::Ally),
+            yours(),
+        ])),
         cause: TriggerCause::Any,
     },
     when: When::AsUsual,

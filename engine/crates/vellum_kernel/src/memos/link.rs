@@ -285,6 +285,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::ColorSpent(_, _)
             | Memo::Drawn
             | Memo::DiscardedOn { .. }
+            | Memo::LorePutBy(_)
             | Memo::Solved
             | Memo::Monstrous
             | Memo::Marks(_)

@@ -213,6 +213,9 @@ fn add_lore<L: Layout>(
     let before = game.state.counters_of(slot, kind);
     let layered = game.state.layers_read_counters(game.table, slot, kind);
     let e = game.state.add_counters(object, kind, amount, layered)?;
+    if game.table.can(crate::table::Capability::LorePutBy) {
+        game.state.note_lore_put(slot, by.player)?;
+    }
     game.settle(by.put(e))?;
     if game.table.can(crate::table::Capability::Saga) {
         crate::saga::match_lore(game.state, game.table, slot, before)?;

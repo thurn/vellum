@@ -571,7 +571,7 @@ fn reads_link(def: &CardDef) -> bool {
     reads
         || abilities
             .flat_map(Ability::targets)
-            .any(|spec| spec.put_with_this)
+            .any(|spec| spec.with_this && spec.kind != vellum_card::TargetKind::ExiledCard)
 }
 
 fn with_face(def: &CardDef, index: usize, face: Face) -> &'static CardDef {

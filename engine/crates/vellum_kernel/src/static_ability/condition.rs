@@ -54,6 +54,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
+        | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -110,6 +111,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
+        | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -161,6 +163,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
+        | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -230,6 +233,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             compared(|n| matches!(n, Counted::CounterKinds(_))),
             Inputs::ANY_COUNTERS,
         ),
+        (condition.any(&|c| *c == HOST_ATTACKING), Inputs::ATTACKERS),
     ]
     .into_iter()
     .filter(|&(reads, _)| reads)
@@ -290,6 +294,15 @@ const fn tally_players(players: Players) -> Option<Players> {
     }
 }
 
+/// "As long as equipped creature is attacking", of the creature the permanent with the ability
+/// is attached to (see [CR 508.1k]): "Each chosen creature still controlled by the active player
+/// becomes an attacking creature. It remains an attacking creature until it's removed from
+/// combat or the combat phase ends, whichever comes first." The one condition the layers read of
+/// a combat role ([`Inputs::ATTACKERS`]).
+///
+/// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
+const HOST_ATTACKING: Condition = Condition::Is(Objects::AttachedTo, Filter::Attacking);
+
 /// Whether [`holds`] reads `condition`.
 pub(crate) fn supported(condition: &Condition) -> bool {
     match condition {
@@ -298,6 +311,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Monstrous(Objects::This)
         | Condition::Renowned(Objects::This)
         | Condition::Paired(Objects::This)
+        | Condition::Is(Objects::AttachedTo, Filter::Attacking)
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
         Condition::Compare(..) if flag_compared(condition).is_some() => true,
         Condition::Compare(left, _, right) => counted(left).is_some() && counted(right).is_some(),
@@ -318,6 +332,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
+        | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
@@ -627,6 +642,10 @@ pub fn holds<L: Layout>(
             comparison.holds_wide(amount(left), amount(right))
         }
         Condition::Is(Objects::This, filter) => results.is(*filter),
+        Condition::Is(Objects::AttachedTo, Filter::Attacking) => {
+            (s.object(s.battlefield()[at]).attached_to())
+                .is_some_and(|host| s.object(host).is_attacking())
+        }
         Condition::Holds(
             Players::You,
             designation @ vellum_card::PlayerDesignation::CitysBlessing,
@@ -650,6 +669,7 @@ pub fn holds<L: Layout>(
         | Condition::Is(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
+        | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)

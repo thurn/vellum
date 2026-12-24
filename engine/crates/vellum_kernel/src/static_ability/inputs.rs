@@ -65,6 +65,10 @@ impl Inputs {
     /// have ...".
     pub const STEP: Inputs = Inputs(1024);
 
+    /// Which creatures are attacking, which an "as long as" asks of the creature a permanent is
+    /// attached to: "as long as equipped creature is attacking".
+    pub const ATTACKERS: Inputs = Inputs(2048);
+
     /// Both sets' inputs.
     #[inline]
     #[must_use]

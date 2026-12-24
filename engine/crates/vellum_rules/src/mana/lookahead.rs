@@ -287,6 +287,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)
             | Rewrite::WinFlips
+            | Rewrite::ExileLinked
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst

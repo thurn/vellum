@@ -250,6 +250,12 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             {
                 mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
             }
+            // The body is done once the batch has moved, where nothing can be asked.
+            (Replaced::Dies(_), Rewrite::ExileLinked)
+                if matches!(ability.body(), Behavior::Data(effect) if !effect.asks()) =>
+            {
+                mask = mask | ReplacementKind::Move | ReplacementKind::MoveChoice;
+            }
             // Entering is a move to the battlefield, replaced as the move's destination is.
             (Replaced::Enters { .. }, Rewrite::ToZone(instead)) if instead != Zone::Battlefield => {
                 mask = mask | ReplacementKind::Move | ReplacementKind::Entry;
@@ -367,6 +373,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Replaced::Draw(..)
                 | Replaced::DrawOfAny(_)
                 | Replaced::PutInto(..)
+                | Replaced::Dies(_)
                 | Replaced::Enters { .. }
                 | Replaced::Discarded
                 | Replaced::ThisPutInto(_)
@@ -382,6 +389,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
+                | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
                 | Rewrite::EntersUntapped
                 | Rewrite::EntersPrepared

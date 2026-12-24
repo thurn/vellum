@@ -242,6 +242,16 @@ impl Replacement {
         }
     }
 
+    /// "If [a permanent the filter accepts] would die, instead exile it and [do something]", with
+    /// what is done the ability's effect: `Ability::replacing(&Replacement::exiles_dying(..))
+    /// .effect(..)` ([`Rewrite::ExileLinked`]).
+    pub const fn exiles_dying(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::Dies(objects),
+            rewrite: Rewrite::ExileLinked,
+        }
+    }
+
     /// "If [objects] would enter and it wasn't cast, put it into [instead] instead": "If a
     /// nontoken creature would enter and it wasn't cast, exile it instead."
     pub const fn enters_not_cast(objects: &'static Filter, instead: Zone) -> Replacement {
@@ -348,6 +358,10 @@ pub enum Replaced {
     /// An object the filter accepts, read for the permanent's controller, being put into a
     /// zone from any zone.
     PutInto(&'static Filter, Zone),
+    /// A permanent the filter accepts, read for the controller of the one with the ability,
+    /// dying ([CR 700.4](https://yawgatog.com/resources/magic-rules/#R7004)): "The term dies
+    /// means “is put into a graveyard from the battlefield.”"
+    Dies(&'static Filter),
     /// An object the filter accepts entering the battlefield from any zone, other than the
     /// permanent with the ability. The filter is read for the permanent's controller and asked
     /// of the object as it would exist on the battlefield
@@ -472,6 +486,17 @@ pub enum Rewrite {
     ToZone(Zone),
     /// The object goes to this zone instead with one counter on it.
     ToZoneWithCounter(Zone, CounterKind),
+    /// The object is exiled instead, linked to the permanent with the ability as
+    /// [`crate::Effect::ExileLinked`] links a card, so that another ability of it finds "the
+    /// cards exiled with" it ([CR 607.2a]): "The second ability refers only
+    /// to cards in the exile zone that were put there as a result of an instruction to exile
+    /// them in the first ability." Then the ability's [`body`](crate::Ability::body) is done,
+    /// once for each object exiled, with "you" the permanent's controller: "exile it and you gain 2
+    /// life". The body asks nothing. It is done although the permanent leaves at the same time.
+    /// The Darkness Crystal.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    ExileLinked,
     /// It enters tapped.
     EntersTapped,
     /// It enters untapped, whatever would have it enter tapped

@@ -517,11 +517,7 @@ pub(super) fn fire_through<L: Layout>(
             let again = if once {
                 0
             } else {
-                // A land played enters too, but "whenever a player plays a land" is caused by
-                // the playing.
-                let entering = matches!(e, MatchedEvent::Enters { .. })
-                    && trigger.event != TriggerEvent::PlaysLand;
-                times::additional(s, t, &of, entering)
+                times::additional(s, t, &of, || times::Caused::by(s, trigger, e))
             };
             if L::Batch::SUPPORTED && t.batches() {
                 let Some(mut batch) = times::batch(s, t, trigger, of.source, e) else {
@@ -572,10 +568,22 @@ pub(super) fn fire_through<L: Layout>(
 /// sacrifice trigger is matched before the event and comes here.
 ///
 /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+#[inline]
 pub(crate) fn enqueue<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    pending: PendingTrigger<L>,
+) -> Result<(), Full> {
+    enqueue_caused(s, t, pending, times::Caused::Otherwise)
+}
+
+/// [`enqueue`] for an ability that `caused` made trigger, which an effect that has it trigger
+/// an additional time may ask.
+fn enqueue_caused<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
     mut pending: PendingTrigger<L>,
+    caused: times::Caused<L>,
 ) -> Result<(), Full> {
     let a = ability(t, &pending.of);
     if !crate::interpret::condition_holds(s, t, &pending, a) {
@@ -590,7 +598,7 @@ pub(crate) fn enqueue<L: Layout>(
     let again = if a.is_once_each_turn() {
         0
     } else {
-        times::additional(s, t, &pending.of, false)
+        times::additional(s, t, &pending.of, || caused)
     };
     for _ in 0..=again {
         queue(s, t, pending)?;

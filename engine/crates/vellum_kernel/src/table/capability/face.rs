@@ -107,6 +107,18 @@ impl Capability {
         found |= Capabilities::when(grants_choice, Capability::GrantsEntryChoice);
         let grants_rule = face.grants.iter().any(|a| a.rule().is_some());
         found |= Capabilities::when(grants_rule, Capability::GrantsRule);
+        let dying_again = (face.abilities.iter().chain(face.grants)).any(|a| {
+            a.rule().is_some_and(|rule| {
+                matches!(
+                    rule.what,
+                    vellum_card::Governed::TriggersAgain {
+                        cause: vellum_card::TriggerCause::CreatureDying,
+                        ..
+                    }
+                )
+            })
+        });
+        found |= Capabilities::when(dying_again, Capability::CreaturesDyingAgain);
         let gives_triggers = (0..face.grants.len()).any(|i| {
             face.grants[i].trigger().is_some() && crate::listener::given_by_exception(face, i)
         });

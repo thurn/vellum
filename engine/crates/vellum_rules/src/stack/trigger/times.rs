@@ -4,15 +4,17 @@
 //! Implements: none. The trigger module declares the rules of occurrences and additional times.
 
 use super::draw;
+use crate::bitboard::Bitboard;
 use crate::card::{Subject, Trigger, TriggerEvent};
 use crate::continuous::rule_change::makers;
 use crate::filter::Evaluate;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Recipient};
 use crate::state::{AbilityRef, RuleKind, TriggeredAbility, Zone};
 use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
-use vellum_card::{DamageTaker, Governed, TriggerCause};
+use vellum_card::{DamageTaker, Governed, TriggerCause, TriggerSources, Types};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 /// How many times a trigger that fires on `e` triggers: for a draw event, as many as the cards it
@@ -92,13 +94,107 @@ fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
     }
 }
 
-/// How many additional times the ability `of` triggers, of the permanent it is on ([CR 603.2d]): "An ability may state that a triggered ability triggers additional times. In this
-/// case, rather than simply determining that such an ability has triggered, determine how many
-/// times it should trigger, then that ability triggers that many times." Each permanent that
-/// says so adds one. Its filter is read of the source, which is still where it was as an ability
-/// that looks back in time is matched, so permanents that leave together count each other. One
-/// test in a game with no such card. `entering` says that a permanent entering the battlefield
-/// caused it, which some of them ask ([`TriggerCause::PermanentEntering`]).
+/// What made an ability trigger, as far as an effect that has it trigger again may ask
+/// ([`TriggerCause`]).
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Caused<L: Layout> {
+    /// Neither of the others.
+    Otherwise,
+    /// These permanents entered the battlefield at once: one, or for "one or more" all that the
+    /// ability is about.
+    Entering(Bitboard<L::Slot>),
+    /// This permanent, still on the battlefield, is about to go to a graveyard.
+    Dying(ObjectRef<L>),
+    /// This object went from the battlefield to a graveyard, where it is now.
+    Died(ObjectRef<L>),
+}
+
+impl<L: Layout> Caused<L> {
+    /// What caused `trigger` to trigger on `e`. A land played enters too, but "whenever a player
+    /// plays a land" is caused by the playing.
+    #[inline]
+    pub(super) fn by(s: &State<L>, trigger: &Trigger, e: &MatchedEvent<L>) -> Self {
+        if let MatchedEvent::Enters { object, .. } = *e
+            && trigger.event != TriggerEvent::PlaysLand
+            && s.is_current(object)
+        {
+            Caused::Entering(Bitboard::single(object.slot))
+        } else if let MatchedEvent::PutIntoGraveyard { object, from, .. } = *e {
+            Caused::came_from(object, from)
+        } else {
+            Caused::Otherwise
+        }
+    }
+
+    /// What caused `trigger`, one that looks back in time, to trigger on the permanent `left`
+    /// going to `to`. "Whenever you sacrifice a creature" is caused by the sacrifice and not by
+    /// the creature dying (The Masamune's ruling).
+    #[inline]
+    pub(super) fn leaving(trigger: &Trigger, left: ObjectRef<L>, to: Zone) -> Self {
+        if to == Zone::Graveyard && trigger.event != TriggerEvent::Sacrifices {
+            Caused::Dying(left)
+        } else {
+            Caused::Otherwise
+        }
+    }
+
+    /// What the object in `slot`, which came to its graveyard from `from`, has caused.
+    #[inline]
+    pub(super) fn arrived(s: &State<L>, slot: L::Slot, from: Zone) -> Self {
+        Caused::came_from(s.object_ref(slot), from)
+    }
+
+    #[inline]
+    fn came_from(object: ObjectRef<L>, from: Zone) -> Self {
+        if from == Zone::Battlefield {
+            Caused::Died(object)
+        } else {
+            Caused::Otherwise
+        }
+    }
+
+    /// Whether it is a creature dying, by what the permanent is just before it leaves or was
+    /// then, which is kept in a game that asks ([`super::look_back::match_look_back`]).
+    pub(super) fn is_a_creature_dying(self, s: &State<L>) -> bool {
+        match self {
+            Caused::Dying(object) => s.derived(object.slot).types.contains(Types::CREATURE),
+            Caused::Died(object) => s.last_known_rows().iter().any(|row| {
+                row.object().slot == object.slot
+                    && row.object().incarnation.wrapping_add(1) == object.incarnation
+                    && row.derived.types.contains(Types::CREATURE)
+            }),
+            Caused::Entering(_) | Caused::Otherwise => false,
+        }
+    }
+
+    /// Whether `cause` accepts it, as said by the permanent `maker` that `you` control.
+    fn is(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        cause: TriggerCause,
+        maker: L::Slot,
+        you: Seat,
+    ) -> bool {
+        match (cause, self) {
+            (TriggerCause::Any, _) => true,
+            (TriggerCause::PermanentEntering(filter), Caused::Entering(entered)) => {
+                entered.any(|slot| filter.matches(s, t, slot, you, &s.words_of(maker)))
+            }
+            (TriggerCause::CreatureDying, caused) => caused.is_a_creature_dying(s),
+            (TriggerCause::PermanentEntering(_), _) => false,
+        }
+    }
+}
+
+/// How many additional times the ability `of` triggers, of the permanent or emblem it is on
+/// ([CR 603.2d]): "An ability may state that a triggered ability triggers additional times. In
+/// this case, rather than simply determining that such an ability has triggered, determine how
+/// many times it should trigger, then that ability triggers that many times." Each static
+/// ability that says so adds one. Its filter is read of the source, which is still where it was
+/// as an ability that looks back in time is matched, so permanents that leave together count
+/// each other. One test in a game with no such card. `caused` says what made it trigger, which
+/// some of them ask ([`TriggerCause`]).
 ///
 /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
 #[inline]
@@ -106,12 +202,12 @@ pub(super) fn additional<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     of: &AbilityRef<L, TriggeredAbility>,
-    entering: bool,
+    caused: impl FnOnce() -> Caused<L>,
 ) -> u64 {
     if t.rules_of(RuleKind::TriggersAgain).is_empty() {
         return 0;
     }
-    said_to_trigger_again(s, t, of, entering)
+    said_to_trigger_again(s, t, of, caused())
 }
 
 #[cold]
@@ -120,28 +216,42 @@ fn said_to_trigger_again<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     of: &AbilityRef<L, TriggeredAbility>,
-    entering: bool,
+    caused: Caused<L>,
 ) -> u64 {
-    let Some(source) = of.source.filter(|&source| s.is_current(source)) else {
-        return 0;
+    let source = match of.source {
+        Some(source) if !s.is_current(source) => return 0,
+        Some(source) if s.object(source.slot).zone() != Zone::Battlefield => return 0,
+        source => source.map(|source| source.slot),
     };
-    if s.object(source.slot).zone() != Zone::Battlefield {
-        return 0;
-    }
     let mut again = 0u64;
     for (maker, id, you) in makers(s, t, RuleKind::TriggersAgain) {
-        let Governed::TriggersAgain { sources, cause } = t.rule(id).what else {
+        let rule = t.rule(id);
+        let Governed::TriggersAgain { sources, cause } = rule.what else {
             unreachable!("a rule change of the kind that has abilities trigger again");
         };
-        let caused = match cause {
-            TriggerCause::Any => true,
-            TriggerCause::PermanentEntering => entering,
+        let of_these = match (sources, source) {
+            (TriggerSources::Permanents(filter), Some(source)) => {
+                of.controller.seat() == you && filter.matches(s, t, source, you, &s.words_of(maker))
+            }
+            (TriggerSources::ThisOrAttached(filter), Some(source)) => {
+                source == maker
+                    || (s.object(source).attached_to() == Some(maker)
+                        && filter.matches(s, t, source, you, &s.words_of(maker)))
+            }
+            (TriggerSources::ThisOrYourEmblem, Some(source)) => source == maker,
+            // An ability with no source is an emblem's, or a designation's or a dungeon's.
+            (TriggerSources::ThisOrYourEmblem, None) => {
+                of.controller.seat() == you && s.player(you).emblems().contains(&of.card)
+            }
+            (TriggerSources::Permanents(_) | TriggerSources::ThisOrAttached(_), None) => false,
         };
-        if caused
-            && of.controller.seat() == you
-            && sources.matches(s, t, source.slot, you, &s.words_of(maker))
-        {
-            again = again.saturating_add(s.multiplicity(maker));
+        if of_these && caused.is(s, t, cause, maker, you) {
+            // Two Equipment may each give the one creature this ability.
+            let said = (s.abilities(t, maker))
+                .filter(|(_, a)| a.rule().is_some_and(|named| std::ptr::eq(named, rule)))
+                .count();
+            let said = u64::try_from(said).unwrap_or(u64::MAX).max(1);
+            again = again.saturating_add(s.multiplicity(maker).saturating_mul(said));
         }
     }
     again

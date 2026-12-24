@@ -37,6 +37,8 @@ use crate::state::{AbilityTarget, StackEntry, State};
 use crate::table::{Capability, GameTable};
 use crate::trackers::Tracker;
 
+mod lore;
+
 /// The rows a [`Small`] game holds: a sweeper that kills more creatures with abilities that
 /// look back than this stalls the game into [`crate::Large`], whose table grows.
 pub const LAST_KNOWN: usize = 16;
@@ -104,8 +106,8 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
     }
 }
 
-/// What else a [`LastKnown`] row says of the permanent, a bit each in one byte: the byte a
-/// `bool` of whether it was a token took, which it hashes as.
+/// What else a [`LastKnown`] row says of the permanent, in one byte: the byte a `bool` of whether
+/// it was a token took, which it hashes as.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct KnownFlags(u8);
 
@@ -506,17 +508,22 @@ impl<L: Layout> State<L> {
         self.last_known.push(row)
     }
 
-    /// The statuses of the permanent in `slot` a row keeps: whether it is saddled and whether
-    /// it entered this turn. With no marked permanent in the game, the first is one AND
-    /// ([`State::marks`]).
+    /// The statuses of the permanent in `slot` a row keeps: whether it is saddled, whether it
+    /// entered this turn, and who put lore counters on it this turn. With no marked permanent in
+    /// the game, the first is one AND ([`State::marks`]), and so is the last for each player.
     #[inline]
     fn known_marks(&self, slot: L::Slot) -> KnownFlags {
         let saddled = self
             .marks(slot)
             .contains(crate::memos::ObjectMarks::SADDLED);
         let entered = self.tracked(Tracker::EnteredThisTurn, slot);
-        KnownFlags::when(saddled, KnownFlags::SADDLED)
-            .union(KnownFlags::when(entered, KnownFlags::ENTERED_THIS_TURN))
+        let known = KnownFlags::when(saddled, KnownFlags::SADDLED)
+            .union(KnownFlags::when(entered, KnownFlags::ENTERED_THIS_TURN));
+        (self.players().in_seat_order())
+            .filter(|&player| self.lore_put_by(slot, player))
+            .fold(known, |known, player| {
+                known.with_lore_put(player, self.controller(slot))
+            })
     }
 
     /// What `spell`, a spell that left the stack without resolving, was there, if an ability

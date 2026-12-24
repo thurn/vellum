@@ -330,6 +330,12 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     CrewedBy(Link<L>),
+    /// This player put a lore counter on this Saga this turn, or, of a card in exile, on the Saga
+    /// it was exiled with: what [`vellum_card::Condition::PutCounterThisTurn`] reads. The card
+    /// remembers it too, because it may be played after the Saga has left. One memo for each
+    /// player. Written only in a game with a card that asks ([`crate::Capability::LorePutBy`]),
+    /// and ended as the next turn begins.
+    LorePutBy(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -362,6 +368,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityUsedOnce(_)
+            | Memo::LorePutBy(_)
             | Memo::DiscardedOn { .. } => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)
@@ -419,6 +426,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ModeChosen { .. }
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
+            | Memo::LorePutBy(_)
             | Memo::TributePaid => Zone::Battlefield,
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
@@ -453,6 +461,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::CostAttackedPlaneswalker(_)
             ) && zone == Zone::Stack)
             || (zone == Zone::Exile && self == Memo::Marks(ObjectMarks::SUSPEND))
+            || (matches!(self, Memo::LorePutBy(_)) && zone == Zone::Exile)
     }
 
     /// Whether the layers read it: a static ability may apply only while a cost was paid,
@@ -513,6 +522,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
+            | Memo::LorePutBy(_)
             | Memo::TributePaid => false,
         }
     }
@@ -561,6 +571,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ModeChosen { .. }
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
+            | Memo::LorePutBy(_)
             | Memo::TributePaid => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)
@@ -634,6 +645,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ModeChosen { .. }
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
+            | Memo::LorePutBy(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.
             Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
@@ -706,6 +718,7 @@ impl<L: Layout> Memo<L> {
             Memo::Holds(timestamp) => Memo::Holds(timestamp),
             Memo::TributePaid => Memo::TributePaid,
             Memo::DiscardedOn { turn, by } => Memo::DiscardedOn { turn, by },
+            Memo::LorePutBy(player) => Memo::LorePutBy(player),
         }
     }
 
@@ -718,6 +731,7 @@ impl<L: Layout> Memo<L> {
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
+            (Memo::LorePutBy(a), Memo::LorePutBy(b)) => a == b,
             (Memo::Resolutions(a, _), Memo::Resolutions(b, _)) => a == b,
             (Memo::AbilityUsedThisTurn(a), Memo::AbilityUsedThisTurn(b))
             | (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,

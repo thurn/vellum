@@ -2,7 +2,8 @@
 
 use vellum_card::{
     Ability, AbilitySources, Added, ChosenKind, DamageMatch, Filter, Governed, ManaChange,
-    ManaColor, PlayerRules, Recipients, Replaced, Rewrite, Tapped, TriggerCause, Types, Zone,
+    ManaColor, PlayerRules, Recipients, Replaced, Rewrite, Tapped, TriggerCause, TriggerSources,
+    Types, Zone,
 };
 
 use super::{Kind, Neighbours, costs, filters, leak};
@@ -324,20 +325,49 @@ pub(super) fn chosen_kind(
 }
 
 /// "If a triggered ability of [sources] triggers, that ability triggers an additional time":
-/// another source, or the other cause.
-pub(super) fn triggers_again(sources: Filter, cause: TriggerCause) -> Neighbours<Governed> {
-    let mut out: Neighbours<Governed> = filters(sources)
-        .into_iter()
-        .map(|(name, sources)| (name, Governed::TriggersAgain { sources, cause }))
-        .collect();
-    let cause = match cause {
-        TriggerCause::Any => TriggerCause::PermanentEntering,
-        TriggerCause::PermanentEntering => TriggerCause::Any,
+/// other sources, or another cause.
+pub(super) fn triggers_again(sources: TriggerSources, cause: TriggerCause) -> Neighbours<Governed> {
+    static ANY: Filter = Filter::Any;
+    let mut out: Neighbours<Governed> = Vec::new();
+    let mut add = |name: String, sources, cause| {
+        out.push((name, Governed::TriggersAgain { sources, cause }));
     };
-    out.push((
-        format!("cause {cause:?}"),
-        Governed::TriggersAgain { sources, cause },
-    ));
+    match sources {
+        TriggerSources::Permanents(filter) => {
+            for (name, filter) in filters(filter) {
+                add(name, TriggerSources::Permanents(filter), cause);
+            }
+        }
+        TriggerSources::ThisOrAttached(filter) => {
+            for (name, filter) in filters(*filter) {
+                add(name, TriggerSources::ThisOrAttached(leak(filter)), cause);
+            }
+            add(
+                "emblems".to_owned(),
+                TriggerSources::ThisOrYourEmblem,
+                cause,
+            );
+        }
+        TriggerSources::ThisOrYourEmblem => {
+            add(
+                "attached".to_owned(),
+                TriggerSources::ThisOrAttached(&ANY),
+                cause,
+            );
+        }
+    }
+    let other = match cause {
+        TriggerCause::Any => TriggerCause::PermanentEntering(&ANY),
+        TriggerCause::PermanentEntering(filter) => {
+            for (name, filter) in filters(*filter) {
+                let cause = TriggerCause::PermanentEntering(leak(filter));
+                add(format!("entering {name}"), sources, cause);
+            }
+            TriggerCause::Any
+        }
+        TriggerCause::CreatureDying => TriggerCause::Any,
+    };
+    add(format!("cause {other:?}"), sources, other);
     out
 }
 

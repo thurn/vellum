@@ -7,7 +7,8 @@ use crate::ids::Seat;
 use crate::layout::Number;
 use vellum_card::ObjectAbility;
 
-use super::{Kinds, Layout, Memo, Queue, State};
+use super::{Bitboard, Full, Kinds, Layout, Memo, Queue, State};
+use crate::object::ObjectRef;
 
 /// The ability of a permanent that a use memo ([`Memo::AbilityUsedThisTurn`],
 /// [`Memo::AbilityUsedOnce`]) names, in two bytes of alignment 1, so an entry of the store
@@ -244,6 +245,66 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// Has the Saga in `slot`, and each card in exile exiled with it, remember that `by` put a
+    /// lore counter on the Saga this turn ([`Memo::LorePutBy`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_lore_put(&mut self, slot: L::Slot, by: Seat) -> Result<(), Full> {
+        let exiled = self.exiled_with(self.object_ref(slot));
+        for object in std::iter::once(slot).chain(exiled.iter()) {
+            self.remember_lore_put(object, by)?;
+        }
+        Ok(())
+    }
+
+    /// Has each card in exile of `cards`, just exiled with `source`, remember who has put lore
+    /// counters on `source` this turn: as `source` remembers it, or as it did when it left
+    /// ([`crate::last_known::LastKnown`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn learn_lore_put(
+        &mut self,
+        cards: Bitboard<L::Slot>,
+        source: ObjectRef<L>,
+    ) -> Result<(), Full> {
+        for by in self.players().in_seat_order() {
+            let put = if self.is_current(source) {
+                self.lore_put_by(source.slot, by)
+            } else {
+                (self.last_known(source)).is_some_and(|row| row.lore_put_by(by))
+            };
+            if put {
+                for card in cards.iter() {
+                    self.remember_lore_put(card, by)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn remember_lore_put(&mut self, slot: L::Slot, by: Seat) -> Result<(), Full> {
+        if self.lore_put_by(slot, by) {
+            return Ok(());
+        }
+        self.remember(slot, Memo::LorePutBy(by))
+    }
+
+    /// Whether `by` put a lore counter this turn on the Saga in `slot`, or on the Saga the card in
+    /// `slot` was exiled with ([`Memo::LorePutBy`]).
+    #[inline]
+    pub fn lore_put_by(&self, slot: L::Slot, by: Seat) -> bool {
+        self.memos
+            .has(Kinds::USED_THIS_TURN, slot, Memo::LorePutBy(by))
+    }
+
     /// Clears each object’s turn history as the next turn begins.
     pub(crate) fn forget_used_this_turn(&mut self) {
         if self.memos.kinds.0 & Kinds::USED_THIS_TURN != 0 {
@@ -255,6 +316,7 @@ impl<L: Layout> State<L> {
                         | Memo::Resolutions(..)
                         | Memo::AbilityUsedThisTurn(_)
                         | Memo::DiscardedOn { .. }
+                        | Memo::LorePutBy(_)
                 )
             });
             self.settle_ended(done);

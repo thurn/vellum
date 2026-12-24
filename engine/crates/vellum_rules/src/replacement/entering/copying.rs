@@ -98,6 +98,7 @@ fn copy_to_enter<L: Layout>(
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
+                | Rewrite::ExileLinked
                 | Rewrite::EntersTapped
                 | Rewrite::EntersUntapped
                 | Rewrite::PlusToken(_)

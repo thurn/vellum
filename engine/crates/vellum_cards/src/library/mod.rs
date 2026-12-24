@@ -6,6 +6,7 @@ use vellum_scenario::Scenario;
 
 pub mod ability_costs;
 pub mod actions;
+pub mod again;
 pub mod aggregates;
 pub mod amount_costs;
 pub mod amount_into_hand;
@@ -117,6 +118,7 @@ pub mod zones;
 /// `dead_code` lint.
 static MODULES: &[&[(&str, &[Scenario])]] = &[
     ability_costs::BY_CARD,
+    again::BY_CARD,
     actions::airbend::BY_CARD,
     actions::blight::BY_CARD,
     actions::bolster::BY_CARD,

@@ -195,6 +195,15 @@ impl Ctx {
         }
     }
 
+    /// "Put target creature card exiled with The Darkness Crystal onto the battlefield": such a
+    /// card is put there, where a card the same ability exiled "returns".
+    fn puts_what_it_exiled(&self, onto: &PutOnto) -> bool {
+        onto.under.is_some()
+            && matches!(onto.objects, Objects::Target(spec) if
+                self.targets.get(spec.index()).is_some_and(|target|
+                    target.with_this && target.kind == crate::TargetKind::ExiledCard))
+    }
+
     /// "Return enchanted creature card to the battlefield under your control", for a
     /// [`PutOnto`]. A card "returns" to the battlefield from a graveyard or from exile.
     pub(in crate::render) fn put_onto(&mut self, onto: &PutOnto) -> String {
@@ -274,6 +283,8 @@ impl Ctx {
             } else {
                 what.push_str(" from a graveyard");
             }
+            (("put", "puts"), "onto")
+        } else if self.puts_what_it_exiled(onto) {
             (("put", "puts"), "onto")
         } else {
             (("return", "returns"), "to")

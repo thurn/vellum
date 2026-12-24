@@ -185,6 +185,7 @@ fn run<L: Layout>(
             // moved.
             sink.chosen.clear();
             sink.copies.clear();
+            sink.exiled_by.clear();
             Ok(stopped)
         }
         done => done.map(|()| None),

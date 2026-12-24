@@ -520,6 +520,7 @@ fn run_answered<L: Layout>(
             // moved.
             sink.chosen.clear();
             sink.copies.clear();
+            sink.exiled_by.clear();
             stopped.map_or(Err(full), |question| Ok(Some(question)))
         }
         ran => ran,

@@ -182,6 +182,9 @@ impl Ctx {
             (Replaced::PutInto(&objects, zone), Rewrite::ToZoneWithCounter(instead, kind)) => {
                 vec![self.replaced_put_into(objects, zone, instead, Some(kind))]
             }
+            (Replaced::Dies(&objects), Rewrite::ExileLinked) => {
+                vec![self.exiled_dying(objects, ability)]
+            }
             (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary) => {
                 vec![shuffled_instead(&this, zone)]
             }
@@ -237,6 +240,7 @@ impl Ctx {
                 | Replaced::Draw(..)
                 | Replaced::DrawOfAny(_)
                 | Replaced::PutInto(..)
+                | Replaced::Dies(_)
                 | Replaced::Enters { .. }
                 | Replaced::Discarded
                 | Replaced::ThisPutInto(_)
@@ -252,6 +256,7 @@ impl Ctx {
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
+                | Rewrite::ExileLinked
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::Instead
                 | Rewrite::Also
@@ -345,14 +350,6 @@ impl Ctx {
             format!("if you do, put {this} onto the battlefield"),
             "if you don't, put it into its owner's graveyard".to_owned(),
         ]
-    }
-
-    fn replaced_enter(&mut self, objects: Filter, not_cast: bool, instead: Zone) -> String {
-        let kind = Kind::Permanent;
-        let what = with_article(&self.noun(objects, kind).singular(kind));
-        let cast = if not_cast { " and it wasn't cast" } else { "" };
-        let instead = replacement_destination(instead);
-        format!("if {what} would enter{cast}, {instead}")
     }
 
     /// "If [objects] would be put into [zone] from anywhere, [instead]."
@@ -516,6 +513,7 @@ impl Ctx {
             | Replaced::Draw(..)
             | Replaced::DrawOfAny(_)
             | Replaced::PutInto(..)
+            | Replaced::Dies(_)
             | Replaced::Enters { .. }
             | Replaced::Discarded
             | Replaced::ThisPutInto(_)
@@ -754,6 +752,7 @@ impl Count {
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::ExileLinked
             | Rewrite::EntersTapped
             | Rewrite::EntersUntapped
             | Rewrite::PlusToken(_)

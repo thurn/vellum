@@ -674,6 +674,10 @@ pub(crate) fn without_a_scene<L: Layout>(
             Some(s.tracked(Tracker::EnteredThisTurn, slot))
         }
         Condition::Is(Objects::This, Filter::Tapped) => Some(s.object(slot).is_tapped()),
+        // "As long as equipped creature is attacking".
+        Condition::Is(Objects::AttachedTo, Filter::Attacking) => {
+            Some((s.object(slot).attached_to()).is_some_and(|host| s.object(host).is_attacking()))
+        }
         Condition::Monstrous(Objects::This) => Some(s.is_monstrous(slot)),
         Condition::Renowned(Objects::This) => Some(s.marks(slot).contains(ObjectMarks::RENOWNED)),
         Condition::EchoDue => Some(s.marks(slot).contains(ObjectMarks::ECHO_DUE)),
@@ -696,6 +700,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
+        | Condition::PutCounterThisTurn(..)
         | Condition::OnBattlefield(_)
         | Condition::Token(_)
         | Condition::Cast(_)

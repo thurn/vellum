@@ -56,6 +56,23 @@ impl Scope<'_> {
         }
     }
 
+    /// Whether the filters of "that ability triggers an additional time" can be read.
+    const fn triggers_again(
+        self,
+        sources: crate::TriggerSources,
+        cause: crate::TriggerCause,
+    ) -> Checked {
+        if let Some(filter) = sources.filter()
+            && let Err(malformed) = self.filter(filter)
+        {
+            return Err(malformed);
+        }
+        if let crate::TriggerCause::PermanentEntering(filter) = cause {
+            return self.filter(filter);
+        }
+        Ok(())
+    }
+
     pub(super) const fn rule(self, rule: &RuleChange) -> Checked {
         if !super::valid_rule(Some(rule)) {
             return Err(Malformed::Rules);
@@ -104,8 +121,8 @@ impl Scope<'_> {
         {
             return Err(Malformed::Rules);
         }
-        if let Governed::TriggersAgain { sources, .. } = rule.what {
-            return self.filter(&sources);
+        if let Governed::TriggersAgain { sources, cause } = rule.what {
+            return self.triggers_again(sources, cause);
         }
         // A reduction read from the targets has no floor to leave.
         if let Governed::AbilityCosts(cost) = rule.what

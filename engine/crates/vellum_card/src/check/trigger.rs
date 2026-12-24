@@ -133,6 +133,24 @@ pub(super) const fn first_counters(ability: &Ability, objects: &Objects) -> Chec
     }
 }
 
+impl super::Scope<'_> {
+    /// "During any turn you put a lore counter on this Saga"
+    /// ([`crate::Condition::PutCounterThisTurn`]): the engine keeps who put lore counters on a
+    /// Saga, and nothing of other counters.
+    pub(super) const fn put_counter(
+        self,
+        players: &crate::Players,
+        objects: &Objects,
+        kind: crate::CounterKind,
+    ) -> Checked {
+        if matches!(kind, crate::CounterKind::Lore) && matches!(objects, Objects::This) {
+            self.players(players)
+        } else {
+            Err(Malformed::PutCounter)
+        }
+    }
+}
+
 /// Whether `effect` offers its controller an action to take or decline: an `Effect::May`, an
 /// `Effect::MayPay`, an `Effect::MayPayAnyCounters` or an `Effect::MayCast`, alone or among the instructions of a
 /// sequence or a branch of an "if".

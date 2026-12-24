@@ -24,6 +24,7 @@ impl Ctx {
             TargetKind::SpellOrTriggeredAbility => (Kind::Spell, "triggered ability or "),
             TargetKind::GraveyardCard => (Kind::Card(Some(Zone::Graveyard)), ""),
             TargetKind::GraveyardOrExiledCard => return self.graveyard_or_exiled(spec),
+            TargetKind::ExiledCard if spec.with_this => (Kind::Card(Some(Zone::Exile)), ""),
             TargetKind::ExiledCard => (Kind::Card(Some(Zone::Exile)), "exiled "),
             TargetKind::Player => (Kind::Player, ""),
             TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => (
@@ -68,6 +69,9 @@ impl Ctx {
                     .is_some_and(|trigger| trigger.event == crate::TriggerEvent::Attacks);
                 let who = ["that player", "defending player"][usize::from(attacks)];
                 noun.suffix(format!("{who} controls"));
+            }
+            if spec.with_this && spec.kind == TargetKind::ExiledCard {
+                noun.suffix(format!("exiled with {}", self.this));
             }
             different(&mut noun, spec);
             let named = if several {

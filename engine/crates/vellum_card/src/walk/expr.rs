@@ -288,6 +288,10 @@ impl Condition {
                 objects.walk(visit);
                 filter.walk(visit);
             }
+            Condition::PutCounterThisTurn(players, objects, _) => {
+                players.walk(visit);
+                objects.walk(visit);
+            }
             Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
             | Condition::WasCastWith(objects, _)

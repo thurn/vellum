@@ -7,7 +7,7 @@
 //! Warp {1}{U} (You may cast this card from your hand for its warp cost. Exile this creature at the
 //! beginning of the next end step, then you may cast it from exile on a later turn.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -16,8 +16,8 @@ use crate::prelude::*;
 static ENTERING_TRIGGERS_AGAIN: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::TriggersAgain {
-        sources: yours(),
-        cause: TriggerCause::PermanentEntering,
+        sources: TriggerSources::Permanents(yours()),
+        cause: TriggerCause::PermanentEntering(&Filter::Any),
     },
     when: When::AsUsual,
 };
