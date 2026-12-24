@@ -260,6 +260,7 @@ const fn turn_of(players: Players) -> Option<Players> {
         | Players::Chosen
         | Players::MostLife
         | Players::SubgameNonwinners
+        | Players::Unable
         | Players::EachOther(_) => None,
     }
 }
@@ -307,6 +308,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::Chosen
         | Players::MostLife
         | Players::SubgameNonwinners
+        | Players::Unable
         | Players::EachOther(_) => None,
     }
 }

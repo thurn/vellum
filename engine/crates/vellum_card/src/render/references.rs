@@ -620,6 +620,7 @@ impl Ctx {
                     | Players::Chosen
                     | Players::MostLife
                     | Players::SubgameNonwinners
+                    | Players::Unable
                     | Players::EachOther(_)) => {
                         if self.subject == Some(other) {
                             "they".to_owned()

@@ -1289,8 +1289,11 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     .filter(ability -> ability.getAbilityType() == AbilityType.ACTIVATED_NONMANA)
                     .anyMatch(ability -> {
                         Permanent permanent = game.getPermanent(ability.getSourceId());
-                        return permanent != null && permanent.isControlledBy(getId())
-                                && permanent.getName().equals(name);
+                        if (permanent != null) {
+                            return permanent.isControlledBy(getId()) && permanent.getName().equals(name);
+                        }
+                        Card card = getGraveyard().get(ability.getSourceId(), game);
+                        return card != null && card.getName().equals(name);
                     });
         }
 
@@ -1630,7 +1633,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
     /**
      * Whether `player` may activate an ability, other than a mana ability, of a permanent named
-     * `name` they control.
+     * `name` they control or of a card of that name in their graveyard.
      */
     protected void assertActivationAvailable(Player player, String name, boolean expected) {
         boolean offered = ((VellumTestPlayer) player).canActivateOn(name, currentGame);

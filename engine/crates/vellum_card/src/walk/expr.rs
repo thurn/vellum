@@ -64,6 +64,10 @@ impl Filter {
                     players.walk(visit);
                     objects.walk(visit);
                 }
+                crate::Recipients::PlayersWho(players, condition) => {
+                    players.walk(visit);
+                    condition.walk(visit);
+                }
             },
             Filter::Not(filter) => filter.walk(visit),
             Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -138,6 +142,7 @@ impl Players {
             | Players::Target(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

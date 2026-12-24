@@ -105,8 +105,12 @@ pub(in crate::casting) fn use_self_graveyard_permission<L: Layout>(
 
 /// The face's permission to cast its own card from this graveyard. See [CR 113.6b]:
 /// "An ability that states which zones it functions in functions only from those zones."
+/// "Max speed — You may cast this card from your graveyard" is there only at speed 4 (see
+/// [CR 702.178a]): "“Max speed — [Ability]” means “As long as your speed is 4, this object has
+/// ‘[Ability].’”"
 ///
 /// [CR 113.6b]: https://yawgatog.com/resources/magic-rules/#R1136b
+/// [CR 702.178a]: https://yawgatog.com/resources/magic-rules/#R702178a
 pub(super) fn self_graveyard_permission<'a, L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -116,6 +120,8 @@ pub(super) fn self_graveyard_permission<'a, L: Layout>(
 ) -> Option<&'a vellum_card::Ability> {
     face.abilities.iter().find(|ability| {
         ability.self_cast_zone() == Some(Zone::Graveyard)
+            && (!t.can(Capability::DesignatedAbilities)
+                || crate::objects::designation::available(s, slot, ability))
             && ability
                 .condition()
                 .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))

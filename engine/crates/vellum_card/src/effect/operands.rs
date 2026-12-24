@@ -123,6 +123,10 @@ impl Recipients {
             Recipients::Players(players) => Operands::of_players(players),
             Recipients::Permanents(objects) => Operands::of_objects(objects),
             Recipients::Both(players, objects) => Operands::of_players(players).objects(objects),
+            Recipients::PlayersWho(players, condition) => Operands {
+                condition: Some(condition),
+                ..Operands::of_players(players)
+            },
         }
     }
 }
@@ -302,7 +306,11 @@ impl Effect {
             // The permanents are those the same player controls, which the definition check
             // requires and the damage rules read, so no filter of theirs is listed.
             Effect::ReplaceDamage { matching, .. } => match &matching.to {
-                Some(Recipients::Players(players) | Recipients::Both(players, _)) => Operands {
+                Some(
+                    Recipients::Players(players)
+                    | Recipients::Both(players, _)
+                    | Recipients::PlayersWho(players, _),
+                ) => Operands {
                     players: Some(players),
                     ..Operands::NONE
                 },
@@ -314,10 +322,12 @@ impl Effect {
                     Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
                         Some(objects)
                     }
-                    Recipients::Players(_) => None,
+                    Recipients::Players(_) | Recipients::PlayersWho(..) => None,
                 },
                 players: match *to {
-                    Recipients::Players(players) | Recipients::Both(players, _) => Some(players),
+                    Recipients::Players(players)
+                    | Recipients::Both(players, _)
+                    | Recipients::PlayersWho(players, _) => Some(players),
                     Recipients::Permanents(_) => None,
                 },
                 ..Operands::of_objects(from).amount(amount)

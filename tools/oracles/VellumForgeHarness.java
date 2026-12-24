@@ -2398,7 +2398,14 @@ public final class VellumForgeHarness {
                         expected = a.get("available").getAsBoolean();
                         Player activator = player(a);
                         boolean offered = false;
-                        for (Card card : controlled(activator, a.get("card").getAsString())) {
+                        String activated = a.get("card").getAsString();
+                        List<Card> sources = controlled(activator, activated);
+                        for (Card card : activator.getCardsIn(ZoneType.Graveyard)) {
+                            if (named(card, activated)) {
+                                sources.add(card);
+                            }
+                        }
+                        for (Card card : sources) {
                             // Forge asks what stops an activation (CR 602.5) apart from canPlay.
                             if (card.getAllPossibleAbilities(activator, true).stream()
                                     .anyMatch(sa -> sa.isActivatedAbility() && !sa.isManaAbility()

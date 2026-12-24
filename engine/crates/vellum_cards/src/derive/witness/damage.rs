@@ -660,7 +660,7 @@ pub(super) fn prevention_followed(def: &CardDef) -> Vec<Followed> {
     let shields = |players: bool| {
         move |effect: &Effect| match *effect {
             Effect::PreventDamage { to, side, .. } if side != PreventSide::By => match to {
-                Recipients::Players(_) => players,
+                Recipients::Players(_) | Recipients::PlayersWho(..) => players,
                 Recipients::Permanents(_) => !players,
                 Recipients::Both(..) => true,
             },

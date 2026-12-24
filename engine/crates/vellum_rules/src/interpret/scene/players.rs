@@ -8,8 +8,10 @@ use vellum_kernel::chosen::ChosenValue;
 
 use super::Scene;
 use crate::PlayerSet;
+use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::state::{Zone, ZoneKey};
 
 impl<L: Layout> Scene<'_, L> {
     /// The players `players` names.
@@ -129,6 +131,8 @@ impl<L: Layout> Scene<'_, L> {
                 who
             }
             Players::SubgameNonwinners => self.registers.outcome.subgame_nonwinners,
+            // "Each opponent who can't": those the sacrifice before found nothing for.
+            Players::Unable => self.registers.unable,
             // An instruction under "each player" uses that player. Otherwise a cast
             // trigger refers to the player who cast the spell (see CR 601.2a), a discard trigger
             // to the player who discarded the card, and a combat damage trigger to the recipient
@@ -158,5 +162,28 @@ impl<L: Layout> Scene<'_, L> {
             }
         }
         who
+    }
+
+    /// The permanents these players control, or the cards in their own zones.
+    ///
+    /// See [CR 110.2]: "Every permanent has a controller." The controller can differ
+    /// from the owner, so battlefield membership is read by controller.
+    ///
+    /// [CR 110.2]: https://yawgatog.com/resources/magic-rules/#R1102
+    #[inline]
+    pub(super) fn zone_of(&self, players: Players, zone: Zone) -> Bitboard<L::Slot> {
+        let players = self.players(players);
+        if zone == Zone::Battlefield {
+            return self
+                .s
+                .permanents_with_derived()
+                .filter_map(|(slot, derived)| players.contains(derived.controller).then_some(slot))
+                .collect();
+        }
+        let mut within = Bitboard::EMPTY;
+        for player in players.in_seat_order() {
+            within |= self.s.zone(ZoneKey::Of(player, zone));
+        }
+        within
     }
 }

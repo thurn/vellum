@@ -78,6 +78,7 @@ pub mod roles;
 pub mod rulings;
 pub mod second_halves;
 pub mod shared;
+pub mod speed;
 pub mod standing_rules;
 pub mod station;
 pub mod summons;
@@ -190,6 +191,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     second_halves::BY_CARD,
     rulings::BY_CARD,
     shared::BY_CARD,
+    speed::BY_CARD,
     standing_rules::BY_CARD,
     station::BY_CARD,
     summons::BY_CARD,

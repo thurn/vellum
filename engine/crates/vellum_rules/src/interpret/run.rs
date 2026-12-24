@@ -8,6 +8,7 @@ use vellum_card::{Amount, ChosenKind, Effect, Objects, Players};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanents;
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
 use crate::continuous::layers;
@@ -575,6 +576,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// Keeps what an instruction sacrificed for the rest of the effect.
     pub(crate) fn keep_sacrificed(&mut self, sacrificed: Sacrificed<L>) {
         self.registers.sacrificed = sacrificed;
+    }
+
+    /// Keeps the players an instruction to sacrifice found nothing for, for the rest of the
+    /// effect ([`Players::Unable`]).
+    pub(crate) fn keep_unable(&mut self, unable: PlayerSet) {
+        self.registers.unable = unable;
     }
 
     /// Keeps the cards among `destroyed` that reached a graveyard for the rest of the effect

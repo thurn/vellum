@@ -425,6 +425,7 @@ pub(in crate::derive) fn matches(
             Players::EachPlayer => Some(true),
             Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

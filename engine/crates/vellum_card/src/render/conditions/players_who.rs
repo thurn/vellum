@@ -1,6 +1,6 @@
 //! Wording for the players that a condition is true of ([`Amount::PlayersWho`](crate::Amount::PlayersWho)).
 
-use crate::effect::{Condition, Players};
+use crate::effect::{Amount, Comparison, Condition, Players};
 
 use super::Ctx;
 
@@ -30,6 +30,7 @@ impl Ctx {
             | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::EachOther(_)) => {
                 let among = self.player(other);
                 (
@@ -38,6 +39,20 @@ impl Ctx {
                 )
             }
         };
+        // A speed is at most 4, so one below it is not max speed (see CR 702.179e: "A player has
+        // max speed if their speed is 4").
+        if condition
+            == Condition::Compare(
+                Amount::Speed(Players::You),
+                Comparison::LessThan,
+                Amount::Fixed(4),
+            )
+        {
+            return (
+                format!("{one} who doesn't have max speed"),
+                format!("{many} who don't have max speed"),
+            );
+        }
         let said = self.condition(condition);
         let who = match said.strip_prefix("you ") {
             Some(rest) => format!("who {rest}"),

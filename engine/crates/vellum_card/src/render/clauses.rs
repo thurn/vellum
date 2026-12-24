@@ -121,6 +121,7 @@ impl Ctx {
             | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::EachOther(_)) => self.player(other),
         };
         let mut clauses = self.effect(effect);

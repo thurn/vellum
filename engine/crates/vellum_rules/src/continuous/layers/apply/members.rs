@@ -351,7 +351,7 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     }
 
     fn devotion(&self, colors: crate::card::Colors) -> u32 {
-        let devotion = super::devotion(self.s, self.t, colors, self.by.you);
+        let devotion = super::filtering::devotion(self.s, self.t, colors, self.by.you);
         u32::try_from(devotion).unwrap_or(u32::MAX)
     }
 

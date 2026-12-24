@@ -228,3 +228,28 @@ fn conditions_name_the_permanents_sacrificed_and_the_zone_cast_from() {
         "When this permanent enters, if you cast it from your hand, draw a card."
     );
 }
+
+#[test]
+fn the_players_who_cant_sacrifice_are_among_those_the_sacrifice_names() {
+    const fn breaks(players: Players) -> [Effect; 2] {
+        [
+            sacrifice_chosen(players, Filter::Types(Types::CREATURE), 1),
+            discard(Players::Unable, 1),
+        ]
+    }
+    static OPPONENTS: [Effect; 2] = breaks(Players::EachOpponent);
+    static EVERYONE: [Effect; 2] = breaks(Players::EachPlayer);
+    static CARD: CardDef = one_face(
+        "Test Breaker",
+        &[Face::EMPTY.types(Types::SORCERY).abilities(&[
+            Ability::spell().effect(&sequence(&OPPONENTS)),
+            Ability::spell().effect(&sequence(&EVERYONE)),
+        ])],
+    );
+    assert_eq!(
+        render(&CARD),
+        "Each opponent sacrifices a creature of their choice. Each opponent who can't discards a \
+         card.\nEach player sacrifices a creature of their choice. Each player who can't discards \
+         a card."
+    );
+}

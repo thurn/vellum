@@ -105,9 +105,10 @@ impl Ctx {
                     let noun = self.noun(super::conditions::kind_of(spec.filter), Kind::Permanent);
                     format!("that {}'s controller", noun.singular(Kind::Permanent))
                 }
-                Recipients::Players(_) | Recipients::Permanents(_) | Recipients::Both(..) => {
-                    self.recipients(to)
-                }
+                Recipients::Players(_)
+                | Recipients::Permanents(_)
+                | Recipients::Both(..)
+                | Recipients::PlayersWho(..) => self.recipients(to),
             };
             let damage = if let Amount::Fixed(_) | Amount::X = amount {
                 self.quantity(amount, "damage")
@@ -136,6 +137,10 @@ impl Ctx {
             }
             Recipients::Both(players, objects) => {
                 format!("{} and {}", self.objects(objects), self.player(players))
+            }
+            Recipients::PlayersWho(players, condition) => {
+                let (one, _) = self.players_who(players, *condition);
+                format!("each {one}")
             }
         }
     }
@@ -312,7 +317,9 @@ impl Ctx {
     pub(super) fn redirected_damage(&mut self, matching: DamageMatch, instead: Objects) -> String {
         let whom = match matching.to {
             None => "players and permanents".to_owned(),
-            Some(Recipients::Players(players)) => self.player(players),
+            Some(Recipients::Players(players) | Recipients::PlayersWho(players, _)) => {
+                self.player(players)
+            }
             Some(Recipients::Permanents(objects)) => self.counted_objects(objects),
             Some(Recipients::Both(players, objects)) => {
                 let permanents = self.counted_objects(objects);
@@ -364,7 +371,7 @@ impl Ctx {
             }
         };
         match to {
-            Recipients::Players(players) => player(players),
+            Recipients::Players(players) | Recipients::PlayersWho(players, _) => player(players),
             Recipients::Permanents(objects) => permanent(objects),
             Recipients::Both(players, objects) => {
                 let permanents = permanent(objects);

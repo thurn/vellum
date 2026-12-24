@@ -65,7 +65,7 @@ fn other_players(player: Players) -> Neighbours<Players> {
             .filter(|&p| p != player)
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
-        Players::SubgameNonwinners => SIMPLE
+        Players::SubgameNonwinners | Players::Unable => SIMPLE
             .into_iter()
             .map(|p| (format!("Players::{p:?}"), p))
             .collect(),
@@ -133,16 +133,16 @@ pub(super) fn recipient_players(
     alternatives: fn(Players) -> Neighbours<Players>,
 ) -> Neighbours<Recipients> {
     let who = match to {
-        Recipients::Players(who) | Recipients::Both(who, _) => who,
+        Recipients::Players(who) | Recipients::Both(who, _) | Recipients::PlayersWho(who, _) => who,
         Recipients::Permanents(_) => return Vec::new(),
     };
     alternatives(who)
         .into_iter()
         .map(|(name, player)| {
-            let changed = if let Recipients::Both(_, objects) = to {
-                Recipients::Both(player, objects)
-            } else {
-                Recipients::Players(player)
+            let changed = match to {
+                Recipients::Both(_, objects) => Recipients::Both(player, objects),
+                Recipients::PlayersWho(_, condition) => Recipients::PlayersWho(player, condition),
+                Recipients::Players(_) | Recipients::Permanents(_) => Recipients::Players(player),
             };
             (name, changed)
         })
@@ -204,6 +204,7 @@ fn other_chooser(player: Players) -> Neighbours<Players> {
         Players::EachOpponent
         | Players::Target(_)
         | Players::SubgameNonwinners
+        | Players::Unable
         | Players::ControllerOf(_)
         | Players::OwnerOf(_) => vec![("Players::You".to_owned(), Players::You)],
         _ => other_players(player),

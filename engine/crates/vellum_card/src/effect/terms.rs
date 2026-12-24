@@ -695,6 +695,7 @@ impl Defenders {
             | Players::ControllerOf(_)
             | Players::OwnerOf(_)
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::GiftRecipient

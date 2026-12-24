@@ -43,9 +43,9 @@ pub(crate) fn instruction<L: Layout>(
     let mut damaged = Bitboard::EMPTY;
     for &(to, amount) in amounts {
         let amount = run.scene().amount(amount)?;
-        let (players, objects) = parts(to);
+        let (players, objects) = parts(run, to)?;
         if let Some(players) = players {
-            for player in run.in_turn_order(players) {
+            for player in run.state().players_in_turn_order(players) {
                 hits.push(Some((Recipient::Player(player), amount)))?;
             }
         }

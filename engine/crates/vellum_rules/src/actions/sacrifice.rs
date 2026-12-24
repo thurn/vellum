@@ -5,6 +5,7 @@
 use vellum_card::{Amount, DistinctTypes, Filter, Objects, Players, Prompt, Purpose, Seat, Types};
 use vellum_kernel::reference::{Permanent, Permanents};
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::continuous::layers;
@@ -93,6 +94,11 @@ pub(crate) fn optional_one<L: Layout>(
     other: bool,
 ) -> Result<Outcome<L>, Stop> {
     let candidates = candidates(run, player, filter, other);
+    run.keep_unable(if candidates.is_empty() {
+        PlayerSet::only(player)
+    } else {
+        PlayerSet::NOBODY
+    });
     let (game, resolution) = run.resolving();
     let prompt = Prompt::new(Purpose::Sacrifice).most(1);
     // The question names what may be sacrificed: "Sacrifice a creature?".
@@ -150,7 +156,8 @@ pub(crate) fn candidates<L: Layout>(
 /// (see [CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)): "the active player ...
 /// makes any choices required, then the next player in turn order ... Then the actions happen
 /// simultaneously." The count is each player's own ([`Run::count_for`]), read before any of them
-/// sacrifices. The outcome is the permanents that left the battlefield.
+/// sacrifices. Those who control nothing to sacrifice are kept for "each opponent who can't"
+/// ([`Players::Unable`]). The outcome is the permanents that left the battlefield.
 ///
 /// Out of line: a game without a card that says this never comes here.
 #[cold]
@@ -164,12 +171,17 @@ pub(crate) fn chosen_instruction<L: Layout>(
     other: bool,
 ) -> Result<Outcome<L>, Stop> {
     let mut chosen = Bitboard::EMPTY;
+    let mut unable = PlayerSet::NOBODY;
     for player in run.in_turn_order(players) {
         let count = run.count_for(player, count)?;
         if count == 0 {
             continue;
         }
         let candidates = candidates(run, player, filter, other);
+        if candidates.is_empty() {
+            unable.insert(player);
+            continue;
+        }
         if !distinct_types.is_empty() {
             chosen |= choose_by_type(run, player, candidates, distinct_types, count)?;
             continue;
@@ -191,6 +203,7 @@ pub(crate) fn chosen_instruction<L: Layout>(
         }
         chosen |= theirs;
     }
+    run.keep_unable(unable);
     let permanents = run.state().permanents_in(chosen);
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);

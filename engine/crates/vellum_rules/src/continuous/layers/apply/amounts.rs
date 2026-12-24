@@ -1,0 +1,242 @@
+//! The amounts a static ability's change reads as its layer applies: "+X/+0, where X is your
+//! speed", "is equal to the number of cards in your hand".
+//!
+//! Implements: none. An amount has no rule of its own: `apply` says when each layer reads one.
+
+use vellum_kernel::derive::Rederive;
+use vellum_kernel::static_ability::{self, GraveyardScope};
+
+use vellum_card::{Amount, Stat, Zone};
+
+use super::Reader;
+use super::filtering::{devotion, greatest_mana_value, passes};
+use crate::card::{Colors, Objects};
+use crate::fixed::Full;
+use crate::layout::Layout;
+use crate::table::GameTable;
+
+/// An amount from the perspective of `by` reads the types and controllers left by layers 2 to 6.
+/// "Its mana value" reads `member` (see [CR 202.3]): "The mana value of an object is a number equal
+/// to the total amount of mana in its mana cost, regardless of color." No layer changes it. "Its
+/// creature types" reads `member` too.
+/// The card table admits only amounts supported by `static_ability::read_amounts`.
+///
+/// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
+#[allow(clippy::too_many_lines)] // One arm per amount the layers read.
+pub(super) fn defined<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    amount: &Amount,
+    by: Reader,
+    member: Option<L::Slot>,
+) -> Result<usize, Full> {
+    Ok(match *amount {
+        Amount::Fixed(n) => usize::from(n),
+        Amount::Times(n, amount) => usize::from(n)
+            .checked_mul(defined(s, t, amount, by, member)?)
+            .ok_or(Full::here())?,
+        Amount::ManaValue(Objects::Those) => {
+            usize::try_from(s.mana_value(t, read_member(member))).map_err(|_| Full::here())?
+        }
+        // "Its creature types", as layer 4 left the permanent (see CR 205.3m).
+        Amount::CreatureTypesOf(Objects::Those) => {
+            let at = (s.battlefield_position(read_member(member)))
+                .expect("a layer changes a permanent on the battlefield");
+            s.rows()[at].subtypes.creature_type_count(t.subtypes())
+        }
+        Amount::AtMost(most, amount) => defined(s, t, amount, by, member)?.min(usize::from(most)),
+        Amount::Plus(n, amount) => defined(s, t, amount, by, member)?
+            .checked_add(usize::from(n))
+            .ok_or(Full::here())?,
+        Amount::Sum(a, b) => defined(s, t, a, by, member)?
+            .checked_add(defined(s, t, b, by, member)?)
+            .ok_or(Full::here())?,
+        Amount::DividedBy { of, by: divisor } => {
+            defined(s, t, of, by, member)? / usize::from(divisor)
+        }
+        Amount::Half { of, round_up } => {
+            let whole = defined(s, t, of, by, member)?;
+            if round_up {
+                whole.div_ceil(2)
+            } else {
+                whole / 2
+            }
+        }
+        Amount::Count(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) => {
+            if s.has_stacks() {
+                let battlefield = s.battlefield();
+                (0..battlefield.len())
+                    .filter(|&i| passes(s, t, filter, i, by))
+                    .fold(0usize, |acc, i| {
+                        let mult =
+                            usize::try_from(s.multiplicity(battlefield[i])).unwrap_or(usize::MAX);
+                        acc.saturating_add(mult)
+                    })
+            } else {
+                (0..s.battlefield().len())
+                    .filter(|&i| passes(s, t, filter, i, by))
+                    .count()
+            }
+        }
+        Amount::Count(&Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: crate::card::Players::You,
+            filter: crate::card::Filter::Any,
+        }) => usize::try_from(s.hand_size(by.you)).map_err(|_| Full::here())?,
+        Amount::Count(&Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: crate::card::Players::Chosen,
+            filter: crate::card::Filter::Any,
+        }) => by
+            .at
+            .and_then(|at| s.chosen_player(s.battlefield()[at]))
+            .map_or(Ok(0), |seat| {
+                usize::try_from(s.hand_size(seat)).map_err(|_| Full::here())
+            })?,
+        // "The number of +1/+1 counters on lands you control": layers 2 to 6 settled which
+        // permanents those are.
+        Amount::Counters(
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+            kind,
+        ) => (0..s.battlefield().len())
+            .filter(|&i| passes(s, t, filter, i, by))
+            .map(|i| s.counters_on_each(s.battlefield()[i], kind))
+            .fold(0, usize::saturating_add),
+        // "Each color among Allies you control", as layer 5 left them (see [CR 105.2]): "An object
+        // can be one or more of the five colors, or it can be no color at all."
+        //
+        // [CR 105.2]: https://yawgatog.com/resources/magic-rules/#R1052
+        Amount::Distinct(
+            vellum_card::Quality::Color,
+            &Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            let colors = (0..s.battlefield().len())
+                .filter(|&i| passes(s, t, filter, i, by))
+                .fold(Colors::NONE, |colors, i| colors.union(s.rows()[i].colors));
+            colors.0.count_ones() as usize
+        }
+        Amount::Greatest(
+            Stat::ManaValue,
+            objects @ &(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }
+            | Objects::Other(&Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            })),
+        ) => greatest_mana_value(s, t, filter, matches!(objects, Objects::Other(_)), by)?,
+        // "The number of cards you own in exile", of the controller as layer 2 left the
+        // permanent.
+        Amount::Count(objects) if static_ability::exiled_you_own(objects) => {
+            s.cards_owned_in_exile(Some(by.you))
+        }
+        Amount::Count(objects) => {
+            let (scope, filter) = static_ability::graveyard_cards(objects)
+                .expect("card table checks graveyard amounts");
+            s.graveyard_cards_passing(t, scope, Some(by.you), filter, &by.words)
+        }
+        Amount::Distinct(vellum_card::Quality::CardType, objects) => s
+            .card_types_in_graveyard_scope(
+                t,
+                GraveyardScope::of(objects).expect("card table checks graveyard amounts"),
+                Some(by.you),
+            ),
+        Amount::Devotion {
+            players: crate::card::Players::You,
+            colors,
+        } => devotion(s, t, colors, by.you),
+        // "Your life total", of the controller as layer 2 left the permanent. A life change
+        // marks the results stale ([`static_ability::Inputs::LIFE`]). A negative total reads
+        // as 0 (see CR 107.1b).
+        Amount::Life(crate::card::Players::You) => {
+            use vellum_kernel::Number as _;
+            usize::try_from(s.player(by.you).life().to_i64()).unwrap_or(0)
+        }
+        // "Your speed", of the controller as layer 2 left the permanent, 0 for a player with none
+        // (see CR 702.179f: "If that player has no speed, their speed is 0 for the purpose of an
+        // effect that refers to speed."). A change of speed marks the results stale
+        // (`State::set_speed`).
+        Amount::Speed(crate::card::Players::You) => usize::from(s.speed(by.you)),
+        // "For each +1/+1 counter on this Equipment": the counters on the permanent with the
+        // ability, which no layer changes.
+        Amount::Counters(Objects::This, kind) => {
+            use vellum_kernel::Number as _;
+            let Some(at) = by.at else {
+                unreachable!("the card table refuses an emblem's ability that counts counters");
+            };
+            usize::try_from(s.counters_of(s.battlefield()[at], kind).to_i64()).unwrap_or(0)
+        }
+        // An X/X token's characteristic-defining ability reads the X it remembers from the
+        // effect that created it (`Ability::sized_by_x`), which the card table admits only for
+        // the permanent itself.
+        Amount::X => {
+            let Some(at) = by.at else {
+                unreachable!("the card table admits X only in a permanent's own definition");
+            };
+            usize::try_from(vellum_kernel::UnsignedNumber::to_u64(
+                s.x_of(s.battlefield()[at]),
+            ))
+            .map_err(|_| Full::here())?
+        }
+        // "The life you've lost this turn", of the controller as layer 2 left the permanent:
+        // each change marks the results stale while a static ability reads a tally
+        // (`vellum_kernel`'s `Tallies::in_layers`).
+        Amount::Tally(players, tally, span) => {
+            usize::try_from(s.tally_for(t, by.you, players, tally, span)).unwrap_or(0)
+        }
+        Amount::ThatMany
+        | Amount::Carried
+        | Amount::ThoseOf(_)
+        | Amount::Power(_)
+        | Amount::Toughness(_)
+        | Amount::Devoured(_)
+        | Amount::Blockers { .. }
+        | Amount::Divided { .. }
+        | Amount::PlayersAttacked
+        | Amount::UnspentMana(_)
+        | Amount::ExcessDamage(_)
+        | Amount::GreatestSharingCreatureType(_)
+        | Amount::ManaValue(_)
+        | Amount::ColorsOf(_)
+        | Amount::CreatureTypesOf(_)
+        | Amount::Counters(..)
+        | Amount::AllCounters(_)
+        | Amount::PlayerCounters(..)
+        | Amount::Life(_)
+        | Amount::Most(..)
+        | Amount::Fewest(..)
+        | Amount::PlayersWho(..)
+        | Amount::Devotion { .. }
+        | Amount::If { .. }
+        | Amount::Speed(_)
+        | Amount::StartingLife(_)
+        | Amount::TimesResolvedThisTurn
+        | Amount::SpellsCastBefore
+        | Amount::TimesReplicated
+        | Amount::TimesKicked
+        | Amount::Difference(..)
+        | Amount::ColorsSpent
+        | Amount::ManaSpent(_)
+        | Amount::Greatest(..)
+        | Amount::Distinct(..)
+        | Amount::Party(_) => {
+            unreachable!("the card table refuses an amount the layers cannot read")
+        }
+    })
+}
+
+/// The permanent an amount that reads each permanent its part changes is read of
+/// ([`static_ability::reads_each`]).
+fn read_member<Slot>(member: Option<Slot>) -> Slot {
+    member.expect("a part that reads each permanent is read for each")
+}

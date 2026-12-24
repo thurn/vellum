@@ -17,6 +17,7 @@ impl Scope<'_> {
             | Players::EachPlayer
             | Players::Enchanted
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife => Ok(()),

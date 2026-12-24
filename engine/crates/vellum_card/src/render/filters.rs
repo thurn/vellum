@@ -605,6 +605,7 @@ impl Ctx {
             | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::EachOther(_)) => (self.player(other), true),
         };
         match (does, third) {
@@ -631,6 +632,7 @@ impl Ctx {
             | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::EachOther(_)) => self.possessive(other),
         }
     }

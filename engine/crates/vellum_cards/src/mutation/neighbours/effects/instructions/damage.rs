@@ -5,7 +5,7 @@ use vellum_card::{
     Recipients, Rewrite,
 };
 
-use super::super::super::operands::{self, objects_in, recipient_players};
+use super::super::super::operands::{self, conditions_matching, objects_in, recipient_players};
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::super::{leak, leak_slice};
 use super::super::accepted;
@@ -173,6 +173,19 @@ fn recipients(
                 .into_iter()
                 .map(|(n, o)| (n, Recipients::Permanents(o))),
         ),
+        Recipients::PlayersWho(who, condition) => {
+            out.push((
+                "whatever the condition".to_owned(),
+                Recipients::Players(who),
+            ));
+            out.extend(
+                conditions_matching(*condition, &|c| {
+                    accepted(build(Recipients::PlayersWho(who, leak(c))))
+                })
+                .into_iter()
+                .map(|(n, c)| (n, Recipients::PlayersWho(who, leak(c)))),
+            );
+        }
         Recipients::Both(p, o) => {
             out.extend([
                 ("only players".to_owned(), Recipients::Players(p)),

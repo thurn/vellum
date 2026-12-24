@@ -385,6 +385,8 @@ fn targets_filter_parts(
                 .map(|(name, o)| (name, with_what(Recipients::Both(who, o)))),
             );
         }
+        // The definition check refuses it in this filter.
+        Recipients::PlayersWho(..) => {}
     }
     out
 }

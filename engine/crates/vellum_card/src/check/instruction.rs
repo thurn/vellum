@@ -10,6 +10,19 @@ use crate::effect::{Amount, DividedTotal, Effect, Found, Objects, Operands, Play
 use crate::ids::Zone;
 use crate::prompt::Shape;
 
+/// Whether a part of a split of damage names players by a condition, which only
+/// [`Effect::DealDamage`] reads ([`Malformed::PlayersWho`]).
+const fn names_players_who(parts: &[(Recipients, Amount)]) -> bool {
+    let mut i = 0;
+    while i < parts.len() {
+        if matches!(parts[i].0, Recipients::PlayersWho(..)) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 /// Whether `effect` needs its ability's source object (`Resolution::needed_source` in
 /// `vellum_rules`), so a dungeon room, an emblem's ability or a designation's ability cannot
 /// use it ([`Malformed::NeedsSource`]).
@@ -239,7 +252,10 @@ impl Scope<'_> {
                     Recipients::Permanents(Objects::Target(a)) if a.index() == spec.index() => {
                         false
                     }
-                    Recipients::Players(_) | Recipients::Permanents(_) | Recipients::Both(..) => {
+                    Recipients::Players(_)
+                    | Recipients::Permanents(_)
+                    | Recipients::Both(..)
+                    | Recipients::PlayersWho(..) => {
                         return Err(Malformed::Target);
                     }
                 };
@@ -254,6 +270,17 @@ impl Scope<'_> {
                     return Err(Malformed::Target);
                 }
                 self.divided_target(*spec, *total, false)
+            }
+            Effect::DealDamageFrom {
+                to: Recipients::PlayersWho(..),
+                ..
+            }
+            | Effect::PreventDamage {
+                to: Recipients::PlayersWho(..),
+                ..
+            } => Err(Malformed::PlayersWho),
+            Effect::DealDamageSplit { parts, .. } if names_players_who(parts) => {
+                Err(Malformed::PlayersWho)
             }
             Effect::PreventDamage { to, side, .. }
                 if !matches!(side, crate::PreventSide::To)

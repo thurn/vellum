@@ -557,9 +557,9 @@ impl Effect {
         }
         if let Effect::DealDamage { to, .. } = self
             && match to {
-                Recipients::Players(players) | Recipients::Both(players, _) => {
-                    includes_opponent(players)
-                }
+                Recipients::Players(players)
+                | Recipients::Both(players, _)
+                | Recipients::PlayersWho(players, _) => includes_opponent(players),
                 Recipients::Permanents(_) => false,
             }
         {

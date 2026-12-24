@@ -81,9 +81,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
             })
         }),
     };
-    let (players, permanents) = parts(to);
+    let (players, permanents) = parts(run, to)?;
     if let Some(players) = players {
-        for player in run.in_turn_order(players) {
+        for player in run.state().players_in_turn_order(players) {
             let (game, resolution) = run.resolving();
             let effect = Continuous::Prevent(Subject::Player(player), shield);
             continuous::start(game, resolution, effect, Duration::EndOfTurn)?;

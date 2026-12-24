@@ -15,6 +15,9 @@ use crate::{
 pub enum Malformed {
     /// A library search restriction cannot be satisfied by this search instruction.
     SearchRestriction,
+    /// A [`crate::Recipients::PlayersWho`] outside an [`Effect::DealDamage`], the one
+    /// instruction that reads its condition.
+    PlayersWho,
     /// An [`Amount::DividedBy`] has a zero divisor.
     ZeroDivisor,
     /// An [`Effect::AddCountersUpTo`], [`Effect::EntersWithAdditional`] or
@@ -505,6 +508,9 @@ impl Malformed {
             }
             Malformed::Carried => {
                 "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), and `Amount::Carried` also in a damage, life-gain, \"whenever you attack\" or \"one or more\" counters-put trigger: name the object or the amount directly here"
+            }
+            Malformed::PlayersWho => {
+                "`Recipients::PlayersWho` works only in `Effect::DealDamage`: name the players directly here"
             }
             Malformed::Tally => {
                 "this tally is kept as yes or no, so it can only be compared with 0 or 1 this turn (`Condition::Compare` with `AtLeast 1`, `MoreThan 0`, `Equal 0` or `LessThan 1`); only `Tally::SpellsCast` is kept for `Span::ThisGame`"
