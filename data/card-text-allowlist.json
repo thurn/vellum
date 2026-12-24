@@ -1459,5 +1459,15 @@
       "until"
     ],
     "extra": []
+  },
+  "Tragic Banshee": {
+    "reason": "wording",
+    "note": "The renderer writes the replacement as \"if a creature died this turn, ... -13/-13. Otherwise, -1/-1\"; the same one target gets -13/-13 when a creature has died as the ability resolves and -1/-1 when none has.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }
