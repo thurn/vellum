@@ -1,8 +1,8 @@
 //! A number of things: "a card", "two cards", "X cards", "a card for each creature you
 //! control".
 
-use super::super::words::counted;
 use super::super::Ctx;
+use super::super::words::counted;
 use crate::effect::{Amount, Players, Span, Tally};
 
 impl Ctx {
