@@ -1270,6 +1270,24 @@
       "until": "first mode decision for seat 0"
     },
     {
+      "name": "endure-one",
+      "board": "endure-one",
+      "until": "first yesNo decision for seat 0",
+      "where": ["prompt endure"]
+    },
+    {
+      "name": "endure-another",
+      "board": "endure-another",
+      "until": "first yesNo decision for seat 0",
+      "where": ["prompt endure"]
+    },
+    {
+      "name": "fabricate-two",
+      "board": "fabricate-two",
+      "until": "first yesNo decision for seat 0",
+      "where": ["prompt fabricate"]
+    },
+    {
       "name": "undercity-theirs",
       "board": "undercity-theirs",
       "until": "first priority decision for seat 0 from turn 5"

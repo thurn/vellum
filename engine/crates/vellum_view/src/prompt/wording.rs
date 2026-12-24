@@ -141,6 +141,24 @@ pub fn search_zone_option(option: u8) -> Msg {
     }
 }
 
+/// What the yes and then the no of a fabricate or endure question do, each as the sentence on its
+/// face in the chooser: put `most` +1/+1 counters on the permanent called `name`, or create the
+/// tokens. None for any other purpose.
+pub(super) fn counters_or_tokens(purpose: Purpose, most: u16, name: &str) -> Option<[Msg; 2]> {
+    let most = i64::from(most);
+    match purpose {
+        Purpose::Fabricate => Some([
+            Msg::prompt_fabricate_counters(most, name),
+            Msg::prompt_fabricate_tokens(most),
+        ]),
+        Purpose::Endure => Some([
+            Msg::prompt_endure_counters(most, name),
+            Msg::prompt_endure_token(most),
+        ]),
+        _ => None,
+    }
+}
+
 /// The level printed on each option of the Class chooser.
 pub(super) fn class_level(level: u8) -> Msg {
     Msg::prompt_class_level(i64::from(level))

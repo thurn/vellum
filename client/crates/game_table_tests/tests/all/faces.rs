@@ -377,7 +377,7 @@ fn announced_modes_use_the_stack_face_for_both_seats() {
     }
     builder.card(ZoneName::Hand, Side::YOU, name);
     let view = builder.build();
-    assert!(list.sync_view(&view));
+    assert!(list.sync_view(&view, &game_table::words::english()));
     let announced = list.find_object(&view.objects[0]).unwrap();
     assert_ne!(announced, base);
     let mut faces = Faces::new(list);
@@ -434,7 +434,7 @@ fn declared_x_resolves_per_stack_spell_including_zero_and_modes() {
         spell(command, 2),
     ];
 
-    assert!(list.sync_view(&view));
+    assert!(list.sync_view(&view, &game_table::words::english()));
     let face_two = list.find_object_in_view(&view.objects[0], &view).unwrap();
     let face_zero = list.find_object_in_view(&view.objects[1], &view).unwrap();
     let face_non_x = list.find_object_in_view(&view.objects[2], &view).unwrap();
@@ -568,7 +568,7 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
         origin: None,
     }]);
     resolved.script = Some(script.build());
-    assert!(playback_list.sync_view(&resolved));
+    assert!(playback_list.sync_view(&resolved, &game_table::words::english()));
     let playback_face = playback_list
         .find_object_with_x(&stack_obj, Some(4))
         .unwrap();

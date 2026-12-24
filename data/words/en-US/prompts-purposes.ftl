@@ -91,31 +91,34 @@ prompt-tribute =
     .title = Tribute { $count }
     .yes = Pay Tribute
 
-# Arena: HZqIS7wFshc 9:03.5 ("Fabricate 1" over the two choices). Composed: `.yes` and `.no`, the
-# counters and the Servo tokens, cut to the noun of each. `$most` is N.
+# Arena: HZqIS7wFshc 9:03.5 ("Fabricate 1" over two ability faces, "Put a +1/+1 counter on
+# Marionette Apprentice" and "Create a 1/1 colorless Servo artifact creature token"). No recording
+# shows a larger N, so those sentences are composed. `$most` is N, and `$name` is the permanent
+# that would get the counters.
 prompt-fabricate =
     .title = Fabricate { $most }
-    .yes =
+    .counters =
         { $most ->
-            [1] +1/+1 Counter
-           *[other] +1/+1 Counters
+            [1] Put a +1/+1 counter on { $name }.
+           *[other] Put { $most } +1/+1 counters on { $name }.
         }
-    .no =
+    .tokens =
         { $most ->
-            [1] Servo
-           *[other] Servos
+            [1] Create a 1/1 colorless Servo artifact creature token.
+           *[other] Create { $most } 1/1 colorless Servo artifact creature tokens.
         }
 
-# Composed as fabricate's is: the keyword and its number over the counters and the Spirit token,
-# each cut to its noun. `$most` is N.
+# Arena: nvFECVD1Sfg 21:05.5 ("Endure 1" over "Put 1 +1/+1 counters on Descendant of Storms" and
+# "Create a 1/1 white Spirit creature token"), 4_5h98ZoL50 25:26.5 (the same for 4). One counter is
+# singular here. `$most` is N, and `$name` is the permanent that endures.
 prompt-endure =
     .title = Endure { $most }
-    .yes =
+    .counters =
         { $most ->
-            [1] +1/+1 Counter
-           *[other] +1/+1 Counters
+            [1] Put 1 +1/+1 counter on { $name }.
+           *[other] Put { $most } +1/+1 counters on { $name }.
         }
-    .no = { $most }/{ $most } Spirit
+    .token = Create a { $most }/{ $most } white Spirit creature token.
 
 # Arena: RwKoGGUmw2k 23:00.5, gIhJjyoJ0_M 27:44.0 ("Explore", over "Drag the card to put it on
 # top of your library or into your graveyard.", its piles "Library" and "Graveyard").

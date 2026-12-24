@@ -19,9 +19,10 @@ use vellum_messages::Msg;
 
 use super::held::{Clicked, Run, Step, Want, labelled};
 use super::wording::{cast_caption, improvise_caption, keyword_caption};
-use super::{ButtonId, ButtonKind, Click, PromptButton, PromptView, ShapeBody};
+use super::{ButtonId, ButtonKind, Click, Marked, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
 use crate::protocol::{HandKeyword, ObjectId, mana_text};
+use crate::script::{Mark, Subject};
 use vellum_protocol::prompt::{ModeOption, ModeSelection, WayDisplay};
 
 /// The state of a prompt of the mode shape.
@@ -145,9 +146,22 @@ impl Mode {
                 .position(|c| &c.option == end)
                 .map(|i| u16::try_from(i).expect("at most 64 candidates"))
         });
+        let selection = match &decision.prompt.body {
+            ShapeBody::Mode { selection, .. } => selection.clone(),
+            _ => None,
+        };
+        // A yes or no shown as a chooser names its answers by what they do, not "Yes" and "No",
+        // and puts neither forward: the player weighs the counters against the tokens.
+        let answers = matches!(purpose, Purpose::Fabricate | Purpose::Endure);
+        let answer = |index: u16| {
+            (selection.iter().flat_map(|selection| &selection.options))
+                .find(|option| answers && option.candidate == Some(index))
+                .map(|option| &option.label)
+        };
         let mut buttons: Vec<_> = (decision.candidates.iter().enumerate())
             .filter(|(_, candidate)| Some(&candidate.option) != end.as_ref())
             .map(|(i, candidate)| {
+                let index = u16::try_from(i).expect("at most 64 candidates");
                 let label = match &candidate.option {
                     Candidate::Pass if !words.decline.is_empty() => &words.decline,
                     option
@@ -158,14 +172,13 @@ impl Mode {
                     {
                         &words.confirm
                     }
-                    _ => &candidate.label,
+                    _ => answer(index).unwrap_or(&candidate.label),
                 };
-                let index = u16::try_from(i).expect("at most 64 candidates");
                 let mut button = labelled(
                     ButtonId::Option { index },
                     label.clone(),
                     true,
-                    end.is_none() && first == Some(i),
+                    end.is_none() && !answers && first == Some(i),
                 );
                 button.kind = match candidate.option {
                     Candidate::Mulligan => ButtonKind::Mulligan,
@@ -175,10 +188,6 @@ impl Mode {
                 button
             })
             .collect();
-        let selection = match &decision.prompt.body {
-            ShapeBody::Mode { selection, .. } => selection.clone(),
-            _ => None,
-        };
         let displays = if purpose == Purpose::CastOffer {
             cast_offer_displays(decision, &buttons)
         } else {
@@ -364,9 +373,17 @@ impl Mode {
         }
     }
 
-    /// Writes the state into `view`. Nothing is marked: the answers are buttons.
+    /// Writes the state into `view`. The answers are buttons, so nothing is marked but the
+    /// permanent that fabricates or endures, which Arena outlines under the chooser
+    /// (`SsXhLYvN2gk` 34:20): it need not be the source of the ability that asks.
     pub fn show(&self, view: &mut PromptView) {
-        view.marks = Vec::new();
+        let marked = matches!(self.answers, Purpose::Fabricate | Purpose::Endure);
+        view.marks = (self.about.iter().filter(|_| marked))
+            .map(|&slot| Marked {
+                on: Subject::Object { slot },
+                mark: Mark::Selected,
+            })
+            .collect();
         view.buttons.clone_from(&self.buttons);
         if self
             .displays

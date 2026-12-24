@@ -42,6 +42,7 @@ mod corpus;
 mod cost_replay;
 mod counters;
 mod counters_among;
+mod counters_or_tokens;
 mod decider_saves;
 mod declarations;
 mod delegate;
