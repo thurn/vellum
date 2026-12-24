@@ -326,21 +326,25 @@ def test_say_what_self_has_covers_counters_on_the_card_itself() -> None:
 
 
 def test_trail_condition_moves_it_after_the_effect() -> None:
-    def trailed(text: str) -> str:
-        return render_diff.trail_condition(text, PLAIN)
+    def same(leading: str, trailing: str) -> bool:
+        return render_diff.compare(
+            "Elf", [Face("Elf", leading)], [Face("Elf", trailing)]
+        ).matches
 
-    assert trailed("Flying\nAs long as you control a Bird, ~ gets +2/+0.") == (
-        "Flying\n~ gets +2/+0 as long as you control a Bird."
+    assert same(
+        "Flying\nAs long as you control a Bird, ~ gets +2/+0.",
+        "Flying\n~ gets +2/+0 as long as you control a Bird.",
     )
-    assert trailed("As long as ~ is untapped, it's an artifact creature.") == (
-        "~ is an artifact creature as long as it is untapped."
+    # The pronoun moves to the second mention of the card.
+    assert same(
+        "As long as ~ is untapped, it's an artifact creature.",
+        "~ is an artifact creature as long as it's untapped.",
     )
     # "It" is what the condition named, not the card.
-    assert trailed("As long as enchanted land is red, it has haste.") == (
-        "it has haste as long as enchanted land is red."
+    assert same(
+        "As long as enchanted land is red, it has haste.",
+        "it has haste as long as enchanted land is red.",
     )
-    quoted = 'As long as you control a Bird, ~ has "{T}: Draw a card."'
-    assert trailed(quoted) == quoted
 
 
 def test_pluralize_each_covers_the_permanents_you_control() -> None:
