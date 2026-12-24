@@ -551,18 +551,7 @@ fn pill_slot(
         let high = |width: f32| {
             if width >= needed { height } else { tall(width) }
         };
-        // The phase button in the column's corner is drawn over the pill, so a pill on the
-        // button's lines ends left of it and wraps there.
-        let bounds = (slots.phase_corner)
-            .filter(|button| {
-                button.x < bounds.right()
-                    && button.y < y + high(bounds.width)
-                    && y < button.bottom()
-            })
-            .map_or(bounds, |button| Rect {
-                width: button.x - gap - bounds.x,
-                ..bounds
-            });
+        let bounds = left_of_phase(bounds, high(bounds.width), slots);
         let high = high(bounds.width);
         Some(Candidate {
             bounds,
@@ -615,6 +604,21 @@ fn pill_slot(
                 .map(|candidate| ("prompt.bar", candidate)),
         )
         .map(|(_, bounds)| bounds)
+}
+
+/// `bounds`, the box of a pill whose words are `tall` high there, ending left of the phase button
+/// in the column's corner where the pill stands on the button's lines, since the button is drawn
+/// over it.
+fn left_of_phase(bounds: Rect, tall: f32, slots: &PromptSlots) -> Rect {
+    slots
+        .phase_corner
+        .filter(|button| {
+            button.x < bounds.right() && button.y < bounds.y + tall && bounds.y < button.bottom()
+        })
+        .map_or(bounds, |button| Rect {
+            width: button.x - slots.metrics.asked_gap - bounds.x,
+            ..bounds
+        })
 }
 
 /// Estimates how many lines `text` wraps to inside `inner` width at font size `size`.
