@@ -32,7 +32,7 @@ pub struct FaceCheck {
     step_desc: String,
 }
 
-fn battlefield_place(object: &ObjectView) -> Option<FramePlace> {
+pub(super) fn battlefield_place(object: &ObjectView) -> Option<FramePlace> {
     if object.zone != ZoneName::Battlefield || object.attached_to.is_some() {
         return None;
     }

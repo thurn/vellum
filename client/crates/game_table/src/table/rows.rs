@@ -67,7 +67,7 @@ pub enum Groups<'a, 'b> {
 }
 
 impl<'a> Groups<'a, '_> {
-    fn len(&self) -> usize {
+    pub(super) fn len(&self) -> usize {
         match self {
             Groups::Single(cards) => cards.len(),
             Groups::Piles { ends, .. } => ends.len(),
@@ -359,6 +359,8 @@ fn piles<'a, 'b>(
 }
 
 /// Whether a permanent may share a pile: nothing on it or about it that a pile would hide.
+/// Counters are not hidden, since only permanents with the same counters pile (`same_pile_face`)
+/// and the top card shows them.
 ///
 /// An unblocked attacker may share one, with attackers of the same player or permanent
 /// (`same_pile_face`): MTG Arena advances identical attacking tokens as one pile
@@ -369,7 +371,6 @@ pub(super) fn plain(object: &ObjectView) -> bool {
     face_up(object)
         && !object.doesnt_untap
         && object.named_counters.is_empty()
-        && object.counters.is_empty()
         && object.damage == 0
         && matches!(
             object.combat,
@@ -402,6 +403,7 @@ fn same_pile_face(a: &ObjectView, b: &ObjectView) -> bool {
         && a.summoning_sick == b.summoning_sick
         && a.types == b.types
         && a.pt == b.pt
+        && a.counters == b.counters
         // One that gained flying is not under or over one that didn't.
         && a.ability_changes == b.ability_changes
         && a.saga_chapters == b.saga_chapters

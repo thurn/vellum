@@ -301,6 +301,8 @@ pub(super) fn battlefield_row(
     let known = placement.zooms.get(side, row);
     let (zoom, fits) = laid_zoom(known, (layout, fit, side, row), (&groups, &beneath));
     let crowded = !fits && layout.row_zoom.is_some_and(|limits| limits.collapse);
+    // A collapsed row's pile counts the row's permanents, not the cards tucked under them.
+    let permanents = crowded.then(|| (0..groups.len()).map(|at| groups.group_copies(at)).sum());
     let (groups, beneath, top, spread) = collapse_crowded(crowded, groups, beneath);
     let (fitted, scale, container) = row_rules((layout, fit), (side, row), (zoom, spread));
     // Every card of a collapsed row's pile lies turned as its top card does, so that none
@@ -393,7 +395,10 @@ pub(super) fn battlefield_row(
                 pose,
                 place: place(object.zone),
                 visible: placed.visible,
-                copies: rest_copies(collapse, group.unwrap_or(placed.copies as u64)),
+                copies: match permanents {
+                    Some(permanents) if face => permanents,
+                    _ => group.unwrap_or(placed.copies as u64),
+                },
                 overlapped: placed.overlapped && (shrunk || !face),
             },
         );
@@ -427,13 +432,6 @@ fn window_of(window: &solver::Window) -> RowWindow {
         scroll.last,
         (window.before, window.after),
     )
-}
-
-/// The `Rest::copies` of a card the solver placed as `copies` copies. A collapsed row's pile
-/// wears no count: its cards are not alike, and `client/AGENTS.md` ("Sizes on a phone") rules
-/// out a count of the cards a crowded row hides.
-fn rest_copies(collapse: bool, copies: u64) -> u64 {
-    if collapse { copies.min(1) } else { copies }
 }
 
 /// The line of centres of a row whose line at full size is `y`, zoomed out by `zoom`. A

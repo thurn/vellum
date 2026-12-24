@@ -636,8 +636,10 @@ and shared solver. These are the visible conventions the arrangement serves.
 - The battlefield has rows for creatures, lands and other permanents. A tapped
   card turns in the table plane. Plain identical permanents can share a pile,
   with the lowest slot on top so choosing one removes the card the player sees.
-  A permanent with attachments, counters or other visible differences stays
-  separate when stacking would hide information.
+  Permanents with the same counters are identical. A permanent with attachments,
+  damage or other visible differences stays separate when stacking would hide
+  information. A row too crowded to draw at its least size stands as one pile
+  that counts its permanents.
 - An Aura or Equipment peeks from the right of the permanent it is attached to.
   Cards held in exile and the other cards of a merged permanent peek from the
   left. A phased-out permanent stays in place and is faded.

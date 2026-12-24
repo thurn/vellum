@@ -115,6 +115,7 @@ pub(super) struct CheckSchedule {
     checked: BTreeSet<u64>,
     found: Vec<Found>,
     face_checks: Vec<game_probe::agent::face_check::FaceCheck>,
+    permanents: game_probe::agent::permanents::Permanents,
     judged: Vec<Judged>,
     naming: BTreeSet<u64>,
     sampled: BTreeSet<u64>,
@@ -200,6 +201,11 @@ impl Page {
             checked: checked.into_iter().collect(),
             found,
             face_checks: game_probe::agent::face_check::collect(&self.views, history),
+            permanents: game_probe::agent::permanents::Permanents::collect(
+                &self.views,
+                &played.views_given_at(),
+                history,
+            ),
             judged,
             naming,
             sampled,
@@ -235,6 +241,7 @@ impl Page {
             checked: sparse_checked,
             found,
             face_checks,
+            permanents,
             mut judged,
             naming,
             sampled,
@@ -277,6 +284,7 @@ impl Page {
                     t,
                     &mut sparse_faults,
                 );
+                permanents.check(frame, t, &mut sparse_faults);
                 sparse_anchors.check(frame, &context, &mut sparse_tally, &mut sparse_faults);
             }
             if every_checked.contains(&t) {
@@ -286,6 +294,7 @@ impl Page {
                     t,
                     &mut every_faults,
                 );
+                permanents.check(frame, t, &mut every_faults);
                 every_anchors.check(frame, &context, &mut every_tally, &mut every_faults);
             }
             if sampled.contains(&t) {
@@ -387,6 +396,7 @@ impl Page {
             checked,
             found,
             face_checks,
+            permanents,
             mut judged,
             naming,
             sampled,
@@ -426,6 +436,7 @@ impl Page {
             if checked.contains(&t) {
                 observe(frame);
                 game_probe::agent::face_check::check_frame(&face_checks, frame, t, &mut faults);
+                permanents.check(frame, t, &mut faults);
                 life_anchors.check(frame, &context, &mut tally, &mut faults);
                 if scope == Scope::Every {
                     face_retention.check(frame, &context, &mut tally, &mut faults);
@@ -771,6 +782,7 @@ pub mod internal_tests {
             checked,
             found: Vec::new(),
             face_checks: Vec::new(),
+            permanents: Default::default(),
             judged,
             naming,
             sampled,

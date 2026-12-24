@@ -5,6 +5,7 @@ mod cards;
 pub mod controls;
 pub mod face_check;
 mod heading;
+pub mod permanents;
 mod report;
 mod rows;
 pub mod schedule;

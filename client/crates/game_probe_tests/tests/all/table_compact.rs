@@ -294,7 +294,7 @@ fn crowded_rows_keep_lands_visible_and_shrink_or_pile_other_permanents() {
             } else if let Some(top) = placement.rows.collapsed(side, row) {
                 assert_eq!(shown.len(), 1, "{label}: the crowded row is one pile");
                 assert_eq!(shown[0].id.0, u32::from(top.0), "{label}");
-                assert_eq!(shown[0].count, 1, "{label}: the pile has no count badge");
+                assert!(shown[0].count > 1, "{label}: the pile counts its cards");
                 assert!(shown[0].interactive, "{label}: the pile can be opened");
             } else {
                 let row = placement.rows.get(Scroller::Row(side, row));
@@ -707,8 +707,8 @@ fn a_crowded_row_with_an_attached_aura_keeps_its_pile_reachable() {
         let row = cards_at(&frame, battlefield_place(Side::YOU, RowName::Creatures));
         if let [pile] = row.as_slice() {
             assert_eq!(
-                pile.count, 1,
-                "{width}x{height}: the pile has no count badge"
+                pile.count, 6,
+                "{width}x{height}: the pile counts its permanents"
             );
             assert!(pile.interactive, "{width}x{height}: the pile can be opened");
         } else {
