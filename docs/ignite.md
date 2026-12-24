@@ -5142,8 +5142,8 @@ output (last 40 lines; whole output on jarvis at ...)
   resume the original transcript under a new Ignite session. A worker that takes
   over elsewhere starts a new transcript.
 - Failing checks are grouped on few tickets (`upkeep::regressions::grouping` in
-  the hub). One bad landing often fails several checks, and when each check had a
-  ticket and a worker of its own, most of those workers closed their ticket as
+  the hub). One bad landing often fails several checks, and when each check had
+  a ticket and a worker of its own, most of those workers closed their ticket as
   fixed by another. A check that fails goes to the first of these, and an open
   ticket gets it as a comment with its output:
   1. An open ticket that holds a check from the same landing, which means the
@@ -5152,8 +5152,8 @@ output (last 40 lines; whole output on jarvis at ...)
      that each landing's fix lands on its own.
   3. An open ticket with a failing check of the same family.
   4. An open ticket that no worker holds.
-  5. One ticket beyond the limit of three. The first check that fits nowhere else
-     files it, and all the later ones join it, even once a worker holds it.
+  5. One ticket beyond the limit of three. The first check that fits nowhere
+     else files it, and all the later ones join it, even once a worker holds it.
 - So a ticket that a worker holds gets a new check only when the two plausibly
   share a cause, or when it is the ticket beyond the limit. A first bad commit
   that no culprit search found is no evidence for this, because it is only the
@@ -5176,20 +5176,21 @@ output (last 40 lines; whole output on jarvis at ...)
 - Ignite files at most 20 other root tickets on its own in a rolling hour (IDs
   starting with `A`). Past that, the store refuses the create and the hub log
   names the step. Incident and justiciar tickets are exempt, and so are
-  regression tickets, which have the limit above. While the limit
-  is reached, upkeep files one P0 ticket labeled `incident` and `needs:person`
-  that counts the hour's tickets by who filed them (`upkeep::filing_limit`).
+  regression tickets, which have the limit above. While the limit is reached,
+  upkeep files one P0 ticket labeled `incident` and `needs:person` that counts
+  the hour's tickets by who filed them (`upkeep::filing_limit`).
 - A worker who finds that a grouped check belongs to another ticket moves it
   with `ignite ticket regression move <check> <ticket>`
-  (`POST /regressions/move`). The target must be open, must not be landing, and must
-  not be an epic or milestone, which no worker can claim while it has open children; the hub never
-  groups a new failure onto one either. It gets the `regression` and
-  `check:<family>` labels and counts as given another check, and both tickets
-  get a comment. From then on the check's failures reopen the target, the
-  landing gate lists it as known-failing under the target, and the old ticket
-  settles once its remaining checks pass. Filing a new ticket alone does not
-  move the check: the hub keeps reopening the old ticket. `ignite ticket close`
-  on a regression ticket prints the checks still on it that have not passed.
+  (`POST /regressions/move`). The target must be open, must not be landing, and
+  must not be an epic or milestone, which no worker can claim while it has open
+  children; the hub never groups a new failure onto one either. It gets the
+  `regression` and `check:<family>` labels and counts as given another check,
+  and both tickets get a comment. From then on the check's failures reopen the
+  target, the landing gate lists it as known-failing under the target, and the
+  old ticket settles once its remaining checks pass. Filing a new ticket alone
+  does not move the check: the hub keeps reopening the old ticket.
+  `ignite ticket close` on a regression ticket prints the checks still on it
+  that have not passed.
 - No gate or tip round runs a switched-off check, except the landing gate of the
   ticket that holds its regression. That gate runs it as a check the change
   fixes, and the landing names each one it ran and passed in `POST /landed`,
@@ -6357,9 +6358,8 @@ owner, whoever switched it off.
 - A ticket holds at most 100 checks, counting the weekly deletion batch's
   candidates, and a second one opens for the rest. One also opens while the
   ticket's `ignite land` is running, because a landing takes no new check. An
-  open ticket filed by hand
-  whose title starts with "Triage switched-off " and that has the family's
-  `check:` label is adopted instead of filing another.
+  open ticket filed by hand whose title starts with "Triage switched-off " and
+  that has the family's `check:` label is adopted instead of filing another.
 - `ignite flaky off <check> --ticket <id>` names the owner instead, such as the
   ticket being worked.
 - Each check is held as a regression, so its ticket cannot close while it is
