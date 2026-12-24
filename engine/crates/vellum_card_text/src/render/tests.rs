@@ -37,6 +37,7 @@ mod paid_entry;
 mod paid_kinds;
 mod payments;
 mod protection;
+mod quantifiers;
 mod repeats;
 mod retarget;
 mod sacrifice;
