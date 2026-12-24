@@ -205,8 +205,15 @@ def graveyard_size(node: Node, build: Build) -> str:
 
 
 def previous_amount(node: Node, build: Build) -> str:
-    """`qty:PreviousEffectAmount`: "that many", what the instruction before did."""
-    return "Amount::ThatMany"
+    """`qty:PreviousEffectAmount`: "that many", what an instruction before reported.
+    Phase also gives it for the damage or life of a trigger's own event, so with no
+    instruction before it the amount is the event's. `build.chain` holds only the
+    instructions before this one: `effects.effect` appends one after reading it."""
+    if any(step in COUNTING for step in build.chain):
+        return "Amount::ThatMany"
+    if not build.chain and build.trigger_mode in AMOUNT_EVENTS:
+        return "Amount::Carried"
+    raise reject("qty:PreviousEffectAmount", "the amount's source is not certain")
 
 
 def event_amount(node: Node, build: Build) -> str:
