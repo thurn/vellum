@@ -108,7 +108,9 @@ def same(oracle: str, phase: str, name: str, another: bool) -> bool:
 def spell_static(expression: str) -> bool:
     """Whether the ability is a rule about the spell itself, which sits beside an instant's
     or sorcery's spell ability and is no part of it: "This spell can't be countered."
+    or "This spell costs {1} less to cast if ...".
     """
     return expression.startswith("Ability::rule_change(") and (
         "what: Governed::Counter(Objects::This), when: When::Never" in expression
+        or ".on_the_stack()" in expression
     )

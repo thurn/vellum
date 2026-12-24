@@ -26,7 +26,7 @@ from ..amounts import condition as read_condition
 from ..build import Ability, Build
 from ..costs import mana_cost
 from ..node import Node, Unsupported, items, number, tag
-from ..registry import CONDITIONED_STATIC_MODES, GATES, PROPERTIES, QUANTITIES
+from ..registry import CONDITIONED_STATIC_MODES, GATES, PROPERTIES
 from ..statics import unless
 from ..statics_rules import CASTERS, quiet, spell_filter
 
@@ -312,12 +312,5 @@ def cost_change(kind: str):  # type: ignore[no-untyped-def]
     return read
 
 
-def party_size(node: Node, build: Build) -> str:
-    """ "[for each] creature in your party" (CR 700.8)."""
-    node.expect("player", {"type": "Controller"}, required=True)
-    return "Amount::Party(Players::You)"
-
-
-QUANTITIES.register("PartySize", party_size)
 for _kind in ("ReduceCost", "ModifyCost"):
     CONDITIONED_STATIC_MODES.register(_kind, cost_change(_kind))
