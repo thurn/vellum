@@ -7,6 +7,7 @@
 //! Whenever Koma deals combat damage to a player, create four 3/3 blue Serpent creature tokens
 //! named Koma's Coil.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Koma, World-Eater

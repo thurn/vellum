@@ -7,6 +7,7 @@
 //! mana value less than or equal to the number of lands you control from among them and put it onto
 //! the battlefield. Put the rest on the bottom in a random order.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

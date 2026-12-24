@@ -2580,5 +2580,11 @@
     "card": "Riptide Gearhulk",
     "scenario": "generated 48: cast from hand with no targets",
     "gap": "XMage asks for the opponent's target though the opponent controls only lands. Vellum asks nothing, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Demonic Pact",
+    "scenario": "generated 52: wait for a step twice on the battlefield",
+    "gap": "The opponent has no more cards than the discard mode asks for, so XMage discards them without asking and the exporter's queued choice of Grizzly Bears is left unused. Forge plays the scenario."
   }
 ]

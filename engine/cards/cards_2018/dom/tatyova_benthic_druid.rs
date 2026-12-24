@@ -4,6 +4,7 @@
 //!
 //! Landfall — Whenever a land you control enters, you gain 1 life and draw a card.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

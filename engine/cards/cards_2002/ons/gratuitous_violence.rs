@@ -5,6 +5,7 @@
 //! If a creature you control would deal damage to a permanent or player, it deals double that
 //! damage instead.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

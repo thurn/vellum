@@ -5,6 +5,7 @@
 //! Search your library for up to two basic land cards and/or Gate cards, put them onto the
 //! battlefield tapped, then shuffle.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

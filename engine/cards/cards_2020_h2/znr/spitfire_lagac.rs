@@ -4,6 +4,7 @@
 //!
 //! Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
