@@ -75,6 +75,10 @@ prompt-pass-to-my-turn = To My Turn
 
 # Arena: FHDdnadkX70 10:59.0 (the line over the kicker chooser).
 prompt-way-options = Choose options.
+# Arena: 4_5h98ZoL50 27:57.5, SsXhLYvN2gk 43:19.2 (the choice between a card and its Omen).
+prompt-way-omen =
+    .title = Omen
+    .subtitle = You may cast this card as an Omen. After you do, shuffle this card into its owner's library.
 # Arena: FHDdnadkX70 10:58.5, rjPyWNcNT_Y 17:27.0, 9-iWvWANENU 38:06.0.
 prompt-way-cast-with = Cast With
 # Arena: FHDdnadkX70 10:59.0 (the caption).

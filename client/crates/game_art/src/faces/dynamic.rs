@@ -237,8 +237,12 @@ impl FaceList {
         if let Status::Deciding { decision } = &view.status {
             for candidate in &decision.candidates {
                 match candidate.option {
-                    Candidate::Cast { slot, .. } => {
-                        if let Some(object) = view.objects.iter().find(|object| object.slot == slot)
+                    Candidate::Cast { slot, face, .. } => {
+                        let object = view.objects.iter().find(|object| object.slot == slot);
+                        added |= object
+                            .and_then(|object| self.face_of(object.name.as_deref()?, face))
+                            .is_some_and(|base| self.add_half(base));
+                        if let Some(object) = object
                             && let Some((base, changed)) = self.cast_choice(object, candidate)
                             && (changed.rules.is_some() || changed.cost.is_some())
                         {
@@ -552,19 +556,6 @@ impl FaceList {
         self.ability_source(object.name.as_deref()?, object.printing)
     }
 
-    fn cast_choice_base<'a>(
-        &self,
-        object: &'a ObjectView,
-        face: u8,
-    ) -> Option<(FaceId, Option<&'a str>)> {
-        let base = self.face_of(object.name.as_deref()?, face)?;
-        let type_line = object
-            .type_line
-            .as_deref()
-            .filter(|_| self.find_printed_object(object) == Some(base));
-        Some((base, type_line))
-    }
-
     fn text_face(&self, base: FaceId, changed: Changed<'_>) -> Option<FaceId> {
         self.changed_faces
             .iter()
@@ -717,6 +708,7 @@ impl FaceList {
             mode: None,
             declared_x: None,
             adventure: None,
+            half: false,
         });
         self.custom_plates.push(CustomPlate {
             source,

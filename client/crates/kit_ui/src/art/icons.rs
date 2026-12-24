@@ -141,7 +141,7 @@ pub(super) const fn mark(icon: IconId, shapes: &'static [Shape]) -> Artwork {
 }
 
 /// [`filled`] even-odd, so a path inside another leaves a hole.
-const fn pierced(data: &'static str) -> Shape {
+pub(super) const fn pierced(data: &'static str) -> Shape {
     Shape {
         data,
         fill: Some(Fill {

@@ -66,7 +66,9 @@ pub use priority::{PassLeads, pass_words};
 #[cfg(test)]
 pub use said::Said;
 pub use said::{counted, mode_subtitle};
-pub(super) use ways::{cast_caption, improvise_caption, improvise_mana_label, keyword_caption};
+pub(super) use ways::{
+    cast_caption, improvise_caption, improvise_mana_label, keyword_caption, omen_words,
+};
 
 /// Tiered's heading and instruction (`9NBkUDWlVXc 32:15.7`, `SKdweFR8E9s 1:13:03.3`).
 pub(super) fn tiered_words() -> (Msg, Msg) {

@@ -254,6 +254,11 @@
       "at": "end",
       "shows": "text \"Gift a Food\""
     },
+    "Omen": {
+      "recording": "omen-chooser",
+      "at": "end",
+      "shows": "text \"Omen\""
+    },
     "An expend trigger": {
       "recording": "bark-knuckle-boxer/gains-indestructible-until-end-of-turn-on-expend-4",
       "at": "1750ms",

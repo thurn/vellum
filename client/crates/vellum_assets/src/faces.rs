@@ -64,6 +64,9 @@ pub struct MatchFace {
     /// For a card whose card-store layout is `adventure`, the Adventure half drawn in the lower
     /// box alongside the permanent's rules, and which box is active.
     pub adventure: Option<AdventureFace>,
+    /// Whether the face shows one half of an Adventure or Omen card alone: Vellum's frame with
+    /// that half's words around the art of the scan (`frame::inset_over`).
+    pub half: bool,
 }
 
 impl MatchFace {
@@ -98,6 +101,7 @@ impl MatchFace {
             mode: None,
             declared_x: None,
             adventure: None,
+            half: false,
         }
     }
 
@@ -200,11 +204,32 @@ impl MatchFace {
         self
     }
 
-    /// Attaches an Adventure half to this face. The scan is the same for both boxes, so the
-    /// cache key does not change.
+    /// Attaches an Adventure half to this face. The scan is the same for both boxes, but the
+    /// permanent's is dimmed while the other is active, so both cache keys name that picture.
     #[must_use]
     pub fn with_adventure(mut self, adventure: Option<AdventureFace>) -> Self {
         self.adventure = adventure;
+        if self.is_adventure_active() {
+            self.key.push_str("-inset");
+            if let Some(fallback) = &mut self.fallback {
+                fallback.key.push_str("-inset");
+            }
+        }
+        self
+    }
+
+    /// Makes this face one half of an Adventure or Omen card alone. Each half is a picture of its
+    /// own, so both cache keys name it.
+    #[must_use]
+    pub fn with_half(mut self, half: bool) -> Self {
+        if half {
+            let suffix = format!("-half-{:08x}", fnv(&self.name));
+            self.key.push_str(&suffix);
+            if let Some(fallback) = &mut self.fallback {
+                fallback.key.push_str(&suffix);
+            }
+        }
+        self.half = half;
         self
     }
 

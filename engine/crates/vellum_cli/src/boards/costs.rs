@@ -2,13 +2,14 @@
 
 use vellum_card_names::names::{
     ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, BRAINSTORM, CAPSIZE, CONTROL_MAGIC, COUNTERSPELL,
-    CRUSH_OF_TENTACLES, CUT_RIBBONS, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER,
-    FATAL_PUSH, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, GRIZZLY_BEARS, ISLAND,
-    JACE_VRYNS_PRODIGY, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME,
-    OTAWARA_SOARING_CITY, PLAINS, ROLLING_THUNDER, SLICKSHOT_SHOW_OFF, SNUFF_OUT,
-    SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP, THROUGH_THE_BREACH, UNDERWORLD_BREACH,
-    WASTESCAPE_BATTLEMAGE,
+    CRUSH_OF_TENTACLES, CUT_RIBBONS, DIRGUR_ISLAND_DRAGON, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR,
+    ELITE_SPELLBINDER, FATAL_PUSH, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY,
+    GRIZZLY_BEARS, ISLAND, JACE_VRYNS_PRODIGY, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN,
+    NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, OTAWARA_SOARING_CITY, PLAINS, ROLLING_THUNDER,
+    SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP,
+    THROUGH_THE_BREACH, UNDERWORLD_BREACH, WASTESCAPE_BATTLEMAGE,
 };
+use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
@@ -54,6 +55,35 @@ const fn gift(name: &'static str, caster: Seat, other: Seat) -> Scenario {
         .library(P0, LANDS)
         .library(P1, LANDS)
 }
+
+/// `caster` can cast Dirgur Island Dragon as a creature or as its Omen, Skimming Strike, which
+/// taps one of the other player's creatures. The other player can answer with an instant.
+const fn omen(name: &'static str, caster: Seat, other: Seat) -> Scenario {
+    Scenario::new(name)
+        .at(3, caster, TurnStep::PrecombatMain)
+        .hand(caster, &[DIRGUR_ISLAND_DRAGON, STOCK_UP])
+        .battlefield(caster, &[ISLAND; 6])
+        .hand(other, &[BRAINSTORM])
+        .battlefield(other, &[ISLAND, ISLAND, GRIZZLY_BEARS, ELITE_SPELLBINDER])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+}
+
+/// `player` casts Skimming Strike and targets the other player's Grizzly Bears.
+const fn skimming_strike(player: Seat) -> [Action; 3] {
+    [
+        Action::cast_face(player, DIRGUR_ISLAND_DRAGON, FaceIx::BACK),
+        Action::answer(player, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+        choose(player, DecisionKind::Target, GRIZZLY_BEARS),
+    ]
+}
+
+const YOUR_OMEN: &[Action] = &skimming_strike(P0);
+const THEIR_OMEN: &[Action] = &skimming_strike(P1);
+const RESOLVING_OMEN: &[Action] = &{
+    let [cast, count, target] = skimming_strike(P0);
+    [cast, count, target, Action::Resolve]
+};
 
 /// The three legendary creatures reduce Otawara's activation to {U}.
 const fn channel(name: &'static str) -> Scenario {
@@ -200,6 +230,11 @@ pub(super) const COSTS: &[Scenario] = &[
         choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
         Action::Resolve,
     ]),
+    omen("omen-chooser", P0, P1),
+    omen("omen-on-stack", P0, P1).actions(YOUR_OMEN),
+    omen("omen-on-stack-opponent", P1, P0).actions(THEIR_OMEN),
+    // The opponent passes, so the Omen resolves and its card is shuffled into the library.
+    omen("omen-resolves", P0, P1).actions(RESOLVING_OMEN),
     Scenario::new("casting-aftermath")
         .at(3, P0, TurnStep::PrecombatMain)
         .graveyard(P0, &[CUT_RIBBONS, ISLAND, ISLAND, ISLAND])

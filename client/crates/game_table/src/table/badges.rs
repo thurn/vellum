@@ -8,6 +8,7 @@
 //! for a permanent's chosen value and copy label.
 
 mod abilities;
+mod cast;
 pub mod discs;
 mod named;
 mod plaque;
@@ -20,9 +21,7 @@ pub use named::counter_label;
 use game_art::art::spinner;
 use game_art::badges::{GLYPHS, Label, Tone};
 use glam::{Affine3A, Quat, Vec2};
-use vellum_protocol::protocol::{
-    DesignationView, ExileCastKind, ObjectView, PaidCost, PlayerView, ZoneName,
-};
+use vellum_protocol::protocol::{DesignationView, ObjectView, PaidCost, PlayerView, ZoneName};
 
 use crate::faces::ListedFace;
 use crate::words::Words;
@@ -33,8 +32,8 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, PlacedGlyph, Text, TypeStyle, glyph_key};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    AIRBEND, BOOK, CHAIN, EARTHBEND, GIFT, LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, SADDLED, SHIELD,
-    STUN, WARP, WEB,
+    AIRBEND, BOOK, CHAIN, EARTHBEND, GIFT, LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, OMEN, SADDLED,
+    SHIELD, STUN, WARP, WEB,
 };
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a
@@ -112,6 +111,7 @@ pub struct Badges {
     airbend: Option<Sprite>,
     mayhem: Option<Sprite>,
     gift: Option<Sprite>,
+    omen: Option<Sprite>,
     earthbend: Option<Sprite>,
     monstrous: Option<Sprite>,
     saddled: Option<Sprite>,
@@ -219,6 +219,7 @@ impl Badges {
             (AIRBEND, &mut self.airbend),
             (MAYHEM, &mut self.mayhem),
             (GIFT, &mut self.gift),
+            (OMEN, &mut self.omen),
             (EARTHBEND, &mut self.earthbend),
             (MONSTROUS, &mut self.monstrous),
             (SADDLED, &mut self.saddled),
@@ -370,26 +371,10 @@ impl Badges {
         let mut left = BUDGET;
         let corner = self.sizes().card.half();
         if object.zone != ZoneName::Battlefield {
-            let icon = match (object.zone, object.exile_cast_kind) {
-                (ZoneName::Exile, Some(ExileCastKind::Adventure)) => Some(self.book),
-                (ZoneName::Exile, Some(ExileCastKind::Warp)) => Some(self.warp),
-                (ZoneName::Exile, Some(ExileCastKind::Airbend)) => Some(self.airbend),
-                (ZoneName::Stack, _) if face.is_some_and(ListedFace::is_adventure_active) => {
-                    Some(self.book)
-                }
-                // Besides a cost with life in it, the view gives a cost in a graveyard only to a
-                // card with mayhem as its one way to be cast (`ObjectView::cost`).
-                (ZoneName::Graveyard, _) if object.cost.is_some() && !object.costs_life() => {
-                    Some(self.mayhem)
-                }
-                (ZoneName::Stack, _) if cast_for == Some(PaidCost::WebSlinging) => Some(self.web),
-                (ZoneName::Stack, _) if cast_for == Some(PaidCost::Mayhem) => Some(self.mayhem),
-                (ZoneName::Stack, _) if cast_for == Some(PaidCost::Gift) => Some(self.gift),
-                _ => None,
-            };
+            let icon = self.cast_icon(object, face, cast_for);
             match icon {
                 Some(icon) => {
-                    self.write_corner_icon(icon, (corner, 0), (card, on), &mut left, builder);
+                    self.write_corner_icon(*icon, (corner, 0), (card, on), &mut left, builder);
                 }
                 // A creature card whose power and toughness its ability defines (the protocol
                 // tells them outside the battlefield only then) wears the plaque with the

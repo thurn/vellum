@@ -49,7 +49,8 @@ use crate::cache::{self, CacheKey};
 use crate::encode::{ENCODER_VERSION, Format, Layer, decode, encode, encode_cutout};
 use crate::faces::{MatchFace, MatchFaces, Plate};
 use crate::frame::{
-    card_back, cost_over, frame, mode_over, plate_over, stats_over, title_over, type_line_over,
+    card_back, cost_over, frame, inset_over, mode_over, plate_over, stats_over, title_over,
+    type_line_over,
 };
 use crate::placeholder::Placeholders;
 use crate::{Prepared, Upload};
@@ -682,7 +683,7 @@ fn cache_file(shared: &Shared, job: &Job, key: &str) -> PathBuf {
 /// plate (whose English text stays English over a localized scan) and title. Each function
 /// leaves a face it does not concern as it is. A scan is never replaced by a drawn card.
 fn from_scan(bytes: &[u8], face: &MatchFace, size: FaceSize) -> Option<Vec<u8>> {
-    let pixels = decode(bytes, size).ok()?;
+    let pixels = inset_over(decode(bytes, size).ok()?, face, size);
     let pixels = stats_over(cost_over(pixels, face, size), face, size);
     let pixels = type_line_over(pixels, face, size);
     let pixels = mode_over(pixels, face, size);

@@ -177,6 +177,7 @@ impl FaceList {
             mode: None,
             declared_x: None,
             adventure: None,
+            half: false,
         };
         if triggered {
             self.faces.push(ability);

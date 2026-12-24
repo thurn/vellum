@@ -70,6 +70,7 @@ mod modes;
 mod multiplayer;
 mod named_modes;
 mod object_states;
+mod omens;
 mod opening_hand;
 mod own_turn;
 mod paid_costs;

@@ -2,11 +2,11 @@
 
 use kit_base::atlas::artwork::Artwork;
 
-use super::icons::{filled, mark, stroked};
-use crate::widgets::icons::{AIRBEND, GIFT, MAYHEM, WEB};
+use super::icons::{filled, mark, pierced, stroked};
+use crate::widgets::icons::{AIRBEND, GIFT, MAYHEM, OMEN, WEB};
 
 /// The badges, in ID order.
-pub(super) const ALL: [Artwork; 4] = [
+pub(super) const ALL: [Artwork; 5] = [
     // A spider's web, the corner badge of a spell cast for its web-slinging cost
     // (`table::badges`): four crossed threads under two rings that sag between them.
     mark(
@@ -51,5 +51,14 @@ pub(super) const ALL: [Artwork; 4] = [
                 1.4,
             ),
         ],
+    ),
+    // A Dragon's head in profile, its jaws open and two horns and a crest swept back over its
+    // neck, the corner badge of a spell cast as an Omen (`table::badges`). It stands for the
+    // Dragon that MTG Arena puts there (`SsXhLYvN2gk` 43:22.0).
+    mark(
+        OMEN,
+        &[pierced(
+            "M0.6 8.4 L1.4 6.4 L3.4 6.2 L6.2 4.2 C8.4 3.6 11.4 3 14.4 0.6 C13.8 3 12.4 4.6 10.6 5.4 C12.6 5.6 14.2 5.4 15.6 4.6 C15 6.6 13.6 7.8 12 8.2 L15.2 9.4 L12.8 10.6 L15.4 13 L13.4 13.2 L14.4 15.6 H6.8 C8.2 14.4 8.6 13 8 11.6 L6 11.8 L2.4 13.4 L1.6 12 L5.4 9.8 L3.6 9 L2.8 10.2 L2 9 L1 9.8 Z M5.8 6.2 L8 6 L7 7.4 Z",
+        )],
     ),
 ];

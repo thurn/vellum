@@ -968,13 +968,14 @@ restore the old behavior.
   choices shown here say "Click an option below to select it." The alternate
   casting face has "Cast With" over "Kicker", "Dash", "Warp", "Impending",
   "Evoke" or "Alternate Cost", with mana symbols when the option has a mana
-  cost. The ordinary cast and the two distinct Adventure faces have no such
-  caption. An alternative cost without a keyword appears in the rules text of
-  the copy that pays it. A spell already on the stack stays dimmed beside the
-  chooser, which can be put aside with View Battlefield. An artifact that can
-  pay by improvising or making mana opens the same chooser during payment. The
-  left option reads "Pay With" over "Improvise", and the right shows the mana
-  the artifact makes. A permanent with two or more activated abilities, a mana
+  cost. The ordinary cast has no such caption, nor do the two halves of an
+  Adventure card, which stand as two cards with the Adventure at the left. An
+  alternative cost without a keyword appears in the rules text of the copy that
+  pays it. A spell already on the stack stays dimmed beside the chooser, which
+  can be put aside with View Battlefield. An artifact that can pay by
+  improvising or making mana opens the same chooser during payment. The left
+  option reads "Pay With" over "Improvise", and the right shows the mana the
+  artifact makes. A permanent with two or more activated abilities, a mana
   ability among them, shows them in their card's order on every click, with an
   unusable ability dimmed and unpressable. A planeswalker shows each loyalty
   ability with its cost, the one it cannot pay dimmed. A level 1 Class shows its
@@ -1285,6 +1286,26 @@ restore the old behavior.
   to "(Disruptor Flute) Choose a card name." The catalog has a Filter field and
   a Done button, and View Battlefield lets that player set the catalog aside
   (4NAmeM3Eoj4 17:27.0, uzg_P976qhc 36:44.5).
+- **Omen.** A click on an Omen card that can be cast both ways opens the chooser
+  under the title "Omen", with the line "You may cast this card as an Omen.
+  After you do, shuffle this card into its owner's library." The Omen stands at
+  the left and the creature at the right, each as a card of its own with its own
+  name, cost, type line and text around the card's art. A click on one casts it.
+  When only one of the two can be cast, a click on the card casts that one with
+  no choice. On the stack the whole card is shown to both players with the
+  creature's text dimmed and a golden badge of a Dragon's head in its top-left
+  corner. As the Omen resolves, the card flies face up to its owner's library,
+  lands on it and turns face down as the library shuffles, and the log says that
+  it was shuffled in. The table dims behind the chooser. The Omen is at the left
+  and the creature at the right, ringed in the spines of its Dragon frame, with
+  "Cancel" below and "View Battlefield" at the upper right. A hovered face
+  grows, and a click on it casts it. On the stack the card keeps its whole
+  frame, with Skimming Strike's box lit, the Dragon's text dimmed and a golden
+  Dragon's head at the top-left corner. It resolves after its card is drawn: the
+  card crosses to the library face up in about a quarter of a second, lies there
+  face up for a moment, and is then listed under "Revealed Cards" (4_5h98ZoL50
+  27:57.5, SsXhLYvN2gk 43:19.2, SsXhLYvN2gk 43:22.0, SsXhLYvN2gk 43:27.15,
+  SsXhLYvN2gk 43:27.5).
 - **Opening hand actions.** After the mulligans, a player whose opening hand
   holds cards that can act from it, such as Gemstone Caverns, Devourer of
   Destiny and Leyline of the Void, sees "Opening Hand Actions" over "You will

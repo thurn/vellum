@@ -11,6 +11,7 @@ mod faces;
 mod frame;
 mod gift_line;
 mod glyphs;
+mod inset;
 mod leftovers;
 mod light;
 mod literal_glyphs;

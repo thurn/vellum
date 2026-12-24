@@ -75,6 +75,9 @@ pub struct ListedFace {
     /// For a card whose card-store layout is `adventure`, the Adventure half drawn in the lower
     /// box alongside the permanent's rules, and which box is active for this lookup.
     pub adventure: Option<AdventureFace>,
+    /// Whether the face shows one half of an Adventure or Omen card alone, as the chooser of ways
+    /// to cast it does: Vellum's frame with that half's words around the art of the card's scan.
+    pub half: bool,
 }
 
 impl ListedFace {
@@ -205,6 +208,9 @@ pub struct FaceList {
     printings: BTreeMap<PrintingIx, FaceId>,
     /// Faces registered during play for objects whose text or type line was changed.
     changed_faces: Vec<ChangedFace>,
+    /// By the face of an Adventure or Omen card with one of its halves active, the face that
+    /// shows that half alone in the chooser of ways to cast the card.
+    halves: BTreeMap<FaceId, FaceId>,
     /// Plate faces registered during play for abilities whose text differs from printed.
     custom_plates: Vec<CustomPlate>,
     /// The level bars, by their source's face and `nth`, whose plates already say their
@@ -499,6 +505,7 @@ impl FaceList {
                 mode: None,
                 declared_x: None,
                 adventure: None,
+                half: false,
             });
         }
         let listed = &mut self.faces[usize::from(id.0)];

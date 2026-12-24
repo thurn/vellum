@@ -156,8 +156,9 @@ fn path_of(act: &Act, case: Option<&str>, fly: &Fly) -> Path {
         {
             Path::ExileFromHandOpponent
         }
-        // The opponent's hand lies at the top of the frame. A discard drops from the
-        // hand to the graveyard, so it should not rise farther above the table first.
+        // The opponent's hand and library lie at the top of the frame, so a card that goes from
+        // the one or to the other should not rise farther above the table first.
+        (ZoneName::Stack, ZoneName::Library) if !mine => Path::Straight { rises: false },
         (ZoneName::Hand, ZoneName::Graveyard)
             if (matches!(case, Some("opponent discard" | "opponent random discard")) || !mine)
                 && matches!(why, Why::Discard | Why::RandomDiscard) =>

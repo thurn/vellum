@@ -98,6 +98,11 @@ impl Builder<'_> {
                 .collect();
             Fact::ShuffledLibrary { player, cards }
         };
+        // A copy of an Omen has ceased to exist when the library it was put into is shuffled.
+        let cause = cause.filter(|cause| match cause {
+            Subject::Object { slot } => self.table.objects.contains_key(slot),
+            _ => true,
+        });
         self.emit(Act::Set { fact }, cause);
     }
 
@@ -151,7 +156,7 @@ impl Builder<'_> {
         let ceases = to == ZoneName::Nowhere
             || (token
                 && !matches!(to, ZoneName::Battlefield | ZoneName::Stack)
-                && !self.lingers(i, slot, from, to));
+                && (resolves_into_library(from, to, why) || !self.lingers(i, slot, from, to)));
         if ceases || from == ZoneName::Nowhere {
             if was.is_some() {
                 let subject = Subject::Object { slot };
@@ -174,9 +179,21 @@ impl Builder<'_> {
             // shows already has nothing left to show.
             return;
         }
-        let Some(object) = self.arrived(i, slot, to) else {
+        let Some(mut object) = self.arrived(i, slot, to) else {
             return;
         };
+        if resolves_into_library(from, to, why)
+            && let Some(was) = self.table.objects.get(&slot)
+        {
+            // Every player sees which card a resolved Omen puts on the library. The shuffle
+            // that follows hides it.
+            object = ObjectView::from(ObjectRecord {
+                name: was.name.clone(),
+                other_face: was.other_face.clone(),
+                printing: was.printing,
+                ..object.into_record()
+            });
+        }
         let at = self.landing(&object, library_top);
         let item = (to == ZoneName::Stack).then(|| self.spell(i, slot));
         if to == ZoneName::Stack {
@@ -465,6 +482,7 @@ impl Builder<'_> {
                 !(matches!(cause, Some(Subject::Player { .. })) && web_slinging(&self.table))
             }
             ZoneName::Battlefield => !to_library,
+            _ if resolves_into_library(from, to, why) => false,
             ZoneName::Stack => !own_spell_back,
             _ => still && to == ZoneName::Library,
         };
@@ -684,6 +702,15 @@ pub(super) fn choosing(view: &PlayerView, after: &Table) -> Vec<Side> {
         }
     }
     owners
+}
+
+/// Whether a move is a resolved Omen's into its owner's library
+/// ([CR 721.3d](https://yawgatog.com/resources/magic-rules/#R7213d): "As an Omen spell resolves,
+/// its controller shuffles it into its owner's library"). It flies there face up and lands
+/// before the shuffle, though a copy of one, which is no card, ceases to exist as it leaves the
+/// stack. Other resolved spells fade from the stack (`SsXhLYvN2gk` 43:27.15).
+fn resolves_into_library(from: ZoneName, to: ZoneName, why: Why) -> bool {
+    from == ZoneName::Stack && to == ZoneName::Library && why == Why::Resolve
 }
 
 /// Whether every player sees the faces of the cards in `zone`
