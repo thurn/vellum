@@ -191,10 +191,11 @@ fn take(input: &HudIn<'_>, side: Side, companion: &CompanionView) -> Option<Elem
         .enumerate()
         .find(|(_, c)| c.option == Candidate::Companion)?;
     let mut take = button(&input.words.format(&candidate.label));
-    // A label too long for the button stops shrinking at the profile's least text size and is
-    // cut with an ellipsis there.
-    take.style.fit_least = input.profile.data().checks.text_points.unwrap_or(0.0);
-    Some(take.min_height(size::ICON_BUTTON).on_press(Message::Take {
+    // The label names the card, so on a phone at a large text size it wraps to more lines. A
+    // word still too wide for the button is cut with an ellipsis.
+    take.style.fit = false;
+    take.style.height = None;
+    Some(take.line_clamp(3).min_height(size::ICON_BUTTON).on_press(Message::Take {
         decision: decision.id,
         index: u16::try_from(index).ok()?,
     }))
