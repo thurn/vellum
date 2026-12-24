@@ -70,6 +70,14 @@ const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::NativeTls;
 #[cfg(any(target_os = "android", target_os = "linux"))]
 const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::Rustls;
 
+/// The certificate authorities a server's certificate must lead to. The system's TLS library
+/// asks the system's own list. `ureq` checks Mozilla's list by default, which on Windows refused
+/// good servers: Windows chose a chain that ended at an authority Mozilla's list no longer has.
+#[cfg(not(any(target_os = "android", target_os = "linux")))]
+const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::PlatformVerifier;
+#[cfg(any(target_os = "android", target_os = "linux"))]
+const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::WebPki;
+
 /// The HTTP client, bounded by `limits` (`vellum_net::Limits::IMAGES` in a build). An HTTP
 /// status is an answer here, not an error, so that a 429's `Retry-After` can be read.
 pub(crate) fn agent(limits: Limits) -> ureq::Agent {
@@ -79,7 +87,12 @@ pub(crate) fn agent(limits: Limits) -> ureq::Agent {
         .timeout_connect(Some(limits.connect))
         .timeout_per_read(Some(limits.read))
         .http_status_as_error(false)
-        .tls_config(ureq::tls::TlsConfig::builder().provider(TLS).build())
+        .tls_config(
+            ureq::tls::TlsConfig::builder()
+                .provider(TLS)
+                .root_certs(ROOTS)
+                .build(),
+        )
         .build()
         .into()
 }

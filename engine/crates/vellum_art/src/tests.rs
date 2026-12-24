@@ -418,3 +418,17 @@ fn the_agent_waits_as_long_as_the_registered_image_limits() {
     assert_eq!(timeouts.global, Some(limits.total));
     assert_eq!(READ_TIMEOUT, limits.read);
 }
+
+/// Windows refused the update server when its TLS library was given Mozilla's list of
+/// authorities, so the installer could download nothing.
+#[cfg(not(any(target_os = "android", target_os = "linux")))]
+#[test]
+fn the_systems_tls_trusts_the_systems_authorities() {
+    let agent = agent(Limits::IMAGES);
+    let tls = agent.config().tls_config();
+    assert_eq!(tls.provider(), ureq::tls::TlsProvider::NativeTls);
+    assert!(matches!(
+        tls.root_certs(),
+        ureq::tls::RootCerts::PlatformVerifier
+    ));
+}

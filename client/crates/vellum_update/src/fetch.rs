@@ -54,6 +54,14 @@ const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::NativeTls;
 #[cfg(any(target_os = "android", target_os = "linux"))]
 const TLS: ureq::tls::TlsProvider = ureq::tls::TlsProvider::Rustls;
 
+/// The certificate authorities a server's certificate must lead to. The system's TLS library
+/// asks the system's own list. `ureq` checks Mozilla's list by default, which on Windows refused
+/// good servers: Windows chose a chain that ended at an authority Mozilla's list no longer has.
+#[cfg(not(any(target_os = "android", target_os = "linux")))]
+const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::PlatformVerifier;
+#[cfg(any(target_os = "android", target_os = "linux"))]
+const ROOTS: ureq::tls::RootCerts = ureq::tls::RootCerts::WebPki;
+
 /// Formats a lowercase SHA-256 hex digest as a strong HTTP `ETag` validator.
 pub(crate) fn public_etag(sha256_hex: &str) -> String {
     format!("\"{sha256_hex}\"")
@@ -113,7 +121,12 @@ impl Ureq {
             .timeout_recv_response(Some(limits.total))
             // A 304 or a 416 is an answer the updater reads, not an error.
             .http_status_as_error(false)
-            .tls_config(ureq::tls::TlsConfig::builder().provider(TLS).build())
+            .tls_config(
+                ureq::tls::TlsConfig::builder()
+                    .provider(TLS)
+                    .root_certs(ROOTS)
+                    .build(),
+            )
             .build()
             .into();
         Ureq { agent }
@@ -191,5 +204,19 @@ mod tests {
             "Vellum/0123456789ab"
         );
         assert_eq!(user_agent("short"), "Vellum/short");
+    }
+
+    /// Windows refused the update server when its TLS library was given Mozilla's list of
+    /// authorities, so the installer could download nothing.
+    #[cfg(not(any(target_os = "android", target_os = "linux")))]
+    #[test]
+    fn the_systems_tls_trusts_the_systems_authorities() {
+        let agent = Ureq::new("0123456789ab").agent;
+        let tls = agent.config().tls_config();
+        assert_eq!(tls.provider(), ureq::tls::TlsProvider::NativeTls);
+        assert!(matches!(
+            tls.root_certs(),
+            ureq::tls::RootCerts::PlatformVerifier
+        ));
     }
 }
