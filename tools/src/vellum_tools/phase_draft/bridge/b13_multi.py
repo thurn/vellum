@@ -61,7 +61,9 @@ CONSTRUCTORS = {
     "TargetSpec::opponent()": ("Player", "Filter::Whose(&Players::EachOpponent)"),
     "TargetSpec::spell()": ("Spell", "Filter::Any"),
 }
-ONE: re.Pattern[str] = re.compile(r"TargetSpec::one\(TargetKind::(\w+), (.*)\)", re.DOTALL)
+ONE: re.Pattern[str] = re.compile(
+    r"TargetSpec::one\(TargetKind::(\w+), (.*)\)", re.DOTALL
+)
 
 
 def read_counts(multi_target: object, optional: bool) -> TargetCounts:
