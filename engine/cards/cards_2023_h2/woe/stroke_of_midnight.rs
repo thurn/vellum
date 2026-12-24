@@ -4,6 +4,7 @@
 //!
 //! Destroy target nonland permanent. Its controller creates a 1/1 white Human creature token.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Stroke of Midnight

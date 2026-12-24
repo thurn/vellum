@@ -5,6 +5,7 @@
 //! Flash (You may cast this spell any time you could cast an instant.)
 //! At the beginning of each player's draw step, that player draws an additional card.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

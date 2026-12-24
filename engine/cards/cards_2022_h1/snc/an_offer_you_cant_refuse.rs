@@ -5,6 +5,7 @@
 //! Counter target noncreature spell. Its controller creates two Treasure tokens. (They're artifacts
 //! with "{T}, Sacrifice this token: Add one mana of any color.")
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;
