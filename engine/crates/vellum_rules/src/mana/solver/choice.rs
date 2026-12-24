@@ -162,6 +162,20 @@ pub(super) struct Rating {
     pub(super) saturated: bool,
 }
 
+impl Rating {
+    /// The rating of a plan that spends `counted` mana the spell counts by what made it, out of
+    /// a cost of `total`: more of that mana outranks any later cost kept payable.
+    #[cold]
+    pub(super) fn counting(self, counted: u64, total: u64) -> Self {
+        let (most, payable, all) = self.value;
+        let counted_first = u32::from(u16::try_from(counted).unwrap_or(u16::MAX)) << 16;
+        Rating {
+            value: (counted_first | most.min(u32::from(u16::MAX)), payable, all),
+            saturated: self.saturated && counted == total,
+        }
+    }
+}
+
 /// Plans under consideration and their cached ratings. The ratings stay in a separate
 /// queue so scanning or returning the selected plans copies only the payment data.
 /// Each insertion or replacement updates both queues before the plan can be read again.

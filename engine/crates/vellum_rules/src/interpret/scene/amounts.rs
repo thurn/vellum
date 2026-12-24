@@ -74,6 +74,23 @@ impl<L: Layout> Scene<'_, L> {
             })
     }
 
+    /// How much of the mana spent to cast this spell or permanent a permanent of the subtype
+    /// `from` made. The enters ability of a permanent that has left carries the number
+    /// (`stack::trigger`'s `entered`; see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    fn mana_spent_from(&self, from: vellum_card::Subtype) -> i64 {
+        let Some(this) = self.source() else {
+            return self.subject.info.amount.to_i64();
+        };
+        let mark = (0u8..)
+            .zip(self.t.mana_marks())
+            .find(|&(_, &of)| of == from);
+        mark.map_or(0, |(mark, _)| {
+            self.s.mana_spent_from(this.slot, mark).to_i64()
+        })
+    }
+
     /// The mana spent to cast the object in `slot`, in a game with a card that reads it of
     /// any spell, and otherwise 0.
     pub(super) fn kept_mana_spent(&self, slot: L::Slot) -> u32 {
@@ -251,6 +268,7 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| i64::from(scene.s.mana_spent(slot)),
                 |known| i64::from(known.mana_spent),
             ),
+            Amount::ManaSpentFrom { from, .. } => self.mana_spent_from(from),
             // Of those the instruction acted on, the ones each of the players controlled
             // as it set out to (CR 608.2h).
             Amount::ThoseOf(players) => self.those_of(players),

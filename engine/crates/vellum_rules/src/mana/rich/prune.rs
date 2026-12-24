@@ -42,6 +42,7 @@ pub(super) fn offers_nothing<L: Layout>(
     out: &RankedPlans<L>,
 ) -> bool {
     let units = !sources.has_memory()
+        && sources.watched.is_none()
         && !sources.has_consumed
         && sources.remembered().is_empty()
         && init_pool.iter().all(|n| n.is_zero())

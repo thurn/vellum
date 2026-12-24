@@ -336,6 +336,7 @@ impl<L: Layout> State<L> {
             | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::ColorsSpent
+            | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)
             | Amount::Greatest(..)

@@ -156,6 +156,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::TimesKicked
         | Amount::CrewersThisTurn
         | Amount::ColorsSpent
+        | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentOnEntrants
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

@@ -44,7 +44,8 @@ impl Kinds {
     // Bits 27..=31 may be shared with the 9th through 13th casting kinds; readers inspect variants.
     pub(super) const CONVOKED: u32 = 1 << 27;
     pub(super) const MODES: u32 = 1 << 28;
-    /// Shared by [`Memo::ColorsSpent`], [`Memo::ManaSpent`], and [`Memo::ColorSpent`].
+    /// Shared by [`Memo::ColorsSpent`], [`Memo::ManaSpent`], [`Memo::ColorSpent`], and
+    /// [`Memo::ManaSpentFrom`].
     pub(super) const MANA_SPENT: u32 = 1 << 29;
     pub(super) const DRAWN: u32 = 1 << 30;
     pub(super) const COST_ATTACKED: u32 = 1 << 31;

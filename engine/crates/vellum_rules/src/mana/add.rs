@@ -31,7 +31,7 @@ pub fn add<L: Layout>(
 ) -> Result<(), Full> {
     let added = game.state.add_mana(player, source, color, amount)?;
     game.sink.note(added);
-    Ok(())
+    super::mark(game.state, game.table, player, source, color, amount)
 }
 
 /// [`Effect::AddMana`](vellum_card::Effect::AddMana): "[Player] adds [mana]" ([CR 106.3]): "A
@@ -187,6 +187,8 @@ pub(crate) fn add_kept_instruction<L: Layout>(
             .state
             .add_kept_mana(player, source, kind, count.to_u64(), until)?;
         game.sink.note(event);
+        let amount = L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())?;
+        super::mark(game.state, game.table, player, source, kind, amount)?;
         added = added.checked_add(count).ok_or(Full::here())?;
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
@@ -290,6 +292,13 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
     let mut picks = L::Queue::<(Seat, usize), 32>::default();
     let mut added = L::Count::ZERO;
     let mut yours = None;
+    let marks = match (source, terms.spent_only) {
+        (Some(source), Some(_)) => {
+            let game = run.game();
+            super::marks_of(game.state, game.table, source)
+        }
+        _ => 0,
+    };
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let chooser = match terms.chooser {
@@ -339,6 +348,7 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
             color,
             restriction: game.table.restriction_id(restriction).expect("numbered"),
             chosen_type: RememberedMana::<L>::NO_TYPE,
+            marks,
             source: card,
         };
         let units = count.to_u64();

@@ -91,6 +91,9 @@ vellum_card::bit_kinds! {
         /// so pools may hold mana that remembers ([`crate::mana_memory`]) and the mana solver
         /// looks for it.
         RemembersMana = 11,
+        /// A card asks what made the mana spent to cast it ([`Amount::ManaSpentFrom`]), so the
+        /// mana of a permanent of such a subtype is marked ([`crate::mana_memory::marks`]).
+        MarksMana = 195,
         /// A card has a characteristic-defining ability that defines its power, its toughness or
         /// both ([`vellum_card::Modification::DefinePt`]), which
         /// works in every zone, so a read of the power of an object off the battlefield looks for

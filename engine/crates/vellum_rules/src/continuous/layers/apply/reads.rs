@@ -147,6 +147,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::ColorsSpent
+            | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)
             | Amount::Party(_) => Characteristics::FILTERED,

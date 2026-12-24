@@ -1,0 +1,223 @@
+//! Marked mana: which of a pool's mana a permanent of a subtype made that some card of the game
+//! asks about, as "for each mana from a Cave spent to cast it" does (see [CR 106.3]): "the
+//! source of that mana is the source of that ability".
+//!
+//! Marked mana is in the pool's counts and pays for anything, as any mana does. A marker entry
+//! beside it, flagged [`RestrictionId::MARKED`], says how much mana of one color is marked and
+//! by which subtypes, a bit for each subtype the game's cards ask about
+//! ([`GameTable::mana_marks`]). A payment that no card asks about spends the unmarked mana of a
+//! color first, and one that reads the marks spends the marked mana first
+//! ([`State::spend_marked_mana`]): the player chooses which mana they spend, and a card
+//! that counts marked mana rewards spending more of it. Mana with a spending restriction
+//! has an entry of its own, which carries its marks ([`RememberedMana::marks`]). A game whose
+//! cards ask about no mana's source ([`crate::table::Capability::MarksMana`]) has no marks.
+//!
+//! [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+//!
+//! Implements: none. Stores which mana the rules marked.
+
+use vellum_card::{Amount, CardDef, ManaColor, Node, Subtype};
+
+use super::{RememberedMana, RestrictionId, marked_len, restricted_len};
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::{Layout, Queue, UnsignedNumber as _};
+use crate::player::{ManaPool, Player};
+use crate::state::State;
+use crate::table::GameTable;
+
+/// The most subtypes one game's cards may ask of the source of mana: a bit each in a byte.
+pub const MANA_MARKS: usize = 8;
+
+/// The subtypes the cards of one game ask of the source of mana ([`Amount::ManaSpentFrom`]), in
+/// order of first appearance: the place of each is the number of its bit in the marks.
+pub(crate) fn subtypes(defs: &[&'static CardDef]) -> Vec<Subtype> {
+    let mut list: Vec<Subtype> = Vec::new();
+    let abilities = defs
+        .iter()
+        .flat_map(|def| def.faces)
+        .flat_map(|face| face.abilities.iter().chain(face.grants));
+    for ability in abilities {
+        ability.walk(&mut |node| {
+            if let Node::Amount(Amount::ManaSpentFrom { from, .. }) = node
+                && !list.contains(from)
+            {
+                list.push(*from);
+            }
+        });
+    }
+    assert!(
+        list.len() <= MANA_MARKS,
+        "a game's cards ask about mana from at most {MANA_MARKS} subtypes"
+    );
+    list
+}
+
+impl GameTable {
+    /// The subtypes the game's cards ask of the source of mana, each at the number of its bit
+    /// in the marks of mana.
+    #[inline]
+    pub fn mana_marks(&self) -> &[Subtype] {
+        &self.mana_marks
+    }
+}
+
+impl<L: Layout> Player<L> {
+    /// The markers of the pool's mana made by a permanent of a subtype that a card of the game
+    /// asks about ([`State::mark_mana`]).
+    #[inline]
+    pub fn marked_mana(&self) -> &[RememberedMana<L>] {
+        let all = self.remembered.as_slice();
+        &all[restricted_len(all)..marked_len(all)]
+    }
+
+    /// Changes how much each marker marks to what `keep` says, which may give a second amount
+    /// that stays marked as another color.
+    fn remark(
+        &mut self,
+        mut keep: impl FnMut(&RememberedMana<L>) -> [(ManaColor, u8); 2],
+    ) -> Result<(), Full> {
+        let old: Vec<RememberedMana<L>> = self.marked_mana().to_vec();
+        self.remembered
+            .retain(|m| m.restriction != RestrictionId::MARKED);
+        for m in old {
+            for (color, count) in keep(&m) {
+                if count > 0 {
+                    let at = restricted_len(self.remembered.as_slice());
+                    let kept = RememberedMana {
+                        color,
+                        chosen_type: count,
+                        ..m
+                    };
+                    self.remembered.insert(at, kept)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Unmarks as much of the mana of `color` as the pool holds less than is marked: a player
+    /// who spends mana spends the unmarked mana first.
+    pub(crate) fn unmark_spent(&mut self, color: ManaColor) {
+        let mut room = self.mana[color];
+        for m in self.remembered.as_mut_slice() {
+            if m.restriction == RestrictionId::MARKED && m.color == color {
+                let _ = m.take_marked(&mut room);
+            }
+        }
+    }
+
+    /// Follows the marked mana as a step or phase ends: `before` is what the pool held, `held`
+    /// what of it no marker of kept mana kept, and `after` what the mana of a color that was not
+    /// kept became, if it was not lost ([`State::empty_mana_pools_under`]). Of a color the pool
+    /// holds both kept and marked mana of, the marked mana is counted as kept only where there
+    /// is more of it than was not kept.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] when the markers of two colors no longer fit.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn mark_after_step(
+        &mut self,
+        held: ManaPool<L>,
+        after: impl Fn(ManaColor) -> Option<ManaColor>,
+    ) -> Result<(), Full> {
+        let mut held = held;
+        self.remark(|m| {
+            let mut kept = *m;
+            let color = m.color;
+            // Those among the mana that was not kept, which are lost or become another color.
+            let _ = kept.take_marked(&mut held[color]);
+            let moved = kept.chosen_type;
+            let stays = m.chosen_type - moved;
+            match after(color) {
+                Some(becomes) => [(becomes, moved), (color, stays)],
+                None => [(color, stays), (color, 0)],
+            }
+        })
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// Marks `amount` mana of `color` just added to the player's pool as made by a permanent of
+    /// the subtypes `marks`, a bit each ([`GameTable::mana_marks`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] when the markers don't fit beside the pool's entries in [`crate::Small`].
+    #[cold]
+    #[inline(never)]
+    pub fn mark_mana(
+        &mut self,
+        player: Seat,
+        color: ManaColor,
+        marks: u8,
+        amount: L::Mana,
+    ) -> Result<(), Full> {
+        let mut left = amount.to_u64();
+        let pool = &mut self.player_mut(player).remembered;
+        for marker in pool.as_mut_slice() {
+            if marker.restriction == RestrictionId::MARKED
+                && marker.color == color
+                && marker.marks == marks
+            {
+                let more = u8::try_from(left).unwrap_or(u8::MAX);
+                let more = more.min(u8::MAX - marker.chosen_type);
+                marker.chosen_type += more;
+                left -= u64::from(more);
+            }
+        }
+        while left > 0 {
+            let count = u8::try_from(left).unwrap_or(u8::MAX);
+            let marker = RememberedMana {
+                color,
+                restriction: RestrictionId::MARKED,
+                chosen_type: count,
+                marks,
+                source: L::Card::default(),
+            };
+            let at = restricted_len(pool.as_slice());
+            pool.insert(at, marker)?;
+            left -= u64::from(count);
+        }
+        Ok(())
+    }
+
+    /// Spends `amount` mana of `color` from the player's pool, as [`State::spend_mana`] does,
+    /// taking the mana with any of the marks `first` before any other, and otherwise the
+    /// unmarked mana first. Returns how much of it had each mark, by the mark's number.
+    #[cold]
+    #[inline(never)]
+    pub fn spend_marked_mana(
+        &mut self,
+        player: Seat,
+        color: ManaColor,
+        amount: L::Mana,
+        first: u8,
+    ) -> [u64; MANA_MARKS] {
+        let marked = |s: &Self| {
+            let mut by_mark = [0u64; MANA_MARKS];
+            for m in s.player(player).marked_mana() {
+                for (bit, n) in by_mark.iter_mut().enumerate() {
+                    if m.color == color && m.marks & (1 << bit) != 0 {
+                        *n += u64::from(m.chosen_type);
+                    }
+                }
+            }
+            by_mark
+        };
+        let before = marked(self);
+        let mut wanted = amount;
+        for m in self.player_mut(player).remembered.as_mut_slice() {
+            if m.restriction == RestrictionId::MARKED && m.color == color && m.marks & first != 0 {
+                let count = m.chosen_type;
+                let _ = m.take_marked(&mut wanted);
+                m.chosen_type = count - m.chosen_type;
+            }
+        }
+        self.spend_mana(player, color, amount);
+        let after = marked(self);
+        std::array::from_fn(|bit| before[bit] - after[bit])
+    }
+}

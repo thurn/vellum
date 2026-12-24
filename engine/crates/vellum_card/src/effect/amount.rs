@@ -207,6 +207,24 @@ pub enum Amount {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     ManaSpent(Objects),
+    /// "[For] each mana from a [subtype] spent to cast [objects]": how much of the mana spent
+    /// to cast the spell, or the spell that became that permanent, was made by an ability of a
+    /// permanent with the subtype `from` ([CR 106.3]): "If mana is produced by an ability, the
+    /// source of that mana is the source of that ability". The source is judged as it makes the
+    /// mana, so mana still counts once its source has left the battlefield or lost the subtype. A
+    /// copy of a spell and a permanent that was not cast read 0 ([CR 707.10]): "a copy of a spell isn't cast".
+    ///
+    /// Only an ability of the object itself may read it, on the stack or as the permanent
+    /// enters. Mana from such a source is marked, and a payment for a spell that reads it takes
+    /// that mana first, only in a game with a card that reads it (`vellum_kernel`'s
+    /// `Capability::MarksMana`). Bat Colony reads it of a Cave.
+    ///
+    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    ManaSpentFrom {
+        objects: Objects,
+        from: crate::Subtype,
+    },
     /// The mana spent to cast the permanents a "one or more permanents enter" trigger is about,
     /// all of them together, as Satoru, the Infiltrator's "if none of them were cast or no mana
     /// was spent to cast them" asks: that is 0 when no mana was spent on any of them. One put onto
@@ -477,6 +495,7 @@ impl Amount {
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
+            | Amount::ManaSpentFrom { objects, .. }
             | Amount::Devoured(objects)
             | Amount::Blockers { of: objects, .. }
             | Amount::ColorsOf(objects)
@@ -542,6 +561,7 @@ impl Amount {
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
             | Amount::ManaSpent(objects)
+            | Amount::ManaSpentFrom { objects, .. }
             | Amount::Devoured(objects)
             | Amount::Blockers { of: objects, .. }
             | Amount::ExcessDamage(objects)

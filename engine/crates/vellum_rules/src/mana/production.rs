@@ -70,6 +70,7 @@ pub(super) fn activate_product<L: Layout>(
     } else {
         None
     };
+    let marks = remembered::marks_of(s, t, source);
     let linked_colors = if terms.iter().any(|term| {
         matches!(
             term.kinds,
@@ -122,7 +123,7 @@ pub(super) fn activate_product<L: Layout>(
                     .ok_or(Full::here())?,
             )
             .ok_or(Full::here())?,
-            restricted,
+            (restricted, marks),
         )?;
         if !printed.after_mana().is_empty() {
             let index = match ability {
@@ -163,6 +164,7 @@ pub(super) fn activate_product<L: Layout>(
             produced,
             tapped,
             restricted,
+            marks,
         },
     )
 }
@@ -176,6 +178,9 @@ pub(super) fn consume<L: Layout>(
     slot: L::Slot,
     printed: &Ability,
 ) -> Result<(), Full> {
+    if let Some(permanent) = s.permanent_at(slot) {
+        remembered::keep_source(s, t, permanent)?;
+    }
     if printed.exiles_permanent() {
         return event::move_one(s, t, sink, slot, Zone::Exile, event::Reason::Exile);
     }
@@ -327,7 +332,7 @@ fn continue_product<L: Layout>(
             player,
             ManaColor::ALL[lowest_kind(kinds)],
             scaled,
-            production.restricted,
+            (production.restricted, production.marks),
         )?;
         production.produced |= kinds;
     }
@@ -369,6 +374,7 @@ fn finish_product<L: Layout>(
     production.if_produced = [L::Mana::ZERO; 6];
     // What is left is mana other effects add.
     production.restricted = None;
+    production.marks = 0;
     let remaining = production.type_produced;
     if !remaining.is_zero() {
         production.type_produced = L::Mana::ZERO;
@@ -380,7 +386,7 @@ fn finish_product<L: Layout>(
                 player,
                 ManaColor::ALL[lowest_kind(kinds)],
                 remaining,
-                None,
+                (None, 0),
             )?;
         } else {
             let next = (!production.any_color.is_zero()).then_some(production);
@@ -436,6 +442,7 @@ pub(super) fn add_two<L: Layout>(
     };
     // No matching effect leaves the multiplier of a default product at 0.
     let amount = mana(product.multiplier.max(1))?;
+    let marks = remembered::marks_of(s, t, source);
     let mut production = ManaProduction {
         words,
         exiled_colors: 0,
@@ -448,9 +455,10 @@ pub(super) fn add_two<L: Layout>(
         produced: 0,
         tapped,
         restricted: None,
+        marks,
     };
     for color in colors {
-        add(s, sink, source, player, color, amount, None)?;
+        add(s, sink, source, player, color, amount, (None, marks))?;
         production.produced |= 1 << color.index();
     }
     finish_product(s, t, sink, source, player, production)
@@ -482,7 +490,7 @@ pub(crate) fn choose_mana_type<L: Layout>(
         choice.player,
         color,
         choice.per_choice,
-        choice.production.and_then(|p| p.restricted),
+        (choice.production).map_or((None, 0), |p| (p.restricted, p.marks)),
     )?;
     if let Some(production) = &mut choice.production {
         production.produced |= 1 << color.index();
@@ -496,7 +504,8 @@ pub(crate) fn choose_mana_type<L: Layout>(
     Ok(())
 }
 
-/// Adds `amount` mana of `color`, each unit remembering what `restricted` says, if anything.
+/// Adds `amount` mana of `color`, each unit remembering what `restricted` says, if anything, or
+/// marked with `marks` ([`remembered::marks_of`]).
 fn add<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
@@ -504,7 +513,7 @@ fn add<L: Layout>(
     player: Seat,
     color: ManaColor,
     amount: L::Mana,
-    restricted: Option<RememberedMana<L>>,
+    (restricted, marks): (Option<RememberedMana<L>>, u8),
 ) -> Result<(), Full> {
     if let Some(mana) = restricted {
         let mana = RememberedMana { color, ..mana };
@@ -513,5 +522,8 @@ fn add<L: Layout>(
     let source = Some(source);
     let added = s.add_mana(player, source, color, amount)?;
     sink.note_from(source, added);
+    if marks != 0 {
+        s.mark_mana(player, color, marks, amount)?;
+    }
     Ok(())
 }

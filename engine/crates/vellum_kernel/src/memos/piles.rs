@@ -60,6 +60,7 @@ impl<L: Layout> State<L> {
                 | Memo::ColorsSpent(_)
                 | Memo::ManaSpent(_)
                 | Memo::ColorSpent(_, _)
+                | Memo::ManaSpentFrom(_, _)
                 | Memo::Drawn
                 | Memo::DiscardedOn { .. }
                 | Memo::LorePutBy(_)

@@ -343,6 +343,7 @@ impl<L: Layout> Relayout for RememberedMana<L> {
             color: self.color,
             restriction: self.restriction,
             chosen_type: self.chosen_type,
+            marks: self.marks,
             source: card(self.source),
         }
     }

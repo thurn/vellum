@@ -242,6 +242,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent
+        | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentOnEntrants
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

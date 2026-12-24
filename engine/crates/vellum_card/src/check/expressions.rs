@@ -105,6 +105,7 @@ impl Scope<'_> {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentFrom { .. }
             | Amount::X
                 if self.casting() =>
             {
@@ -138,6 +139,19 @@ impl Scope<'_> {
             // Of an object that may have left its zone, nothing keeps the creature types yet.
             Amount::CreatureTypesOf(_) => Err(Malformed::NotYet(
                 "Amount::CreatureTypesOf of anything but the permanents a static ability affects",
+            )),
+            // What was spent is remembered by the spell and the permanent it becomes, and an
+            // ability that triggers as that enters carries the number on the stack.
+            Amount::ManaSpentFrom {
+                objects: Objects::This,
+                ..
+            } if matches!(self.ability.kind(), crate::AbilityKind::Spell)
+                || self.ability.triggers_as_this_enters() =>
+            {
+                Ok(())
+            }
+            Amount::ManaSpentFrom { .. } => Err(Malformed::NotYet(
+                "Amount::ManaSpentFrom outside the object's own spell or enters ability",
             )),
             Amount::Devoured(_) => Err(Malformed::NotYet("Amount::Devoured of another object")),
             Amount::Blockers { .. } => Err(Malformed::NotYet("Amount::Blockers of another object")),

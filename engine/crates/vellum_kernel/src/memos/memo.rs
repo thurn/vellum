@@ -414,6 +414,11 @@ pub enum Memo<L: Layout = Small> {
     /// down says nothing of its card. It stays after the permanent is turned face up again,
     /// when nothing reads it.
     TurnedFaceDown,
+    /// How much of the mana spent to cast the spell or permanent was made by a permanent of the
+    /// subtype whose mark has this number ([`crate::GameTable::mana_marks`]), for
+    /// `Amount::ManaSpentFrom`. Never 0. Written only in a game with a card that reads it
+    /// ([`crate::Capability::MarksMana`]); a copy of the spell has none.
+    ManaSpentFrom(u8, L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -468,7 +473,10 @@ impl<L: Layout> Memo<L> {
             | Memo::BuriedWith(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
             Memo::Modes(_) | Memo::Spliced(_) | Memo::CastRank(..) => Kinds::MODES,
-            Memo::ColorsSpent(_) | Memo::ManaSpent(_) | Memo::ColorSpent(_, _) => Kinds::MANA_SPENT,
+            Memo::ColorsSpent(_)
+            | Memo::ManaSpent(_)
+            | Memo::ColorSpent(_, _)
+            | Memo::ManaSpentFrom(_, _) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
         }
@@ -508,6 +516,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DamagedBy(_)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
+            | Memo::ManaSpentFrom(_, _)
             | Memo::PairedWith(_)
             | Memo::PairedUnder(_)
             | Memo::RingBearer(_)
@@ -563,6 +572,7 @@ impl<L: Layout> Memo<L> {
                 Memo::TurnsUpWhenUsed
                     | Memo::ManaSpent(_)
                     | Memo::ColorSpent(_, _)
+                    | Memo::ManaSpentFrom(_, _)
                     | Memo::CastFrom(_)
                     | Memo::EnteredFrom(_)
                     | Memo::Kicked(_)
@@ -616,7 +626,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
-            | Memo::ColorSpent(..)
+            | Memo::ColorSpent(_, _)
+            | Memo::ManaSpentFrom(_, _)
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)
             | Memo::CostAttackedPlaneswalker(_)
@@ -682,6 +693,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
+            | Memo::ManaSpentFrom(_, _)
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)
             | Memo::RingBearer(_)

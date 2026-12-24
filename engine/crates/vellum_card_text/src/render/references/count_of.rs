@@ -94,6 +94,13 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 self.objects(objects)
             ),
+            // Bat Colony's "create a ... token for each mana from a Cave spent to cast it".
+            Amount::ManaSpentFrom { objects, from } => format!(
+                "{} for each mana from {} spent to cast {}",
+                super::super::words::with_article(singular),
+                super::super::words::with_article(from.name()),
+                self.cast_object(objects)
+            ),
             // "Draw a card for each card you've discarded this turn."
             Amount::Tally(Players::You, Tally::CardsDiscarded, Span::ThisTurn) => format!(
                 "{} for each card you've discarded this turn",

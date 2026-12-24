@@ -85,6 +85,9 @@ pub(in crate::mana) fn plans<L: Layout>(
     // only where that finds no plan and the plain path found none, so that every payable cost
     // has a plan.
     let alternatives = sources.has_alternatives();
+    // More of the mana that the spell counts by what made it, then fewer taps.
+    let total = cost.total(0);
+    let weight = |p: PlanRef<'_, L>| (std::cmp::Reverse(sources.counted(p, total)), plan_taps(p));
     let mut search = |tap_alternatives: bool, out: &mut RankedPlans<L>| {
         run_search(
             s,
@@ -106,7 +109,7 @@ pub(in crate::mana) fn plans<L: Layout>(
                     .iter()
                     .enumerate()
                     .find(|&(_, q)| sources.outcome(q) == outcome);
-                if same.is_some_and(|(_, q)| plan_taps(candidate) >= plan_taps(q)) {
+                if same.is_some_and(|(_, q)| weight(candidate) >= weight(q)) {
                     return false;
                 }
                 // The counting waste test reads a counted source as it is before the payment.

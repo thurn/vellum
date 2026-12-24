@@ -660,6 +660,9 @@ pub(super) fn enter_battlefield<L: Layout>(
     if t.can(Capability::ManaSpent) {
         crate::casting::carry_mana_spent(s, t, spell.slot, entry.card(), entry.face(), &mut how);
     }
+    if t.can(Capability::MarksMana) {
+        how.spent_from = casting::mana_sources(s, t, spell.slot, entry.card(), entry.face());
+    }
     how.kicked = casting::times_kicked(s, t, spell.slot);
     let gift = casting::gift::promised(s, t, spell.slot);
     // Read while it is still the spell, for the permanent to remember.
