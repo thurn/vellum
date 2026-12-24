@@ -327,6 +327,10 @@ fn how_many(spec: TargetSpec) -> String {
         (true, _) if spec.up_to_carried => "up to that many ".to_owned(),
         // "Any number of target artifacts": none to as many as there are.
         (true, u8::MAX) if spec.minimum == 0 => "any number of ".to_owned(),
+        // A game seats at most six players, so up to six of them is any number.
+        (true, 6..) if spec.minimum == 0 && spec.kind == TargetKind::Player => {
+            "any number of ".to_owned()
+        }
         // "One or two target creatures": at least one must be chosen.
         (true, n) if spec.minimum > 0 => {
             let counts: Vec<String> = (spec.minimum..=n)

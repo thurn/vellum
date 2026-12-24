@@ -19,15 +19,6 @@ const HAND_OR_TOP: Objects = Objects::And(
 
 const PUT_IT: PutOnto = onto_battlefield(those());
 
-/// The choice is made unseen: an opponent learns the card when it is revealed.
-const CHOOSE_IT: Effect = Effect::Choose {
-    player: Players::You,
-    among: HAND_OR_TOP,
-    prompt: Prompt::new(Purpose::Choose).most(1),
-    optional: false,
-    hidden: true,
-};
-
 pub static CARD: CardDef = Printed::EladamriKorvecdal
     .abilities(&[
         Ability::rule_change(&RuleChange {
@@ -48,7 +39,7 @@ pub static CARD: CardDef = Printed::EladamriKorvecdal
             &[CostPart::TAP, CostPart::tap_n(creature(), 2)],
         ))
         .effect(&sequence(&[
-            CHOOSE_IT,
+            choose(you(), HAND_OR_TOP, Prompt::new(Purpose::Choose).most(1)),
             reveal(those()),
             if_then(
                 Condition::Is(those(), creature()),

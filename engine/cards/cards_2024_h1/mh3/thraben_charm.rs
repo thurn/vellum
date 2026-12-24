@@ -34,7 +34,8 @@ pub static CARD: CardDef = Printed::ThrabenCharm
                 &nth_target_player(0),
                 Filter::Any,
             )),
-            &[TargetSpec::up_to(u8::MAX, TargetKind::Player, Filter::Any)],
+            // A game seats at most six players, and a mode's targets are a fixed number.
+            &[TargetSpec::up_to(6, TargetKind::Player, Filter::Any)],
         ),
     ]))])
     .card();
