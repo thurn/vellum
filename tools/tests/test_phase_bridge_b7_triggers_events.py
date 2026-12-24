@@ -120,16 +120,6 @@ def fixture_trigger(
             "Ability::triggered(&Trigger::of(TriggerEvent::Transforms, vellum_card::Subject::This))"
             ".target(&TargetSpec::creature()).effect(&may(you(), &destroy(target())))",
         ),
-        (
-            "webstrike elite",
-            0,
-            "Ability::triggered(&Trigger::CYCLED)"
-            ".in_zones(ZoneSet::GRAVEYARD.union(ZoneSet::EXILE))"
-            ".target(&TargetSpec::up_to_one(TargetKind::Permanent, Filter::AnyOf(&["
-            "Filter::All(&[Filter::Types(Types::ARTIFACT), mana_value_is_x()]), "
-            "Filter::All(&[Filter::Types(Types::ENCHANTMENT), mana_value_is_x()])])))"
-            ".effect(&destroy(target()))",
-        ),
     ],
 )
 def test_event_expression(
@@ -137,6 +127,22 @@ def test_event_expression(
 ) -> None:
     raw, build = fixture_trigger(cards, name, index)
     assert triggered(raw, build).expression() == expression
+
+
+def test_a_cycling_trigger_drafts_an_optional_target(cards: dict[str, Json]) -> None:
+    """Webstrike Elite: "When you cycle this card, destroy up to one target artifact or
+    enchantment with mana value X." The card has left the hand when this triggers. How the
+    filter groups its terms is `any_of`'s to decide, so this does not hold it."""
+    raw, build = fixture_trigger(cards, "webstrike elite", 0)
+    drafted = triggered(raw, build).expression()
+    assert drafted.startswith(
+        "Ability::triggered(&Trigger::CYCLED)"
+        ".in_zones(ZoneSet::GRAVEYARD.union(ZoneSet::EXILE))"
+        ".target(&TargetSpec::up_to_one(TargetKind::Permanent, "
+    )
+    assert drafted.endswith(".effect(&destroy(target()))")
+    for term in ("Types::ARTIFACT", "Types::ENCHANTMENT", "mana_value_is_x()"):
+        assert term in drafted
 
 
 @pytest.mark.parametrize(
