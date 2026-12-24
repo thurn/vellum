@@ -167,6 +167,16 @@ pub fn for_card(def: &'static CardDef) -> Generated {
 }
 
 pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Generated {
+    let mut generated = play_all(cards, def);
+    // A step may take out a card that an earlier one declared as an interaction, so what each
+    // scenario declares is settled here, once its setup and actions are final.
+    for scenario in &mut generated.scenarios {
+        crate::scenario_names::keep_named_interactions(scenario);
+    }
+    generated
+}
+
+fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
     let mut generated = Generated {
         scenarios: Vec::new(),
         failures: Vec::new(),

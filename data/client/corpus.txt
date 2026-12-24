@@ -4539,6 +4539,7 @@ knight-of-grace/generated-4-static-condition-with-0-counted
 knight-of-grace/generated-5-static-condition-with-1-counted
 knight-of-grace/generated-6-static-condition-with-1-hired-blade-under-0-on-the-battlefield
 knight-of-grace/generated-7-static-condition-with-1-hired-blade-under-1-on-the-battlefield
+knight-of-grace/generated-9-observe-the-ability-on-the-battlefield-with-1-counted-permanents
 knight-of-grace/gets-one-extra-power-from-multiple-black-permanents
 knight-of-grace/has-printed-power-when-no-permanent-is-black
 knight-of-grace/snuff-out-can-target-two-other-creatures-but-not-knight-of-grace
@@ -6841,6 +6842,7 @@ snow-covered-island/a-snow-island-pays-for-a-blue-spell-0
 snow-covered-mountain/a-snow-mountain-pays-for-a-red-creature
 snow-covered-mountain/a-snow-mountain-pays-for-a-red-creature-0
 snubhorn-sentry/generated-1-cast-from-hand
+snubhorn-sentry/generated-2-observe-the-ability-on-the-battlefield-without-the-citys-blessing
 snubhorn-sentry/the-tenth-permanent-grants-the-citys-blessing-and-the-sentrys-bonus
 snubhorn-sentry/the-tenth-permanent-grants-the-citys-blessing-and-the-sentrys-bonus-0
 snuff-out/a-swamp-permits-paying-life-instead-of-mana

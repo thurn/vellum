@@ -1,7 +1,8 @@
-"""Every `PutOnto` literal the translator writes names every field of the Rust struct.
+"""Every `PutOnto` literal the translator writes gives every field of the Rust struct.
 
 A literal that misses a field only fails when a drafted card is built, so a field
-added to the struct fails here first.
+added to the struct fails here first. A literal that ends in `..base` takes the
+fields it leaves out from `base`, so it may only name fields the struct has.
 """
 
 import ast
@@ -56,6 +57,14 @@ def named_fields(body: str) -> set[str]:
     raise AssertionError(f"a PutOnto literal must be one string: {body!r}")
 
 
+def wrong_fields(named: set[str], fields: set[str]) -> set[str]:
+    """What a literal with the entries `named` misses, or names that the struct lacks."""
+    if any(entry.startswith("..") for entry in named):
+        # `_` stands for entries the translator fills in.
+        return {entry for entry in named if not entry.startswith("..")} - fields - {"_"}
+    return named ^ fields
+
+
 def test_every_put_onto_literal_names_every_field() -> None:
     fields = struct_fields()
     literals = [
@@ -65,7 +74,9 @@ def test_every_put_onto_literal_names_every_field() -> None:
         for body in text.split(OPENING)[1:]
     ]
     assert fields and literals
-    wrong = {
-        place: sorted(named ^ fields) for place, named in literals if named != fields
+    faults = {
+        place: sorted(wrong)
+        for place, named in literals
+        if (wrong := wrong_fields(named, fields))
     }
-    assert not wrong, f"fields missing from or unknown to PutOnto: {wrong}"
+    assert not faults, f"fields missing from or unknown to PutOnto: {faults}"

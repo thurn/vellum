@@ -354,7 +354,7 @@ fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
         tokens: &[],
     };
     static BAD_CARDS: CardTable =
-        CardTable::new(&[&LAND, &BAD_TARGET, &BAD_EFFECT, &BAD_CONDITION]);
+        CardTable::new(&[&LAND, &BAD_EFFECT, &BAD_CONDITION]);
 
     assert_eq!(CHALICE.check(), Ok(()));
     for card in [&BAD_TARGET, &BAD_EFFECT, &BAD_CONDITION] {
@@ -366,6 +366,10 @@ fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
             "{}",
             card.name
         );
+    }
+    // The rules read the amount a target is compared with, so the table takes any target. Which
+    // amounts a target may name is for the card's own check above, which refuses a spell's.
+    for card in [&BAD_EFFECT, &BAD_CONDITION] {
         let built = GameTable::new(
             Format::CONSTRUCTED,
             &BAD_CARDS,
