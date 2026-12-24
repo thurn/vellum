@@ -3,12 +3,12 @@
 //!
 //! Implements: none. Adds up the spell-cost rule changes that read what a spell targets.
 
-use vellum_card::{Face, Governed, SpellCost, Zone};
+use vellum_card::{Face, Filter, Governed, Players, Recipients, SpellCost, Zone};
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::RuleKind;
 
 use super::changes::CostChanges;
-use super::{cost_rule_holds, count_of, targeted};
+use super::{accepts, cost_rule_holds, count_of};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -16,67 +16,182 @@ use crate::interpret;
 use crate::state::{State, Target};
 use crate::table::{Capability, GameTable};
 
-/// How much the rules that change what a spell costs by what it targets add to the generic
-/// mana of casting `face` of `spell` for `player` were its targets `targets`, less what they
-/// take away, the spell's own abilities among them: what choosing a target would change of the total cost being determined (see
-/// [CR 601.2f]), which the caster must be able to pay (see [CR 601.2h]): "The player pays the
-/// total cost."
-///
-/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
-#[cold]
-#[inline(never)]
-pub(crate) fn target_raise<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    spell: Option<L::Slot>,
-    face: &Face,
+/// One rule that changes what the spell being cast costs if its targets are the right ones.
+struct PricedRule<L: Layout> {
+    spells: Filter,
+    /// The rule's maker, "this" of its filter, and the player its filter is read for.
+    source: L::Slot,
+    you: Seat,
+    /// The generic mana it adds, or takes away where negative.
+    by: i64,
+}
+
+/// The rules that may change what casting one spell costs by what it targets, found once for
+/// the many choices of targets a question tries. Only the targets decide which of them apply:
+/// whose spells a rule is for, its condition and the amount it counts are read here.
+pub(crate) struct TargetPrices<'a, L: Layout> {
+    s: &'a State<L>,
+    t: &'a GameTable,
+    face: &'a Face,
     x: u64,
-    targets: &[Target<L>],
-) -> Result<i64, Full> {
-    let mut changes = CostChanges::default();
-    if t.can(Capability::SelfCostReduction)
-        && let Some(spell) = spell
-    {
-        for ability in face.abilities {
-            if let Some(rule) = ability.rule()
-                && let Governed::SpellCosts { spells, change, .. } = rule.what
-                && spells.reads_spell_targets()
-                && ability.zones().contains(Zone::Stack)
-                && filter::is_for(&rule.players, player, player)
-                && targeted(s, t, spells, face, x, spell, player, targets)
-                && interpret::condition_holds_for(s, t, spell, player, ability)
-            {
-                let by = count_of(s, t, spell, player, player, change)?;
-                changes.add(change, by);
+    rules: Vec<PricedRule<L>>,
+}
+
+impl<'a, L: Layout> TargetPrices<'a, L> {
+    /// The rules that may change what `player` pays for `face` of `spell`, the spell's own
+    /// abilities among them.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn of(
+        s: &'a State<L>,
+        t: &'a GameTable,
+        player: Seat,
+        spell: Option<L::Slot>,
+        face: &'a Face,
+        x: u64,
+    ) -> Result<Self, Full> {
+        let mut rules = Vec::new();
+        let mut add = |spells, source, you, change| -> Result<(), Full> {
+            let mut changes = CostChanges::default();
+            changes.add(change, count_of(s, t, source, you, player, change)?);
+            let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
+            let by = wide(changes.more).saturating_sub(wide(changes.less_in_all()));
+            if by != 0 {
+                rules.push(PricedRule {
+                    spells,
+                    source,
+                    you,
+                    by,
+                });
+            }
+            Ok(())
+        };
+        let may_apply = |spells: Filter, players: &Players, you| {
+            spells.reads_spell_targets()
+                && filter::is_for(players, player, you)
+                && verdict(spells, face, x, &mut |_, _| None) != Some(false)
+        };
+        if t.can(Capability::SelfCostReduction)
+            && let Some(spell) = spell
+        {
+            for ability in face.abilities {
+                if let Some(rule) = ability.rule()
+                    && let Governed::SpellCosts { spells, change, .. } = rule.what
+                    && ability.zones().contains(Zone::Stack)
+                    && may_apply(spells, &rule.players, player)
+                    && interpret::condition_holds_for(s, t, spell, player, ability)
+                {
+                    add(spells, spell, player, change)?;
+                }
             }
         }
-    }
-    let rules = t.rules_of(RuleKind::SpellCost);
-    let lost = s.any_abilities_lost();
-    for (slot, d) in s.permanents_with_derived() {
-        for id in s.definition(slot).rules(t).common(rules).iter() {
-            let rule = t.rule(id);
-            let Governed::SpellCosts { spells, change, .. } = rule.what else {
-                unreachable!("a rule change about what a spell costs");
-            };
-            if spells.reads_spell_targets()
-                && filter::is_for(&rule.players, player, d.controller)
-                && targeted(s, t, spells, face, x, slot, d.controller, targets)
-                && cost_rule_holds(s, t, slot, id, lost)
-            {
-                let by = count_of(s, t, slot, d.controller, player, change)?;
-                changes.add(change, by);
+        let costs = t.rules_of(RuleKind::SpellCost);
+        let lost = s.any_abilities_lost();
+        for (slot, d) in s.permanents_with_derived() {
+            for id in s.definition(slot).rules(t).common(costs).iter() {
+                let rule = t.rule(id);
+                let Governed::SpellCosts { spells, change, .. } = rule.what else {
+                    unreachable!("a rule change about what a spell costs");
+                };
+                if may_apply(spells, &rule.players, d.controller)
+                    && cost_rule_holds(s, t, slot, id, lost)
+                {
+                    add(spells, slot, d.controller, change)?;
+                }
             }
         }
+        Ok(Self {
+            s,
+            t,
+            face,
+            x,
+            rules,
+        })
     }
-    let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
-    Ok(wide(changes.more).saturating_sub(wide(changes.less_in_all())))
+
+    /// Whether every choice of targets leaves the spell's cost as it is.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.rules.is_empty()
+    }
+
+    /// How much the rules add to the generic mana of the spell were its targets `targets`, less
+    /// what they take away: what choosing them would change of the total cost being determined
+    /// (see [CR 601.2f]), which the caster must be able to pay (see [CR 601.2h]): "The player
+    /// pays the total cost."
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+    pub(crate) fn raise(&self, targets: &[Target<L>]) -> i64 {
+        self.sum(|rule| {
+            let applies = self.verdict(rule, |what, only| {
+                Some(self.matches(rule, targets, what, only))
+            });
+            if applies == Some(true) { rule.by } else { 0 }
+        })
+    }
+
+    /// The least [`TargetPrices::raise`] can be once more targets are chosen after `targets`:
+    /// what is still open counts only where it lowers the cost.
+    pub(crate) fn least(&self, targets: &[Target<L>]) -> i64 {
+        self.sum(|rule| {
+            let applies = self.verdict(rule, |what, only| {
+                if only {
+                    // Two different targets stay two, whatever else is chosen.
+                    let settled = targets.windows(2).any(|two| !two[0].same_choice(two[1]));
+                    settled.then_some(false)
+                } else {
+                    self.matches(rule, targets, what, false).then_some(true)
+                }
+            });
+            match applies {
+                Some(true) => rule.by,
+                Some(false) => 0,
+                None => rule.by.min(0),
+            }
+        })
+    }
+
+    /// What `target` is to each question the rules ask about a target, in a fixed order. Two
+    /// targets with the same answers change the cost alike.
+    pub(crate) fn answers(&self, target: Target<L>) -> Vec<bool> {
+        let mut answers = Vec::new();
+        for rule in &self.rules {
+            // Leaves every question open, so that none is skipped for one target and not another.
+            verdict(rule.spells, self.face, self.x, &mut |what, _| {
+                answers.push(self.matches(rule, &[target], what, false));
+                None
+            });
+        }
+        answers
+    }
+
+    fn sum(&self, by: impl Fn(&PricedRule<L>) -> i64) -> i64 {
+        self.rules
+            .iter()
+            .fold(0, |sum, rule| sum.saturating_add(by(rule)))
+    }
+
+    fn verdict(
+        &self,
+        rule: &PricedRule<L>,
+        mut asks: impl FnMut(&Recipients, bool) -> Option<bool>,
+    ) -> Option<bool> {
+        verdict(rule.spells, self.face, self.x, &mut asks)
+    }
+
+    fn matches(
+        &self,
+        rule: &PricedRule<L>,
+        targets: &[Target<L>],
+        what: &Recipients,
+        only: bool,
+    ) -> bool {
+        targets_match(self.s, self.t, rule.source, rule.you, targets, what, only)
+    }
 }
 
 /// Whether every rule in the game that changes what a spell costs by what it targets can only
-/// raise the cost ([`target_raise`]), so an unpayable partial target choice cannot become
+/// raise the cost ([`TargetPrices`]), so an unpayable partial target choice cannot become
 /// payable by choosing more targets.
 #[cold]
 #[inline(never)]
@@ -87,4 +202,132 @@ pub(crate) fn targets_only_raise(t: &GameTable) -> bool {
         };
         !spells.reads_spell_targets() || matches!(change, SpellCost::More(_) | SpellCost::MoreBy(_))
     })
+}
+
+/// Whether a rule's `spells`, which asks what a spell targets ([`Filter::Targets`]), accepts
+/// the spell with `face` whose targets are `targets`, for the rule's maker `source` and its
+/// controller `you`. The rest of the filter asks only for the spell's characteristics
+/// ([`accepts`]). The total cost is determined after the targets are announced (see
+/// [CR 601.2f]): "The player determines the total cost of the spell."
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn targeted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spells: Filter,
+    face: &Face,
+    x: u64,
+    source: L::Slot,
+    you: Seat,
+    targets: &[Target<L>],
+) -> bool {
+    verdict(spells, face, x, &mut |what, only| {
+        Some(targets_match(s, t, source, you, targets, what, only))
+    }) == Some(true)
+}
+
+/// Whether a spell with `targets` targets `what`, asked by a rule of `source` read for `you`.
+fn targets_match<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: L::Slot,
+    you: Seat,
+    targets: &[Target<L>],
+    what: &Recipients,
+    only: bool,
+) -> bool {
+    let words = s.words_of(source);
+    let source = filter::source_as_x(source);
+    filter::targets_match(s, t, targets, what, only, you, &words, source)
+}
+
+/// Whether `spells` accepts the spell with `face`, where `targets` answers each question about
+/// its targets ([`Filter::Targets`]), or answers none while that is still open. None if the
+/// open questions decide it.
+fn verdict(
+    spells: Filter,
+    face: &Face,
+    x: u64,
+    targets: &mut dyn FnMut(&Recipients, bool) -> Option<bool>,
+) -> Option<bool> {
+    /// The answer of filters of which one that says `settles` settles all of them.
+    fn joined(
+        filters: &[Filter],
+        settles: bool,
+        mut read: impl FnMut(Filter) -> Option<bool>,
+    ) -> Option<bool> {
+        let mut all = Some(!settles);
+        for &f in filters {
+            match read(f) {
+                Some(answer) if answer == settles => return Some(settles),
+                Some(_) => {}
+                None => all = None,
+            }
+        }
+        all
+    }
+    match spells {
+        Filter::Targets { what, only } => targets(what, only),
+        Filter::Not(inner) => verdict(*inner, face, x, targets).map(|answer| !answer),
+        Filter::All(filters) => joined(filters, false, |f| verdict(f, face, x, targets)),
+        Filter::AnyOf(filters) => joined(filters, true, |f| verdict(f, face, x, targets)),
+        Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::Keywords(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::SharesColorWithThis
+        | Filter::Colored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::OwnedByController
+        | Filter::Tapped
+        | Filter::EnteredThisTurn
+        | Filter::PutIntoGraveyardThisTurn
+        | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
+        | Filter::OneOf(_)
+        | Filter::Chosen(_)
+        | Filter::Stat { .. }
+        | Filter::HasWarp
+        | Filter::Warped
+        | Filter::Renowned
+        | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::HasFlashback
+        | Filter::Modal
+        | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
+        | Filter::DealtDamageByThisThisTurn
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
+        | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
+        | Filter::InZone(_)
+        | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked => Some(accepts(spells, face, x)),
+    }
 }

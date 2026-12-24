@@ -417,6 +417,18 @@ mod tests {
         assert_eq!(play(seed, [&deck, &deck], true).failure, None);
     }
 
+    /// Malicious Advice taps X target permanents, and Luminous Rebuke, in the same decks, costs
+    /// less for some targets. To refuse an X too large to pay for, the game once tried every
+    /// order of X targets, and this game never ended.
+    #[test]
+    fn a_game_with_x_targets_and_a_price_read_from_targets_ends() {
+        let cards = ["Malicious Advice", "Luminous Rebuke", "Sun Warriors"]
+            .map(|name| CARDS.get(name).expect("a card of the pool"));
+        let jobs = pool_pass_jobs(0, 0, &cards);
+        assert_eq!(jobs[0].seed, 0);
+        assert_eq!(play_job(&jobs[0]).failure, None);
+    }
+
     #[test]
     fn worker_limit_falls_back_to_one_and_clamps_to_available() {
         assert_eq!(parse_worker_limit(None, 8), 1);

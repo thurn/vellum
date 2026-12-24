@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **The game froze when a spell with X targets could be cast beside a card whose
+  price reads targets.** With Malicious Advice ("Tap X target artifacts,
+  creatures, and/or lands") in hand and Luminous Rebuke ("This spell costs {3}
+  less to cast if it targets a tapped creature") anywhere in the game, the rules
+  asked for each X whether some choice of targets leaves the cost payable, by
+  trying every ordered choice. For an X one too large to pay, that was 40 * 39
+  \* ... * 33 choices, though Luminous Rebuke's rule never applies to Malicious
+  Advice. `TargetPrices` now finds the rules that can apply to the spell, and
+  with none the cost is checked once. Otherwise `Completions` in
+  `vellum_rules/src/casting/targets/completion.rs` tries one choice of those
+  that must cost alike. Guard: `an_unpayable_x_is_refused_in_a_few_checks`
+  counts the cost checks, and
+  `a_game_with_x_targets_and_a_price_read_from_targets_ends` plays the game that
+  froze.
+
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from
   red in response dealt no damage and still exiled its Equipment. The check on

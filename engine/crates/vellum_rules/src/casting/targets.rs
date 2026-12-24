@@ -23,6 +23,7 @@ mod amounts;
 mod carried;
 mod change;
 mod compared;
+mod completion;
 pub(super) mod costs;
 pub(super) mod different;
 pub(super) mod distinct;

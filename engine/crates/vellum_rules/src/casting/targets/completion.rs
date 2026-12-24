@@ -1,0 +1,329 @@
+//! Whether the targets a spell still requires can be chosen so that its caster can pay for it,
+//! where rules price the spell by what it targets ([`TargetPrices`]).
+//!
+//! A spell with X targets on a full battlefield has more choices than can be tried one by one,
+//! and an X that is too large has no choice to stop at. So the search tries one choice of those
+//! that must cost alike and leave alike what later specs can choose: targets that every rule
+//! answers for in the same way are one group ([`Group`]), a spec's targets are chosen as a set
+//! and never in two orders, and a choice that no further target could make payable is left at
+//! once.
+//!
+//! Implements: none. Searches the choices the parent module's rules allow.
+
+use crate::card::{SpecIx, TargetSpec, Words};
+use crate::continuous::spell_cost::TargetPrices;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{ObjectRef, State, Target};
+use crate::table::GameTable;
+
+use super::{Itself, TargetSet, candidates_through};
+
+/// One required target spec that still needs `left` targets chosen, together with the index
+/// where its ability or chosen mode begins so `distinct` excludes only earlier targets of the
+/// same group.
+#[derive(Clone, Copy)]
+pub(super) struct Need {
+    pub(super) ix: SpecIx,
+    pub(super) spec: &'static TargetSpec,
+    pub(super) group_start: usize,
+    pub(super) left: u8,
+}
+
+impl Need {
+    /// Whether what the spec at `at` chose can't be chosen for this one: the same spec, or an
+    /// earlier one of the same ability or mode where this is "another target".
+    fn avoids(&self, at: usize) -> bool {
+        at == self.ix.index()
+            || (self.spec.distinct && (self.group_start..self.ix.index()).contains(&at))
+    }
+}
+
+/// What decides how a target changes the cost, and which specs it leaves a target fewer: the
+/// answers the priced rules get for it, and whether each need could choose it.
+#[derive(PartialEq, Eq)]
+struct Class {
+    answers: Vec<bool>,
+    fits: Vec<bool>,
+}
+
+/// A target some need can choose.
+#[derive(Clone, Copy)]
+struct Candidate<L: Layout> {
+    target: Target<L>,
+    class: usize,
+    /// How many times it can be chosen: once, but for a stack of identical tokens in one slot.
+    copies: u64,
+}
+
+/// The targets one need can still choose that are interchangeable: of one [`Class`], and
+/// chosen for the same specs before.
+struct Group<L: Layout> {
+    class: usize,
+    before: Vec<usize>,
+    members: Vec<(Target<L>, u64)>,
+    size: u64,
+    /// What the spell costs more, at the least, with one of them chosen.
+    raise: i64,
+}
+
+impl<L: Layout> Group<L> {
+    /// Adds `count` of the members to `chosen`.
+    fn choose(&self, count: u64, chosen: &mut Vec<Target<L>>) {
+        let mut left = count;
+        for &(target, copies) in &self.members {
+            for _ in 0..copies.min(left) {
+                chosen.push(target);
+                left -= 1;
+            }
+            if left == 0 {
+                return;
+            }
+        }
+    }
+}
+
+/// Who chooses the targets, what for, the announced X, the ability's source and the words the
+/// specs are read through, as [`candidates_through`] takes them.
+pub(super) type Chooser<L> = (Seat, Itself<L>, u64, Option<ObjectRef<L>>, Words);
+
+/// The search for a payable choice of every target the `needs` ask for.
+pub(super) struct Completions<'a, 'p, L: Layout> {
+    prices: TargetPrices<'a, L>,
+    needs: Vec<Need>,
+    sets: Vec<TargetSet<L>>,
+    /// The members of each of `sets`.
+    candidates: Vec<Vec<Candidate<L>>>,
+    classes: Vec<Class>,
+    /// Whether the cost is payable with a raise, asked by the caller's own check.
+    payable: &'p mut dyn FnMut(i64) -> Result<bool, Full>,
+    /// What `payable` said of each raise it was asked.
+    asked: Vec<(i64, bool)>,
+    /// What [`Completions::after`] said of a target of a class, chosen for these specs before.
+    tried: Vec<(usize, Vec<usize>, bool)>,
+}
+
+impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
+    #[cold]
+    #[inline(never)]
+    pub(super) fn of(
+        s: &State<L>,
+        t: &GameTable,
+        prices: TargetPrices<'a, L>,
+        needs: Vec<Need>,
+        (you, itself, x, source, words): Chooser<L>,
+        payable: &'p mut dyn FnMut(i64) -> Result<bool, Full>,
+    ) -> Self {
+        let sets: Vec<_> = needs
+            .iter()
+            .map(|need| candidates_through(s, t, need.spec, you, itself, x, source, words))
+            .collect();
+        let mut search = Self {
+            prices,
+            needs,
+            sets,
+            candidates: Vec::new(),
+            classes: Vec::new(),
+            payable,
+            asked: Vec::new(),
+            tried: Vec::new(),
+        };
+        for at in 0..search.needs.len() {
+            let candidates = search.sets[at]
+                .targets(s, search.needs[at].ix)
+                .into_iter()
+                .map(|target| Candidate {
+                    target,
+                    class: search.class_of(target),
+                    copies: target
+                        .as_object()
+                        .map_or(1, |object| s.multiplicity(object.slot)),
+                })
+                .collect();
+            search.candidates.push(candidates);
+        }
+        search
+    }
+
+    /// Whether some choice is payable with nothing chosen yet.
+    pub(super) fn any(&mut self) -> Result<bool, Full> {
+        self.fill(0, &mut Vec::new())
+    }
+
+    /// Whether some choice is payable once `target` is chosen after `chosen`.
+    pub(super) fn after(
+        &mut self,
+        target: Target<L>,
+        chosen: &mut Vec<Target<L>>,
+    ) -> Result<bool, Full> {
+        let class = self.class_of(target);
+        let before = chosen_for(target, chosen);
+        if let Some((.., found)) = self
+            .tried
+            .iter()
+            .find(|(of, specs, _)| *of == class && *specs == before)
+        {
+            return Ok(*found);
+        }
+        chosen.push(target);
+        let found = self.fill(0, chosen)?;
+        chosen.pop();
+        self.tried.push((class, before, found));
+        Ok(found)
+    }
+
+    /// The index in `classes` of `target`'s.
+    fn class_of(&mut self, target: Target<L>) -> usize {
+        let class = Class {
+            answers: self.prices.answers(target),
+            fits: self.sets.iter().map(|set| set.holds(target)).collect(),
+        };
+        self.classes
+            .iter()
+            .position(|known| *known == class)
+            .unwrap_or_else(|| {
+                self.classes.push(class);
+                self.classes.len() - 1
+            })
+    }
+
+    fn pays(&mut self, raise: i64) -> Result<bool, Full> {
+        if let Some(&(_, pays)) = self.asked.iter().find(|(asked, _)| *asked == raise) {
+            return Ok(pays);
+        }
+        let pays = (self.payable)(raise)?;
+        self.asked.push((raise, pays));
+        Ok(pays)
+    }
+
+    /// Whether the needs from the one at `at` can be filled after `chosen`.
+    fn fill(&mut self, at: usize, chosen: &mut Vec<Target<L>>) -> Result<bool, Full> {
+        let Some(&need) = self.needs.get(at) else {
+            return self.pays(self.prices.raise(chosen));
+        };
+        if !self.pays(self.prices.least(chosen))? {
+            return Ok(false);
+        }
+        let mut groups = self.groups(at, chosen);
+        // The cheapest first, so that a payable choice is found soon.
+        groups.sort_by_key(|group| group.raise);
+        self.choose(at, &groups, need.left.into(), 0, chosen)
+    }
+
+    /// The targets the need at `at` can choose after `chosen`.
+    fn groups(&self, at: usize, chosen: &mut Vec<Target<L>>) -> Vec<Group<L>> {
+        let need = self.needs[at];
+        let mut groups: Vec<Group<L>> = Vec::new();
+        for &Candidate {
+            target,
+            class,
+            copies,
+        } in &self.candidates[at]
+        {
+            let before = chosen_for(target, chosen);
+            let taken = before.iter().filter(|&&spec| need.avoids(spec)).count();
+            let copies = copies.saturating_sub(u64::try_from(taken).unwrap_or(u64::MAX));
+            if copies == 0 {
+                continue;
+            }
+            let known = groups
+                .iter_mut()
+                .find(|group| group.class == class && group.before == before);
+            if let Some(group) = known {
+                group.members.push((target, copies));
+                group.size = group.size.saturating_add(copies);
+                continue;
+            }
+            chosen.push(target);
+            let raise = self.prices.least(chosen);
+            chosen.pop();
+            groups.push(Group {
+                class,
+                before,
+                members: vec![(target, copies)],
+                size: copies,
+                raise,
+            });
+        }
+        groups
+    }
+
+    /// Whether the need at `at` can choose `left` more targets from `groups`, and the needs
+    /// after it theirs. How many of a group are chosen matters only to a later need that must
+    /// avoid them. Where there is none, one is chosen of each group used, and `spare` counts the
+    /// others of those groups, which fill the rest.
+    fn choose(
+        &mut self,
+        at: usize,
+        groups: &[Group<L>],
+        left: u64,
+        spare: u64,
+        chosen: &mut Vec<Target<L>>,
+    ) -> Result<bool, Full> {
+        if left <= spare && self.fill(at + 1, chosen)? {
+            return Ok(true);
+        }
+        let spec = self.needs[at].ix.index();
+        let counted = self.needs[at + 1..].iter().any(|need| need.avoids(spec));
+        for (i, group) in groups.iter().enumerate() {
+            let sizes = groups[i..].iter().map(|group| group.size);
+            if left == 0 || sizes.fold(spare, u64::saturating_add) < left {
+                return Ok(false);
+            }
+            let most = group.size.min(left);
+            for count in (1..=if counted { most } else { 1 }).rev() {
+                let before = chosen.len();
+                // A second target of the group tells "targets only" that there are several.
+                group.choose(if counted { count } else { most.min(2) }, chosen);
+                let spare = if counted {
+                    0
+                } else {
+                    spare.saturating_add(group.size - 1)
+                };
+                let found = self.pays(self.prices.least(chosen))?
+                    && self.choose(at, &groups[i + 1..], left - count, spare, chosen)?;
+                chosen.truncate(before);
+                if found {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+}
+
+/// The specs among those of `chosen` that chose what `target` is.
+fn chosen_for<L: Layout>(target: Target<L>, chosen: &[Target<L>]) -> Vec<usize> {
+    chosen
+        .iter()
+        .filter(|other| other.same_choice(target))
+        .map(|other| other.spec().index())
+        .collect()
+}
+
+impl<L: Layout> TargetSet<L> {
+    /// Each member as a target for `spec`: the objects by slot, then the players, then the
+    /// abilities.
+    pub(super) fn targets(&self, s: &State<L>, spec: SpecIx) -> Vec<Target<L>> {
+        let objects = self.objects.sorted(|slot| slot).into_iter();
+        objects
+            .map(|slot| Target::object(spec, s.object_ref(slot)))
+            .chain((self.players.in_seat_order()).map(|player| Target::player(spec, player)))
+            .chain(
+                (0..64)
+                    .filter(|place| self.abilities & (1 << place) != 0)
+                    .map(|place| Target::ability(spec, place)),
+            )
+            .collect()
+    }
+
+    fn holds(&self, target: Target<L>) -> bool {
+        let mut without = *self;
+        without.remove(target);
+        without != *self
+    }
+}
+
+#[cfg(test)]
+mod tests;
