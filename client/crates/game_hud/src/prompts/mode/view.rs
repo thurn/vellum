@@ -20,7 +20,7 @@ use crate::hud::players::face_centre;
 use crate::prompts::{
     bar, clear_of_badges, clear_of_log, feature::Details, modal_selection, shade, ways,
 };
-use game_table::faces::{FaceList, mode_rules};
+use game_table::faces::FaceList;
 use game_table::words::Words;
 use kit_base::tokens::{ratio, size, space, type_style};
 use kit_ui::element::{
@@ -119,11 +119,7 @@ pub(in crate::prompts) fn modal_faces(
             let faces = input.faces?;
             match venture_card(prompt, option, input) {
                 Some((dungeon, _)) => faces.find(dungeon),
-                None => faces.mode_face(
-                    source?,
-                    &mode_rules(prompt, option, input.words)?,
-                    option.card_title(),
-                ),
+                None => faces.mode_face(input.view?, prompt, source?, option, input.words),
             }
         })
         .collect()

@@ -7,8 +7,6 @@
 //! these helpers append a matching [`ListedFace`] to the list, which the host notices by its
 //! length and prepares.
 
-use std::borrow::Cow;
-
 use kit_ui::input::FaceId;
 use vellum_protocol::card_records::CardRecords;
 use vellum_protocol::prompt::{ModeOption, PromptView, Purpose, ShapeBody};
@@ -194,29 +192,36 @@ pub fn stack_items(view: &PlayerView) -> impl Iterator<Item = &StackItem> {
     view.stack_with_resolving().chain(emerging)
 }
 
-/// The rules text on the face that a chooser shows for `option` of `prompt`, if the option has a
-/// face. A mode's label is its printed text, which the session sends as a literal. Fabricate's and
-/// endure's options are messages. Any other message, such as one of learn's actions, is words
-/// alone.
-#[must_use]
-pub fn mode_rules<'a>(
+/// The ability plate that a chooser shows for `option` of `prompt`, where the options are what one
+/// ability can do and not modes printed on a card: whether `view`'s resolving ability is a
+/// triggered one, and what the plate says. Fabricate and endure ask so (`HZqIS7wFshc` 9:03.5,
+/// `nvFECVD1Sfg` 21:05.5).
+fn answer_plate(
+    view: &PlayerView,
     prompt: &PromptView,
-    option: &'a ModeOption,
+    option: &ModeOption,
     words: &Words,
-) -> Option<Cow<'a, str>> {
-    match option.label.as_literal() {
-        Some(text) => Some(Cow::Borrowed(text)),
-        None if matches!(prompt.purpose, Purpose::Fabricate | Purpose::Endure) => {
-            Some(Cow::Owned(words.format(&option.label)))
-        }
-        None => None,
+) -> Option<(bool, String)> {
+    if !matches!(prompt.purpose, Purpose::Fabricate | Purpose::Endure) {
+        return None;
     }
+    let triggered = match &view.status {
+        Status::Deciding { decision } => !matches!(
+            decision.resolving,
+            Some(StackItem::Ability {
+                triggered: false,
+                ..
+            })
+        ),
+        _ => true,
+    };
+    Some((triggered, words.format(&option.label)))
 }
 
 impl FaceList {
     /// Registers dynamic faces for any text-changed object or custom-text stack ability in
     /// `view` not already in the list. `words` formats the options that are messages
-    /// ([`mode_rules`]). Returns whether any face was added.
+    /// ([`answer_plate`]). Returns whether any face was added.
     pub fn sync_view(&mut self, view: &PlayerView, words: &Words) -> bool {
         let mut added = self.add_class_sections(view);
         for object in &view.objects {
@@ -239,12 +244,20 @@ impl FaceList {
             && let Some(base) = self.find_printed_object(object)
         {
             for option in &selection.options {
-                let Some(label) = mode_rules(&decision.prompt, option, words) else {
+                if let Some((triggered, rules)) =
+                    answer_plate(view, &decision.prompt, option, words)
+                {
+                    added |= self.add_custom_plate(base, triggered, false, &rules, None);
+                    continue;
+                }
+                // A mode's label is its printed text, which the session sends as a literal. Any
+                // other message, such as one of learn's actions, is words alone.
+                let Some(label) = option.label.as_literal() else {
                     continue;
                 };
                 let type_line = object.type_line.as_deref();
                 added |=
-                    self.add_text_face(base, Changed::mode(type_line, &label, option.card_title()));
+                    self.add_text_face(base, Changed::mode(type_line, label, option.card_title()));
             }
         }
         if let Status::Deciding { decision } = &view.status {
@@ -430,19 +443,26 @@ impl FaceList {
         self.text_face(base, Changed::object_with_x(object, declared_x))
     }
 
-    /// A copy of the spell's face that shows only one mode, whose words are `rules`, titled
-    /// with the mode's `name` if it has one.
+    /// The face that a chooser shows for `option` of `prompt`, about `object` of `view`: the
+    /// card's face with only that mode's words, or the plate of what an ability can do. None for an
+    /// option that is words alone.
     #[must_use]
     pub fn mode_face(
         &self,
+        view: &PlayerView,
+        prompt: &PromptView,
         object: &ObjectView,
-        rules: &str,
-        name: Option<&str>,
+        option: &ModeOption,
+        words: &Words,
     ) -> Option<FaceId> {
         let base = self.find_printed_object(object)?;
+        if let Some((triggered, rules)) = answer_plate(view, prompt, option, words) {
+            return self.custom_plate(base, triggered, false, &rules);
+        }
+        let rules = option.label.as_literal()?;
         self.text_face(
             base,
-            Changed::mode(object.type_line.as_deref(), rules, name),
+            Changed::mode(object.type_line.as_deref(), rules, option.card_title()),
         )
     }
 
