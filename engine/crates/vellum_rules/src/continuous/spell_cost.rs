@@ -175,7 +175,10 @@ impl<L: Layout> SpellCosts<L> {
                 }
                 // Other dynamic amounts still need the permanent that makes the rule.
                 if matches!(spells, Filter::Any)
-                    && !matches!(change, SpellCost::LessBy(_) | SpellCost::MoreBy(_))
+                    && !matches!(
+                        change,
+                        SpellCost::LessBy(_) | SpellCost::MoreBy(_) | SpellCost::LessManaForEach(_)
+                    )
                 {
                     any.add(change, 0);
                 } else {
@@ -265,7 +268,7 @@ impl<L: Layout> SpellCosts<L> {
             };
             if applies {
                 let by = match change {
-                    SpellCost::LessBy(_) | SpellCost::MoreBy(_) => {
+                    SpellCost::LessBy(_) | SpellCost::MoreBy(_) | SpellCost::LessManaForEach(_) => {
                         count_of(s, t, *source, s.derived(*source).controller, player, change)?
                     }
                     SpellCost::More(_)
@@ -301,9 +304,10 @@ fn last_drop_in_filter(
             let before = accepts(whole, face, x - 1);
             let after = accepts(whole, face, x);
             match change {
-                SpellCost::Less(_) | SpellCost::LessBy(_) | SpellCost::LessMana(_) => {
-                    (!before && after).then_some(x)
-                }
+                SpellCost::Less(_)
+                | SpellCost::LessBy(_)
+                | SpellCost::LessMana(_)
+                | SpellCost::LessManaForEach(_) => (!before && after).then_some(x),
                 SpellCost::More(_)
                 | SpellCost::MoreBy(_)
                 | SpellCost::AtLeast(_)
@@ -411,7 +415,9 @@ fn count_of<L: Layout>(
     change: SpellCost,
 ) -> Result<u32, Full> {
     match change {
-        SpellCost::LessBy(amount) => interpret::amount_for(s, t, slot, controller, *amount),
+        SpellCost::LessBy(amount) | SpellCost::LessManaForEach((_, amount)) => {
+            interpret::amount_for(s, t, slot, controller, *amount)
+        }
         SpellCost::MoreBy(&Amount::Tally(
             Players::You,
             vellum_card::Tally::SpellsCast,

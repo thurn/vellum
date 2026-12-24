@@ -154,7 +154,7 @@ impl Scope<'_> {
             };
         }
         if let Governed::SpellCosts {
-            change: SpellCost::LessMana(mana),
+            change: SpellCost::LessMana(mana) | SpellCost::LessManaForEach((mana, _)),
             ..
         } = rule.what
             && (mana.x != 0 || !mana.hybrid.is_empty())
@@ -163,7 +163,7 @@ impl Scope<'_> {
         }
         if let Governed::SpellCosts {
             spells,
-            change: SpellCost::MoreBy(amount),
+            change: SpellCost::MoreBy(amount) | SpellCost::LessManaForEach((_, amount)),
             ..
         } = rule.what
         {

@@ -105,7 +105,9 @@ pub(super) fn cast<L: Layout>(
     for f in def.face_ixs() {
         let face = def.face(f);
         if !face.playable() && ways.printed_graveyard && face.casts_disturbed() {
-            for costs in super::ways::disturbed(ways).graveyard_sets(face, &|_| false) {
+            for costs in
+                super::ways::disturbed(ways).graveyard_sets(face, t.keyed_grants(), &|_| false)
+            {
                 let Some(r) = check(f, costs, From::Priority, 0, prohibited) else {
                     return Ok(None);
                 };
@@ -121,7 +123,9 @@ pub(super) fn cast<L: Layout>(
             ways
         };
         let from = ways.from(From::Priority);
-        for (costs, increase, plain) in ways.option_sets(face, in_own_hand, &meets_condition) {
+        for (costs, increase, plain) in
+            ways.option_sets(face, t.keyed_grants(), in_own_hand, &meets_condition)
+        {
             if plain && !ways.permitted(s, t, player, slot, face, costs) {
                 keep_furthest(&mut most, Refusal::Timing { by: None });
                 continue;

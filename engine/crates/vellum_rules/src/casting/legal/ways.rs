@@ -5,7 +5,9 @@
 use vellum_card::{Governed, PermitStatus, When};
 
 use crate::bitboard::Bitboard;
-use crate::card::{CardDef, CastingOption, Castings, Face, FaceIx, ManaCost, OptionKind};
+use crate::card::{
+    CardDef, CastingOption, Castings, Face, FaceIx, KeyedGrants, ManaCost, OptionKind,
+};
 use crate::continuous::{rule_change, spell_cost};
 use crate::ids::Seat;
 use crate::keywords::flashback;
@@ -63,6 +65,9 @@ pub(super) struct Ways {
     /// With the harmonize an effect gave a card in a graveyard
     /// ([`Castings::GRANTED_HARMONIZE`]).
     pub(super) granted_harmonize: bool,
+    /// For a cost paid with objects that a rule change asks for beside the other costs of these
+    /// spells cast from a graveyard ([`graveyard::paid_with_objects`]).
+    pub(super) by_objects: bool,
     /// With an escape or flashback cost printed on a face of a card in a graveyard
     /// ([`CastingOption::from_graveyard`]).
     pub(super) printed_graveyard: bool,
@@ -104,6 +109,7 @@ impl Ways {
             granted_retrace: false,
             granted_mayhem: false,
             granted_harmonize: false,
+            by_objects: false,
             printed_graveyard: false,
             graveyard: false,
             on_adventure: false,
@@ -147,6 +153,9 @@ impl Ways {
                     } else {
                         (false, false)
                     };
+                let by_objects = graveyard
+                    && t.can(Capability::CastsFromGraveyard)
+                    && graveyard::paid_with_objects(s, t, player);
                 let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
                 let mut increase = permission.map_or(0, |p| p.terms.generic());
                 if s.has_command_zone_cards() && commander::castable(s, player, slot) {
@@ -171,6 +180,7 @@ impl Ways {
                     granted_retrace,
                     granted_mayhem,
                     granted_harmonize,
+                    by_objects,
                     printed_graveyard,
                     graveyard: graveyard || library_top,
                     on_adventure: permission.is_some_and(|p| p.terms.on_adventure),
@@ -217,6 +227,7 @@ impl Ways {
             | self.granted_retrace
             | self.granted_mayhem
             | self.granted_harmonize
+            | self.by_objects
             | self.printed_graveyard
     }
 
@@ -273,6 +284,7 @@ impl Ways {
     pub(super) fn option_sets<'a>(
         self,
         face: &'a Face,
+        grants: &'a KeyedGrants,
         in_own_hand: bool,
         meets_condition: &'a impl Fn(&crate::card::Condition) -> bool,
     ) -> impl Iterator<Item = (Castings, u8, bool)> + 'a {
@@ -280,7 +292,7 @@ impl Ways {
             option_sets::<false>(face, self.alternative, move || in_own_hand, meets_condition)
                 .map(move |costs| (costs, self.increase, true))
         });
-        let graveyard = self.graveyard_sets(face, meets_condition);
+        let graveyard = self.graveyard_sets(face, grants, meets_condition);
         plain
             .into_iter()
             .flatten()
@@ -303,6 +315,7 @@ impl Ways {
     pub(super) fn graveyard_sets<'a>(
         self,
         face: &'a Face,
+        grants: &'a KeyedGrants,
         meets_condition: &'a impl Fn(&crate::card::Condition) -> bool,
     ) -> impl Iterator<Item = Castings> + 'a {
         let granted = self.granted_escape.then(|| {
@@ -321,6 +334,16 @@ impl Ways {
                     mayhem.into_iter().chain(harmonize)
                 })
             });
+        // What a rule change asks for beside the other costs, each way to pay it a cast of its own.
+        let by_objects = self
+            .by_objects
+            .then(|| grants.graveyard())
+            .flatten()
+            .filter(|grant| rule_change::accepts(grant.spells, face, 0))
+            .map(|grant| {
+                option_sets::<false>(face, false, || false, |_| false)
+                    .flat_map(move |costs| grant.ways().map(move |n| costs.with_graveyard_way(n)))
+            });
         let printed = self
             .printed_graveyard
             .then(|| option_sets::<true>(face, false, || false, meets_condition));
@@ -329,6 +352,7 @@ impl Ways {
             .flatten()
             .chain(retrace.into_iter().flatten())
             .chain(for_mana_cost.into_iter().flatten())
+            .chain(by_objects.into_iter().flatten())
             .chain(printed.into_iter().flatten())
     }
 }
@@ -348,6 +372,7 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
         granted_retrace: false,
         granted_mayhem: false,
         granted_harmonize: false,
+        by_objects: false,
         only: None,
         on_adventure: false,
         ..ways

@@ -38,7 +38,7 @@ pub(super) fn entered_amount<L: Layout>(
 #[cold]
 #[inline(never)]
 fn targets_mana_spent<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> bool {
-    (super::ability(t, of).targets().iter()).any(|spec| spec.filter.reads_amount().is_some())
+    (super::ability(t, of).targets().iter()).any(|spec| spec.filter.reads_mana_spent())
 }
 
 /// [`entered_amount`] in a game whose cards have a cost paid any number of times.

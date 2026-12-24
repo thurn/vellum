@@ -48,7 +48,7 @@ pub(crate) use scene::Outcome;
 use scene::Registers;
 pub(crate) use scene::Scene;
 pub(crate) use scene::party;
-pub(crate) use scene::returned_mana_value;
+pub(crate) use scene::{known_mana_value, returned_mana_value};
 pub(crate) use widths::{counted_amount_through, mana_product_amount};
 
 /// Resolves the ability `resolution` is of

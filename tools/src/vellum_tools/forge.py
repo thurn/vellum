@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import cast
 
 from . import card_store, oracle_names
+from .casting_facts import without_graveyard_way
 from .forge_payment import (
     add_mode_mana,
     add_position_details,
@@ -253,7 +254,7 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         face = cast(int, action["face"])
         spell = cards.cast_face(card, face)
         out: JsonObject = {"op": "cast", "player": action["player"], "card": card}
-        costs = cast(int, action["costs"])
+        costs = without_graveyard_way(cast(int, action["costs"]))
         cost = casting_option(cards, card, costs, face) if costs else None
         if face in (FACE_DOWN, FACE_DOWN_WARD):
             # Forge casts any face-down card through its cast-face-down ability.

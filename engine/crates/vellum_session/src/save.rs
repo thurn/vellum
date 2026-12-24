@@ -485,7 +485,9 @@ pub enum Act {
         costs: Vec<CastingName>,
         /// The number of the keyword cost a rule change gives the spell that the cast pays
         /// ([`vellum_engine::card::KeyedGrants`]), which tells it from the same keyword's
-        /// cost that the card prints.
+        /// cost that the card prints; or, of a cast from a graveyard, the number of the way it
+        /// pays what a rule change asks beside its other costs
+        /// ([`vellum_engine::card::GraveyardGrant`]).
         #[serde(default, skip_serializing_if = "Option::is_none")]
         granted: Option<u8>,
     },

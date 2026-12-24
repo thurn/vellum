@@ -181,13 +181,21 @@ impl Capability {
                 | Capability::SacrificeAlternative.bit();
         }
         for a in face.abilities.iter().chain(face.grants) {
+            let modes = a.modes().into_iter().flat_map(|modal| modal.modes);
+            let mut targets = a
+                .targets()
+                .iter()
+                .chain(modes.flat_map(|mode| mode.targets));
+            if targets.any(|spec| spec.filter.reads_amount().is_some()) {
+                found |= Capability::BoundsTargets.bit();
+            }
             // A copy of a permanent with a target bounded by the mana spent to cast it reads
             // what was spent on the card that became the copy, which does not read it itself,
             // so every spell records what it spent.
             if a.triggers_as_this_enters()
                 && a.targets()
                     .iter()
-                    .any(|spec| spec.filter.reads_amount().is_some())
+                    .any(|spec| spec.filter.reads_mana_spent())
             {
                 found |= Capability::ManaSpentOnAnySpell.bit()
                     | Capability::EntersReadingManaSpent.bit();

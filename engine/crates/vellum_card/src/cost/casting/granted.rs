@@ -1,8 +1,12 @@
-//! [`KeyedGrants`]: the keyword costs a game's rule changes give spells, and how a
-//! [`Castings`] names the one a cast pays.
+//! [`KeyedGrants`]: the keyword costs a game's rule changes give spells, what they ask for beside
+//! the other costs of spells cast from a graveyard, and how a [`Castings`] names what a cast pays.
 
+use crate::counter::CounterKind;
 use crate::effect::Condition;
+use crate::filter::Filter;
 use crate::mana::ManaCost;
+
+use super::super::CostPart;
 
 use super::{CastingKind, CastingOption, Castings, CostKeyword};
 
@@ -58,23 +62,82 @@ impl KeyedGrant {
     }
 }
 
+/// What a rule change that lets a player cast spells from their graveyard asks for beside their
+/// other costs ([`crate::Governed::CastFromGraveyard`]), where it is paid with objects: "by
+/// foraging in addition to paying their other costs". A cast pays it as the option
+/// [`CastingOption::FromGraveyard`] that a face may list for itself.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct GraveyardGrant {
+    /// The spells that may be cast so.
+    pub spells: Filter,
+    pub parts: &'static [CostPart],
+    pub enters_with: Option<CounterKind>,
+}
+
+impl GraveyardGrant {
+    /// The most ways one can be paid: forage's two.
+    pub const MOST_WAYS: u8 = 2;
+
+    /// The casting option that a cast paying it the way numbered `way` pays: a choice of costs
+    /// ([`CostPart::OneOf`]) has a way for each of its costs, announced with the cast (see CR
+    /// 601.2b), and any other cost has one.
+    pub fn option(self, way: u8) -> Option<CastingOption> {
+        let parts = match self.parts {
+            [CostPart::OneOf(ways)] => ways.get(usize::from(way))?.parts(),
+            parts => (way == 0).then_some(parts)?,
+        };
+        Some(CastingOption::FromGraveyard {
+            parts,
+            enters_with: self.enters_with,
+        })
+    }
+
+    /// The numbers of the ways to pay it ([`GraveyardGrant::option`]).
+    pub fn ways(self) -> impl Iterator<Item = u8> {
+        (0..Self::MOST_WAYS).filter(move |&way| self.option(way).is_some())
+    }
+
+    /// Whether a cast that pays it has its player forage.
+    pub fn is_forage(self) -> bool {
+        self.parts.iter().any(CostPart::is_forage)
+    }
+}
+
 /// The distinct [`KeyedGrant`]s of a game's cards: number 0 is a keyword of the
 /// [`CostKeyword`] table and number 1 is warp. A game's card table finds them once, so a cast says which it pays by its number
 /// alone and its cost is read without the rule change, which may end before it is paid: the
-/// permanent that makes it may be the creature returned.
+/// permanent that makes it may be the creature returned. The [`GraveyardGrant`] of the game is
+/// beside them for the same reason.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct KeyedGrants([Option<KeyedGrant>; KeyedGrants::MOST]);
+pub struct KeyedGrants(
+    [Option<KeyedGrant>; KeyedGrants::MOST],
+    Option<GraveyardGrant>,
+);
 
 impl KeyedGrants {
     /// The most a game has: a [`Castings`] has one code for a keyword of the table and one for
     /// warp, so a card that gives a second different one of either needs a wider [`Castings`].
     pub const MOST: usize = 2;
-    pub const NONE: KeyedGrants = KeyedGrants([None; KeyedGrants::MOST]);
+    pub const NONE: KeyedGrants = KeyedGrants([None; KeyedGrants::MOST], None);
 
     /// Adds `grant` unless it is there already; whether there was room for it.
     #[must_use]
     pub fn add(&mut self, grant: KeyedGrant) -> bool {
         *self.0[grant.place()].get_or_insert(grant) == grant
+    }
+
+    /// Adds `grant` unless it is there already; whether there was room for it, as a [`Castings`]
+    /// has codes for the ways of one.
+    #[must_use]
+    pub fn add_graveyard(&mut self, grant: GraveyardGrant) -> bool {
+        *self.1.get_or_insert(grant) == grant
+    }
+
+    /// What the game's rule changes ask for beside the other costs of a spell cast from a
+    /// graveyard, if one does.
+    #[inline]
+    pub fn graveyard(&self) -> Option<GraveyardGrant> {
+        self.1
     }
 
     /// The grant numbered `number`.
@@ -138,6 +201,39 @@ impl Castings {
         }
     }
 
+    /// The codes of a cast from a graveyard for what a rule change asks beside its other costs,
+    /// by way ([`GraveyardGrant::option`]): the bits of [`Castings::GRANTED_HARMONIZE`] with those
+    /// of [`Castings::GRANTED_MAYHEM`] or [`Castings::ESCAPE`]. Two of those are alternative costs,
+    /// so no other cast has both.
+    const GRAVEYARD_WAYS: [Castings; GraveyardGrant::MOST_WAYS as usize] = [
+        Castings(Castings::GRANTED_HARMONIZE.0 | Castings::GRANTED_MAYHEM.0),
+        Castings(Castings::GRANTED_HARMONIZE.0 | Castings::ESCAPE.0),
+    ];
+
+    /// The same options, cast from a graveyard for what a rule change asks beside the other costs,
+    /// paid the way numbered `way` ([`GraveyardGrant::option`]).
+    #[must_use]
+    pub const fn with_graveyard_way(self, way: u8) -> Castings {
+        assert!(
+            self.0 & Castings::UNLISTED == 0,
+            "one way that no face lists at most"
+        );
+        Castings(self.0 | Castings::GRAVEYARD_WAYS[way as usize].0)
+    }
+
+    /// The number of the way a cast pays what a rule change asks beside its other costs
+    /// ([`Castings::with_graveyard_way`]).
+    pub const fn graveyard_way(self) -> Option<u8> {
+        let code = self.0 & Castings::UNLISTED;
+        if code == Castings::GRAVEYARD_WAYS[0].0 {
+            Some(0)
+        } else if code == Castings::GRAVEYARD_WAYS[1].0 {
+            Some(1)
+        } else {
+            None
+        }
+    }
+
     /// Whether the cast pays the warp cost a rule change gives ([`crate::Governed::GrantWarp`]).
     #[inline]
     pub const fn pays_granted_warp(self) -> bool {
@@ -148,7 +244,7 @@ impl Castings {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{CastingKind, CastingOption, Face, mana};
+    use crate::{CastingKind, CastingOption, Cost, Face, mana};
 
     fn grant(cost: &'static str) -> KeyedGrant {
         KeyedGrant {
@@ -212,6 +308,49 @@ mod tests {
                 .kinds(&Face::EMPTY, &grants)
                 .contains(CastingKind::Warp)
         );
+    }
+
+    #[test]
+    fn a_cast_from_a_graveyard_pays_one_way_to_forage() {
+        let mut grants = KeyedGrants::NONE;
+        let forage = GraveyardGrant {
+            spells: Filter::Any,
+            parts: &[CostPart::FORAGE],
+            enters_with: Some(CounterKind::Finality),
+        };
+        assert!(grants.add_graveyard(forage) && grants.add_graveyard(forage));
+        assert!(!grants.add_graveyard(GraveyardGrant {
+            enters_with: None,
+            ..forage
+        }));
+        assert_eq!(forage.ways().collect::<Vec<_>>(), [0, 1]);
+        for (way, cost) in [(0, Cost::FORAGE_EXILE), (1, Cost::FORAGE_SACRIFICE)] {
+            let costs = Castings::only(1).with_graveyard_way(way);
+            assert_eq!(costs.graveyard_way(), Some(way));
+            assert!(!costs.is_free() && !costs.escapes() && !costs.retraces());
+            assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
+            assert!(!costs.discards_instead() && costs.granted_keyed().is_none());
+            let paid: Vec<_> = costs.paid(&Face::EMPTY, &grants).collect();
+            assert_eq!(
+                paid,
+                [CastingOption::FromGraveyard {
+                    parts: cost.parts(),
+                    enters_with: Some(CounterKind::Finality),
+                }]
+            );
+        }
+        for costs in [
+            Castings::FREE,
+            Castings::ESCAPE,
+            Castings::GRANTED_RETRACE,
+            Castings::GRANTED_MAYHEM,
+            Castings::GRANTED_HARMONIZE,
+            Castings::DISCARD_INSTEAD,
+            Castings::NONE.with_keyed(0),
+            Castings::NONE.with_keyed(1),
+        ] {
+            assert_eq!(costs.graveyard_way(), None);
+        }
     }
 
     #[test]

@@ -42,6 +42,14 @@ pub enum SpellCost {
     ///
     /// [CR 118.7c]: https://yawgatog.com/resources/magic-rules/#R1187c
     LessMana(&'static ManaCost),
+    /// "Cost {U} less to cast for each [object]": [`SpellCost::LessMana`] of this mana, once for
+    /// each of the amount, which is read as [`SpellCost::LessBy`]'s is. A colored symbol the cost
+    /// lacks reduces its generic mana ([CR 118.7b]): "If a cost is reduced by an amount of colored
+    /// or colorless mana, but the cost doesn't require mana of that type, the cost is reduced by
+    /// that amount of generic mana." Eluge, the Shoreless Sea's "{U} (or {1})".
+    ///
+    /// [CR 118.7b]: https://yawgatog.com/resources/magic-rules/#R1187b
+    LessManaForEach(&'static (ManaCost, Amount)),
     /// "Each spell that would cost less than N mana to cast costs N mana to cast": a floor on
     /// the total mana, X counted at its value, applied after every increase and reduction,
     /// as an effect that directly affects the total cost ([CR 601.2f]): "Once the total

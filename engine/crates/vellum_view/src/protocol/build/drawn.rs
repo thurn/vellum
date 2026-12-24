@@ -123,6 +123,9 @@ impl<'a, L: Layout> Drawing<'a, L> {
             Zone::Library => known && t.can(Capability::LibraryTop),
             Zone::Hand | Zone::Graveyard => {
                 vellum_engine::costs_in_hand_change(t)
+                    // `cost`: life beside it, while a rule lets the viewer cast it from there.
+                    || object.zone() == Zone::Graveyard
+                        && !t.rules_of(RuleKind::CastFromGraveyard).is_empty()
                     // `text`: the number of spells cast this turn.
                     || object.zone() == Zone::Hand && t.can(Capability::SpellsCast)
                     // `pt`: an ability that defines it, usually by a count.

@@ -691,7 +691,7 @@ pub(crate) fn returned_mana_value<L: Layout>(
     clippy::disallowed_methods,
     reason = "a permanent's last known mana value is that of the one face it had up"
 )]
-fn known_mana_value<L: Layout>(
+pub(crate) fn known_mana_value<L: Layout>(
     t: &crate::table::GameTable,
     row: &vellum_kernel::state::LastKnown<L>,
 ) -> i64 {

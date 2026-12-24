@@ -2453,5 +2453,41 @@
     "scenario": "generated 29: target the source with exactly the ward cost of ability 0 on the battlefield",
     "failure": "(Choices of PlayerB) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
     "gap": "The exporter queues a choice for the opponent paying ward that XMage never asks for. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wildfire Howl",
+    "scenario": "Wildfire Howl deals 3 damage at once to the creature it targets",
+    "gap": "Forge chooses the target before the script has promised the gift, so it finds no target for the spell and never casts it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wildfire Howl",
+    "scenario": "generated 13: cast with options 1 from hand with a creature of toughness 10",
+    "gap": "Forge chooses the target before the script has promised the gift, so it finds no target for the spell and never casts it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wishing Well",
+    "scenario": "Wishing Well casts a spell with mana value equal to its coin counters",
+    "gap": "XMage asks whether to cast the card twice, once for its optional reflexive ability and again as that resolves. Vellum asks once, so the script has no second answer and XMage casts nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wishing Well",
+    "scenario": "Wishing Well destroyed in response still had one coin counter",
+    "gap": "XMage asks whether to cast the card twice, once for its optional reflexive ability and again as that resolves. Vellum asks once, so the script has no second answer and XMage casts nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wishing Well",
+    "scenario": "Wishing Well with two coin counters casts a spell with mana value 3",
+    "gap": "XMage asks whether to cast the card twice, once for its optional reflexive ability and again as that resolves. Vellum asks once, so the script has no second answer and XMage casts nothing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Clement, the Worrywort",
+    "scenario": "generated 7: spend granted Blue mana on the battlefield",
+    "gap": "XMage asks for the optional target even where no creature has a lesser mana value, and Vellum asks nothing there, so the script has no answer."
   }
 ]

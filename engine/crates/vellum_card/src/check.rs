@@ -49,6 +49,7 @@ mod replacement;
 mod rooms;
 mod siege;
 mod suspend;
+mod target_amounts;
 mod targets_filter;
 mod trigger;
 use everywhere::admits_everywhere;

@@ -33,8 +33,9 @@ pub(super) fn act<L: Layout>(
             .chain(costs.has_granted_mayhem().then_some(CastingName::Mayhem))
             .chain((costs.has_granted_harmonize()).then_some(CastingName::Harmonize))
             .chain(costs.discards_instead().then_some(CastingName::Alternative))
+            .chain(costs.graveyard_way().map(|_| CastingName::FromGraveyard))
             .chain(given)
             .collect(),
-        granted,
+        granted: granted.or(costs.graveyard_way()),
     }
 }

@@ -389,6 +389,10 @@ vellum_card::bit_kinds! {
         /// more creatures you control enter" does, so each event that put any onto the
         /// battlefield is matched again once all of them are there.
         BatchedEntries = 181,
+        /// A target's filter compares a characteristic with an amount
+        /// ([`vellum_card::StatValue::Amount`]), as Clement, the Worrywort's "with lesser mana
+        /// value" does, so choosing targets reads the amount.
+        BoundsTargets = 183,
         /// A card reads how much mana was spent to cast its spell, so a spell remembers the amount.
         ManaSpent = 86,
         /// A card reads the mana spent on any spell, not only its own, as a trigger on "a spell

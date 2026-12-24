@@ -10,7 +10,7 @@ mod keyed;
 mod kinds;
 mod option;
 
-pub use granted::{GrantedKeyword, KeyedGrant, KeyedGrants};
+pub use granted::{GrantedKeyword, GraveyardGrant, KeyedGrant, KeyedGrants};
 pub use keyed::{CastWindow, CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
@@ -251,7 +251,7 @@ impl Castings {
     }
 
     /// The options an effect gives the cast, by place: the granted escape, mayhem, harmonize,
-    /// retrace or discard, and then the granted keyword cost.
+    /// retrace, discard or way from a graveyard ([`GraveyardGrant::option`]), and then the granted keyword cost.
     #[cold]
     #[inline(never)]
     fn given(self, place: u8, face: &Face, grants: &KeyedGrants) -> Option<CastingOption> {
@@ -271,6 +271,8 @@ impl Castings {
             Some(CastingOption::keyed(CostKeyword::Mayhem, face.cost))
         } else if self.has_granted_harmonize() {
             Some(CastingOption::harmonize(face.cost))
+        } else if let Some(way) = self.graveyard_way() {
+            grants.graveyard()?.option(way)
         } else {
             self.retraces().then_some(CastingOption::Retrace)
         }
@@ -358,6 +360,8 @@ mod tests {
             Castings::GRANTED_HARMONIZE,
             Castings::NONE.with_keyed(0),
             Castings::NONE.with_keyed(1),
+            Castings::NONE.with_graveyard_way(0),
+            Castings::NONE.with_graveyard_way(1),
         ] {
             assert!(!costs.discards_instead());
         }

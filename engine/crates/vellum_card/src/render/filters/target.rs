@@ -81,7 +81,9 @@ impl Ctx {
             };
             (prefix, named)
         };
-        let other = if spec.other || spec.distinct {
+        // "Return another target creature card": than the one that died.
+        let of_the_dead = spec.other_than_that && spec.kind == TargetKind::GraveyardCard;
+        let other = if spec.other || spec.distinct || of_the_dead {
             if spec.count == 1 && !spec.optional {
                 "another "
             } else {
@@ -91,16 +93,14 @@ impl Ctx {
             ""
         };
         let count = how_many(spec);
-        // "Target spell or ability": the filter names the spells.
-        let abilities = match (spec.kind, several) {
-            (TargetKind::SpellOrAbility, false) => " or ability",
-            (TargetKind::SpellOrAbility, true) => " or abilities",
-            _ => "",
-        };
+        let abilities = or_abilities(spec.kind, several);
         // "From a single graveyard" follows the noun, and one target per opponent is worded
         // by the whole phrase.
         // "Cards from their graveyard", of the target player before it.
-        let named = if spec.owned_by_target.is_some() {
+        let named = if spec.other_than_that && !of_the_dead {
+            let that = self.objects(crate::Objects::TriggeredOn);
+            format!("{named} other than {that}")
+        } else if spec.owned_by_target.is_some() {
             format!("{named} from their graveyard")
         } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
             format!("{named} from a single graveyard")
@@ -121,6 +121,12 @@ impl Ctx {
 
     /// The phrases that are worded whole, apart from a noun for the filter.
     fn whole_phrase(&mut self, spec: TargetSpec) -> Option<String> {
+        // Which cost gives the spell the target is said where the effect asks for it.
+        let spec = TargetSpec {
+            if_paid: None,
+            unless_paid: None,
+            ..spec
+        };
         if spec == TargetSpec::any_target() {
             return Some("any target".to_owned());
         }
@@ -315,5 +321,14 @@ fn how_many(spec: TargetSpec) -> String {
         (false, _) if spec.exactly_x => "X ".to_owned(),
         (false, 1) => String::new(),
         (false, n) => format!("{} ", crate::render::words::number(n)),
+    }
+}
+
+/// "Target spell or ability": the filter names the spells, and this the abilities.
+fn or_abilities(kind: TargetKind, several: bool) -> &'static str {
+    match (kind, several) {
+        (TargetKind::SpellOrAbility, false) => " or ability",
+        (TargetKind::SpellOrAbility, true) => " or abilities",
+        _ => "",
     }
 }

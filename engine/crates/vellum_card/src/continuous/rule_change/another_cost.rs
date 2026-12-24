@@ -25,6 +25,26 @@ impl Governed {
             None
         }
     }
+
+    /// What this asks for beside the other costs of a spell cast from a graveyard, where that is
+    /// paid with objects: life is paid as the spell becomes cast, without choosing anything.
+    pub const fn graveyard_grant(&self) -> Option<crate::GraveyardGrant> {
+        if let Governed::CastFromGraveyard {
+            spells,
+            parts,
+            enters_with,
+        } = *self
+            && !matches!(parts, [] | [crate::CostPart::Life(_)])
+        {
+            Some(crate::GraveyardGrant {
+                spells,
+                parts,
+                enters_with,
+            })
+        } else {
+            None
+        }
+    }
 }
 
 impl RuleChange {

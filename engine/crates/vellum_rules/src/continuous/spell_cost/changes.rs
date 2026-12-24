@@ -21,9 +21,12 @@ pub(super) struct CostChanges {
     floor: u8,
 }
 
-/// The bits of one count of [`CostChanges::less_symbols`]. A rule adds at most one byte to a
-/// count, so 4,096 rules fit, more than the permanents of a game have.
+/// The bits of one count of [`CostChanges::less_symbols`].
 const SYMBOL_BITS: usize = 20;
+
+/// The most a count holds: more symbols than the total cost of any spell has, so a count that
+/// stops there takes them all.
+const MOST_SYMBOLS: u128 = (1 << SYMBOL_BITS) - 1;
 
 impl CostChanges {
     /// Whether they leave every cost as it is.
@@ -42,7 +45,8 @@ impl CostChanges {
             SpellCost::MoreBy(_) => self.more += u64::from(by),
             SpellCost::Less(n) => self.less += u64::from(n),
             SpellCost::LessBy(_) => self.less += u64::from(by),
-            SpellCost::LessMana(mana) => self.add_mana(mana),
+            SpellCost::LessMana(mana) => self.add_mana(mana, 1),
+            SpellCost::LessManaForEach((mana, _)) => self.add_mana(mana, by),
             SpellCost::AtLeast(n) => self.floor = self.floor.max(n),
             // Strive's colored increase is added with the spell's other costs, before the rule
             // changes (`casting::strive`), so it counts 0 here.
@@ -50,13 +54,17 @@ impl CostChanges {
         }
     }
 
-    /// Adds a reduction by `mana`.
+    /// Adds a reduction by `mana`, `times` times.
     #[cold]
     #[inline(never)]
-    fn add_mana(&mut self, mana: &ManaCost) {
-        self.less += u64::from(mana.generic);
+    fn add_mana(&mut self, mana: &ManaCost, times: u32) {
+        self.less += u64::from(mana.generic) * u64::from(times);
         for (color, n) in mana.symbols.into_iter().enumerate() {
-            self.less_symbols += u128::from(n) << (color * SYMBOL_BITS);
+            let shift = color * SYMBOL_BITS;
+            let count = (self.less_symbols >> shift) & MOST_SYMBOLS;
+            let room = MOST_SYMBOLS - count;
+            let more = u128::from(n) * u128::from(times);
+            self.less_symbols += more.min(room) << shift;
         }
     }
 
@@ -64,7 +72,7 @@ impl CostChanges {
     fn symbols(&self) -> [u64; 6] {
         core::array::from_fn(|color| {
             let count = self.less_symbols >> (color * SYMBOL_BITS);
-            (count & ((1 << SYMBOL_BITS) - 1)) as u64
+            (count & MOST_SYMBOLS) as u64
         })
     }
 
@@ -202,6 +210,31 @@ mod tests {
         ] {
             let left = mana(left).map_generic(u64::from);
             assert_eq!(reduced(cost, &FIVE), left, "{cost}");
+        }
+    }
+
+    /// Eluge's ruling: "if you control four lands with flood counters on them and you cast Season
+    /// of Weaving (a sorcery with mana cost {4}{U}{U}) ... its total cost will be {2}."
+    #[test]
+    fn a_reduction_for_each_takes_the_symbols_first() {
+        static EACH: (ManaCost, vellum_card::Amount) = (mana("{U}"), vellum_card::Amount::X);
+        for (cost, times, left) in [
+            ("{4}{U}{U}", 4, "{2}"),
+            ("{4}{U}{U}", 1, "{4}{U}"),
+            ("{3}{R}", 2, "{1}{R}"),
+            ("{1}{U}", 0, "{1}{U}"),
+            ("{1}{U}", u32::MAX, "{0}"),
+        ] {
+            let mut changes = CostChanges::default();
+            let each = SpellCost::LessManaForEach(&EACH);
+            changes.add(each, times);
+            changes.add(each, 0);
+            let left = mana(left).map_generic(u64::from);
+            assert_eq!(
+                changes.apply(mana(cost).map_generic(u64::from)),
+                left,
+                "{cost}"
+            );
         }
     }
 

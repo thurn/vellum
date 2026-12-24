@@ -1348,5 +1348,15 @@
       "otherwise"
     ],
     "order": "deal, deal -> deal"
+  },
+  "Sonar Strike": {
+    "reason": "wording",
+    "note": "The renderer says \"permanent\" with each of the three roles instead of \"creature\" once after them. The definition's filter still asks for a creature that is attacking, blocking or tapped.",
+    "missing": [
+      "creature"
+    ],
+    "extra": [
+      "permanent"
+    ]
   }
 }

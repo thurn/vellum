@@ -100,6 +100,10 @@ impl Ctx {
                 "{plural} cost {} less to cast",
                 super::super::words::mana_text(*mana)
             ),
+            SpellCost::LessManaForEach((mana, amount)) => {
+                let less = self.less_mana_for_each(mana, *amount);
+                format!("{plural} cost {less}")
+            }
             SpellCost::AtLeast(n) => {
                 let n = number(n);
                 format!(
@@ -165,6 +169,9 @@ impl Ctx {
                 "{one} {} less to cast",
                 super::super::words::mana_text(*mana)
             ),
+            SpellCost::LessManaForEach((mana, amount)) => {
+                format!("{one} {}", self.less_mana_for_each(mana, *amount))
+            }
             SpellCost::AtLeast(n) => format!("{one} at least {} mana to cast", number(n)),
             SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
         }
@@ -293,6 +300,12 @@ impl Ctx {
                 "this spell costs {} less to cast",
                 super::super::words::mana_text(*mana)
             ),
+            SpellCost::LessManaForEach((mana, amount)) => {
+                format!(
+                    "this spell costs {}",
+                    self.less_mana_for_each(mana, *amount)
+                )
+            }
             SpellCost::AtLeast(n) => {
                 let n = number(n);
                 format!("this spell costs at least {n} mana to cast")
@@ -301,6 +314,16 @@ impl Ctx {
                 "this spell costs {} more to cast for each target beyond the first",
                 super::super::words::mana_text(*cost)
             ),
+        }
+    }
+
+    /// "{U} less to cast for each land you control with a flood counter on it".
+    fn less_mana_for_each(&mut self, mana: &crate::ManaCost, amount: Amount) -> String {
+        let mana = super::super::words::mana_text(*mana);
+        let generic = self.less_by(amount, "cast");
+        match generic.strip_prefix("{1}") {
+            Some(for_each) => format!("{mana}{for_each}"),
+            None => format!("{mana} less to cast for each {generic}"),
         }
     }
 

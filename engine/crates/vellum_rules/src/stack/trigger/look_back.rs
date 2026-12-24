@@ -522,7 +522,7 @@ fn keep_saddled_sources<L: Layout>(
 }
 
 /// Whether `ability` names the controller of the object it triggered on, as telling it to
-/// endure does, or reads its power, toughness or counters.
+/// endure does, or reads its power, toughness, mana value or counters.
 fn reads_triggering_object(ability: &Ability) -> bool {
     let mut reads = ability.endures(Objects::TriggeredOn);
     ability.walk(&mut |node| {
@@ -532,6 +532,7 @@ fn reads_triggering_object(ability: &Ability) -> bool {
                 | Node::Amount(
                     Amount::Power(Objects::TriggeredOn)
                         | Amount::Toughness(Objects::TriggeredOn)
+                        | Amount::ManaValue(Objects::TriggeredOn)
                         | Amount::AllCounters(Objects::TriggeredOn)
                         | Amount::Counters(Objects::TriggeredOn, _)
                 )

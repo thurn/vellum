@@ -12,6 +12,7 @@ use crate::{names, props};
 mod convoke;
 mod cost_slots;
 mod evidence_strive;
+mod less_for_each;
 mod mana_spent;
 mod taken;
 mod unless_tap;
@@ -620,6 +621,7 @@ pub const LESS_BY_ITS_OWN_TARGET: &[Scenario] = &[
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::THIRST_FOR_DISCOVERY, SCENARIOS),
+    (less_for_each::ELUGE, less_for_each::FIRST_SPELL),
     (names::THRILL_OF_POSSIBILITY, DISCARD_TO_CAST),
     (names::VILLAGE_RITES, SACRIFICE_TO_CAST),
     (names::TITHING_BLADE, CRAFT),

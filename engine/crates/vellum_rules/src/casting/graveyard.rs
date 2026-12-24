@@ -11,7 +11,9 @@
 //! A rule change may also let a player cast such spells as often as they can pay
 //! ([`Governed::CastFromGraveyard`]), for life beside their other costs or for nothing more. A
 //! spell cast under one keeps [`CostChange::FromGraveyard`] while it is on the stack, which says
-//! the life it costs and the counter its permanent enters with.
+//! the life it costs and the counter its permanent enters with. One that asks for a cost paid with
+//! objects makes a way of casting of its own ([`vellum_card::GraveyardGrant`]), so the parts are paid as those
+//! of any other casting option are.
 //!
 //! Implements: none. Finds the permissions a static ability gives for casting legality.
 
@@ -75,9 +77,22 @@ pub(super) fn rule<L: Layout>(
     }
     rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard)
         .iter()
-        .filter(|&id| accepts(t, id, face, x))
+        .filter(|&id| t.rule(id).what.graveyard_grant().is_none() && accepts(t, id, face, x))
         .map(|id| (id, life_of(t, id)))
         .min_by_key(|&(_, life)| life)
+}
+
+/// Whether a rule change in force lets `player` cast spells from their graveyard for a cost paid
+/// with objects, as "by foraging in addition to paying their other costs" does
+/// ([`vellum_card::GraveyardGrant`]). A game's cards name one such cost and one kind of spell, so
+/// the game's grant says which spells.
+#[cold]
+#[inline(never)]
+pub(super) fn paid_with_objects<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    t.keyed_grants().graveyard().is_some()
+        && rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard)
+            .iter()
+            .any(|id| t.rule(id).what.graveyard_grant().is_some())
 }
 
 /// Whether the rule change `id`, a [`Governed::CastFromGraveyard`], lets `face` be cast with `x`
@@ -113,7 +128,11 @@ pub(super) fn allows<L: Layout>(
     face: &Face,
     x: u8,
 ) -> bool {
-    permitter(s, t, player, face, x).is_some() || rule(s, t, player, face, x).is_some()
+    permitter(s, t, player, face, x).is_some()
+        || rule(s, t, player, face, x).is_some()
+        || (t.keyed_grants().graveyard())
+            .is_some_and(|grant| rule_change::accepts(grant.spells, face, x.into()))
+            && paid_with_objects(s, t, player)
 }
 
 /// The rule change that casting `face` from `player`'s graveyard relies on, if one does: one that

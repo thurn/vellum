@@ -43,10 +43,16 @@ pub(in crate::casting) fn foraged<L: Layout>(
         Cost::FORAGE_SACRIFICE.parts()[0],
     ];
     let entry = top(s);
+    // A cast that a rule change allows "by foraging" lists the half it is paid with.
+    let by_way = entry.costs().graveyard_way().is_some()
+        && t.keyed_grants()
+            .graveyard()
+            .is_some_and(vellum_card::GraveyardGrant::is_forage);
     let forages = (0..DELVE_PART)
         .map_while(|index| part_at(t, entry, index).zip(part_paid(t, entry, c, index)))
         .any(|(listed, paid)| {
-            listed.is_forage() && matches!(paid, Paid::Part(part) if halves.contains(part))
+            (listed.is_forage() || by_way)
+                && matches!(paid, Paid::Part(part) if halves.contains(part))
         });
     if forages {
         raise_foraged(s, t, c.player)?;

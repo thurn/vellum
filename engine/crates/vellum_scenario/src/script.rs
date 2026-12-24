@@ -349,6 +349,9 @@ fn casting_source(face: FaceIx, costs: Castings) -> Option<(&'static str, String
             if costs.discards_instead() {
                 expr.push_str(".with_discard_instead()");
             }
+            if let Some(way) = costs.graveyard_way() {
+                let _ = write!(expr, ".with_graveyard_way({way})");
+            }
             if let Some(number) = costs.granted_keyed() {
                 let _ = write!(expr, ".with_keyed({number})");
             }
