@@ -23,6 +23,7 @@ const BLAST: &str = names::DESCULPTING_BLAST;
 const WORLDSIRE: &str = names::FAMISHED_WORLDSIRE;
 const MASSACRE: &str = names::MUTINOUS_MASSACRE;
 const PAIN: &str = names::PAIN_FOR_ALL;
+const AFLAME: &str = names::NIBELHEIM_AFLAME;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const HERO: &str = names::BENALISH_HERO;
 const BOLT: &str = names::LIGHTNING_BOLT;
@@ -181,6 +182,22 @@ const ODD_OR_EVEN: &[Scenario] =
             ]),
     ];
 
+/// "It deals damage equal to its power to each other creature": each of several recipients is
+/// dealt the whole amount, and the source is dealt none.
+const EACH_OTHER_CREATURE: &[Scenario] = &[Scenario::new(
+    "Nibelheim Aflame's creature deals its power to every other creature and none to itself",
+)
+.battlefield(P0, &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+.hand(P0, &[AFLAME])
+.battlefield(P1, &[BEARS, BEARS])
+.actions(&[
+    ME.casts(AFLAME),
+    Resolve,
+    ME.controls(BEARS, 1),
+    ME.has(Zone::Graveyard, BEARS, 0),
+    THEM.has(Zone::Graveyard, BEARS, 2),
+])];
+
 const ANY_OTHER_TARGET: &[Scenario] = &[
     Scenario::new("Pain for All's creature, destroyed in response, deals the power it last had")
         .interaction(&[GROWTH, BLADE])
@@ -249,4 +266,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (WORLDSIRE, REST_SHUFFLED),
     (MASSACRE, ODD_OR_EVEN),
     (PAIN, ANY_OTHER_TARGET),
+    (AFLAME, EACH_OTHER_CREATURE),
 ];

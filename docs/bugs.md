@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A creature that deals damage to each other creature damaged only one.**
+  Nibelheim Aflame's "It deals damage equal to its power to each other creature"
+  killed one creature and left the rest unharmed. `Effect::DealDamageFrom` was
+  written for one creature biting another, so `deal_from` took the first
+  permanent among its recipients and ignored the others, although its definition
+  may name a group. It now deals the amount to each of them
+  (`vellum_rules/src/interpret/fight.rs`). Guard: `EACH_OTHER_CREATURE` in
+  `vellum_cards/src/library/second_halves.rs`, and the card's generated
+  scenarios, which XMage and Forge play too. No type yet tells a set of
+  permanents that holds one from a set that may hold several.
+
 - **Pain for All dealt no damage when its creature was destroyed in response.**
   "When this Aura enters, enchanted creature deals damage equal to its power to
   any other target" found no creature as it resolved, because a permanent that

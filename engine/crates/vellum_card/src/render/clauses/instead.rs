@@ -90,6 +90,9 @@ impl Ctx {
         then: &Effect,
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
+        if let Some(clauses) = self.twice_that_damage_instead(condition, then, otherwise) {
+            return Some(clauses);
+        }
         let (
             Condition::Paid(
                 CastingKind::Kicker
@@ -324,6 +327,48 @@ impl Ctx {
             }
             _ => None,
         }
+    }
+
+    /// "Target creature you control deals damage equal to its power to target creature an opponent
+    /// controls. If this spell was kicked, the creature you control deals twice that much damage
+    /// instead" (Chocobo Kick), of one target that damages something else.
+    fn twice_that_damage_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let &Effect::DealDamageFrom {
+            from,
+            to,
+            amount: Amount::Times(2, doubled),
+        } = then
+        else {
+            return None;
+        };
+        let instruction = otherwise?;
+        let &Effect::DealDamageFrom {
+            from: source @ Objects::Target(spec),
+            to: recipient,
+            amount,
+        } = instruction
+        else {
+            return None;
+        };
+        if from != source
+            || to != recipient
+            || *doubled != amount
+            || *to == crate::Recipients::Permanents(from)
+        {
+            return None;
+        }
+        let noun = self.named_target_noun(spec.index())?;
+        let mut clauses = self.effect(instruction);
+        let condition = self.condition(condition);
+        clauses.push(format!(
+            "if {condition}, the {noun} deals twice that much damage instead"
+        ));
+        Some(clauses)
     }
 
     /// "Creature", of the target "target creature".
