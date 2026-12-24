@@ -1,8 +1,8 @@
 """The git merge driver for JSON data files that concurrent changes add entries to.
 
 `data/efficiency-changes.json` and the two oracle lists (`data/oracle-exporter-gaps.json`,
-`data/oracle-divergences.json`) are arrays, and `data/card-text-allowlist.json` is an object
-keyed by card name. Two changes in flight that each add an entry at the end conflict in git's
+`data/oracle-divergences.json`) are arrays, and `data/card-text-allowlist.json` and
+`data/rulings-ledger.json` are objects keyed by card name. Two changes in flight that each add an entry at the end conflict in git's
 text merge even though the additions are independent, and a landing that conflicts has to be
 rebased by hand and run its whole gate again. On 2026-11-19 three of about twenty Ignite
 rebases stopped on the first file. On 2026-12-22 three of the first five card batches of
@@ -13,7 +13,8 @@ stay, then come the entries ours added, then the entries theirs added, leaving o
 that both sides added. A side that edited or removed an entry of the base version is merged
 only when the other side left the base entries alone or made the same edit. For an object,
 each key is merged by itself: a side's addition, edit or removal is kept when the other side
-left that key alone or did the same. Two different edits are a conflict, which falls back to
+left that key alone or did the same, and keys that all three versions hold in sorted order
+stay sorted. Two different edits are a conflict, which falls back to
 git's text merge with conflict markers.
 
 Git runs it from the worktree's top folder as `python3 <this file> %O %A %B %P`
@@ -57,7 +58,8 @@ def merge_arrays(
 def merge_objects(
     old: dict[str, object], mine: dict[str, object], other: dict[str, object]
 ) -> dict[str, object]:
-    """Each key's value from the side that changed it, in ours' order and then theirs'."""
+    """Each key's value from the side that changed it, in ours' order and then theirs',
+    or sorted when each version's keys are."""
     absent = object()
     merged: dict[str, object] = {}
     for key in [*mine, *(k for k in other if k not in mine)]:
@@ -67,6 +69,8 @@ def merge_objects(
         value = a if a != was else b
         if value is not absent:
             merged[key] = value
+    if all(list(side) == sorted(side) for side in (old, mine, other)):
+        return dict(sorted(merged.items()))
     return merged
 
 

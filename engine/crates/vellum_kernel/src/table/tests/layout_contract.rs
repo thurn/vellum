@@ -1,8 +1,9 @@
 //! The shared kernel layout: the numbers that tickets working in parallel each take one of,
 //! the bits each store keeps them in, and the sizes that must not grow. A new casting kind,
-//! memo, mark or flag takes the next free number and adds its line here. A capability or an
-//! event kind states its number in its enum, so a new one needs no line here: the lines below
-//! catch a change to the number of one that exists.
+//! memo, mark or flag takes the next free number and adds its line here. An event kind states
+//! its number in its enum, so a new one needs no line here: the lines below catch a change to the
+//! number of one that exists. No capability has a line here. Its number is only its bit in a
+//! [`Capabilities`], and a rebase may give a new one another number, which a line would contradict.
 
 use std::hash::{Hash, Hasher};
 
@@ -69,74 +70,13 @@ fn seats() {
     assert_eq!(size_of::<PlayerMarks<Large>>(), 40);
 }
 
-/// The capabilities, event kinds, casting kinds and memo variants, by number. The event
+/// The event kinds, casting kinds and memo variants, by number. The event
 /// variants are [`event_numbers`].
 #[allow(
     clippy::too_many_lines,
     reason = "one table of numbers for each kind, each line an assertion about a contract"
 )]
 fn numbers() {
-    let capabilities = [
-        (Capability::SkipsUntap, 106),
-        (Capability::CounterReplacements, 107),
-        (Capability::DamageKeywords, 108),
-        (Capability::StackStatics, 109),
-        (Capability::Splice, 110),
-        (Capability::Echo, 111),
-        (Capability::DealtDamageThisTurn, 112),
-        (Capability::AttackChoices, 113),
-        (Capability::DayNight, 114),
-        (Capability::Battles, 115),
-        (Capability::Speed, 116),
-        (Capability::CounterAnnihilation, 117),
-        (Capability::LibraryTop, 118),
-        (Capability::BoundDurations, 119),
-        (Capability::Soulbond, 120),
-        (Capability::CostChoices, 121),
-        (Capability::ReadsPaid, 122),
-        (Capability::ReadsSaddled, 123),
-        (Capability::ReadsChosen, 124),
-        (Capability::CastConditions, 125),
-        (Capability::SneakWindow, 126),
-        (Capability::Devotion, 127),
-        (Capability::XTargets, 128),
-        (Capability::ForbidKeywords, 129),
-        (Capability::RemembersCastZone, 130),
-        (Capability::Lifelink, 131),
-        (Capability::PermanentDamaged, 132),
-        (Capability::CountsResolutions, 133),
-        (Capability::KeepsUnspentMana, 134),
-        (Capability::ExcessDamage, 135),
-        (Capability::ReadsUnspentMana, 136),
-        (Capability::Mayhem, 137),
-        (Capability::PlayedFromElsewhere, 138),
-        (Capability::TurnsBegun, 139),
-        (Capability::ComparesSourcePower, 140),
-        (Capability::PricesByTargets, 141),
-        (Capability::AbilityTriggers, 142),
-        (Capability::ReadsGranter, 143),
-        (Capability::SharingTargets, 144),
-        (Capability::KeyedCostRule, 145),
-        (Capability::ReadsRevealed, 146),
-        (Capability::FlashConditions, 147),
-        (Capability::CastsExiled, 148),
-        (Capability::AnyTypeMana, 149),
-        (Capability::UntilAnotherExiled, 150),
-        (Capability::NonlandLeft, 153),
-        (Capability::SpellsWarped, 154),
-        (Capability::FirstFlipsEachTurn, 171),
-        (Capability::SetsNames, 157),
-        (Capability::LendsTriggers, 158),
-        (Capability::CombatDamageDealt, 160),
-        (Capability::DealtDamageMark, 175),
-        (Capability::ReadsFormerAttachments, 161),
-        (Capability::SeveralRestrictedAbilities, 162),
-        (Capability::EntersReadingManaSpent, 163),
-        (Capability::ReadsDepartedHost, 176),
-    ];
-    for (capability, bit) in capabilities {
-        assert_eq!(capability as u32, bit, "{capability:?}");
-    }
     assert_eq!(Capabilities::BITS, 192);
 
     let kinds = [

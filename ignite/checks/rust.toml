@@ -73,7 +73,7 @@ kind = "regression"
 adapter = "nextest"
 platforms = "any"
 needs = ["rust-tests"]
-# The number of each capability and event kind, and the size of each store, is asserted by one test
+# The number of each event kind, and the size of each store, is asserted by one test
 # that costs 0.02 billion instructions. On 2026-12-22 a change put a capability in the middle of its
 # enum, which failed the test, and landed: its gate's other checks, 422 CPU-seconds of card
 # scenarios among them, had spent the 12-minute budget by the time the engine's tests ran. The test

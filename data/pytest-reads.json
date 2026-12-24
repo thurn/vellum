@@ -108,6 +108,12 @@
       "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py"
     ],
+    "tools/tests/test_capability_merge.py": [
+      ".gitattributes",
+      "engine/crates/vellum_kernel/src/table/capability.rs",
+      "tools/src/vellum_tools/capability_merge.py",
+      "tools/src/vellum_tools/efficiency_merge.py"
+    ],
     "tools/tests/test_card.py": [
       "data/set-groups.json",
       "engine/crates/vellum_card/src",

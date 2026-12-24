@@ -1,0 +1,105 @@
+//! The capabilities found from a whole game's rules and listeners, and the questions a
+//! [`GameTable`] answers from its capabilities.
+//!
+//! Implements: none. Derives which game mechanics the current card pool can use.
+
+use vellum_card::{Face, Governed};
+
+use super::super::GameTable;
+use super::{Capabilities, Capability};
+use crate::event::{EventKind, Listens, ReplacementKind, Replaces};
+use crate::rule_changes::{RuleChanges, RuleKind};
+
+pub(in crate::table) fn before_state_actions(
+    capabilities: Capabilities,
+    listens: Listens,
+) -> Capabilities {
+    let special = Capability::Ascend.bit()
+        | Capability::StaticControl.bit()
+        | Capability::Dungeons.bit()
+        | Capability::CounterAnnihilation.bit()
+        | Capability::BoundDurations.bit()
+        | Capability::Soulbond.bit()
+        | Capability::DayNight.bit()
+        | Capability::Speed.bit();
+    Capabilities::when(
+        listens.hears(EventKind::State)
+            || listens.hears(EventKind::ControlChanged)
+            || capabilities.intersects(special),
+        Capability::BeforeStateActions,
+    )
+}
+
+pub(in crate::table) fn life_gain_rules(
+    capabilities: Capabilities,
+    changes: &RuleChanges,
+    replaces: Replaces,
+) -> Capabilities {
+    Capabilities::when(
+        capabilities.contains(Capability::LifeGained)
+            || !changes.of_kind(RuleKind::Player).is_empty()
+            || replaces.replaces(ReplacementKind::LifeGain),
+        Capability::LifeGainRules,
+    )
+}
+
+/// Whether some rule in the game changes what a spell costs by what it targets, found once here
+/// because every cast the rules list asks.
+pub(in crate::table) fn target_prices(changes: &RuleChanges) -> Capabilities {
+    let priced = changes.of_kind(RuleKind::SpellCost).iter().any(|id| {
+        matches!(
+            changes.get(id).what,
+            Governed::SpellCosts { spells, .. } if spells.reads_spell_targets()
+        )
+    });
+    Capabilities::when(priced, Capability::PricesByTargets)
+}
+
+impl GameTable {
+    /// Whether rules can change the cost or legality of a spell when its caster chooses X.
+    #[inline]
+    pub fn rules_can_change_x_options(&self) -> bool {
+        self.rule_changes.changes_x_options
+    }
+}
+
+/// Whether the `i`th grant of `face` is a triggered ability a continuous effect grants and
+/// the engine matches from the table of grants ([`crate::listener::granted_kind`]). One that
+/// only a copy exception gives is matched from the copy's copiable values instead
+/// ([`Capability::GivesTriggers`]).
+pub(in crate::table) fn granted_trigger(face: &Face, i: usize) -> bool {
+    crate::listener::granted_kind(&face.grants[i]).is_some()
+        && !crate::listener::given_by_exception(face, i)
+}
+
+/// The event kinds trigger matching looks for away from the faces of the battlefield's
+/// definitions: `away`, and in a game with mutate (`capabilities` has
+/// [`Capability::Merges`]) every kind a permanent's ability listens to, `here`. A card of any
+/// face may be under a merged permanent, where the table's listeners of the permanent's
+/// definition do not find its triggered abilities, so trigger matching looks for them apart.
+pub(in crate::table) fn merged_listen_away(
+    capabilities: Capabilities,
+    away: Listens,
+    here: Listens,
+) -> Listens {
+    if capabilities.contains(Capability::Merges) {
+        away | here
+    } else {
+        away
+    }
+}
+
+/// The bits needed to read and apply a change to mana production.
+pub(super) fn mana_change_capabilities(change: &vellum_card::ManaChange) -> Capabilities {
+    use vellum_card::ManaChange;
+    let mut found = Capability::ManaChanges.bit();
+    if let ManaChange::ReplaceIfAtLeast { min_amount, .. } = change {
+        found |= Capability::ManaReplacementOrder.bit();
+        if *min_amount <= 1 {
+            found |= Capability::ManaChangesOne.bit();
+        }
+    } else {
+        found |= Capability::ManaChangesOne.bit();
+    }
+    found
+}

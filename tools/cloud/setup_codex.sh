@@ -874,6 +874,9 @@ fi
 # a release that moved during provisioning does not make the first claim build Ignite again.
 install_ignite
 write_env
+# Name the merge drivers of `.gitattributes` in git's config, so that a landing's rebase uses them.
+(cd "$REPO" && PYTHONPATH=tools/src python3 -B -m vellum_tools.merge_drivers) \
+  || log "merge drivers: not registered; a rebase merges every file as text"
 # A worker can still run its other checks when its image cannot share the count calibration.
 if [ -f "$REPO/tools/src/vellum_tools/cloud_count_setup.py" ]; then
   (

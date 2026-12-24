@@ -56,6 +56,14 @@ def test_an_object_keeps_the_keys_that_both_sides_add_edit_and_remove() -> None:
     assert merged == table(a="2", c="1", mine="‘x’", other="y")
 
 
+def test_keys_that_were_sorted_stay_sorted() -> None:
+    """`data/rulings-ledger.json` is written with its cards in sorted order."""
+    merged = efficiency_merge.merge(
+        table(a="1"), table(a="1", c="1"), table(a="1", b="1")
+    )
+    assert merged == table(a="1", b="1", c="1")
+
+
 def test_different_edits_to_one_key_conflict() -> None:
     with pytest.raises(efficiency_merge.Conflict):
         efficiency_merge.merge(table(a="1"), table(a="2"), table(a="3"))

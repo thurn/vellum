@@ -2,10 +2,12 @@
 
 Each driver merges data files that concurrent changes edit at the same place, where git's
 text merge would stop on a conflict: `efficiency_merge.py` for the JSON lists that changes
-add entries to.
+add entries to, and `capability_merge.py` for the kernel's numbered list of capabilities.
 .gitattributes names the driver of each file. Git ignores the `merge=` attribute of a
 driver its config does not name and merges the file as text, so a machine where `vl` never
-ran merges as before.
+ran merges as before. A cloud container's session start runs this module by itself
+(`python3 -m vellum_tools.merge_drivers`), because no `vl` command may run there before the
+first rebase.
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from vellum_tools import efficiency_merge
+from vellum_tools import capability_merge, efficiency_merge
 
 # Each driver's name in .gitattributes, its description and its script from the worktree's
 # top folder, where git runs merge drivers.
@@ -23,6 +25,11 @@ DRIVERS: tuple[tuple[str, str, str], ...] = (
         efficiency_merge.NAME,
         "JSON lists that changes add to (efficiency_merge.py)",
         efficiency_merge.SCRIPT,
+    ),
+    (
+        capability_merge.NAME,
+        "The kernel's numbered capabilities (capability_merge.py)",
+        capability_merge.SCRIPT,
     ),
 )
 
@@ -48,3 +55,7 @@ def install(repo: Path) -> None:
             continue
         git(f"merge.{name}.name", description)
         git(key, driver)
+
+
+if __name__ == "__main__":
+    install(Path(__file__).resolve().parents[3])

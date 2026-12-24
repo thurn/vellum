@@ -72,6 +72,12 @@ script="$here/setup.sh"
 record=${SETUP_RECORD:-/var/lib/vellum/setup.json}
 [ -f "$script" ] || exit 0
 
+# Name the merge drivers of `.gitattributes` in git's config, which `vl` does on a fleet machine.
+# The snapshot's config has only the drivers of the commit it was built from, and without one git
+# merges its files as text, so the landing's rebase can conflict. Without them the session goes on.
+(cd "$here/../.." && PYTHONPATH=tools/src python3 -B -m vellum_tools.merge_drivers) \
+  > /dev/null 2>&1 || true
+
 # The snapshot's `tools/.venv` holds an editable install of the tools package as it was named
 # when the snapshot was taken. After the package was renamed, the venv's Python could not
 # import it, and the first `uv run ... python -m <package>` (the cloud preflight's listing of a

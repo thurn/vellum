@@ -175,7 +175,7 @@ def entry() -> int:
     """The `vl` command: `main`, after the setup every command first makes sure of. Tests call
     `main`, so that this setup's git commands never meet a test's stand-in for subprocess.
     """
-    # So that a rebase merges data/efficiency-changes.json.
+    # So that a rebase merges the files that .gitattributes names a driver for.
     merge_drivers.install(paths.REPO)
     return main()
 
