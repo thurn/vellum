@@ -344,20 +344,6 @@ pub const fn dig_with_top(
     }
 }
 
-/// [`Effect::Dig`] of a number worked out as it resolves: "look at the top [look] cards of
-/// your library", take some into your hand and put the rest where `rest` names.
-pub const fn dig_looking(player: Players, look: Amount, take: Taken, rest: LibraryRest) -> Effect {
-    Effect::Dig {
-        player,
-        library: None,
-        look,
-        take,
-        top: 0,
-        top_optional: false,
-        rest,
-    }
-}
-
 /// [`Effect::Dig`]: "[player] looks at the top [look] cards of their library", takes some
 /// into their hand, puts up to `top` of them on top of their library in any order, and puts
 /// the rest where `rest` names, as Thassa's Oracle ("Put up to one of them on top of your
