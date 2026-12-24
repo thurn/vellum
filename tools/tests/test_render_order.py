@@ -11,7 +11,7 @@ PERMANENT = render_diff.context_of("Some Card", ["Some Card"])
 
 
 def normal(text: str) -> str:
-    return render_diff.normalize(text, PERMANENT)
+    return render_diff.normalize(text, PERMANENT, compared=True)
 
 
 @pytest.mark.parametrize(

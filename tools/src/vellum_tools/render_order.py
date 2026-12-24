@@ -7,7 +7,19 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
+from .render_amounts import (
+    bonus_before_keyword,
+    count_cost_change,
+    count_mana,
+    count_one_side,
+    count_tokens_last,
+    say_the_amount,
+    share_where_x,
+)
+
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from .render_diff import Context
 
 # "At end of combat, destroy it", after what made the delayed ability.
@@ -306,3 +318,30 @@ def trail_condition(text: str, context: Context) -> str:
         return f"{lead}{effect} as long as {condition}."
 
     return LEADING_CONDITION.sub(trail, text)
+
+
+# What only the comparison of a card's text reads as one. The drafter normalizes without these:
+# it chooses a draft's wording marks by which of a card's words the draft says.
+ONLY_COMPARED: frozenset[Callable[[str, Context], str]] = frozenset(
+    {
+        trail_your_turn,
+        say_one_condition,
+        trail_time,
+        trail_instead,
+        say_instead_for_otherwise,
+        trail_if,
+        order_activation_limits,
+        drop_idle_words,
+        say_whenever,
+        drop_doubled_duration,
+        join_bonus_and_gain,
+        count_mana,
+        count_cost_change,
+        bonus_before_keyword,
+        count_one_side,
+        say_the_amount,
+        count_tokens_last,
+        share_where_x,
+        lead_with_costs,
+    }
+)
