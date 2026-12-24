@@ -111,14 +111,14 @@ pub fn row_overlaps(frame: &Frame, context: &Context) -> Vec<Fault> {
     faults
 }
 
-/// Hidden with room: a phone's battlefield row that leaves cards out of view, by scrolling them
+/// Hidden with room: a battlefield row that leaves cards out of view, by scrolling them
 /// past an end or by collapsing into one pile, has no room beside its shown cards for them. A
 /// row that scrolls must have less room than one more card as large as those it shows takes. A
 /// collapsed row must have less than all its cards take side by side at the least size a finger
 /// can press. An upright phone's rows may use the whole width of the screen that nothing else
 /// stands on, so there the check does not trust the row's own limits, which can be the fault.
-/// The landscape layout reserves columns for the piles and the prompt's buttons, so there the
-/// row's limits are its room.
+/// The landscape and desktop layouts reserve room for the piles and the prompt's buttons, so
+/// there the row's limits are its room.
 ///
 /// A pile that holds a card tucked under another is not judged: such a row also collapses when
 /// its cards would leave one of them too little uncovered to press, however wide the room.
@@ -132,7 +132,7 @@ pub fn hidden_with_room(
     (table, view): (&Table, Option<&PlayerView>),
     context: &Context,
 ) -> Vec<Fault> {
-    let Some(view) = view.filter(|_| context.size_class == SizeClass::Compact) else {
+    let Some(view) = view else {
         return Vec::new();
     };
     let holds_tucked = |side, row| {
@@ -187,7 +187,8 @@ pub fn hidden_with_room(
                 height: all.bottom().max(next.bottom()) - y,
             }
         });
-        let upright = context.size.width <= context.size.height;
+        let upright =
+            context.size_class == SizeClass::Compact && context.size.width <= context.size.height;
         let limits = if upright {
             open_edges(frame, shown, context, &cards)
         } else {
