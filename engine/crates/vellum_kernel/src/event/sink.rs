@@ -117,6 +117,12 @@ pub struct Sink<L: Layout = Small> {
     /// spell or ability. Set for the length of one batch, as `chosen` is, and read only in a
     /// game whose zones are shared.
     pub taker: Option<Seat>,
+    /// The controller of the resolving spell or ability that causes the discard under way, for
+    /// "if a spell or ability an opponent controls causes you to discard this card"
+    /// (`vellum_card`'s `Replaced::DiscardedByOpponent`). Set for the length of that move, and
+    /// `None` for a discard that no spell or ability causes as it resolves: a cost of casting or
+    /// activating, and the cleanup step's.
+    pub discard_by: Option<Seat>,
     /// The merged or melded commanders of the batch of moves under way whose owners chose the
     /// command zone instead of a hand or library (see CR 903.9c), each with that hand or
     /// library: the permanent's other cards go there and its commander cards to the command
@@ -226,6 +232,7 @@ impl<L: Layout> Sink<L> {
             exiled_by: Vec::new(),
             applied: Default::default(),
             taker: None,
+            discard_by: None,
             parted: Default::default(),
             added: Bitboard::EMPTY,
         }

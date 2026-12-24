@@ -2459,5 +2459,18 @@
     "card": "Winter Moon",
     "scenario": "Of two alike nonbasic lands one untaps with no question",
     "gap": "XMage asks which of the two alike lands untaps. Vellum leaves the choice out because no answer changes anything, so the exporter has no answer to it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Wilt-Leaf Liege",
+    "scenario": "a card that no longer goes to a graveyard is not exiled instead",
+    "failure": "Missing CHOICE def for turn 2, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks the Liege's owner whether its own replacement or Rest in Peace's applies first. Vellum applies the Liege's without asking, as it does madness, because the owner would otherwise only lose the card, so the exporter has no answer to send. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wilt-Leaf Liege",
+    "scenario": "all the cards are chosen before any Liege enters",
+    "gap": "The scenario looks at the battlefield between the two picks of one discard. Forge asks for both cards at once, and the harness's takeFollowing stops at the assertion between the picks, so the second is left over. XMage plays the scenario."
   }
 ]

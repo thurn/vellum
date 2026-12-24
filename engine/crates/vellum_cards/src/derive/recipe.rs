@@ -103,6 +103,8 @@ pub(in crate::derive) enum Recipe {
     DrawFromShortLibrary(Seat),
     DrawWithSmallHand(Seat, u8),
     Discard(Seat, Filter),
+    /// The opponent's spell has the source's owner discard cards.
+    DiscardedByOpponent,
     MillBatch(Seat, Filter),
     GainLife(Seat),
     /// The player gains life with a creature of theirs other than the source on the

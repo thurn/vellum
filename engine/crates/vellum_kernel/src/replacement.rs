@@ -213,6 +213,16 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             // each card it moves, in a game with an option that supplies a triggered ability
             // ([`crate::table::Capability::CastResolutionTriggers`]).
             | (Replaced::Discarded, Rewrite::Madness) => {}
+            // The discard moves the card itself, inside whatever instruction or payment makes it,
+            // which does not say that a permanent may enter: a card that asks something as it
+            // enters could ask in a run that cannot wait for the answer.
+            (Replaced::DiscardedByOpponent, Rewrite::ToZone(Zone::Battlefield))
+                if !(def.faces.iter().flat_map(|face| face.abilities))
+                    .filter_map(Ability::replacement)
+                    .any(Replacement::asks_as_enters) =>
+            {
+                mask = mask | ReplacementKind::Discard;
+            }
             // The engine pays a discard from the hand or a sacrifice, of a number of objects.
             (Replaced::ThisEnters, Rewrite::EntersUnless { cost, .. })
                 if cost.paid_to_enter().is_some() => {}
@@ -384,6 +394,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Replaced::Dies(_)
                 | Replaced::Enters { .. }
                 | Replaced::Discarded
+                | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::BeginTurn
                 | Replaced::Damage(_)

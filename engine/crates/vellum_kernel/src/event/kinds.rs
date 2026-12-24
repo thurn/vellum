@@ -334,6 +334,9 @@ vellum_card::bit_kinds! {
         /// (`vellum_card`'s `Rewrite::EntersUntapped`), so that no player is asked to pay life
         /// for that. Each such card also has [`ReplacementKind::Counters`].
         EntersUntapped,
+        /// A card being discarded because of an opponent's spell or ability (`vellum_card`'s
+        /// `Replaced::DiscardedByOpponent`). The card's ability works in its owner's hand.
+        Discard,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

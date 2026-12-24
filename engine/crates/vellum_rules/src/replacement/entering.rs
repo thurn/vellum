@@ -211,11 +211,14 @@ pub(super) fn entering<L: Layout>(
             }
             // "For each land that entered ... this turn" and "for each other creature ... you
             // control" count before the permanent enters, so it is never one of them, and
-            // permanents entering with it are not counted (CR 614.12).
+            // permanents entering with it are not counted (CR 614.12). "The greatest power among
+            // other creatures you control" is read then too. "Of the chosen type" reads the value
+            // this permanent chose above, which waits in the sink until it has entered.
             Rewrite::EntersWithCounters(
                 kind,
                 &amount @ (Amount::Tally(..)
                 | Amount::PlayersWho(..)
+                | Amount::Greatest(..)
                 | Amount::Count(
                     Objects::All {
                         zone: vellum_card::Zone::Battlefield,
@@ -227,7 +230,10 @@ pub(super) fn entering<L: Layout>(
                     }),
                 )),
             ) => {
-                let n = crate::interpret::amount_for(s, t, slot, controller, amount)?;
+                let chosen =
+                    (sink.chosen.iter()).find_map(|&(p, value)| (p == slot).then_some(value));
+                let n =
+                    crate::interpret::amount_for_chosen(s, t, slot, controller, amount, chosen)?;
                 entry.enters_with(kind, others::count::<L>(n)?)?;
             }
             // The mana spent on the spell still in this slot, none for a permanent that was

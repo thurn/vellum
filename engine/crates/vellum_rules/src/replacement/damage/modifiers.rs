@@ -96,7 +96,13 @@ fn accepts<L: Layout>(
         return false;
     }
     let (you, words) = (s.controller(slot), s.words_of(slot));
-    if matching.source != Filter::Any {
+    if matching.source == Filter::OneOf(&Objects::This) {
+        // "Damage that would be dealt by this creature": the permanent with the ability is the
+        // source, which a filter read without a resolution cannot say.
+        if p.source.slot != slot || !s.is_current(p.source) {
+            return false;
+        }
+    } else if matching.source != Filter::Any {
         let row = (!s.is_current(p.source))
             .then(|| s.last_known(p.source))
             .flatten();

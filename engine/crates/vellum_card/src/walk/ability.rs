@@ -186,6 +186,7 @@ impl Ability {
                 | Replaced::BeginTurn
                 | Replaced::DamageToThis
                 | Replaced::Discarded
+                | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_),
             )
             | None => {}

@@ -5,10 +5,10 @@ mod others_enter;
 
 use super::Ctx;
 use super::filters::{Kind, zone_name};
-use super::words::{number, ordinal, with_article};
+use super::words::{number, with_article};
 use crate::ability::Ability;
 use crate::characteristics::Subtype;
-use crate::continuous::{ChosenKind, Draws, Replaced, Replacement, Rewrite};
+use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::cost::CastingKind;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
@@ -190,6 +190,10 @@ impl Ctx {
             (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary) => {
                 vec![shuffled_instead(&this, zone)]
             }
+            (Replaced::DiscardedByOpponent, Rewrite::ToZone(Zone::Battlefield)) => vec![format!(
+                "if a spell or ability an opponent controls causes you to discard {this}, put \
+                 it onto the battlefield instead of putting it into your graveyard"
+            )],
             (Replaced::Enters { objects, not_cast }, Rewrite::ToZone(instead)) => {
                 vec![self.replaced_enter(*objects, not_cast, instead)]
             }
@@ -245,6 +249,7 @@ impl Ctx {
                 | Replaced::Dies(_)
                 | Replaced::Enters { .. }
                 | Replaced::Discarded
+                | Replaced::DiscardedByOpponent
                 | Replaced::ThisPutInto(_)
                 | Replaced::BeginTurn
                 | Replaced::Damage(_)
@@ -432,79 +437,6 @@ impl Ctx {
         format!("if {what} would be put into {place}{from}, {instead}")
     }
 
-    /// "If [player] would draw one or more cards, they draw that many cards plus N instead."
-    fn replaced_draw_count(&mut self, ability: &Ability, players: Players, n: u8) -> String {
-        let who = self.would_draw(players);
-        let draws = if players == Players::You {
-            "you draw"
-        } else {
-            "they draw"
-        };
-        let n = number(n);
-        let condition = ability
-            .condition()
-            .map(|&c| format!("as long as {}, ", self.condition(c)))
-            .unwrap_or_default();
-        format!(
-            "{condition}if {who} would draw one or more cards, {draws} that many cards plus {n} instead"
-        )
-    }
-
-    /// "If [player] would draw a card", including any restriction on which draws it replaces.
-    fn replaced_draw(&mut self, ability: &Ability, players: Players, draws: Draws) -> Vec<String> {
-        let card = match draws {
-            Draws::Each => "a card".to_owned(),
-            Draws::ExceptFirstInDrawStep => {
-                "a card except the first one they draw in each of their draw steps".to_owned()
-            }
-            Draws::Nth(n) => {
-                let their = if players == Players::You {
-                    "your"
-                } else {
-                    "their"
-                };
-                format!("{their} {} card each turn", ordinal(n))
-            }
-            Draws::FirstTo(_) => super::triggers::drawn_card(draws, players),
-        };
-        let condition = ability
-            .condition()
-            .map(|&c| format!(" while {}", self.condition(c)))
-            .unwrap_or_default();
-        let who = self.would_draw(players);
-        let mut instead = self.body(ability.body());
-        if let Some(first) = instead.first_mut() {
-            let you = if first.starts_with("you ") || first.starts_with("that player ") {
-                ""
-            } else {
-                "you "
-            };
-            *first = format!("if {who} would draw {card}{condition}, {you}{first} instead");
-        }
-        instead
-    }
-
-    /// The player who would draw, named in the singular.
-    pub(super) fn would_draw(&mut self, players: Players) -> String {
-        match players {
-            Players::EachPlayer => "a player".to_owned(),
-            Players::EachOpponent => "an opponent".to_owned(),
-            players @ (Players::You
-            | Players::Target(_)
-            | Players::ControllerOf(_)
-            | Players::OwnerOf(_)
-            | Players::Enchanted
-            | Players::DefendingPlayer
-            | Players::GiftRecipient
-            | Players::Chosen
-            | Players::MostLife
-            | Players::ThatPlayer
-            | Players::SubgameNonwinners
-            | Players::Unable
-            | Players::EachOther(_)) => self.player(players),
-        }
-    }
-
     /// A replacement of how many tokens are created or counters are put.
     fn replaced_number(&mut self, replaces: Replaced, count: Count) -> String {
         match replaces {
@@ -525,6 +457,7 @@ impl Ctx {
             | Replaced::Dies(_)
             | Replaced::Enters { .. }
             | Replaced::Discarded
+            | Replaced::DiscardedByOpponent
             | Replaced::ThisPutInto(_)
             | Replaced::BeginTurn
             | Replaced::Damage(_)
@@ -696,6 +629,12 @@ impl Ctx {
             let paid = self.paid_noun(action);
             return format!(
                 "{this} enters with X {singular}s on it, where X is the mana value of {paid}"
+            );
+        }
+        if let Amount::Greatest(..) = n {
+            return format!(
+                "{this} enters with X {singular}s on it, where X is {}",
+                self.amount(n)
             );
         }
         let counters = self.count_of(n, &singular, &format!("{singular}s"));

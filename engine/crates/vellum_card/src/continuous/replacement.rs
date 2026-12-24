@@ -472,6 +472,12 @@ pub enum Replaced {
     /// player would discard this card, that player discards it, but exiles it instead of
     /// putting it into their graveyard", as Fiery Temper and Anje's Ravager's cards say.
     Discarded,
+    /// The card the ability is on being discarded, from its owner's hand, because of a spell or
+    /// ability an opponent of its owner controls ([`crate::Ability::discarded_onto_battlefield`]):
+    /// "If a spell or ability an opponent controls causes you to discard this card", as
+    /// Dodecapod and Obstinate Baloth say. A cost its owner pays to cast a spell or activate an
+    /// ability of their own is no such cause.
+    DiscardedByOpponent,
     /// The object with the ability being put into this zone from any zone: "If [this card]
     /// would be put into a graveyard from anywhere" ([`Replacement::this_shuffled_instead`]).
     /// It applies to that object only, in each zone its ability works in

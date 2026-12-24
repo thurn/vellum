@@ -44,6 +44,19 @@ impl Scope<'_> {
                             ..
                         }),
                     )
+                    // "X +1/+1 counters, where X is the greatest power among other creatures you
+                    // control": counted before the permanent enters.
+                    | Amount::Greatest(
+                        _,
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }
+                        | Objects::Other(Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        }),
+                    )
                     | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand))
                     | Amount::Tally(
                         crate::Players::You,

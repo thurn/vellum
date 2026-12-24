@@ -26,7 +26,7 @@ use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
 use crate::keywords::madness;
 use crate::layout::{Layout, Queue, Small};
-use crate::replacement;
+use crate::replacement::{self, discarded};
 use crate::stack::trigger;
 use crate::state::{AttackTarget, CounterKind, Memo, State, Tracker, Zone};
 use crate::table::{Capability, GameTable};
@@ -522,6 +522,10 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             && madness::into_exile(s, t, slot, proposal.from, to, reasons.for_slot(slot))
         {
             proposal.to = Zone::Exile;
+        } else if discarded::may_replace(t, reasons.ordinary)
+            && discarded::onto_battlefield(s, t, sink, slot, from, to)
+        {
+            proposal.to = Zone::Battlefield;
         }
         let prepared = prepare::prepare_move(s, t, sink, proposal, ordered, auras, &mut shuffled)?;
         if prepared.is_some() && proposal.from == Zone::Battlefield {
@@ -599,7 +603,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             replacement::pay_life_to_enter(s, t, sink, slot, entry)?;
         }
         if auras && from == Zone::Graveyard {
-            unattach_from(s, slot);
+            leaving::unattach_from(s, slot);
         }
         let down = (from == Zone::Stack && entry.face.is_face_down()).then(|| face_down(s, slot));
         // The zone a spell was cast from, which the permanent it becomes remembers too.
@@ -710,6 +714,12 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             });
             crate::actions::discard::remember(s, discarded, putters)?;
         }
+        if discarded::may_replace(t, reasons.ordinary) {
+            let replaced = moves
+                .iter()
+                .map(|&(slot, from, to, _, n)| (slot, from, to, n));
+            discarded::trigger(s, t, replaced)?;
+        }
     }
     if t.can(Capability::BatchedZoneTriggers) {
         moved_triggers::match_moved(
@@ -779,21 +789,4 @@ fn prepare_arrivals<L: Layout>(
         }
     }
     Ok(())
-}
-
-/// Unattaches each Aura attached to the card in `slot`, which is leaving a graveyard, as
-/// Animate Dead is attached while its enters ability waits. The object the card becomes is
-/// new (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)), so the Aura is
-/// attached to nothing, and goes to the graveyard as a state-based action (see CR 704.5m) unless
-/// an instruction attaches it again.
-#[cold]
-#[inline(never)]
-fn unattach_from<L: Layout>(s: &mut State<L>, slot: L::Slot) {
-    for i in 0..s.battlefield().len() {
-        let aura = s.battlefield()[i];
-        if s.object(aura).attached_to() == Some(slot) {
-            let aura = s.permanent_at(aura).expect("an Aura on the battlefield");
-            crate::actions::attach::unattach(s, aura);
-        }
-    }
 }
