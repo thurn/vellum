@@ -1,0 +1,1160 @@
+{
+ "panharmonicon": {
+  "name": "Panharmonicon",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": {
+     "DoubleTriggers": {
+      "cause": {
+       "EntersBattlefield": {
+        "core_types": [
+         "Artifact",
+         "Creature"
+        ]
+       }
+      }
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Permanent"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "76678885-3674-443d-b9a2-2a460cf6aac0",
+  "metadata": {
+   "source_printing_ids": [
+    "15856326-d943-476a-9d31-898b9f990bb6",
+    "1d92b7dd-1f63-4f34-87ca-01a0eaa7b3a1",
+    "4d68b906-8d37-4952-82e7-faba4effcf22",
+    "7721abe9-79a1-4831-87f4-95184e9223c8",
+    "7e41465e-b702-4b69-8969-ca1da2ef07fa",
+    "823ea3ea-4ede-436d-a899-3e4a52dd56cd",
+    "998d0cc8-ca2a-41c3-ab65-d05c26ab8278",
+    "9c88ec62-c3c9-4bb8-99f6-04c7a9d65e45",
+    "9d7903ff-359b-49f5-8782-c9dd789c2da6",
+    "9e87c9d7-6494-4c66-b59e-b5a0416e1466",
+    "c23c801e-b429-45d3-896e-289ec0497db0",
+    "e8eff48e-6a3d-4c30-ba14-c6ccbc765ce0"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2X2",
+   "DRC",
+   "J22",
+   "KLD",
+   "KLR",
+   "PIP",
+   "PKLD",
+   "PLST",
+   "PRM",
+   "SLD",
+   "TSR"
+  ],
+  "rulings": [
+   {
+    "date": "2021-03-19",
+    "text": "Abilities that apply \"as [this artifact or creature] enters the battlefield,\" such as choosing a color with Gauntlet of Power, are also unaffected."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "If a triggered ability is linked to a second ability, additional instances of that triggered ability are also linked to that second ability. If the second ability refers to \"the exiled card,\" it refers to all cards exiled by instances of the triggered ability."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "If an artifact or creature entering the battlefield at the same time as Panharmonicon (including Panharmonicon itself) causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "If you control two Panharmonicons, an artifact or creature entering the battlefield causes abilities to trigger three times, not four. A third Panharmonicon causes abilities to trigger four times, a fourth causes abilities to trigger five times, and so on."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "In some cases involving linked abilities, an ability requires information about \"the exiled card.\" When this happens, the ability gets multiple answers. If these answers are being used to determine the value of a variable, the sum is used. For example, if Elite Arcanist's enters-the-battlefield ability triggers twice, two cards are exiled. The value of X in the activation cost of Elite Arcanist's other ability is the sum of the two cards' mana values. As the ability resolves, you create copies of both cards and can cast none, one, or both of the copies in any order."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "Panharmonicon affects a permanent's own enters-the-battlefield triggered abilities as well as other triggered abilities that trigger when that permanent enters the battlefield. Such triggered abilities start with \"when\" or \"whenever.\""
+   },
+   {
+    "date": "2021-03-19",
+    "text": "Panharmonicon's effect doesn't copy the triggered ability; it just causes the ability to trigger twice. Any choices made as you put the ability onto the stack, such as modes and targets, are made separately for each instance of the ability. Any choices made on resolution, such as whether to put counters on a permanent, are also made individually."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "Replacement effects are unaffected by Panharmonicon's ability. For example, a creature that enters the battlefield with one +1/+1 counter on it won't receive an additional +1/+1 counter."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "You don't need to control the permanent entering the battlefield, only the permanent that has the triggered ability."
+   }
+  ],
+  "rarities": [
+   "rare",
+   "special"
+  ]
+ },
+ "chief of the wilds": {
+  "name": "Chief of the Wilds",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Green"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Wolf"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Menace\nWhenever another Wolf you control enters, put two +1/+1 counters on Chief of the Wilds.\nIf a triggered ability of another Wolf or battle you control triggers, that ability triggers an additional time.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Menace"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Wolf"
+      }
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ]
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever another Wolf you control enters, put two +1/+1 counters on ~.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": {
+     "DoubleTriggers": {
+      "cause": "Any"
+     }
+    },
+    "affected": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Wolf"
+        }
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Battle"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     ]
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "If a triggered ability of another Wolf or battle you control triggers, that ability triggers an additional time."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Green"
+  ],
+  "scryfall_oracle_id": "bf06d873-08be-4a45-b8fb-fe1dfadc3a39",
+  "brawl_commander": true,
+  "is_commander": true,
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "HOC"
+  ],
+  "rulings": [
+   {
+    "date": "2026-06-29",
+    "text": "Chief of the Wilds's last ability doesn't copy the triggered ability; it just causes the ability to trigger an additional time. Any choices made as you put the ability onto the stack, such as modes and targets, are made separately for each instance of the ability. Any choices made on resolution, such as whether to put counters on a permanent, are also made individually."
+   },
+   {
+    "date": "2026-06-29",
+    "text": "If a triggered ability is linked to a second ability, additional instances of that triggered ability are also linked to that second ability. If the second ability refers to \"the exiled card,\" it refers to all cards exiled by instances of the triggered ability."
+   },
+   {
+    "date": "2026-06-29",
+    "text": "In some cases involving linked abilities, an ability requires information about \"the exiled card.\" When this happens, the ability gets multiple answers. If these answers are being used to determine the value of a variable, the sum is used."
+   },
+   {
+    "date": "2026-06-29",
+    "text": "Triggered abilities use the word \"when,\" \"whenever,\" or \"at.\" They're often written as \"[Trigger condition], [effect].\" Some keyword abilities are triggered abilities and will have \"when,\" \"whenever,\" or \"at\" in their reminder text."
+   }
+  ]
+ },
+ "disrupt decorum": {
+  "name": "Disrupt Decorum",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Goad all creatures you don't control. (Until your next turn, those creatures attack each combat if able and attack a player other than you if able.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GoadAll",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "Opponent",
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Goad all creatures you don't control.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "9b084cd4-cc21-4f3a-9ac5-1e1160a31aa6",
+  "metadata": {
+   "source_printing_ids": [
+    "165796ce-6f0c-4af6-bb0c-a8b1160e0a76",
+    "397de47f-02e8-4ccd-8de0-a37971cab3b0",
+    "50359328-9378-448d-9817-805503186a55",
+    "649bf80f-ee5c-4ad0-8819-b9139de6b125",
+    "72352edf-72b8-4054-a8d1-d35b304b0db6",
+    "78ac73d8-9bd4-4bd1-98f5-4b1dd325b86f",
+    "bc91f0d5-6d50-4f71-a229-286364984e61",
+    "c5323fe7-d9df-4287-ae13-d9db35f7973b",
+    "d1cfc692-f994-4975-acae-4440e9e5857c"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AFC",
+   "C17",
+   "CLB",
+   "CMM",
+   "MKC",
+   "PZ2",
+   "TRC"
+  ],
+  "rulings": [
+   {
+    "date": "2017-08-25",
+    "text": "Creatures that enter the battlefield after Disrupt Decorum resolves won't be goaded."
+   },
+   {
+    "date": "2023-06-30",
+    "text": "Attacking with a goaded creature doesn't cause it to stop being goaded. If there is an additional combat phase that turn, or if another player gains control of it before it stops being goaded, it must attack again if able."
+   },
+   {
+    "date": "2023-06-30",
+    "text": "Being goaded isn't an ability the creature has. Once it's been goaded, it must attack as detailed above even if it loses all abilities."
+   },
+   {
+    "date": "2023-06-30",
+    "text": "If a creature you control has been goaded by multiple opponents, it must attack one of your opponents that hasn't goaded it, as that fulfills the maximum number of goad requirements. If a creature you control has been goaded by each of your opponents, the creature must attack an opponent (rather than a planeswalker or battle), but you choose which opponent it attacks."
+   },
+   {
+    "date": "2023-06-30",
+    "text": "If the creature doesn't meet any of the above exceptions and can attack, it must attack a player other than the controller of the spell or ability that goaded it if able. If the creature can't attack any of those players but could otherwise attack, it must attack a planeswalker an opponent controls, a battle an opponent controls, or a player who goaded it."
+   },
+   {
+    "date": "2023-06-30",
+    "text": "If, during a player's declare attackers step, a creature that player controls that's been goaded is tapped, is affected by a spell or ability that says it can't attack, or hasn't been under that player's control continuously since the turn began (and doesn't have haste), then it doesn't attack. If there's a cost associated with having a creature attack a player, its controller isn't forced to pay that cost, so it doesn't have to attack that player."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "oceanus dragon": {
+  "name": "Oceanus Dragon",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dragon"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhen this creature enters, tap target creature an opponent controls. Goad it. (Until your next turn, that creature attacks each combat if able and attacks a player other than you if able.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "Opponent",
+       "properties": []
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Goad",
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, tap target creature an opponent controls. Goad it.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "bf5d44e7-9ff1-4c9a-a62e-628aa5be720d",
+  "metadata": {
+   "source_printing_ids": [
+    "3fda8b66-fdf1-43e9-9d65-60b991348aac"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CLB"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "ironfist crusher": {
+  "name": "Ironfist Crusher",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This creature can block any number of creatures.\nMorph {3}{W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Morph": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [
+       "White"
+      ],
+      "generic": 3
+     }
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": {
+     "ExtraBlockers": {
+      "count": null
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can block any number of creatures."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "ba4c9337-4cdf-44d8-849b-ffd808e5407d",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ONS"
+  ]
+ },
+ "abomination, terrifying titan": {
+  "name": "Abomination, Terrifying Titan",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "RedGreen"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Gamma",
+    "Villain"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Trample\nPower-up — {5}{R/G}{R/G}: Put a +1/+1 counter on Abomination. He fights up to one target creature an opponent controls. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Trample"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "RedGreen",
+       "RedGreen"
+      ],
+      "generic": 5
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Fight",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "Opponent",
+       "properties": []
+      },
+      "subject": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Power-up — {5}{R/G}{R/G}: Put a +1/+1 counter on ~. He fights up to one target creature an opponent controls.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "OnlyOnce"
+     }
+    ],
+    "ability_tag": {
+     "type": "PowerUp"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "cost_reduction": {
+     "amount_per": 1,
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "SelfManaValue"
+      }
+     },
+     "condition": {
+      "type": "SourceEnteredThisTurn"
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Green",
+   "Red"
+  ],
+  "color_identity": [
+   "Green",
+   "Red"
+  ],
+  "scryfall_oracle_id": "72101185-4336-480a-b4d7-f8ceb0007a51",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "2c6ab9bb-dba2-4b5b-a4d9-54735f65ac21",
+    "d1fb5d54-8232-4888-9d51-5aca90a7b6eb"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MSH"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "red ghost, intangible genius": {
+  "name": "Red Ghost, Intangible Genius",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Scientist",
+    "Villain"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Ward {2}\nRed Ghost can't be blocked.\nWhenever you draw your second card each turn, create a 3/3 red Ape Villain creature token with haste.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Ward": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Drawn",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Ape Villain",
+      "power": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "types": [
+       "Creature",
+       "Ape",
+       "Villain"
+      ],
+      "colors": [
+       "Red"
+      ],
+      "keywords": [
+       "Haste"
+      ],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": "You",
+     "properties": []
+    },
+    "valid_source": null,
+    "description": "Whenever you draw your second card each turn, create a 3/3 red Ape Villain creature token with haste.",
+    "constraint": {
+     "type": "NthDrawThisTurn",
+     "n": 2
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "CantBeBlocked",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't be blocked."
+   }
+  ],
+  "replacements": [],
+  "color_override": [
+   "Red",
+   "Blue"
+  ],
+  "color_identity": [
+   "Red",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "9984d950-29dc-4d6b-8750-8d1bf86ea98f",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "related_token_ids": [
+    "69cebd8e-e868-56d6-ba05-f1db85b34227"
+   ],
+   "source_printing_ids": [
+    "35bae013-51e9-4047-91e3-3b366ad0764e",
+    "c9329ab1-4b4b-49f7-8985-99248e0165ad"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MSC"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "aqueous form": {
+  "name": "Aqueous Form",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Enchant creature\nEnchanted creature can't be blocked.\nWhenever enchanted creature attacks, scry 1. (Look at the top card of your library. You may put that card on the bottom.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Scry",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever enchanted creature attacks, scry 1.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "CantBeBlocked",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted creature can't be blocked."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "3378fef3-4d8c-4d9e-a338-4abb6f70d410",
+  "metadata": {
+   "source_printing_ids": [
+    "9360a01a-a002-4359-9bc4-f3766e9bc4fa",
+    "ba104245-0483-407f-971b-ad6d8efd9733",
+    "c859f7cb-ac12-490e-b769-6f019791f2a5"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CMR",
+   "PIO",
+   "PLST",
+   "THS"
+  ],
+  "rulings": [
+   {
+    "date": "2013-09-15",
+    "text": "Scry appears on some spells and abilities with one or more targets. If all of the spell or ability's targets are illegal when it tries to resolve, it won't resolve and none of its effects will happen. You won't scry."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "When you scry, you may put all the cards you look at back on top of your library, you may put all of those cards on the bottom of your library, or you may put some of those cards on top and the rest of them on the bottom."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "You choose how to order cards returned to your library after scrying no matter where you put them."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "You perform the actions stated on a card in sequence. For some spells and abilities, that means you'll scry last. For others, that means you'll scry and then perform other actions."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ }
+}
