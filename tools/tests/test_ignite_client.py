@@ -692,8 +692,8 @@ def test_client_clippy_replays_warnings_in_the_built_packages(
 def test_client_test_keys_hash_runtime_only_data_in_its_readers_alone() -> None:
     """A corpus edit must not rerun packages that never read the corpus.
 
-    `data/client/corpus.txt` names the default recordings pack and the recordings the inspector
-    tests, and `data/client/conventions/**` is read at run time by one inspector test file.
+    `data/client/corpus.txt` and `data/client/conventions/**` name the recordings the default
+    pack holds, and inspector tests read both.
     Neither is a compile-time read, so observed reads do not cover them: each package that reads
     one declares it in `package_inputs`, and the family's own `inputs` leave both out.
     """
@@ -708,21 +708,16 @@ def test_client_test_keys_hash_runtime_only_data_in_its_readers_alone() -> None:
     }
     assert "data/client/corpus.txt" not in inputs
     assert "data/client/conventions/**" not in inputs
-    readers = {
-        package
-        for package, extra in package_inputs.items()
-        if "data/client/corpus.txt" in extra
-    }
-    assert readers == {
-        "vellum_client",
-        "vellum_inspect",
-        "vellum_inspect_tests",
-        "vellum_pictures",
-    }
-    for package, extra in package_inputs.items():
-        assert ("data/client/conventions/**" in extra) == (
-            package == "vellum_inspect_tests"
-        )
+    for data in ("data/client/corpus.txt", "data/client/conventions/**"):
+        readers = {
+            package for package, extra in package_inputs.items() if data in extra
+        }
+        assert readers == {
+            "vellum_client",
+            "vellum_inspect",
+            "vellum_inspect_tests",
+            "vellum_pictures",
+        }
 
 
 @pytest.mark.parametrize("verb", ["build", "headless"])
