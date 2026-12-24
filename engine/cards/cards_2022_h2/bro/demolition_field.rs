@@ -8,6 +8,7 @@
 //! shuffle. You may search your library for a basic land card, put it onto the battlefield, then
 //! shuffle.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! When this Aura enters, put a +1/+1 counter on target creature you control.
 //! Enchanted land has "{T}: Add two mana of any one color."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

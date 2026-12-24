@@ -7,6 +7,7 @@
 //! • Target creature you control fights target creature you don't control. (Each deals damage equal
 //! to its power to the other.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
