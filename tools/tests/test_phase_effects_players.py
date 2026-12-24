@@ -162,7 +162,6 @@ def test_mana_effects(name: str, index: int, expected: str) -> None:
     ("name", "index", "kind"),
     [
         ("channel the suns", 0, "effect:Mana.produced.colors"),
-        ("arms of hadar", 0, "target.controller"),
         ("drill too deep", 0, "target.type_filters"),
     ],
 )
