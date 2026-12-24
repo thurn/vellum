@@ -17,6 +17,7 @@ mod recheck;
 mod release;
 mod repo;
 mod resumed;
+mod set_aside;
 mod stack;
 mod sync_base;
 mod train;

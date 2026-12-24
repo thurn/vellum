@@ -624,6 +624,7 @@ fn a_landing_that_holds_a_landing_tree_does_not_wait_for_another() {
         replays: true,
         own: &std::collections::BTreeSet::new(),
         turns: None,
+        set_aside: None,
     };
     let checks = ["unit:both".parse().unwrap()];
     let started = world.clock.now();

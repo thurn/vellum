@@ -83,6 +83,8 @@ mod release;
 mod replies;
 mod resolve;
 mod retire_only;
+mod set_aside;
+mod settle;
 mod stack;
 mod timeline;
 mod train;
@@ -122,6 +124,7 @@ use passes::{GateHome, Passed};
 use progress::SavedGate;
 use records::{LandingRecord, RecordState, Records};
 use replies::{Settled, Summary, conflict, failed_gate, nothing_to_land, stopped};
+use set_aside::{Judged, SetAside};
 use timeline::{Mode, Timeline};
 
 /// The passes after which a landing gives up, so a branch that never gets a push through
@@ -368,7 +371,8 @@ impl Landing {
                 Some(done) => Box::new(done.onto(reply)),
                 None => Box::new(reply),
             };
-            let express = if off.any() || !repairs.is_empty() {
+            let set_aside = !turns.fails_on_staging.is_empty();
+            let express = if off.any() || !repairs.is_empty() || set_aside {
                 None
             } else {
                 self.express_for(ctx, &held.path, &changed)
@@ -402,8 +406,8 @@ impl Landing {
             };
             // An earlier run of this landing that was cut off may have passed this very gate.
             let saved = match express {
-                None => timeline.saved_gate(ctx, &rebased, off),
-                Some(_) => None,
+                None if !set_aside => timeline.saved_gate(ctx, &rebased, off),
+                _ => None,
             };
             let resumed = saved.is_some();
             let (gated, expressed) = if let Some(saved) = saved {
@@ -429,6 +433,51 @@ impl Landing {
                     .unwrap_or_else(|| lane.run_in(&held.path, section, &changed));
                 (GateRun::default(), Some(run))
             } else {
+                let aside = SetAside::default();
+                let mut pass = base::Pass {
+                    repair: None,
+                    holder: &holder,
+                    tree: &gate_tree,
+                    borrowable: gate_tree.tree != held.tree,
+                    rebased: &rebased,
+                    options: &options,
+                    carried: None,
+                    earlier: None,
+                    onto_tip: true,
+                    replays: false,
+                    own: off.open(),
+                    turns: None,
+                    set_aside: Some(&aside),
+                };
+                // The checks that the last pass could not file run first, while the tip is new.
+                if set_aside {
+                    let restore = off.checks_to_restore();
+                    let judge = || self.judge_set_aside(ctx, &pass, &turns, &restore);
+                    let Some((judged, seconds)) = turns.limited(ctx, judge)? else {
+                        last_cause = turns.over_limit("checks");
+                        continue;
+                    };
+                    turns.note_on_staging(seconds);
+                    let keys = std::mem::take(&mut turns.fails_on_staging);
+                    match judged {
+                        Judged::Settled(settled) => {
+                            settled.apply(&keys, &mut excused, &mut last_passed);
+                        }
+                        Judged::Moved => {
+                            last_cause = set_aside::cause(&keys);
+                            turns.fails_on_staging = keys;
+                            continue;
+                        }
+                        Judged::Refused(gated) => {
+                            let failed = failed_gate(&staging, &rebased, &gated, &gate_tree.path);
+                            return Err(format_onto(timeline.onto(
+                                ctx.clock.now(),
+                                failed,
+                                gated.seconds,
+                            )));
+                        }
+                    }
+                }
                 // A pass after one whose gate passed judges again only what the commits landed
                 // since can change, and in verdict mode only the families the exact tip is for
                 // (see `passes`).
@@ -446,20 +495,9 @@ impl Landing {
                     turns.end();
                 }
                 steps::step(format!("running the gate in {}", gate_tree.tree));
-                let pass = base::Pass {
-                    repair: None,
-                    holder: &holder,
-                    tree: &gate_tree,
-                    borrowable: gate_tree.tree != held.tree,
-                    rebased: &rebased,
-                    options: &options,
-                    carried: carried.as_ref(),
-                    earlier: last_passed.as_ref(),
-                    onto_tip: true,
-                    replays: false,
-                    own: off.open(),
-                    turns: Some(&turns),
-                };
+                pass.carried = carried.as_ref();
+                pass.earlier = last_passed.as_ref();
+                pass.turns = Some(&turns);
                 // The checks the last gate refused the change for run alone first, and one that
                 // still fails refuses the landing without the full gate (see `recheck_first`).
                 let gate = || {
@@ -490,6 +528,8 @@ impl Landing {
                 };
                 let gated = match turns.limited(ctx, gate)? {
                     None => {
+                        // What it set aside is still left out, so the next pass must judge it.
+                        aside.end_pass(&mut turns);
                         last_cause = turns.over_limit("checks");
                         continue;
                     }
@@ -502,6 +542,15 @@ impl Landing {
                         continue;
                     }
                 };
+                // `staging` moved before the checks set aside could be filed, so this pass cannot
+                // land, and nothing is pushed before the next one has judged them.
+                if gated.run.passed()
+                    && let Some(cause) = aside.end_pass(&mut turns)
+                {
+                    last_cause = cause;
+                    last_passed = Some(Passed::new(rebased.head.clone(), changed, gated));
+                    continue;
+                }
                 (gated, None)
             };
             // The landing tree, if the landing holds one, stays leased while the landing goes
@@ -715,70 +764,6 @@ impl Landing {
         rec: &LandingRecord,
     ) -> Settled {
         self.settle_parked(ctx, req, held, rec, &rec.commit)
-    }
-
-    /// [`Landing::settle`], with the ticket tree released parked at `park_at`.
-    fn settle_parked(
-        &self,
-        ctx: &Context,
-        req: &Request,
-        held: &TicketTree,
-        record: &LandingRecord,
-        park_at: &Commit,
-    ) -> Settled {
-        self.forget_refusal(&held.ticket);
-        self.records.forget_progress(&held.ticket);
-        let closed =
-            match self
-                .records
-                .deliver(ctx.hub.as_ref(), record, self.trees.dispatch_pressure())
-            {
-                Ok(_) => recovery::unrestored_note(ctx, &record.landed)
-                    .unwrap_or_else(|| "ticket closed".to_owned()),
-                Err(Error::Unreachable(_)) => "the ticket closes when the hub returns".to_owned(),
-                Err(error) => format!("the hub refused the record ({error}); it is kept"),
-            };
-        self.free_after_push(ctx, req, held, park_at, closed)
-    }
-
-    fn free_after_push(
-        &self,
-        ctx: &Context,
-        req: &Request,
-        held: &TicketTree,
-        park_at: &Commit,
-        closed: String,
-    ) -> Settled {
-        let ticket = &held.ticket;
-        if ctx.tree.as_ref() != Some(&held.tree) {
-            return Settled {
-                closed,
-                released: "The session keeps its successor checkout".to_owned(),
-                problems: Vec::new(),
-            };
-        }
-        let mut problems = Vec::new();
-        let released = match self.trees.release_ticket(&held.tree, park_at, req.pid) {
-            Ok(()) => format!("{} released", held.tree),
-            Err(error) => {
-                problems.push(line(
-                    "warning",
-                    format!("{} not released: {error}", held.tree),
-                ));
-                format!("{} still leased", held.tree)
-            }
-        };
-        if let Err(error) = self.trees.delete_saved(ticket) {
-            problems.push(line(
-                "warning",
-                format!("the saved branch of {ticket} was not deleted: {error}"),
-            ));
-        }
-        Settled {
-            closed,
-            released,
-            problems,
-        }
     }
 }
 

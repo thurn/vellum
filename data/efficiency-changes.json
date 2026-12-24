@@ -3805,5 +3805,10 @@
     "label": "The type check `client-boundary` builds in `client/target/boundary`, so no test build of a release train's round waits for it. On December 24, 2026 it held the shared `target` on one core from 9:13 to 9:18 AM Pacific in train 37's first round. A first build in the new directory costs about 678 CPU-seconds and 4.2 GB in each tree. Judge it by when `rust-tests` starts in a train's first round, and by the median and ninth in ten of all landings.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing gated on the exact tip no longer loses its pass when `staging` moves while a failing check is compared with it. The gate goes on without the check, and the next pass first runs only that check on the new tip. On December 24, 2026 one landing lost two passes in a row this way, 82 minutes, of which 25 were runs of one failing test on four `staging` commits. Judge it after 10 such landings by the passes that end with \"staging advanced during the baseline check\" and their minutes, by landings an hour (about 13), and by the median and ninth in ten of all landings (24 and 80 minutes).",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

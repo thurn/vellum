@@ -61,7 +61,8 @@
 //! A check that fails on `staging` as well can only be filed while the tip stands still. A pass
 //! of a landing by verdict that loses the tip during that comparison remembers the check
 //! ([`Turns::fails_on_staging`]). The later passes run it on the `staging` commit before the
-//! recheck, so that a turn holds the lease until the regression is filed.
+//! recheck, so that a turn holds the lease until the regression is filed. A landing on the exact
+//! tip does the same with the checks it sets aside (see `super::set_aside`).
 //!
 //! A cloud landing needs no turn to have such a check answered for (see
 //! `Landing::judge_on_staging`).
@@ -393,10 +394,14 @@ impl Turns {
     }
 
     /// Whether the next pass of a landing on the exact tip may be a turn, by its last measured
-    /// pass over the families that a turn judges.
+    /// pass over the families that a turn judges, and by the checks it first runs on `staging`.
     pub(super) fn limit(&self) -> Limit {
         let same = self.measured.filter(|measured| measured.same);
-        self.limit_for(same.map(|measured| measured.seconds))
+        let same = same.map(|measured| measured.seconds);
+        if self.fails_on_staging.is_empty() {
+            return self.limit_for(same);
+        }
+        self.limit_for(Some(same.unwrap_or(0.0) + self.staging_s))
     }
 
     /// Why a pass ended whose turn reached its limit before `work` was done.

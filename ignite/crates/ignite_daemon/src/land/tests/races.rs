@@ -27,7 +27,7 @@ fn lands_during_first_gate(world: &Arc<World>, changes: &'static [(&'static str,
     world.queue_hook(move || other.git.land_other(changes));
 }
 
-fn judged(world: &World) -> Vec<(PathBuf, Vec<String>)> {
+pub(super) fn judged(world: &World) -> Vec<(PathBuf, Vec<String>)> {
     world.gate.judged.lock().unwrap().clone()
 }
 
@@ -181,7 +181,7 @@ fn a_rebased_verdict_landing_offers_its_tree_a_warmer_build_before_the_gate() {
 }
 
 /// A file of Ignite's own source, which a verdict-mode landing gates on the exact tip.
-const CORE: &str = "ignite/crates/ignite_core/src/a.rs";
+pub(super) const CORE: &str = "ignite/crates/ignite_core/src/a.rs";
 
 /// A verdict-mode world whose release family `rel` reads Ignite's source, and whose family `fs`
 /// reads that source and `engine/e.rs`, as a check manifest's family reads both the manifest and
@@ -276,7 +276,9 @@ fn cloud_ignite_change() -> Arc<World> {
 }
 
 /// [`cloud_ignite_change`] with `checks`.
-fn cloud_ignite_change_with(checks: Vec<(&'static str, Vec<&'static str>)>) -> Arc<World> {
+pub(super) fn cloud_ignite_change_with(
+    checks: Vec<(&'static str, Vec<&'static str>)>,
+) -> Arc<World> {
     let mut world = super::release::release_world(checks, Vec::new(), Vec::new());
     world.ctx.config.land.mode = ignite_core::config::LandMode::Verdict;
     world.ctx.config.land.recheck_builds = true;
@@ -291,10 +293,10 @@ fn cloud_ignite_change_with(checks: Vec<(&'static str, Vec<&'static str>)>) -> A
     Arc::new(world)
 }
 
-const IGNITE_B: &str = "ignite/crates/ignite_core/src/b.rs";
+pub(super) const IGNITE_B: &str = "ignite/crates/ignite_core/src/b.rs";
 
 /// The comments a cloud landing posted on its ticket.
-fn comments(world: &World) -> Vec<String> {
+pub(super) fn comments(world: &World) -> Vec<String> {
     use ignite_core::protocol::tickets::Operation;
     let batches = world.hub.hub.batches();
     batches

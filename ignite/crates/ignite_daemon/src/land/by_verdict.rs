@@ -348,6 +348,7 @@ impl Landing {
                 replays: true,
                 own: off.open(),
                 turns: None,
+                set_aside: None,
             };
             let saved = saved.map(|saved| {
                 excused = saved.excused;

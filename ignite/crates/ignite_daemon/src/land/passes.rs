@@ -23,9 +23,11 @@ use std::sync::Arc;
 
 use ignite_core::config::LandMode;
 use ignite_core::ids::Commit;
+use ignite_core::protocol::hub::ResultKey;
 use ignite_core::traits::Result;
 
 use super::env::{GateTree, LandTrees, TicketTree};
+use super::set_aside::Settled;
 use super::{Landing, Rebased};
 use crate::checks::{Carried, GateRun};
 use crate::server::Context;
@@ -242,6 +244,20 @@ impl Passed {
             rejudged,
             repatched: None,
         }))
+    }
+
+    /// Adds what a later pass found out about the checks of `keys`, which this gate left out (see
+    /// `super::set_aside`). The next gate judges the family of one in `settled.again` again.
+    pub(super) fn settle(&mut self, keys: &[ResultKey], settled: &Settled) {
+        let gated = &mut self.gated;
+        let known = &mut gated.known_failing;
+        known.retain(|(check, _)| !keys.iter().any(|key| key.check == *check));
+        known.extend(settled.known.iter().map(|(c, t)| (c.clone(), t.clone())));
+        gated.run.outcomes.extend(settled.passed.iter().cloned());
+        for check in &settled.again {
+            gated.scoped.retain(|family| family != check.family());
+            self.whole = false;
+        }
     }
 
     /// Whether the whole gate passed, so that a gate after it judges again only the families

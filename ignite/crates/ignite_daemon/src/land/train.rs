@@ -82,6 +82,7 @@ impl Landing {
             replays: false,
             own: &std::collections::BTreeSet::new(),
             turns: None,
+            set_aside: None,
         };
         let Ok(gated) = self.gate_pass(ctx, &pass, &mut excused) else {
             return Ok(None);

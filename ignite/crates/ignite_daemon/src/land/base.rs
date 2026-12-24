@@ -50,6 +50,7 @@ use super::comparison::left_out_as_known;
 use super::env::{CheckVerdict, GateTree};
 use super::older_base::note_older_base;
 use super::passes::Passed;
+use super::set_aside::SetAside;
 use super::turn::Turns;
 use super::{Landing, Rebased, short};
 use crate::checks::{Carried, Excused, GateRun, RunOptions, UnfiledRegression};
@@ -93,14 +94,19 @@ pub(super) struct Pass<'a> {
     /// The landing's turns. A gate that does not pass ends the turn it ran in, so that no other
     /// landing waits while the failures are compared with the tip (see `super::turn`).
     pub turns: Option<&'a Turns>,
+    /// Where the gate notes the checks it sets aside because `staging` moved before they could be
+    /// filed, for a landing whose next pass judges them (see `super::set_aside`).
+    pub set_aside: Option<&'a SetAside>,
 }
 
 impl Landing {
     /// Runs the gate, leaving out the checks in `excused` as known to fail. When every fault is
     /// a confirmed failure of a check that fails at the tip too, adds those checks to
     /// `excused` and runs the gate again. If staging advances during the gate or baseline check
-    /// and touches an input of a confirmed failing check, returns the new tip and the partial
-    /// passing families for the caller to rebase and carry over before filing any regression.
+    /// and touches an input of a confirmed failing check, that check cannot be filed. The gate
+    /// then runs again without it, for the landing's next pass to judge it (see
+    /// `super::set_aside`). When it cannot be set aside, returns the new tip and the partial
+    /// passing families for the caller to rebase and carry over.
     #[allow(clippy::too_many_lines)] // One gate and every way its faults can be settled.
     pub(super) fn gate_pass(
         &self,
@@ -144,7 +150,8 @@ impl Landing {
             {
                 continue;
             }
-            let (known, mut verdicts) = match self.compared_at_base(ctx, pass, &failed) {
+            let compared_at = ctx.clock.now();
+            let (known, verdicts) = match self.compared_at_base(ctx, pass, &failed) {
                 Ok(compared) => (compared.known, compared.verdicts),
                 Err(why) => {
                     self.gate.tip_unknown(&failed, pass.options);
@@ -187,8 +194,12 @@ impl Landing {
                 if steps::stop_requested() {
                     return Ok(gated);
                 }
-                let keys = gated.run.failed_keys.clone();
-                match self.file_at_tip(ctx, pass, &failed, &mut verdicts, &keys, excused) {
+                let onto = &pass.rebased.onto;
+                let confirmed: Vec<&CheckVerdict> = (verdicts.iter())
+                    .filter(|verdict| verdict.outcome == Outcome::Fail)
+                    .collect();
+                let keys = gated.run.failed_keys.iter();
+                match file_confirmed_failures(ctx, onto, &confirmed, keys, excused) {
                     Ok(unfiled) => gated.unfiled_regressions = unfiled,
                     // The base this gate judged the change on is now older than the tip.
                     Err(ConfirmError::Moved(_)) if pass.replays => {
@@ -198,10 +209,22 @@ impl Landing {
                         older = true;
                     }
                     Err(ConfirmError::Moved(current)) => {
-                        return Err(MovedTip {
-                            tip: current,
-                            partial: Box::new(without_failed_families(gated, &failed)),
-                        });
+                        let took = ctx.clock.now().seconds_since(compared_at);
+                        let passes =
+                            |v: &CheckVerdict| matches!(v.outcome, Outcome::Pass | Outcome::Flaky);
+                        if verdicts.iter().any(passes) {
+                            // The change breaks a check that passes without it.
+                            older = true;
+                        } else if all_fail
+                            && Self::set_aside(ctx, pass, &confirmed, &mut gated, took, excused)
+                        {
+                            continue;
+                        } else if gated.unfiled_regressions.is_empty() {
+                            return Err(MovedTip {
+                                tip: current,
+                                partial: Box::new(without_failed_families(gated, &failed)),
+                            });
+                        }
                     }
                     Err(ConfirmError::TipError(error)) => {
                         gated.base = Some(format!("could not confirm the staging tip: {error}"));
@@ -219,72 +242,6 @@ impl Landing {
             );
             if gated.base.is_some() {
                 return Ok(gated);
-            }
-        }
-    }
-
-    /// Files the failures that `verdicts` confirmed at the tip the landing was rebased onto.
-    /// When `staging` has moved since then, in a way that could have fixed one of them, it
-    /// compares `failed` again at the new tip, replacing `verdicts`, and files there if they
-    /// all fail there too. It does this up to [`TIP_CHASES`] times before it answers
-    /// [`ConfirmError::Moved`], which sends the landing to rebase and run its whole gate again.
-    ///
-    /// On 2026-12-18 a cloud landing that deleted widely shared client code ran its gate 11
-    /// times in 6 hours without landing. Five tests that fail in a container failed at the base
-    /// as well. Every time, `staging` moved during the comparison and touched the client, so
-    /// the failures could not be filed. The landing then rebased and gated again, which took 40
-    /// to 70 minutes, and by then `staging` had moved again. A comparison of only the failing
-    /// checks at the new tip takes minutes, so it is far more likely to finish before the
-    /// next commit lands.
-    ///
-    /// A landing by verdict (`pass.replays`) does not compare again here, because its replay
-    /// judges the check at the newer tip anyway. On 2026-12-23 two such landings compared one
-    /// test at five tips each, for up to 95 minutes, in a pass that no comment mentioned.
-    /// `staging` touched the test's inputs with nearly every commit.
-    fn file_at_tip(
-        &self,
-        ctx: &Context,
-        pass: &Pass<'_>,
-        failed: &[CheckName],
-        verdicts: &mut Vec<CheckVerdict>,
-        keys: &[ResultKey],
-        excused: &mut Excused,
-    ) -> Result<BTreeMap<CheckName, UnfiledRegression>, ConfirmError> {
-        let mut tip = pass.rebased.onto.clone();
-        let mut chases = 0;
-        loop {
-            let confirmed: Vec<&CheckVerdict> = verdicts
-                .iter()
-                .filter(|verdict| verdict.outcome == Outcome::Fail)
-                .collect();
-            match file_confirmed_failures(ctx, &tip, &confirmed, keys.iter(), excused) {
-                Err(ConfirmError::Moved(current))
-                    if !pass.replays && chases < TIP_CHASES && !steps::stop_requested() =>
-                {
-                    chases += 1;
-                    steps::step(format!(
-                        "{} moved to {} during the comparison",
-                        ctx.config.repository.staging,
-                        short(&current)
-                    ));
-                    let Ok(again) = self.at_base(ctx, pass, &current, failed) else {
-                        return Err(ConfirmError::Moved(current));
-                    };
-                    // A check that does not fail at the new tip may have been fixed there. Only
-                    // a gate of the change rebased onto that tip can tell whether the change
-                    // still fails it.
-                    let all_fail = failed.iter().all(|check| {
-                        again
-                            .iter()
-                            .any(|v| v.check == *check && v.outcome == Outcome::Fail)
-                    });
-                    if !all_fail {
-                        return Err(ConfirmError::Moved(current));
-                    }
-                    *verdicts = again;
-                    tip = current;
-                }
-                answer => return answer,
             }
         }
     }
@@ -429,12 +386,6 @@ fn families_of(checks: &[CheckName], families: &[String]) -> Vec<String> {
     all.into_iter().collect()
 }
 
-/// How many times a landing compares its failing checks again at a newer tip, when `staging`
-/// moves during the comparison, before it rebases and runs its whole gate again (see
-/// [`Landing::file_at_tip`]). Each comparison runs only the failing checks, which costs minutes;
-/// a rebase runs the whole gate, which cost 40 to 70 minutes in a cloud container.
-const TIP_CHASES: u32 = 5;
-
 /// How many times one pass runs its gate again without the checks that were incomplete. A gate
 /// without them may choose others, so a fault of the machine could go on finding new ones.
 const INCOMPLETE_ROUNDS: u32 = 3;
@@ -473,7 +424,7 @@ fn own_failing_at_base(
 /// 2026-12-18 it was listed with the checks that pass at the base, as "the failure is this
 /// change's", so a cloud session was told to fix five client tests that failed only in its
 /// container. It goes in `fleet_only` instead.
-fn describe_unresolved(
+pub(super) fn describe_unresolved(
     gated: &mut GateRun,
     failed: &[CheckName],
     verdicts: &[CheckVerdict],
