@@ -1265,5 +1265,20 @@
     "extra": [
       "source"
     ]
+  },
+  "Nature's Revolt": {
+    "reason": "wording",
+    "note": "\"Are 2/2 creatures that are still lands\" sets the base power and toughness and adds the creature type. The renderer names each of those changes.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }

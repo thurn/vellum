@@ -18,6 +18,7 @@ mod recipients;
 mod standing;
 mod targets;
 mod triggers;
+mod variants;
 
 /// `card`'s generated scenarios. Only that card is generated, once in this process: each test
 /// runs in a process of its own, so generating every card would cost every test the whole

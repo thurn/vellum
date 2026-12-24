@@ -19,6 +19,7 @@ mod contrasts;
 mod events;
 mod subjects;
 
+pub(in crate::derive) use boundaries::variant_openings;
 pub(in crate::derive) use subjects::additional_trigger_openings;
 
 /// Keep these after the earlier trigger and sequence openings. A scenario number

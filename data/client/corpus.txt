@@ -5434,6 +5434,8 @@ natural-order/trades-one-green-creature-for-another-0
 naturalize/allows-its-target-to-regenerate
 naturalize/destroys-an-artifact
 naturalize/destroys-an-artifact-0
+natures-revolt/generated-1-cast-from-hand
+natures-revolt/generated-2-cast-from-hand-with-filter-partners
 necrotic-ooze/an-opponents-griselbrand-lends-its-draw-ability-to-necrotic-ooze
 necrotic-ooze/before-humility-loses-its-lending-ability
 necrotic-ooze/bojuka-bog-removes-an-opponents-creature-card-and-its-lent-ability

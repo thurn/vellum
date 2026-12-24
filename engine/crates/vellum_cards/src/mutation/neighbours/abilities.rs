@@ -12,6 +12,7 @@ use super::{Kind, at as at_node, continuous, costs, effects, leak, leak_slice, o
 
 mod events;
 mod modes;
+mod same;
 use events::neighbour_event;
 use modes::mode_neighbours;
 
@@ -183,6 +184,7 @@ fn own_neighbours(
     } else if let Behavior::Data(effect) = ability.body() {
         body_neighbours(ability, effect, at, valid, &mut out);
     }
+    out.retain(|(_, kind, name, changed)| !same::same_play(ability, changed, *kind, name, face));
     out
 }
 

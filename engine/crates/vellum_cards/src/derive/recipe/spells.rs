@@ -467,6 +467,49 @@ fn foretell_opening(
     Some(out)
 }
 
+/// "You may pay {W}{U}{B}{R}{G} rather than pay this spell's mana cost", with only the lands for
+/// that cost. The usual lands lack a color, and the card can't be cast without the option.
+pub(in crate::derive) fn exact_alternative_openings(def: &'static CardDef) -> Vec<Opening> {
+    let front = def.front();
+    let mut out = Vec::new();
+    for (index, option) in front.casting.iter().enumerate() {
+        let CastingOption::Alternative {
+            condition: None,
+            cost,
+            parts: [],
+        } = *option
+        else {
+            continue;
+        };
+        if cost.x > 0 || cost.total(0) >= front.cost.total(0) {
+            continue;
+        }
+        let (Some(lands), Ok(index)) = (
+            lands_for_mana_spent(cost, ManaCost::NONE),
+            u8::try_from(index),
+        ) else {
+            continue;
+        };
+        let mut opening = Opening::new(
+            def,
+            Place::Hand,
+            format!("cast with exact mana for option {index}"),
+        );
+        opening.fund(def, &lands);
+        if let Some(spell) = front.spell_ability() {
+            prepare_spell_targets(&mut opening, def, spell, false);
+        }
+        opening.stimuli.push(Stimulus::Try(Action::Cast {
+            player: P0,
+            card: def.name,
+            face: FaceIx::FRONT,
+            costs: Castings::only(index),
+        }));
+        out.push(opening);
+    }
+    out
+}
+
 fn exact_cascade_opening(def: &'static CardDef, spell: Option<&Ability>) -> Option<Opening> {
     let front = def.front();
     let has_cascade = front.abilities.iter().any(|a| {
