@@ -44,6 +44,13 @@ impl Scope<'_> {
             Players::ThatPlayer if self.for_a_player => Ok(()),
             Players::ThatPlayer => match self.ability.trigger() {
                 Some(trigger) if trigger.event.names_a_player() => Ok(()),
+                // "That source's controller" in "when damage is prevented this way".
+                Some(trigger)
+                    if matches!(trigger.event, crate::TriggerEvent::Reflexive)
+                        && super::prevention::has_rider(self.face) =>
+                {
+                    Ok(())
+                }
                 _ => Err(Malformed::ThatPlayer),
             },
             Players::DefendingPlayer => match self.ability.trigger() {

@@ -40,7 +40,7 @@ pub static CARD: CardDef = Printed::ZoralineCosmosCaller
                 linked: false,
                 attacking: None,
                 attacking_if: None,
-                counters: Some((CounterKind::Finality, 1)),
+                counters: &[(CounterKind::Finality, 1)],
                 changed: &[],
             })),
     ])

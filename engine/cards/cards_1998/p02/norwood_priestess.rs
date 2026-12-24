@@ -35,7 +35,7 @@ pub static CARD: CardDef = Printed::NorwoodPriestess
                 tapped: false,
                 linked: false,
                 attacking: None,
-                counters: None,
+                counters: &[],
                 changed: &[],
                 attacking_if: None,
             }),

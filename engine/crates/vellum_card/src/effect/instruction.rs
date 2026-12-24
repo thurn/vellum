@@ -55,6 +55,9 @@ pub enum Effect {
         objects: Objects,
         effect: &'static Effect,
     },
+    /// "For each color, put a +1/+1 counter on a Dragon you control of that color"
+    /// ([`super::build::for_each_color`]).
+    ForEachColor(&'static Effect),
     /// "[Body]. [Player] may repeat this process any number of times", or "If [condition],
     /// [do something and] repeat this process": `body` once, then again while [`Stop`] allows.
     Repeat {
@@ -403,13 +406,14 @@ pub enum Effect {
     /// "Prevention effects use 'prevent' to indicate what damage will not be dealt."
     /// `side` and `combat_only` select the damage that counts toward `prevention`. With `from`,
     /// the controller chooses an eligible source ([CR 609.7a](https://yawgatog.com/resources/magic-rules/#R6097a)):
-    /// "The source is chosen when the effect is created."
+    /// chosen "when the effect is created". `then`: [`super::build::prevent_next_damage_then`].
     PreventDamage {
         to: Recipients,
         prevention: Prevention,
         from: Option<&'static Filter>,
         side: PreventSide,
         combat_only: bool,
+        then: Option<AbilityIx>,
     },
     /// "[Player] gains [amount] life". Its rules are on the docs of `build::gain_life`.
     GainLife { player: Players, amount: Amount },
@@ -434,7 +438,7 @@ pub enum Effect {
         /// The exception of the ability's own face the copies are made with
         /// ([`crate::Face::excepts`]), or none for exact copies.
         except: Option<ExceptIx>,
-        arrival: super::Arrival,
+        arrival: &'static super::Arrival,
     },
     /// "[Objects] become a copy of [of]" ([`super::build::become_copy`],
     /// [`super::build::become_copy_except`]).
@@ -444,12 +448,8 @@ pub enum Effect {
         except: Option<ExceptIx>,
         duration: Duration,
     },
-    /// A mutating creature spell merges with [objects], its target ([CR 702.140c]): "it merges
-    /// with the target creature ... The spell's controller chooses whether the spell is put on
-    /// top of the creature or on the bottom." The spell ability only a cast for
-    /// [`crate::CastingOption::Mutate`] has.
-    ///
-    /// [CR 702.140c]: https://yawgatog.com/resources/magic-rules/#R702140c
+    /// A mutating creature spell merges with [objects], its target (see CR 702.140c): the spell
+    /// ability only a cast for [`crate::CastingOption::Mutate`] has.
     Mutate(Objects),
     /// "Put [count] [kind] counters on [objects]" ([`super::build::add_counters`]).
     AddCounters {

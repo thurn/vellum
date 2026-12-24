@@ -26,7 +26,7 @@ static TOKEN_COPY: Effect = create_copies_arriving(
     those(),
     Amount::Fixed(1),
     None,
-    Arrival {
+    &Arrival {
         tapped: true,
         ..Arrival::NONE
     },

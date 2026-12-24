@@ -46,7 +46,7 @@ impl Ctx {
         };
         if onto.tapped
             || onto.attacking.is_some()
-            || onto.counters.is_some()
+            || !onto.counters.is_empty()
             || !onto.changed.is_empty()
             || !matches!(onto.under, None | Some(Players::You))
         {

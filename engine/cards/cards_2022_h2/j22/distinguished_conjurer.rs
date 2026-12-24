@@ -36,7 +36,7 @@ pub static CARD: CardDef = Printed::DistinguishedConjurer
                     tapped: false,
                     linked: false,
                     attacking: None,
-                    counters: None,
+                    counters: &[],
                     changed: &[],
                     attacking_if: None,
                 }),

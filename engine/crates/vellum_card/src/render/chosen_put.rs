@@ -2,8 +2,8 @@
 //! battlefield: "put a creature card from among them onto the battlefield".
 
 use super::Ctx;
+use super::arrival::arrival_counters;
 use super::filters::Kind;
-use super::words::counted;
 use crate::effect::{Effect, Objects, Players, PutOnto};
 
 impl Ctx {
@@ -41,7 +41,7 @@ impl Ctx {
         };
         // "Return a creature card put into a graveyard this way to the battlefield under your
         // control" (Zero Point Ballad): a card that was on the battlefield returns there.
-        if *set == Objects::DestroyedBySpell && counters.is_none() {
+        if *set == Objects::DestroyedBySpell && counters.is_empty() {
             let tapped = if tapped { " tapped" } else { "" };
             let control = match under {
                 Some(Players::You) => " under your control",
@@ -63,11 +63,11 @@ impl Ctx {
         let said = matches!(previous, Some(&(Effect::Reveal(o) | Effect::Exile(o))) if o == *set);
         self.may |= optional;
         let tapped = if tapped { " tapped" } else { "" };
-        let counters = counters.map_or_else(String::new, |(kind, n)| {
-            let name = kind.name();
-            let what = counted(n, &format!("{name} counter"), &format!("{name} counters"));
-            format!(" with {what} on it")
-        });
+        let counters = if counters.is_empty() {
+            String::new()
+        } else {
+            format!(" with {} on it", arrival_counters(counters))
+        };
         let kind = Kind::of_matching(*set);
         let clause = self.clause(player, ("put", "puts"), |c| {
             let noun = c.noun(filter, kind).indefinite(kind);

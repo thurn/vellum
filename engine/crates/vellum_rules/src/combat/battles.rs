@@ -239,13 +239,14 @@ pub(crate) fn damaged<L: Layout>(
 #[inline]
 pub(crate) fn defense_entering<L: Layout>(
     face: &crate::card::Face,
-    counters: &mut Option<(CounterKind, L::Count)>,
-) {
+    entry: &mut crate::replacement::event::Entry<L>,
+) -> Result<(), crate::fixed::Full> {
     if let Some(defense) = face.defense
         && face.types.contains(Types::BATTLE)
     {
-        *counters = Some((CounterKind::Defense, L::Count::from(defense)));
+        entry.enters_with(CounterKind::Defense, L::Count::from(defense))?;
     }
+    Ok(())
 }
 
 /// Whether the permanent `battle` is the source of a triggered ability that has triggered but

@@ -33,6 +33,20 @@ pub fn render_counters(kind: CounterKind, count: u8) -> String {
     )
 }
 
+/// The counters of [`crate::PutOnto::counters`]: "a +1/+1 counter", "a hexproof counter and an
+/// indestructible counter", "a flying counter, a first strike counter, and a lifelink counter".
+pub(super) fn arrival_counters(counters: &[(CounterKind, u8)]) -> String {
+    let each: Vec<_> = (counters.iter())
+        .map(|&(kind, n)| render_counters(kind, n))
+        .collect();
+    match each.as_slice() {
+        [] => String::new(),
+        [one] => one.clone(),
+        [one, other] => format!("{one} and {other}"),
+        [rest @ .., last] => format!("{}, and {last}", rest.join(", ")),
+    }
+}
+
 impl Ctx {
     /// "Create a tapped Treasure token", "create a 1/1 white Soldier creature token that's
     /// tapped and attacking that player or a planeswalker they control".
@@ -88,9 +102,8 @@ impl Ctx {
                 }
             });
         }
-        if let Some((kind, n)) = arrival.counters {
-            let name = kind.name();
-            let counters = counted(n, &format!("{name} counter"), &format!("{name} counters"));
+        if !arrival.counters.is_empty() {
+            let counters = arrival_counters(arrival.counters);
             let on = if one { "it" } else { "them" };
             words.push(format!("with {counters} on {on}"));
         }

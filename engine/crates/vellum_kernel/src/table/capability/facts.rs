@@ -20,7 +20,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     let mut found = ability
         .rule()
         .map_or(Capabilities::NONE, facts_read_by_rule);
-    if ability.kind() == AbilityKind::Spell
+    if matches!(ability.kind(), AbilityKind::Spell | AbilityKind::Activated)
         && ability
             .targets()
             .iter()

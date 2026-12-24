@@ -341,6 +341,11 @@ impl Holes<'_> {
             )
             .declining(),
             Purpose::AttachTo => Said::picks(Msg::prompt_attach_to_unnamed()),
+            // Composed: "Choose a white Dragon." for each color in turn.
+            Purpose::ChooseOfColor => Said::picks(
+                self.what
+                    .map_or_else(|| Msg::prompt_choose_title(1), Msg::prompt_choose_of_color),
+            ),
             Purpose::Convoke => Said {
                 title: Msg::prompt_convoke_title(),
                 auto: Msg::prompt_auto_pay(),

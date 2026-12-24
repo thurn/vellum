@@ -49,6 +49,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Unless { .. }
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
+        | Effect::ForEachColor(_)
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }

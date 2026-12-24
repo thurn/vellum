@@ -103,7 +103,7 @@ impl Ability {
     /// The triggered half of decayed ([CR 702.147a]): "'Decayed' means 'This creature can't
     /// block' and 'When this creature attacks, sacrifice it at end of combat.'" Its two
     /// abilities sit at indices 0 and 1 on faces whose only abilities are decayed's (such as
-    /// the 2/2 Zombie token of Jadar, Ghoulcaller of Nephalia and Rot-Curse Rakshasa). Faces
+    /// the 2/2 Zombie token of Jadar, Ghoulcaller of Nephalia). Faces
     /// with abilities before decayed use [`Ability::decayed`] with the index of
     /// [`Ability::decayed_sacrifice`].
     ///
@@ -174,6 +174,26 @@ impl Ability {
                 .is_some_and(|trigger| trigger.is_this(TriggerEvent::Attacks))
             && matches!(self.body(), Behavior::Data(effect)
                 if DECAYED_DELAYS.iter().any(|d| std::ptr::eq(effect, &raw const *d)))
+    }
+
+    /// [`Ability::is_decayed_trigger`] for the definition check, which compares what the
+    /// ability says rather than where its effect is stored.
+    pub(crate) const fn says_decayed(&self) -> bool {
+        matches!(
+            self.trigger(),
+            Some(Trigger {
+                event: TriggerEvent::Attacks,
+                subject: Subject::This,
+                ..
+            })
+        ) && matches!(
+            self.body(),
+            Behavior::Data(Effect::Delay {
+                object: Some(Objects::This),
+                carrying: None,
+                ..
+            })
+        )
     }
 
     /// Whether this is decayed's delayed end-of-combat sacrifice

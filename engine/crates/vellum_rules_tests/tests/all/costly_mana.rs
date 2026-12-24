@@ -90,6 +90,7 @@ static SHIELD: CardDef = vellum_card::definition::card(
             from: None,
             side: vellum_card::PreventSide::To,
             combat_only: false,
+            then: None,
         })],
         has_mana_cost: true,
         ..Face::EMPTY

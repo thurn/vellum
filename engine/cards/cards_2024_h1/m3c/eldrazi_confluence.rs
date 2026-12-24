@@ -34,7 +34,7 @@ pub static CARD: CardDef = Printed::EldraziConfluence
                             tapped: true,
                             linked: false,
                             attacking: None,
-                            counters: None,
+                            counters: &[],
                             changed: &[],
                             attacking_if: None,
                         }),

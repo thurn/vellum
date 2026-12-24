@@ -34,6 +34,15 @@ was not found and fixed in the same session. Newest first.
   over every `CastNumber`, so a new one must say which count it needs. Guard:
   that match in `vellum_kernel/src/table/capability/facts.rs`, and Torgal's
   scenarios in `vellum_cards/src/library/summons.rs`.
+- **A permanent that enters with counters of its own lost the counters the
+  effect gave it.** A planeswalker that Season of the Burrow returns "with an
+  indestructible counter on it" would have entered with its loyalty and no
+  indestructible counter. The entry kept one kind of counter, and the
+  replacement effects that give a permanent its own counters (CR 306.5b and CR
+  614.1c) wrote over it. Every one of them now adds to the list with
+  `Entry::enters_with` (`replacement/event.rs`). Guard: "A planeswalker returns
+  with its loyalty and both of the counters it is given" in
+  `vellum_cards/src/library/counters_and_shields.rs`.
 
 - **The lore counter a Saga gets each turn triggered no "counters are put on"
   ability.** With "Whenever one or more counters are put on a creature you

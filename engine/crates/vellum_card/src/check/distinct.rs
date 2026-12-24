@@ -28,11 +28,15 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
         }
         return Ok(());
     }
-    specs(ability.targets(), spell, spell)
+    // An activated ability announces an X in its mana cost as a spell does ({X}{B}{B}).
+    let x =
+        spell || (matches!(ability.kind(), AbilityKind::Activated) && ability.cost().mana.x > 0);
+    specs(ability.targets(), spell, x)
 }
 
 /// [`ability`] for one list of specs: an ability's own, or one mode's. With `x`, they are a
-/// spell's own, so the X announced may say how many there are ([`TargetSpec::exactly_x`]).
+/// spell's own or those of an activated ability whose mana cost has {X}, so the X announced may
+/// say how many there are ([`TargetSpec::exactly_x`]).
 const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
     let mut i = 0;
     while i < targets.len() {

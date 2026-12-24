@@ -134,6 +134,7 @@ static FOG: CardDef = vellum_card::definition::card(
             from: None,
             side: PreventSide::To,
             combat_only: false,
+            then: None,
         })],
         ..Face::EMPTY
     }],

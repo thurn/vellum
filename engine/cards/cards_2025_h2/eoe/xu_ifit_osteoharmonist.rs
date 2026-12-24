@@ -15,7 +15,7 @@ static RAISE: PutOnto = PutOnto {
     tapped: false,
     linked: false,
     attacking: None,
-    counters: None,
+    counters: &[],
     changed: &[
         Modification::AddSubtypeWord(vellum_card::SubtypeWord::new(Subtype::Skeleton)),
         Modification::LoseAllAbilities,

@@ -119,11 +119,15 @@ pub(crate) fn plan<L: Layout>(
 /// How a permanent arriving as `arrival` says enters, but for what it attacks: tapped, and
 /// with its counters (see CR 122.6).
 pub(crate) fn entry<L: Layout>(arrival: Arrival) -> Entry<L> {
-    Entry {
+    let mut entry = Entry {
         tapped: arrival.tapped,
-        counters: arrival.counters.map(|(kind, n)| (kind, L::Count::from(n))),
         ..Entry::default()
+    };
+    for &(kind, n) in arrival.counters {
+        (entry.enters_with(kind, L::Count::from(n)))
+            .expect("the definition check bounds how many kinds a card gives");
     }
+    entry
 }
 
 /// Has `controller` choose what each of `arrived`, which arrived as `arriving` says, attacks,

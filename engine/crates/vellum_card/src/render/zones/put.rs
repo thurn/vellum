@@ -5,9 +5,10 @@
 //! other into your hand".
 
 use super::super::Ctx;
+use super::super::arrival::arrival_counters;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
-use super::super::words::{counted, number, possessive};
+use super::super::words::{number, possessive};
 use super::owners;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed};
@@ -277,18 +278,19 @@ impl Ctx {
         } else {
             (("return", "returns"), "to")
         };
-        let counters = onto.counters.map_or_else(String::new, |(kind, n)| {
-            let name = kind.name();
-            let what = counted(n, &format!("{name} counter"), &format!("{name} counters"));
-            format!(
-                " with {what} on {}",
-                if plural { "each of them" } else { "it" }
-            )
-        });
+        // A card in your graveyard is yours, so Oracle text leaves out under whose control it
+        // returns.
+        let yours = from_graveyard && onto.under.is_none() && what.ends_with(" in your graveyard");
+        if yours {
+            what = what.replacen(" in your graveyard", " from your graveyard", 1);
+        }
+        let counters = with_counters(onto, plural);
         // "Onto the battlefield under your control tapped and attacking" names the control
         // first.
         let rest = if from_graveyard && onto.attacking.is_some() && onto.under.is_some() {
             format!(" {destination} the battlefield under {control}{tapped}{counters}")
+        } else if yours {
+            format!(" {destination} the battlefield{tapped}{counters}")
         } else {
             format!(" {destination} the battlefield{tapped} under {control}{counters}")
         };
@@ -301,6 +303,15 @@ impl Ctx {
             None => clause,
         }
     }
+}
+
+/// " with a hexproof counter and an indestructible counter on it", or nothing.
+fn with_counters(onto: &PutOnto, plural: bool) -> String {
+    if onto.counters.is_empty() {
+        return String::new();
+    }
+    let on = if plural { "each of them" } else { "it" };
+    format!(" with {} on {on}", arrival_counters(onto.counters))
 }
 
 impl Ctx {

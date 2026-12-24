@@ -373,7 +373,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             from,
             side,
             combat_only,
-        } => damage::preventing(to, prevention, from, side, combat_only, &mut add),
+            then,
+        } => damage::preventing(to, prevention, from, side, combat_only, then, &mut add),
         Effect::GainLife { player, amount } => {
             player_count(
                 player,
@@ -741,7 +742,9 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::ChangeMana { .. }
         | Effect::GetEmblem { .. }
         // Its ability's neighbours are that ability's own.
-        | Effect::GrantTrigger { .. } => {}
+        | Effect::GrantTrigger { .. }
+        // Its choice and its counters have their own.
+        | Effect::ForEachColor(_) => {}
     }
     out
 }

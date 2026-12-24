@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::SneakAttack
                 tapped: false,
                 linked: false,
                 attacking: None,
-                counters: None,
+                counters: &[],
                 changed: &[],
                 attacking_if: None,
             }),

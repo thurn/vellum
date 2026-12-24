@@ -22,9 +22,9 @@ pub(crate) enum Branches<'a> {
         condition: Option<&'static Condition>,
         action: Option<&'static Effect>,
     },
-    WhenFound(&'static Effect),
-    /// A results table's rows ([`Effect::RollDie`]): the roll runs the one row its result
-    /// falls in, each row's instructions in order.
+    /// The body of an [`Effect::ExileUntil`] or an [`Effect::ForEachColor`].
+    Within(&'static Effect),
+    /// The rows of an [`Effect::RollDie`], of which it runs the one its result falls in.
     Table(&'static [super::DieResult]),
     Single,
 }
@@ -57,7 +57,8 @@ impl Effect {
                 condition: stop.condition(),
                 action: stop.action(),
             },
-            Effect::ExileUntil { when_found, .. } => Branches::WhenFound(when_found),
+            Effect::ExileUntil { when_found, .. } => Branches::Within(when_found),
+            Effect::ForEachColor(body) => Branches::Within(body),
             Effect::RollDie(crate::Roll { results, .. }) => Branches::Table(results),
             Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -219,7 +220,7 @@ impl Effect {
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
-            | Branches::WhenFound(effect) => effect.starts_subgame(),
+            | Branches::Within(effect) => effect.starts_subgame(),
             Branches::Repeat { body, action, .. } => {
                 body.starts_subgame()
                     || match action {
@@ -257,6 +258,7 @@ impl Effect {
             | Effect::Unless { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
+            | Effect::ForEachColor(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -426,7 +428,7 @@ impl Effect {
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
-            | Branches::WhenFound(effect) => effect.any_instruction(test),
+            | Branches::Within(effect) => effect.any_instruction(test),
             Branches::Repeat { body, action, .. } => {
                 body.any_instruction(test)
                     || action.is_some_and(|action| action.any_instruction(test))
@@ -511,7 +513,7 @@ impl Effect {
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
-            | Branches::WhenFound(effect) => effect.starts(),
+            | Branches::Within(effect) => effect.starts(),
             Branches::Repeat { body, action, .. } => match body.starts() {
                 Some(rule) => Some(rule),
                 None => match action {
@@ -547,6 +549,7 @@ impl Effect {
             | Effect::Unless { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
+            | Effect::ForEachColor(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -682,6 +685,7 @@ impl Effect {
 }
 
 impl Effect {
+
     /// The condition of the first permission to cast in this effect that has one
     /// ([`crate::CastTerms::only_if`]).
     pub(crate) fn permit_condition(&self) -> Option<&'static Condition> {
@@ -697,7 +701,7 @@ impl Effect {
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
-            | Branches::WhenFound(effect) => effect.permit_condition(),
+            | Branches::Within(effect) => effect.permit_condition(),
             Branches::Repeat { body, .. } => body.permit_condition(),
             Branches::Table(rows) => (rows.iter())
                 .flat_map(|row| row.effect)

@@ -1,0 +1,64 @@
+//! The counters an instruction puts: each kind a permanent enters with is said once, and a card
+//! that puts a counter whose keyword is also a triggered ability lists that ability for layer 6
+//! to grant ([`CounterKind::grants_ability`]).
+
+use super::{Checked, Malformed};
+use crate::counter::CounterKind;
+use crate::definition::Face;
+use crate::effect::{Effect, MOST_ARRIVAL_COUNTERS};
+
+/// The counters `effect`, an instruction of `face`, puts on permanents
+/// ([`Malformed::DecayedCounter`], [`Malformed::ArrivalCounters`]).
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other instruction puts no counter or one whose keyword has no ability"
+)]
+pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
+    let arriving = match effect {
+        Effect::AddCounters { kind, .. }
+        | Effect::AddCountersUpTo { kind, .. }
+        | Effect::EntersWithAdditional { kind, .. }
+        | Effect::DistributeCounters { kind, .. }
+        | Effect::ReturnTransformed {
+            counters: Some((kind, _)),
+            ..
+        } => return placed(face, *kind),
+        Effect::PutOntoBattlefield(put) => put.counters,
+        Effect::CreateTokens { arrival, .. } => arrival.counters,
+        Effect::CreateCopies { arrival, .. } => arrival.counters,
+        _ => return Ok(()),
+    };
+    if arriving.len() > MOST_ARRIVAL_COUNTERS {
+        return Err(Malformed::ArrivalCounters);
+    }
+    let mut i = 0;
+    while i < arriving.len() {
+        let mut j = 0;
+        while j < i {
+            if arriving[j].0 as u8 == arriving[i].0 as u8 {
+                return Err(Malformed::ArrivalCounters);
+            }
+            j += 1;
+        }
+        if let Err(malformed) = placed(face, arriving[i].0) {
+            return Err(malformed);
+        }
+        i += 1;
+    }
+    Ok(())
+}
+
+/// Whether `face` grants the ability that a counter of `kind` gives, if it gives one.
+const fn placed(face: &Face, kind: CounterKind) -> Checked {
+    if !kind.grants_ability() {
+        return Ok(());
+    }
+    let mut i = 0;
+    while i < face.grants.len() {
+        if face.grants[i].says_decayed() {
+            return Ok(());
+        }
+        i += 1;
+    }
+    Err(Malformed::DecayedCounter)
+}

@@ -525,7 +525,7 @@ fn resolve_linear<L: Layout>(
             of: Objects::This,
             count: amt,
             except,
-            arrival: Arrival::NONE,
+            arrival: &Arrival::NONE,
         } => {
             if !amount_is_invariant(&amt)
                 || !multiplied_alone(s, t, replaces)

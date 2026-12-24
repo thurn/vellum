@@ -6,7 +6,7 @@
 //! Implements: CR 609.7a, CR 615.3
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Filter, Objects, PreventSide, Prevention, Prompt, Recipients, Words, Zone};
+use vellum_card::{AbilityIx, Filter, Objects, PreventSide, Prevention, Prompt, Recipients, Words, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -15,6 +15,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
     ChosenSource, Continuous, DelayedTrigger, Duration, FilterAt, Shield, ShieldFilter,
     ShieldLimit, ShieldScope, StackEntry, Subject, ZoneKey,
@@ -31,7 +32,8 @@ use super::parts;
 /// "The source is chosen when the effect is created." With none to choose, no shield begins.
 /// All damage to the permanents of a filter is prevented by one shield on the controller
 /// ([`ShieldFilter::Permanents`]), which covers those that arrive later too. The outcome is the
-/// permanents shielded.
+/// permanents shielded. With `then`, that ability waits for the shield to prevent damage
+/// ([`wait_for_prevention`]).
 ///
 /// [CR 615.3]: https://yawgatog.com/resources/magic-rules/#R6153
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
@@ -39,7 +41,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Recipients,
     prevention: Prevention,
-    from: Option<&'static Filter>,
+    (from, then): (Option<&'static Filter>, Option<AbilityIx>),
     side: PreventSide,
     combat_only: bool,
 ) -> Result<Outcome<L>, Stop> {
@@ -87,6 +89,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
             let (game, resolution) = run.resolving();
             let effect = Continuous::Prevent(Subject::Player(player), shield);
             continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+        }
+        if let Some(then) = then {
+            wait_for_prevention(run, then)?;
         }
     }
     let Some(objects) = permanents else {

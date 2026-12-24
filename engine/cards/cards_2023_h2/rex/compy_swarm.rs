@@ -5,7 +5,7 @@
 //! At the beginning of your end step, if a creature died this turn, create a tapped token that's a
 //! copy of this creature.
 // End of the generated card header.
-// Phase draft c8daddd1f4cf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::CompySwarm
                 this(),
                 Amount::Fixed(1),
                 None,
-                Arrival::TAPPED,
+                &Arrival::TAPPED,
             )),
     ])
     .card();

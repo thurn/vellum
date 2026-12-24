@@ -160,6 +160,7 @@ impl ChosenKind {
             | Purpose::Station
             | Purpose::AttachWhich
             | Purpose::AttachTo
+            | Purpose::ChooseOfColor
             | Purpose::Waterbend
             | Purpose::Convoke
             | Purpose::Improvise

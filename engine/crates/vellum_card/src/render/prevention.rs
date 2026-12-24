@@ -8,6 +8,7 @@ use super::words::{list, number};
 use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
+use crate::index::AbilityIx;
 
 impl Ctx {
     /// "This creature deals 3 damage to any target", or "deals 2 damage divided as you choose
@@ -198,6 +199,15 @@ impl Ctx {
 }
 
 impl Ctx {
+    /// "When damage is prevented this way, this deals that much damage to that source's
+    /// controller", after a shield whose `then` is `ability`.
+    pub(super) fn when_prevented(&mut self, ability: AbilityIx) -> Vec<String> {
+        let saved = self.that_player.replace("that source's controller");
+        let clauses = self.reflexive_led("damage is prevented this way", ability, false);
+        self.that_player = saved;
+        clauses
+    }
+
     /// The clause of a static prevention of all damage to players
     /// ([`crate::Replaced::DamageTo`]): "prevent all damage that would be dealt to you".
     pub(super) fn prevented_to(&mut self, players: Players) -> String {

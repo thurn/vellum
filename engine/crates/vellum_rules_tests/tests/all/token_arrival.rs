@@ -38,7 +38,7 @@ static COUNTED_INSECT: Ability = does(&create_tokens_arriving(
     &INSECT,
     Amount::Fixed(1),
     Arrival {
-        counters: Some((CounterKind::PlusOne, 2)),
+        counters: &[(CounterKind::PlusOne, 2)],
         ..Arrival::NONE
     },
 ));
@@ -48,7 +48,7 @@ static ATTACKING_COPY: Ability = does(&create_copies_arriving(
     target(),
     Amount::Fixed(1),
     None,
-    Arrival::attacking(each_opponent()),
+    &Arrival::attacking(each_opponent()),
 ))
 .targeting(&[ANY_PERMANENT]);
 

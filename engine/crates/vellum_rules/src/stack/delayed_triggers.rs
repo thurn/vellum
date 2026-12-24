@@ -292,6 +292,56 @@ pub(crate) fn reflexive<L: Layout>(
     Ok(Outcome::NOTHING)
 }
 
+/// Has the reflexive ability `ability` of a prevention shield just made
+/// ([`Effect::PreventDamage`](vellum_card::Effect::PreventDamage)'s `then`) wait for the shield
+/// to prevent damage. It waits as a delayed ability of this turn, so it keeps the source and
+/// controller a reflexive ability has (see CR 603.7d and CR 603.12), and ends with the shield at
+/// end of turn ([`end_turn`]). No event matches it but [`fire_on_prevention`].
+#[cold]
+#[inline(never)]
+pub(crate) fn wait_for_prevention<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    ability: AbilityIx,
+) -> Result<(), Full> {
+    let (game, resolution) = run.resolving();
+    let of = source(resolution, ability);
+    let turn = NonZeroU16::new(game.state.turn().number());
+    game.state
+        .delay_trigger(game.sink, of, L::Count::default(), Bitboard::EMPTY, turn)
+}
+
+/// "When damage is prevented this way": fires the ability that waits for a shield that the card
+/// `card` gave `player`, once the shield has prevented `amount` damage from `source`
+/// (see [CR 615.5]): "The prevention takes place at the time the original event would have happened;
+/// the rest of the effect takes place immediately afterward." The ability carries the amount,
+/// and its "that source's controller" is the source's controller now. One shield fires one
+/// ability: of two copies of a spell by one player the abilities are alike, and either may
+/// answer for either shield.
+///
+/// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
+#[cold]
+#[inline(never)]
+pub(crate) fn fire_on_prevention<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    (card, player): (L::Card, Seat),
+    source: crate::state::ObjectRef<L>,
+    amount: L::Count,
+) -> Result<(), Full> {
+    // A shield prevents damage only from a source that is still the object it was chosen as.
+    let controller = s.controller_or_owner(source.slot).unwrap_or(player);
+    let mut fired = false;
+    s.fire_delayed_with(|d| {
+        let waits = !fired
+            && d.of.card == card
+            && d.of.controller.seat() == player
+            && (trigger::ability(t, &d.of).trigger())
+                .is_some_and(|trigger| trigger.event == TriggerEvent::Reflexive);
+        fired |= waits;
+        waits.then(|| TriggerInfo::new(Some(source), controller, amount))
+    })
+}
+
 /// Fires the delayed triggers that wait for their own source to leave the battlefield, of the
 /// permanents of one event about to leave it: each once ([CR 603.7b]): "A delayed triggered
 /// ability will trigger only once—the next time its trigger event occurs". It keeps the object

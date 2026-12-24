@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::QuicksilverAmulet
                 tapped: false,
                 linked: false,
                 attacking: None,
-                counters: None,
+                counters: &[],
                 changed: &[],
                 attacking_if: None,
             }),

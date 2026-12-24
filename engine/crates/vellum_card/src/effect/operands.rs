@@ -176,6 +176,7 @@ impl Effect {
             | Effect::Subgame
             | Effect::AdditionalPhases { .. }
             | Effect::CumulativeUpkeep
+            | Effect::ForEachColor(_)
             | Effect::OnStack(crate::StackEffect::Ward)
             | Effect::MarkAbilityUsed
             | Effect::ItBecomes(_)
@@ -615,7 +616,7 @@ impl Effect {
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
-            | Branches::WhenFound(effect) => effect.names_paid(),
+            | Branches::Within(effect) => effect.names_paid(),
             Branches::Table(rows) => {
                 let mut row = 0;
                 while row < rows.len() {

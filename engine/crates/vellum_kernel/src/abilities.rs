@@ -321,6 +321,7 @@ impl<L: Layout> State<L> {
     pub fn grant_source_words(&self, source: GrantSource<L>) -> vellum_card::Words {
         match source {
             GrantSource::Permanent(grantor) => self.words_of(grantor),
+            GrantSource::Counter => vellum_card::Words::NONE,
             GrantSource::Effect(index) => match self.layer_effects().nth(index.into()) {
                 Some((_, _, crate::effects::LayerChange::Grant(_, words))) => words,
                 _ => vellum_card::Words::NONE,

@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::PhoenixDown
                     linked: false,
                     attacking: None,
                     attacking_if: None,
-                    counters: None,
+                    counters: &[],
                     changed: &[],
                 }),
                 &[TargetSpec::graveyard_card(Filter::All(&[

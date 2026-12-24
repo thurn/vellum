@@ -4,7 +4,7 @@ use crate::effect::{
     Amount, DividedTotal, Effect, Objects, Players, PreventSide, Prevention, Recipients,
 };
 use crate::filter::Filter;
-use crate::index::SpecIx;
+use crate::index::{AbilityIx, SpecIx};
 
 /// [`Effect::DealDamage`] to players: "this deals [amount] damage to [player]".
 pub const fn deal_damage_to(player: Players, amount: u8) -> Effect {
@@ -61,6 +61,7 @@ pub const fn prevent_next_damage_to_any_target(n: u8) -> Effect {
         from: None,
         side: PreventSide::To,
         combat_only: false,
+        then: None,
     }
 }
 
@@ -73,6 +74,7 @@ pub const fn prevent_next_damage(to: Recipients, n: u8) -> Effect {
         from: None,
         side: PreventSide::To,
         combat_only: false,
+        then: None,
     }
 }
 
@@ -89,6 +91,27 @@ pub const fn prevent_next_damage_from_chosen_source(
         from: Some(filter),
         side: PreventSide::To,
         combat_only: false,
+        then: None,
+    }
+}
+
+/// [`prevent_next_damage_from_chosen_source`] to you with "When damage is prevented this way,
+/// [effect]" ([`Effect::PreventDamage`]'s `then`), as New Way Forward says. `then` is the index
+/// of a [`crate::Trigger::REFLEXIVE`] ability of the face (see [CR 603.12]): "“when [something
+/// happens] this way.”" It triggers as the shield prevents the damage, carries the amount
+/// prevented ([`Amount::Carried`]), and its "that source's controller" is
+/// [`Players::ThatPlayer`]. The ability waits with the delayed ones until then, and is gone
+/// with the shield at end of turn. Damage that can't be prevented never triggers it.
+///
+/// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
+pub const fn prevent_next_damage_then(filter: &'static Filter, then: u8) -> Effect {
+    Effect::PreventDamage {
+        to: Recipients::Players(Players::You),
+        prevention: Prevention::NextTime,
+        from: Some(filter),
+        side: PreventSide::To,
+        combat_only: false,
+        then: Some(AbilityIx::new(then)),
     }
 }
 
@@ -101,6 +124,7 @@ pub const fn prevent_all_combat_damage(permanents: Objects, side: PreventSide) -
         from: None,
         side,
         combat_only: true,
+        then: None,
     }
 }
 
@@ -120,6 +144,7 @@ pub const fn prevent_all_damage(permanents: Objects) -> Effect {
         from: None,
         side: PreventSide::To,
         combat_only: false,
+        then: None,
     }
 }
 

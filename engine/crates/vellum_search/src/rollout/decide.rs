@@ -165,6 +165,11 @@ impl RolloutPolicy {
                             -p.value(slot)
                         }
                         Purpose::Station => p.station_pick(slot),
+                        // "For each color": one picked for no color yet before any other, as
+                        // Call the Spirit Dragons wins with five different Dragons.
+                        Purpose::ChooseOfColor if d.about.contains(slot) => {
+                            p.value(slot) - 2 * crate::bounded::WORTH
+                        }
                         Purpose::ReturnToHandCost => p.return_cost(slot),
                         // Craft's materials: a permanent only after every graveyard card.
                         Purpose::ExileCost if o.zone() == Zone::Battlefield => {

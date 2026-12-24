@@ -47,7 +47,7 @@ impl Ctx {
             Players::OwnerOf(objects) => format!("{} owner", self.objects_possessive(objects)),
             Players::ThatPlayer => match self.group {
                 Some(group) => self.player(group),
-                None => "that player".to_owned(),
+                None => self.that_player.unwrap_or("that player").to_owned(),
             },
             Players::EachOther(players) => match *players {
                 Players::You => "each other player".to_owned(),

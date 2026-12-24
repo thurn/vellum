@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::SummonTitan
             linked: false,
             attacking: None,
             attacking_if: None,
-            counters: None,
+            counters: &[],
             changed: &[],
         })),
         Ability::chapter(3)

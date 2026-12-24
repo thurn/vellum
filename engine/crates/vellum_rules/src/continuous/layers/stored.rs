@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Lists resolved continuous effects and keyword counter grants for CR 613.
 
+use vellum_card::{Keywords, Words};
 use vellum_kernel::derive::Rederive;
 
 use super::{Apply, Applying, Target};
@@ -22,7 +23,7 @@ pub(super) fn list<L: Layout>(
 ) -> Result<(), Full> {
     let listed = list_resolved(s, list);
     if t.can(Capability::KeywordCounters) {
-        listed.and(list_counters(s, list))
+        listed.and(list_counters(s, t, list))
     } else {
         listed
     }
@@ -70,26 +71,31 @@ fn list_resolved<L: Layout>(
 /// permanent or on a card in a zone other than the battlefield causes that object to gain
 /// that keyword." Layer 6 applies the grant at the counter's timestamp (see CR 613.1f,
 /// see CR 613.7c), so removing abilities can remove the keyword without removing the counter.
+/// A decayed counter also grants the keyword's triggered ability, at the same timestamp
+/// ([`GameTable::decayed_grant`]).
 ///
 /// [CR 122.1b]: https://yawgatog.com/resources/magic-rules/#R1221b
 #[cold]
 #[inline(never)]
 fn list_counters<L: Layout>(
     s: &Rederive<'_, L>,
+    t: &GameTable,
     list: &mut Option<Applying<L>>,
 ) -> Result<(), Full> {
     for (slot, keywords, timestamp) in s.keyword_counters() {
         let Some(position) = s.battlefield_position(slot) else {
             continue;
         };
-        push::<L>(
-            list,
-            timestamp,
-            Target::Position(index::<L>(position)),
-            L::Card::FIRST,
-            LayerChange::AddKeywords(keywords),
-            None,
-        )?;
+        let on = Target::Position(index::<L>(position));
+        let change = LayerChange::AddKeywords(keywords);
+        push::<L>(list, timestamp, on, L::Card::FIRST, change, None)?;
+        if keywords.contains(Keywords::DECAYED)
+            && let Some(decayed) = t.decayed_grant::<L>()
+        {
+            let change = LayerChange::Grant(decayed.grant, Words::NONE);
+            let from = Some(GrantSource::Counter);
+            push::<L>(list, timestamp, on, decayed.card, change, from)?;
+        }
     }
     Ok(())
 }

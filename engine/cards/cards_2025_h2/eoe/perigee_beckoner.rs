@@ -20,7 +20,7 @@ const RETURNS: Ability =
         tapped: true,
         linked: false,
         attacking: None,
-        counters: None,
+        counters: &[],
         changed: &[],
         attacking_if: None,
     }));

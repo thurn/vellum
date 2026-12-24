@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Indexes each game's triggered abilities by event kind and zone.
 
-use vellum_card::{AbilityIx, AbilityKind, CardDef, Face, FaceIx, GrantIx, ZoneSet};
+use vellum_card::{Ability, AbilityIx, AbilityKind, CardDef, Face, FaceIx, GrantIx, ZoneSet};
 
 use super::{GameTable, TableError};
 use crate::event::{EventKind, Listens};
@@ -22,9 +22,27 @@ pub(super) struct Indexed {
     pub(super) zones: Vec<ZoneSet>,
     /// Every card's kinds together, once the lists are finished.
     pub(super) all: Listens,
+    /// The place of the first granted ability that is decayed's ([`GameTable::decayed_grant`]).
+    decayed: Option<(usize, FaceIx, GrantIx)>,
 }
 
 impl Indexed {
+    /// The next card's granted abilities that trigger.
+    pub(super) fn push_granted(&mut self, def: &CardDef) {
+        let card = self.kinds.len();
+        self.decayed = self.decayed.or_else(|| {
+            def.face_ixs().find_map(|face| {
+                let i = (def.face(face).grants.iter()).position(Ability::is_decayed_trigger)?;
+                Some((
+                    card,
+                    face,
+                    GrantIx::new(u8::try_from(i).expect("a grant index")),
+                ))
+            })
+        });
+        self.push(granted(def).iter());
+    }
+
     /// The next card's listeners.
     pub(super) fn push<'a>(&mut self, of: impl Iterator<Item = &'a Listener>) {
         self.from
@@ -154,6 +172,16 @@ impl GameTable {
         self.granted.all
     }
 
+    /// Decayed's triggered ability as a card of the game grants it, which a decayed counter
+    /// gives its creature ([`vellum_card::CounterKind::grants_ability`]). Every card that puts
+    /// one lists it, so a game with such a counter has one, and which card's it is changes
+    /// nothing: the ability is the same.
+    pub fn decayed_grant<L: crate::Layout>(&self) -> Option<crate::state::GrantRef<L>> {
+        let (card, face, grant) = self.granted.decayed?;
+        let card = CardId::from_index(card);
+        Some(crate::state::GrantRef::on_face(self, card, face, grant))
+    }
+
     /// The triggered ability at `grant` among the grants across all faces of the card at
     /// `card`, if a continuous effect grants it and the engine matches it as a granted one
     /// ([`listener::granted_kind`]): its trigger and the kind of event it listens to. The
@@ -169,7 +197,7 @@ impl GameTable {
 }
 
 /// Listeners use the same card-wide grant index as the rows in the layers.
-pub(super) fn granted(def: &CardDef) -> Vec<Listener> {
+fn granted(def: &CardDef) -> Vec<Listener> {
     let mut listeners = Vec::new();
     let mut offset = 0;
     for face in def.face_ixs() {

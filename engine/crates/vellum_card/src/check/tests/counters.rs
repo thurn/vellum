@@ -1,0 +1,117 @@
+//! What an instruction that puts counters, a prevention shield with a "when damage is prevented
+//! this way" and a "for each color" need of their face.
+
+use super::checked;
+use crate::ability::Ability;
+use crate::check::{Checked, Malformed};
+use crate::continuous::ChosenKind;
+use crate::counter::CounterKind;
+use crate::definition::{CardDef, Face, Shape};
+use crate::effect::build::{
+    add_counters, choose, draw, for_each_color, prevent_next_damage_then, put_onto_battlefield,
+    sequence, target, those, you,
+};
+use crate::effect::{Effect, Objects, PutOnto};
+use crate::filter::Filter;
+use crate::ids::Zone;
+use crate::prompt::{Prompt, Purpose};
+use crate::target::TargetSpec;
+use crate::trigger::Trigger;
+
+static DECAY: Effect = add_counters(target(), CounterKind::Decayed, 1);
+
+/// What the check says of a face that puts a decayed counter and grants `grants`.
+fn decaying(grants: &'static [Ability]) -> Checked {
+    static ABILITIES: [Ability; 2] = [
+        Ability::spell()
+            .targeting(&[TargetSpec::creature()])
+            .effect(&DECAY),
+        Ability::decayed_sacrifice(),
+    ];
+    let face: &'static Face = Box::leak(Box::new(Face::EMPTY.abilities(&ABILITIES).grants(grants)));
+    CardDef {
+        name: "Test",
+        shape: Shape::Single,
+        faces: std::slice::from_ref(face),
+        tokens: &[],
+    }
+    .check()
+}
+
+#[test]
+fn a_decayed_counter_needs_the_ability_it_gives() {
+    const DECAYED: &[Ability] = &[Ability::decayed(1)];
+    const EXALTED: &[Ability] = &[Ability::exalted()];
+    assert_eq!(decaying(DECAYED), Ok(()));
+    assert_eq!(decaying(EXALTED), Err(Malformed::DecayedCounter));
+    assert_eq!(decaying(&[]), Err(Malformed::DecayedCounter));
+}
+
+const fn returned(counters: &'static [(CounterKind, u8)]) -> PutOnto {
+    PutOnto {
+        objects: target(),
+        under: None,
+        tapped: false,
+        linked: false,
+        attacking: None,
+        counters,
+        changed: &[],
+        attacking_if: None,
+    }
+}
+
+#[test]
+fn a_permanent_enters_with_each_kind_of_counter_once() {
+    use CounterKind::{Flying, Haste, Hexproof, Lifelink};
+    static THREE: PutOnto = returned(&[(Flying, 1), (Haste, 1), (Hexproof, 2)]);
+    static FOUR: PutOnto = returned(&[(Flying, 1), (Haste, 1), (Hexproof, 1), (Lifelink, 1)]);
+    static TWICE: PutOnto = returned(&[(Flying, 1), (Flying, 1)]);
+    const CARD: &[TargetSpec] = &[TargetSpec::graveyard_card(Filter::Any)];
+    const fn spell(effect: &'static Effect) -> [Ability; 1] {
+        [Ability::spell().targeting(CARD).effect(effect)]
+    }
+    static PUT_THREE: [Ability; 1] = spell(&put_onto_battlefield(&THREE));
+    static PUT_FOUR: [Ability; 1] = spell(&put_onto_battlefield(&FOUR));
+    static PUT_TWICE: [Ability; 1] = spell(&put_onto_battlefield(&TWICE));
+    assert_eq!(checked(&PUT_THREE), Ok(()));
+    assert_eq!(checked(&PUT_FOUR), Err(Malformed::ArrivalCounters));
+    assert_eq!(checked(&PUT_TWICE), Err(Malformed::ArrivalCounters));
+}
+
+#[test]
+fn a_prevention_rider_names_a_reflexive_ability() {
+    const SHIELD: Ability = Ability::spell().effect(&prevent_next_damage_then(&Filter::Any, 1));
+    const REFLEXIVE: &[Ability] = &[
+        SHIELD,
+        Ability::triggered(&Trigger::REFLEXIVE).effect(&draw(you(), 1)),
+    ];
+    const ENTERS: &[Ability] = &[
+        SHIELD,
+        Ability::triggered(&Trigger::ENTERS).effect(&draw(you(), 1)),
+    ];
+    assert_eq!(checked(REFLEXIVE), Ok(()));
+    assert_eq!(checked(ENTERS), Err(Malformed::PreventionRider));
+    assert_eq!(checked(&[SHIELD]), Err(Malformed::PreventionRider));
+}
+
+#[test]
+fn for_each_color_is_a_choice_and_its_counters() {
+    const AMONG: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Chosen(ChosenKind::Color),
+    };
+    const fn pick(purpose: Purpose) -> Effect {
+        choose(you(), AMONG, Prompt::new(purpose).most(1))
+    }
+    const PUT: Effect = add_counters(those(), CounterKind::PlusOne, 1);
+    const WELL_FORMED: &[Ability] = &[Ability::spell().effect(&for_each_color(&sequence(&[
+        pick(Purpose::ChooseOfColor),
+        PUT,
+    ])))];
+    const PLAIN: &[Ability] =
+        &[Ability::spell().effect(&for_each_color(&sequence(&[pick(Purpose::Choose), PUT])))];
+    const NO_CHOICE: &[Ability] = &[Ability::spell().effect(&for_each_color(&draw(you(), 1)))];
+    assert_eq!(checked(WELL_FORMED), Ok(()));
+    assert_eq!(checked(PLAIN), Err(Malformed::ForEachColor));
+    assert_eq!(checked(NO_CHOICE), Err(Malformed::ForEachColor));
+}

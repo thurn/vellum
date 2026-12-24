@@ -85,6 +85,7 @@ static WARD: CardDef = CardDef {
                 from: None,
                 side: PreventSide::To,
                 combat_only: false,
+                then: None,
             }),
         ],
         ..Face::EMPTY

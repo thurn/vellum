@@ -648,6 +648,7 @@ fn discards_of<L: Layout>(
         | Effect::Unless { .. }
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
+        | Effect::ForEachColor(_)
         | Effect::Repeat { .. }
         | Effect::Choose { .. }
         | Effect::ChooseCards { .. }

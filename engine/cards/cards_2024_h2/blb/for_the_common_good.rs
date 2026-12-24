@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::ForTheCommonGood
                 of: target(),
                 count: Amount::X,
                 except: None,
-                arrival: Arrival::NONE,
+                arrival: &Arrival::NONE,
             },
             modify(
                 permanents(Filter::All(&[Filter::Token, yours()])),

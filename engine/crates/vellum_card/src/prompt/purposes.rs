@@ -409,6 +409,11 @@ purposes! {
     /// The Equipment to attach (see CR 701.3a), asked before what to attach it to where it
     /// may be declined: "Attach an Equipment." Gilgamesh, Master-at-Arms and Zack Fair.
     AttachWhich = "attach-which" => Pick,
+    /// One pick of a "for each color" ([`crate::Effect::ForEachColor`]), of an object of one
+    /// color: "Choose a white Dragon." [`Prompt::count`] is the place of the color among
+    /// white, blue, black, red and green, and the prompt is about what was already picked for
+    /// the colors before.
+    ChooseOfColor = "choose-of-color" => Pick,
     /// What to attach the Equipment already picked to, the one object the prompt is about:
     /// "Attach Dark Knight's Greatsword to a Samurai."
     AttachTo = "attach-to" => Pick,

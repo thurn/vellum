@@ -68,7 +68,7 @@ pub static CARD: CardDef = card_with_shape(
                             tapped: false,
                             linked: false,
                             attacking: None,
-                            counters: None,
+                            counters: &[],
                             changed: &[],
                             attacking_if: None,
                         }),

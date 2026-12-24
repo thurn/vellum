@@ -157,7 +157,7 @@ const fn offers_choice(effect: &Effect) -> bool {
         | Branches::ForEachPlayer(_)
         | Branches::ForEachObject(_)
         | Branches::Repeat { .. }
-        | Branches::WhenFound(_)
+        | Branches::Within(_)
         | Branches::Table(_)
         | Branches::Single => false,
     }

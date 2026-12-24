@@ -578,10 +578,12 @@ pub struct PutOnto {
     /// arrives ([CR 122.6]): "Some spells and abilities refer to counters being put on an
     /// object. This refers to putting counters on that object while it’s on the battlefield
     /// and also to an object that’s given counters as it enters the battlefield." Gemstone
-    /// Caverns enters with a luck counter this way.
+    /// Caverns enters with a luck counter this way. Several kinds are all there as it arrives
+    /// ("with a hexproof counter and an indestructible counter on it"), each kind once and at
+    /// most [`MOST_ARRIVAL_COUNTERS`] of them. Empty for none.
     ///
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
-    pub counters: Option<(CounterKind, u8)>,
+    pub counters: &'static [(CounterKind, u8)],
     /// "It's a Skeleton in addition to its other types and has no abilities": changes each
     /// permanent enters with and keeps as long as it stays. It never has what they take away on
     /// the battlefield, so nothing that says about entering happens
@@ -593,6 +595,10 @@ pub struct PutOnto {
     /// they enter untapped and attack nothing. `None` always applies them.
     pub attacking_if: Option<&'static Filter>,
 }
+
+/// The most kinds of counter one effect gives a permanent as it arrives
+/// ([`PutOnto::counters`]).
+pub const MOST_ARRIVAL_COUNTERS: usize = 3;
 
 impl PutOnto {
     /// How each permanent arrives: tapped, attacking and with counters, as for a token
@@ -620,8 +626,9 @@ pub struct Arrival {
     /// "And attacking": what it attacks as it enters (see CR 508.4), or `None` for not in
     /// combat.
     pub attacking: Option<Attacking>,
-    /// "With [n] [kind] counters on it": counters it is given as it enters (see CR 122.6).
-    pub counters: Option<(CounterKind, u8)>,
+    /// "With [n] [kind] counters on it": counters it is given as it enters (see CR 122.6), as
+    /// [`PutOnto::counters`] says.
+    pub counters: &'static [(CounterKind, u8)],
 }
 
 impl Arrival {
@@ -629,7 +636,7 @@ impl Arrival {
     pub const NONE: Arrival = Arrival {
         tapped: false,
         attacking: None,
-        counters: None,
+        counters: &[],
     };
     /// "Tapped": Magda, the Hoardmaster's Treasure and Baloth Prime's Beast.
     pub const TAPPED: Arrival = Arrival {
@@ -644,14 +651,14 @@ impl Arrival {
         Arrival {
             tapped: true,
             attacking: Some(Attacking::Players(Defenders::of(players))),
-            counters: None,
+            counters: &[],
         }
     }
 
     /// Whether it arrives as a permanent does by default: untapped, not attacking and with no
     /// counters.
     pub const fn is_none(&self) -> bool {
-        !self.tapped && self.attacking.is_none() && self.counters.is_none()
+        !self.tapped && self.attacking.is_none() && self.counters.is_empty()
     }
 }
 

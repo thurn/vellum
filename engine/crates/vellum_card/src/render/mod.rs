@@ -56,6 +56,7 @@ pub use costs::{
 mod designations;
 mod devotion;
 mod dice;
+mod each_color;
 mod each_player;
 mod effects;
 mod equip_choice;
@@ -105,6 +106,7 @@ pub use card::{
     render_face, render_face_read, render_granted_ability, render_mode,
 };
 pub use clauses::render_any_number;
+pub use each_color::render_permanent_of_color;
 pub use filters::{
     render_card_filter, render_card_filter_plural, render_card_filter_with_x,
     render_divided_recipients, render_optional_card_filter, render_optional_target_subject,
@@ -224,6 +226,12 @@ struct Ctx {
     /// Whether an "if [it] is dealt excess damage this way" came before, so that the amount of
     /// that damage ([`Amount::ExcessDamage`]) is "that much" in what follows.
     excess_named: bool,
+    /// Who [`Players::ThatPlayer`] is where the text says more than "that player": "that
+    /// source's controller" ([`Ctx::when_prevented`]).
+    that_player: Option<&'static str>,
+    /// What an [`crate::Effect::ForEachColor`] put on what it chose, for a condition that counts
+    /// them: "+1/+1 counters", and "Dragons".
+    put_for_colors: Option<(String, String)>,
     /// What the instruction before exiled every object of a kind, for an amount that counts
     /// them ([`Amount::ThatMany`]): "the number of creatures exiled this way".
     exiled_this_way: Option<String>,
@@ -385,6 +393,8 @@ impl Ctx {
             attached_said: None,
             paid_this_way: None,
             excess_named: false,
+            that_player: None,
+            put_for_colors: None,
             exiled_this_way: None,
             shuffled_this_way: None,
             other_subject: false,
@@ -426,6 +436,7 @@ impl Ctx {
         self.done_this_way = None;
         self.paid_this_way = None;
         self.excess_named = false;
+        self.put_for_colors = None;
         self.exiled_this_way = None;
         self.shuffled_this_way = None;
         self.other_subject = false;

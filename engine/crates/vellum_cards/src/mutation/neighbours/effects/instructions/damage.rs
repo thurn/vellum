@@ -1,8 +1,8 @@
 //! Neighbouring values of damage and prevention instructions.
 
 use vellum_card::{
-    Amount, DamageMatch, Duration, Effect, Filter, Objects, Players, PreventSide, Prevention,
-    Recipients, Rewrite,
+    AbilityIx, Amount, DamageMatch, Duration, Effect, Filter, Objects, Players, PreventSide,
+    Prevention, Recipients, Rewrite,
 };
 
 use super::super::super::operands::{self, objects_in, recipient_players};
@@ -68,6 +68,7 @@ pub(super) fn preventing(
     from: Option<&'static Filter>,
     side: PreventSide,
     combat_only: bool,
+    then: Option<AbilityIx>,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
     let prevent = |to, prevention, from, side, combat_only| Effect::PreventDamage {
@@ -76,6 +77,7 @@ pub(super) fn preventing(
         from,
         side,
         combat_only,
+        then,
     };
     for (name, to) in recipients(to, shielded, |to| {
         prevent(to, prevention, from, side, combat_only)

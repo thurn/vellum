@@ -10,6 +10,7 @@
 pub(crate) mod catalog;
 pub mod choices;
 mod choose;
+mod each_color;
 mod fight;
 mod instead;
 mod keyword;

@@ -96,7 +96,7 @@ static PERSIST: CardDef = vellum_card::card(
         .abilities(&[Ability::spell()
             .target(&TargetSpec::graveyard_card(Filter::Types(Types::CREATURE)))
             .effect(&put_onto_battlefield(&PutOnto {
-                counters: Some((CounterKind::MinusOne, 1)),
+                counters: &[(CounterKind::MinusOne, 1)],
                 ..onto_battlefield_under(target(), you())
             }))])],
 );

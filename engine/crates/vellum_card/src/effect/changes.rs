@@ -90,7 +90,7 @@ impl Effect {
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
-            | Branches::WhenFound(effect) => effect.find_mana_change(visit),
+            | Branches::Within(effect) => effect.find_mana_change(visit),
             Branches::Repeat { body, action, .. } => body
                 .find_mana_change(visit)
                 .or_else(|| action.and_then(|action| action.find_mana_change(visit))),

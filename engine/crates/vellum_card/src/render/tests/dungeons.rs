@@ -69,7 +69,7 @@ fn a_card_put_from_among_revealed_cards_renders_as_the_room_says() {
                     tapped: false,
                     linked: false,
                     attacking: None,
-                    counters: Some((CounterKind::PlusOne, 3)),
+                    counters: &[(CounterKind::PlusOne, 3)],
                     changed: &[],
                     attacking_if: None,
                 }),

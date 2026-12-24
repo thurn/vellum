@@ -33,6 +33,7 @@ use crate::table::{Capability, GameTable};
 use crate::zone::Place;
 use crate::zones::piles;
 
+mod entry_counters;
 mod leaving;
 mod left;
 mod prepare;
@@ -70,8 +71,9 @@ pub struct Entry<L: Layout = Small> {
     /// Counters of another kind than [`Entry::counters`] that it enters with too, which
     /// another permanent's replacement gives it ("enters with an additional +1/+1 counter on
     /// it"), so a planeswalker keeps its loyalty and gets them both. Counters of the same kind
-    /// are added to [`Entry::counters`] instead.
-    pub additional: Option<(CounterKind, L::Count)>,
+    /// are added to [`Entry::counters`] instead. The other kinds an effect gives are here too.
+    /// They fill from the front ([`Entry::enters_with`]).
+    pub additional: [Option<(CounterKind, L::Count)>; entry_counters::ADDITIONAL],
     /// The lore counters of a Saga's intrinsic entering replacement (one, unless a replacement
     /// of counters changed the number), which can be placed alongside other entry counters.
     pub saga_lore: L::Count,
@@ -154,11 +156,8 @@ pub(crate) fn arrive<L: Layout>(
     if !entry.changed.is_empty() {
         super::entry_choice::changed_as_entered(s, t, permanent, entry.changed)?;
     }
-    if let Some((kind, amount)) = entry.additional {
-        let object = s
-            .current(crate::state::ObjectRef::from(permanent))
-            .expect("just arrived");
-        let _ = s.add_counters(object, kind, amount, false)?;
+    if entry.additional[0].is_some() {
+        entry_counters::additional(s, permanent, entry.additional)?;
     }
     if let Some(time) = entry.time_of_day {
         crate::turn::day_night::entered_making(s, t, time);

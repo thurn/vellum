@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::DevastatingOnslaught
                 yours(),
             ])))
             .effect(&sequence(&[
-                create_copies_arriving(you(), target(), Amount::X, None, Arrival::NONE),
+                create_copies_arriving(you(), target(), Amount::X, None, &Arrival::NONE),
                 modify(
                     those(),
                     &[Modification::AddKeywords(Keywords::HASTE)],

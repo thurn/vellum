@@ -634,6 +634,21 @@ fn decision_what<L: Layout>(
     resolved_filter_what(t, obs, d, resolving)
 }
 
+/// "A white Dragon", what one choice of a "for each color" takes.
+fn of_color_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    resolving: &StackEntry<L>,
+) -> Option<String> {
+    let filter = resolving.ability_in(t)?.filter_at(d.filter?)?;
+    let words = obs.shown().entry_words(resolving);
+    let color = d.prompt.count;
+    Some(vellum_card::render::render_permanent_of_color(
+        filter, color, &words,
+    ))
+}
+
 /// What the permanent entering from `slot` may enter as a copy of: "a creature card".
 fn entering_copy_what<L: Layout>(
     t: &GameTable,
@@ -658,6 +673,9 @@ fn resolved_filter_what<L: Layout>(
     d: &Decision<L>,
     resolving: Option<&StackEntry<L>>,
 ) -> Option<String> {
+    if d.prompt.purpose == Purpose::ChooseOfColor {
+        return of_color_what(t, obs, d, resolving?);
+    }
     d.filter.zip(resolving).and_then(|(ix, e)| {
         let ability = e.ability_in(t)?;
         let filter = ability.filter_at(ix)?;

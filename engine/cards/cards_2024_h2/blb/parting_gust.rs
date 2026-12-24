@@ -35,7 +35,7 @@ pub static CARD: CardDef = Printed::PartingGust
                 linked: false,
                 attacking: None,
                 attacking_if: None,
-                counters: Some((CounterKind::PlusOne, 1)),
+                counters: &[(CounterKind::PlusOne, 1)],
                 changed: &[],
             }),
         ),
