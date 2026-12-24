@@ -332,3 +332,15 @@ pub(super) fn triggers_again(sources: Filter, cause: TriggerCause) -> Neighbours
     ));
     out
 }
+
+/// The other timing, and the other mana, of a permission to cast the cards a permanent exiled.
+pub(super) fn cast_exiled_neighbours(flash: bool, any_mana: bool) -> Neighbours<Governed> {
+    let of = |flash, any_mana| Governed::CastExiledWithThis { flash, any_mana };
+    vec![
+        (format!("flash {}", !flash), of(!flash, any_mana)),
+        (
+            format!("any type of mana {}", !any_mana),
+            of(flash, !any_mana),
+        ),
+    ]
+}

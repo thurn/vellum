@@ -23,8 +23,8 @@ use keyed::{granted_payment_neighbours, keyed_cost_neighbours};
 use modifications::modifications_of;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
 use small::{
-    activate_abilities, lands_from_the_other_zone, player_rule_neighbours, skipped_steps,
-    triggers_again, zone_governed,
+    activate_abilities, cast_exiled_neighbours, lands_from_the_other_zone, player_rule_neighbours,
+    skipped_steps, triggers_again, zone_governed,
 };
 use spells::{
     ability_cost_neighbours, alternative_cost_neighbours, spell_cap_neighbours,
@@ -694,22 +694,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             nth,
         } => spell_cost_neighbours(spells, change, nth),
         G::TriggersAgain { sources, cause } => triggers_again(sources, cause),
-        G::CastExiledWithThis { flash, any_mana } => vec![
-            (
-                format!("flash {}", !flash),
-                G::CastExiledWithThis {
-                    flash: !flash,
-                    any_mana,
-                },
-            ),
-            (
-                format!("any type of mana {}", !any_mana),
-                G::CastExiledWithThis {
-                    flash,
-                    any_mana: !any_mana,
-                },
-            ),
-        ],
+        G::CastExiledWithThis { flash, any_mana } => cast_exiled_neighbours(flash, any_mana),
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
         G::AlternativeCost {
             spells,
