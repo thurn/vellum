@@ -1,0 +1,19 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Grim Affliction {2}{B}
+//! Instant
+//!
+//! Put a -1/-1 counter on target creature, then proliferate. (Choose any number of permanents
+//! and/or players, then give each another counter of each kind already there.)
+// End of the generated card header.
+// Provisional (unread e84df15b858e, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::GrimAffliction
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::creature())
+        .effect(&sequence(&[
+            add_counters(target(), CounterKind::MinusOne, 1),
+            Effect::Proliferate,
+        ]))])
+    .card();
