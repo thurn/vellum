@@ -10,7 +10,7 @@ use kit_ui::input::FaceId;
 use vellum_protocol::card_records::PrintingIx;
 use vellum_protocol::protocol::PlayerView;
 
-use super::{FaceList, ListedFace, Plate, says_ability};
+use super::{FaceList, ListedFace, Plate, STACK_RULES_SIZE, says_ability};
 
 impl FaceList {
     /// Lists a plate face for each paragraph of each face's rules text that says a triggered
@@ -43,6 +43,7 @@ impl FaceList {
                         triggered,
                         choice: false,
                         scroll: false,
+                        rules_size: STACK_RULES_SIZE,
                         rules: paragraph.to_owned(),
                         title: None,
                     };
@@ -120,6 +121,7 @@ impl FaceList {
                     triggered: false,
                     choice: false,
                     scroll: false,
+                    rules_size: STACK_RULES_SIZE,
                     rules,
                     title: None,
                 };
@@ -286,6 +288,7 @@ impl FaceList {
                 triggered: true,
                 choice: false,
                 scroll: true,
+                rules_size: STACK_RULES_SIZE,
                 rules: String::new(),
                 title: None,
             }),

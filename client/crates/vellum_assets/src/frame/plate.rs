@@ -108,7 +108,7 @@ pub(super) fn draw_plate(
         curved,
     );
     // On a scanned choice, leave more room at the bottom for the curved plate.
-    let size = 0.74 * em;
+    let size = f32::from(plate.rules_size) / 100.0 * em;
     let rules_area = if curved { band } else { area };
     let room = Box2 {
         y: below_tab,

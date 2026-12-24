@@ -16,7 +16,7 @@ use vellum_protocol::protocol::{
 };
 use vellum_protocol::script::{Act, Fact};
 
-use super::{FaceList, Faces, ListedFace, Plate};
+use super::{ANSWER_RULES_SIZE, FaceList, Faces, ListedFace, Plate, STACK_RULES_SIZE};
 use crate::words::Words;
 
 /// The announced value of X for the spell in `slot` on `view`'s stack (including a resolving
@@ -247,7 +247,13 @@ impl FaceList {
                 if let Some((triggered, rules)) =
                     answer_plate(view, &decision.prompt, option, words)
                 {
-                    added |= self.add_custom_plate(base, triggered, false, &rules, None);
+                    added |= self.add_custom_plate(
+                        base,
+                        triggered,
+                        false,
+                        &rules,
+                        (None, ANSWER_RULES_SIZE),
+                    );
                     continue;
                 }
                 // A mode's label is its printed text, which the session sends as a literal. Any
@@ -277,7 +283,13 @@ impl FaceList {
                                 view.objects.iter().find(|object| object.slot == slot)
                             && let Some(source) = self.activation_choice_source(object)
                         {
-                            added |= self.add_custom_plate(source, false, true, rules, None);
+                            added |= self.add_custom_plate(
+                                source,
+                                false,
+                                true,
+                                rules,
+                                (None, STACK_RULES_SIZE),
+                            );
                         }
                     }
                     _ => {}
@@ -307,7 +319,13 @@ impl FaceList {
             let Some(source) = self.ability_source(name, view.ability_printing(item)) else {
                 continue;
             };
-            added |= self.add_custom_plate(source, *triggered, false, rules, title.as_deref());
+            added |= self.add_custom_plate(
+                source,
+                *triggered,
+                false,
+                rules,
+                (title.as_deref(), STACK_RULES_SIZE),
+            );
         }
         added
     }
@@ -656,7 +674,7 @@ impl FaceList {
         triggered: bool,
         choice: bool,
         rules: &str,
-        title: Option<&str>,
+        (title, rules_size): (Option<&str>, u8),
     ) -> bool {
         if self
             .custom_plate(source, triggered, choice, rules)
@@ -681,6 +699,7 @@ impl FaceList {
                 triggered,
                 choice,
                 scroll: false,
+                rules_size,
                 rules: rules.to_owned(),
                 title: title.map(str::to_owned),
             }),
