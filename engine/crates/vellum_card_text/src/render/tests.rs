@@ -38,6 +38,7 @@ mod paid_kinds;
 mod payments;
 mod protection;
 mod repeats;
+mod resolution_if;
 mod retarget;
 mod sacrifice;
 mod self_reference;
