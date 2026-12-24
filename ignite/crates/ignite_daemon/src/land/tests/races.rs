@@ -633,7 +633,9 @@ fn conflict_after_a_lost_pass() -> (Arc<World>, Holders) {
         let mut repo = other.git.repo.lock().unwrap();
         repo.conflicts.insert(tree_path(), vec![CORE.to_owned()]);
     });
-    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+    // Outside an activity no watcher reads the tip during the gate, which would end this
+    // landing with the conflict before it lost a pass and took its turn.
+    let reply = world.land_as("tree-01", "local_a");
     assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
     assert_eq!(world.hub.turns_taken(), 1);
     assert_eq!(world.hub.holder("staging"), None);
