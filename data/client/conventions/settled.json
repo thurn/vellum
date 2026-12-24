@@ -780,6 +780,11 @@
       "recording": "speed-max",
       "at": "end",
       "shows": "region \"Your speed\""
+    },
+    "Separating cards into piles": {
+      "recording": "curator-choosing",
+      "at": "end",
+      "shows": "text \"Select a pile\""
     }
   }
 }

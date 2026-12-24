@@ -1479,6 +1479,26 @@ restore the old behavior.
   title "Saddle {count}", with Auto Pay and Submit. Activating Caustic Bronco's
   Saddle 3 titles the creature pick "Saddle 3" (3sEoP_s4DQE 54:04.0, 3sEoP_s4DQE
   54:08.0).
+- **Separating cards into piles.** A player who separates cards into piles, as
+  Curator of Destinies has its controller do, sees "Divide Cards Into Piles"
+  over two boxes, one over the other. All the cards start face up in the lower
+  one. A drag or a click moves a card between them, and a card moved to the
+  upper box turns to its card back on the way. The pointer over it shows its
+  face with "Private Information". "Done" confirms, also with a pile empty. The
+  player who chooses sees "Select a pile": the face-down cards as card backs
+  over "Pile 1", and the face-up cards over "Pile 2", side by side, or one over
+  the other on a phone. Each pile has its own "Choose" button under it, or at
+  its left on a phone with no height for that, and no key chooses a pile.
+  Nothing on screen names a face-down card to the player who chooses. "Divide
+  Cards Into Piles" stands over "Drag cards to move them between piles. The top
+  pile will be face-down.", with the cards face up in a lower row and one "Done"
+  button. A card dragged to the upper row turns to its owner's card back. The
+  opponent's Curator of Destinies shows "Select a pile" over "Choose a pile.": a
+  tight fan of two card backs over "Pile 1" at the left, and one of three faces
+  over "Pile 2" at the right, each over a blue "Choose" button. The card on the
+  stack is hidden meanwhile, and "View Battlefield" is at the upper right. The
+  chosen pile then flies to its owner's hand and the other to the graveyard
+  (QPaMM489gGE 1:02:40.0, QPaMM489gGE 1:01:24.0).
 - **Speed.** A player with a speed has a tile at the left edge of the table, on
   the side of their lands that faces the middle: a plate with the number on a
   black disc, and right of it four chevrons that point away from the player. As

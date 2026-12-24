@@ -172,7 +172,7 @@ impl Client {
             return None;
         }
         let prompt = prompts.current()?;
-        if let Some(button) = prompt.buttons.iter().find(|button| button.primary) {
+        if let Some(button) = game_hud::prompts::forward_button(prompt) {
             return button
                 .enabled
                 .then(|| Action::new(bar::Message::Button(button.id)));

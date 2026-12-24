@@ -252,14 +252,27 @@ pub fn ways(prompt: &PromptView) -> impl Iterator<Item = &PromptButton> {
     })
 }
 
+/// Whether `prompt` asks the player to choose one of two piles, each with its own button under it.
+pub(crate) fn chooses_pile(prompt: &PromptView) -> bool {
+    matches!(&prompt.body, ShapeBody::Mode { piles, .. } if !piles.is_empty())
+}
+
+/// The one button that `prompt` puts forward, which a key that confirms presses. Both buttons of
+/// a choice between two piles are drawn as primary, and no key chooses one for the player.
+#[must_use]
+pub fn forward_button(prompt: &PromptView) -> Option<&PromptButton> {
+    (prompt.buttons.iter()).find(|button| button.primary && !chooses_pile(prompt))
+}
+
 /// The buttons of `prompt` that belong in the action dock. Ways and zone tabs have their
-/// own controls, as does the mana wheel's decline. A regular mulligan is hidden when a
+/// own controls, as do the piles a player chooses between and the mana wheel's decline. A regular mulligan is hidden when a
 /// free mulligan is offered, told apart by each button's `kind` rather than its words.
 pub fn bar_buttons(prompt: &PromptView) -> impl Iterator<Item = &PromptButton> {
     let has_free_mulligan = prompt.is(Purpose::Mulligan)
         && (prompt.buttons.iter()).any(|button| button.kind == ButtonKind::FreeMulligan);
     let inline_decline = catalog::inline_decline(prompt).map(|button| button.id);
     (prompt.buttons.iter())
+        .filter(|button| !(chooses_pile(prompt) && matches!(button.id, ButtonId::Option { .. })))
         .filter(|button| !ways(prompt).any(|way| way.id == button.id))
         .filter(|button| !matches!(button.id, ButtonId::ShowZone { .. }))
         .filter(move |button| Some(button.id) != inline_decline)

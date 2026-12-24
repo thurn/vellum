@@ -2,8 +2,8 @@
 
 use super::row;
 use crate::table::{
-    Across, HandData, Layout, PlayerAnchor, RegionFit, RowZoom, Seated, StackData, StackPlacement,
-    TableShape, TraySpace, two_players,
+    Across, HandData, Layout, PlayerAnchor, RegionFit, RowZoom, Seated, SecondPile, StackData,
+    StackPlacement, TableShape, TraySpace, two_players,
 };
 use game_art::art::orb;
 use kit_base::data::Card;
@@ -90,11 +90,14 @@ pub(super) fn tray(
         stage_height: data.stage_height,
         y: data.y,
         height: data.height,
+        choose_button: size::BUTTON_HEIGHT,
         across: Across::Middle {
             half_most: data.half_most,
             stack_side: data.stack_side,
         },
-        second: None,
+        second: SecondPile::Shared {
+            piles_height: data.height,
+        },
         pick: None,
         most: data.most,
         least: data.least,

@@ -134,6 +134,7 @@ fn a_put_back_tray_uses_the_deck_geometry_of_its_own_profile() {
         piles: vec![vec![], vec![ObjectId(1)]],
         rooms: vec![Some(1), Some(1)],
         kind: TrayKind::PutBack,
+        ..Held::default()
     };
     for (definition, count) in data.profiles.iter().zip([5, 3]) {
         let table = Table::new(Arc::clone(&data), definition.usual_window());
@@ -168,6 +169,7 @@ fn a_tray_narrower_than_a_card_keeps_its_cards_and_drops_inside_the_band() {
             piles: vec![vec![], vec![]],
             rooms: vec![Some(1), Some(1)],
             kind,
+            ..Held::default()
         };
         let empty = table.tray_poses(&held);
         assert!(empty.cards.is_empty());

@@ -340,6 +340,7 @@ fn a_card_let_go_in_a_box_lands_before_the_first_card_whose_middle_is_past_it() 
         piles: vec![vec![ObjectId(1)], vec![ObjectId(2), ObjectId(3)]],
         rooms: vec![None, None],
         kind: TrayKind::Boxes,
+        ..Held::default()
     };
     let boxes = tray_boxes(&held, space, size);
     assert_eq!(boxes.len(), 2, "a box for each pile");
@@ -376,6 +377,7 @@ fn a_card_let_go_in_a_box_lands_before_the_first_card_whose_middle_is_past_it() 
         piles: vec![vec![ObjectId(1), ObjectId(2)]],
         rooms: Vec::new(),
         kind: TrayKind::Boxes,
+        ..Held::default()
     };
     assert!(
         tray_boxes(&one, space, size).is_empty(),

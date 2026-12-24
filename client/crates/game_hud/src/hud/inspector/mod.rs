@@ -179,7 +179,12 @@ impl StateUpdate<Inspector> for Draw<'_> {
                 ))
             })
         {
-            let area = inputs.area();
+            // The lines under the face, such as the note on a private card, can reach further down
+            // than the placement search allows for. The panel ends over a phone's home indicator.
+            let mut area = inputs.area();
+            let window = self.profile.window();
+            let safe_bottom = window.size.height - window.safe_area.bottom;
+            area.height = area.height.min(safe_bottom - area.y);
             let other = inputs.transformed_from_face();
             self.layer
                 .float(floats::INSPECTOR, Some(view::inspector(&inputs)));
@@ -393,7 +398,9 @@ impl Inspector {
                 face_down || pinned.is_some() || refusal.is_some() || permission_tip.is_some()
             }
             ZoneName::Graveyard | ZoneName::Exile | ZoneName::Library => {
-                element.state.has(StateBits::SHOWN) && !face_down
+                // Only a face-down card in a pile the player is still separating takes the
+                // pointer (`Turned::Down` in `game_table`).
+                element.state.has(StateBits::SHOWN) && (!face_down || element.interactive)
             }
             _ => false,
         };

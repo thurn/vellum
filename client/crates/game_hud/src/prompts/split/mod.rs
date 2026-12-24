@@ -13,5 +13,6 @@ pub(super) fn own(shown: Option<Shown>, was: Option<Shown>, steps: &mut Steps) {
 }
 
 pub(crate) use view::ends_area;
+pub(in crate::prompts) use view::label;
 
 prompt_feature!(Split, view::view, own);

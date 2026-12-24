@@ -37,7 +37,7 @@ const SIZE: Size = Size {
     height: 900.0,
 };
 
-fn button(id: ButtonId, label: &str, primary: bool, enabled: bool) -> PromptButton {
+pub(super) fn button(id: ButtonId, label: &str, primary: bool, enabled: bool) -> PromptButton {
     PromptButton {
         id,
         label: Msg::literal(label),
@@ -92,7 +92,7 @@ pub(super) fn deciding(
 }
 
 /// Presses the element at `index` of `frame` and returns the click it queued, if any.
-fn press(client: &mut Client, at: Vec2) -> Option<Click> {
+pub(super) fn press(client: &mut Client, at: Vec2) -> Option<Click> {
     client.handle(pointer(PointerPhase::Down, at));
     client.handle(pointer(PointerPhase::Up, at));
     match client.next_command() {
@@ -883,7 +883,7 @@ fn card_names(chosen: Option<u16>) -> PromptView {
     )
 }
 
-fn send_key(client: &mut Client, code: KeyCode) -> Option<Click> {
+pub(super) fn send_key(client: &mut Client, code: KeyCode) -> Option<Click> {
     client.handle(Input::Device(DeviceInput::Key(Key {
         code,
         phase: KeyPhase::Down,

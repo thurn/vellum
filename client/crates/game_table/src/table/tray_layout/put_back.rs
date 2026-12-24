@@ -15,7 +15,7 @@ pub(super) fn put_back(held: &Held, space: &TraySpace, span: (f32, f32)) -> Laid
     let [onto, hand] = [held.piles[0].len(), held.piles[1].len()];
     let rooms = rooms_of(held);
     let band = space.region(span);
-    let second = space.second.map(|second| Rect {
+    let second = space.second_band().map(|second| Rect {
         y: second.y,
         height: second.height.max(0.0),
         ..band

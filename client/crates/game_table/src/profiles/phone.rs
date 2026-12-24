@@ -46,7 +46,7 @@ use vellum_protocol::protocol::Side;
 use super::row;
 use crate::table::{
     Across, Camera, CameraData, CentredStack, HandData, Layout, PlayerAnchor, RegionFit, RowZoom,
-    Seated, Second, StackPlacement, TraySpace, Window, two_players,
+    Seated, Second, SecondPile, StackPlacement, TraySpace, Window, two_players,
 };
 use kit_base::data::Card;
 use kit_base::data::profiles::{
@@ -404,11 +404,12 @@ pub(super) fn tray_in(
         stage_height: window.size.height,
         y: top,
         height: bands.middle.top - shape.inset - top,
+        choose_button: data.button_height,
         across: Across::Column {
             left: bands.left + data.phase_room,
             width: bands.right - phase.max(dock_room) - bands.left - data.phase_room,
         },
-        second: Some(Second {
+        second: SecondPile::Own(Second {
             y: foot,
             height: buttons - foot,
         }),

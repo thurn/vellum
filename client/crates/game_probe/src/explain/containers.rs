@@ -79,7 +79,7 @@ pub fn containers(layout: &Layout) -> impl Iterator<Item = ContainerInfo> + '_ {
     });
     groups.chain(std::iter::once(ContainerInfo {
         name: "tray",
-        container: if layout.tray.second.is_some() {
+        container: if layout.tray.second_band().is_some() {
             "prompt tray with stacked boxes"
         } else {
             "prompt tray with side-by-side boxes"

@@ -10,6 +10,7 @@ fn put_back(table: &mut Table, top: Vec<ObjectId>, hand: Vec<ObjectId>, now: u64
         piles: vec![top, hand],
         rooms: vec![Some(2), None],
         kind: TrayKind::PutBack,
+        ..Held::default()
     };
     let poses = table.tray_poses(&held);
     table.lift(held, poses, (now, now + 200), Curve::EASE_OUT, None);
@@ -72,6 +73,7 @@ fn a_scry_lays_its_piles_in_one_row_with_the_top_card_rightmost() {
         piles: vec![vec![bottomed], vec![kept, under]],
         rooms: vec![None, None],
         kind: TrayKind::Scry,
+        ..Held::default()
     };
     let mut table = Table::new(crate::test_data::data(), Window::default());
     table.apply(&ViewBuilder::new().build());
@@ -168,6 +170,7 @@ fn a_surveil_keeps_both_drop_targets_in_a_tall_window() {
                 piles: vec![graveyard, library],
                 rooms: vec![None, None],
                 kind: TrayKind::Surveil,
+                ..Held::default()
             };
             let at = format!("{width} x {height}, {:?}", held.piles);
             let boxes = tray_boxes(&held, space, size);
@@ -226,6 +229,7 @@ fn a_drag_preview_moves_the_carried_card_whatever_order_its_index_came_from() {
         piles: vec![cards.clone()],
         rooms: vec![None],
         kind: TrayKind::SingleBox,
+        ..Held::default()
     };
     let rest = table.tray_poses(&held);
     table.lift(held, rest.clone(), (0, 0), Curve::EASE_OUT, None);

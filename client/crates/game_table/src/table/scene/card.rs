@@ -99,7 +99,8 @@ impl Table {
         state |= u32::from(loading) * LOADING;
         // A copy beneath the top card peeks out too little to be pressed by itself.
         // A pile is pressed through its top card. The tray makes only its own cards pressable.
-        let interactive = state & StateBits::FACE_DOWN == 0
+        // A card the prompt's player turned face down can still be dragged back or pressed.
+        let interactive = (state & StateBits::FACE_DOWN == 0 || self.turned_in_tray(slot))
             && object.copies > 0
             && !name.is_empty()
             && self.pressable(slot, (object.place, shown.zone), waiting)
@@ -153,7 +154,10 @@ impl Table {
         effects::card::write(effects, dress.effects, target, dress.now, &held, builder);
         self.write_shadow((Some(slot), object.place), &look.pose, under_way, builder);
         let band = builder.node_band(at);
-        self.write_loading((slot, loading), &look.pose, (dress, band), builder);
+        // The spinner of a face that has just arrived must not finish fading on a card's back.
+        if look.state & StateBits::FACE_DOWN == 0 {
+            self.write_loading((slot, loading), &look.pose, (dress, band), builder);
+        }
         let mythic = self.mythic(name, listed, left_stack, faces);
         own::write_any(
             (slot, shown, landed, mythic),

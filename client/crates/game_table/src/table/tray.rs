@@ -5,7 +5,7 @@
 use vellum_protocol::protocol::{ObjectId, PlayerView};
 
 use super::scene::SceneObject;
-use super::tray_layout::{Held, TrayArrangement, TrayKind, TrayPoses, tray_poses};
+use super::tray_layout::{Held, TrayArrangement, TrayKind, TrayPoses, Turned, tray_poses};
 use super::{Placement, Rest, Table};
 use kit_base::pose::between;
 use kit_base::pose::{Curve, Pose};
@@ -242,6 +242,13 @@ impl Table {
         self.held.as_ref().is_some_and(|held| {
             (held.piles.iter().flatten()).any(|card| usize::from(card.0) == slot)
         })
+    }
+
+    /// Whether the card in `slot` lies in a face-down pile of the tray that the player may take
+    /// it out of again (`Turned::Down`). It takes the pointer though its face is hidden.
+    #[must_use]
+    pub(super) fn turned_in_tray(&self, slot: usize) -> bool {
+        self.held.as_ref().and_then(|held| held.turned(slot)) == Some(Turned::Down)
     }
 
     /// Whether the card in `slot` may be hovered: not behind a viewer or a modal prompt's shade

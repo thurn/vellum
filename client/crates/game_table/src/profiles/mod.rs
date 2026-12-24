@@ -4,7 +4,7 @@ use glam::Vec2;
 use kit_base::data::Card;
 use kit_base::data::profiles::{PlayerSlot, ProfileData, Profiles, Region, Row, SlotName};
 use kit_base::geometry::{Rect, Window};
-use kit_base::tokens::size;
+use kit_base::tokens::{size, space};
 use kit_scene::{SizeClass, Slot};
 use kit_space::arrange::Pile;
 use kit_ui::widgets::screen::ScreenColumn;
@@ -314,6 +314,18 @@ impl<'a> Profile<'a> {
             let per_point = tray.stage_height / height;
             let inset = self.window.safe_area;
             tray.safe = (inset.left * per_point, inset.right * per_point);
+            // Piles to separate or to choose from reach down to the viewer's step stops, which
+            // stay in use under a prompt.
+            if let crate::table::SecondPile::Shared { piles_height } = &mut tray.second
+                && self.data.table.anchored.is_some()
+                && let Some(player) = self.player_slot(PlayerSlot::Player, Side::YOU)
+            {
+                let face = game_art::art::orb::face_offset(Side::YOU);
+                let middle = player.rect.centre().y + face * self.data.play.life.orb_scale;
+                let stops =
+                    middle - self.stops_raise(Side::YOU) - size::STEP - size::STEP_ROW_GAP / 2.0;
+                *piles_height = ((stops - space::S) * per_point - tray.y).max(0.0);
+            }
         }
         tray
     }
