@@ -291,7 +291,11 @@ pub const fn choose_type_among(player: Players, among: &'static Filter) -> Effec
 pub const fn choose_at_random(among: Objects) -> Effect {
     Effect::ChooseAtRandom(among)
 }
-/// [`Effect::LookAt`]: "[player] looks at [cards]".
+
+/// [`Effect::LookAt`]: "[player] looks at [cards]", cards of a hidden zone
+/// ([CR 400.2](https://yawgatog.com/resources/magic-rules/#R4002)): "Hidden zones are
+/// zones in which not all players can be expected to see the cards' faces." The player
+/// knows them from then on; no one else learns anything.
 pub const fn look_at(player: Players, cards: Objects) -> Effect {
     Effect::LookAt { player, cards }
 }

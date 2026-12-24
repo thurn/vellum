@@ -100,7 +100,9 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
             prompt.purpose,
             Purpose::Surveil
                 | Purpose::Separate
+                | Purpose::SeparateRevealed
                 | Purpose::ChoosePile
+                | Purpose::ChooseRevealedPile
                 | Purpose::ExileCost
                 | Purpose::ExileOtherCost
                 | Purpose::ForageCost

@@ -39,6 +39,7 @@ mod block_keywords;
 mod blocked_by;
 mod card;
 mod cast_offer;
+mod choices;
 mod choosable;
 pub use choosable::render_choosable;
 mod chosen;

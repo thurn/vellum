@@ -642,6 +642,11 @@ impl Ctx {
             );
             let names: Vec<String> = zones.iter().map(|&z| zone_name(z).to_owned()).collect();
             let cards = c.count_of(count, &one, &many);
+            // "A card named Magnifying Glass and/or a card named Thinking Cap".
+            let one_of_each = match (found, filter) {
+                (Found::OneOfEach(_), Filter::AnyOf(kinds)) => Some(c.one_of_each_of(kinds)),
+                _ => None,
+            };
             // "With that name", of the card exiled just before.
             let cards = if matches!(found, Found::ExileCounting { .. })
                 && filter == Filter::SameNameAs(&Objects::Those)
@@ -651,7 +656,9 @@ impl Ctx {
                 cards
             };
             // The searcher needn't find what a hidden zone holds (see CR 701.23b).
-            let cards = if matches!(count, Amount::Fixed(n) if n > 1 && n < u8::MAX) {
+            let cards = if let Some(cards) = one_of_each {
+                cards
+            } else if matches!(count, Amount::Fixed(n) if n > 1 && n < u8::MAX) {
                 format!("up to {cards}")
             } else {
                 cards
@@ -661,10 +668,13 @@ impl Ctx {
                 Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
-                | Found::OneOfEach(_)
                 | Found::Sorted { .. }
                 | Found::ByType(_)
                 | Found::TappedWithCounters { .. } => unreachable!("library search only"),
+                Found::OneOfEach(to) => {
+                    let place = c.put_to(searcher, to);
+                    format!("{} {it} {place}", c.verb("put", "puts"))
+                }
                 Found::Exile | Found::ExileWithThis | Found::ExileCounting { .. } => {
                     format!("{} {it}", c.verb("exile", "exiles"))
                 }

@@ -47,7 +47,11 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_separate_subtitle(),
                 ..Said::arranges(Msg::prompt_separate_title())
             },
-            Purpose::ChoosePile => Said {
+            Purpose::SeparateRevealed => Said {
+                subtitle: Msg::prompt_separate_revealed(),
+                ..Said::arranges(Msg::prompt_separate_title())
+            },
+            Purpose::ChoosePile | Purpose::ChooseRevealedPile => Said {
                 title: Msg::prompt_choose_pile_title(),
                 subtitle: Msg::prompt_choose_pile_subtitle(),
                 confirm: Msg::prompt_choose_pile_confirm(),

@@ -1,0 +1,94 @@
+//! Choices made as an instruction is reached ([`ChoiceEffect`]), and the cost that reveals one of
+//! them ([`crate::CostAction::RevealChoice`]).
+
+use super::{Checked, Malformed};
+use crate::ability::{Ability, Behavior};
+use crate::continuous::ChosenKind;
+use crate::cost::{Cost, CostAction, CostPart};
+use crate::effect::{Branches, ChoiceEffect, Effect};
+use crate::prompt::Shape;
+
+/// Whether `choice` is one the engine asks: a secret choice among two or more creature types, or
+/// one pick for each player.
+pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
+    match choice {
+        ChoiceEffect::ChooseSecretly { kind, among } => {
+            if matches!(kind, ChosenKind::CreatureType) && among.len() > 1 {
+                Ok(())
+            } else {
+                Err(Malformed::SecretChoice)
+            }
+        }
+        ChoiceEffect::ChooseForEachPlayer { prompt, .. } => {
+            if matches!(prompt.purpose.shape(), Shape::Pick) && prompt.most == 1 {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
+    }
+}
+
+/// Whether each cost that reveals a secret choice is on a face with an ability that makes one
+/// ([CR 607.2d]): "The second ability refers only to a choice made as a result of the first
+/// ability."
+///
+/// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+pub(super) const fn revealed(abilities: &[Ability]) -> Checked {
+    let mut reveals = false;
+    let mut chooses = false;
+    let mut i = 0;
+    while i < abilities.len() {
+        reveals = reveals || reveals_choice(abilities[i].cost());
+        chooses = chooses
+            || match abilities[i].body() {
+                Behavior::Data(effect) => chooses_secretly(effect),
+                Behavior::Custom(_) => false,
+            };
+        i += 1;
+    }
+    if reveals && !chooses {
+        Err(Malformed::SecretChoice)
+    } else {
+        Ok(())
+    }
+}
+
+const fn reveals_choice(cost: &Cost) -> bool {
+    let parts = cost.parts();
+    let mut i = 0;
+    while i < parts.len() {
+        if matches!(parts[i], CostPart::This(CostAction::RevealChoice)) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
+/// Whether `effect` is a secret choice, or a sequence or an option with one in it.
+const fn chooses_secretly(effect: &Effect) -> bool {
+    if matches!(effect, Effect::Choice(ChoiceEffect::ChooseSecretly { .. })) {
+        return true;
+    }
+    match effect.branches() {
+        Branches::Sequence(effects) => {
+            let mut i = 0;
+            while i < effects.len() {
+                if chooses_secretly(&effects[i]) {
+                    return true;
+                }
+                i += 1;
+            }
+            false
+        }
+        Branches::May(then) | Branches::If { then, .. } => chooses_secretly(then),
+        Branches::Unless(..)
+        | Branches::ForEachPlayer(_)
+        | Branches::ForEachObject(_)
+        | Branches::Repeat { .. }
+        | Branches::Within(_)
+        | Branches::Table(_)
+        | Branches::Single => false,
+    }
+}

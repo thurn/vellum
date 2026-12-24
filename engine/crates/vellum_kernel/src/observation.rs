@@ -17,7 +17,7 @@ use crate::state::{
     Derived, Flag, Object, Pending, PendingTrigger, Player, StackEntry, State, Turn, Zone, ZoneKey,
 };
 use crate::subgame::OuterGame;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::{Ability, Behavior, FaceIx, ObjectAbility, Objects, Words};
 
 /// The state as one player sees it. Slots are public handles; what is hidden is which card
@@ -444,6 +444,9 @@ impl<'a, L: Layout> Observation<'a, L> {
             if let Some(picks) = &picks {
                 picks.deal(s, t, unknown.as_slice());
             }
+        }
+        if t.can(Capability::SecretChoices) {
+            s.redraw_secret_choices(t, self.viewer, rng);
         }
         s.reseed(rng.next_u64());
         if let (Some(outer), Some(dealt)) = (self.root.outer.get(), s.outer.get_mut()) {

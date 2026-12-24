@@ -1,5 +1,5 @@
 //! Neighbours of an instruction to create tokens: the player who creates them, how many,
-//! whether they enter attacking, and for X/X tokens their size.
+//! whether they enter attacking, for X/X tokens their size, and the counters put on them after.
 
 use vellum_card::{Arrival, Attacking, Effect};
 
@@ -65,6 +65,25 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             for (name, size) in amounts(sized.size) {
                 let sized = leak(vellum_card::SizedTokens { size, ..*sized });
                 add(Kind::Amount, name, Effect::CreateSizedTokens(sized));
+            }
+        }
+        Effect::CreateTokensWithCounters(made) => {
+            player_count(
+                made.player,
+                made.count,
+                |player, count| {
+                    Effect::CreateTokensWithCounters(leak(vellum_card::CounteredTokens {
+                        player,
+                        count,
+                        ..*made
+                    }))
+                },
+                add,
+            );
+            for (name, counters) in amounts(made.counters) {
+                let made = leak(vellum_card::CounteredTokens { counters, ..*made });
+                let name = format!("counters {name}");
+                add(Kind::Amount, name, Effect::CreateTokensWithCounters(made));
             }
         }
         _ => {}

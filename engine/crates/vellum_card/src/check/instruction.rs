@@ -483,7 +483,9 @@ impl Scope<'_> {
             {
                 Err(Malformed::ChosenAmong)
             }
+            Effect::Choice(choice) => super::choices::choice(choice),
             Effect::Sequence(_)
+            | Effect::CreateTokensWithCounters(_)
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }

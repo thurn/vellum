@@ -533,7 +533,10 @@ purposes! {
     /// other player's, each 0 for a total below it.
     MayExchangeLife = "may-exchange-life" => YesNo,
     /// Which zones to search for "search your library and/or graveyard" (see CR 608.2d):
-    /// [`Purpose::SEARCH_LIBRARY`], [`Purpose::SEARCH_GRAVEYARD`] or [`Purpose::SEARCH_BOTH`].
+    /// [`Purpose::SEARCH_LIBRARY`], [`Purpose::SEARCH_GRAVEYARD`] or [`Purpose::SEARCH_BOTH`]. For
+    /// "search your graveyard, hand and/or library", whose player sees the hand and the graveyard
+    /// anyway, the one question is whether to search the library too:
+    /// [`Purpose::SEARCH_HAND_GRAVEYARD`] or [`Purpose::SEARCH_ALL`].
     SearchZone = "search-zone" => Mode,
     /// One card of the revealed ones taken in turns: into your hand, or, with a place of
     /// [`Place::Bottom`](super::Place::Bottom), put by your opponent on the bottom of your
@@ -613,4 +616,12 @@ purposes! {
     /// 118.12): 0 discards a card and 1 pays the prompt's mana, each offered only where it can
     /// be paid, or done to pay neither.
     MayPayEither = "may-pay-either" => Mode,
+    /// Which of the cards revealed go into the first of two face-up piles, as "reveal the top five
+    /// cards of your library and separate them into two piles" (see CR 700.3a), answered as
+    /// [`Purpose::Separate`] is.
+    SeparateRevealed = "separate-revealed" => Split,
+    /// Which of two face-up piles, answered as [`Purpose::ChoosePile`] is: 0 is the first pile,
+    /// whose cards the question is about, and 1 the second, the other cards of the prompt's count
+    /// at the top of the library.
+    ChooseRevealedPile = "choose-revealed-pile" => Mode,
 }

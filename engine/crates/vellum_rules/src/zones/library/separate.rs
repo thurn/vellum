@@ -1,5 +1,6 @@
-//! Cards looked at and separated into a face-down pile and a face-up pile, one of which
-//! another player chooses ([`vellum_card::Taken::FaceDownPile`]).
+//! Cards of the top of a library separated into two piles, one of which another player chooses: a
+//! face-down pile and a face-up pile of cards looked at ([`vellum_card::Taken::FaceDownPile`]), or
+//! two piles of cards revealed ([`vellum_card::Taken::RevealedPiles`]).
 //!
 //! Implements: CR 700.3, CR 700.3a, CR 700.3d
 
@@ -8,30 +9,24 @@ use vellum_card::Players;
 use super::revealed;
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose, Stop};
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::replacement::event::Reason;
 use crate::state::Zone;
 use crate::zones;
 
+/// The pile chosen and the other one.
+type Piles<L> = (Bitboard<<L as Layout>::Slot>, Bitboard<<L as Layout>::Slot>);
+
 /// "Look at the top [look] cards of your library and separate them into a face-down pile and a
 /// face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the
 /// other into your graveyard."
 ///
-/// The player picks the cards of the face-down pile, and the rest are the face-up pile
-/// ([CR 700.3a]): "Each of the affected objects must be put into exactly one of those piles,
-/// unless the effect specifies otherwise." Either pile may be empty ([CR 700.3d]): "A pile can
-/// contain zero or more objects." The cards stay in the library until a pile is chosen (see
-/// CR 700.3c).
-///
 /// The other players learn only the face-up cards. Each pick is hidden
 /// ([`choices::hidden_pick`]), so a state dealt anew for one of them puts the same slots in the
-/// face-down pile whatever cards it deals there. The choice of a pile is asked even when one is
-/// empty. With no card looked at, nothing is asked. The outcome is the cards of the pile that
+/// face-down pile whatever cards it deals there. The outcome is the cards of the pile that
 /// was chosen.
-///
-/// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
-/// [CR 700.3d]: https://yawgatog.com/resources/magic-rules/#R7003d
 #[cold]
 #[inline(never)]
 pub(super) fn instruction<L: Layout>(
@@ -43,39 +38,94 @@ pub(super) fn instruction<L: Layout>(
     let mut taken = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let looked = super::top(run.state(), player, look);
-        if looked.is_empty() {
-            continue;
+        zones::look_at(run.game(), player, looked);
+        let purposes = (Purpose::Separate, Purpose::ChoosePile);
+        if let Some((chosen, _)) = piles(run, player, looked, chooser, purposes)? {
+            taken |= chosen;
         }
-        let (game, resolution) = run.resolving();
-        zones::look_at(game, player, looked);
-        let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
-        let prompt = Prompt::new(Purpose::Separate)
-            .part(Part::First)
-            .count(count(looked));
-        let mut down = Bitboard::EMPTY;
-        while !(looked & !down).is_empty() {
-            let left = looked & !down;
-            let prompt = prompt.most(count(left));
-            let Some(slot) = choices::hidden_pick(game, resolution, player, left, prompt)? else {
-                break;
-            };
-            down.insert(slot);
-        }
-        let up = looked & !down;
-        revealed::reveal_dig(game, player, up)?;
-        let Some(chooser) = choices::choose_a_player(run, player, chooser)? else {
-            continue;
-        };
-        let (game, resolution) = run.resolving();
-        let (chosen, other) =
-            if choices::choose_pile(game, resolution, chooser, down, count(looked))? {
-                (down, up)
-            } else {
-                (up, down)
-            };
-        zones::move_all_by(game, player, chosen, Zone::Hand, Reason::Effect)?;
-        revealed::rest_to_graveyard(game, player, other)?;
-        taken |= chosen;
     }
     Ok(Outcome::acted_on(run.state(), taken))
+}
+
+/// "Reveal the top [look] cards of your library and separate them into two piles. An opponent
+/// chooses one of those piles. Put that pile into your hand and the other into your graveyard."
+///
+/// Every player sees every card, so the two questions name them
+/// ([`Purpose::SeparateRevealed`], [`Purpose::ChooseRevealedPile`]). The outcome is the cards of
+/// the other pile that reached a graveyard, as "for each card put into your graveyard this way"
+/// counts them: one that a replacement effect put elsewhere is not among them.
+#[cold]
+#[inline(never)]
+pub(super) fn instruction_revealed<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    look: u32,
+    chooser: Players,
+) -> Result<Outcome<L>, Stop> {
+    let mut buried = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let shown = super::top(run.state(), player, look);
+        revealed::reveal_dig(run.game(), player, shown)?;
+        let purposes = (Purpose::SeparateRevealed, Purpose::ChooseRevealedPile);
+        if let Some((_, other)) = piles(run, player, shown, chooser, purposes)? {
+            buried |= other.filter(|slot| run.state().object(slot).zone() == Zone::Graveyard);
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), buried))
+}
+
+/// Has `player` separate `cards`, on top of their library, into two piles and `chooser` choose
+/// one, puts that pile into the player's hand and the other into their graveyard, and returns
+/// the pile chosen and the other.
+///
+/// The player picks the cards of the first pile, and the rest are the second
+/// ([CR 700.3a]): "Each of the affected objects must be put into exactly one of those piles,
+/// unless the effect specifies otherwise." Either pile may be empty ([CR 700.3d]): "A pile can
+/// contain zero or more objects." The cards stay in the library until a pile is chosen (see
+/// CR 700.3c). Where the first pile is face down ([`Purpose::Separate`]), the cards of the second
+/// are revealed once the piles are made.
+///
+/// The choice of a pile is asked even when one is empty. With no cards nothing is asked.
+///
+/// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
+/// [CR 700.3d]: https://yawgatog.com/resources/magic-rules/#R7003d
+fn piles<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    chooser: Players,
+    (separate, choose): (Purpose, Purpose),
+) -> Result<Option<Piles<L>>, Stop> {
+    if cards.is_empty() {
+        return Ok(None);
+    }
+    let (game, resolution) = run.resolving();
+    let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    let prompt = Prompt::new(separate).part(Part::First).count(count(cards));
+    let mut first = Bitboard::EMPTY;
+    while !(cards & !first).is_empty() {
+        let left = cards & !first;
+        let prompt = prompt.most(count(left));
+        let Some(slot) = choices::hidden_pick(game, resolution, player, left, prompt)? else {
+            break;
+        };
+        first.insert(slot);
+    }
+    let second = cards & !first;
+    if separate == Purpose::Separate {
+        revealed::reveal_dig(game, player, second)?;
+    }
+    let Some(chooser) = choices::choose_a_player(run, player, chooser)? else {
+        return Ok(None);
+    };
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(choose).count(count(cards));
+    let (chosen, other) = if choices::choose_pile(game, resolution, chooser, first, prompt)? {
+        (first, second)
+    } else {
+        (second, first)
+    };
+    zones::move_all_by(game, player, chosen, Zone::Hand, Reason::Effect)?;
+    revealed::rest_to_graveyard(game, player, other)?;
+    Ok(Some((chosen, other)))
 }

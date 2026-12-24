@@ -332,6 +332,7 @@ pub(super) const fn granted(
                             | Duration::EndOfCombat
                             | Duration::UntilAnotherExiledWithThis
                             | Duration::UntilNextEndStep
+                            | Duration::EndOfTheirNextTurn
                             | Duration::WhileAffectedHas(_)
                             | Duration::WhileAttachedToIt(_)
                     )

@@ -7,10 +7,12 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
 
+mod action;
 mod casting;
 mod counter_parts;
 mod parts;
 mod x;
+pub use action::CostAction;
 pub use casting::{
     BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind,
     CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, GrantedKeyword,
@@ -201,75 +203,6 @@ pub enum CostPart {
     /// [CR 701.4a]: https://yawgatog.com/resources/magic-rules/#R7014a
     /// [CR 701.4b]: https://yawgatog.com/resources/magic-rules/#R7014b
     Behold(&'static Filter),
-}
-
-/// What paying a cost part does to an object.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CostAction {
-    /// [CR 701.26a](https://yawgatog.com/resources/magic-rules/#R70126a): "To tap a
-    /// permanent, turn it sideways from an upright position. Only untapped permanents can be
-    /// tapped." Of the object the cost is on, the tap symbol
-    /// ([CR 107.5](https://yawgatog.com/resources/magic-rules/#R1075)): "The tap symbol in an
-    /// activation cost means 'Tap this permanent.'"
-    Tap,
-    /// Of the object the cost is on, the untap symbol ([CR 107.6]): "The untap symbol in an
-    /// activation cost means 'Untap this permanent.' A permanent that's already untapped can't
-    /// be untapped again to pay the cost." Silkbind Faerie's "{1}{W/U}, {Q}: Tap target
-    /// creature." and Pili-Pala's "{2}, {Q}: Add one mana of any color."
-    ///
-    /// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
-    Untap,
-    /// [CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a): "To sacrifice a
-    /// permanent, its controller moves it from the battlefield directly to its owner's
-    /// graveyard."
-    Sacrifice,
-    /// [CR 701.9a](https://yawgatog.com/resources/magic-rules/#R7019a): "To discard a card,
-    /// move it from its owner's hand to that player's graveyard." Only a card in a hand can
-    /// be discarded, so an ability that discards the card it is on is activated from its
-    /// owner's hand, as cycling is.
-    Discard,
-    /// [CR 701.13a](https://yawgatog.com/resources/magic-rules/#R70113a): "To exile an
-    /// object, move it to the exile zone from wherever it is."
-    Exile,
-    /// [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a): "To reveal a card,
-    /// show that card to all players for a brief time."
-    Reveal,
-    /// "Remove a [kind] counter from" it, or with no kind "Remove a counter from" it, as Loch
-    /// Mare's and Flitterwing Nuisance's: a counter of any kind, which its player chooses as
-    /// they pay where it has more than one kind (CR 601.2h). Of chosen permanents, one counter
-    /// for each pick, and the same permanent may be picked again
-    /// ([`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`]).
-    RemoveCounter(Option<CounterKind>),
-    /// Return a permanent to its owner's hand.
-    ReturnToHand,
-    /// "Remove N [kind] counters from" it, for N of 2 or more ([`CostAction::RemoveCounter`]
-    /// is the one-counter form). It can be paid only if the object has N counters of the kind
-    /// ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay
-    /// it fully." Experiment One's "Remove two +1/+1 counters from this creature", Mindless
-    /// Automaton's and Golem Foundry's "Remove three charge counters from this artifact".
-    ///
-    /// With no kind, N counters of any kinds in total, chosen one at a time, as Loch Mare's
-    /// "Remove two counters from this creature".
-    ///
-    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-    RemoveCounters(Option<CounterKind>, u8),
-    /// "Put N [kind] counters on" it: every counter on the one object chosen, as blight's
-    /// ([CR 701.68a](https://yawgatog.com/resources/magic-rules/#R70168a)): "To “blight N”
-    /// means to put N -1/-1 counters on a creature you control." Wild Unraveling and
-    /// Bogslither's Embrace both offer blight as a cost.
-    PutCounters(CounterKind, u8),
-    /// "Choose" it, and nothing more ([`CostPart::Choose`]).
-    Choose,
-    /// "Exert [this]" ([CR 701.43a]): "To exert a permanent, you choose to have it not untap
-    /// during your next untap step." It is done to the object the cost is on, as Basri,
-    /// Tomorrow's Champion's "{W}, {T}, Exert Basri" does. It can always be paid
-    /// ([CR 701.43b]): "A permanent can be exerted even if it’s not tapped or has already been
-    /// exerted in a turn." The optional exert of an attacking creature is
-    /// [`crate::Ability::exert`].
-    ///
-    /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
-    /// [CR 701.43b]: https://yawgatog.com/resources/magic-rules/#R70143b
-    Exert,
 }
 
 /// The objects a cost part is paid with, which the player paying chooses as they pay
@@ -507,6 +440,7 @@ impl Cost {
             CostAction::Untap
             | CostAction::Exile
             | CostAction::Reveal
+            | CostAction::RevealChoice
             | CostAction::RemoveCounter(_)
             | CostAction::RemoveCounters(..)
             | CostAction::PutCounters(..)
@@ -621,6 +555,7 @@ impl Cost {
                     | CostAction::Untap
                     | CostAction::Discard
                     | CostAction::Reveal
+                    | CostAction::RevealChoice
                     | CostAction::RemoveCounters(..)
                     | CostAction::PutCounters(..)
                     | CostAction::Choose

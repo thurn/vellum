@@ -8,6 +8,7 @@
 //! Implements: none. Counts the land plays the turn module compares (see CR 305.2a).
 
 use vellum_card::Governed;
+use vellum_kernel::effects::{Affects, Payload};
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
 use crate::filter;
@@ -19,7 +20,8 @@ use crate::table::GameTable;
 /// The number of lands `player` can play this turn (see [CR 305.2a]): "compare the number of
 /// lands the player can play this turn with the number of lands they have already played this
 /// turn". The format's number, one in every format so far, and the extra plays of each
-/// permanent whose static ability makes a [`Governed::ExtraLandPlays`] for `player`. After one
+/// permanent whose static ability makes a [`Governed::ExtraLandPlays`] for `player` and of each
+/// resolved spell or ability that made one. After one
 /// test, the format's number in a game whose cards make no such change.
 ///
 /// [CR 305.2a]: https://yawgatog.com/resources/magic-rules/#R3052a
@@ -41,7 +43,7 @@ pub fn land_plays_left<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> 
 
 /// The extra land plays of [`land_plays`] in a game whose cards make some, of `of_kind`: the
 /// sum over the permanents that make one in force for `player`, each counted once for each such
-/// rule it makes. A rule change is numbered once for the game, so two permanents with the same
+/// rule it makes, and over the effects of resolved spells and abilities on `player`. A rule change is numbered once for the game, so two permanents with the same
 /// ability are counted as two, as two Explorations let a player play three lands. The sum is
 /// not bounded by a byte: there are at most as many rules as [`Rules::CAPACITY`], each adding
 /// at most 255, on each permanent.
@@ -66,6 +68,17 @@ fn extra_land_plays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, of_kin
             {
                 total += u32::from(n);
             }
+        }
+    }
+    // "You may play an additional land this turn." Each resolution made an entry of its own, so
+    // two of them add two plays, as two permanents do.
+    for effect in s.effects() {
+        if let (Affects::Player(who), Payload::Rule(id)) = (effect.affected, effect.payload)
+            && who == player
+            && in_force.contains(id)
+            && let Governed::ExtraLandPlays(n) = t.rule(id).what
+        {
+            total += u32::from(n);
         }
     }
     total

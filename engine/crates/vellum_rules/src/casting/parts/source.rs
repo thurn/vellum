@@ -10,10 +10,10 @@ use crate::card::{CostAction, CostPart};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::layout::Layout;
-use crate::replacement::event::{self, Reason, Sink};
+use crate::layout::{Layout, Number as _};
+use crate::replacement::event::{self, Event, Reason, Sink};
 use crate::state::{StackItem, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use crate::zones::counters;
 
 use super::super::steps::top;
@@ -45,6 +45,7 @@ pub(super) fn removes<L: Layout>(s: &State<L>, action: CostAction) -> bool {
         | CostAction::Untap
         | CostAction::Discard
         | CostAction::Reveal
+        | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
@@ -61,6 +62,9 @@ pub(in crate::casting) fn pay_removing_source<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
+    if t.can(Capability::SecretChoices) {
+        reveal_choice(s, t, sink)?;
+    }
     let parts = top(s)
         .ability_in(t)
         .expect("an activated ability's entry")
@@ -74,6 +78,37 @@ pub(in crate::casting) fn pay_removing_source<L: Layout>(
         }
     }
     super::mill::pay_last(s, t, sink)
+}
+
+/// "Reveal the creature type you chose", if the ability on top of the stack costs that: every
+/// player learns the value, and the ability keeps it as its X, which says "the chosen type" as it
+/// resolves (see [CR 607.2d]): "The second ability refers only to a choice made as a result of the
+/// first ability." It is paid before a sacrifice of the source, which ends what the source
+/// remembers (costs may be paid in any order, see CR 601.2h), and after the mana, since a player
+/// who takes back an activation while paying its mana has revealed nothing. Out of line: only a
+/// game with such a cost comes here.
+///
+/// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+#[cold]
+#[inline(never)]
+pub(super) fn reveal_choice<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let entry = top(s);
+    let reveals = (entry.ability_in(t)).is_some_and(|a| a.cost().does(CostAction::RevealChoice));
+    let (player, Some(source)) = (entry.controller(), entry.object()) else {
+        return Ok(());
+    };
+    if !reveals {
+        return Ok(());
+    }
+    let value = (s.secret_choice(player, source.slot))
+        .expect("only the player who chose activates the ability");
+    sink.note(Event::ValueChosen { player, value });
+    s.announce_x(L::Count::try_from_u64(value.x().into()).ok_or(Full::here())?);
+    Ok(())
 }
 
 /// Does `action` to the source of the ability `entry`, as the part of its cost that says so.
@@ -150,6 +185,8 @@ pub(super) fn pay_with_source<L: Layout>(
             }
             Ok(())
         }
+        // Paid by [`reveal_choice`], before the source can be sacrificed.
+        CostAction::RevealChoice => Ok(()),
         // "Exile this card from your graveyard", as encore's (see CR 702.141a), "Exile this
         // artifact" of a permanent, and craft's "Exile this permanent", whose card is linked to
         // the permanent it was, as its materials are (see CR 702.167a). A mana ability that

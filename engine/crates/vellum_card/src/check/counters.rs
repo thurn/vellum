@@ -22,7 +22,10 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
         | Effect::ReturnTransformed {
             counters: Some((kind, _)),
             ..
-        } => return placed(face, *kind),
+        }
+        | Effect::CreateTokensWithCounters(crate::CounteredTokens { kind, .. }) => {
+            return placed(face, *kind);
+        }
         _ => {}
     }
     let arriving = effect.arrival_counters();

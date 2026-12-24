@@ -700,6 +700,10 @@ pub(crate) fn permit_instruction<L: Layout>(
         }
         vellum_card::Duration::UntilNextEndStep => Duration::UntilNextEndStep,
         vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(run.you()),
+        // "They may play those cards until the end of their next turn": the player permitted.
+        vellum_card::Duration::EndOfTheirNextTurn => {
+            Duration::end_of_your_next_turn(player.unwrap_or_else(|| run.you()))
+        }
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
         vellum_card::Duration::UntilYourNextTurn

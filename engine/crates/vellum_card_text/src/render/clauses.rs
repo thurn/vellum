@@ -374,6 +374,7 @@ impl Ctx {
             .or_else(|| self.cast_exiled_then_hand(effects))
             .or_else(|| self.repeat_on_exiled(effects))
             .or_else(|| self.each_player_steps(effects))
+            .or_else(|| self.chosen_for_each_player(effects))
             .or_else(|| self.chosen_and_acted_on(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
             .or_else(|| self.fight_named_before(effects))

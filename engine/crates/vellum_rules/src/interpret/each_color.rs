@@ -59,5 +59,6 @@ pub(super) fn instruction<L: Layout>(
         picked |= chosen.objects;
     }
     run.restore_chosen(outer);
+    let count = run.scene().amount(count)?;
     Ok(counters::add_picked(run, &picks, kind, count)?)
 }

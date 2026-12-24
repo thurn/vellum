@@ -793,6 +793,10 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Act::ActivatesAbility`]), so each activation is matched against the
         /// game's act triggers, and not only that of an exhaust ability.
         WatchesActivations = 193,
+        /// A cost reveals what its player secretly chose ([`vellum_card::CostAction::RevealChoice`]),
+        /// so such an activation is checked against who chose, its resolution reads the value, and
+        /// a state dealt for another player draws the choice anew ([`crate::Memo::SecretChoice`]).
+        SecretChoices = 197,
     }
     numbers below Capabilities::BITS;
 }

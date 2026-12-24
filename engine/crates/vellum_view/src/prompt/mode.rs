@@ -182,7 +182,7 @@ impl Mode {
                 let label = match &candidate.option {
                     Candidate::Pass if !words.decline.is_empty() => &words.decline,
                     // Each pile has its own label, and both buttons read "Choose".
-                    _ if purpose == Purpose::ChoosePile => &words.confirm,
+                    _ if purpose.chooses_pile() => &words.confirm,
                     option
                         if purpose == Purpose::CastOffer
                             && cast(option)
@@ -198,7 +198,7 @@ impl Mode {
                     label.clone(),
                     true,
                     // Neither pile is put forward over the other (`QPaMM489gGE 1:01:24`).
-                    purpose == Purpose::ChoosePile
+                    purpose.chooses_pile()
                         || (end.is_none() && !answers && !which_cost && first == Some(i)),
                 );
                 button.kind = match candidate.option {

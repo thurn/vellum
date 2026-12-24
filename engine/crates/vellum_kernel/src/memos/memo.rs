@@ -419,6 +419,15 @@ pub enum Memo<L: Layout = Small> {
     /// `Amount::ManaSpentFrom`. Never 0. Written only in a game with a card that reads it
     /// ([`crate::Capability::MarksMana`]); a copy of the spell has none.
     ManaSpentFrom(u8, L::Count),
+    /// The creature type a player secretly chose for this permanent, by the game's number for it
+    /// ([`ChosenValue::CreatureType`]), and who chose it
+    /// ([`vellum_card::ChoiceEffect::ChooseSecretly`]). Only that player knows the type
+    /// ([`State::secret_choice`]), and only an ability of the permanent they activate reads it
+    /// (see [CR 607.2d]): "The second ability refers only to a choice made as a result of the
+    /// first ability." It is no copiable value, so a copy has none until it chooses.
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    SecretChoice { number: u8, by: Seat },
 }
 
 impl<L: Layout> Memo<L> {
@@ -430,7 +439,7 @@ impl<L: Layout> Memo<L> {
             Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) => Kinds::X,
             Memo::ExiledWith(_) | Memo::LastChosenBy(_) => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) => Kinds::EXILED_UNTIL,
-            Memo::Chosen(_) | Memo::ModeChosen { .. } => Kinds::CHOSEN,
+            Memo::Chosen(_) | Memo::ModeChosen { .. } | Memo::SecretChoice { .. } => Kinds::CHOSEN,
             Memo::Really(_) | Memo::Doors(_) => Kinds::REALLY,
             Memo::PutOntoBattlefieldWith(_) | Memo::PairedWith(_) | Memo::PairedUnder(_) => {
                 Kinds::PUT_WITH
@@ -490,6 +499,7 @@ impl<L: Layout> Memo<L> {
             Memo::Paid(_)
             | Memo::X(_)
             | Memo::Chosen(_)
+            | Memo::SecretChoice { .. }
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::PhasedOutUnder(_)
@@ -604,6 +614,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LastChosenBy(_)
             | Memo::ExiledUntil(_)
             | Memo::Chosen(_)
+            | Memo::SecretChoice { .. }
             | Memo::Really(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::PhasedOutUnder(_)
@@ -672,6 +683,7 @@ impl<L: Layout> Memo<L> {
             Memo::Paid(_)
             | Memo::X(_)
             | Memo::Chosen(_)
+            | Memo::SecretChoice { .. }
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)

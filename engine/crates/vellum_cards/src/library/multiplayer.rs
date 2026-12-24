@@ -36,15 +36,15 @@ use vellum_scenario_types::{Player, Resolve, advance_to};
 
 use crate::names;
 
-const ADELINE: &str = names::ADELINE_RESPLENDENT_CATHAR;
-const URZA: &str = names::URZA_LORD_HIGH_ARTIFICER;
-const REKI: &str = names::REKI_THE_HISTORY_OF_KAMIGAWA;
+pub(super) const ADELINE: &str = names::ADELINE_RESPLENDENT_CATHAR;
+pub(super) const URZA: &str = names::URZA_LORD_HIGH_ARTIFICER;
+pub(super) const REKI: &str = names::REKI_THE_HISTORY_OF_KAMIGAWA;
 const GRISELBRAND: &str = names::GRISELBRAND;
 const BOLT: &str = names::LIGHTNING_BOLT;
 
 /// A three-seat Commander game in its first turn, with each test-bed commander in its owner's
 /// command zone.
-const POD: Scenario = Scenario::new("pod")
+pub(super) const POD: Scenario = Scenario::new("pod")
     .seats(3)
     .format(GameFormat::Commander)
     .at(1, P0, TurnStep::PrecombatMain)

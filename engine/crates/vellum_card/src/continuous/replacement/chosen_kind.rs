@@ -97,6 +97,8 @@ impl ChosenKind {
             | Purpose::DigAlternate
             | Purpose::Separate
             | Purpose::ChoosePile
+            | Purpose::SeparateRevealed
+            | Purpose::ChooseRevealedPile
             | Purpose::Fabricate
             | Purpose::Endure
             | Purpose::Pair

@@ -206,6 +206,7 @@ pub(super) fn paid_object(action: CostAction) -> &'static str {
         CostAction::Discard => "the discarded card",
         CostAction::Exile => "the exiled card",
         CostAction::Reveal => "the revealed card",
+        CostAction::RevealChoice => "the creature type you chose",
         CostAction::Choose => "the chosen creature or card",
         CostAction::Exert => "the exerted permanent",
         CostAction::RemoveCounter(_) | CostAction::RemoveCounters(..) => "it",

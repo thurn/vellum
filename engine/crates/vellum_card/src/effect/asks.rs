@@ -64,6 +64,7 @@ impl Effect {
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }
+            | Effect::Choice(_)
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             // Which room to move into, where the room the marker is on leads to two.
@@ -192,6 +193,7 @@ impl Effect {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
+            | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::AddCounters { .. }
@@ -248,8 +250,9 @@ impl Effect {
     /// being asked or not. Its candidates are the cards of a hidden zone
     /// ([`crate::Malformed::Chosen`]), and an effect has at most one.
     ///
-    /// The cards put into a face-down pile ([`crate::Taken::FaceDownPile`]) are picked so too,
-    /// among any cards of the player's own library.
+    /// The cards put into the first of two piles ([`crate::Taken::FaceDownPile`],
+    /// [`crate::Taken::RevealedPiles`]) are picked so too, among any cards of the player's own
+    /// library.
     ///
     /// [CR 101.4a]: https://yawgatog.com/resources/magic-rules/#R1014a
     pub fn hidden_pick(&self) -> Option<Objects> {
@@ -259,7 +262,7 @@ impl Effect {
                 found.set(Some(among));
                 true
             } else if let Effect::Dig {
-                take: crate::Taken::FaceDownPile { .. },
+                take: crate::Taken::FaceDownPile { .. } | crate::Taken::RevealedPiles { .. },
                 ..
             } = effect
             {
@@ -312,6 +315,7 @@ impl Effect {
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
+            | Effect::Choice(_)
             | Effect::Counter(_)
             | Effect::CounterInto { .. }
             | Effect::CopySpell { .. }
@@ -378,6 +382,7 @@ impl Effect {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
+            | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)

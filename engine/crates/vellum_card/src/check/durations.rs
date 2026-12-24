@@ -3,7 +3,7 @@
 //! ([`Duration::WhileAttachedToIt`]).
 
 use crate::continuous::{Duration, Modification};
-use crate::effect::{Effect, Objects};
+use crate::effect::{Effect, Objects, Players};
 
 use super::{Checked, Malformed, Scope};
 
@@ -33,11 +33,28 @@ impl Scope<'_> {
     /// [`Duration::WhileAffectedHas`] is only for [`Effect::Modify`], whose permanent has the
     /// counters. [`Duration::WhileAttachedToIt`] is only for a change of control and a copy
     /// effect, each kept by one attachment: the source, or what became attached.
+    /// [`Duration::EndOfTheirNextTurn`] is only for a permission to one player.
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "no other instruction permits a player to cast"
+    )]
     pub(super) const fn followed(self, effect: &Effect) -> Checked {
         match lasting(effect) {
             Some(Duration::WhileAffectedHas(_)) if !matches!(effect, Effect::Modify { .. }) => {
                 Err(Malformed::WhileAffectedHas)
             }
+            Some(Duration::EndOfTheirNextTurn) => match effect {
+                Effect::PermitCast {
+                    player:
+                        Players::OwnerOf(_)
+                        | Players::EachPlayer
+                        | Players::EachOpponent
+                        | Players::EachOther(_),
+                    ..
+                } => Err(Malformed::TheirNextTurn),
+                Effect::PermitCast { .. } => Ok(()),
+                _ => Err(Malformed::TheirNextTurn),
+            },
             Some(Duration::WhileAttachedToIt(objects)) => {
                 let kept = if let Effect::Modify { modifications, .. } = effect {
                     only_control(modifications)

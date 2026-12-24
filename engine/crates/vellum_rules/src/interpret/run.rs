@@ -24,7 +24,9 @@ use crate::state::{
     AbilityRef, PendingTrigger, StackItem, State, TARGETS, TargetPlaces, TriggerInfo,
     TriggeredAbility, Zone, placed,
 };
+use crate::table::Capability;
 
+mod choices;
 mod instructions;
 
 use instructions::at_once;
@@ -65,12 +67,18 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             words: None,
             batch: Default::default(),
         };
+        let chosen = if game.table.can(Capability::SecretChoices) {
+            choices::revealed(game.table, entry)
+        } else {
+            None
+        };
         Run {
             game,
             resolving,
             subject,
             registers: Registers {
                 legal,
+                chosen,
                 ..Registers::default()
             },
         }

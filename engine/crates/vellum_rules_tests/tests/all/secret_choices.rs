@@ -1,0 +1,118 @@
+//! A creature type chosen in secret (`ChoiceEffect::ChooseSecretly`): only the player who chose it
+//! can read or reveal it, and nothing else about the game tells another player what it is.
+
+use vellum_card::{ChoiceEffect, ChosenKind, CostPart};
+
+use crate::facade::bitboard::Bitboard;
+use crate::facade::card::{Ability, CardDef, Cost, Effect, Face, Subtype, Types};
+use crate::facade::continuous::layers;
+use crate::facade::ids::Seat;
+use crate::facade::replacement::event::Sink;
+use crate::facade::rng::SplitMix64;
+use crate::facade::scratch::Scratch;
+use crate::facade::state::TurnStep;
+use crate::facade::{CardTable, GameTable, Observation, Profile, State};
+use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::format::Format;
+
+use super::events::put;
+
+const TYPES: &[Subtype] = &[Subtype::Human, Subtype::Merfolk, Subtype::Goblin];
+
+/// "When this enchantment enters, secretly choose Human, Merfolk, or Goblin." and "Reveal the
+/// creature type you chose: Draw a card."
+static SECRET: CardDef = CardDef {
+    name: "Test Secret",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::spell().effect(&Effect::Choice(ChoiceEffect::ChooseSecretly {
+                kind: ChosenKind::CreatureType,
+                among: TYPES,
+            })),
+            Ability::activated(Cost::of_parts(&[CostPart::REVEAL_CHOICE]))
+                .effect(&vellum_card::prelude::draw(vellum_card::Players::You, 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static CARDS: CardTable = CardTable::new(&[&SECRET]);
+
+fn game() -> (GameTable, State) {
+    let deck: &[(u8, &str)] = &[(8, "Test Secret")];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
+    let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+    layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+    (t, s)
+}
+
+fn value(t: &GameTable, subtype: Subtype) -> ChosenValue {
+    let number = (t.subtypes().creature_types()).find_map(|(n, s)| (s == subtype).then_some(n));
+    ChosenValue::CreatureType(Some(number.expect("the game numbers what the card offers")))
+}
+
+/// The player who chose sees the value, and the other sees that nothing is remembered. A state
+/// dealt for that other player holds each of the types the card offers at some time.
+#[test]
+fn only_the_player_who_chose_knows_a_secret_choice() {
+    let (t, mut s) = game();
+    let mut x = Scratch::new();
+    let slot = put(&t, &mut s, &mut x, Seat::P0, "Test Secret");
+    let goblin = value(&t, Subtype::Goblin);
+    s.choose_secretly(slot, goblin, Seat::P0).unwrap();
+    assert_eq!(s.chosen(slot), None, "no public choice");
+    assert_eq!(s.secret_choice(Seat::P0, slot), Some(goblin));
+    assert_eq!(s.secret_choice(Seat::P1, slot), None);
+
+    let (mine, theirs) = (
+        Observation::new(&s, Seat::P0),
+        Observation::new(&s, Seat::P1),
+    );
+    assert_eq!(mine.secret_choice(slot), Some(goblin));
+    assert_eq!(theirs.secret_choice(slot), None);
+    assert_eq!(mine.memos(slot).iter().count(), 1);
+    assert_eq!(theirs.memos(slot).iter().count(), 0);
+
+    let mut rng = SplitMix64::new(5);
+    let mut dealt = Vec::new();
+    for _ in 0..32 {
+        let kept = mine.determinize(&t, &mut rng);
+        assert_eq!(kept.secret_choice(Seat::P0, slot), Some(goblin));
+        let state = theirs.determinize(&t, &mut rng);
+        state.check_invariants(&t).unwrap();
+        let drawn = state.secret_choice(Seat::P0, slot).expect("a choice still");
+        if !dealt.contains(&drawn) {
+            dealt.push(drawn);
+        }
+    }
+    assert_eq!(dealt.len(), TYPES.len());
+    assert!(
+        TYPES
+            .iter()
+            .all(|&subtype| dealt.contains(&value(&t, subtype)))
+    );
+}
+
+/// Whether two permanents would be offered as one candidate must not tell another player that
+/// their secret choices are the same, so they are always two.
+#[test]
+fn two_secret_choices_are_never_offered_as_one() {
+    let (t, mut s) = game();
+    let mut x = Scratch::new();
+    let slots = [0, 1].map(|_| put(&t, &mut s, &mut x, Seat::P0, "Test Secret"));
+    let both: Bitboard<_> = slots.into_iter().collect();
+    for second in [Subtype::Goblin, Subtype::Human] {
+        for (slot, subtype) in slots.into_iter().zip([Subtype::Goblin, second]) {
+            // A later choice of the same permanent replaces the earlier one.
+            s.choose_secretly(slot, value(&t, subtype), Seat::P0)
+                .unwrap();
+        }
+        s.check_invariants(&t).unwrap();
+        assert_eq!(vellum_kernel::decision::collapse(&s, both).count(), 2);
+    }
+}

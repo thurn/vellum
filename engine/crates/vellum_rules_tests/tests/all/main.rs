@@ -274,6 +274,7 @@ mod saddle;
 mod saga;
 mod search;
 mod search_zones;
+mod secret_choices;
 mod self_shuffle;
 mod shadow;
 mod shared_names;

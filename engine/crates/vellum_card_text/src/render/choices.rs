@@ -1,0 +1,117 @@
+//! Templates for the choices of [`ChoiceEffect`]: one made in secret, and one permanent for each
+//! player with what happens to them.
+
+use super::Ctx;
+use super::filters::Kind;
+use super::words::{list, with_article};
+use crate::characteristics::Types;
+use crate::effect::{Amount, ChoiceEffect, Comparison, Condition, Effect, Found, Objects, Players};
+use crate::filter::Filter;
+
+impl Ctx {
+    /// "Then secretly choose Human, Merfolk, or Goblin", or "for each player, choose up to one
+    /// nonbasic land that player controls".
+    pub(super) fn choice(&mut self, choice: &ChoiceEffect) -> String {
+        match choice {
+            ChoiceEffect::ChooseSecretly { among, .. } => {
+                let names: Vec<String> = (among.iter()).map(|s| s.name().to_owned()).collect();
+                format!("then secretly choose {}", list(&names, "or"))
+            }
+            &ChoiceEffect::ChooseForEachPlayer { players, among, .. } => {
+                self.up_to_one_of_each(players, among, "choose")
+            }
+        }
+    }
+
+    /// "For each player, destroy up to one nonbasic land that player controls."
+    fn up_to_one_of_each(&mut self, players: Players, among: Filter, verb: &str) -> String {
+        let who = if players == Players::EachOpponent {
+            "opponent"
+        } else {
+            "player"
+        };
+        let permanent = self.noun(among, Kind::Permanent).singular(Kind::Permanent);
+        format!("for each {who}, {verb} up to one {permanent} that player controls")
+    }
+
+    /// The choice of a permanent for each player and what is done to those chosen are one
+    /// sentence, and so is a search each player whose permanent it was may make: "For each land
+    /// destroyed this way, its controller may search their library for a basic land card, put it
+    /// onto the battlefield tapped, then shuffle."
+    pub(super) fn chosen_for_each_player(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choice(ChoiceEffect::ChooseForEachPlayer { players, among, .. }),
+            act,
+            rest @ ..,
+        ] = effects
+        else {
+            return None;
+        };
+        #[allow(
+            clippy::wildcard_enum_match_arm,
+            reason = "no other act is worded with it"
+        )]
+        let (verb, done) = match act {
+            Effect::Destroy {
+                objects: Objects::Those,
+                ..
+            } => ("destroy", "destroyed"),
+            Effect::Exile(Objects::Those) => ("exile", "exiled"),
+            _ => return None,
+        };
+        let mut clauses = vec![self.up_to_one_of_each(*players, *among, verb)];
+        match rest {
+            [] => {}
+            [
+                Effect::ForEachPlayer {
+                    players: Players::EachPlayer,
+                    starting_with_you: false,
+                    effect:
+                        Effect::If {
+                            condition:
+                                Condition::Compare(
+                                    Amount::ThoseOf(Players::ThatPlayer),
+                                    Comparison::AtLeast,
+                                    Amount::Fixed(1),
+                                ),
+                            then:
+                                Effect::May {
+                                    player: Players::ThatPlayer,
+                                    effect:
+                                        Effect::Search {
+                                            player: Players::ThatPlayer,
+                                            filter,
+                                            count: Amount::Fixed(1),
+                                            found: Found::OntoBattlefieldTapped,
+                                        },
+                                },
+                            otherwise: None,
+                        },
+                },
+            ] => {
+                let lost = if is_land(*among) { "land" } else { "permanent" };
+                let card = Kind::Card(None);
+                let found = with_article(&self.noun(*filter, card).singular(card));
+                clauses.push(format!(
+                    "for each {lost} {done} this way, its controller may search their library for \
+                     {found}, put it onto the battlefield tapped, then shuffle"
+                ));
+            }
+            _ => return None,
+        }
+        Some(clauses)
+    }
+}
+
+/// Whether `filter` accepts only lands, which a clause after it then calls "land".
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "no other filter says a card type"
+)]
+fn is_land(filter: Filter) -> bool {
+    match filter {
+        Filter::Types(types) => types == Types::LAND,
+        Filter::All(parts) => parts.iter().any(|&part| is_land(part)),
+        _ => false,
+    }
+}

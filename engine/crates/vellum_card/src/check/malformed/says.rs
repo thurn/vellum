@@ -154,6 +154,12 @@ impl Malformed {
             Malformed::ChosenAmong => {
                 "`Effect::ChooseValue.among` restricts a card name, or a card type by `Filter::Types` or `Filter::Not` of one: drop it or escalate the card in `data/card-escalations.json`"
             }
+            Malformed::SecretChoice => {
+                "`ChoiceEffect::ChooseSecretly` chooses one of two or more creature types, and `CostAction::RevealChoice` needs an ability of the same face that chooses secretly"
+            }
+            Malformed::TheirNextTurn => {
+                "`Duration::EndOfTheirNextTurn` is only for `Effect::PermitCast` to one player, who is \"they\": say `Duration::EndOfYourNextTurn` where the ability's controller is meant"
+            }
             Malformed::LastKnown => {
                 "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target or `Objects::Those`, whose controller and numbers are kept"
             }

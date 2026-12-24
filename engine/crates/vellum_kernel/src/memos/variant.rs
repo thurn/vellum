@@ -49,6 +49,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TurnsUpWhenUsed
             | Memo::Damaged | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
+            | Memo::SecretChoice { .. }
             | Memo::CastFromGraveyard(_)
             | Memo::Cast
             | Memo::Solved
@@ -208,6 +209,7 @@ impl<L: Layout> Memo<L> {
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
             Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
             Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
+            Memo::SecretChoice { number, by } => Memo::SecretChoice { number, by },
             Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {
                 card: crate::relayout::card(card),
                 ability,

@@ -118,7 +118,7 @@ impl Split {
         // pile is chosen (see CR 700.3c).
         let arranging = table
             .d
-            .is_some_and(|d| matches!(d.prompt.purpose, Purpose::Arrange | Purpose::Separate));
+            .is_some_and(|d| d.prompt.purpose == Purpose::Arrange || d.prompt.purpose.separates());
         let skipping = !at_bottom && in_library && arranging && count > 0;
         // Cards put back from the hand are asked one at a time too, and a card already picked
         // still lies in the hand (it moves to the library when the last pick is made), so it
@@ -266,7 +266,7 @@ impl Split {
         if !first.closed {
             // The face-down pile has no place its cards go to until a pile is chosen, and keeps no
             // order.
-            let picks = if self.purpose == Purpose::Separate {
+            let picks = if self.purpose.separates() {
                 Picks::Any
             } else {
                 picks(first.place)

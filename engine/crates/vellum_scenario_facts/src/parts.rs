@@ -129,6 +129,7 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         Taken::IntoHand(amount) => Value::from(format!("{amount:?}")),
         Taken::Alternate { .. } => Value::from("Alternate"),
         Taken::FaceDownPile { .. } => Value::from("FaceDownPile"),
+        Taken::RevealedPiles { .. } => Value::from("RevealedPiles"),
         Taken::FaceDown(1) => Value::from("ExileFaceDown"),
         Taken::FaceDown(n) => serde_json::json!({ "face_down": n }),
     }

@@ -25,9 +25,11 @@ use crate::zones::library;
 
 mod found;
 mod placed;
+mod zones_searched;
 
 use found::{exile_with_source, purpose};
-use placed::{by_type, exile_counting, shuffle_then_put_on_top, split};
+use placed::{by_type, shuffle_then_put_on_top, split};
+pub(crate) use zones_searched::zones_instruction;
 
 /// `player` searches `owner`'s library for `n` cards that pass `filter`
 /// ([CR 701.23a](https://yawgatog.com/resources/magic-rules/#R70123a)): "To search for a card
@@ -405,173 +407,6 @@ pub(crate) fn instruction<L: Layout>(
         all |= cards;
     }
     Ok(Outcome::acted_on(run.state(), all))
-}
-
-/// [`Effect::SearchZones`](vellum_card::Effect::SearchZones): "[Searcher] searches [owner]'s
-/// [zones] for [count] [filter] cards", as Surgical Extraction searches "its owner's
-/// graveyard, hand, and library". One pick covers every zone. The searcher looks at every card
-/// of a hidden zone among them
-/// ([CR 701.23a](https://yawgatog.com/resources/magic-rules/#R70123a)): "look at all cards in
-/// that zone (even if it's a hidden zone)", and no other player sees them. With a quality
-/// stated, they may find fewer or none
-/// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)): "that player isn't
-/// required to find some or all of those cards even if they're present in that zone." Nothing
-/// is revealed (CR 701.23e). A library searched is shuffled by its owner, whether or not
-/// anything was found in it. The outcome is the cards found.
-///
-/// Out of line: a game without a card that searches so never comes here.
-#[cold]
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one arm for each place a found card goes"
-)]
-pub(crate) fn zones_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    searcher: Players,
-    owner: Players,
-    zones: &[Zone],
-    filter: Filter,
-    count: Amount,
-    found: Found,
-    either: bool,
-) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().count_amount(count)?;
-    let (Some(searcher), Some(owner)) = (run.one(searcher), run.one(owner)) else {
-        return Ok(Outcome::NOTHING);
-    };
-    if count == 0 {
-        return Ok(Outcome::NOTHING);
-    }
-    let zones = if either {
-        zones_to_search(run, searcher, zones)?
-    } else {
-        zones
-    };
-    let mut looked_through = Bitboard::EMPTY;
-    for &zone in zones {
-        looked_through |= run.state().zone(ZoneKey::Of(owner, zone));
-    }
-    let candidates = run.scene().passing(looked_through, filter);
-    let (game, resolution) = run.resolving();
-    let s = &*game.state;
-    let hidden = looked_through.filter(|slot| !s.object(slot).zone().is_public());
-    zones::look_at(game, searcher, hidden);
-    let limit = count.min(candidates.count());
-    let min = if filter == Filter::Any { limit } else { 0 };
-    // The prompt says where the cards found go where that is exile, which a UI words as its
-    // own browser (Arena's "Exile").
-    let place = match found {
-        Found::Exile
-        | Found::ExileWithThis
-        | Found::ExileCounting { .. }
-        | Found::ExileFaceDown => prompt::Place::Exile,
-        Found::DifferentNamesOpponentSplit { .. }
-        | Found::DifferentNamesOntoBattlefieldTapped
-        | Found::RevealOneOfEachToHand
-        | Found::OneOfEach(_)
-        | Found::Sorted { .. }
-        | Found::ByType(_)
-        | Found::TappedWithCounters { .. }
-        | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
-        Found::ToHand
-        | Found::ItToHand
-        | Found::RevealToHand
-        | Found::OntoBattlefield
-        | Found::ThatCardOntoBattlefield
-        | Found::OntoBattlefieldTapped
-        | Found::Split { .. }
-        | Found::IntoGraveyard
-        | Found::OnTopAfterShuffle
-        | Found::RevealOnTopAfterShuffle => prompt::Place::None,
-    };
-    let prompt = Prompt::new(Purpose::Search)
-        .most(u16::try_from(count).unwrap_or(u16::MAX))
-        .places(place, prompt::Place::None);
-    let cards = resolution.described_by(filter, |resolution| {
-        choices::pick_up_to(game, resolution, searcher, candidates, min, limit, prompt)
-    })?;
-    if zones.contains(&Zone::Library) {
-        searched(game, searcher, owner)?;
-    }
-    match found {
-        Found::DifferentNamesOpponentSplit { .. }
-        | Found::DifferentNamesOntoBattlefieldTapped
-        | Found::RevealOneOfEachToHand
-        | Found::OneOfEach(_)
-        | Found::Sorted { .. }
-        | Found::ByType(_)
-        | Found::TappedWithCounters { .. }
-        | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
-        Found::Exile => zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?,
-        Found::ExileWithThis => exile_with_source(game, resolution, searcher, cards)?,
-        Found::ExileCounting { from } => {
-            let library = zones.contains(&Zone::Library).then_some(owner);
-            return exile_counting(game, (searcher, owner), library, cards, from);
-        }
-        Found::ExileFaceDown => {
-            zones::exile_face_down_by(game, searcher, cards, Reason::Effect)?;
-        }
-        Found::IntoGraveyard => {
-            zones::move_all_by(game, searcher, cards, Zone::Graveyard, Reason::Effect)?;
-        }
-        Found::ToHand | Found::ItToHand | Found::RevealToHand => {
-            for &slot in game.state.in_game_order(game.table, cards)?.iter() {
-                if found == Found::RevealToHand {
-                    reveal::reveal(game, searcher, slot);
-                }
-                let card = game.state.object_ref(slot);
-                zones::move_to_by(game, searcher, card, Zone::Hand, Reason::Effect)?;
-            }
-        }
-        Found::OntoBattlefield | Found::ThatCardOntoBattlefield => {
-            zones::put_onto_battlefield_by(game, searcher, cards)?;
-        }
-        Found::OntoBattlefieldTapped => zones::put_onto_battlefield_tapped(game, searcher, cards)?,
-        Found::Split { first, rest } => split(game, resolution, searcher, cards, first, rest)?,
-        Found::OnTopAfterShuffle | Found::RevealOnTopAfterShuffle => {
-            let show = (found == Found::RevealOnTopAfterShuffle).then_some(searcher);
-            let placed = shuffle_then_put_on_top(game, resolution, owner, cards, show)?;
-            return Ok(Outcome::acted_on(game.state, placed));
-        }
-    }
-    if zones.contains(&Zone::Library) {
-        shuffle::shuffle(game, owner)?;
-    }
-    Ok(Outcome::acted_on(game.state, cards))
-}
-
-/// "Search your library and/or graveyard": the searcher says where before looking (see
-/// [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player announces
-/// these while applying the effect." Every choice is offered, since the library is hidden.
-/// Only a library searched is shuffled (see CR 701.23).
-#[cold]
-#[inline(never)]
-fn zones_to_search<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    searcher: Seat,
-    zones: &[Zone],
-) -> Result<&'static [Zone], Stop> {
-    debug_assert_eq!(zones, [Zone::Library, Zone::Graveyard]);
-    let (game, resolution) = run.resolving();
-    let prompt = Prompt::new(Purpose::SearchZone);
-    let chosen = choices::number_among(
-        game,
-        resolution,
-        searcher,
-        [
-            Purpose::SEARCH_LIBRARY,
-            Purpose::SEARCH_GRAVEYARD,
-            Purpose::SEARCH_BOTH,
-        ],
-        prompt,
-    )?;
-    Ok(match chosen {
-        Purpose::SEARCH_LIBRARY => &[Zone::Library],
-        Purpose::SEARCH_GRAVEYARD => &[Zone::Graveyard],
-        _ => &[Zone::Library, Zone::Graveyard],
-    })
 }
 
 /// The revealed cards remain in the library until the opponent finishes choosing

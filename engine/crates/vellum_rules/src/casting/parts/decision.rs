@@ -285,6 +285,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::Discard
         | CostAction::Exile
         | CostAction::Reveal
+        | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)

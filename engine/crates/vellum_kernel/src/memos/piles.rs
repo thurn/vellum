@@ -39,6 +39,7 @@ impl<L: Layout> State<L> {
                 | Memo::LastChosenBy(_)
                 | Memo::ExiledUntil(_)
                 | Memo::Chosen(_)
+                | Memo::SecretChoice { .. }
                 | Memo::Really(_)
                 | Memo::PutOntoBattlefieldWith(_)
                 | Memo::PhasedOutUnder(_)

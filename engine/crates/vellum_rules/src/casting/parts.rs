@@ -74,7 +74,7 @@ pub(crate) use player_counters::{
 };
 
 pub(super) use source::{pay_removing_source, reveal_activation_source};
-use source::{pay_with_granter, pay_with_source, removes};
+use source::{pay_with_granter, pay_with_source, removes, reveal_choice};
 
 pub use crew::may_tap_more;
 pub(super) use moving::ordered_parts as ordered;
@@ -422,6 +422,10 @@ pub(super) fn pay<L: Layout>(
     let mana_paid = c.kind != CastKind::Activation || mana_before_parts(s, t);
     if t.can(Capability::UsesPermanentToCast) && from == 0 && c.kind != CastKind::Activation {
         super::reduced::pay(s, t, sink, &c)?;
+    }
+    if t.can(Capability::SecretChoices) && from == 0 && mana_paid && c.kind == CastKind::Activation
+    {
+        reveal_choice(s, t, sink)?;
     }
     super::phyrexian::pay_life(s, t, sink, &c, from)?;
     let mut index = from;

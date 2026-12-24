@@ -710,9 +710,9 @@ pub fn hidden_pick<L: Layout>(
     resolution.answer_hidden(game, &d)
 }
 
-/// Asks `player` to choose the face-down pile, `down`, or the face-up pile, the other cards of
-/// the `count` looked at (see CR 700.3). Returns whether they chose the face-down pile. The two
-/// answers are offered alike whatever the cards are, and whether or not a pile is empty, so that
+/// Asks `player` to choose the first pile, `first`, or the second, the other cards of the
+/// `prompt`'s count separated (see CR 700.3). Returns whether they chose the first pile, which is
+/// the face-down one where one is ([`Purpose::ChoosePile`]). The two answers are offered alike whatever the cards are, and whether or not a pile is empty, so that
 /// the question tells `player` nothing about the face-down cards.
 #[cold]
 #[inline(never)]
@@ -720,14 +720,13 @@ pub(crate) fn choose_pile<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,
-    down: Bitboard<L::Slot>,
-    count: u16,
+    first: Bitboard<L::Slot>,
+    prompt: Prompt,
 ) -> Result<bool, Stop> {
-    let face_down = Opt::Number(L::Count::from(0));
-    let options = [face_down, Opt::Number(L::Count::from(1))];
-    let prompt = Prompt::new(Purpose::ChoosePile).count(count);
+    let pile_one = Opt::Number(L::Count::from(0));
+    let options = [pile_one, Opt::Number(L::Count::from(1))];
     let kind = DecisionKind::Mode;
-    Ok(option(game, resolution, player, kind, options, prompt, down)? == face_down)
+    Ok(option(game, resolution, player, kind, options, prompt, first)? == pile_one)
 }
 
 /// Who chooses for an effect of `you` that names `players`: `you` where it names you, and

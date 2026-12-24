@@ -349,6 +349,7 @@ impl Effect {
             | Effect::Search { .. }
             | Effect::SearchZones { .. }
             | Effect::CreateSizedTokens(_)
+            | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::MayPayAnyLife { .. }
@@ -371,6 +372,7 @@ impl Effect {
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
+            | Effect::Choice(_)
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::PutOntoBattlefield(_)

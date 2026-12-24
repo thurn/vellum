@@ -156,6 +156,16 @@ fn stack_targets<L: Layout>(obs: Observation<'_, L>, e: &StackEntry<L>) -> Vec<T
         .collect()
 }
 
+/// The X of the ability `e`. That of one whose cost revealed a chosen value stands for the value,
+/// and is no number the card names.
+fn named_x<L: Layout>(e: &StackEntry<L>, ability: &vellum_engine::card::Ability) -> u64 {
+    if ability.cost().does(vellum_card::CostAction::RevealChoice) {
+        0
+    } else {
+        e.x.to_u64()
+    }
+}
+
 /// [`stack_item`] for a spell known to have been cast for a flashback cost or not, as its
 /// cast said.
 pub(super) fn stack_item_cast<L: Layout>(
@@ -271,7 +281,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         title,
         controller: side(obs, e.controller()),
         targets,
-        x: e.x.to_u64(),
+        x: named_x(e, ability),
         count: e.batch.count(),
     }
 }

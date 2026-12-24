@@ -257,6 +257,14 @@ pub enum Malformed {
     /// An [`crate::Effect::ChooseValue`] whose `among` restricts something other than a card
     /// name, or restricts a card type by more than the types themselves.
     ChosenAmong,
+    /// A [`crate::ChoiceEffect::ChooseSecretly`] of something other than one of two or more
+    /// creature types, or a cost that reveals such a choice ([`crate::CostAction::RevealChoice`])
+    /// on a face with no ability that makes one.
+    SecretChoice,
+    /// [`crate::Duration::EndOfTheirNextTurn`] on an instruction other than an
+    /// [`crate::Effect::PermitCast`] to one player: only that permission has a player for "their"
+    /// to be.
+    TheirNextTurn,
     /// What an object was, asked after an instruction of the same effect moved it, where the
     /// interpreter keeps no such answer
     /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the effect uses

@@ -234,12 +234,15 @@ prompt-dig-alternate =
     .hand = Put a card into your hand.
     .bottom = Put a card on the bottom of { POSSESSIVE($owner) } library.
 
-# Arena: TxBsHuzGkzQ 32:51.5 to 32:55. The label of the third choice is composed.
+# Arena: TxBsHuzGkzQ 32:51.5 to 32:55. The label of the third choice is composed, and so are
+# the last two, of a search of the hand, the graveyard and perhaps the library.
 prompt-search-zone =
     .subtitle = Select a zone to search.
     .library = Search Your Library
     .graveyard = Search Your Graveyard
     .both = Search Both
+    .hand-graveyard = Hand and graveyard
+    .all = Hand, graveyard, and library
 
 # Arena: 5UHzpVvUkfI 25:17.0, 3sEoP_s4DQE 27:04.5 ("Choose One"); I3Te0m1bBFw 29:36.5,
 # SN9QFe2kM4Y 27:05.0 ("Choose Two"); 9-iWvWANENU 34:25.7, XYkigNjhINU 29:38.0,

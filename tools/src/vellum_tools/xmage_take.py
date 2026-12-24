@@ -101,12 +101,13 @@ def look_take(
     """Queues or flushes one `ChooseUpTo` answer of a `Taken::Choose` look (`dig_choose`), or of
     the second pick of a `Taken::ChooseThen` look. XMage takes that pick, one of a look whose
     rest is shuffled, one among cards revealed first (Genesis Wave) and those for a face-down
-    pile (Curator of Destinies) from the choice queue (`Player.choose`)."""
+    pile or the first of two revealed ones (Curator of Destinies, Intrude on the Mind) from the
+    choice queue (`Player.choose`)."""
     if exporter.look_take is None:
         dig = exporter.cards.instruction(source or "", "Dig")
         shuffled = dig is not None and dig.get("rest") == "Shuffled"
         taken = None if dig is None else dig.get("take")
-        shown = taken == "FaceDownPile" or (
+        shown = taken in ("FaceDownPile", "RevealedPiles") or (
             isinstance(taken, dict) and bool(taken.get("revealed"))
         )
         chosen = shuffled or shown or exporter.cards.looks_twice(source or "")
@@ -140,6 +141,18 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
         or chooses_to_counter(cards, source)
         or chooses_to_exile(cards, source)
         or returns_as_target(source)
+        or chooses_for_each_player(source)
+    )
+
+
+def chooses_for_each_player(source: str) -> bool:
+    """Whether resolving `source` chooses up to one permanent for each player with `chooseTarget`,
+    as Krenko's Buzzcrusher's effect does though nothing is targeted."""
+    return (
+        bool(source)
+        and xmage_classes.uses(source, "getPlayersInRange(")
+        and xmage_classes.uses(source, "controller.chooseTarget(")
+        and xmage_classes.uses(source, "new TargetPermanent(0, 1,")
     )
 
 
@@ -226,6 +239,7 @@ def choice_command(
         or chooses_creature(source or "")
         or chooses_to_exile(exporter.cards, source or "")
         or returns_as_target(source or "")
+        or (purpose == "choose" and chooses_for_each_player(source or ""))
         or (purpose == "choose" and chooses_to_counter(exporter.cards, source or ""))
     )
     return "addTarget" if targets else "setChoice"

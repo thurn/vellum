@@ -164,6 +164,20 @@ impl Purpose {
     pub const SEARCH_LIBRARY: u8 = 0;
     pub const SEARCH_GRAVEYARD: u8 = 1;
     pub const SEARCH_BOTH: u8 = 2;
+    pub const SEARCH_HAND_GRAVEYARD: u8 = 3;
+    pub const SEARCH_ALL: u8 = 4;
+
+    /// Whether its cards are separated into two piles ([`Purpose::Separate`],
+    /// [`Purpose::SeparateRevealed`]).
+    pub const fn separates(self) -> bool {
+        matches!(self, Self::Separate | Self::SeparateRevealed)
+    }
+
+    /// Whether it asks for one of two piles ([`Purpose::ChoosePile`],
+    /// [`Purpose::ChooseRevealedPile`]).
+    pub const fn chooses_pile(self) -> bool {
+        matches!(self, Self::ChoosePile | Self::ChooseRevealedPile)
+    }
 }
 
 /// Which part of its prompt's shape one pick answers. Before this said so, the kind of the

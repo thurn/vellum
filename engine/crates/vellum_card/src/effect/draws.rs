@@ -93,6 +93,7 @@ impl Effect {
             | Effect::ChooseFor(_)
             | Effect::ChooseCards { .. }
             | Effect::ChooseValue { .. }
+            | Effect::Choice(_)
             | Effect::ControlPlayer(..)
             | Effect::CopySpell { .. }
             | Effect::Counter(_)
@@ -100,6 +101,7 @@ impl Effect {
             | Effect::CreateCopies { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
+            | Effect::CreateTokensWithCounters(_)
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)
             | Effect::DealDamage { .. }

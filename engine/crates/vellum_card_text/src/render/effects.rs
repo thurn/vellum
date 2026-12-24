@@ -92,6 +92,7 @@ impl Ctx {
                 kind,
                 among,
             } => vec![self.choose_value_noting_type(player, kind, among)],
+            Effect::Choice(choice) => vec![self.choice(&choice)],
             Effect::ChooseAtRandom(among) => self.choose_at_random(among),
             // Spells on the stack.
             Effect::Counter(spells) => vec![self.acts(("counter", "counters"), spells, "")],
@@ -506,6 +507,7 @@ impl Ctx {
                 arrival,
             } => vec![self.create_tokens(player, token, count, arrival)],
             Effect::CreateSizedTokens(sized) => vec![self.create_sized_tokens(sized)],
+            Effect::CreateTokensWithCounters(made) => vec![self.create_countered_tokens(made)],
             Effect::AddCounters {
                 kind,
                 count: crate::Amount::Divided { spec, total },

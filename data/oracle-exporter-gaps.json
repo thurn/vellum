@@ -2930,5 +2930,11 @@
     "card": "Case of the Burning Masks",
     "scenario": "A creature and two spells are three sources that solve Burning Masks",
     "gap": "Forge offers no castable spell for the card chosen among the three its search exiled, so the harness cannot cast it. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Krenko's Buzzcrusher",
+    "scenario": "generated 12: cast from hand with a shield counter",
+    "gap": "XMage asks which nonbasic land to destroy even of a player who controls none. Vellum skips that player, so the exporter has no answer to this extra choice."
   }
 ]

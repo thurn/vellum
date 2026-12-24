@@ -29,7 +29,7 @@ pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg
     match d.prompt.purpose {
         Purpose::Learn => Some(wording::learn_option(option)),
         Purpose::SearchZone => Some(wording::search_zone_option(option)),
-        Purpose::ChoosePile => Some(wording::pile_option(option)),
+        Purpose::ChoosePile | Purpose::ChooseRevealedPile => Some(wording::pile_option(option)),
         _ => None,
     }
 }
