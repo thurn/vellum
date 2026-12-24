@@ -34,6 +34,7 @@ was not found and fixed in the same session. Newest first.
   over every `CastNumber`, so a new one must say which count it needs. Guard:
   that match in `vellum_kernel/src/table/capability/facts.rs`, and Torgal's
   scenarios in `vellum_cards/src/library/summons.rs`.
+
 - **Neriv did not double the damage of a creature that had left.** With Neriv,
   Heart of the Storm on the battlefield, a Perilous Myr that entered this turn
   and died dealt 2 damage rather than 4. The `EnteredThisTurn` tracker ends as a
