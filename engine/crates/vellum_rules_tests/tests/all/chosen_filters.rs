@@ -8,8 +8,9 @@
 
 use vellum_card::{
     Amount, ChosenKind, Colors, CounterKind, Filter, Keywords, LayerSpec, Modification, Objects,
-    Players, Subtype, SubtypeWord, Subtypes, Zone as CardZone,
+    Choose, LibraryOrder, Players, Subtype, SubtypeWord, Subtypes, Taken, Zone as CardZone,
 };
+use vellum_card::effect::build::{dig, may_reveal_into_hand};
 use vellum_kernel::chosen::ChosenValue;
 
 use crate::facade::card::{Ability, CardDef, Face, Replacement, SubtypeWords, Types};
@@ -398,4 +399,91 @@ fn chosen_player_filter_and_chosen_type_target_spec() {
     }
     assert_eq!(s.object(mine).zone(), Zone::Graveyard);
     assert_eq!(s.object(theirs).zone(), Zone::Battlefield);
+}
+
+/// With Goblin chosen as the permanent entered, its ability that looks at the top three
+/// cards offers the Goblin among them, and neither the Bear nor the land (see [CR 607.2d]).
+///
+/// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+#[test]
+fn a_dig_takes_a_card_of_the_chosen_type() {
+    use crate::facade::replacement::event::Sink;
+    use vellum_card::prelude::{Cost, card};
+    use vellum_rules::continuous::layers;
+
+    static TAKE: Choose = may_reveal_into_hand(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Chosen(ChosenKind::CreatureType),
+    ]));
+    static DIGGER: CardDef = card(
+        "Test Chosen Type Digger",
+        &[Face::EMPTY
+            .cost(vellum_card::ManaCost::NONE)
+            .types(Types::ARTIFACT)
+            .abilities(&[
+                Ability::replacing(&Replacement::choose_as_enters(ChosenKind::CreatureType)),
+                Ability::activated(Cost::NONE).effect(&dig(
+                    Players::You,
+                    3,
+                    Taken::Choose(&TAKE),
+                    LibraryOrder::Random,
+                )),
+            ])],
+    );
+    static CARDS: CardTable = CardTable::new(&[&DIGGER, &GOBLIN, &BEAR, &LAND]);
+    const DECK: &[(u8, &str)] = &[
+        (4, "Test Chosen Type Digger"),
+        (4, "Test Red Goblin"),
+        (4, "Test Green Bear"),
+        (28, "Test Filler Land"),
+    ];
+    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let mut x = Scratch::new();
+    let digger = resolve(
+        &t,
+        &mut s,
+        &mut x,
+        p,
+        "Test Chosen Type Digger",
+        Some(goblin(&t)),
+    );
+    let top = ["Test Filler Land", "Test Green Bear", "Test Red Goblin"].map(|name| {
+        let slot = to_hand(&t, &mut s, p, name);
+        s.move_object(&mut Sink::off(), slot, Zone::Library, Place::Top)
+            .unwrap();
+        slot
+    });
+    let [_, bear, goblin_card] = top;
+    layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+
+    let d = decide(&t, &mut s, &mut x, &mut Replay);
+    let act = (0..d.len() as u16)
+        .map(crate::facade::Choice)
+        .find(|&c| matches!(d.candidates.option(c), Some(Opt::Activate { slot, .. }) if slot == digger))
+        .expect("the dig is offered");
+    apply(&mut s, &t, &mut x, &mut Replay, act);
+    let mut offered = false;
+    loop {
+        let d = decide(&t, &mut s, &mut x, &mut Replay);
+        if d.kind == DecisionKind::Priority {
+            if s.stack().is_empty() {
+                break;
+            }
+            let pass = index_of(&d, Opt::Pass).expect("pass");
+            apply(&mut s, &t, &mut x, &mut Replay, pass);
+            continue;
+        }
+        let choice = index_of(&d, Opt::Yes).unwrap_or_else(|| {
+            assert!(d.object_candidates().all(|slot| slot != bear));
+            offered = true;
+            index_of(&d, Opt::Object(goblin_card)).expect("the Goblin is offered")
+        });
+        apply(&mut s, &t, &mut x, &mut Replay, choice);
+    }
+    assert!(offered, "the dig asked for no card");
+    assert_eq!(s.object(goblin_card).zone(), Zone::Hand);
+    assert_eq!(s.object(bear).zone(), Zone::Library);
 }

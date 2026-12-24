@@ -24,15 +24,14 @@ use vellum_kernel::memos::LinkKind;
 #[cold]
 #[inline(never)]
 pub(super) fn take_one<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
+    run: &mut Run<'_, '_, L>,
     player: Seat,
     looked: Bitboard<L::Slot>,
     count: u16,
     filter: Filter,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    reveal_dig(game, player, looked)?;
-    may_take_from_look(game, resolution, player, looked, count, filter, false)
+    reveal_dig(run.resolving().0, player, looked)?;
+    may_take_from_look(run, player, looked, count, filter, false)
 }
 
 /// Moves the remaining cards together to their owners' graveyards

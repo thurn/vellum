@@ -257,8 +257,7 @@ fn move_hand_cards_in_order<L: Layout>(
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[allow(clippy::too_many_arguments)]
 pub fn dig<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
+    run: &mut Run<'_, '_, L>,
     player: Seat,
     owner: Seat,
     n: u32,
@@ -268,6 +267,7 @@ pub fn dig<L: Layout>(
     rest: LibraryRest,
     may_enter: bool,
 ) -> Result<Bitboard<L::Slot>, Stop> {
+    let (game, _) = run.resolving();
     let looked = top(game.state, owner, n);
     zones::look_at(game, player, looked);
     let rest_place = match rest {
@@ -288,35 +288,39 @@ pub fn dig<L: Layout>(
         }
         Taken::Choose(&choose) => {
             taken = put::choose_from_look(
-                game, resolution, player, looked, top_count, rest_place, choose, may_enter,
+                run, player, looked, top_count, rest_place, choose, may_enter,
             )?;
         }
         Taken::ChooseRevealed(&choose) => {
-            revealed::reveal_dig(game, player, looked)?;
+            revealed::reveal_dig(run.resolving().0, player, looked)?;
             taken = put::choose_from_look(
-                game, resolution, player, looked, top_count, rest_place, choose, may_enter,
+                run, player, looked, top_count, rest_place, choose, may_enter,
             )?;
         }
         Taken::ChooseThen(&first, &then) => {
-            taken = put::choose_twice(game, resolution, player, looked, rest_place, (first, then))?;
+            taken = put::choose_twice(run, player, looked, rest_place, (first, then))?;
         }
         Taken::MayTakeRevealed(filter) => {
-            taken = revealed::take_one(game, resolution, player, looked, cards(looked), filter)?;
+            taken = revealed::take_one(run, player, looked, cards(looked), filter)?;
         }
         Taken::OneOfEachType => {
+            let (game, resolution) = run.resolving();
             taken = revealed::take_by_type(game, resolution, player, looked, None)?;
         }
         Taken::ExiledOneOfEachType => {
+            let (game, resolution) = run.resolving();
             let source = resolution.needed_source();
             taken = revealed::take_by_type(game, resolution, player, looked, source)?;
         }
         Taken::FaceDown(n) => {
+            let (game, resolution) = run.resolving();
             taken = hide::hide(game, resolution, player, looked, n, rest_place)?;
         }
         Taken::Alternate { .. } | Taken::FaceDownPile { .. } => {
             unreachable!("dig_instruction asks another player too")
         }
     }
+    let (game, resolution) = run.resolving();
     // What is still in the library: not a card hidden in exile.
     let mut left = looked & game.state.in_zone(Zone::Library);
     // "All cards revealed this way that weren't put onto the battlefield" has a card picked
@@ -402,16 +406,18 @@ fn up_to_on_top<L: Layout>(
 /// Takes an optional card accepted by the filter. Reveal the pick if the other players
 /// have not already seen the entire set (see CR 701.20a).
 fn may_take_from_look<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
+    run: &mut Run<'_, '_, L>,
     player: Seat,
     looked: Bitboard<L::Slot>,
     count: u16,
     filter: Filter,
     reveal_picked: bool,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let words = resolution.words(game);
-    let accepted = filter.select(game.state, game.table, looked, player, &words);
+    // Read by the resolution, so that a filter naming a chosen value, another object or an
+    // amount finds it (see [CR 607.2d](https://yawgatog.com/resources/magic-rules/#R6072d)):
+    // "they're linked. The second refers only to choices made as a result of the first".
+    let accepted = run.scene().passing(looked, filter);
+    let (game, resolution) = run.resolving();
     let look = Prompt::new(Purpose::Look)
         .count(count)
         .most(1)
@@ -744,10 +750,8 @@ pub(crate) fn dig_instruction<L: Layout>(
                 None => continue,
             },
         };
-        let (game, resolution) = run.resolving();
         taken |= dig(
-            game,
-            resolution,
+            run,
             player,
             owner,
             look,
