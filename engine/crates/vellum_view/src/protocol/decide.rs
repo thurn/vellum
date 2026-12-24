@@ -623,17 +623,8 @@ fn decision_what<L: Layout>(
             filter, n, &words,
         ));
     }
-    // "A white Dragon", one color of a "for each color".
-    if d.prompt.purpose == Purpose::ChooseOfColor
-        && let Some(e) = resolving
-        && let Some(filter) = d.filter.and_then(|ix| e.ability_in(t)?.filter_at(ix))
-    {
-        let words = obs.shown().entry_words(e);
-        return Some(vellum_card::render::render_permanent_of_color(
-            filter,
-            d.prompt.count,
-            &words,
-        ));
+    if d.prompt.purpose == Purpose::ChooseOfColor {
+        return of_color_what(t, obs, d, resolving?);
     }
     // A choice from exile can name a filter over the entire zone, rather than filtering
     // one player's pile. In that case the decision carries no filter index.
@@ -644,6 +635,21 @@ fn decision_what<L: Layout>(
         return Some(subject);
     }
     resolved_filter_what(t, obs, d, resolving)
+}
+
+/// "A white Dragon", what one choice of a "for each color" takes.
+fn of_color_what<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    resolving: &StackEntry<L>,
+) -> Option<String> {
+    let filter = resolving.ability_in(t)?.filter_at(d.filter?)?;
+    let words = obs.shown().entry_words(resolving);
+    let color = d.prompt.count;
+    Some(vellum_card::render::render_permanent_of_color(
+        filter, color, &words,
+    ))
 }
 
 /// What the permanent entering from `slot` may enter as a copy of: "a creature card".

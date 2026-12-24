@@ -143,7 +143,7 @@ pub(super) fn effect_neighbours(
             child(
                 body,
                 format!("{at}, for each color"),
-                Rc::new(|body| Effect::ForEachColor(body)),
+                Rc::new(Effect::ForEachColor),
             );
         }
         Effect::ExileUntil {

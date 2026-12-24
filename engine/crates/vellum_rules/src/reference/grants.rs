@@ -81,6 +81,18 @@ type LentKey = (usize, u8, usize);
 /// Identical grants can have different text when their sources have different wording.
 type Grants<L> = Vec<(GrantRef<L>, Words)>;
 
+/// The ability a counter whose keyword is also a triggered ability grants the object in `slot`,
+/// once however many of them it has (see CR 122.1b).
+fn granted_by_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Grants<L> {
+    let has = (s.counters(slot).iter())
+        .any(|(kind, n)| kind.grants_ability() && !vellum_kernel::Number::is_zero(n));
+    let decayed = has.then(|| t.decayed_grant()).flatten();
+    decayed
+        .map(|grant| (grant, Words::NONE))
+        .into_iter()
+        .collect()
+}
+
 /// The abilities granted and lent to the permanent in `slot`, in no order: those the exceptions
 /// of a copy effect give it, those of each static ability of a permanent on the battlefield that
 /// affects it, and those of each effect of a resolved spell or ability on it. `None` where
@@ -92,20 +104,11 @@ fn reference_grants<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Option<(Grants<L>, Vec<LentKey>)> {
-    let mut grants = Grants::new();
+    let mut grants = granted_by_counters(s, t, slot);
     if s.object(slot).flags().has(Flag::Copy) {
         for grant in s.copy_grants(t, slot) {
             grants.push((grant, s.words_of(slot)));
         }
-    }
-    // A counter whose keyword is also a triggered ability grants it (see CR 122.1b), once
-    // however many the permanent has.
-    let counters = s.counters(slot);
-    if (counters.iter())
-        .any(|(kind, n)| kind.grants_ability() && !vellum_kernel::Number::is_zero(n))
-    {
-        let decayed = t.decayed_grant()?;
-        grants.push((decayed, Words::NONE));
     }
     let mut lent: Vec<LentKey> = Vec::new();
     let late = Characteristics::PT

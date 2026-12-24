@@ -284,13 +284,7 @@ impl Ctx {
         if yours {
             what = what.replacen(" in your graveyard", " from your graveyard", 1);
         }
-        let counters = if onto.counters.is_empty() {
-            String::new()
-        } else {
-            let what = arrival_counters(onto.counters);
-            let on = if plural { "each of them" } else { "it" };
-            format!(" with {what} on {on}")
-        };
+        let counters = with_counters(onto, plural);
         // "Onto the battlefield under your control tapped and attacking" names the control
         // first.
         let rest = if from_graveyard && onto.attacking.is_some() && onto.under.is_some() {
@@ -309,6 +303,15 @@ impl Ctx {
             None => clause,
         }
     }
+}
+
+/// " with a hexproof counter and an indestructible counter on it", or nothing.
+fn with_counters(onto: &PutOnto, plural: bool) -> String {
+    if onto.counters.is_empty() {
+        return String::new();
+    }
+    let on = if plural { "each of them" } else { "it" };
+    format!(" with {} on {on}", arrival_counters(onto.counters))
 }
 
 impl Ctx {
