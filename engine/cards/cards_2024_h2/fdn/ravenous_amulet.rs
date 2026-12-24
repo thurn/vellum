@@ -7,6 +7,7 @@
 //! {4}, {T}, Sacrifice this artifact: Each opponent loses life equal to the number of soul counters
 //! on this artifact.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

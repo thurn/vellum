@@ -8,6 +8,7 @@
 //! Equipped creature gets +2/+0 and has flying.
 //! Equip {3}{W} ({3}{W}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

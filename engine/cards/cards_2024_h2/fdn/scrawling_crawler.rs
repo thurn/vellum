@@ -5,6 +5,7 @@
 //! At the beginning of your upkeep, each player draws a card.
 //! Whenever an opponent draws a card, that player loses 1 life.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

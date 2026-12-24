@@ -7,6 +7,7 @@
 //! other types.
 //! When enchanted creature dies, return this card to its owner's hand.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

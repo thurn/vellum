@@ -6,6 +6,7 @@
 //! {T}, Sacrifice this artifact: Exile each opponent's graveyard.
 //! {1}, {T}, Sacrifice this artifact: Draw a card.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

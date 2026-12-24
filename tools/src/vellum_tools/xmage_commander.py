@@ -167,7 +167,7 @@ def queue_looked_at_opponent(exporter: Exporter, who: str, source: str | None) -
     """Name the opponent whose hand a permanent looks at as it enters.
 
     XMage has the player choose that opponent, even when there is only one, before it asks for
-    the card type.
+    the card type or card name.
     """
     from .xmage_java import java_string  # It imports this module, so import it here.
 
