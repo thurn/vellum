@@ -9,8 +9,8 @@ refuses is read again here:
 - "It's a Demon in addition to its other types", a later link that Phase marks
   `entry_onset: "WithEntry"`. The permanent enters with it (CR 614.12), so it is part of
   the move, and a token's quoted ability is part of the token.
-- "Put any number of creature cards from your hand onto the battlefield" and "shuffle a
-  card from your hand into your library", which are choices made on resolution.
+- "Put any number of creature cards from your hand onto the battlefield", a choice made
+  on resolution.
 - "Target land becomes an Island until end of turn."
 """
 
@@ -298,7 +298,6 @@ MANY_FROM_HAND = re.compile(
     r"onto the battlefield",
     re.I,
 )
-SHUFFLED = re.compile(r"\bshuffle a card from your hand into your library\b", re.I)
 HAND_FILTERS = ("Filter::Whose(&Players::You)", "Filter::InZone(Zone::Hand)")
 
 
@@ -374,45 +373,6 @@ def from_hand(code: Node, build: Build) -> str:
     )
 
 
-def shuffled_from_hand(code: Node, build: Build) -> str:
-    """ "Shuffle a card from your hand into your library": Phase writes the move and the
-    shuffle as two links."""
-    if not SHUFFLED.search(build.description) or build.optional:
-        raise refused("not one card shuffled away", "effect:ChangeZone.shuffle")
-    hand_scope(code, build)
-    code.expect("destination", "Library", required=True)
-    for flag in ("enter_tapped", "enters_attacking"):
-        code.expect(flag, False)
-    filter_ = hand_filter(code.take("target"), build)
-    following = Node(build.chain_after, "ability")
-    following.expect("kind", "Spell", required=True)
-    following.expect(
-        "effect", {"type": "Shuffle", "target": {"type": "Controller"}}, required=True
-    )
-    build.chain_after = following.take("sub_ability")
-    following.expect("sub_link", "SequentialSibling")
-    for key in ("cost", "duration", "description", "target_prompt", "condition"):
-        following.expect(key, None)
-    for key in ("optional_targeting", "optional", "forward_result", "sorcery_speed"):
-        following.expect(key, False)
-    following.finish()
-    return (
-        "sequence(&[choose_cards(you(), "
-        f"cards_in(Zone::Hand, &you(), {filter_}), 1), "
-        "shuffle_into(you(), those())])"
-    )
-
-
-def from_your_hand(code: Node) -> Reader | None:
-    if code.fields.get("origin") != "Hand":
-        return None
-    if code.fields.get("destination") == "Library":
-        return shuffled_from_hand
-    if code.fields.get("destination") == "Battlefield":
-        return from_hand
-    return None
-
-
 def moves(previous: Reader) -> Reader:
     """`previous`, and where it refuses a move, the readers of this module."""
 
@@ -436,9 +396,8 @@ def moves(previous: Reader) -> Reader:
             except Unsupported as error:
                 first = error
                 again()
-        hand = from_your_hand(code)
-        if hand is not None:
-            return hand(code, build)
+        if fields.get("origin") == "Hand" and to_battlefield:
+            return from_hand(code, build)
         if not to_battlefield:
             assert first is not None
             raise first
