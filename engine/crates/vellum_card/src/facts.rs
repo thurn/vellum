@@ -230,6 +230,7 @@ impl Effect {
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
+            | Effect::MayPayAnyLife { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }

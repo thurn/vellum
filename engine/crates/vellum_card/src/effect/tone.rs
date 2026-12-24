@@ -164,7 +164,11 @@ impl Effect {
                     ToneAcc::None
                 }
             }
-            Effect::MoveCounter { kind, from, to } => {
+            Effect::MoveCounter {
+                kind: Some(kind),
+                from,
+                to,
+            } => {
                 let mut acc = ToneAcc::None;
                 if is_target_obj(from, target) {
                     acc = acc.merge(counter_tone(kind, true));
@@ -347,10 +351,12 @@ impl Effect {
             | Effect::CreateSizedTokens(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
+            | Effect::MayPayAnyLife { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { kind: None, .. }
             | Effect::DoubleCounters { kind: None, .. }
+            | Effect::MoveCounter { kind: None, .. }
             | Effect::RemoveAllCounters(_)
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)

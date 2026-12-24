@@ -72,6 +72,7 @@ pub mod forage;
 pub mod gift_targets;
 pub mod given_rules;
 pub mod granted_storm;
+pub mod instructions;
 pub(crate) mod interactions;
 mod kept_and_restricted;
 pub mod keywords;
@@ -213,6 +214,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     damage_and_life::BY_CARD,
     delayed_triggers::BY_CARD,
     departed_values::BY_CARD,
+    instructions::BY_CARD,
     watched_player::BY_CARD,
     trigger_clauses::BY_CARD,
     trigger_events::BY_CARD,

@@ -25,6 +25,32 @@ def taking_card(cards: Cards, resolving: str) -> str | None:
     return next((name for name in names if cards.takes(name)), None)
 
 
+def hidden_picks_as_one_choice(exporter: Exporter, card: str | None) -> bool:
+    """Whether resolving `card` has a player pick cards of their hand one after another
+    ("put up to two creature cards from your hand onto the battlefield" is one hidden pick
+    of up to two cards, or a pick, its put, and the same again), which XMage asks as one
+    choice of up to that many cards with no yes or no first."""
+    picks = [
+        i
+        for i in (exporter.cards.instructions(card) if card else [])
+        if i["kind"] == "Choose" and i.get("hidden")
+    ]
+    return len(picks) > 1 or any(
+        isinstance(i.get("count"), int) and i["count"] > 1 for i in picks
+    )
+
+
+def looks_else(cards: Cards, card: str) -> bool:
+    """Whether resolving `card` looks at cards and picks one only if it took none of a
+    first, optional pick (`Taken::ChooseElse`)."""
+    return any(
+        i["kind"] == "Dig"
+        and isinstance(i.get("take"), dict)
+        and "else" in cast(Json, i["take"])
+        for i in cards.instructions(card)
+    )
+
+
 def conditionally_takes(exporter: Exporter, source: str) -> bool:
     """Whether a dig takes a number decided during resolution, then bottoms the rest."""
     dig = exporter.cards.instruction(source, "Dig")

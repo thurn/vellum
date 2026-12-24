@@ -528,10 +528,10 @@ fn double_with<L: Layout>(
 #[inline(never)]
 pub(crate) fn move_one<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    kind: CounterKind,
+    kind: Option<CounterKind>,
     from: Objects,
     to: Objects,
-) -> Result<Outcome<L>, Full> {
+) -> Result<Outcome<L>, Stop> {
     let mut sources = run.permanents(from);
     let mut onto = run.permanents(to);
     let (Some(source), Some(onto)) = (
@@ -540,9 +540,17 @@ pub(crate) fn move_one<L: Layout>(
     ) else {
         return Ok(Outcome::NOTHING);
     };
-    if source.slot() == onto.slot() || run.state().counters_of(source.slot(), kind).is_zero() {
+    if source.slot() == onto.slot() {
         return Ok(Outcome::NOTHING);
     }
+    let kind = match kind {
+        Some(kind) if !run.state().counters_of(source.slot(), kind).is_zero() => Some(kind),
+        Some(_) => None,
+        None => any::chosen_kind(run, source.slot())?,
+    };
+    let Some(kind) = kind else {
+        return Ok(Outcome::NOTHING);
+    };
     let by = Putter::effect(run.you());
     remove(run.game(), source, kind, L::Count::ONE)?;
     add(run.game(), onto, kind, L::Count::ONE, by)?;

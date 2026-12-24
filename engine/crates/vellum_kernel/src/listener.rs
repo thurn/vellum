@@ -355,7 +355,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
-        Players::MostLife
+        // "Attacks an opponent" reads the player the creature is declared attacking, as
+        // dethrone reads that player's life (see CR 508.3a).
+        Players::MostLife | Players::EachOpponent
             if matches!(
                 classified,
                 ClassifiedTrigger::Attack(AttackTrigger::Attacks)

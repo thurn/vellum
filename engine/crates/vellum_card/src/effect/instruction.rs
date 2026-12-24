@@ -507,9 +507,11 @@ pub enum Effect {
         objects: Objects,
         kind: Option<CounterKind>,
     },
-    /// "Move a [kind] counter from [from] onto [to]" ([`super::build::move_counter`]).
+    /// "Move a [kind] counter from [from] onto [to]" ([`super::build::move_counter`]). With no
+    /// kind, "move a counter", of a kind chosen as it resolves
+    /// ([`super::build::move_any_counter`]).
     MoveCounter {
-        kind: CounterKind,
+        kind: Option<CounterKind>,
         from: Objects,
         to: Objects,
     },
@@ -719,11 +721,9 @@ pub enum Effect {
     /// instruction reads the number paid as [`Amount::ThatMany`]. Paying more than 0 sets
     /// [`Condition::Did`].
     MayPayAnyCounters { player: Players, kind: CounterKind },
-    /// "[Player] may pay [cost]" as it resolves (see CR 118.12, CR 118.3 and CR 608.2g): mana,
-    /// life (Arrogant Poet), mana and life, a player's counters (Guide of Souls), cards exiled from
-    /// their graveyard, or permanents tapped (Rent Is Due) or sacrificed, all or none. Only a player
-    /// able to pay is asked. A payment sets [`Condition::Did`] for a following "if you do" or "when
-    /// you do". An {X} is chosen as it is paid (see CR 107.3f), then read as [`Amount::ThatMany`].
+    /// "[Player] may pay any amount of life" ([`super::build::may_pay_any_life`]).
+    MayPayAnyLife { player: Players },
+    /// "[Player] may pay [cost]" as it resolves ([`super::build::may_pay`]).
     MayPay { player: Players, cost: Cost },
     /// "[Player] discards [count] cards at random" (see CR 701.9b).
     DiscardAtRandom { player: Players, count: Amount },

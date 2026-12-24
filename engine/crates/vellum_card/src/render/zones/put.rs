@@ -109,6 +109,35 @@ impl Ctx {
         vec![looks, first, format!("then {then} and the rest {rest}")]
     }
 
+    /// "You may put a land card from among them onto the battlefield tapped. If you don't, put a
+    /// card from among them into your hand. Put the rest on the bottom of your library in a
+    /// random order."
+    pub(in crate::render) fn dig_else(
+        &mut self,
+        player: Players,
+        looks: String,
+        first: Choose,
+        otherwise: Choose,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let first = self.dig_choose(player, first);
+        let otherwise = if otherwise.is_into_hand() && otherwise.count == 1 {
+            format!(
+                "put a card from among them into {} hand",
+                self.possessive(player)
+            )
+        } else {
+            self.dig_choose(player, otherwise)
+        };
+        let rest = dig_rest_place(rest, &self.possessive(player));
+        vec![
+            looks,
+            first,
+            format!("if you don't, {otherwise}"),
+            format!("put the rest {rest}"),
+        ]
+    }
+
     /// "Look at the top three cards of your library, then put them back in any order."
     pub(in crate::render) fn look_and_put_back(
         &mut self,

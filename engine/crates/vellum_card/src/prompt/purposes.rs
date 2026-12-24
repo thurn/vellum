@@ -605,4 +605,8 @@ purposes! {
     /// white, blue, black, red and green, and the prompt is about what was already picked for
     /// the colors before.
     ChooseOfColor = "choose-of-color" => Pick,
+    /// How much life to pay as an effect resolves
+    /// ([CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)). The prompt's count is
+    /// the most the player may pay, their life total. An answer is a number from 0 to it.
+    PayAnyLife = "pay-any-life" => Number,
 }

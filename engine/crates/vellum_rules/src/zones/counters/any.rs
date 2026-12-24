@@ -95,6 +95,30 @@ pub(crate) fn only_kind<L: Layout>(
     all.next().is_none().then_some(first)
 }
 
+/// The kind of counter a "move a counter" takes from the permanent in `slot`: the only one it
+/// has, or the one the controller of the spell or ability chooses among several. `None` where
+/// it has no counter.
+pub(super) fn chosen_kind<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    slot: L::Slot,
+) -> Result<Option<CounterKind>, Stop> {
+    let Some(player) = run.one(Players::You) else {
+        return Ok(None);
+    };
+    let (game, resolution) = run.resolving();
+    // One kind is no choice.
+    if let Some(only) = only_kind(game.state, slot, None) {
+        return Ok(Some(only));
+    }
+    match question(game.state, player, slot, None, false)? {
+        Some(d) => {
+            let answer = resolution.answer(game, &d)?;
+            Ok(answered(d.candidates.option(answer)))
+        }
+        None => Ok(None),
+    }
+}
+
 /// [`Effect::RemoveCounters`](vellum_card::Effect::RemoveCounters) of any kind, or "up to"
 /// its count: from each permanent `objects` names, in the order they entered the
 /// battlefield, one counter at a time, each of the kind the controller of the spell or ability

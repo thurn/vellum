@@ -177,6 +177,7 @@ impl Ctx {
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
             Taken::FaceDownPile { .. } => unreachable!("worded by `dig_piles`"),
             Taken::ChooseThen(&a, &b) => return self.dig_twice(player, looks, a, b, rest),
+            Taken::ChooseElse(&a, &b) => return self.dig_else(player, looks, a, b, rest),
         };
         // "Put any number of land cards from among them onto the battlefield tapped, then
         // shuffle."

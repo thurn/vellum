@@ -151,6 +151,7 @@ impl ChosenKind {
             | Purpose::Explore
             | Purpose::PayCounters
             | Purpose::PayAnyCounters
+            | Purpose::PayAnyLife
             | Purpose::PutCounters
             | Purpose::RemoveCounterKind
             | Purpose::MayPay

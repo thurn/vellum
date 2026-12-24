@@ -1,13 +1,14 @@
 //! The keyword lines of the abilities that trigger as their permanent dies: persist, undying,
-//! modular and soulshift (`crate::ability::keywords::dies`), with Oracle's reminder text.
+//! modular, soulshift and afterlife (`crate::ability::keywords::dies`), with Oracle's reminder text.
 
-use super::Ability;
-use crate::render::words::counted;
+use super::{Ability, Ctx};
+use crate::render::Attached;
+use crate::render::words::{counted, number};
 
 /// The keyword line of a dies keyword's ability, "Undying (When this creature dies, ...)", or
 /// `None` for any other ability. Modular's dies trigger has no line of its own: the line of the
 /// replacement before it says both halves ([`super::part_of_keyword`]).
-pub(super) fn dies_keyword(ability: &Ability, reminder: bool) -> Option<String> {
+fn dies_keyword(ability: &Ability, reminder: bool, bestow: bool) -> Option<String> {
     let (keyword, text) = if ability.is_persist() {
         (
             "Persist".to_owned(),
@@ -31,6 +32,25 @@ pub(super) fn dies_keyword(ability: &Ability, reminder: bool) -> Option<String> 
                  +1/+1 counters on target artifact creature."
             ),
         )
+    } else if let Some(n) = ability.afterlife_count() {
+        // A face with bestow is not a creature while it is an Aura (CR 702.103b).
+        let this = if bestow {
+            "this permanent is put into a graveyard from the battlefield"
+        } else {
+            "this creature dies"
+        };
+        let tokens = if n == 1 {
+            "a 1/1 white and black Spirit creature token with flying".to_owned()
+        } else {
+            format!(
+                "{} 1/1 white and black Spirit creature tokens with flying",
+                number(n)
+            )
+        };
+        (
+            format!("Afterlife {n}"),
+            format!("When {this}, create {tokens}."),
+        )
     } else {
         let n = ability.soulshift_count()?;
         (
@@ -46,4 +66,12 @@ pub(super) fn dies_keyword(ability: &Ability, reminder: bool) -> Option<String> 
     } else {
         keyword
     })
+}
+
+impl Ctx {
+    /// [`dies_keyword`] on this face, which says whether it has bestow.
+    pub(super) fn dies_line(&self, ability: &Ability, reminder: bool) -> Option<String> {
+        let bestow = matches!(self.attached, Attached::Aura { .. });
+        dies_keyword(ability, reminder, bestow)
+    }
 }

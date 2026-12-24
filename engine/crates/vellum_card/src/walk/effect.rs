@@ -132,6 +132,7 @@ impl Effect {
                 | Effect::Earthbend { .. }
                 | Effect::AddPlayerCounters { .. }
                 | Effect::DistributeCounters { .. }
+                | Effect::MayPayAnyLife { .. }
                 | Effect::MayPayAnyCounters { .. }
                 | Effect::MayPay { .. }
                 | Effect::RemoveCounters { .. }
@@ -217,7 +218,6 @@ impl Effect {
             | Effect::AddPlayerCounters { kind, .. }
             | Effect::AddCountersUpTo { kind, .. }
             | Effect::EntersWithAdditional { kind, .. }
-            | Effect::MoveCounter { kind, .. }
             // Counters a permanent is given as it enters, as a stun counter on a found land.
             | Effect::Search {
                 found: crate::Found::TappedWithCounters { kind, .. },
@@ -226,6 +226,7 @@ impl Effect {
             Effect::Earthbend { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) => {
                 Some(CounterKind::PlusOne)
             }
+            Effect::MoveCounter { kind, .. } => *kind,
             Effect::ReturnTransformed { counters, .. } => counters.map(|(kind, _)| kind),
             // Doubling counters, and putting as many as another object has, only adds counters
             // of a kind already present; removing or paying counters places none.
@@ -233,6 +234,7 @@ impl Effect {
             | Effect::PutCountersOf { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemoveAllCounters(_)
+            | Effect::MayPayAnyLife { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Sequence(_)

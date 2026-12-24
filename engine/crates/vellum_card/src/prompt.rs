@@ -365,6 +365,11 @@ impl Prompt {
             .most(kind as u16)
     }
 
+    /// A choice of how much life to pay, from 0 to `most`.
+    pub const fn pay_any_life(most: u16) -> Prompt {
+        Self::new(Purpose::PayAnyLife).count(most)
+    }
+
     /// A pick of the permanents that each lose a counter of `kind`.
     pub const fn remove_counter_each(kind: CounterKind) -> Prompt {
         Self::new(Purpose::RemoveCounterEach).count(kind as u16)

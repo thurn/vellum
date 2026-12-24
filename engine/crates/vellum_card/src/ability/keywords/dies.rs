@@ -1,6 +1,7 @@
 //! Keyword abilities that trigger as their permanent dies: persist and undying, which return
 //! it, modular, which passes its +1/+1 counters on, and soulshift, which returns a Spirit card
-//! from the graveyard ([CR 702.79a], [CR 702.93a], [CR 702.43a], [CR 702.46a]).
+//! from the graveyard, and afterlife, which makes Spirits ([CR 702.79a], [CR 702.93a],
+//! [CR 702.43a], [CR 702.46a], [CR 702.135a]).
 //!
 //! Each reads its permanent as it last existed on the battlefield (see [CR 603.10a]): "Some
 //! zone-change triggers look back in time. These are leaves-the-battlefield abilities". The
@@ -11,6 +12,7 @@
 //! [CR 702.43a]: https://yawgatog.com/resources/magic-rules/#R70243a
 //! [CR 702.46a]: https://yawgatog.com/resources/magic-rules/#R70246a
 //! [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+//! [CR 702.135a]: https://yawgatog.com/resources/magic-rules/#R702135a
 
 use super::counters::{COUNTERS_MOST, FIXED};
 use crate::characteristics::Types;
@@ -84,6 +86,10 @@ static ARTIFACT_CREATURE: TargetSpec = TargetSpec::permanent(Filter::All(&[
     Filter::Types(Types::ARTIFACT),
     Filter::Types(Types::CREATURE),
 ]));
+
+/// Afterlife's "when this dies", a copy of [`Trigger::DIES`] by whose address
+/// [`Ability::afterlife_count`] knows the keyword from a plain dies trigger that makes a token.
+static AFTERLIFE_DIES: Trigger = Trigger::DIES;
 
 /// Soulshift's effect: "you may return target Spirit card ... from your graveyard to your hand".
 pub(crate) static SOULSHIFT_RETURN: Effect = Effect::May {
@@ -179,6 +185,32 @@ impl Ability {
         Ability::triggered(&Trigger::DIES)
             .target(&SOULSHIFT_TARGETS[n as usize])
             .effect(&SOULSHIFT_RETURN)
+    }
+
+    /// Afterlife N ([CR 702.135a]): "“Afterlife N” means “When this permanent is put into a
+    /// graveyard from the battlefield, create N 1/1 white and black Spirit creature tokens with
+    /// flying.”" `effect` creates them, as [`Ability::mobilize`] takes its effect. Each
+    /// instance triggers separately ([CR 702.135b]). Indebted Spirit.
+    ///
+    /// [CR 702.135a]: https://yawgatog.com/resources/magic-rules/#R702135a
+    /// [CR 702.135b]: https://yawgatog.com/resources/magic-rules/#R702135b
+    pub const fn afterlife(effect: &'static Effect) -> Ability {
+        Ability::triggered(&AFTERLIFE_DIES).effect(effect)
+    }
+
+    /// The N of an afterlife ability ([`Ability::afterlife`]), or `None` for any other.
+    pub fn afterlife_count(&self) -> Option<u8> {
+        if !std::ptr::eq(self.trigger()?, &raw const AFTERLIFE_DIES) {
+            return None;
+        }
+        let Behavior::Data(&Effect::CreateTokens {
+            count: Amount::Fixed(n),
+            ..
+        }) = self.body()
+        else {
+            return None;
+        };
+        Some(n)
     }
 
     /// The N of a modular ability's replacement ([`Ability::modular`]), or `None` for any

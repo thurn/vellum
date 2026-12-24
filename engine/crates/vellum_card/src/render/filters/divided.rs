@@ -82,13 +82,16 @@ impl Ctx {
     /// "Move a +1/+1 counter from this creature onto that creature".
     pub(in crate::render) fn move_counter(
         &mut self,
-        kind: crate::CounterKind,
+        kind: Option<crate::CounterKind>,
         from: crate::Objects,
         to: crate::Objects,
     ) -> Vec<String> {
+        let article = kind.map_or_else(
+            || "a".to_owned(),
+            |kind| crate::render::words::with_article(kind.name()),
+        );
         let rest = format!(
-            "{} counter from {} onto {}",
-            crate::render::words::with_article(kind.name()),
+            "{article} counter from {} onto {}",
             self.objects(from),
             self.objects(to)
         );

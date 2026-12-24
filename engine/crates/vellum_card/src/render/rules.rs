@@ -310,6 +310,10 @@ impl Ctx {
                 } else {
                     "skips"
                 };
+                // "Skip your draw step." is an instruction to you, with no subject.
+                if rule.players == Players::You {
+                    return format!("skip your {step}");
+                }
                 return format!("{who} {verb} {whose} {step}s");
             }
             Governed::Player(changes) => return self.player_rules(rule.players, changes, false),

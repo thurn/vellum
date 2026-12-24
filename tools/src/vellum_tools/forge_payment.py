@@ -7,14 +7,17 @@ from typing import cast
 
 from .card_facts import (
     Cards,
-    made_by,
     payment_position,
     printed_mode,
     SYMBOLS,
     Unsupported,
 )
 from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
-from .payment_trace import TAPPED_AS_COST, turns_face_up
+from .payment_mana import made_by
+from .payment_trace import (
+    TAPPED_AS_COST,
+    turns_face_up,
+)
 
 JsonObject = dict[str, object]
 

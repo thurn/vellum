@@ -60,7 +60,7 @@ const NUMBERED: &str = "
     may-damage attach-each remove-counter-each put-counters unless-discards-at-random
     sacrifice-or-discard
     separate choose-pile
-    behold anchor forage forage-cost choose-of-color
+    behold anchor forage forage-cost choose-of-color pay-any-life
 ";
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

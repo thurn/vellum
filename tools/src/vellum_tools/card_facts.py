@@ -589,6 +589,8 @@ class Cards:
             if i["kind"] == "Dig" and i.get("take") in ("MayReveal", "MayTakeRevealed"):
                 return (True, "addTarget")
             take = i.get("take") if i["kind"] == "Dig" else None
+            if isinstance(take, dict) and "else" in take:
+                return (True, "addTarget")
             if isinstance(take, dict) and take.get("up_to") and take.get("count") == 1:
                 return (True, "addTarget")
         return None
@@ -768,15 +770,6 @@ class Cards:
             )
             for a in self.abilities(card)
         )
-
-
-def made_by(name: str, mana: list[Json]) -> Json:
-    """The first mana in `mana`, entries of the trace's `mana`, that the permanent `name`
-    made, removed from the list so that a second permanent of the name finds its own."""
-    for i, made in enumerate(mana):
-        if made["source"] == name:
-            return mana.pop(i)
-    raise Unsupported(f"a payment tapping {name}, which the trace records no mana of")
 
 
 # The doors of a Room that each face of its definition has unlocked, the left one first

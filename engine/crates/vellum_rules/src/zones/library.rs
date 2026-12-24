@@ -238,6 +238,8 @@ fn move_hand_cards_in_order<L: Layout>(
 ///   card picked that can't enter the battlefield stays in the library, and goes with the rest.
 /// - [`Taken::ChooseThen`]: the first pick, and then the second among the cards left
 ///   ([`put::choose_twice`]).
+/// - [`Taken::ChooseElse`]: the first pick, and the second only if the first took nothing
+///   ([`put::choose_else`]).
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
 /// - [`Taken::OneOfEach`]: reveal all the cards, then an optional pick for each kind named, and
 ///   the cards picked move together ([`put::choose_each`]).
@@ -257,6 +259,7 @@ fn move_hand_cards_in_order<L: Layout>(
 ///
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_lines)] // One exhaustive match, an arm per way of taking cards.
 pub fn dig<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: Seat,
@@ -284,9 +287,6 @@ pub fn dig<L: Layout>(
     let mut taken = Bitboard::EMPTY;
     match take {
         Taken::None => {}
-        Taken::PutIf { .. } | Taken::IntoHand(_) => {
-            unreachable!("dig_instruction resolves the count")
-        }
         Taken::Choose(&choose) => {
             taken = put::choose_from_look(
                 run, player, looked, top_count, rest_place, choose, may_enter,
@@ -305,6 +305,10 @@ pub fn dig<L: Layout>(
             revealed::reveal_dig(run.resolving().0, player, looked)?;
             taken = put::choose_each(run, player, looked, *kinds, to)?;
         }
+        Taken::ChooseElse(&first, &otherwise) => {
+            let picks = (first, otherwise);
+            taken = put::choose_else(run, player, looked, rest_place, picks, may_enter)?;
+        }
         Taken::MayTakeRevealed(filter) => {
             taken = revealed::take_one(run, player, looked, cards(looked), filter)?;
         }
@@ -321,8 +325,11 @@ pub fn dig<L: Layout>(
             let (game, resolution) = run.resolving();
             taken = hide::hide(game, resolution, player, looked, n, rest_place)?;
         }
-        Taken::Alternate { .. } | Taken::FaceDownPile { .. } => {
-            unreachable!("dig_instruction asks another player too")
+        Taken::PutIf { .. }
+        | Taken::IntoHand(_)
+        | Taken::Alternate { .. }
+        | Taken::FaceDownPile { .. } => {
+            unreachable!("dig_instruction resolves the count, or asks another player too")
         }
     }
     let (game, resolution) = run.resolving();

@@ -191,6 +191,7 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
         Taken::Choose(Choose { filter, .. })
         | Taken::ChooseRevealed(Choose { filter, .. })
         | Taken::ChooseThen(_, Choose { filter, .. })
+        | Taken::ChooseElse(Choose { filter, .. }, _)
         | Taken::MayTakeRevealed(filter) => Some(filter),
         Taken::OneOfEach(filter, _) => Some(filter),
     }
@@ -246,6 +247,7 @@ impl Effect {
             },
             Effect::RestartGame { filter } => Operands::NONE.filter(Some(filter)),
             Effect::May { player, .. }
+            | Effect::MayPayAnyLife { player }
             | Effect::MayPayAnyCounters { player, .. }
             | Effect::ForEachPlayer {
                 players: player, ..
@@ -570,6 +572,7 @@ impl Effect {
                     | Taken::Choose(_)
                     | Taken::ChooseRevealed(_)
                     | Taken::ChooseThen(..)
+                    | Taken::ChooseElse(..)
                     | Taken::MayTakeRevealed(_)
                     | Taken::OneOfEach(..)
                     | Taken::OneOfEachType

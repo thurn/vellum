@@ -113,6 +113,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
+        | Effect::MayPayAnyLife { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }

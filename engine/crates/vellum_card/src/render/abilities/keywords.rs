@@ -39,7 +39,7 @@ impl Ctx {
         if let Some(line) = crate::render::block_keywords::block_keyword(ability, reminder)
             .or_else(|| crate::render::attack_keywords::attack_keyword(ability, reminder))
             .or_else(|| crate::render::combat_triggers::combat_trigger_keyword(ability, reminder))
-            .or_else(|| super::dies::dies_keyword(ability, reminder))
+            .or_else(|| self.dies_line(ability, reminder))
             .or_else(|| super::growth::growth_keyword(ability, reminder))
             .or_else(|| super::soulbond::soulbond_line(ability, reminder))
             .or_else(|| self.hideaway_line(ability, reminder))
@@ -209,6 +209,19 @@ impl Ctx {
                 )
             } else {
                 format!("Reconfigure {mana}")
+            });
+        }
+        // Reinforce's whole ability (CR 702.77a), with Oracle's reminder text.
+        if let Some(n) = ability.is_reinforce() {
+            let mana = mana_text(cost.mana);
+            let counters = counted(n, "+1/+1 counter", "+1/+1 counters");
+            return Some(if reminder {
+                format!(
+                    "Reinforce {n}—{mana} ({mana}, Discard this card: Put {counters} on target \
+                     creature.)"
+                )
+            } else {
+                format!("Reinforce {n}—{mana}")
             });
         }
         // Ninjutsu's whole ability (CR 702.49a), with Oracle's reminder text.

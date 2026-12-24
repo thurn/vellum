@@ -17,6 +17,8 @@ impl Effect {
             // Counters of any kind, or "up to" a number, ask which kind of each.
             Effect::RemoveCounters { kind: None, .. }
             | Effect::RemoveCounters { up_to: true, .. }
+            // A move of any counter asks which kind.
+            | Effect::MoveCounter { kind: None, .. }
             | Effect::AddCountersUpTo { .. }
             // Which defender each permanent arriving attacking attacks (see CR 508.4).
             | Effect::CreateTokens {
@@ -43,6 +45,7 @@ impl Effect {
             | Effect::Unless { .. }
             | Effect::EachMayPay { .. }
             | Effect::LoseLifeUnlessEach { .. }
+            | Effect::MayPayAnyLife { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Discard { .. }
@@ -296,6 +299,7 @@ impl Effect {
             | Effect::May { .. }
             | Effect::Unless { .. }
             | Effect::EachMayPay { .. }
+            | Effect::MayPayAnyLife { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::ForEachPlayer { .. }

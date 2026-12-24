@@ -218,6 +218,7 @@ const fn offers_choice(effect: &Effect) -> bool {
         Effect::May { .. }
             | Effect::MayPay { .. }
             | Effect::MayPayAnyCounters { .. }
+            | Effect::MayPayAnyLife { .. }
             | Effect::MayCast { .. }
     ) {
         return true;

@@ -19,7 +19,7 @@
 use crate::bounded::Quantity as _;
 use vellum_engine::card::{Ability, Amount, Node, Purpose, Words};
 use vellum_engine::filter::{Evaluate as _, Filter};
-use vellum_engine::state::CounterKind;
+use vellum_engine::state::{CounterKind, Zone, ZoneKey};
 use vellum_engine::{Choice, Decision, GameTable, Layout, Observation, Opt, UnsignedNumber as _};
 
 use super::policy::Policy;
@@ -81,6 +81,25 @@ impl<L: Layout> Policy<'_, L> {
             }
             // Between a kind to keep and one that does neither.
             Some(Opt::Done) => Some(1),
+            _ => None,
+        })
+    }
+
+    /// The answer to a [`Purpose::PayAnyLife`] choice: enough to fill a hand of seven, keeping
+    /// 10 life and drawing no more than the library holds.
+    ///
+    /// [`Purpose::PayAnyLife`]: vellum_engine::card::Purpose::PayAnyLife
+    pub(super) fn pay_any_life(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+        let life = self.obs.player(self.me).life().quantity();
+        let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count();
+        let held = i32::try_from(hand).unwrap_or(i32::MAX);
+        let library = i32::try_from(self.obs.library(self.me).len()).unwrap_or(i32::MAX);
+        let most = (life - 10)
+            .min(7_i32.saturating_sub(held))
+            .min(library)
+            .max(0);
+        pick.choose_fixed(d, |c| match c.option() {
+            Some(Opt::Number(n)) => Some(-(n.quantity() - most).abs()),
             _ => None,
         })
     }

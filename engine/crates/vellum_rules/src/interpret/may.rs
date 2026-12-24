@@ -197,7 +197,11 @@ pub(super) fn instruction<L: Layout>(
         }
         // Graft's move asks only when a counter could move, about the permanent that would
         // get it (see CR 122.5).
-        Effect::MoveCounter { kind, from, to } => {
+        Effect::MoveCounter {
+            kind: Some(kind),
+            from,
+            to,
+        } => {
             let sources = run.permanents(from).slots();
             let onto = run.permanents(to).slots();
             let (Some(source), Some(one)) = (sources.sole(), onto.sole()) else {
@@ -328,7 +332,9 @@ pub(super) fn instruction<L: Layout>(
         | Effect::EntersWithAdditional { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
+        | Effect::MoveCounter { kind: None, .. }
         | Effect::DistributeCounters { .. }
+        | Effect::MayPayAnyLife { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
