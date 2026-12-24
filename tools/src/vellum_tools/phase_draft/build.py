@@ -320,6 +320,9 @@ class Build:
     # after it name what it moved.
     forwarded: int = 0
     non_graveyard_cost: bool = False
+    # Whether the trigger being read is this permanent's own "dies" one, so that "it" is
+    # the card it became in its owner's graveyard.
+    self_dies: bool = False
     # What the effect being read acts on, so that an amount it reads can find its target.
     subject: Target | None = None
 

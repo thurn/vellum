@@ -326,3 +326,13 @@ def test_a_printed_snow_cost_is_rejected_but_a_colored_one_is_not() -> None:
     phase_draft.costs.check_printed_cost(
         {"type": "Cost", "shards": ["Black"], "generic": 4}
     )
+
+
+def test_a_dies_trigger_moves_the_card_the_permanent_became(
+    phase: dict[str, card_store.Json],
+) -> None:
+    trigger = cast(list[object], phase["endless_cockroaches"]["triggers"])[0]
+    assert phase_draft.triggered(trigger).expression() == (
+        "Ability::triggered(&Trigger::DIES)"
+        ".effect(&return_to_hand(that_card_from_your_graveyard()))"
+    )

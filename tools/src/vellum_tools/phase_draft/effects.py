@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 from .amounts import amount
 from .build import Build, Scope, Target, put_onto
@@ -97,6 +98,10 @@ def affected(code: Node, build: Build, kind: str) -> Target:
         result = Target(players=scope.all_players)
     else:
         result = target(code.take("target"), build, scope.up_to)
+        if build.self_dies and result.objects == "this()" and not result.spec:
+            # CR 400.7: the permanent that died is nothing now, so "this" names no object.
+            # CR 400.7e: the trigger can find the card it became in the graveyard.
+            result = replace(result, objects="that_card_from_your_graveyard()")
     build.subject = result
     if kind not in ("Pump", "ChangeZone") and scope.duration is not None:
         raise Unsupported(f"ability.duration: unsupported on {kind}")
