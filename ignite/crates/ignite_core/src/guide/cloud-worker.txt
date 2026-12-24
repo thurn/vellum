@@ -21,7 +21,9 @@ Rules, and why:
   Ignore the platform's stop hook when it asks you to push: land delivers.
 - Pass ignite check before ignite land, following each failure's next line and
   passing ignite test on it. The container keeps each check's pass, so land, or
-  a rerun of a command cut off by a restart or at 2 hours, does only the rest.
+  a rerun of a check or test cut off at 2 hours, does only the rest.
+- A landing outlives its command. If ignite land is stopped at 2 hours, run it
+  again in the background: it joins that landing. Only ignite stop ends it.
 - When a tool is missing, comment the setup record (RECORD in
   tools/cloud/setup.sh), with each step's outcome and seconds, on your ticket.
 
@@ -38,9 +40,7 @@ When the ticket needs something this container lacks:
   first use, so run the command before deciding. Instruction counts run here.
   A container lacks the iOS Simulator, Windows or macOS behavior, a GPU,
   wall-clock timing and the fleet's private data. Finish what you can, then
-
     ignite release --needs <capability> -m <note>
-
   naming bench (stable timing), fleet (the hub's private data, fleet commands,
   Ignite's refs), gpu, or another [capabilities] entry `offers` does not list.
   The note says what was missing and what you finished. The ticket then carries

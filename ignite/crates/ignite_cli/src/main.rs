@@ -6,6 +6,8 @@ mod artifact;
 mod candidate;
 mod client;
 mod cloud;
+mod cloud_daemon;
+mod cloud_landing;
 mod cloud_version;
 mod delegate;
 mod emergency;
@@ -144,7 +146,7 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
         }
         Command::Fleet { command } => fleet::run(command.as_ref(), &current_dir()),
         Command::Shutdown(args) => shutdown::run(args, &current_dir()),
-        // Answered here: a cloud session's container runs no daemon of its own.
+        // Answered here: a cloud session's container runs no daemon before its first command.
         Command::Start {
             ticket,
             cloud_code: Some(code),
@@ -208,6 +210,15 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
             command: InternalCommand::Verb { handle, cloud },
         } => exit_reply(ignite_daemon::verbproc::run(handle, &current_dir(), *cloud)),
         Command::Internal {
+            command: InternalCommand::CloudDaemon { serve },
+        } => {
+            if *serve {
+                cloud_daemon::serve(&current_dir())
+            } else {
+                cloud_daemon::start(&current_dir())
+            }
+        }
+        Command::Internal {
             command: InternalCommand::Restart,
         } => restart(current_dir()),
         Command::Internal {
@@ -225,8 +236,8 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
     }
 }
 
-/// Sends the verb to the machine's daemon, or in a cloud session to a daemon started in this
-/// process.
+/// Sends the verb to the machine's daemon, or in a cloud session to the daemon that its commands
+/// start (see [`cloud::send`]).
 fn to_daemon(cli: &Cli, raw: &[String], verb: &str) -> Reply {
     let session = client::session_from_env(|name| std::env::var(name).ok())
         .filter(|_| !client::UNRECORDED_VERBS.contains(&verb));
@@ -243,7 +254,6 @@ fn to_daemon(cli: &Cli, raw: &[String], verb: &str) -> Reply {
     } else if cli.detach {
         request.wait_s = 0;
     }
-    // In a cloud session, the verb goes to a daemon started in this process.
     match cloud::session() {
         Ok(Some(session)) if cli.detach => {
             use ignite_core::protocol::cloud::CloudProvider;

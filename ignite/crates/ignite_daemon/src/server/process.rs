@@ -179,8 +179,8 @@ fn reap_in_background(child: Child) -> Option<std::thread::JoinHandle<()>> {
 
 /// Starts `<executable> internal verb <handle>` from the repository's main checkout, never from
 /// a build tree (a request from a tree counts as its session's activity) or the Ignite home.
-/// Standard error goes to `verbs/<handle>/verb.log` on fleet machines. An attached cloud
-/// command inherits the caller's standard error.
+/// Standard error goes to `verbs/<handle>/verb.log` on fleet machines. In a cloud session it is
+/// the daemon's, whose notes the session's commands show.
 pub struct NativeStarter {
     /// The daemon's own executable, `bin/<commit>/ignite`.
     pub executable: PathBuf,

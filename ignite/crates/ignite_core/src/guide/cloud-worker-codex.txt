@@ -29,6 +29,8 @@ Rules, and why:
 - Pass ignite check before ignite land, following each failure's next line and
   passing ignite test on it. The container keeps finished checks' results, so
   land, or a rerun of a stopped command, redoes only the rest.
+- A landing outlives its shell command. If ignite land is stopped, run it again
+  at once: it joins that landing and starts no second one. ignite stop ends it.
 - If a tool is missing, comment on your ticket with the setup_codex: log lines.
 
 ignite tell and ignite ticket show, comment, create and attachment work on any
@@ -40,9 +42,7 @@ When the ticket needs something this container lacks (the iOS Simulator,
 Windows or macOS behavior, a GPU, wall-clock timing, the fleet's private data),
 first run the command: what `offers` under [pool.cloud] in ignite.toml lists is
 supplied on first use. Finish what you can, then
-
   ignite release --needs <capability> -m <note>
-
 naming bench, fleet, gpu, or another [capabilities] entry of ignite.toml that
 `offers` does not list. The note says what was missing and what you finished.
 Do not guess at a capability: slow builds are not a reason to release.

@@ -7,12 +7,13 @@
 //! fleet's `turn-ended` (`dispatchd_turn`) does for a desktop worker:
 //!
 //! - `pass` when the session named is not this container's session, holds no ticket, or has
-//!   something running: an `ignite` verb of the session (which runs in the daemon of the command
-//!   that started it, the one this request reaches while that command lives), or a live process
-//!   under the session's own process (`--parent`), such as a background Bash command, which the
-//!   harness wakes the worker for when it exits.
+//!   something running: an `ignite` verb of the session, or a live process under the session's
+//!   own process (`--parent`), such as a background Bash command, which the harness wakes the
+//!   worker for when it exits.
 //! - `block` at the first stop with the ticket held and nothing running, with the same text a
-//!   fleet worker gets.
+//!   fleet worker gets. Also when a landing runs that outlived its command, and no process of the
+//!   session waits for it: nothing would wake the worker, and the container would freeze with
+//!   the landing in it. The worker is told to run `ignite land` again, which joins the landing.
 //! - `released` at the second stop (`--again`): the ticket is given back through the cloud
 //!   listener's release route with its tree's work saved and the worker's last message as the
 //!   note, as `ignite release` in the container does.
@@ -65,6 +66,15 @@ fn parse(args: &[String]) -> Option<Ended> {
     ended.session.is_some().then_some(ended)
 }
 
+/// What a worker is told that ends its turn while its landing runs and nothing waits for it.
+fn unattended(ticket: &TicketId) -> String {
+    format!(
+        "The landing of {ticket} still runs, but none of your commands waits for it, so nothing \
+         would wake you and the container would freeze. Run ignite land again as a background \
+         command: it joins that landing and starts no second one. Then end your turn."
+    )
+}
+
 impl CloudTurnEndedVerb {
     /// The ticket the session holds a tree for.
     fn held(&self) -> Option<TicketId> {
@@ -103,18 +113,20 @@ impl CloudTurnEndedVerb {
         let Some(ticket) = self.held() else {
             return pass("holds no ticket");
         };
+        let descendants = ended.parent.and_then(|parent| {
+            use ignite_os::occupants::Occupants as _;
+            ignite_os::Native.live_descendants(parent, asker).ok()
+        });
         if let Some(verb) = self.running_verb() {
+            let alone = descendants.as_ref().is_some_and(Vec::is_empty);
+            if verb == "land" && alone && !ended.again {
+                return Reply::text(Exit::Success, format!("block    {}", unattended(&ticket)));
+            }
             return pass(&format!(
                 "`ignite {verb}` is still running; the session can wait for it to finish"
             ));
         }
-        let running = ended
-            .parent
-            .and_then(|parent| {
-                use ignite_os::occupants::Occupants as _;
-                ignite_os::Native.live_descendants(parent, asker).ok()
-            })
-            .unwrap_or_default();
+        let running = descendants.unwrap_or_default();
         if !running.is_empty() {
             let pids: Vec<String> = running.iter().map(u32::to_string).collect();
             return pass(&format!(
