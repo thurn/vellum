@@ -160,6 +160,7 @@ fn file_confirmed(
             },
             candidate_hash: check.candidate_hash.clone(),
             superseded: false,
+            waiting: None,
         };
         if let Some(repair) = file_repair(conn, repo.into(), &failure, Some(&run.machine), now)? {
             report.tickets_filed.push(repair.to_string());
@@ -219,8 +220,9 @@ fn tell_answered(
         let mut ops = vec![Operation::Comment {
             id: landing.clone(),
             text: format!(
-                "The fleet answered every check this landing waits for in {id}{ending}: {}. Run \
-                 `ignite land` again.",
+                "The fleet answered every check this landing waits for in {id}{ending}: {}. A \
+                 landing that is still running goes on by itself. Otherwise run `ignite land` \
+                 again.",
                 results.join(", ")
             ),
         }];

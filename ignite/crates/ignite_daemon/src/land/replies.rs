@@ -12,6 +12,7 @@ use super::express::ExpressRun;
 use super::format::Formatted;
 use super::records::LandingRecord;
 use super::timeline::Timeline;
+use super::verification::{FLEET_CHECKS, hold_next, questions};
 use super::{Landing, Rebased, Stop, line, short, stop};
 use crate::checks::verbs::{built_lines, gate_lines, render};
 use crate::checks::{GateRun, UnfiledRegression};
@@ -24,7 +25,7 @@ const RETRY_REGRESSION_FILING: &str = "run `ignite land` again to retry filing t
 pub(super) fn retry_regression_filing<'a>(
     mut problems: impl Iterator<Item = &'a UnfiledRegression>,
 ) -> &'static str {
-    if problems.any(|problem| matches!(problem, UnfiledRegression::Verification(_))) {
+    if problems.any(|problem| matches!(problem, UnfiledRegression::Verification { .. })) {
         "run `ignite land` again after the fleet verification listed above. If it is still \
          pending, `ignite release` with the verification ticket in the note"
     } else {
@@ -42,12 +43,7 @@ fn refused_next(gated: &GateRun) -> String {
          record; see `ignite guide blocked`"
             .to_owned()
     } else if let Some(blocker) = only_verification(gated) {
-        format!(
-            "ignite release --hold-until {blocker} -m \"<note>\"; every failure also fails on \
-             staging and waits on {blocker}, so the hub keeps the branch and returns this \
-             ticket to the pool when {blocker} closes, and landing again then runs only what \
-             the commits landed meanwhile touch"
-        )
+        hold_next(blocker)
     } else if !gated.fleet_only.is_empty() && gated.passes_at_base.is_empty() {
         fleet_only_next()
     } else if !gated.unfiled_regressions.is_empty() {
@@ -119,10 +115,10 @@ pub(super) fn failure_is_yours(gated: &GateRun) -> bool {
 /// every failing check has a verification ticket. Several tickets name the first; the next
 /// worker meets any other one still open and holds the ticket again.
 ///
-/// Telling the worker to land again once verification ends left a cloud session waiting, or
-/// releasing the ticket so the pool handed it straight back out. In December 2026 three cloud
-/// sessions in 15 minutes each claimed a ticket blocked this way and ran the landing gate
-/// into the same staging failure.
+/// The landing waits for the answer itself (see [`super::verification`]). This reply is for one
+/// that got none in time. Telling its worker to land again made it release the ticket, which the
+/// pool handed straight back out: in December 2026 three cloud sessions in 15 minutes each
+/// claimed a ticket blocked this way and ran the landing gate into the same staging failure.
 fn only_verification(gated: &GateRun) -> Option<&TicketId> {
     if !gated.run.build_failures.is_empty()
         || !gated.passes_at_base.is_empty()
@@ -132,7 +128,7 @@ fn only_verification(gated: &GateRun) -> Option<&TicketId> {
     }
     let mut blockers = gated.run.failures.iter().map(|failure| {
         match gated.unfiled_regressions.get(&failure.check) {
-            Some(UnfiledRegression::Verification(ticket)) => Some(ticket),
+            Some(UnfiledRegression::Verification { ticket, .. }) => Some(ticket),
             _ => None,
         }
     });
@@ -163,10 +159,15 @@ pub(super) fn failed_gate(
     lines.push(line("next", &next));
     let prefix = format!("{}/", gate_path.display());
     let text = render(&lines).replace(&prefix, "");
+    let waits = only_verification(gated).and_then(|_| {
+        let failures = gated.run.failures.iter();
+        questions(failures.map(|f| gated.unfiled_regressions.get(&f.check)))
+    });
     Reply {
         exit: Exit::CheckFailed,
         text,
         json: Some(json!({
+            (FLEET_CHECKS): waits.unwrap_or_default(),
             "failures": gated.run.failures.iter().map(|f| json!({
                 "check": f.check, "outcome": f.outcome, "at": f.at, "message": f.message,
             })).collect::<Vec<_>>(),

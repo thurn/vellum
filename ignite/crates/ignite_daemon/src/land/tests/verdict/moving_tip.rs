@@ -291,6 +291,11 @@ fn a_cloud_landing_asks_the_fleet_about_a_failure_on_staging_without_a_turn() {
         "{}",
         reply.text
     );
+    assert!(
+        reply.text.contains("ignite release --hold-until Tverify"),
+        "{}",
+        reply.text
+    );
     assert_eq!(world.hub.turns_taken(), 0);
     assert!(holders.lock().unwrap().iter().all(Option::is_none));
     assert_eq!(comments(&world).len(), 1);
@@ -341,4 +346,28 @@ fn a_turn_ends_once_only_the_fleet_can_answer_for_the_failure() {
     let own = Some("cloud-cse_test:t.1".to_owned());
     let seen = holders.lock().unwrap().clone();
     assert_eq!(seen[seen.len() - 2..], [own, None], "{seen:?}");
+}
+
+/// The failure showed only on the replay, whose pass ends for the fleet's answer. The landing then
+/// lands in the same command, with the check left out.
+#[test]
+fn a_cloud_landing_refused_on_its_replay_waits_for_the_fleet_and_lands() {
+    let world = moving_slowly("mine", BROKEN.len(), 300.0);
+    stands_still_after(&world, 4);
+    let repair = BaselineResolution::Repair {
+        ticket: "Trepair".parse().unwrap(),
+    };
+    *world.hub.cloud_baselines.lock().unwrap() = Some([verification(), repair].into());
+    world.hub.verifies_superseded.store(true, Ordering::SeqCst);
+    let (hub, tip) = (world.hub.clone(), world.git.tip_now());
+    *world.hub.fleet_answer.lock().unwrap() = Some(Box::new(move || {
+        assert_eq!(hub.holder("staging"), None);
+        BaselineResolution::Moved { tip: tip.clone() }
+    }));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("Trepair"), "{}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
 }

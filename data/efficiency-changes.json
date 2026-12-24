@@ -3650,5 +3650,10 @@
     "label": "The set-epic skill has a UI sweep draw each different prompt, table state and effect once instead of once per card, and tells engine tickets to name the test modules they changed instead of a whole crate. One sweep of Marvel's Spider-Man drew 1,364 pictures in about 3 hours, and seven wide Rust test runs of that epic took 6.1 hours and gave no verdict.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A cloud landing refused only by checks that fail on `staging` too keeps running until the fleet has verified them, for up to 30 minutes, and then lands in the same command. Its worker used to release the ticket. From December 22, 4:25 PM to December 24, 2:35 AM Pacific, 2026, that happened 31 times. Recent requests were answered in 4 to 23 minutes, but the landing came a median of 125 minutes after the release, from a new container that built and checked everything again.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

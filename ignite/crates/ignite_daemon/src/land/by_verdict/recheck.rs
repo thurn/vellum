@@ -7,7 +7,7 @@ use serde_json::json;
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::{Exit, Reply};
-use ignite_core::protocol::hub::ResultKey;
+use ignite_core::protocol::hub::{BaselineFailure, ResultKey};
 use ignite_core::traits::Error;
 
 use super::super::base::NO_FREE_TREE;
@@ -17,6 +17,7 @@ use super::super::comparison::fails_by_regression;
 use super::super::env::{CheckVerdict, GateTree, WaitGuard};
 use super::super::kept_tree::KeptTree;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
+use super::super::verification::{FLEET_CHECKS, hold_next, questions};
 use super::on_staging::OnStaging;
 use super::turn::{self, Turns};
 use super::{Landing, Rebased, Stop, line, short, stopped};
@@ -622,6 +623,9 @@ fn report_recheck(
         .unfiled
         .values()
         .any(|problem| *problem != UnfiledRegression::Passed);
+    if !needs_rebase && let Some(waits) = fleet_questions(&failures, regressions) {
+        return Err(refused_for_fleet(candidate, failures, &waits));
+    }
     let retry = retry_regression_filing(regressions.unfiled.values());
     let next = match (needs_rebase, !unresolved) {
         (false, true) if fleet_only => fleet_only_next(),
@@ -638,6 +642,36 @@ fn report_recheck(
         }
     };
     Err(refused(candidate, failures, &next))
+}
+
+/// What the fleet still has to answer when nothing else refuses the replay, each with the request
+/// it waits on.
+fn fleet_questions(
+    failures: &[(&CheckName, Outcome, String)],
+    regressions: &ReplayRegressions,
+) -> Option<Vec<BaselineFailure>> {
+    questions(failures.iter().map(|(check, outcome, _)| {
+        (*outcome == Outcome::Fail)
+            .then(|| regressions.unfiled.get(*check))
+            .flatten()
+    }))
+}
+
+/// The refusal of a replay that waits only for the fleet to answer `waits`. The landing waits
+/// for that itself first (see [`super::super::verification`]).
+#[allow(clippy::unnecessary_box_returns)]
+fn refused_for_fleet(
+    candidate: &Rebased,
+    failures: Vec<(&CheckName, Outcome, String)>,
+    waits: &[BaselineFailure],
+) -> Stop {
+    let blocker = waits.iter().find_map(|asked| asked.waiting.as_ref());
+    let next = blocker.map_or_else(|| "run ignite land again".to_owned(), hold_next);
+    let mut refusal = refused(candidate, failures, &next);
+    if let Some(json) = &mut refusal.json {
+        json[FLEET_CHECKS] = json!(waits);
+    }
+    refusal
 }
 
 /// Whether every one of `checks` passed, or was flaky, in `verdicts`.

@@ -89,6 +89,7 @@ mod tree;
 mod turn;
 pub(crate) mod turn_cores;
 mod undone;
+mod verification;
 mod watch;
 
 #[cfg(test)]
@@ -97,6 +98,7 @@ mod tests;
 pub(crate) use tests::fakes::TestTrees;
 
 use ignite_core::protocol::hub::RunStage;
+use std::ops::ControlFlow;
 use std::sync::Arc;
 
 use ignite_core::ids::Commit;
@@ -228,12 +230,18 @@ impl Landing {
     }
 
     fn land(&self, ctx: &Context, req: &Request, args: &LandArgs) -> Reply {
-        let mut current = ctx.clone();
-        crate::manifests::refresh_tip_policy(&mut current);
-        let ctx = &current;
-        self.deliver_pending(ctx, |_, _| {}, || self.trees.dispatch_pressure());
-        self.stacked_or_regular(ctx, req, args)
-            .unwrap_or_else(|stop| *stop)
+        let mut waits = 0;
+        loop {
+            let mut current = ctx.clone();
+            crate::manifests::refresh_tip_policy(&mut current);
+            let ctx = &current;
+            self.deliver_pending(ctx, |_, _| {}, || self.trees.dispatch_pressure());
+            let landed = self.stacked_or_regular(ctx, req, args);
+            let reply = landed.unwrap_or_else(|stop| *stop);
+            if let ControlFlow::Break(reply) = self.after_fleet(ctx, reply, &mut waits) {
+                return reply;
+            }
+        }
     }
 
     /// The whole landing. `Err` is any reply but a landing.

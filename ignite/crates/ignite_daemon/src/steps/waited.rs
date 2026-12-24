@@ -104,7 +104,10 @@ impl Tally {
 #[must_use]
 pub fn cause(what: &str, cores: bool) -> &'static str {
     let has = |part: &str| what.contains(part);
-    if cores || has(" cores") {
+    // First, because the text also names checks, whose names could hold any of the words below.
+    if what.starts_with("the fleet's answer about ") {
+        "verification"
+    } else if cores || has(" cores") {
         "cores"
     } else if has("build directories to be copied") || has("a build directory copy") {
         "tree-copy"
@@ -515,6 +518,10 @@ mod tests {
                 "landing-turn",
             ),
             ("land-1 to release the idle job lock", "lock"),
+            (
+                "the fleet's answer about unit:lock on staging (Tverify), for up to 30 minutes",
+                "verification",
+            ),
             ("something new", "other"),
         ];
         for (what, expected) in cases {

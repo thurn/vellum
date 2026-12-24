@@ -1971,18 +1971,20 @@ Rules for cores:
   to the innermost wait, so the causes add up to the time spent waiting. The
   causes are `cores`, `tree-copy`, `tree-cleanup`, `lease-build`, `build-slot`,
   `disk-space`, `shared-build`, `build-outputs`, `landing-tree`, `landing-turn`,
-  `lock` and `other` (`steps::waited::cause`). The host records actual waits
-  while managing a build. The verb process's mirrored “building” status is
-  excluded from wait totals so that time spent compiling does not appear under
-  `other`. `landing-tree` includes a wait for the `staging` lease while another
-  landing pushes, and `landing-turn` is a wait for it during another landing's
-  turn. `shared-build` is time spent waiting for the result of the same build.
-  `build-outputs` is time spent waiting for another build to free overlapping
-  output directories before a different build can run. `lease-build` is the
-  latter wait when speculative prebuilding holds the outputs. Older records use
-  `build-queue` for both sharing and output contention and may include shared
-  speculative builds under `lease-build`. Compare the causes separately when
-  estimating how much time a change to output placement could save.
+  `verification`, `lock` and `other` (`steps::waited::cause`). The host records
+  actual waits while managing a build. The verb process's mirrored “building”
+  status is excluded from wait totals so that time spent compiling does not
+  appear under `other`. `landing-tree` includes a wait for the `staging` lease
+  while another landing pushes, and `landing-turn` is a wait for it during
+  another landing's turn. `verification` is a cloud landing's wait for the fleet
+  to run a check that fails on `staging` too. `shared-build` is time spent
+  waiting for the result of the same build. `build-outputs` is time spent
+  waiting for another build to free overlapping output directories before a
+  different build can run. `lease-build` is the latter wait when speculative
+  prebuilding holds the outputs. Older records use `build-queue` for both
+  sharing and output contention and may include shared speculative builds under
+  `lease-build`. Compare the causes separately when estimating how much time a
+  change to output placement could save.
 
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no
@@ -7598,6 +7600,22 @@ landing waits for: it comments on the landing's ticket with the results and ends
 a hold from `ignite release --hold-until <request>`. The landing doesn't wait
 for the checks of the other landings in the request. Its retry still reads each
 result under the exact check, platform and input hash.
+
+A cloud landing that only such checks refuse does not end. `ignite land` keeps
+running, asks the hub every 30 seconds whether the fleet has answered, and shows
+the request it waits for as its step. It holds no `staging` lease, no landing
+tree and no cores meanwhile. Its question changes nothing on the request. Once
+the fleet has answered for every check it waits for, the landing begins again in
+the same command, and what already passed comes from the result cache. A check
+that the fleet passed on `staging` refuses the landing at once, with the advice
+to release the ticket to the fleet. The landing also ends after 30 minutes
+without an answer, and when it would wait for a fourth time. Its reply then
+tells the worker to run `ignite release --hold-until <request>`. An emergency or
+`ignite stop` ends the wait, and a landing that a restarted daemon runs again
+waits again. Any other failure in the gate refuses the landing without a wait.
+The time is recorded as `land:verification`. Until December 24, 2026 the worker
+released the ticket every time: requests were answered in 4 to 23 minutes, but
+the median landing came 125 minutes after the release, from a new container.
 
 A checks-only machine takes these requests because each one needs the check's
 platform, and when every machine of that platform is checks-only, nothing else

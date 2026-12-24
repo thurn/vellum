@@ -7,51 +7,87 @@ use std::collections::VecDeque;
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::BaselineResolution;
 
-use super::base::broken;
+use ignite_core::time::Timestamp;
+use ignite_core::traits::Clock;
 
-#[test]
-fn a_cloud_landing_retries_the_gate_after_the_fleet_confirms_its_baseline() {
+use super::World;
+use super::base::broken;
+use super::frozen::declare;
+use super::watch::in_activity;
+use crate::land::env::LandTrees;
+use crate::steps;
+
+fn verification() -> BaselineResolution {
+    BaselineResolution::Verification {
+        ticket: "Tverify".parse().unwrap(),
+    }
+}
+
+/// A world in which `unit:both` fails on `staging` as well, the hub answers the landing's reports
+/// with `replies` in order, and an unrelated change is ready to land.
+fn waits_for_fleet(replies: Vec<BaselineResolution>) -> World {
     let world = broken("b.txt", "broken");
     world.git.land_other(&[("b.txt", "broken")]);
-    let baseline = world.git.tip_now();
     world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
-    *world.hub.cloud_baselines.lock().unwrap() = Some(
-        [
-            BaselineResolution::Verification {
-                ticket: "Tverify".parse().unwrap(),
-            },
-            BaselineResolution::Repair {
-                ticket: "Trepair".parse().unwrap(),
-            },
-        ]
-        .into(),
-    );
+    *world.hub.cloud_baselines.lock().unwrap() = Some(replies.into());
+    world
+}
 
-    let pending = world.land_as("tree-01", "local_a");
-    assert_eq!(pending.exit, Exit::CheckFailed, "{}", pending.text);
-    assert!(
-        pending
-            .text
-            .contains("fleet verification is tracked in Tverify"),
-        "{}",
-        pending.text
-    );
-    assert!(
-        pending
-            .text
-            .contains("next     ignite release --hold-until Tverify -m \"<note>\""),
-        "{}",
-        pending.text
-    );
-    assert!(world.git.pushes().is_empty());
+/// Makes the hub answer the landing's questions with `answer`, given how many came before.
+fn fleet_answers(
+    world: &World,
+    mut answer: impl FnMut(u32) -> BaselineResolution + Send + 'static,
+) {
+    let mut asked = 0;
+    *world.hub.fleet_answer.lock().unwrap() = Some(Box::new(move || {
+        asked += 1;
+        answer(asked - 1)
+    }));
+}
 
-    let passed = world.land_as("tree-01", "local_a");
-    assert_eq!(passed.exit, Exit::Success, "{}", passed.text);
+fn waited_s(world: &World) -> i64 {
+    (world.clock.now().millis() - Timestamp::EPOCH.millis()) / 1_000
+}
+
+/// The failure is confirmed on the third question. While the landing waits, it holds neither the
+/// `staging` lease nor a landing tree, and no gate or check runs, so it has no cores.
+#[test]
+fn a_cloud_landing_waits_for_the_fleet_and_lands_in_the_same_command() {
+    let world = waits_for_fleet(vec![
+        verification(),
+        BaselineResolution::Repair {
+            ticket: "Trepair".parse().unwrap(),
+        },
+    ]);
+    let baseline = world.git.tip_now();
+    let (hub, trees, gate) = (world.hub.clone(), world.trees.clone(), world.gate.clone());
+    let tip = baseline.clone();
+    let mut ran = None;
+    fleet_answers(&world, move |asked| {
+        assert_eq!(hub.holder("staging"), None);
+        assert!(trees.landing_holders().unwrap().is_empty());
+        let runs = (
+            gate.passes.lock().unwrap().len(),
+            gate.checks_runs.lock().unwrap().len(),
+        );
+        assert_eq!(*ran.get_or_insert(runs), runs);
+        if asked < 2 {
+            verification()
+        } else {
+            BaselineResolution::Moved { tip: tip.clone() }
+        }
+    });
+
+    let (activity, landed) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
     assert!(
-        passed.text.contains("unit:both (Trepair)"),
+        landed.text.contains("unit:both (Trepair)"),
         "{}",
-        passed.text
+        landed.text
     );
+    assert_eq!(waited_s(&world), 90);
+    assert!(activity.waited_for("verification").is_some());
     let reports = world.hub.baseline_reports.lock().unwrap();
     assert_eq!(reports.len(), 2);
     assert_eq!(reports[0], reports[1]);
@@ -59,6 +95,115 @@ fn a_cloud_landing_retries_the_gate_after_the_fleet_confirms_its_baseline() {
     assert_eq!(reports[0].key.check.as_str(), "unit:both");
     assert_ne!(reports[0].key.hash, reports[0].candidate_hash);
     assert_eq!(world.git.pushes().len(), 1);
+}
+
+#[test]
+fn a_fleet_pass_returns_the_failure_to_the_worker_at_once() {
+    let world = waits_for_fleet(vec![verification()]);
+    fleet_answers(&world, |_| BaselineResolution::Passed);
+
+    let refused = world.land_as("tree-01", "local_a");
+
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    assert!(
+        refused
+            .text
+            .contains("a fleet machine has since passed unit:both"),
+        "{}",
+        refused.text
+    );
+    assert!(
+        refused
+            .text
+            .contains("next     ignite release --needs fleet -m \"<note>\""),
+        "{}",
+        refused.text
+    );
+    assert!(!refused.text.contains("--hold-until"), "{}", refused.text);
+    assert_eq!(waited_s(&world), 30);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn a_cloud_landing_without_an_answer_for_30_minutes_tells_its_worker_to_release() {
+    let world = waits_for_fleet(vec![verification()]);
+
+    let refused = world.land_as("tree-01", "local_a");
+
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    for said in [
+        "fleet verification is tracked in Tverify",
+        "next     ignite release --hold-until Tverify -m \"<note>\"",
+    ] {
+        assert!(refused.text.contains(said), "{said}: {}", refused.text);
+    }
+    assert_eq!(waited_s(&world), 1_800);
+    assert_eq!(world.hub.holder("staging"), None);
+    assert!(world.git.pushes().is_empty());
+}
+
+/// Each answer is of no use by the time the landing compares the check again, so the hub asks
+/// the fleet anew. The landing must end.
+#[test]
+fn a_cloud_landing_waits_three_times_at_most() {
+    let world = waits_for_fleet(vec![verification(); 4]);
+    let tip = world.git.tip_now();
+    fleet_answers(&world, move |_| BaselineResolution::Moved {
+        tip: tip.clone(),
+    });
+
+    let refused = world.land_as("tree-01", "local_a");
+
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    assert!(
+        refused.text.contains("--hold-until Tverify"),
+        "{}",
+        refused.text
+    );
+    assert_eq!(waited_s(&world), 90);
+}
+
+/// `unit:c` fails only with the change, so no answer about `unit:both` could land it.
+#[test]
+fn a_gate_with_any_other_failure_is_refused_without_a_wait() {
+    let world = waits_for_fleet(vec![verification()]);
+    let own = ("unit:c", "c.txt", "bad");
+    world.gate.broken_by.lock().unwrap().push(own);
+    let changes = [("a.txt", "mine"), ("c.txt", "bad")];
+    world.hold("tree-01", "t.1", "local_a", &changes);
+    fleet_answers(&world, |_| panic!("the landing waited"));
+
+    let refused = world.land_as("tree-01", "local_a");
+
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    assert!(refused.text.contains("fix unit:c"), "{}", refused.text);
+    assert_eq!(waited_s(&world), 0);
+}
+
+#[test]
+fn a_stop_or_an_emergency_ends_the_wait() {
+    let stopped = waits_for_fleet(vec![verification()]);
+    fleet_answers(&stopped, |_| {
+        let activity = steps::current().expect("the landing's activity");
+        activity.request_stop().unwrap();
+        verification()
+    });
+    let (_, reply) = in_activity(|| stopped.land_as("tree-01", "local_a"));
+    assert!(reply.text.contains("stopped"), "{}", reply.text);
+    assert_eq!(waited_s(&stopped), 30);
+
+    let frozen = waits_for_fleet(vec![verification()]);
+    let hub = frozen.hub.clone();
+    fleet_answers(&frozen, move |asked| {
+        if asked == 0 {
+            declare(hub.as_ref(), None);
+        }
+        verification()
+    });
+    let reply = frozen.land_as("tree-01", "local_a");
+    assert_eq!(reply.exit, Exit::Paused, "{}", reply.text);
+    assert_eq!(waited_s(&frozen), 60);
+    assert!(frozen.git.pushes().is_empty());
 }
 
 #[test]

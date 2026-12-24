@@ -83,7 +83,7 @@ impl Landing {
                 session,
                 &emergency,
                 Some(
-                    "the gate was ended when the emergency began; the checks that finished are \
+                    "the landing was ended when the emergency began; the checks that finished are \
                      kept, so landing again runs only the rest and what the commits landed \
                      meanwhile touch",
                 ),

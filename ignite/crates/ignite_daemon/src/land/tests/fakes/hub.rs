@@ -27,6 +27,8 @@ pub type AcquireHook = Box<dyn Fn(&serde_json::Value) + Send>;
 
 /// The fake hub, with leases that expire by the clock. `landed_down` makes only `POST /landed`
 /// fail as an outage would.
+pub type FleetAnswer = Box<dyn FnMut() -> BaselineResolution + Send>;
+
 pub struct LeaseHub {
     pub hub: FakeHub,
     pub pending_stack: Mutex<Option<ignite_core::protocol::hub::StackReply>>,
@@ -60,6 +62,9 @@ pub struct LeaseHub {
     /// When set, resolve baseline failures like a cloud hub and retain the evidence it received.
     pub cloud_baselines: Mutex<Option<VecDeque<BaselineResolution>>>,
     pub baseline_reports: Mutex<Vec<BaselineFailure>>,
+    /// Answers a landing that asks again about a request it waits for. Without it the fleet
+    /// never answers.
+    pub fleet_answer: Mutex<Option<FleetAnswer>>,
     /// Makes the hub ask for a verification at a commit `staging` has moved past, which a hub
     /// older than `BaselineFailure::superseded` answers as moved.
     pub verifies_superseded: AtomicBool,
@@ -401,6 +406,12 @@ impl Hub for LeaseHub {
         &self,
         evidence: Option<&BaselineFailure>,
     ) -> Result<Option<BaselineResolution>> {
+        if let Some(ticket) = evidence.and_then(|asked| asked.waiting.clone()) {
+            return Ok(Some(match self.fleet_answer.lock().unwrap().as_mut() {
+                Some(answer) => answer(),
+                None => BaselineResolution::Verification { ticket },
+            }));
+        }
         if let Some(replies) = self.cloud_baselines.lock().unwrap().as_mut() {
             // As the hub does, which files no repair at a commit that `staging` has moved past.
             let asks = matches!(

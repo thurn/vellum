@@ -78,6 +78,9 @@ pub(in crate::routes) fn resolve(
 ) -> Result<BaselineResolution> {
     let tip = ignite_git::refs::remote_tip(&target.repo, &target.remote, &target.staging)
         .map_err(|error| StoreError::Invalid(error.to_string()))?;
+    if let Some(request) = &report.waiting {
+        return still_waiting(conn, &target.repo, landing, request, report, tip);
+    }
     let moved = tip != report.baseline;
     if moved && !(report.superseded && on_staging(&target.repo, &report.baseline, &tip)?) {
         return Ok(BaselineResolution::Moved { tip });
@@ -115,6 +118,43 @@ pub(in crate::routes) fn resolve(
         return Ok(BaselineResolution::Repair { ticket });
     }
     request_verification(conn, &target.repo, landing, report, now)
+}
+
+/// Whether the fleet has answered for the check of `report`, which `landing` waits for in
+/// `request`. It only reads, because a landing asks every half minute. A run at the newest inputs
+/// can answer without a result under the reported hash: then upkeep has told the landing, or the
+/// request has closed, and the landing compares the check again at the tip.
+fn still_waiting(
+    conn: &Connection,
+    repo: &Path,
+    landing: &str,
+    request: &TicketId,
+    report: &BaselineFailure,
+    tip: Commit,
+) -> Result<BaselineResolution> {
+    // The fleet may have run the check at any commit up to the tip.
+    let at_tip = BaselineFailure {
+        baseline: tip.clone(),
+        ..report.clone()
+    };
+    if let Some(result) = cached_evidence(conn, repo, &at_tip)?.filter(|found| found.verification) {
+        match result.outcome.as_str() {
+            "pass" => return Ok(BaselineResolution::Passed),
+            "fail" => return Ok(BaselineResolution::Moved { tip }),
+            _ => {}
+        }
+    }
+    let open = tickets::load(conn, request.as_str())?.filter(|t| t.status != Status::Closed);
+    let waits = open.is_some_and(|ticket| {
+        Request::of(&ticket).is_none_or(|request| !request.told.contains(landing))
+    });
+    Ok(if waits {
+        BaselineResolution::Verification {
+            ticket: request.clone(),
+        }
+    } else {
+        BaselineResolution::Moved { tip }
+    })
 }
 
 struct CachedEvidence {
@@ -573,6 +613,7 @@ fn request_verification(
         key,
         candidate_hash,
         superseded: _,
+        waiting: _,
     } = report;
     let signature = Signature {
         subject: landing.to_owned(),

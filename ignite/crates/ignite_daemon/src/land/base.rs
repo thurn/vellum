@@ -35,7 +35,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use ignite_core::ids::{CheckName, Commit};
+use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     BaselineFailure, BaselineResolution, FoundBy, LandingRegression, RegressionReport, ResultKey,
@@ -563,7 +563,7 @@ pub(super) fn file_confirmed_failures<'a>(
             }
             Ok(BaselineResolution::Moved { tip }) => return Err(ConfirmError::Moved(tip)),
             Ok(BaselineResolution::Verification { ticket }) => {
-                UnfiledRegression::Verification(ticket)
+                awaited(ticket, evidence(onto, verdict, candidate, false))
             }
             Ok(BaselineResolution::Passed) => UnfiledRegression::Passed,
             Err(error) => {
@@ -597,7 +597,7 @@ pub(super) fn verify_superseded<'a>(
             let evidence = evidence(onto, verdict, candidate, true)?;
             let problem = match ctx.hub.resolve_cloud_baseline(Some(&evidence)) {
                 Ok(Some(BaselineResolution::Verification { ticket })) => {
-                    UnfiledRegression::Verification(ticket)
+                    awaited(ticket, Some(evidence))
                 }
                 Ok(Some(BaselineResolution::Passed)) => UnfiledRegression::Passed,
                 Ok(_) => return None,
@@ -614,6 +614,17 @@ pub(super) fn verify_superseded<'a>(
         .collect()
 }
 
+/// The failure `reported` to the hub, which waits for the fleet to run the request `ticket`.
+fn awaited(ticket: TicketId, reported: Option<BaselineFailure>) -> UnfiledRegression {
+    let question = reported.map(|failure| {
+        Box::new(BaselineFailure {
+            waiting: Some(ticket.clone()),
+            ..failure
+        })
+    });
+    UnfiledRegression::Verification { ticket, question }
+}
+
 /// What a cloud session reports of `verdict`, a failure at the `staging` commit `baseline`, when
 /// `candidate` is the key of the same check's failure with the change.
 fn evidence(
@@ -628,6 +639,7 @@ fn evidence(
         key: key.clone(),
         candidate_hash: candidate.hash.clone(),
         superseded,
+        waiting: None,
     })
 }
 

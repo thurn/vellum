@@ -12,7 +12,7 @@ use ignite_core::traits::Hub;
 
 use super::world;
 
-fn declare(hub: &dyn Hub, allowed: Option<&str>) {
+pub(super) fn declare(hub: &dyn Hub, allowed: Option<&str>) {
     let session = SessionId::new("local_ic").unwrap();
     hub.emergency(&EmergencyChange::Declare {
         ticket: TicketId::new("i.1").unwrap(),
@@ -298,7 +298,7 @@ fn an_emergency_declared_while_the_gate_runs_ends_the_gate() {
     assert!(
         refused
             .text
-            .contains("the gate was ended when the emergency began"),
+            .contains("the landing was ended when the emergency began"),
         "{}",
         refused.text
     );

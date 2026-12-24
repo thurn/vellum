@@ -24,6 +24,7 @@ fn setup(name: &str) -> (Hubs, Tokens, BaselineFailure) {
         },
         candidate_hash: "b".repeat(64).parse().unwrap(),
         superseded: false,
+        waiting: None,
     };
     let ticket = hubs.create("Cloud landing", None);
     let tokens = hubs.session(&ticket);
@@ -414,6 +415,77 @@ fn a_superseded_baseline_asks_for_a_verification_and_never_files_a_repair() {
         send_report(&hubs, &tokens, &report),
         BaselineResolution::Moved { .. }
     ));
+}
+
+/// A landing that waits asks every half minute, so its question must change nothing. A fleet run
+/// at a newer commit answers it, and so does the end of the request.
+#[test]
+fn a_waiting_landing_learns_of_the_fleets_answer_and_records_nothing() {
+    for (outcome, passed) in [(Outcome::Pass, true), (Outcome::Fail, false)] {
+        let (hubs, tokens, report) = setup(&format!("baseline-waiting-{passed}"));
+        let requested = send_report(&hubs, &tokens, &report);
+        let BaselineResolution::Verification { ticket } = &requested else {
+            panic!("expected a verification ticket, got {requested:?}");
+        };
+        let mut conn = hubs.db();
+        let version = |conn: &Connection| {
+            let request = tickets::load(conn, ticket.as_str()).unwrap().unwrap();
+            request.version
+        };
+        let before = version(&conn);
+        let mut question = report.clone();
+        question.waiting = Some(ticket.clone());
+        let tip = advance_staging(&hubs);
+        assert_eq!(send_report(&hubs, &tokens, &question), requested);
+        assert_eq!(version(&conn), before);
+
+        store_result(&mut conn, &report, ticket.as_str(), tip.as_str(), outcome);
+        let answer = if passed {
+            BaselineResolution::Passed
+        } else {
+            BaselineResolution::Moved { tip }
+        };
+        assert_eq!(send_report(&hubs, &tokens, &question), answer);
+        assert_eq!(version(&conn), before);
+        assert!(tips::open_regressions(&conn).unwrap().is_empty());
+    }
+}
+
+/// The fleet ran the check with newer inputs than the landing's, so no result has the hash the
+/// landing asks about. It must not wait on, and its question must not file a second request.
+#[test]
+fn a_waiting_landing_goes_on_once_it_was_told_or_its_request_closed() {
+    for told in [true, false] {
+        let (hubs, tokens, report) = setup(&format!("baseline-waiting-told-{told}"));
+        let request = verification(&hubs, &tokens, &report);
+        let mut question = report.clone();
+        question.waiting = Some(request.parse().unwrap());
+        let conn = hubs.db();
+        let change = if told {
+            "UPDATE tickets SET metadata =
+                 json_set(metadata, '$.baseline_verification.told', json_array(?2)) WHERE id = ?1"
+        } else {
+            "UPDATE tickets SET status = 'closed' WHERE id = ?1 AND ?2 != ''"
+        };
+        conn.execute(change, params![request, tokens.ticket])
+            .unwrap();
+
+        assert_eq!(
+            send_report(&hubs, &tokens, &question),
+            BaselineResolution::Moved {
+                tip: report.baseline.clone()
+            }
+        );
+        let requests: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM tickets
+                 WHERE json_extract(metadata, '$.baseline_verification') IS NOT NULL",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(requests, 1);
+    }
 }
 
 /// A second cloud landing, in a session of its own, with its tree claimed.

@@ -28,6 +28,11 @@ pub struct BaselineFailure {
     /// asking the fleet to run the check, or with the result of such a run that passed.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub superseded: bool,
+    /// The request this landing already waits for. The hub then records nothing. It answers
+    /// `Passed` or `Moved` once the fleet has answered for the check, where `Moved` means that
+    /// the landing should compare it again at the tip, and `Verification` until then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<TicketId>,
 }
 
 /// The hub's resolution of a landing's baseline failure.
