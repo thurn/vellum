@@ -516,6 +516,7 @@ impl Generator<'_> {
         self.standing_openings();
         self.told_apart_openings();
         self.unreached_openings();
+        self.temporary_openings();
     }
 
     /// Play the openings added after every other one, so the numbers of the scenarios before
@@ -652,6 +653,17 @@ impl Generator<'_> {
         let next = self.generated.scenarios.len() + 1;
         let unavailable = witness::told_apart_unavailable(self.def, next);
         self.generated.scenarios.extend(unavailable);
+    }
+
+    /// Play the openings that show what a temporary change gives and which object an instruction
+    /// is about ([`witness::temporary_openings`]), leaving out unplayable runs as
+    /// `apart_openings` does.
+    fn temporary_openings(&mut self) {
+        let failures = self.generated.failures.len();
+        for opening in witness::temporary_openings(self.def) {
+            self.play_recipe(&opening);
+        }
+        self.generated.failures.truncate(failures);
     }
 
     fn play_recipe(&mut self, opening: &recipe::Opening) {

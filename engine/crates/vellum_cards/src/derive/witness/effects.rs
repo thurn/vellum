@@ -15,6 +15,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::derive::recipe::{Opening, players, source_name};
 use crate::{CARDS, names, props};
 
+mod acted_on;
 mod apart;
 mod choices;
 mod copies;
@@ -28,11 +29,13 @@ mod searched;
 mod sequences;
 mod sequences_board;
 mod shielded;
+mod temporary;
 mod told_apart;
 
 pub(in crate::derive) use apart::apart_openings;
 pub(in crate::derive) use copies::copy_openings;
 pub(in crate::derive) use recipients::{recipient_openings, sequence_openings};
+pub(in crate::derive) use temporary::temporary_openings;
 pub(in crate::derive) use told_apart::{told_apart_openings, told_apart_unavailable};
 
 /// Gated openings appended after the standard openings so existing scenario numbers stay put.

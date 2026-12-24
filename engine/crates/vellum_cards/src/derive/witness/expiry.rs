@@ -48,7 +48,9 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
             out.extend(activated_in_a_beginning_phase(def, place, i, ability));
             out.extend(opponent_casts_on_your_turn(def, place, ability));
         }
-        out.extend(token_sacrificed_for_mana(def, place, ix));
+        out.extend(token_sacrificed_for_mana(def, place, ix, |filter| {
+            matches!(filter, Filter::Token | Filter::Any)
+        }));
     }
     out
 }
@@ -158,6 +160,15 @@ fn opponent_casts_on_your_turn(
     Some(opening)
 }
 
+/// [`token_sacrificed_for_mana`] for "Whenever you sacrifice a Treasure", played after every other
+/// opening of the card.
+pub(super) fn typed_token_sacrificed_for_mana(def: &'static CardDef) -> Vec<Opening> {
+    let front = vellum_card::FaceIx::FRONT;
+    token_sacrificed_for_mana(def, Place::Battlefield(front), front, |filter| {
+        matches!(filter, Filter::SubtypeWord(_))
+    })
+}
+
 /// "Whenever you sacrifice a token": the card makes a token that is sacrificed for mana, such as
 /// a Treasure, and the token pays for a spell. One opening stops once the ability has resolved
 /// and one after the turn has ended.
@@ -165,13 +176,14 @@ fn token_sacrificed_for_mana(
     def: &'static CardDef,
     place: Place,
     ix: vellum_card::FaceIx,
+    wanted: impl Fn(Filter) -> bool,
 ) -> Vec<Opening> {
     let sacrifices = def.face(ix).abilities.iter().any(|a| {
         lasts_until_end_of_turn(a)
             && a.trigger().is_some_and(|t| {
                 t.event == TriggerEvent::Sacrifices
                     && matches!(t.whose, Players::You | Players::EachPlayer)
-                    && matches!(t.subject, Subject::A(Filter::Token | Filter::Any))
+                    && matches!(t.subject, Subject::A(filter) if wanted(filter))
             })
     });
     if !sacrifices || place != Place::Battlefield(vellum_card::FaceIx::FRONT) {
