@@ -20,8 +20,28 @@ impl Ctx {
     /// on top are "up to" `top`: "Put up to one of them on top of your library and the rest
     /// on the bottom of your library in a random order", or, when the rest are exiled, "You
     /// may put one of those cards back on top of your library. Exile the rest."
-    #[allow(clippy::too_many_lines)] // One sentence shape per way of taking cards.
     pub(in crate::render) fn dig(
+        &mut self,
+        player: Players,
+        look: Amount,
+        take: Taken,
+        top: u8,
+        top_optional: bool,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let mut clauses = self.dig_clauses(player, look, take, top, top_optional, rest);
+        // "Look at the top X cards of your library ... put one of those cards into your
+        // hand".
+        if matches!(look, Amount::Count(_)) {
+            for clause in &mut clauses {
+                *clause = clause.replace(" of them ", " of those cards ");
+            }
+        }
+        clauses
+    }
+
+    #[allow(clippy::too_many_lines)] // One sentence shape per way of taking cards.
+    fn dig_clauses(
         &mut self,
         player: Players,
         look: Amount,

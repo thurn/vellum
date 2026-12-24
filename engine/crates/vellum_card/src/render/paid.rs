@@ -371,7 +371,15 @@ impl Ctx {
         if let Amount::Power(Objects::Paid(CostAction::Sacrifice)) = amount
             && said.ends_with(" creature's power")
         {
-            return "the sacrificed creature's power".to_owned();
+            // "Sacrifice another creature: Draw X cards, where X is that creature's power."
+            let another = self.ability.is_some_and(|ability| {
+                ability.cost().parts().iter().any(|part| {
+                    matches!(part, crate::cost::CostPart::Chosen(CostAction::Sacrifice, chosen)
+                        if chosen.other && chosen.filter == Filter::Types(Types::CREATURE))
+                })
+            });
+            let the = if another { "that" } else { "the sacrificed" };
+            return format!("{the} creature's power");
         }
         said
     }

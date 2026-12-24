@@ -2,8 +2,9 @@
 
 use super::Ctx;
 use super::joins::joined_by_and;
-use crate::effect::{Amount, Effect, Objects};
+use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::index::SpecIx;
+use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
 use crate::{Ability, Behavior, Declared, Modification, Trigger, Types};
 
@@ -12,7 +13,7 @@ fn acts_on_this_first(effect: &Effect) -> bool {
     if let Effect::Sequence([first, ..]) = effect {
         return acts_on_this_first(first);
     }
-    if let Effect::May { effect, .. } = effect {
+    if let Effect::May { effect, .. } | Effect::Unless { effect, .. } = effect {
         return acts_on_this_first(effect);
     }
     matches!(
@@ -31,6 +32,11 @@ fn acts_on_this_first(effect: &Effect) -> bool {
             | Effect::Sacrifice(Objects::This)
             | Effect::SkipNextUntap(Objects::This)
             | Effect::Explore(Objects::This)
+            | Effect::Tap(Objects::This)
+            | Effect::Keyword(crate::effect::KeywordEffect::Connive {
+                objects: Objects::This,
+                ..
+            })
             | Effect::Fight(Objects::This, _)
     )
 }
@@ -45,7 +51,12 @@ impl Ctx {
         let Behavior::Data(effect) = ability.body() else {
             return false;
         };
-        if !matches!(trigger.subject, Subject::This) || ability.condition().is_some() {
+        // A condition about how the object was cast has said "it" already: "if it was
+        // kicked, it gains haste".
+        let said_it = matches!(ability.condition(), None | Some(Condition::Paid(_)))
+            || matches!(ability.condition(), Some(Condition::SpentMana(_)))
+                && !matches!(effect, Effect::DealDamage { .. });
+        if !matches!(trigger.subject, Subject::This) || !said_it {
             return false;
         }
         matches!(
@@ -66,7 +77,19 @@ impl Ctx {
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::TurnedFaceUp
                 | TriggerEvent::BecomesBlocked { by: None }
+                | TriggerEvent::BlocksOrBecomesBlocked { by: None, .. }
+                | TriggerEvent::BecomesUntapped
+                | TriggerEvent::Cycles
         ) && acts_on_this_first(effect)
+            || matches!(trigger.event, TriggerEvent::DealsDamage { .. })
+                && matches!(
+                    effect,
+                    Effect::Explore(Objects::This)
+                        | Effect::Keyword(crate::effect::KeywordEffect::Connive {
+                            objects: Objects::This,
+                            ..
+                        })
+                )
     }
 
     /// What the trigger event was about: "that card", "that spell", "that creature"
@@ -132,9 +155,35 @@ impl Ctx {
     /// it or destroying something, the next sentence calls a creature target named before "that
     /// creature": "This spell deals 1 damage to target creature. That creature can't block
     /// this turn."
-    pub(super) fn new_sentence(&mut self, previous: Option<&Effect>, joined: bool) {
+    pub(super) fn new_sentence(
+        &mut self,
+        previous: Option<&Effect>,
+        current: &Effect,
+        joined: bool,
+    ) {
         if joined {
             return;
+        }
+        // What this object did to itself, the next sentence says of "it": "Put a +1/+1
+        // counter on this creature. It gains menace."
+        let on_this = |effect: &Effect| {
+            matches!(
+                effect,
+                Effect::AddCounters {
+                    objects: Objects::This,
+                    ..
+                } | Effect::Modify {
+                    objects: Objects::This,
+                    modifications: [Modification::AddKeywords(_) | Modification::ModifyPt(..)],
+                    ..
+                } | Effect::Tap(Objects::This)
+            )
+        };
+        if previous.is_some_and(on_this)
+            && on_this(current)
+            && !self.mentioned.iter().any(|&said| said)
+        {
+            self.it_next.set(true);
         }
         let after = matches!(
             previous,
@@ -145,6 +194,46 @@ impl Ctx {
         } else {
             Vec::new()
         });
+    }
+
+    /// "That creature", "that land": what `filter` picked out, named again.
+    pub(super) fn that_noun(&mut self, filter: crate::Filter) -> String {
+        self.noun(filter, super::filters::Kind::Permanent)
+            .that_permanent()
+    }
+
+    /// "That creature's controller", "that land's controller": where this object is the one
+    /// acting or "you" are, "its" would mean the wrong one, so a permanent named before is
+    /// named by its kind.
+    pub(super) fn possessive_by_kind(&mut self, objects: Objects) -> Option<String> {
+        if !self.by_kind {
+            return None;
+        }
+        // "You gain life equal to that creature's toughness", after "sacrifice a creature".
+        if matches!(objects, Objects::Sacrificed) {
+            let what = self.sacrificed.as_deref().unwrap_or("permanent");
+            return Some(format!("that {what}'s"));
+        }
+        let filter = if let Objects::Target(n) = objects {
+            let spec = *self.targets.get(n.index())?;
+            if self.mentioned.get(n.index()) != Some(&true) || spec.several() {
+                return None;
+            }
+            if spec.kind == TargetKind::Spell && self.dealing {
+                return Some("that spell's".to_owned());
+            }
+            (spec.kind == TargetKind::Permanent).then_some(spec.filter)?
+        } else if objects == Objects::TriggeredOn && self.dealing {
+            // Only where this object deals damage: "that spell's mana value" says more.
+            if let Subject::A(filter) | Subject::Another(filter) = self.trigger?.subject {
+                filter
+            } else {
+                return None;
+            }
+        } else {
+            return None;
+        };
+        Some(format!("{}'s", self.that_noun(filter)))
     }
 
     /// Whether the back-reference to the `n`th target says "that creature"
@@ -206,5 +295,31 @@ impl Ctx {
             self.it_next.set(false);
         }
         chosen
+    }
+
+    /// The clauses an effect says, each a sentence once capitalized and closed: "draw three
+    /// cards", "put two cards from your hand on top of your library in any order".
+    pub(super) fn effect(&mut self, effect: &Effect) -> Vec<String> {
+        // Damage this object deals, and what "you" gain, lose or create for a number read from
+        // something else.
+        let by_kind = matches!(
+            effect,
+            Effect::DealDamage { .. }
+                | Effect::GainLife {
+                    player: Players::You,
+                    ..
+                }
+                | Effect::LoseLife {
+                    player: Players::You,
+                    ..
+                }
+        );
+        let saved = std::mem::replace(&mut self.by_kind, by_kind);
+        let dealing = matches!(effect, Effect::DealDamage { .. });
+        let saved_dealing = std::mem::replace(&mut self.dealing, dealing);
+        let clauses = self.effect_clauses(effect);
+        self.by_kind = saved;
+        self.dealing = saved_dealing;
+        clauses
     }
 }

@@ -2,6 +2,7 @@
 //! creatures".
 
 use super::super::Ctx;
+use crate::effect::Objects;
 use crate::trigger::TriggerEvent;
 
 impl Ctx {
@@ -26,6 +27,14 @@ impl Ctx {
             None if self.carries_attackers() => "those creatures",
             None if self.carried_exiled => "the exiled cards",
             None if self.carried_milled => "those creatures",
+            // "Exile this creature. Return it", "Target creature gets +2/+2. Sacrifice it".
+            None if matches!(
+                self.carried_object(),
+                Some(Objects::This | Objects::Target(_))
+            ) =>
+            {
+                "it"
+            }
             None if self.carried_noun() == "creature" => "that creature",
             None => "that card",
         }

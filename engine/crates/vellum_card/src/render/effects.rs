@@ -10,6 +10,7 @@
 
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
+use crate::ChosenKind;
 use crate::ability::Behavior;
 use crate::continuous::Duration;
 use crate::counter::CounterKind;
@@ -24,10 +25,8 @@ mod unless;
 mod values;
 
 impl Ctx {
-    /// The clauses an effect says, each a sentence once capitalized and closed: "draw three
-    /// cards", "put two cards from your hand on top of your library in any order".
     #[allow(clippy::too_many_lines)] // One exhaustive match, a line or two per instruction.
-    pub(super) fn effect(&mut self, effect: &Effect) -> Vec<String> {
+    pub(super) fn effect_clauses(&mut self, effect: &Effect) -> Vec<String> {
         match *effect {
             // A card says only the choice before a `ChooseFor`: "Choose a creature card".
             Effect::MarkAbilityUsed | Effect::ChooseFor(_) => Vec::new(),
@@ -90,7 +89,11 @@ impl Ctx {
                 player,
                 kind,
                 among,
-            } => vec![self.choose_value(player, kind, among)],
+            } => {
+                self.chose_type = kind == ChosenKind::CreatureType
+                    && self.face.is_some_and(crate::Face::is_instant_or_sorcery);
+                vec![self.choose_value(player, kind, among)]
+            }
             Effect::ChooseAtRandom(among) => self.choose_at_random(among),
             // Spells on the stack.
             Effect::Counter(spells) => vec![self.acts(("counter", "counters"), spells, "")],

@@ -5,6 +5,7 @@
 use super::Ctx;
 pub(super) use super::words::zone_name;
 use super::words::{colors, keywords, list, plural, supertypes, types, with_article};
+use crate::ChosenKind;
 use crate::Types;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -369,6 +370,9 @@ impl Ctx {
                 noun.suffix(format!(
                     "with the greatest {stat} among creatures that player controls"
                 ));
+            }
+            Filter::Chosen(ChosenKind::CreatureType) if self.chose_type => {
+                noun.chosen("of that type".to_owned());
             }
             Filter::Chosen(kind) => noun.chosen(super::chosen::filter(kind).to_owned()),
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),

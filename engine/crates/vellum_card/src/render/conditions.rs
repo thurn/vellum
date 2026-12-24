@@ -55,8 +55,13 @@ impl Ctx {
             Condition::ItIs(time) => format!("it's {}", time_of_day(time)),
             Condition::Paid(kind) => self.paid_condition(kind, true),
             Condition::WasCastWith(objects, kind) => self.was_cast_with(objects, kind, true),
+            // A spell is named: "if {W} was spent to cast this spell".
             Condition::SpentMana(cost) => {
-                format!("{} was spent to cast it", super::words::mana_text(cost))
+                let object = if self.is_a_spell() { &self.this } else { "it" };
+                format!(
+                    "{} was spent to cast {object}",
+                    super::words::mana_text(cost)
+                )
             }
             Condition::Compare(left, comparison, right) => self.compare(left, comparison, right),
             Condition::Is(objects, Filter::AttackedThisTurn) => {

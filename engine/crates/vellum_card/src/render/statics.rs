@@ -329,9 +329,13 @@ impl Ctx {
         if condition.starts_with("any player controls ") {
             return format!("{text} as long as {condition}");
         }
-        let names_source = layered && condition.starts_with(&self.this);
+        // "As long as enchanted creature is red, it gets +1/+1": the condition has named it.
+        let host = (ability.layer())
+            .and_then(|layer| (layer.affected == Objects::AttachedTo).then(|| self.attached_to()));
+        let subject = host.unwrap_or_else(|| self.this.clone());
+        let names_source = layered && condition.starts_with(&subject);
         let rest = text
-            .strip_prefix(&self.this)
+            .strip_prefix(&subject)
             .filter(|rest| names_source && rest.starts_with(' '));
         match rest {
             Some(rest) => match rest.strip_prefix(" is ") {

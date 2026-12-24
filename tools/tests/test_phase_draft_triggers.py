@@ -315,3 +315,15 @@ def test_attack_other_qualifiers_stay_rejected() -> None:
     value = trigger("kaalia of the vast#attack")
     value["description"] = "Whenever a creature attacks you, draw a card."
     assert rejected(value) == "trigger:Attacks.wording"
+
+
+def test_that_creature_of_a_block_trigger_is_the_blocker() -> None:
+    assert drafted("sylvan basilisk#0").endswith(".effect(&destroy(that_card()))")
+
+
+def test_a_block_trigger_with_an_unknown_target_is_refused() -> None:
+    value = trigger("sylvan basilisk#0")
+    assert isinstance(value, dict)
+    execute = cast(dict[str, dict[str, object]], value["execute"])
+    execute["effect"]["target"] = {"type": "NoSuchKind"}
+    assert rejected(value) == "target:NoSuchKind"

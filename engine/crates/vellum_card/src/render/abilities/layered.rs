@@ -94,6 +94,10 @@ impl Ctx {
                 "{who} loses all abilities and is {kind} with {base} and {granted} named {name}"
             );
         }
+        // The subject has named the object, so its own amounts say "it": "This creature gets
+        // +1/+1 for each Aura attached to it".
+        let saved_it = self.this_is_it;
+        self.this_is_it |= layer.affected == Objects::This;
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
         let mut after_keywords = false;
@@ -138,6 +142,7 @@ impl Ctx {
                 Part::Predicate(predicate) => predicates.push(predicate),
             }
         }
+        self.this_is_it = saved_it;
         if !predicates.is_empty() {
             clauses.push(format!("{who} {}", list(&predicates, "and")));
         }

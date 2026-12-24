@@ -216,6 +216,11 @@ ACTS_ON_PLAYERS: frozenset[str] = frozenset({"DealDamage", "LoseLife", "GainLife
 ACTS_ON_ALL: frozenset[str] = frozenset({"PumpAll"})
 
 
+BY_BLOCKER: re.Pattern[str] = re.compile(
+    r"^Whenever [^,]+ becomes blocked by [^,]+, [^.]*that creature"
+)
+
+
 def untargeted_parent(build: Build) -> Target | None:
     """What a `ParentTarget` names in an ability that has no target, decided from the links
     before it and the trigger's `valid_card`, or None when none of the four shapes fits:
@@ -230,6 +235,12 @@ def untargeted_parent(build: Build) -> Target | None:
         card = build.trigger_card
         if not build.trigger_mode or not isinstance(card, dict):
             return None
+        # "Whenever this creature becomes blocked by a creature, destroy that creature":
+        # the blocker is what the event is about, not the permanent with the ability.
+        if build.trigger_mode == "BecomesBlocked" and BY_BLOCKER.match(
+            build.description
+        ):
+            return Target(objects="that_card()", kind="Parent")
         if tag(card) == "SelfRef":
             return Target(objects="this()", kind="Parent")
         return Target(objects="that_card()", kind="Parent")

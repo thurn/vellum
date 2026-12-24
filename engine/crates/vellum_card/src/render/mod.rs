@@ -195,6 +195,14 @@ struct Ctx {
     /// The targets named before a sentence whose first back-reference to a creature says
     /// "that creature" ([`Ctx::pronoun`]).
     that_creature: std::cell::Cell<Vec<bool>>,
+    /// Whether the instruction being written names a permanent's possessive by its kind
+    /// ([`Ctx::possessive_by_kind`]).
+    by_kind: bool,
+    /// Whether that instruction is damage.
+    dealing: bool,
+    /// Whether this instant or sorcery has just had a type chosen, which it calls "that
+    /// type".
+    chose_type: bool,
     /// Whether the text is saying what a filter leaves out: "other than that creature".
     excluding: bool,
     /// Whether the instruction that set "those" discarded them, and whether that was several
@@ -423,6 +431,9 @@ impl Ctx {
             this_is_it: false,
             it_next: std::cell::Cell::default(),
             this_named: std::cell::Cell::default(),
+            by_kind: false,
+            dealing: false,
+            chose_type: false,
             that_creature: std::cell::Cell::default(),
             excluding: false,
             discarded: None,
@@ -485,6 +496,9 @@ impl Ctx {
         self.this_is_it = false;
         self.it_next.set(false);
         self.this_named.set(false);
+        self.by_kind = false;
+        self.dealing = false;
+        self.chose_type = false;
         self.that_creature.take();
         self.discarded = None;
         self.taken_this_way = false;
