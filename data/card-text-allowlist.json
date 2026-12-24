@@ -151,6 +151,14 @@
     ],
     "extra": []
   },
+  "Mu Yanling": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"You\" before \"take an extra turn\"; the extra turn still goes to the ability's controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
   "Necrotic Ooze": {
     "reason": "wording",
     "note": "A static ability on a permanent applies only while that permanent is on the battlefield (CR 611.3b), so \"As long as ~ is on the battlefield, it has...\" and \"~ has...\" have the same effect.",

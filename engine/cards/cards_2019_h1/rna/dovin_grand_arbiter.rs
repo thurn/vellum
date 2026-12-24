@@ -10,6 +10,8 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::{Dealing, DealtTo};
+
 // Token printings as made by: Dovin, Grand Arbiter
 static THOPTER: CardDef = Token::ThopterToken.keywords(Keywords::FLYING).card();
 
