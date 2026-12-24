@@ -55,7 +55,11 @@ def stat_property(kind: str) -> Reader:
     constructor: str = KINDS[kind][2]
 
     def read(node: Node, build: Build) -> str:
-        value = Node(node.take("value"), "target property.value")
+        # `b14_objamount` imports modules that need these properties registered.
+        from .b14_objamount import stat_limit
+
+        raw = node.take("value")
+        value = Node(raw, "target property.value")
         tag = value.take("type")
         if tag == "Fixed":
             n = number(value.take("value"), 0, 127)
@@ -64,6 +68,8 @@ def stat_property(kind: str) -> Reader:
                 number_value = f"StatValue::Number({n})"
                 return f"Filter::stat(Stat::{stat}, Comparison::{comparison}, {number_value})"
             return f"{constructor}({n})"
+        if tag == "Offset":
+            return stat_limit(kind, stat, comparison, raw, build)
         if tag != "Ref":
             raise Unsupported(
                 f"target property.value: unsupported {tag!r}",
@@ -72,10 +78,7 @@ def stat_property(kind: str) -> Reader:
         quantity = value.take("qty")
         value.finish()
         if quantity != {"type": "Variable", "name": "X"}:
-            raise Unsupported(
-                f"target property: {kind} compares with an amount",
-                f"properties:{kind}@target-amount",
-            )
+            return stat_limit(kind, stat, comparison, raw, build)
         text = build.description
         if DEFINED_X.search(text):
             raise Unsupported(

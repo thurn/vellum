@@ -42,7 +42,8 @@ def reject(kind: str, reason: str) -> Unsupported:
 
 def on_battlefield(value: object, kind: str) -> object:
     """A filter of permanents without its "on the battlefield" properties. A filter that
-    names another zone is refused, since `permanents(..)` would look in the wrong one."""
+    names another zone is refused, since `permanents(..)` would look in the wrong one.
+    """
     if isinstance(value, list):
         return [on_battlefield(item, kind) for item in cast(list[object], value)]
     if not isinstance(value, dict):
@@ -61,9 +62,7 @@ def on_battlefield(value: object, kind: str) -> object:
 def permanents_of(value: object, build: Build, kind: str) -> str:
     """The `Objects` of a filter of permanents, with "other" as `Objects::Other`."""
     others: list[bool] = []
-    objects = (
-        f"permanents({object_filter(on_battlefield(value, kind), build, others)})"
-    )
+    objects = f"permanents({object_filter(on_battlefield(value, kind), build, others)})"
     if any(others):
         if not all(others):
             raise reject(kind, "Another on some alternatives")
