@@ -5,6 +5,7 @@
 //! As an additional cost to cast this spell, tap two untapped creatures and/or lands you control.
 //! Trample
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
