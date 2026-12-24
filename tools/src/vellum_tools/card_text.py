@@ -62,8 +62,8 @@ Json = card_store.Json
 
 
 def needs_exact_text(path: Path) -> bool:
-    """Whether the card in this file must match its Oracle text exactly: a Phase draft, which
-    nobody read, or a provisional card of which neither XMage nor Forge confirmed anything. The
+    """Whether the card in this file must match its Oracle text exactly: a Phase draft that
+    nobody has read, or a card of which neither XMage nor Forge confirmed anything. The
     other debts of a provisional card (`provisional.DEBTS`) are settled by scenarios, which show
     then what its words don't."""
     return marker.digits(path) is not None or (

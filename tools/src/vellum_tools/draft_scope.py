@@ -2,6 +2,8 @@
 checks of a landing.
 
 A Phase draft is a card file `just card ingest` wrote and nobody has read (`card_ingest/marker.py`).
+The checks compare what comes after its provisional line, so settling a debt on the line leaves
+the draft as it was.
 Its text depends on four things, and `affected` compares each between a base commit and the
 working tree:
 
@@ -72,6 +74,7 @@ SHARED: tuple[str, ...] = (
             "draft_tokens",
             "draft_wording",
             "phase_data",
+            "provisional",
             "render_diff",
             "render_phrases",
             "set_groups",

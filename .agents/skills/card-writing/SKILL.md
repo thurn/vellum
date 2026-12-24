@@ -54,7 +54,8 @@ each card in one run, so fix all of it before the next.
 `// Provisional` line in its file (`tools/src/vellum_tools/provisional.py`): a
 surviving mutant, a scenario no oracle played, an unrecorded ruling, or moments
 nobody has looked at, including any fault in how they look. A card with that
-line may land. Use it only when your ticket says that its cards land provisionally, as those of an epic filed with the
+line may land. The same line in a file that `just card ingest` wrote also says
+`unread`, which `--mark` leaves alone. Use `--mark` only when your ticket says that its cards land provisionally, as those of an epic filed with the
 `set-epic` skill do. A card that owes nothing any more loses its line the next
 time `--mark` runs. `just set debt <code>` lists what a set's cards owe.
 
@@ -74,9 +75,12 @@ Cards with a complete draft are ingested in bulk by `just card ingest`, so the
 `drafted` tier now holds the cards that ingest rejected or has not tried. Each
 card's outcome and bucket are in the run's report,
 `$VELLUM_CACHE/phase/ingest-<name>.json`, and `just set plan <code> --measured
-<report>` sorts the tier by them. A card file with a
-`// Phase draft` line has been read by no one. Whoever changes such a file by
-hand deletes that line in the same change.
+<report>` sorts the tier by them. A card file
+whose `// Provisional` line says `unread` has been read by no one. Before you
+change such a file by hand, compare the whole definition with the Oracle text and
+the rulings, clause by clause, and fix what is wrong. Then run
+`just set read "<name>"` in the same change. A `// Phase draft` line is the older
+form of the same thing, and that command replaces it.
 
 ## Composing a definition
 

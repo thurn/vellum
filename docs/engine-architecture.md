@@ -2374,42 +2374,46 @@ scenario, its scenarios pass on Vellum and, where exportable, on XMage and Forge
 or appear on the divergence allowlist, and fuzz play including the card raises
 no invariant. dirac's lockstep bar is the model.
 
-**The landing rule for a card nobody reads.** `just card ingest` keeps a card
-file that the Phase drafter wrote only when all eight steps pass, in this order:
-(1) the file compiles (outcome `build`); (2) its rendered rules text equals the
-Oracle text exactly (`render`); (3) none of its abilities differs from an
-audited card's ability with the same text (`disagrees`); (4) every node a game
-can read has at least one mutant (`unmutated`); (5) the card has generated
-scenarios that kill every mutant in a way an oracle could see (`no-scenarios`,
-`generated`); (6) every scenario that `vellum_scenario dump` exports passes in
-XMage or Forge, and none fails in either (`oracle`); (7) its spec moments play
-from both seats and its recordings pass the interface rules in one desktop and
-one phone window (`script`, `layout`); (8) random games that include the card
-raise no invariant (`fuzz`, `fuzz-interaction`). This is stricter than the
-generated bar above, which accepted a card once one generated scenario passed in
-one oracle: nobody reads an ingested card, so each mutant must be killed by a
-scenario that an independent engine played and agreed with. A card that fails a
-step is not written, and the report in `$VELLUM_CACHE/phase/` names its outcome
-and bucket. The adding of an entry to an allowlist never helps a card pass.
+**The landing rule.** A card lands when nothing shows that it is wrong and
+something independent supports it. What is only not fully proven does not keep
+it out. That is written as the card's debts on a `// Provisional` line in its
+own file (`tools/src/vellum_tools/provisional.py`), and settled later. The rule
+is the same for a card file that the Phase drafter wrote, which
+`just card ingest` takes through all the steps below, and for one that an agent
+wrote, which `just set check` takes through steps 1, 2, 5, 6 and 7.
+`set_drafts.debt` in `tools/src/vellum_tools/set_drafts.py` is the one list of
+what is a debt.
 
-**The landing rule for a provisional card.** Finishing a whole set waits for the
-slowest card, so a card of a set epic may land before everything about it is
-settled. `just set check` runs every new card file through one build, one
-render, one play of its scenarios, one oracle run and one interface run.
-Anything wrong keeps the card out: text that uses other words than the Oracle
-text (or differs in any way, for a card with the debt `no-oracle`), a scenario
-that fails in Vellum or in either oracle, a moment that does not play from both
-seats, or a control that the player can't reach. What is only not shown yet is
-written on a `// Provisional` line in the card's own file
-(`tools/src/vellum_tools/provisional.py`): a mutant that survives (`proof`), a
-scenario that no oracle could play (`oracle-gap`, `no-oracle`), a ruling with no
-ledger entry (`rulings`), or moments nobody has looked at (`ui`). A fault in how
-a moment looks or moves (`LOOKS` in `tools/src/vellum_tools/set_drafts.py`) is
-also the debt `ui`, because it nearly always comes from shared client code that
-a card file can't fix. The card's `card-scenarios` check then accepts unproven
-parts and still fails on wrong ones, and the interface corpus leaves the card's
-recordings out as it does a draft's. A card that had passed the whole check
-can't become provisional.
+| Step                          | Keeps the card out                                                      | Becomes a debt                                                                                                                |
+| ----------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1 `build`                     | The file does not compile.                                              |                                                                                                                               |
+| 2 `render`                    | Its rendered rules text differs from the Oracle text.                   |                                                                                                                               |
+| 3 `disagrees`                 | An ability differs from an audited card's ability with the same text.   |                                                                                                                               |
+| 4 `unmutated`                 |                                                                         | `proof`: a node that a game can read has no mutant.                                                                           |
+| 5 `no-scenarios`, `generated` | It has no generated scenario, or one crashes, fails or can't be played. | `proof`: a mutant survives.                                                                                                   |
+| 6 `oracle`                    | A scenario fails or crashes in XMage or Forge.                          | `oracle-gap`: neither can play some scenario.                                                                                 |
+| 6 `unconfirmed`               | No scenario passed in either oracle.                                    | `no-oracle`, for a card that an agent wrote.                                                                                  |
+| 7 `script`, `layout`          | A moment does not play from both seats, or a control can't be reached.  | `ui`: a fault in how a moment looks or moves (`LOOKS` in `set_drafts.py`), which nearly always comes from shared client code. |
+| 8 `fuzz`, `fuzz-interaction`  | Random games that include the card break an invariant.                  |                                                                                                                               |
+
+Nobody has read a card that ingest lands, so it is held to more in two places.
+Its text must equal the Oracle text exactly, where an agent's card may use other
+phrasing unless no oracle confirmed it. And it stays out when no oracle
+confirmed it, because nothing independent supports it then. An agent's card
+lands in that case only after a fresh reader compared it with its Oracle text.
+Every card that ingest lands also owes `unread`, `rulings` (a ruling may have no
+ledger entry) and `ui` (nobody has looked at its moments). `unread` carries a
+hash of the text below the line, so that an edited draft is found.
+`just set read` removes the word once someone has compared the card with its
+Oracle text and rulings, and until then the card is not audited: no draft
+borrows from it or is compared with it.
+
+A card that is kept out is not written, and the report in `$VELLUM_CACHE/phase/`
+names its outcome and bucket. Adding an entry to an allowlist never helps a card
+pass. A landed card's `card-scenarios` check accepts unproven parts when it owes
+`proof` and still fails on wrong ones, and the interface corpus leaves out the
+recordings of a card that owes `unread` or `ui`. A card that had passed the
+whole check can't become provisional.
 
 `vellum_engine::coverage`, kept in every build with debug assertions, records
 each ability that resolves, mana ability that makes mana, static ability whose

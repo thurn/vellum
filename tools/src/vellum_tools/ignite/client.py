@@ -614,7 +614,6 @@ SOURCE_INPUTS: dict[str, list[str]] = {
         "data/client/corpus.txt",
         "data/unrecorded-cards.json",
         "tools/src/vellum_tools/card_files.py",
-        "tools/src/vellum_tools/card_ingest/marker.py",
         "tools/src/vellum_tools/client/corpus.py",
         "tools/src/vellum_tools/ignite/script.py",
         "tools/src/vellum_tools/provisional.py",

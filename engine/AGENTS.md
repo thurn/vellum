@@ -215,8 +215,8 @@ Each of these checks explains itself when it fails.
 - Two checks hold a definition to its card. The `card-text` step of the rust
   lane renders every card file and fails when the text uses other words than its
   Oracle text, unless `data/card-text-allowlist.json` pins them. A difference in
-  phrasing alone passes, except for a Phase draft or a card that neither XMage
-  nor Forge confirmed. Each card file's `card-scenarios` check
+  phrasing alone passes, except for a card that nobody has read or that neither
+  XMage nor Forge confirmed. Each card file's `card-scenarios` check
   (`vellum_cards::card_check`, run by `vellum_scenario check --card <name>`)
   plays the card's scenarios, and builds each mutant of a card, its definition
   with one node changed to a neighbouring value, and fails on any mutant that
@@ -231,8 +231,11 @@ Each of these checks explains itself when it fails.
 - `just set check` tests every card file a change touches with one run of each
   step, the oracles and the interface among them, and `--mark` writes what a
   card still owes on its `// Provisional` line. `just set debt <code>` lists
-  what a set's cards owe, and `just set seen <name>` records that someone looked
-  at a card's moments (`docs/engine-architecture.md` §17.3).
+  what a set's cards owe, and `just set debt --all` counts what every card file
+  does. `just set seen <name>` records that someone looked at a card's moments.
+  `just set read <name>` records that someone compared a card that
+  `just card ingest` wrote with its Oracle text and rulings, which removes
+  `unread` from its line (`docs/engine-architecture.md` §17.3).
 - `just set list <code>` lists the cards printed in a set, reprints included,
   and how each is implemented or escalated. `just set plan <code>` groups
   unwritten cards by what they need and writes
@@ -243,12 +246,13 @@ Each of these checks explains itself when it fails.
   `drafted` tier records complete drafts with no file yet; each new definition
   still goes through render and card checks. `landed_drafts` lists the cards
   that `just card ingest` landed. `--measured <report>` sorts that tier by a
-  `just card ingest --measure` report: drafts that pass, drafts that can land
-  provisionally, and drafts that someone must correct. The drafts that no report
-  judged go to `$VELLUM_CACHE/set-plan-<code>-unmeasured.json`, a manifest for
-  that run. The planner reuses the local renderer and census report when
-  available. Add `--tickets` to print draft ticket commands for vocabulary
-  groups and batches of drafted or composed cards.
+  `just card ingest --measure` report: drafts that pass and drafts that land
+  owing something, both of which `just card ingest --manifest` lands, and drafts
+  that someone must correct. The drafts that no report judged go to
+  `$VELLUM_CACHE/set-plan-<code>-unmeasured.json`, a manifest for that run. The
+  planner reuses the local renderer and census report when available. Add
+  `--tickets` to print draft ticket commands for vocabulary groups and batches
+  of drafted or composed cards.
 - `just census` counts which mechanics Forge's card scripts use that
   `vellum_card` has no entry for, and how many cards each one blocks, from the
   mapping in `data/census-coverage.json`. It writes its report to

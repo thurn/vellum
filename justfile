@@ -184,14 +184,15 @@ count-gate *args:
 # header <name>|--all rewrites its file's generated header from the card store, diverge <name> <scenario>
 # <xmage|forge> --cr <rule> --reason <text> records an oracle's own fault when the other oracle agrees,
 # rulings <name> [--add] shows rulings and their ledger entries and can add drafts, ingest --crate <crate>
-# writes the cards Phase drafts completely and keeps those the landing rule passes
+# writes the cards Phase drafts completely and keeps those the landing rule lets in
 [group('data')]
 card command *args:
     {{ vl }} card "$@"
 
 # A set's cards: list <code>, plan <code> sorts the unwritten ones into tiers, check [<name>...] [--fast]
 # [--mark] [--moments] tests the card files this change touches in one batch, seen <name>... [--corpus] records
-# that someone looked at a card's moments, debt <code> says what is left to settle
+# that someone looked at a card's moments, read <name>... records that someone compared an ingested card with its
+# Oracle text and rulings, debt <code> (or --all, for a count over every card) says what is left to settle
 [group('data')]
 set command *args:
     {{ vl }} set "$@"

@@ -1,7 +1,9 @@
-"""`just set debt` and `just set seen`: what the cards of a set still owe.
+"""`just set debt`, `just set seen` and `just set read`: what the cards of a set still owe.
 
 `debt` reads the `// Provisional` line (`provisional.py`) of each card printed under a set's
-code. `seen` records that someone looked at a card's moments: it settles `ui`. Its recordings
+code, or with `--all` of every card file. `read` records that someone compared a card that
+`just card ingest` wrote with its Oracle text and rulings, clause by clause: it settles
+`unread`, after which the card counts as audited. `seen` records that someone looked at a card's moments: it settles `ui`. Its recordings
 then stay out of the interface corpus, where the nightly sweep tests one such card in eight,
 unless `--corpus` says that they show something the corpus needs. Then run
 `just client corpus --update`, which adds the recordings that show something new.
@@ -16,6 +18,7 @@ from pathlib import Path
 
 from . import (
     card,
+    card_files,
     card_store,
     provisional,
     set_check,
@@ -23,22 +26,17 @@ from . import (
     set_plan,
     store_cards,
 )
-from .card_ingest import marker
 
 Json = card_store.Json
 UNWRITTEN = "unwritten"
-DRAFT = "phase-draft"
 MEANING: dict[str, str] = {
     UNWRITTEN: "has no card file",
-    DRAFT: "a Phase draft that passed the landing rule and that nobody has read",
     **provisional.DEBTS,
 }
 
 
 def owed(path: Path) -> list[str]:
-    """What the card in this file owes, and `phase-draft` for a draft nobody has read."""
-    if marker.digits(path) is not None:
-        return [DRAFT]
+    """What the card in this file owes."""
     return [word for word in provisional.read(path) if word in provisional.DEBTS]
 
 
@@ -56,7 +54,31 @@ def debts(records: list[Json], cards: Path) -> dict[str, list[str]]:
     return out
 
 
+def owed_by_all(sources: card.Sources) -> dict[str, list[str]]:
+    """The cards that owe each debt, over every card file."""
+    out: dict[str, list[str]] = {word: [] for word in provisional.DEBTS}
+    for name, path in card_files.implemented(sources.cards, sources.store).items():
+        for word in owed(path):
+            out[word].append(name)
+    return {word: sorted(names) for word, names in out.items()}
+
+
+def run_all(args: argparse.Namespace, sources: card.Sources) -> int:
+    found = owed_by_all(sources)
+    if args.json:
+        print(json.dumps(found, indent=1, ensure_ascii=False))
+        return 0
+    for word, names in found.items():
+        print(f"{word:11}{len(names):6}  {provisional.DEBTS[word]}")
+    return 0
+
+
 def run_debt(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+    if args.all == (args.code is not None):
+        print("set debt: name a set's code or give --all, not both", file=sys.stderr)
+        return 2
+    if args.all:
+        return run_all(args, sources)
     try:
         records = set_plan.members(args.code.lower(), sources.store)
     except ValueError as error:
@@ -84,13 +106,6 @@ def run_seen(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
     except ValueError as error:
         print(f"set seen: {error}", file=sys.stderr)
         return 1
-    if drafts := [c.name for c in cards if marker.digits(c.path) is not None]:
-        print(
-            f"set seen: {', '.join(drafts)}: delete the `// Phase draft` line first, which "
-            "says that you read the file",
-            file=sys.stderr,
-        )
-        return 1
     for one in cards:
         text = one.path.read_text(encoding="utf-8")
         words = set(provisional.words(text)) - {provisional.UI, provisional.SAMPLED}
@@ -101,11 +116,38 @@ def run_seen(args: argparse.Namespace, sources: card.Sources = card.Sources()) -
     return 0
 
 
+def run_read(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
+    try:
+        cards = set_check.named(args.names, sources)
+    except ValueError as error:
+        print(f"set read: {error}", file=sys.stderr)
+        return 1
+    for one in cards:
+        text = one.path.read_text(encoding="utf-8")
+        words = [w for w in provisional.words(text) if w != provisional.UNREAD]
+        one.path.write_text(provisional.stamp(text, words), encoding="utf-8")
+        print(f"{one.name}: {', '.join(words) or 'nothing owed'}")
+    return 0
+
+
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = commands.add_parser("debt", help="what each card of a set still owes")
-    p.add_argument("code")
-    p.add_argument("--json", action="store_true", help="each card's debts as JSON")
+    p.add_argument("code", nargs="?")
+    p.add_argument(
+        "--all", action="store_true", help="count what every card file owes instead"
+    )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="each card's debts as JSON, or with --all the cards that owe each debt",
+    )
     p.set_defaults(func=run_debt)
+    p = commands.add_parser(
+        "read",
+        help="record that an ingested card was compared with its Oracle text and rulings",
+    )
+    p.add_argument("names", nargs="+")
+    p.set_defaults(func=run_read)
     p = commands.add_parser("seen", help="record that a card's moments were looked at")
     p.add_argument("names", nargs="+")
     p.add_argument(

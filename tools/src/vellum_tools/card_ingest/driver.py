@@ -1,28 +1,34 @@
-"""`just card ingest`: writes the card files that Phase's parse drafts completely and keeps only
-those that pass every step of the landing rule, with no agent reading them.
+"""`just card ingest`: writes the card files that Phase's parse drafts completely and keeps those
+that the landing rule lets in, with no agent reading them.
 
 It selects the store cards first printed in the crates named with `--crate` that have no card
 file, are not complete from the store, have no entry in `data/card-escalations.json`, have
 a layout the drafter reads (`draft.DRAFTED_LAYOUTS`), and have a complete draft
 (`draft.Drafter`). It writes each as `just card new`
-does, with no `scenarios` module, and adds the marker line (`marker.py`) that says nobody has
-read it. `verify` then runs `STEPS` in the landing rule's order:
+does, with no `scenarios` module, and adds the `// Provisional` line (`provisional.py`) that
+says nobody has read it. `verify` then runs `STEPS` in the landing rule's order:
 
 1. `build`: the file compiles.
 2. `render`: its rendered rules text equals its Oracle text exactly.
 3. `agree`: no ability differs from an audited card's ability with the same text.
-4. `unmutated`: every node of the definition a game can read has a mutant.
-5. `generated`: it has generated scenarios, and they kill every mutant where an oracle can see.
-6. `oracles`: every scenario passes in XMage or Forge and fails in neither.
+4. `unmutated`: whether every node of the definition a game can read has a mutant.
+5. `generated`: it has generated scenarios that can be played, and whether they kill every
+   mutant where an oracle can see.
+6. `oracles`: no scenario fails in XMage or Forge, and at least one passes.
 7. `ui`: its spec moments and recordings pass the interface rules.
 8. `fuzz`: random games that include it raise no invariant.
 
-A card that fails a step is not written: its file is deleted. One that passes them all stays
-in the tree as outcome `kept`. `--measure` runs every step through `oracles` on every card (a
-card stops only at `build`, `render` or a crash in `generated`, after which nothing can run),
-so the report holds every reason each card fails at those steps, and then deletes every file
-the run wrote. It runs `ui` and `fuzz` only over the cards that passed every earlier step,
-since a card that already failed cannot land in this run: these two steps took most of a
+What a step finds is a failure or a debt (`set_drafts.debt`). A failure means that the card is
+wrong, or that nothing independent supports it: it is not written, and its file is deleted. A
+debt means that something is not fully proven, such as a mutant that survives. The card goes on
+to the later steps, and when nothing rejects it, it stays in the tree as outcome `kept`, with
+its debts on its line. Every kept card also owes `marker.ALWAYS`.
+
+`--measure` runs every step through `oracles` on every card (a card stops only at `build`,
+`render` or a crash in `generated`, after which nothing can run), so the report holds every
+reason each card fails at those steps, and then deletes every file the run wrote. It runs `ui`
+and `fuzz` only over the cards that no earlier step rejected,
+since a card that was rejected cannot land in this run: these two steps took most of a
 measuring run's time while changing none of its figures. The counts by outcome and every
 bucket of the steps through `oracles` are as if `ui` and `fuzz` had run on every card, but the
 `ui` and `fuzz` buckets hold only the cards that reached them clean, and an `alone` count can
@@ -47,17 +53,14 @@ Ingest never edits a file it did not write, and never adds an entry to an allowl
 from __future__ import annotations
 
 import argparse
-import hashlib
-import json
 import subprocess
 import time
-from collections import Counter
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol, cast
+from typing import Protocol
 
 from .. import (
     card,
@@ -70,13 +73,12 @@ from .. import (
     phase_coverage,
     progress,
     set_groups,
-    set_plan,
-    store_cards,
     system,
 )
 from . import baseline_cache, checkpoint, format as card_format, marker
 from .checkpoint_files import Files
-from .report import InfrastructureError, Report, load, summary_path
+from .report import InfrastructureError, Report, summary_path
+from .selection import load_manifest, manifest_sha256, select
 from .steps import agree, build, fuzz, generated, oracles, render, ui, unmutated
 
 Json = card_store.Json
@@ -107,7 +109,7 @@ class Step(Protocol):
     name: str
 
     def run(self, cards: list[Card], report: Report, measure: bool) -> list[Card]:
-        """Returns the cards that pass, calling `report.reject` for each that fails."""
+        """Returns the cards it found nothing about, calling `report.reject` for each other."""
         ...
 
 
@@ -126,8 +128,8 @@ STEPS: tuple[Step, ...] = (
 # The steps after whose failure nothing later can run, so even `--measure` stops a card there.
 STOPPING: frozenset[str] = frozenset({"build", "render"})
 
-# The steps that `--measure` runs only over the cards that passed every earlier step. They are
-# the slowest and come last, and a card that already failed cannot land, so running them over
+# The steps that `--measure` runs only over the cards that no earlier step rejected. They are
+# the slowest and come last, and a rejected card cannot land, so running them over
 # it would only add buckets to the report at most of the run's cost.
 CLEAN_ONLY: frozenset[str] = frozenset({"ui", "fuzz"})
 
@@ -139,9 +141,9 @@ def verify(
     baseline: Path | None = None,
     resume: checkpoint.Checkpoint | None = None,
 ) -> list[Card]:
-    """Runs `STEPS` on `cards` and returns those that passed all of them. Without `measure`
-    a card stops at its first failure. With it, a card goes on after a failure, except to the
-    steps of `CLEAN_ONLY`."""
+    """Runs `STEPS` on `cards` and returns those that none of them rejected. A card goes on to
+    the later steps with a debt. Without `measure` it stops at its first failure. With it, a
+    card goes on after a failure too, except to the steps of `CLEAN_ONLY`."""
     for found in cards:
         report.add(found.name)
     alive = list(cards) if resume is None else resume.alive
@@ -167,12 +169,12 @@ def verify(
         progress.say(f"ingest step {i}/{len(STEPS)} {step.name}: {len(given)} cards")
         try:
             with Timer(report, step.name):
-                passed = step.run(given, report, measure)
+                step.run(given, report, measure)
         except InfrastructureError as error:
             report.fail_infrastructure(error)
             raise
         if not measure or step.name in STOPPING:
-            alive = passed
+            alive = [c for c in alive if not report.failed(c)]
         else:
             # A step deletes the file of a card nothing later can run, such as one whose
             # generated scenarios crash the engine.
@@ -182,133 +184,14 @@ def verify(
     return [c for c in alive if not report.failed(c)]
 
 
-@dataclass
-class Selection:
-    # The selected cards' records and complete drafts, by name order.
-    chosen: list[tuple[Json, draft.Draft]]
-    # Why each other card of the crates was left out, with how many.
-    skipped: Counter[str]
-    # The reason for each skipped store name in an explicit manifest.
-    skipped_names: dict[str, str] = field(default_factory=dict)
-
-
-def _validate_manifest_names(raw: object) -> list[str]:
-    """Validates that `raw` is a non-empty, sorted, unique list of non-empty card names."""
-    if not isinstance(raw, list) or not raw:
-        raise ValueError("manifest must be a non-empty JSON array of card names")
-    names: list[str] = []
-    for item in raw:
-        if not isinstance(item, str) or not item.strip():
-            raise ValueError("manifest entries must be non-empty strings")
-        names.append(item)
-    if len(set(names)) != len(names):
-        raise ValueError("manifest contains duplicate card names")
-    if names != sorted(names):
-        raise ValueError("manifest card names must be sorted")
-    return names
-
-
-def load_manifest(path: Path) -> list[str]:
-    """Reads and validates an explicit card manifest JSON file."""
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
-        raise ValueError(f"cannot read manifest {path}: {error}") from error
-    return _validate_manifest_names(raw)
-
-
-def manifest_sha256(path: Path) -> str:
-    """Returns the SHA-256 hex digest of `path`'s raw bytes."""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _skip_reason(
-    record: Json,
-    groups: set_groups.SetGroups,
-    sources: card.Sources,
-    escalations: dict[str, Json],
-) -> str | None:
-    """Returns why `record` is skipped before drafting, or None if it should be drafted."""
-    name = str(record["name"])
-    if groups.card_path(record, sources.cards).is_file():
-        return "has a file"
-    if store_cards.complete(record) is not None:
-        return "complete from the store"
-    if name in escalations:
-        return "escalated"
-    if record.get("layout") not in draft.DRAFTED_LAYOUTS:
-        return f"layout {record.get('layout')}"
-    return None
-
-
-def select(
-    crates: Sequence[str],
-    sources: card.Sources,
-    drafter: draft.Drafter,
-    limit: int | None = None,
-    manifest: Sequence[str] | None = None,
-    cached: dict[str, draft.Draft] | None = None,
-) -> Selection:
-    groups = set_groups.SetGroups()
-    escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
-    skipped: Counter[str] = Counter()
-    chosen: list[tuple[Json, draft.Draft]] = []
-    all_records = phase_coverage.all_records(sources.store)
-    if manifest is not None:
-        if crates:
-            raise ValueError("cannot combine --crate and --manifest")
-        if limit is not None:
-            raise ValueError("cannot combine --limit and --manifest")
-        names = _validate_manifest_names(list(manifest))
-        by_name = {str(r["name"]): r for r in all_records}
-        unknown = [n for n in names if n not in by_name]
-        if unknown:
-            sample = ", ".join(unknown[:5])
-            raise ValueError(f"unknown card(s) in manifest: {sample}")
-        skipped_names: dict[str, str] = {}
-        for name in names:
-            record = by_name[name]
-            try:
-                groups.group_of(record)
-            except LookupError as error:
-                raise ValueError(f"card {name!r} has no crate") from error
-            reason = _skip_reason(record, groups, sources, escalations)
-            if reason is None:
-                proposal = drafter.draft(record) if cached is None else cached.get(name)
-                if proposal is not None and proposal.complete:
-                    chosen.append((record, proposal))
-                    continue
-                reason = "incomplete draft"
-            skipped_names[name] = reason
-            skipped[reason] += 1
-        return Selection(chosen, skipped, skipped_names)
-    records = sorted(all_records, key=lambda r: str(r["name"]))
-    for record in records:
-        try:
-            crate = groups.group_of(record)
-        except LookupError:
-            continue
-        if crate not in crates:
-            continue
-        reason = _skip_reason(record, groups, sources, escalations)
-        if reason is not None:
-            skipped[reason] += 1
-        elif limit is not None and len(chosen) >= limit:
-            skipped["past --limit"] += 1
-        elif not (proposal := drafter.draft(record)).complete:
-            skipped["incomplete draft"] += 1
-        else:
-            chosen.append((record, proposal))
-    return Selection(chosen, skipped)
-
-
 def texts(
     items: Sequence[tuple[Json, draft.Draft]],
     *,
     chunk_size: int = card_format.CHUNK_SIZE,
     workers: int | None = None,
 ) -> list[str]:
-    """Formatted, marker-stamped file text for each `(record, proposal)` pair."""
+    """Formatted file text for each `(record, proposal)` pair, with the line of an unread card
+    of which no step has found anything."""
     raws = [
         card_header.header(record)
         + card_new.definition(record, p.expression, p.preamble, scenarios=False)
@@ -320,8 +203,9 @@ def texts(
 
 def text(record: Json, proposal: draft.Draft) -> str:
     """The text of the card file ingest writes for `proposal`: the header, the definition as
-    `just card new` writes it without a `scenarios` module, formatted, and the marker line.
-    `just card recall` and the `phase-drafts` check compare a marked file with it."""
+    `just card new` writes it without a `scenarios` module, formatted, and the provisional
+    line. `just card recall` and the `phase-drafts` check compare what comes after the line in
+    an unread file with it."""
     return texts([(record, proposal)])[0]
 
 
@@ -340,6 +224,15 @@ def write(
     with path.open("x", encoding="utf-8") as file:
         file.write(content)
     return Card(engine_name(record), path, groups.group_of(record), proposal, record)
+
+
+def record_debts(cards: Sequence[Card], report: Report) -> None:
+    """Writes what each landed card owes on the line in its file."""
+    for landed in cards:
+        text = landed.path.read_text(encoding="utf-8")
+        stamped = marker.stamp(text, report.owes(landed.name))
+        if stamped != text:
+            landed.path.write_text(stamped, encoding="utf-8")
 
 
 def engine_name(record: Json) -> str:
@@ -482,10 +375,11 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
         except OSError as error:
             print(f"card ingest: cannot write the report to {path}: {error}")
             return 1
+        landed: list[Card] = []
         with ExitStack() as resources:
             try:
                 with Timer(report, "total"):
-                    run(
+                    landed = run(
                         args,
                         crates,
                         report,
@@ -507,6 +401,9 @@ def ingest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> 
             result = finish(report, path, exclusive=resume is not None)
             if resume is not None and result == 0:
                 resume.files.finish(resume.keep)
+            # Last, because a checkpoint refuses to give up a file whose text changed.
+            if result == 0:
+                record_debts(landed, report)
             return result
 
     try:
@@ -543,7 +440,8 @@ def run(
     manifest_path: Path | None = None,
     manifest_digest: str = "",
     resume: checkpoint.Checkpoint | None = None,
-) -> None:
+) -> list[Card]:
+    """Selects, writes and verifies the cards. Returns those whose files it left in the tree."""
     what = (
         f"{len(manifest_names)} cards from manifest"
         if manifest_names is not None
@@ -603,7 +501,7 @@ def run(
             for record, _ in selection.chosen:
                 report.add(str(record["name"]))
             report.settle(report.failures, "drafted")
-            return
+            return []
         signatures: Path | None = None
         if not selection.chosen:
             if resume is not None:
@@ -661,6 +559,7 @@ def run(
         report.complete = (
             not report.has_incomplete_checks() and "pending" not in report.counts()
         )
+    return [] if args.measure else passed
 
 
 def finish(
@@ -695,103 +594,3 @@ def finish(
         f"card ingest: wrote {destination} and {summary if exclusive else summary.name}"
     )
     return 0 if report.completed else 1
-
-
-def generate_manifests(
-    sources: card.Sources,
-    drafter: draft.Drafter | None = None,
-    *,
-    reports: Sequence[Report] = (),
-    outcomes: Sequence[str] = (),
-    crates: Sequence[str] = (),
-    batch_size: int | None = None,
-    limit: int | None = None,
-) -> list[list[str]]:
-    """Partitions currently eligible complete drafts (optionally filtered by report outcomes
-    and crates) into deterministic sorted unique card-name manifests without verification.
-    """
-    if batch_size is not None and batch_size < 1:
-        raise ValueError("--batch-size must be at least 1")
-    if limit is not None and limit < 1:
-        raise ValueError("--limit must be at least 1")
-    if outcomes and not reports:
-        raise ValueError("--outcome requires --report")
-    allowed_names: set[str] | None = None
-    if reports:
-        outcome_set = set(outcomes)
-        allowed_names = {
-            name
-            for report in reports
-            for name in report.failures
-            if not outcome_set or report.outcome(name) in outcome_set
-        }
-    groups = set_groups.SetGroups()
-    escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
-    crate_set = set(crates)
-    active_drafter = drafter or draft.Drafter(sources)
-    eligible: list[str] = []
-    for record in sorted(
-        phase_coverage.all_records(sources.store), key=lambda r: str(r["name"])
-    ):
-        name = str(record["name"])
-        if allowed_names is not None and name not in allowed_names:
-            continue
-        try:
-            crate = groups.group_of(record)
-        except LookupError:
-            continue
-        if crate_set and crate not in crate_set:
-            continue
-        if _skip_reason(record, groups, sources, escalations) is not None:
-            continue
-        if not active_drafter.draft(record).complete:
-            continue
-        eligible.append(name)
-    if limit is not None:
-        eligible = eligible[:limit]
-    if not eligible:
-        return []
-    if batch_size is None:
-        return [eligible]
-    return [eligible[i : i + batch_size] for i in range(0, len(eligible), batch_size)]
-
-
-def write_manifests(batches: Sequence[Sequence[str]], out: Path) -> list[Path]:
-    """Writes manifest batches to a single JSON file or a directory of `manifest-NNN.json`."""
-    if not batches:
-        raise ValueError("no eligible cards matched for manifest generation")
-    if len(batches) == 1 and out.suffix == ".json":
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps(list(batches[0]), indent=1) + "\n", encoding="utf-8")
-        return [out]
-    out.mkdir(parents=True, exist_ok=True)
-    width = max(3, len(str(len(batches))))
-    written: list[Path] = []
-    for index, batch in enumerate(batches, 1):
-        path = out / f"manifest-{index:0{width}d}.json"
-        path.write_text(json.dumps(list(batch), indent=1) + "\n", encoding="utf-8")
-        written.append(path)
-    return written
-
-
-def manifest(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
-    """`card ingest-manifest`: writes partitioned manifests without verification."""
-    try:
-        loaded_reports = [load(Path(p)) for p in args.report]
-        batches = generate_manifests(
-            sources,
-            reports=loaded_reports,
-            outcomes=args.outcome,
-            crates=args.crate,
-            batch_size=args.batch_size,
-            limit=args.limit,
-        )
-        written = write_manifests(batches, Path(args.out))
-    except (ValueError, OSError, json.JSONDecodeError) as error:
-        print(f"card ingest-manifest: {error}")
-        return 1
-    total = sum(len(batch) for batch in batches)
-    print(
-        f"card ingest-manifest: wrote {len(written)} manifest(s) covering {total} card(s)"
-    )
-    return 0

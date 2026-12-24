@@ -3720,5 +3720,10 @@
     "label": "The hub keeps one reading of the live tickets and their edges for every request until a ticket or edge changes, stores the keys a release train deferred apart from the rest of its evidence, and answers what a train failed from a summary. On December 24, 2026 the hub used 157 CPU-minutes in 75 minutes on jarvis, mostly rereading its database, which left two fewer cores for landings and checks there.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "`just card ingest` lands a drafted card that is only not fully proven, as a set epic's cards do, and writes what it owes on the `// Provisional` line of its file. Before, a surviving mutant, a node with no mutant or a scenario that no oracle could play kept it out until an agent wrote it. Of 1,772 drafts of round 7 that compiled and matched their Oracle text, 479 met the old rule and 931 more owed only such debts.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

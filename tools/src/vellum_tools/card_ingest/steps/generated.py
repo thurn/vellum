@@ -3,9 +3,10 @@ its definition in a way an oracle could see (`Seen::ByOracles` in
 `engine/crates/vellum_cards/src/mutation.rs`).
 
 Every card goes to one `vellum_scenario generated` process, which prints a line of JSON per
-card. A card with no generated scenarios is rejected as `no-scenarios`. One with a surviving
-mutant is rejected as `generated`, once for each kind of node that survived
-(`generated:Amount`), so the buckets count the vocabulary each kind of failure comes from.
+card. A card with no generated scenarios is rejected as `no-scenarios`, and one with a scenario
+that cannot be played as `generated:unplayable`. One with a surviving mutant owes `proof`. It is
+reported as `generated`, once for each kind of node that survived (`generated:Amount`), so the
+buckets count the vocabulary each kind of survivor comes from.
 
 The process prints each card's line as it finishes, so when it crashes (a panic in the rules
 engine on a draft) the first card without a line is the one that crashed it. That card is

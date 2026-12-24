@@ -5,9 +5,9 @@ A complete draft says only that every clause was translated. Most drafts then fa
 the landing rule, so a plan that counts them all as done leaves cards unwritten. A measuring run
 takes every draft through every step and keeps no file, and its report puts each in a group:
 
-- `passes`: it failed nothing, so `just card ingest` can land it with no one writing it.
-- `provisional`: ingest rejects it, but every failure is something that a set's card may owe
-  (`debt`), so it can land with a `// Provisional` line once someone has read it.
+- `passes`: the run found nothing, so `just card ingest` can land it with no one writing it.
+- `provisional`: everything the run found is something that a card may owe (`debt`), so ingest
+  can land it too, with those debts on its `// Provisional` line.
 - `rework`: it is wrong, or nothing shows that it is right. Someone corrects the draft by hand.
 - `unmeasured`: no report judged it.
 """
@@ -67,16 +67,22 @@ LOOKS: frozenset[str] = frozenset(
 
 
 def debt(bucket: str) -> str | None:
-    """What a card in this bucket of an ingest report owes when it lands provisionally, or None
-    when `just set check` fails the card instead."""
+    """What a card in this bucket of an ingest report owes when it lands, or None when the bucket
+    keeps the card out. This is the landing rule's one list of what is a debt: `just card ingest`,
+    `just card recall`, `just set plan --measured` and `just set check` all ask it."""
+    if bucket in ingest_report.INCOMPLETE_BUCKETS:
+        return None
     step, _, what = bucket.partition(":")
     if step == "unmutated":
         return provisional.PROOF
     if step == "generated" and what not in ("crashed", "unplayable"):
         return provisional.PROOF
-    if bucket == "oracle:no scenarios":
-        return provisional.NO_ORACLE
-    if step == "oracle" and what != "crashed" and not what.endswith(":failed"):
+    # `no scenarios` is from reports older than the outcome `unconfirmed`, which it now is.
+    if (
+        step == "oracle"
+        and what not in ("crashed", "no scenarios")
+        and not what.endswith(":failed")
+    ):
         return provisional.ORACLE_GAP
     if step == "layout" and what in LOOKS:
         return provisional.UI
@@ -84,7 +90,9 @@ def debt(bucket: str) -> str | None:
 
 
 def load(path: Path, release: str) -> dict[str, list[str]]:
-    """The buckets each card of a measuring report failed in, by the engine's name for the card.
+    """The buckets of what a measuring report found about each card, failures and debts alike, by
+    the engine's name for the card. A report older than the outcome `unconfirmed` holds debts
+    among the failures, and gives such a card that bucket when no oracle confirmed it.
     Raises ValueError for a report that does not hold a full verdict on today's drafts.
     """
     try:
@@ -106,10 +114,18 @@ def load(path: Path, release: str) -> dict[str, list[str]]:
         raise ValueError(
             f"{path} measured Phase release {found.phase_release}, and the pin is {release}"
         )
-    return {
-        name: sorted({str(failure["bucket"]) for failure in failures})
-        for name, failures in found.failures.items()
-    }
+    out: dict[str, list[str]] = {}
+    for name, failures in found.failures.items():
+        buckets = {str(each["bucket"]) for each in failures + found.debts_of(name)}
+        # `old_rule` says whether a scenario passed in one oracle and none failed.
+        if not any(bucket.endswith(":failed") for bucket in buckets) and any(
+            debt(str(each["bucket"])) == provisional.ORACLE_GAP
+            and each.get("old_rule") is False
+            for each in failures
+        ):
+            buckets.add(ingest_report.UNCONFIRMED)
+        out[name] = sorted(buckets)
+    return out
 
 
 def sort(

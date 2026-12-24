@@ -97,10 +97,11 @@ def card(tmp_path: Path, name: str) -> driver.Card:
 
 
 def failures(report: Report) -> dict[str, list[str]]:
+    """The buckets of all that the step found, debts included."""
     return {
         name: [str(f["bucket"]) for f in found]
-        for name, found in report.failures.items()
-        if found
+        for name in report.failures
+        if (found := [*report.failures[name], *report.debts_of(name)])
     }
 
 
@@ -320,15 +321,17 @@ def test_missing_signatures_of_drafts_are_dropped_but_faults_kept() -> None:
 def test_update_names_the_drafts_to_leave_out(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(
-        corpus.marker,
-        "drafts",
-        lambda: {"Kept Bear": Path("x"), "Æther Bear": Path("y")},
-    )
     files = {}
-    for name, line in (("Seen", "sampled"), ("Unseen", "proof, ui"), ("Weak", "proof")):
+    for name, line in (
+        ("Kept Bear", "// Provisional (unread 0123456789ab, proof): x\n"),
+        # The line that ingest wrote before 2026-12-24.
+        ("Æther Bear", "// Phase draft 0123456789ab: x\n"),
+        ("Seen", "// Provisional (sampled): x\n"),
+        ("Unseen", "// Provisional (proof, ui): x\n"),
+        ("Weak", "// Provisional (proof): x\n"),
+    ):
         files[name] = tmp_path / f"{name}.rs"
-        files[name].write_text(f"// Provisional ({line}): x\n")
+        files[name].write_text(line)
     monkeypatch.setattr(corpus.card_files, "implemented", lambda: files)
     assert corpus.update_arguments(["island/"], tmp_path) == ["island/"]
     arguments = corpus.update_arguments(["--update"], tmp_path)
@@ -346,13 +349,12 @@ def test_the_sweep_records_audited_cards_and_sampled_drafts(
     files: dict[str, Path] = {}
     for name in ["Audited Bear", *(f"Draft Bear {i}" for i in range(40))]:
         files[name] = lea / f"{name.lower().replace(' ', '_')}.rs"
-        files[name].write_text("")
+        files[name].write_text(
+            "// Provisional (unread 0123456789ab): x\n"
+            if name.startswith("Draft")
+            else ""
+        )
     monkeypatch.setattr(corpus.card_files, "implemented", lambda: files)
-    monkeypatch.setattr(
-        corpus.marker,
-        "digits",
-        lambda path: "0" * 12 if path.name.startswith("draft") else None,
-    )
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
     monkeypatch.setattr(
         corpus, "baseline", lambda *_, **__: tmp_path / "signatures.bin"
@@ -394,17 +396,9 @@ def test_the_landing_gate_records_only_audited_cards(
         for n in ("Audited Bear", "Draft Bear", "Unseen Bear")
     }
     for name, path in files.items():
-        path.write_text(
-            "// Provisional (ui): x\n"
-            if name == "Unseen Bear"
-            else "// Provisional (proof): x\n"
-        )
+        words = {"Unseen Bear": "ui", "Draft Bear": "unread 0123456789ab, proof"}
+        path.write_text(f"// Provisional ({words.get(name, 'proof')}): x\n")
     monkeypatch.setattr(corpus.card_files, "implemented", lambda: files)
-    monkeypatch.setattr(
-        corpus.marker,
-        "digits",
-        lambda path: "0" * 12 if path.name.startswith("draft") else None,
-    )
     monkeypatch.setattr(
         corpus, "baseline", lambda *_, **__: tmp_path / "signatures.bin"
     )

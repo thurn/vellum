@@ -218,16 +218,66 @@ def test_a_card_may_land_with_a_fault_in_its_look_but_not_an_unreachable_prompt(
     assert provisional.read(tree.path(KEPT)) == ("ui",)
 
 
-def test_an_edited_phase_draft_must_lose_its_line(
+def test_an_unread_card_is_measured_again_and_fails_once_edited(
     sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
 ) -> None:
     path = tree.path(KEPT)
-    path.write_text(marker.stamp(path.read_text()))
-    assert check(sources, KEPT, mark=True) == 0, "an untouched draft is left alone"
-    assert marker.untouched(path)
-    path.write_text(path.read_text() + "// edited\n")
+    path.write_text(marker.stamp(path.read_text(), ["proof", "oracle-gap"]))
+    digits = marker.digits(path)
+    assert check(sources, KEPT, mark=True) == 0
+    # It owes no proof, no gap and no ruling any more, and still nobody has read it.
+    assert provisional.read(path) == ("unread", "ui")
+    assert marker.digits(path) == digits and marker.untouched(path)
+    weak = tree.path(WEAK)
+    weak.write_text(marker.stamp(weak.read_text()))
+    assert check(sources, WEAK, mark=True) == 0
+    assert provisional.read(weak) == ("unread", "proof", "ui")
+    before = path.read_text() + "// edited\n"
+    path.write_text(before)
     assert check(sources, KEPT, mark=True) == 1
-    assert "delete its `// Phase draft` line" in capsys.readouterr().out
+    assert f"`just set read '{KEPT}'`" in capsys.readouterr().out
+    assert path.read_text() == before
+    named = argparse.Namespace(names=[KEPT], corpus=False)
+    assert set_debt.run_read(named, sources) == 0
+    assert provisional.read(path) == ("ui",) and marker.digits(path) is None
+    assert check(sources, KEPT, mark=True) == 0
+
+
+def test_seen_and_read_settle_a_card_in_either_order(
+    sources: card.Sources, tree: HandCommands
+) -> None:
+    path = tree.path(KEPT)
+    bare = path.read_text()
+    named = argparse.Namespace(names=[KEPT], corpus=False)
+    path.write_text(marker.stamp(bare))
+    assert set_debt.run_seen(named, sources) == 0
+    assert provisional.read(path) == ("unread", "rulings", "sampled")
+    assert marker.untouched(path), "nobody has read it yet"
+    assert set_debt.run_read(named, sources) == 0
+    after = path.read_text()
+    assert provisional.words(after) == ("rulings", "sampled")
+    path.write_text(marker.stamp(bare))
+    assert set_debt.run_read(named, sources) == 0
+    assert set_debt.run_seen(named, sources) == 0
+    assert path.read_text() == after
+
+
+def test_the_former_line_reads_as_unread_and_is_never_written() -> None:
+    bare = written(KEPT)
+    rest = bare.partition(card_header.END + "\n")[2]
+    digits = provisional.hashed(rest)
+    former = written(KEPT, f"// Phase draft {digits}: written by `just card ingest`.\n")
+    now = provisional.stamp(former, provisional.words(former))
+    assert f"\n// Provisional (unread {digits}, ui): " in now
+    assert provisional.split(former) == provisional.split(now)
+    assert "Phase draft" not in now
+    assert provisional.stamp(former, []) == bare
+    # The digits outlive an edit, which they then show.
+    edited = provisional.stamp(now + "// edited\n", ["unread", "proof"])
+    assert provisional.split(edited).digits == digits
+    # Without its digits the word still says that nobody has read the file.
+    cut = now.replace(f"unread {digits}", "unread")
+    assert marker.split(cut)[1] == ""
 
 
 def test_a_cards_own_scenarios_may_name_only_cards_they_list(
@@ -272,12 +322,32 @@ def test_seen_settles_the_ui_and_debt_lists_what_is_left(
         records = store.cards([KEPT, WEAK, "Flip Bear"])
     monkeypatch.setattr(set_plan, "members", lambda code, store: records)
     capsys.readouterr()
-    assert set_debt.run_debt(argparse.Namespace(code="LEA", json=True), sources) == 0
+    asked = argparse.Namespace(code="LEA", all=False, json=True)
+    assert set_debt.run_debt(asked, sources) == 0
     assert json.loads(capsys.readouterr().out) == {
         KEPT: [],
         WEAK: ["proof"],
         "Flip Bear": ["unwritten"],
     }
+
+    tree.path(OLD).write_text(marker.stamp(tree.path(OLD).read_text(), ["oracle-gap"]))
+    asked.all = True
+    assert set_debt.run_debt(asked, sources) == 2, "a set's code or --all, not both"
+    asked.code = None
+    capsys.readouterr()
+    assert set_debt.run_debt(asked, sources) == 0
+    owed = json.loads(capsys.readouterr().out)
+    assert owed == {
+        "unread": [OLD],
+        "proof": [WEAK],
+        "oracle-gap": [OLD],
+        "no-oracle": [],
+        "rulings": [OLD],
+        "ui": [OLD],
+    }
+    asked.json = False
+    assert set_debt.run_debt(asked, sources) == 0
+    assert "unread          1  " in capsys.readouterr().out
 
 
 def test_the_line_goes_below_the_header_and_leaves_with_its_last_debt() -> None:

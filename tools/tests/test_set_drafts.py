@@ -37,6 +37,7 @@ def test_drafts_are_sorted_by_what_a_set_may_owe(tmp_path: Path) -> None:
         "Passes": [],
         "Survivor": ["generated:Amount", "unmutated:Filter::Any"],
         "Unplayed": ["oracle:forge:a cost the exporter cannot write"],
+        "Unconfirmed": ["oracle:forge:no exporter", "unconfirmed"],
         "Unexported": ["generated:May", "oracle:no scenarios"],
         "Misworded": ["generated:Amount", "render:'a' -> 'target'"],
         "Refuted": ["oracle:xmage:failed"],
@@ -57,14 +58,15 @@ def test_drafts_are_sorted_by_what_a_set_may_owe(tmp_path: Path) -> None:
     assert drafts.provisional == {
         "Survivor": ["proof"],
         "Unplayed": ["oracle-gap"],
-        "Unexported": ["proof", "no-oracle"],
     }
     assert drafts.rework == {
+        "Unconfirmed": ["unconfirmed"],
+        "Unexported": ["oracle:no scenarios"],
         "Misworded": ["render:'a' -> 'target'"],
         "Refuted": ["oracle:xmage:failed"],
         "Panics": ["generated:crashed"],
         "Unplayable": ["generated:unplayable"],
-        "Silent": ["no-scenarios"],
+        "Silent": ["no-scenarios", "oracle:no scenarios"],
         "Disagrees": ["disagrees:draw a card."],
     }
     assert drafts.unmeasured == ["New"]
@@ -79,6 +81,48 @@ def test_a_later_report_replaces_an_earlier_verdict() -> None:
     )
     assert drafts.passes == ["Mended"]
     assert list(drafts.rework) == ["Untouched"]
+
+
+def test_an_older_report_gives_debts_among_the_failures(tmp_path: Path) -> None:
+    """Before the debts had their own list, only `old_rule` said that a scenario had passed."""
+    path = tmp_path / "old.json"
+    report = Report([], "pin", True, "commit", complete=True)
+    gap = failure("oracle:xmage:no exporter")
+    report.failures = {
+        "Owes": [failure("generated:Amount"), {**gap, "old_rule": True}],
+        "Alone": [{**gap, "old_rule": False}],
+        "Refuted": [
+            {**gap, "old_rule": False},
+            {**failure("oracle:forge:failed"), "old_rule": False},
+        ],
+    }
+    packet = report.packet()
+    for entry in packet["cards"].values():  # type: ignore[attr-defined]
+        del entry["debts"], entry["owes"]
+    path.write_text(json.dumps(packet))
+    names = {name: name for name in report.failures}
+    drafts = set_drafts.sort(names, names, [set_drafts.load(path, "pin")])
+    assert drafts.provisional == {"Owes": ["proof", "oracle-gap"]}
+    assert drafts.rework == {
+        "Alone": ["unconfirmed"],
+        "Refuted": ["oracle:forge:failed"],
+    }
+
+
+def test_a_new_report_keeps_debts_and_failures_apart(tmp_path: Path) -> None:
+    report = Report([], "pin", True, "commit", complete=True)
+    report.failures = {"Owes": [], "Refuted": [failure("oracle:xmage:failed")]}
+    report.debts = {
+        "Owes": [failure("layout:overlap")],
+        "Refuted": [failure("generated:Amount")],
+    }
+    report.settle(report.failures, "passed")
+    path = tmp_path / "new.json"
+    report.write(path)
+    names = {name: name for name in report.failures}
+    drafts = set_drafts.sort(names, names, [set_drafts.load(path, "pin")])
+    assert drafts.provisional == {"Owes": ["ui"]}
+    assert drafts.rework == {"Refuted": ["oracle:xmage:failed"]}
 
 
 def test_a_report_without_a_full_verdict_is_refused(tmp_path: Path) -> None:

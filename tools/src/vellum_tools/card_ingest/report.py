@@ -1,5 +1,11 @@
-"""What `just card ingest` found: each card's outcome and failures, the buckets that group
+"""What `just card ingest` found: each card's outcome, failures and debts, the buckets that group
 cards failing for the same reason, and each step's own figures.
+
+What a step finds about a card is a failure, which keeps the card out, or a debt, with which it
+may land (`set_drafts.debt` says which, by the bucket). A card's `failures` and `debts` list
+both, and `owes` gives the words that go on the `// Provisional` line of a card that landed or
+would have. The report's own `debts` counts those cards by word, and `debt_buckets` the cards by
+what was found.
 
 A card's `outcome` is its first failure, or `kept` for a card whose file stays in the tree
 (`passed` in a `--measure` run, which keeps nothing). A bucket's `alone` counts the cards whose
@@ -22,11 +28,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from .. import provisional
+from . import marker
+
 if TYPE_CHECKING:
     from .driver import Card
 
 # How many of the largest buckets the command prints.
 SHOWN = 25
+
+# The outcomes of a card that passed every step.
+LANDED: frozenset[str] = frozenset({"kept", "passed", "rewritten"})
 
 ATTEMPT_NOTES: frozenset[str] = frozenset(
     {"checkpoint", "seconds", "build_attempts", "baseline"}
@@ -40,6 +52,9 @@ WHOLE_RUN_BUCKETS: frozenset[str] = frozenset(
     {"layout:sweep", "oracle:could not run", "ui:build", "ui:setup"}
 )
 
+
+# The bucket of a card of which no scenario passed in either oracle.
+UNCONFIRMED = "unconfirmed"
 
 # These failures mean a check did not return a verdict about the card.
 INCOMPLETE_BUCKETS: frozenset[str] = WHOLE_RUN_BUCKETS | {
@@ -59,7 +74,7 @@ REJECTIONS: dict[str, set[str]] = {
     "agree": {"disagrees"},
     "unmutated": {"unmutated", "generated"},
     "generated": {"generated", "no-scenarios"},
-    "oracles": {"oracle"},
+    "oracles": {"oracle", "unconfirmed"},
     "ui": {"ui"},
     "fuzz": {"fuzz", "fuzz-interaction"},
 }
@@ -87,7 +102,9 @@ class Report:
     start_commit: str = ""
     # Each card's failures in the order the steps found them, by card name.
     failures: dict[str, list[dict[str, object]]] = field(default_factory=dict)
-    # Each card's outcome when it failed nothing: `kept`, `passed` or `drafted`.
+    # What each card may land owing, in the same form, for the cards that owe something.
+    debts: dict[str, list[dict[str, object]]] = field(default_factory=dict)
+    # Each card's outcome when it failed nothing: `kept`, `passed`, `rewritten` or `drafted`.
     outcomes: dict[str, str] = field(default_factory=dict)
     notes: dict[str, object] = field(default_factory=dict)
     # Selection mode and provenance (`crate` or `manifest`, skips, digest).
@@ -119,15 +136,36 @@ class Report:
     def reject(
         self, card: Card, outcome: str, detail: str, bucket: str, **extra: object
     ) -> None:
-        """Records one failure of `card`: the step's outcome, what it found and the bucket of
-        cards that fail for the same reason."""
+        """Records one thing a step found about `card`: the step's outcome, what it found and
+        the bucket of cards with the same fault. It is a debt when `set_drafts.debt` names one
+        for the bucket, and otherwise a failure, which keeps the card out."""
+        # Imported here: `set_drafts` imports this module.
+        from ..set_drafts import debt
+
         entry: dict[str, object] = {
             "outcome": outcome,
             "bucket": bucket,
             "detail": detail,
             **extra,
         }
-        self.failures.setdefault(card.name, []).append(entry)
+        self.add(card.name)
+        if debt(bucket) is None:
+            self.failures[card.name].append(entry)
+        else:
+            self.debts.setdefault(card.name, []).append(entry)
+
+    def debts_of(self, name: str) -> list[dict[str, object]]:
+        return self.debts.get(name, [])
+
+    def owes(self, name: str) -> tuple[str, ...]:
+        """The debts of a card that landed, or that would have: those every ingested card has,
+        and those the steps found. None for a card that did not pass."""
+        from ..set_drafts import debt
+
+        if self.failures.get(name) or self.outcomes.get(name) not in LANDED:
+            return ()
+        found = {debt(str(each["bucket"])) for each in self.debts_of(name)}
+        return tuple(w for w in provisional.ORDER if w in found or w in marker.ALWAYS)
 
     def note(self, key: str, value: object) -> None:
         """Records a step's own figure, such as how many cards it played."""
@@ -164,11 +202,26 @@ class Report:
         return dict(Counter(self.outcome(name) for name in self.failures))
 
     def old_rule(self) -> int:
-        """The cards that step 6 rejected but the earlier rule would have passed."""
+        """The cards that the rule before 2026-12-15 would have passed, but of which neither
+        oracle could play some scenario."""
         return sum(
-            any(f.get("old_rule") is True for f in found)
-            for found in self.failures.values()
+            any(f.get("old_rule") is True for f in found + self.debts_of(name))
+            for name, found in self.failures.items()
         )
+
+    def debt_counts(self) -> dict[str, int]:
+        """How many of the cards that landed, or would have, owe each debt."""
+        counts = Counter(word for name in self.failures for word in self.owes(name))
+        return {word: counts[word] for word in provisional.ORDER if counts[word]}
+
+    def debt_buckets(self) -> dict[str, int]:
+        """How many cards have each debt's bucket, largest first."""
+        counts = Counter(
+            bucket
+            for name in self.failures
+            for bucket in {str(each["bucket"]) for each in self.debts_of(name)}
+        )
+        return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
 
     def has_incomplete_checks(self) -> bool:
         return any(
@@ -205,6 +258,7 @@ class Report:
         """The cumulative verdicts before settlement. Each attempt supplies its own provenance."""
         return {
             "failures": self.failures,
+            "debts": self.debts,
             "notes": {
                 key: value
                 for key, value in self.notes.items()
@@ -214,30 +268,44 @@ class Report:
 
     def restore(self, saved: object, names: list[str], step: str) -> None:
         """Restore only a successful stage, without importing final outcomes or timings."""
-        if not isinstance(saved, dict) or set(saved) != {"failures", "notes"}:
+        from ..set_drafts import debt
+
+        if not isinstance(saved, dict) or set(saved) != {"failures", "debts", "notes"}:
             raise ValueError("invalid stage report")
-        failures, notes = saved["failures"], saved["notes"]
+        failures, debts, notes = saved["failures"], saved["debts"], saved["notes"]
         if not isinstance(notes, dict) or ATTEMPT_NOTES.intersection(notes):
             raise ValueError("invalid stage notes")
         if not isinstance(failures, dict) or list(failures) != names:
             raise ValueError("stage report membership differs")
-        for name, found in failures.items():
-            previous = self.failures.get(name, [])
-            if not isinstance(found, list) or found[: len(previous)] != previous:
-                raise ValueError("invalid failure history")
-            for entry in found[len(previous) :]:
-                if (
-                    not isinstance(entry, dict)
-                    or not all(
-                        isinstance(entry.get(k), str)
-                        for k in ("outcome", "detail", "bucket")
-                    )
-                    or entry["outcome"] not in REJECTIONS.get(step, set())
-                    or entry["bucket"] in INCOMPLETE_BUCKETS
-                    or not isinstance(entry.get("old_rule", False), bool)
-                ):
-                    raise ValueError("invalid rejection")
+        if (
+            not isinstance(debts, dict)
+            or not set(self.debts) <= set(debts) <= set(names)
+            or not all(debts.values())
+        ):
+            raise ValueError("stage debt membership differs")
+        for before, after, owed in (
+            (self.failures, failures, False),
+            (self.debts, debts, True),
+        ):
+            for name, found in after.items():
+                previous = before.get(name, [])
+                if not isinstance(found, list) or found[: len(previous)] != previous:
+                    raise ValueError("invalid failure history")
+                for entry in found[len(previous) :]:
+                    if (
+                        not isinstance(entry, dict)
+                        or not all(
+                            isinstance(entry.get(k), str)
+                            for k in ("outcome", "detail", "bucket")
+                        )
+                        or entry["outcome"] not in REJECTIONS.get(step, set())
+                        or entry["bucket"] in INCOMPLETE_BUCKETS
+                        or (debt(entry["bucket"]) is not None) is not owed
+                        or not isinstance(entry.get("old_rule", False), bool)
+                    ):
+                        raise ValueError("invalid rejection")
         self.failures = cast(dict[str, list[dict[str, object]]], failures)
+        self.debts = cast(dict[str, list[dict[str, object]]], debts)
         self.notes.update(notes)
 
     def packet(self) -> dict[str, object]:
@@ -264,10 +332,14 @@ class Report:
             ),
             "counts": self.counts(),
             "old_rule": self.old_rule(),
+            "debts": self.debt_counts(),
+            "debt_buckets": self.debt_buckets(),
             "cards": {
                 name: {
                     "outcome": self.outcome(name),
                     "failures": [dict(f) for f in found],
+                    "debts": [dict(f) for f in self.debts_of(name)],
+                    "owes": list(self.owes(name)),
                     **(
                         {"store_name": store_names[name]} if name in store_names else {}
                     ),
@@ -309,9 +381,11 @@ class Report:
             report.write(json.dumps(self.packet(), indent=1) + "\n")
 
     def lines(self) -> list[str]:
-        """What the command prints: the counts and the largest buckets."""
+        """What the command prints: the counts, what the cards that passed owe, and the largest
+        buckets."""
         out = [f"{outcome}: {n}" for outcome, n in sorted(self.counts().items())]
         out.append(f"old_rule: {self.old_rule()}")
+        out += self.debt_lines()
         if self.infrastructure_failure is not None:
             failure = self.infrastructure_failure
             out.append(
@@ -319,6 +393,14 @@ class Report:
                 f"({failure['bucket']}): {failure['detail']}"
             )
         return out + self.bucket_lines()
+
+    def debt_lines(self) -> list[str]:
+        """How many of the cards that passed owe each debt."""
+        counts = self.debt_counts()
+        if not counts:
+            return []
+        said = ", ".join(f"{word} {n}" for word, n in counts.items())
+        return [f"The cards that passed owe: {said}"]
 
     def bucket_lines(self) -> list[str]:
         """The largest buckets, as `lines` prints them."""
@@ -348,6 +430,9 @@ def load(path: Path) -> Report:
     report = Report(list(packet["crates"]), release, packet["measure"], commit)
     for name, found in packet["cards"].items():
         report.failures[name] = list(found["failures"])
+        # A report older than the debts has none, and lists what is one now as a failure.
+        if owed := found.get("debts"):
+            report.debts[name] = list(owed)
         if not found["failures"]:
             report.outcomes[name] = str(found["outcome"])
     report.notes = dict(packet["notes"])
@@ -551,6 +636,7 @@ def merge(
             if name in merged.failures:
                 raise ValueError(f"card {name!r} is in more than one report")
             merged.failures[name] = found
+        merged.debts.update(one.debts)
         merged.outcomes.update(one.outcomes)
     shared_notes = [
         {key: value for key, value in report.notes.items() if key != "build_attempts"}

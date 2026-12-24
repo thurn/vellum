@@ -1,7 +1,7 @@
 """Step 3 of the landing rule: no ability of the draft differs from an audited card's ability
 with the same text.
 
-When the drafter takes a clause from Phase and an audited card file (one without the marker
+When the drafter takes a clause from Phase and an audited card file (one without the word
 line) says the same clause as its only ability, the draft records an `Audit`
 (`draft.Audit`). Two expressions that render the same words can still play differently, and
 the render comparison cannot see that, so this step compares their values: every card's pairs

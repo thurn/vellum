@@ -19,6 +19,7 @@ from vellum_tools import (
     draft_reading,
     paths,
     phase_data,
+    provisional,
     render_diff,
     set_groups,
     system,
@@ -75,7 +76,8 @@ class Drafter:
 
 
 class Verify:
-    """Stands in for `driver.verify`: fails the card named FAILED at `render`."""
+    """Stands in for `driver.verify`: fails the card named FAILED at `render`, and finds a
+    mutant that survives on every other."""
 
     def __init__(self) -> None:
         self.seen: list[str] = []
@@ -88,6 +90,8 @@ class Verify:
             report.add(c.name)
             if c.name == FAILED:
                 report.reject(c, "render", "'a card' -> 'two cards'", "render:x")
+            else:
+                report.reject(c, "generated", "amount 3", "generated:Amount")
         return [c for c in cards if c.name != FAILED]
 
 
@@ -168,6 +172,8 @@ def test_recall_handles_each_case_and_withdraws_what_fails_a_step(
     assert not path(sources, FAILED).exists()
     rewritten = path(sources, REDRAWN)
     assert NEW in rewritten.read_text() and marker.untouched(rewritten)
+    # A corrected draft that only owes something stays, and its line says what.
+    assert provisional.read(rewritten) == ("unread", "proof", "rulings", "ui")
     assert path(sources, "Audited Bear").is_file()
     packet = done.report.packet()
     cards = packet["cards"]
@@ -231,6 +237,26 @@ def test_the_check_names_hand_edits_and_stale_drafts(sources: card.Sources) -> N
         f"edited_bear.rs:{card_recall.line_of(path(sources, EDITED))}: "
         f"{card_recall.EDITED}"
     )
+
+
+def test_settling_a_debt_leaves_a_draft_as_it_was(sources: card.Sources) -> None:
+    """The check and the recall compare what comes after the line, in both of its forms."""
+    same = path(sources, SAME)
+    text = same.read_text()
+    former = f"// Phase draft {marker.digits(same)}: written by `just card ingest`.\n"
+    head, _, rest = marker.split(text)
+    for changed in (
+        head + former + rest,
+        provisional.stamp(text, ["unread", "sampled"]),
+        provisional.stamp(head + former + rest, ["unread", "proof"]),
+    ):
+        same.write_text(changed)
+        assert marker.untouched(same)
+        found = card_recall.problems(sources, lambda _: Drafter())  # type: ignore[arg-type,return-value]
+        assert not any("same_bear.rs" in problem for problem in found)
+        done = card_recall.recall(sources, fake_drafter, Verify(), no_build)
+        assert SAME in done.files["unchanged"]
+        assert same.read_text() == changed
 
 
 def test_the_check_drafts_nothing_in_a_tree_without_drafts(tmp_path: Path) -> None:

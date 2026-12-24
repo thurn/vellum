@@ -1,25 +1,26 @@
 """`just card recall`: finds and corrects the card files `just card ingest` wrote after the
 translator or the Phase pin changed.
 
-A marked card file (one with the Phase draft line, `card_ingest/marker.py`) is a draft nobody
-has read. When a reader of the translator turns out to be wrong, the cards it drafted must be
+A marked card file (one with `unread` on its provisional line, `card_ingest/marker.py`) is a
+draft nobody has read. When a reader of the translator turns out to be wrong, the cards it drafted must be
 drafted again. The translator is deterministic, so recall does this for every marked file:
 
 1. It drafts the card again with the current translator and pin, on every core it was granted.
-2. When the new draft's file text (`driver.text`) equals the file, it does nothing
-   (`unchanged`).
+2. When the new draft's file text (`driver.text`) equals the file's from the provisional line
+   on, it does nothing (`unchanged`). The line itself may differ, because a debt on it may be
+   settled before anyone reads the card.
 3. Otherwise, when the file's digits no longer match its text, someone changed it by hand and
-   kept the line. It lists the file as `edited` and never rewrites it.
+   kept the word. It lists the file as `edited` and never rewrites it.
 4. Otherwise, when the card has no complete draft now, it withdraws the file: it deletes it.
-5. Otherwise it rewrites the file with the new draft and a fresh marker line.
+5. Otherwise it rewrites the file with the new draft and a fresh line.
 
 It first makes the drafts that need no rendered card, which builds nothing. Only when a draft
 borrows an ability from a hand-written card, or a file is to be rewritten, does it have Ignite
 build the `engine-bins` product (`engine_bins`), and it renders cards with that product's
 `vellum_scenario`. It never runs a cargo build of its own to draft.
 
-Then it runs `driver.verify` (every step of the landing rule) over the rewritten files, and
-withdraws each one that fails a step. It is the one command that may delete a card file, and
+Then it runs `driver.verify` (every step of the landing rule) over the rewritten files,
+withdraws each one that a step rejects, and writes on the line of each other what it owes. It is the one command that may delete a card file, and
 only a draft that nobody has edited.
 
 The report goes to `$VELLUM_CACHE/phase/recall.json`. The command prints how many files were
@@ -73,7 +74,7 @@ CHUNK = 100
 ENGINE_BINS: tuple[str, ...] = ("ignite", "test", "--rerun", "card-text:allowlist")
 
 RECALL = "run `just card recall`"
-EDITED = "this file was changed by hand: delete its Phase draft line"
+EDITED = "this file was changed by hand: read it and run `just set read`"
 
 
 class Unavailable(Exception):
@@ -141,7 +142,12 @@ class Redraft:
 
     @property
     def unchanged(self) -> bool:
-        return self.text == self.path.read_text(encoding="utf-8")
+        """Whether the file says what the draft does after its provisional line."""
+        text = self.text
+        if text is None:
+            return False
+        now = marker.split(self.path.read_text(encoding="utf-8"))[2]
+        return now == marker.split(text)[2]
 
     def reason(self) -> str:
         """Why the card has no complete draft now."""
@@ -242,12 +248,9 @@ def borrowers(
 
 
 def marked(sources: card.Sources) -> dict[str, Path]:
-    """Every marked card file, by card name. A tree with no file carrying the line, as most
-    are, is found without opening the card store."""
-    if not any(
-        "// Phase draft " in p.read_text("utf-8")
-        for p in card_files.files(sources.cards)
-    ):
+    """Every marked card file, by card name. A tree with none is found without opening the card
+    store."""
+    if not any(marker.digits(p) is not None for p in card_files.files(sources.cards)):
         return {}
     return marker.drafts(sources.cards, sources.store)
 
@@ -363,6 +366,7 @@ def recall(
             done.files["withdrawn"].append(target.name)
             target.remove()
     done.report.settle((t.name for t in passed), "rewritten")
+    driver.record_debts(passed, done.report)
     return done
 
 
@@ -380,7 +384,7 @@ def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int
     done.report.write(destination)
     for kind, names in done.files.items():
         print(f"{kind}: {len(names)}")
-    for line in done.report.bucket_lines():
+    for line in done.report.debt_lines() + done.report.bucket_lines():
         print(line)
     for path in done.edited:
         print(f"{where(path)}:{line_of(path)}: {EDITED}")
@@ -396,7 +400,7 @@ def where(path: Path) -> str:
 
 
 def line_of(path: Path) -> int:
-    """The line number of the file's Phase draft line."""
+    """The line number of the file's provisional line."""
     head = marker.split(path.read_text(encoding="utf-8"))[0]
     return head.count("\n") + 1
 
@@ -409,7 +413,7 @@ def problems(
     part: Part = Part.ALL,
     binary: Path | None = None,
 ) -> list[str]:
-    """Each marked file someone edited without deleting its line, and each untouched one the
+    """Each marked file someone edited but did not record as read, and each untouched one the
     current translator drafts differently. `scope` picks, from the marked files by card name,
     those to draft again; without it, all are. Of those, `part` says which to make. The hand
     edits are looked for in every file, which costs one hash each. `say` is told how many

@@ -1,5 +1,5 @@
 """`card ingest`: card files drafted from Phase's parse that land when every step of the
-landing rule passes, with no agent reading them (driver.py)."""
+landing rule lets them in, with no agent reading them (driver.py)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from pathlib import Path
 def register(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     p = commands.add_parser(
         "ingest",
-        help="write the cards Phase drafts completely and keep those the landing rule passes",
+        help="write the cards Phase drafts completely and keep those the landing rule lets in",
         epilog=(
             "For a sharded measurement, the coordinator chooses one commit with "
             "git rev-parse HEAD in the checkout to measure. Check out that commit "
@@ -155,6 +155,7 @@ def run(args: argparse.Namespace) -> int:
 def merge(args: argparse.Namespace) -> int:
     from ..system import write_atomic_text
     from . import driver, report
+    from .selection import load_manifest
 
     try:
         selection, output = args.landing_selection, args.landing_manifest
@@ -164,7 +165,7 @@ def merge(args: argparse.Namespace) -> int:
             )
         shards = [Path(path) for path in args.reports]
         manifest = Path(args.manifest) if args.manifest is not None else None
-        expected = driver.load_manifest(manifest) if manifest is not None else None
+        expected = load_manifest(manifest) if manifest is not None else None
         combined = report.merge(
             [report.load(path) for path in shards], expected_names=expected
         )
@@ -196,6 +197,6 @@ def merge(args: argparse.Namespace) -> int:
 
 
 def manifest(args: argparse.Namespace) -> int:
-    from . import driver
+    from . import selection
 
-    return driver.manifest(args)
+    return selection.manifest(args)

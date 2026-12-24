@@ -55,6 +55,7 @@ different cards never edit the same list:
 
 | Word | Settled by |
 | --- | --- |
+| `unread` | comparing the definition with the Oracle text and the rulings, clause by clause, and fixing what is wrong, then `just set read <name>`. Only a card that `just card ingest` landed owes it |
 | `proof` | a scenario that kills the surviving mutant or exercises the ability |
 | `oracle-gap` | a scenario an oracle can play, or an entry in `data/oracle-exporter-gaps.json` with an exporter fix |
 | `no-oracle` | the same. Until then a cold read stands in (below) |
@@ -88,8 +89,8 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    `vocabulary` cards needed no new vocabulary, and 25 of 80 `composed` cards did.
 
    Then measure the `drafted` tier. A complete draft is not a card that will
-   land: about one draft in five passes `just card ingest`, and far fewer once
-   earlier rounds have landed the good ones (one in 31 in one set). Pass
+   land: `just card ingest` rejects one that is wrong or that no oracle confirms, and
+   earlier rounds have landed many of the good ones. Pass
    `--measured <report>` to `just set plan`, once for each report, oldest first.
    `ignite artifact list` names the reports of earlier measuring runs, and the
    newest merged one may hold most of the set. The plan writes the drafts that no
@@ -102,8 +103,8 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    ```
 
    The `drafts` field of the plan then has four groups, which the graph uses:
-   `passes`, `provisional` (wrong in no step, but owing what a provisional card may
-   owe), `rework` (with what is wrong) and `unmeasured`, which should be empty.
+   `passes`, `provisional` (wrong in no step, but owing more than every ingested card
+   does), `rework` (with what is wrong) and `unmeasured`, which should be empty.
    **Whose cards they are.** From the moment planning starts, every card printed
    in the set belongs to the set's epic, and the Phase epic (`EAB13`) leaves those
    names out of its landing manifests. Hand a card back to it only when an open
@@ -188,9 +189,9 @@ leaves the study to it. The Playable epic's Design has:
 - `wordings`: each phrase that the renderer must say in the words of Oracle text.
 
 The Proven epic has a `common` section of its own, because a label does not
-resolve in another epic: the table of debts above, that a landed Phase draft's
-`phase-draft` line is no debt to settle, that the UI sweeps settle `ui` and the
-debt tickets leave it to them, and that a ticket works one word at a time over all
+resolve in another epic: the table of debts above, that round one settles `unread`
+with the other debts, that the tickets and UI sweeps name the set's Phase cards like
+any others, that the UI sweeps settle `ui` and the debt tickets leave it to them, and that a ticket works one word at a time over all
 its cards, since one gap in a script often settles ten. Its `sweep` section, for the
 UI sweeps (`design:sweep`), holds the CPU and UI rules and the Arena recordings. Each
 headline mechanic has an `arena-<mechanic>` section for its Arena match (section 3).
@@ -419,24 +420,21 @@ Children of the Playable epic, directly under it, in the order they can start:
 | --- | --- | --- | --- |
 | Foundation | nothing | high | one: shared types, purposes and prompt shapes, and the plainest case of each new mechanic with one card |
 | Wordings | nothing | sonnet | one per ten phrases that the renderer says in other words than Oracle text, with the cards that need only that |
-| Ingest | nothing | light | one, if five or more drafts are in `passes`: `just card ingest --manifest` over that group. Fewer go in a routine ticket |
-| Provisional drafts | nothing | light | up to 40 cards each, from the `provisional` group. Fewer than ten go in a routine ticket |
+| Ingest | nothing | light | one: `just card ingest --manifest` over the groups `passes` and `provisional`, whose cards land unread. A card that it rejects goes to the leftovers ticket |
 | Routine cards | nothing | light | 15 to 20 cards each, from the `composed` tier and the `rework` group |
 | Shared prompt fixes | nothing | high | one per prompt |
 | Mechanic, engine | foundation | high | one per mechanic, with one card and one rules-library scenario, and both oracle harnesses |
 | Mechanic, UI | foundation | high | one per new decision, table state or effect |
 | Clause groups | foundation, only if they use its types | sonnet, or high for a kernel change | a group of clauses (step 5 of the study) and all the cards that need only them |
 | Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
-| Leftovers | the routine cards, the provisional drafts and the ingest | high | the cards those tickets dropped, the clauses that never filled a group, the drafts that ingest rejected, and the cards handed to Phase that never landed |
+| Leftovers | the routine cards and the ingest | high | the cards those tickets dropped, the clauses that never filled a group, the drafts that ingest rejected, those that no oracle confirms included, and the cards handed to Phase that never landed |
 
 - **Batches are themed**, such as removal, or creatures with an enters trigger, so
   that one vocabulary search serves the whole batch. Name every card. No card is in
   two tickets, and together the tickets cover every unwritten card: check that with
   a script before you file. A card of the `store` tier needs no file and no ticket.
-- **Provisional drafts** are written by `just card new`, which fills in the whole
-  definition. The ticket reads each one against its Oracle text, clause by clause,
-  because no one has read it, and then follows the batch loop. A draft that is wrong
-  is corrected there.
+- **Ingested cards** land with `unread` on their line, and no ticket of the Playable
+  epic reads them. The Proven epic does, in round one.
 - **A `rework` card** goes in a routine ticket with what the plan says is wrong with
   its draft, usually one clause that renders differently. Its draft is the starting
   point. When the clause needs new vocabulary, the card goes with that clause group.

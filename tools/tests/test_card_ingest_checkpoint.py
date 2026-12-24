@@ -13,7 +13,7 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card, card_check, draft, paths, system
+from vellum_tools import card, card_check, draft, paths, provisional, system
 from vellum_tools.card_ingest import (
     checkpoint,
     checkpoint_files,
@@ -26,7 +26,7 @@ from vellum_tools.card_ingest.steps import ui
 from vellum_tools.card_ingest.steps.ui import baseline as ui_baseline
 from vellum_tools.client import corpus
 
-from .test_card_ingest import ALL, KEPT, Commands, commands, lea, sources
+from .test_card_ingest import ALL, KEPT, WEAK, Commands, commands, lea, sources
 
 
 def commit(root: Path) -> None:
@@ -174,7 +174,9 @@ def test_resume_after_each_saved_stage(
     original = files(sources)
     control = comparable(run(args, sources))
     kept = files(sources)
-    commands.path(KEPT).unlink(missing_ok=True)
+    for name in kept.keys() - original.keys():
+        (commands.path(KEPT).parent / name).unlink()
+    assert bool(kept.keys() - original.keys()) is not measure
     expected = calls.copy()
     assert [name for name, _ in expected] == ["draft"] * len(ALL) + STAGES[1:]
     calls.clear()
@@ -354,12 +356,22 @@ def test_corrupt_or_inconsistent_stage_never_skips_a_check(
     assert calls == expected[-3:]
     calls.clear()
     data = checkpoint_files.read(path)
-    data["report"] = {"failures": {}, "notes": {}}
+    data["report"] = {"failures": {}, "debts": {}, "notes": {}}
     checkpoint_files.save(path, data)
     assert decisions(run(args, sources))["executed"] == ["oracles", "ui", "fuzz"]
     assert calls == expected[-3:]
     calls.clear()
-    (cache() / "draft.json").write_text('{"version": 0}')
+    # A debt that is recorded as a failure, as every one was in the first version.
+    data = checkpoint_files.read(path)
+    found = cast(dict[str, dict[str, object]], data["report"])
+    found["failures"][WEAK] = found["debts"].pop(WEAK)
+    checkpoint_files.save(path, data)
+    assert decisions(run(args, sources))["executed"] == ["oracles", "ui", "fuzz"]
+    calls.clear()
+    # Nothing that the first version saved is reused.
+    draft_file = cache() / "draft.json"
+    old = json.loads(draft_file.read_text())
+    draft_file.write_text(json.dumps({**old, "version": 1}))
     assert decisions(run(args, sources))["reused"] == {}
     assert calls == expected
 
@@ -476,7 +488,7 @@ def test_interruption_during_publication_uses_the_saved_draft(
     result = run(args, sources)
     assert list(cast(dict[str, str], decisions(result)["reused"])) == ["draft"]
     assert all("rustfmt" not in command for command in commands.ran)
-    assert lea(sources) == ["kept_bear.rs", "written_bear.rs"]
+    assert provisional.PROOF in provisional.read(commands.path(WEAK))
 
 
 def test_explicit_report_is_never_overwritten(

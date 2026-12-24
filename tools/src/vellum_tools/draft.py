@@ -710,7 +710,7 @@ class Drafter:
 
     @cached_property
     def files(self) -> dict[str, Path]:
-        """The audited card files: those without the line that marks a draft nobody has
+        """The audited card files: those without the word that marks a draft nobody has
         read, so a draft never borrows from, or is compared with, another unread draft.
         """
         # Imported here: `card_ingest` imports this module.

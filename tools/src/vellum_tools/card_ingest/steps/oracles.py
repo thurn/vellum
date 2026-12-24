@@ -1,12 +1,13 @@
-"""Step 6 of the landing rule: every scenario of the card that `vellum_scenario dump` exports
-passes in XMage or in Forge, and none fails in either.
+"""Step 6 of the landing rule: of the card's scenarios that `vellum_scenario dump` exports, none
+fails in XMage or in Forge, and at least one passes.
 
 Every card goes to one oracle run, `vl oracle <names> --no-sim`, which holds the oracle lock.
 Its summary lists only the scenarios that did not pass, so each scenario's status is read from
 the full report file the summary names under `report`. A scenario that fails in either oracle
-rejects the card (bucket `oracle:<engine>:failed`). So does one that passes in neither, because
-both report it `unsupported` (`oracle:<engine>:<reason>`) or it is only `allowlisted`. A card
-with no exported scenario is rejected too.
+rejects the card (bucket `oracle:<engine>:failed`). One that passes in neither, because both
+report it `unsupported` (`oracle:<engine>:<reason>`) or it is only `allowlisted`, is the debt
+`oracle-gap`. A card of which no scenario passed in either oracle, or none was exported, is
+rejected as `unconfirmed`: nobody has read a draft, so then nothing independent supports it.
 
 A card whose own scenario dump panics is rejected (`oracle:crashed`, with the panic). `vl
 oracle` finds it before it plays anything, by dumping the cards in halves (`split_runs.py`), then
@@ -15,7 +16,7 @@ run that panics later, with no report, names no card, so the step splits the car
 runs them again, and only a card whose own run panics is rejected. A run that fails in some
 other way, with no report, rejects every card in it (`oracle:could not run`).
 
-Each rejection says whether the rule before 2026-12-15 would have passed the card (`old_rule`):
+Each finding says whether the rule before 2026-12-15 would have passed the card (`old_rule`):
 that asked only that one generated scenario pass in one oracle and none fail.
 """
 
@@ -27,7 +28,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
 from ... import card_check, card_store, paths
-from ..report import InfrastructureError
+from ..report import UNCONFIRMED, InfrastructureError
 from .generated import crash
 from ...split_runs import split
 
@@ -148,24 +149,26 @@ class Oracles:
         return [c for c in cards if c.name in passed]
 
     def judged(self, cards: list[Card], full: Json, report: Report) -> list[Card]:
-        """Rejects each card whose scenarios the report says did not all pass. Returns the
+        """Reports each card whose scenarios the report says did not all pass. Returns the
         others."""
         if not cards:
             return []
         passed: list[Card] = []
         for card, by_engine in scenarios_of(cards, full):
-            if not any(by_engine.values()):
-                report.reject(
-                    card, "oracle", "no scenario was exported", "oracle:no scenarios"
-                )
-                continue
+            every = [s for scenarios in by_engine.values() for s in scenarios]
             found = problems(card.name, by_engine)
-            if not found:
-                passed.append(card)
-                continue
             earlier = old_rule(by_engine)
             for bucket, detail in found:
                 report.reject(card, "oracle", detail, bucket, old_rule=earlier)
+            if not any(s["status"] in ("pass", "fail") for s in every):
+                said = (
+                    "no scenario passed in either oracle"
+                    if every
+                    else "no scenario was exported"
+                )
+                report.reject(card, UNCONFIRMED, said, UNCONFIRMED)
+            elif not found:
+                passed.append(card)
         return passed
 
 

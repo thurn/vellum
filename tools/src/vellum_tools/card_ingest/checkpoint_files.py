@@ -17,7 +17,9 @@ from .. import paths
 from . import checkpoint_inputs as inputs
 from .steps import build
 
-VERSION = 1
+# Raise it when a saved stage would mean something else than it did. Version 2 keeps the cards'
+# debts apart from their failures.
+VERSION = 2
 
 
 def safe(path: Path) -> Path:

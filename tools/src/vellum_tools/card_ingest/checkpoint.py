@@ -14,12 +14,13 @@ from typing import TYPE_CHECKING
 
 from .. import card, draft, paths, set_groups, system
 from . import checkpoint_inputs as inputs
-from . import marker
+from . import marker, selection as selecting
 from .checkpoint_files import Files, read, safe, save
 from .report import InfrastructureError, Report, summary_path
 
 if TYPE_CHECKING:
-    from .driver import Card, Selection
+    from .driver import Card
+    from .selection import Selection
 
 
 def lock(path: Path) -> Path:
@@ -191,8 +192,6 @@ class Checkpoint:
         self.previous = inputs.digest(data)
 
     def drafts(self, names: Sequence[str], sources: card.Sources) -> Selection | None:
-        from . import driver
-
         data = self.cached("draft")
         if data is None:
             return None
@@ -201,7 +200,7 @@ class Checkpoint:
             if not isinstance(rows, list):
                 raise ValueError("invalid drafts")
             proposals = {row["store"]: proposal(row["draft"]) for row in rows}
-            selection = driver.select(
+            selection = selecting.select(
                 [], sources, draft.Drafter(sources), manifest=names, cached=proposals
             )
             texts: dict[str, str] = {}
@@ -293,7 +292,10 @@ class Checkpoint:
                 break
             try:
                 candidate = Report(
-                    [], measure=self.report.measure, failures=self.report.failures
+                    [],
+                    measure=self.report.measure,
+                    failures=self.report.failures,
+                    debts=self.report.debts,
                 )
                 candidate.restore(data.get("report"), names, step)
                 alive, restored = self.membership(cards, candidate)
@@ -303,6 +305,7 @@ class Checkpoint:
                 self.invalidate(step, "invalid saved report or membership")
                 break
             self.report.failures = candidate.failures
+            self.report.debts = candidate.debts
             self.report.notes.update(candidate.notes)
             self.alive = [c for c in cards if c.name in alive]
             present = restored

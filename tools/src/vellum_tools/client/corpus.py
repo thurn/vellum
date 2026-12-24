@@ -4,8 +4,9 @@ A card file that `just card ingest` wrote and nobody has read (a draft, `card_in
 its recordings checked once, by ingest's `ui` step, and never named in `data/client/corpus.txt`:
 at about six recordings a card, adding every draft's would multiply what each rerun of the
 interface checks costs. So `--update` leaves drafts' recordings out, a sweep does not report them
-as missing, and each part sweeps only one draft in eight (`sampled`). A provisional card whose
-line says `ui` or `sampled` (`provisional.outside_corpus`) is treated as a draft here.
+as missing, and each part sweeps only one draft in eight (`sampled`). Any other card whose
+`// Provisional` line says `ui` or `sampled` is treated as a draft here
+(`provisional.outside_corpus`).
 """
 
 from __future__ import annotations
@@ -26,7 +27,6 @@ from itertools import groupby
 from pathlib import Path
 
 from .. import card_files, paths, progress, provisional, system
-from ..card_ingest import marker
 from ..ignite.script import slug
 from . import pack
 from . import paths as client_paths
@@ -121,12 +121,11 @@ def without_drafts(result: Sweep, drafted: set[str]) -> Sweep:
 def left_out() -> set[str]:
     """The slugs of the cards whose recordings the corpus never names: the drafts nobody has
     read, and the provisional cards that keep theirs out."""
-    kept = {
-        name
+    return {
+        slug(name)
         for name, path in card_files.implemented().items()
         if provisional.outside_corpus(path)
     }
-    return set(map(slug, {*marker.drafts(), *kept}))
 
 
 def update_arguments(arguments: list[str], scratch: Path) -> list[str]:
@@ -401,7 +400,7 @@ def cards_by_crate() -> Cards:
     found = Cards({}, {}, set())
     for name, path in card_files.implemented().items():
         crate = path.parent.parent.name
-        if marker.digits(path) is None and not provisional.outside_corpus(path):
+        if not provisional.outside_corpus(path):
             found.audited.setdefault(crate, []).append(name)
         else:
             found.drafts.setdefault(crate, []).append(name)
@@ -412,7 +411,7 @@ def cards_by_crate() -> Cards:
 def unnamed_cards(listed: str, unrecorded: Iterable[str]) -> list[str]:
     """The audited cards that `listed`, the text of `corpus.txt`, holds no name of, and the remedy.
 
-    A new card, or a draft whose marker line was deleted, needs names in the corpus. The check
+    A new card, or a draft whose provisional line was deleted, needs names in the corpus. The check
     that compares signatures needs a recorder, so a landing often leaves it to a release train.
     This one reads only text, so it cannot tell that a card's scenarios record nothing:
     `unrecorded` (`UNRECORDED`) names those cards, and one that has a name does not belong there.
@@ -439,7 +438,7 @@ def unnamed_cards(listed: str, unrecorded: Iterable[str]) -> list[str]:
             f"{name} ({crate}) has no recording in data/client/corpus.txt"
             for crate, name in unnamed
         ),
-        f"Run `{UPDATE} {prefixes}`. For a card nobody has read, whose `// Phase draft` line a "
+        f"Run `{UPDATE} {prefixes}`. For a card nobody has read, whose `// Provisional` line a "
         f"mechanical edit deleted, put that line back instead. If the command prints no recording "
         f"of a card, add the card to {UNRECORDED}.",
     ]

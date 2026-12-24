@@ -4,9 +4,9 @@ least one mutant.
 `vellum_scenario generated` lists under `"unmutated"` each node of the card that no mutant
 changes, as `"<node>: <what>"`, and `"unvisited: <kind> x<n>"` for nodes of a kind the
 mutation code never reached (`unmutated` in
-`engine/crates/vellum_cards/src/mutation/neighbours.rs`). A card with any entry is rejected as
-`unmutated`, once for each `what`, so the buckets (`unmutated:Players::ThatPlayer`) count the
-vocabulary that has no neighbours yet.
+`engine/crates/vellum_cards/src/mutation/neighbours.rs`). A card with any entry owes `proof`. It
+is reported as `unmutated`, once for each `what`, so the buckets
+(`unmutated:Players::ThatPlayer`) count the vocabulary that has no neighbours yet.
 
 It reads the lines of the `generated` step's run (`generated.results`). A card that crashed
 that run is rejected here as `generated` does, since its file is gone.

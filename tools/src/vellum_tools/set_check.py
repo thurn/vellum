@@ -22,8 +22,10 @@ with it.
 What a run finds is a failure or a debt. A failure means the card is wrong. A debt means that
 something is not settled yet (`provisional.DEBTS`), and `--mark` writes the debts on the
 card's `// Provisional` line, with which the card may land. `--mark` marks a card file that is
-new in this change, that was a Phase draft, or that is provisional already. For any other card
-an unproven part is a failure, because the card had passed the whole check before.
+new in this change or that is provisional already. For any other card an unproven part is a
+failure, because the card had passed the whole check before. A card that `just card ingest`
+wrote and nobody has read keeps the word `unread` until `just set read` removes it, and fails
+if someone edited it without recording that they read it.
 
 `--moments` measures the interface corpus first, which takes minutes, and then lists the
 recordings that show something no recording in the corpus shows, one for each name less its
@@ -172,15 +174,11 @@ def at_base(path: Path, base: str) -> str | None:
 
 def may_owe(path: Path, base: str) -> bool:
     """Whether the card in this file may be marked provisional: the file is new since `base`, or
-    was a Phase draft or provisional there, or is provisional now."""
+    was provisional there, or is provisional now."""
     if provisional.read(path):
         return True
     before = at_base(path, base)
-    return (
-        before is None
-        or marker.split(before)[1] is not None
-        or bool(provisional.words(before))
-    )
+    return before is None or bool(provisional.words(before))
 
 
 def named(names: Iterable[str], sources: card.Sources) -> list[HandCard]:
@@ -391,38 +389,38 @@ def settle(cards: Iterable[HandCard], found: Verdicts, base: str) -> dict[str, b
     that may owe `ui` into that debt. Whether each card may owe anything."""
     allowed: dict[str, bool] = {}
     for one in cards:
-        text = one.path.read_text(encoding="utf-8")
-        digits = marker.split(text)[1]
-        if digits is not None and not marker.untouched(one.path):
+        if marker.digits(one.path) is not None and not marker.untouched(one.path):
             found.report.reject(
                 one,
                 "marker",
-                "the file was edited: delete its `// Phase draft` line",
+                "the file was edited: compare it with its Oracle text and rulings, then run "
+                f"`just set read {shlex.quote(one.name)}`",
                 "marker:edited draft",
             )
-        allowed[one.name] = digits is None and may_owe(one.path, base)
-        if not allowed[one.name] and digits is None and found.unproven.get(one.name):
+        allowed[one.name] = may_owe(one.path, base)
+        if not allowed[one.name] and found.unproven.get(one.name):
             detail = "\n".join(found.unproven[one.name])
             found.report.reject(one, "play", detail, "play:unproven")
-        if allowed[one.name]:
-            failures = found.report.failures[one.name]
-            looks = [
-                f
-                for f in failures
-                if set_drafts.debt(str(f["bucket"])) == provisional.UI
-            ]
-            if looks:
-                failures[:] = [f for f in failures if f not in looks]
-                found.looks[one.name] = [f"{f['bucket']}: {f['detail']}" for f in looks]
-                found.owe(one.name, provisional.UI)
+        # The only debts that a step reports itself are the faults of the interface step.
+        looks = found.report.debts.pop(one.name, [])
+        if looks and allowed[one.name]:
+            found.looks[one.name] = [f"{f['bucket']}: {f['detail']}" for f in looks]
+            found.owe(one.name, provisional.UI)
+        else:
+            found.report.failures[one.name] += looks
     return allowed
 
 
 def mark(one: HandCard, debts: set[str], base: str) -> tuple[str, ...]:
     """Writes the card's provisional line, and returns its words. Only `just set seen` settles
-    `ui`, so a card new in this change owes it until then."""
+    `ui`, so a card new in this change owes it until then. Only `just set read` settles
+    `unread`."""
     text = one.path.read_text(encoding="utf-8")
-    kept = set(provisional.words(text)) & {provisional.UI, provisional.SAMPLED}
+    kept = set(provisional.words(text)) & {
+        provisional.UNREAD,
+        provisional.UI,
+        provisional.SAMPLED,
+    }
     if not kept and not provisional.words(at_base(one.path, base) or ""):
         kept = {provisional.UI}
     stamped = provisional.stamp(text, debts | kept)

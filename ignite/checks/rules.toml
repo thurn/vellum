@@ -28,8 +28,9 @@ inputs = [
 # machine or Linux container can run them; they report incomplete only if that download fails.
 # The rulings check also reads the pinned rules for judge questions and rules examples.
 # It downloads the Scryfall rulings when its cache file is missing.
-# The phase-drafts check holds each card file `just card ingest` wrote, and nobody has read, to
-# what the current translator drafts. A tree with no such file passes at once. Otherwise it
+# The phase-drafts check holds each card file `just card ingest` wrote, and nobody has read
+# (`unread` on its `// Provisional` line), to what the current translator drafts. It compares what
+# comes after that line, so settling a debt on the line changes nothing for it. A tree with no such file passes at once. Otherwise it
 # needs the pinned Phase JSON (downloaded into the cache when missing); without it the check
 # reports incomplete, never failed. It leaves the drafts that borrow an ability from a
 # hand-written card to `phase-drafts-borrowed`, because rendering that card needs a build and
@@ -111,6 +112,7 @@ always_when = [
   "tools/src/vellum_tools/draft_tokens.py",
   "tools/src/vellum_tools/draft_wording.py",
   "tools/src/vellum_tools/phase_data.py",
+  "tools/src/vellum_tools/provisional.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/render_phrases.py",
   "tools/src/vellum_tools/set_groups.py",

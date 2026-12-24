@@ -14,8 +14,17 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card, card_check, card_store, draft, paths, progress
+from vellum_tools import (
+    card,
+    card_check,
+    card_store,
+    draft,
+    paths,
+    progress,
+    provisional,
+)
 from vellum_tools.card_ingest import checkpoint_inputs, driver, marker, register
+from vellum_tools.card_ingest import selection as selecting
 from vellum_tools.card_ingest.report import InfrastructureError, Report, summary_path
 from vellum_tools.card_ingest.steps import build, oracles, ui
 from vellum_tools.card_ingest.steps.ui import baseline as ui_baseline
@@ -56,7 +65,20 @@ OLD = "Old Bear"
 CRASHING = "Crashing Bear"
 # Its definition has nodes no mutant changes.
 LOOSE = "Loose Bear"
-ALL: list[str] = [KEPT, *BROKEN, WORDY, BARE, WEAK, FAILING, OLD, CRASHING, LOOSE]
+# Neither oracle can play any of its scenarios.
+ALONE = "Alone Bear"
+ALL: list[str] = [
+    KEPT,
+    *BROKEN,
+    WORDY,
+    BARE,
+    WEAK,
+    FAILING,
+    OLD,
+    CRASHING,
+    LOOSE,
+    ALONE,
+]
 
 
 class Commands:
@@ -206,10 +228,13 @@ class Commands:
             "name": "generated b",
             "status": "pass",
         }
-        if name in (FAILING, WEAK) and engine == "xmage":
+        if name == FAILING and engine == "xmage":
             second = {**second, "status": "fail", "failure": "life 18, not 20"}
         if name == OLD:
             second = {**second, "status": "unsupported", "reason": "no exporter"}
+        if name == ALONE:
+            why = {"status": "unsupported", "reason": "no exporter"}
+            return [{**first, **why}, {**second, **why}]
         return [first, second]
 
 
@@ -289,7 +314,7 @@ def lea(sources: card.Sources) -> list[str]:
     return sorted(p.name for p in (sources.cards / "cards_1993" / "lea").iterdir())
 
 
-def test_ingest_keeps_only_the_card_that_passes_every_step(
+def test_ingest_keeps_the_cards_that_owe_and_not_those_that_are_wrong(
     sources: card.Sources, commands: Commands, tmp_path: Path
 ) -> None:
     report = ingest(sources, tmp_path)
@@ -302,23 +327,51 @@ def test_ingest_keeps_only_the_card_that_passes_every_step(
         BROKEN[1]: "build",
         WORDY: "render",
         BARE: "no-scenarios",
-        WEAK: "generated",
+        WEAK: "kept",
         FAILING: "oracle",
-        OLD: "oracle",
+        OLD: "kept",
         CRASHING: "generated",
-        LOOSE: "unmutated",
+        LOOSE: "kept",
+        ALONE: "unconfirmed",
     }
     assert report["counts"] == {
-        "kept": 1,
+        "kept": 4,
         "build": 2,
         "render": 1,
         "no-scenarios": 1,
-        "generated": 2,
-        "oracle": 2,
-        "unmutated": 1,
+        "generated": 1,
+        "oracle": 1,
+        "unconfirmed": 1,
     }
-    # Only the kept card's file is left beside the one ingest did not write.
-    assert lea(sources) == ["kept_bear.rs", "written_bear.rs"]
+    # The kept cards' files are left beside the one ingest did not write. Each says what its
+    # card owes: what the steps found, and what every ingested card does.
+    owed = {
+        KEPT: ("unread", "rulings", "ui"),
+        WEAK: ("unread", "proof", "rulings", "ui"),
+        OLD: ("unread", "oracle-gap", "rulings", "ui"),
+        LOOSE: ("unread", "proof", "rulings", "ui"),
+    }
+    assert lea(sources) == sorted(
+        [*(commands.path(name).name for name in owed), "written_bear.rs"]
+    )
+    for name, debts in owed.items():
+        assert provisional.read(commands.path(name)) == debts
+        assert marker.untouched(commands.path(name))
+        assert cards[name]["owes"] == list(debts)
+    assert report["debts"] == {
+        "unread": 4,
+        "proof": 2,
+        "oracle-gap": 1,
+        "rulings": 4,
+        "ui": 4,
+    }
+    assert report["debt_buckets"] == {
+        "oracle:forge:no exporter": 2,
+        "oracle:xmage:no exporter": 2,
+        "generated:Amount": 1,
+        "unmutated:Players::ThatPlayer": 1,
+        "unmutated:unvisited:Players": 1,
+    }
     buckets = report["buckets"]
     assert isinstance(buckets, dict)
     assert buckets["build:E0425"] == {"cards": 2, "alone": None}
@@ -326,13 +379,9 @@ def test_ingest_keeps_only_the_card_that_passes_every_step(
         "build:E0425",
         "render:'a card' -> 'two cards'",
         "no-scenarios",
-        "generated:Amount",
         "generated:crashed",
         "oracle:xmage:failed",
-        "oracle:xmage:no exporter",
-        "oracle:forge:no exporter",
-        "unmutated:Players::ThatPlayer",
-        "unmutated:unvisited:Players",
+        "unconfirmed",
     }
     # One build per broken card, each naming only the first, and the build that passed.
     assert sum("build" in args for args in commands.ran) == 3
@@ -345,8 +394,8 @@ def test_ingest_keeps_only_the_card_that_passes_every_step(
         "thread 'main' panicked at mana.rs:1:1:\nmakes one kind"
     )
     assert sum("oracle" in args for args in commands.ran) == 1
-    # One failure for each kind of node with no mutant, naming each node.
-    assert [(f["bucket"], f["detail"]) for f in cards[LOOSE]["failures"]] == [
+    # One debt for each kind of node with no mutant, naming each node.
+    assert [(f["bucket"], f["detail"]) for f in cards[LOOSE]["debts"]] == [
         (
             "unmutated:Players::ThatPlayer",
             "ability 0: Players::ThatPlayer; Servo: ability 1: Players::ThatPlayer",
@@ -362,7 +411,7 @@ def test_a_card_the_old_rule_passed_is_marked(
     cards = report["cards"]
     assert isinstance(cards, dict)
     # A generated scenario passed and none failed, but the other passes in neither oracle.
-    assert {f["old_rule"] for f in cards[OLD]["failures"]} == {True}
+    assert {f["old_rule"] for f in cards[OLD]["debts"]} == {True}
     # A scenario failed, so the old rule would have refused it too.
     assert cards[FAILING]["failures"][0]["old_rule"] is False
     assert report["old_rule"] == 1
@@ -374,16 +423,16 @@ def test_the_kept_file_carries_the_marker_line(
     ingest(sources, tmp_path)
     path = sources.cards / "cards_1993" / "lea" / "kept_bear.rs"
     text = path.read_text()
-    assert "// End of the generated card header.\n// Phase draft " in text
+    assert "// End of the generated card header.\n// Provisional (unread " in text
     assert "Printed::Bear.card().with(when_enters(draw(1)))" in text
     assert "mod scenarios" not in text
     assert marker.untouched(path)
-    assert marker.drafts(sources.cards, sources.store) == {KEPT: path}
+    assert marker.drafts(sources.cards, sources.store)[KEPT] == path
     # An edit someone forgets to unmark leaves the line's digits stale.
     path.write_text(text + "// read by hand\n")
     assert marker.digits(path) is not None
     assert not marker.untouched(path)
-    assert marker.stamp(path.read_text()).count("// Phase draft ") == 1
+    assert marker.stamp(path.read_text()).count("// Provisional ") == 1
     assert marker.untouched(path) is False
     unmarked = sources.cards / "cards_1993" / "lea" / "written_bear.rs"
     assert marker.digits(unmarked) is None
@@ -404,34 +453,29 @@ def test_measure_deletes_everything_and_records_every_failure(
     cards = report["cards"]
     assert isinstance(cards, dict)
     assert cards[KEPT]["outcome"] == "passed"
-    # The weak card's survivor and its failing scenario are both reported.
-    assert [f["bucket"] for f in cards[WEAK]["failures"]] == [
-        "generated:Amount",
-        "oracle:xmage:failed",
-    ]
+    # The card with a survivor would land, owing its proof.
+    assert cards[WEAK]["outcome"] == "passed"
+    assert [f["bucket"] for f in cards[WEAK]["debts"]] == ["generated:Amount"]
+    # A rejected card's debts are reported beside its failure.
+    assert [f["bucket"] for f in cards[ALONE]["failures"]] == ["unconfirmed"]
+    assert len(cards[ALONE]["debts"]) == 2
     buckets = report["buckets"]
     assert isinstance(buckets, dict)
-    assert buckets["oracle:xmage:failed"] == {"cards": 2, "alone": 1}
-    assert buckets["generated:Amount"] == {"cards": 1, "alone": 0}
+    assert buckets["oracle:xmage:failed"] == {"cards": 1, "alone": 1}
     # The card that crashed the engine went no further.
     assert len(cards[CRASHING]["failures"]) == 1
-    # A card with unmutated nodes still goes through the later steps.
-    assert [f["outcome"] for f in cards[LOOSE]["failures"]] == [
-        "unmutated",
-        "unmutated",
-    ]
-    assert buckets["unmutated:Players::ThatPlayer"] == {"cards": 1, "alone": 0}
     assert report["measure"] is True
 
 
-def test_measure_runs_ui_and_fuzz_only_over_cards_that_failed_nothing(
+def test_measure_runs_ui_and_fuzz_only_over_cards_that_nothing_rejected(
     sources: card.Sources,
     commands: Commands,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A card that failed an earlier step cannot land, so `--measure` spends the two slowest
-    steps only on the cards still clean, as a run without it does."""
+    """A card that an earlier step rejected cannot land, so `--measure` spends the two slowest
+    steps only on the others, those that owe something included, as a run without it does.
+    """
     swept: list[list[str]] = []
 
     def sweep(
@@ -442,13 +486,60 @@ def test_measure_runs_ui_and_fuzz_only_over_cards_that_failed_nothing(
 
     monkeypatch.setattr(ui, "swept", sweep)
     measured = ingest(sources, tmp_path, measure=True)
-    assert cast(dict[str, int], measured["counts"])["passed"] == 1
-    assert commands.fuzzed == [[KEPT]]
-    assert swept == [[KEPT]]
-    cards = measured["cards"]
+    clean = sorted([KEPT, WEAK, OLD, LOOSE])
+    assert cast(dict[str, int], measured["counts"])["passed"] == len(clean)
+    assert [sorted(names) for names in commands.fuzzed] == [clean]
+    assert [sorted(names) for names in swept] == [clean]
+
+
+@pytest.mark.parametrize(
+    ("rule", "outcome"), [("overlap", "kept"), ("reachable", "ui")]
+)
+def test_a_fault_in_the_look_is_a_debt_and_an_unreachable_control_is_not(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    rule: str,
+    outcome: str,
+) -> None:
+    def sweep(
+        names: list[str], signatures: Path | None = None, measure: object = None
+    ) -> ui.Layout:
+        fault = (
+            f"client:kept-bear/cast/yours/1440x900: 1 fault(s), first {rule} at deck"
+        )
+        return ui.Layout(corpus.Sweep([], [fault], len(names)), len(names))
+
+    monkeypatch.setattr(ui, "swept", sweep)
+    cards = ingest(sources, tmp_path)["cards"]
     assert isinstance(cards, dict)
-    # The steps before `ui` still record every failure of a card that goes on.
-    assert len(cards[LOOSE]["failures"]) == 2
+    entry = cards[KEPT]
+    assert entry["outcome"] == outcome
+    found = entry["debts"] if outcome == "kept" else entry["failures"]
+    assert [f["bucket"] for f in found] == [f"layout:{rule}"]
+    # Only a card that no step rejected goes on to the random games.
+    assert (KEPT in commands.fuzzed[0]) == (outcome == "kept")
+    assert commands.path(KEPT).is_file() == (outcome == "kept")
+
+
+def test_a_fuzz_fault_rejects_a_card_that_owes_something(
+    sources: card.Sources,
+    commands: Commands,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fails(cards: list[driver.Card], report: Report, _: bool) -> list[driver.Card]:
+        weak = next(c for c in cards if c.name == WEAK)
+        report.reject(weak, "fuzz", "an invariant broke", "fuzz:invariant")
+        return [c for c in cards if c is not weak]
+
+    monkeypatch.setattr(driver.fuzz.STEP, "run", fails)
+    cards = ingest(sources, tmp_path)["cards"]
+    assert isinstance(cards, dict)
+    assert cards[WEAK]["outcome"] == "fuzz"
+    assert cards[WEAK]["owes"] == []
+    assert not commands.path(WEAK).exists()
 
 
 def test_a_run_says_each_step_and_times_it(
@@ -502,7 +593,7 @@ def test_filtered_landing_manifest_round_trips_store_names(
         store, sources.vocabulary, sources.cards, escalations=sources.escalations
     )
     drafter = draft.Drafter(faced)
-    crate = driver.select(["cards_1993"], faced, drafter)
+    crate = selecting.select(["cards_1993"], faced, drafter)
     assert [driver.engine_name(record) for record, _ in crate.chosen] == [
         "Daybreak Bear",
         KEPT,
@@ -512,10 +603,10 @@ def test_filtered_landing_manifest_round_trips_store_names(
 
     expected = tmp_path / "expected.json"
     expected.write_text(json.dumps(sorted(str(record["name"]) for record in records)))
-    names = driver.load_manifest(expected)
+    names = selecting.load_manifest(expected)
     shards = []
     for number, batch in enumerate([names[:2], names[2:]]):
-        selected = driver.select([], faced, drafter, manifest=batch)
+        selected = selecting.select([], faced, drafter, manifest=batch)
         mapping = {
             str(record["name"]): driver.engine_name(record)
             for record, _ in selected.chosen
@@ -561,9 +652,9 @@ def test_filtered_landing_manifest_round_trips_store_names(
     assert not merged.exists()
     args.landing_manifest = landing
     assert args.func(args) == 0
-    exported = driver.load_manifest(landing)
+    exported = selecting.load_manifest(landing)
     assert exported == ["Daybreak Bear // Nightfall Bear", KEPT]
-    chosen = driver.select([], faced, drafter, manifest=exported)
+    chosen = selecting.select([], faced, drafter, manifest=exported)
     assert [record["name"] for record, _ in chosen.chosen] == exported
     assert [driver.engine_name(record) for record, _ in chosen.chosen] == [
         "Daybreak Bear",
@@ -1344,7 +1435,7 @@ def test_manifest_selects_mixed_crates_records_skips_and_provenance(
     assert selection == {
         "mode": "manifest",
         "manifest": str(manifest_path),
-        "manifest_sha256": driver.manifest_sha256(manifest_path),
+        "manifest_sha256": selecting.manifest_sha256(manifest_path),
         "crates": ["cards_1993", "cards_1995"],
         "requested": 5,
         "selected": 2,
@@ -1361,7 +1452,7 @@ def test_manifest_selects_mixed_crates_records_skips_and_provenance(
         },
     }
     assert report["complete"] is True
-    loaded = driver.load(report_file)
+    loaded = selecting.load(report_file)
     assert loaded.packet() == report
 
 
@@ -1445,8 +1536,8 @@ def test_manifest_generation_partitions_deterministically_without_verification(
         lambda *_, **__: (_ for _ in ()).throw(AssertionError("command ran")),
     )
 
-    batches_a = driver.generate_manifests(mixed, batch_size=2)
-    batches_b = driver.generate_manifests(mixed, batch_size=2)
+    batches_a = selecting.generate_manifests(mixed, batch_size=2)
+    batches_b = selecting.generate_manifests(mixed, batch_size=2)
     assert batches_a == batches_b
     expected = sorted(["Ice Bear", KEPT, "Other Bear", "Snow Bear"])
     assert [name for batch in batches_a for name in batch] == expected
@@ -1480,18 +1571,18 @@ def test_manifest_generation_partitions_deterministically_without_verification(
             str(out_dir),
         ]
     )
-    assert driver.manifest(args, mixed) == 0
+    assert selecting.manifest(args, mixed) == 0
     files = sorted(out_dir.iterdir())
     assert [f.name for f in files] == ["manifest-001.json", "manifest-002.json"]
-    combined = [name for f in files for name in driver.load_manifest(f)]
+    combined = [name for f in files for name in selecting.load_manifest(f)]
     assert combined == ["Ice Bear", KEPT]
 
     with pytest.raises(ValueError, match="--outcome requires --report"):
-        driver.generate_manifests(mixed, outcomes=["passed"])
+        selecting.generate_manifests(mixed, outcomes=["passed"])
     with pytest.raises(ValueError, match="--batch-size"):
-        driver.generate_manifests(mixed, batch_size=0)
+        selecting.generate_manifests(mixed, batch_size=0)
     with pytest.raises(ValueError, match="--limit"):
-        driver.generate_manifests(mixed, limit=0)
+        selecting.generate_manifests(mixed, limit=0)
 
 
 @pytest.mark.parametrize(
@@ -1904,7 +1995,7 @@ def test_manifest_run_overlaps_baseline_acquisition_with_selection(
 
     baseline_entered: threading.Event = threading.Event()
     select_entered: threading.Event = threading.Event()
-    real_select: Callable[..., driver.Selection] = driver.select
+    real_select: Callable[..., selecting.Selection] = selecting.select
     original_write: Callable[..., driver.Card] = driver.write
     events: list[str] = []
     snapshot: Path = tmp_path / "overlapped-baseline.bin"
@@ -1915,7 +2006,7 @@ def test_manifest_run_overlaps_baseline_acquisition_with_selection(
         events.append("baseline")
         return snapshot
 
-    def overlapping_select(*args: object, **kwargs: object) -> driver.Selection:
+    def overlapping_select(*args: object, **kwargs: object) -> selecting.Selection:
         select_entered.set()
         assert baseline_entered.wait(timeout=10), "select did not overlap with baseline"
         events.append("select")

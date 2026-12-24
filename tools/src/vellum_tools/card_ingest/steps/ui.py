@@ -15,7 +15,8 @@ code reruns.
 2. `layout`: one pack of the remaining cards is recorded and inspected against the corpus's
    signatures, as `just client corpus --sweep` does, but only in the narrowest desktop window
    and the phone window (`WINDOWS`), where space is tightest. A card whose recording has a fault
-   is rejected (bucket `layout:<rule>`). Signatures missing from the corpus are ignored, since
+   is rejected (bucket `layout:<rule>`), unless the fault is in how it looks or moves
+   (`set_drafts.LOOKS`), which is the debt `ui`. Signatures missing from the corpus are ignored, since
    the corpus never names a draft. `just set check --moments` lists them from `found`. When recording or inspecting the pack fails, the cards are
    split in halves and swept again (`split_runs.py`), so only a card whose own sweep fails is
    rejected (`layout:crashed`). When the first card alone fails with the same error as the

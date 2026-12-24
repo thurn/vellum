@@ -441,15 +441,15 @@ def bead_lines(code: str, plan: Plan) -> Iterator[str]:
             "Review the missing clause against Vellum's vocabulary and the Comprehensive Rules. "
             f"Some cards also have other unresolved clauses. {examples}",
         )
-    passes = plan.drafts.passes if plan.drafts else []
-    if passes:
+    lands = [*plan.drafts.passes, *plan.drafts.provisional] if plan.drafts else []
+    if lands:
         yield create(
             "tier:light",
-            f"{code}: ingest the drafts that passed measurement",
-            f"Land these with `just card ingest --manifest`. {', '.join(passes)}",
+            f"{code}: ingest the drafts that measurement lets in",
+            f"Land these with `just card ingest --manifest`. {', '.join(sorted(lands))}",
         )
     for tier, label in (("drafted", "tier:light"), ("composed", "tier:light")):
-        names = [name for name in plan.tiers[tier] if name not in passes]
+        names = [name for name in plan.tiers[tier] if name not in lands]
         for index in range(0, len(names), BATCH_SIZE):
             cards = ", ".join(names[index : index + BATCH_SIZE])
             yield create(

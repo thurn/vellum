@@ -1,85 +1,50 @@
-"""The line that marks a card file as a draft nobody has read.
+"""The card files that `just card ingest` wrote and nobody has read.
 
-`just card ingest` writes each card file it lands with this line directly below the header's
-end marker (`card_header.END`):
-
-    // Phase draft 3f9c2a41d07b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
-
-The twelve hexadecimal digits are the start of the SHA-256 of the file's text after the line,
-so a file someone edited without deleting the line no longer matches them. `just card header`
-rewrites only the lines between the header's two markers, so it never removes this line.
-
-A card file without the line is audited: an agent wrote or read it. `just card recall` rewrites
-or withdraws only files for which `untouched` is true, and the interface corpus names no
-recording of a marked card.
+Such a file has the word `unread` on its `// Provisional` line, whose form and other words
+`provisional.py` describes. A card file without the word is audited: an agent wrote or read it.
+`just card recall` rewrites or withdraws only files for which `untouched` is true, the drafter
+borrows only from audited cards, and the interface corpus names no recording of an unread one.
 """
 
 from __future__ import annotations
 
-import hashlib
-import re
+from collections.abc import Iterable
 from pathlib import Path
 
-from .. import card_files, card_header, card_store
+from .. import card_files, card_store, provisional
 
 CARDS: Path = card_files.CARDS
 
-LINE: re.Pattern[str] = re.compile(
-    r"^// Phase draft ([0-9a-f]{12}): written by `just card ingest` and read by no one\. "
-    r"Delete this line when you change this file by hand\.\n",
-    re.M,
-)
-
-
-def hashed(rest: str) -> str:
-    """The digits for a file whose text after the line is `rest`."""
-    return hashlib.sha256(rest.encode("utf-8")).hexdigest()[:12]
-
-
-def line(rest: str) -> str:
-    """The marker line for a file whose text after the line is `rest`."""
-    return (
-        f"// Phase draft {hashed(rest)}: written by `just card ingest` and read by no one. "
-        "Delete this line when you change this file by hand.\n"
-    )
+# What every card that ingest lands owes, which ingest never measures: nobody has read it,
+# checked its rulings or looked at its moments.
+ALWAYS: tuple[str, ...] = (provisional.UNREAD, provisional.RULINGS, provisional.UI)
 
 
 def split(text: str) -> tuple[str, str | None, str]:
-    """`text` as the part up to and including the header's end marker, the marker line's
-    digits (None when it has none) and the text after the line. A file with no generated
-    header has no line: all its text is the part after it."""
-    end = card_header.END + "\n"
-    at = text.find(end)
-    if at < 0:
-        return "", None, text
-    head, rest = text[: at + len(end)], text[at + len(end) :]
-    found = LINE.match(rest)
-    if found is None:
-        return head, None, rest
-    return head, found.group(1), rest[found.end() :]
+    """`text` as the part before the provisional line, the digits of an unread file (None for
+    any other) and the text after the line."""
+    parts = provisional.split(text)
+    return parts.head, parts.digits, parts.rest
 
 
-def stamp(text: str) -> str:
-    """The file's text with the line added below its header, or its digits refreshed."""
-    if card_header.END + "\n" not in text:
-        raise ValueError("the card file has no generated header")
-    head, _, rest = split(text)
-    return head + line(rest) + rest
+def stamp(text: str, debts: Iterable[str] = ()) -> str:
+    """The text of an unread file, with a new line that names `ALWAYS` and `debts`."""
+    return provisional.stamp(text, {*ALWAYS, *debts}, fresh=True)
 
 
 def digits(path: Path) -> str | None:
-    """The line's digits, or None for a file without the line."""
+    """The digits of an unread file, or None for an audited one."""
     return split(path.read_text(encoding="utf-8"))[1]
 
 
 def untouched(path: Path) -> bool:
-    """Whether the line is present and its digits match the text after it."""
+    """Whether nobody has read the file, nor changed the text after its line."""
     _, found, rest = split(path.read_text(encoding="utf-8"))
-    return found is not None and found == hashed(rest)
+    return found is not None and found == provisional.hashed(rest)
 
 
 def drafts(root: Path = CARDS, store: Path = card_store.STORE) -> dict[str, Path]:
-    """Every marked card file under `root`, by card name."""
+    """Every unread card file under `root`, by card name."""
     return {
         name: path
         for name, path in card_files.implemented(root, store).items()

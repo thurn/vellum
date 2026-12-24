@@ -217,6 +217,21 @@ def test_list_and_plan_partition_a_sets_first_printings(
     [about] = [" ".join(c) for c in commands if "Exact draft" in " ".join(c)]
     assert "just card ingest --manifest" in about
 
+    # So is one that only owes something.
+    owing = Report([], pin, True, complete=True)
+    owing.add("Exact draft")
+    owing.debts["Exact draft"] = [
+        {"outcome": "generated", "bucket": "generated:Amount"}
+    ]
+    owing.settle(["Exact draft"], "passed")
+    owing.write(tmp_path / "measured.json")
+    assert set_plan.run_plan(asked, sources) == 0
+    result = json.loads((tmp_path / "set-plan-ths.json").read_text())
+    assert result["drafts"]["provisional"] == {"Exact draft": ["proof"]}
+    commands = [shlex.split(line) for line in capsys.readouterr().out.splitlines()]
+    [about] = [" ".join(c) for c in commands if "Exact draft" in " ".join(c)]
+    assert "just card ingest --manifest" in about
+
     asked.measured = [tmp_path / "absent.json"]
     assert set_plan.run_plan(asked, sources) == 1
     assert "absent.json" in capsys.readouterr().err

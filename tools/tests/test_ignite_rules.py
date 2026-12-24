@@ -562,9 +562,10 @@ def drafted_tree(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return path
 
 
-def test_phase_drafts_asks_for_a_recall_then_for_a_hand_edit_to_be_unmarked(
+def test_phase_drafts_asks_for_a_recall_then_for_a_hand_edit_to_be_read(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    from vellum_tools import provisional
     from vellum_tools.card_ingest import marker
 
     root = repository(tmp_path)
@@ -572,7 +573,7 @@ def test_phase_drafts_asks_for_a_recall_then_for_a_hand_edit_to_be_unmarked(
     result = outcome("phase-drafts", root)
     assert result["outcome"] == "fail", result
     assert "run `just card recall`" in str(result["message"])
-    # The location is the file's Phase draft line, the one to delete after reading it.
+    # The location is the file's provisional line, which says that nobody has read it.
     line = marker.split(path.read_text())[0].count("\n") + 1
     assert str(result["at"]).endswith(
         f"engine/cards/cards_1993/lea/grizzly_bears.rs:{line}"
@@ -580,11 +581,10 @@ def test_phase_drafts_asks_for_a_recall_then_for_a_hand_edit_to_be_unmarked(
     path.write_text(path.read_text() + "// read by hand\n")
     result = outcome("phase-drafts", root)
     assert result["outcome"] == "fail", result
-    assert "this file was changed by hand: delete its Phase draft line" in str(
+    assert "this file was changed by hand: read it and run `just set read`" in str(
         result["message"]
     )
-    head, _, rest = marker.split(path.read_text())
-    path.write_text(head + rest)
+    path.write_text(provisional.stamp(path.read_text(), ["proof", "rulings", "ui"]))
     assert passes("phase-drafts", root)
 
 

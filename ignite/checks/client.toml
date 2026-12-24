@@ -1874,8 +1874,8 @@ inputs = [
 # which time newer cards had landed and no master passed all 44 crates.
 # It computes signatures only (`client corpus --against --signatures`) and never runs the
 # interface replay, so interface faults stay in the daily sweep. It records only audited cards:
-# a draft that `just card ingest` wrote (`card_ingest/marker.py`) never has a corpus entry, nor has
-# a card whose `// Provisional` line says `ui` or `sampled` (`provisional.py`).
+# a card whose `// Provisional` line says `unread` (`just card ingest` wrote it and nobody has read
+# it), `ui` or `sampled` never has a corpus entry (`provisional.py`).
 # Portable for the same reason as `client-corpus`.
 [family.client-corpus-coverage]
 stage = "gate"
@@ -1937,8 +1937,6 @@ inputs = [
   "tools/src/vellum_tools/client/purity.py",
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_header.py",
-  "tools/src/vellum_tools/card_ingest/__init__.py",
-  "tools/src/vellum_tools/card_ingest/marker.py",
   "tools/src/vellum_tools/provisional.py",
   "tools/src/vellum_tools/ignite/script.py",
   "tools/src/vellum_tools/card_store.py",
@@ -1950,7 +1948,7 @@ inputs = [
 
 
 # Sweep all card recordings and report interface faults or signatures missing from the corpus.
-# A card file that `just card ingest` wrote and nobody has read is a draft (`card_ingest/marker.py`):
+# A card file that `just card ingest` wrote and nobody has read is a draft (`provisional.py`):
 # its recordings were checked when it was ingested and the corpus never names them, so each
 # crate's part records its audited cards and one draft in eight, chosen by the part's digest, and
 # reports no draft's signature as missing. A fault in a sampled draft still fails the part.
@@ -2024,8 +2022,6 @@ inputs = [
   "tools/src/vellum_tools/client/purity.py",
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_header.py",
-  "tools/src/vellum_tools/card_ingest/__init__.py",
-  "tools/src/vellum_tools/card_ingest/marker.py",
   "tools/src/vellum_tools/provisional.py",
   "tools/src/vellum_tools/ignite/script.py",
   "tools/src/vellum_tools/card_store.py",
