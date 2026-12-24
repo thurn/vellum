@@ -17,6 +17,8 @@ TARGET_WORD: re.Pattern[str] = re.compile(
     re.IGNORECASE,
 )
 PLURAL_TARGETS: re.Pattern[str] = re.compile(r"\btargets\b", re.IGNORECASE)
+# An emblem's quoted ability, whose targets are its own and none of this ability's.
+EMBLEM_QUOTE: re.Pattern[str] = re.compile(r"""\bemblem with (["']).+\1""")
 # The references to a target that the effect readers write. The first five name the first
 # target without a number; `nth_target(n)`, `nth_target_player(n)` and `SpecIx::new(n)`
 # name the target `n`.
@@ -42,6 +44,8 @@ def named_targets(drafted: Ability, text: object) -> None:
     targets, so a draft with fewer or more targets than the sentence's "target" words
     stops instead. A trigger's sentence is its trigger node's, which other readers also
     draft from, so only an ability's own text is compared."""
+    if isinstance(text, str):
+        text = EMBLEM_QUOTE.sub("", text)
     # "Any number of targets" names a number of targets with one word.
     if not isinstance(text, str) or not text or PLURAL_TARGETS.search(text):
         return

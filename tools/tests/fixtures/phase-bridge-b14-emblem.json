@@ -1,0 +1,1360 @@
+{
+ "Ajani, Adversary of Tyrants": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": 1,
+     "type": "Loyalty"
+    },
+    "description": "[+1]: Put a +1/+1 counter on each of up to two target creatures.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "counter_type": "P1P1",
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "PutCounter"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "multi_target": {
+     "max": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "min": 0
+    },
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": -2,
+     "type": "Loyalty"
+    },
+    "description": "[\u22122]: Return target creature card with mana value 2 or less from your graveyard to the battlefield.",
+    "duration": null,
+    "effect": {
+     "destination": "Battlefield",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": "Graveyard",
+     "owner_library": false,
+     "target": {
+      "controller": "You",
+      "properties": [
+       {
+        "comparator": "LE",
+        "type": "Cmc",
+        "value": {
+         "type": "Fixed",
+         "value": 2
+        }
+       },
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "ChangeZone"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": -7,
+     "type": "Loyalty"
+    },
+    "description": "[\u22127]: You get an emblem with \"At the beginning of your end step, create three 1/1 white Cat creature tokens with lifelink.\"",
+    "duration": null,
+    "effect": {
+     "statics": [],
+     "triggers": [
+      {
+       "batched": false,
+       "condition": null,
+       "constraint": {
+        "type": "OnlyDuringYourTurn"
+       },
+       "damage_kind": "Any",
+       "description": "At the beginning of your end step, create three 1/1 white Cat creature tokens with lifelink",
+       "destination": null,
+       "execute": {
+        "condition": null,
+        "cost": null,
+        "description": null,
+        "duration": null,
+        "effect": {
+         "colors": [
+          "White"
+         ],
+         "count": {
+          "type": "Fixed",
+          "value": 3
+         },
+         "enters_attacking": false,
+         "keywords": [
+          "Lifelink"
+         ],
+         "name": "Cat",
+         "owner": {
+          "type": "Controller"
+         },
+         "power": {
+          "type": "Fixed",
+          "value": 1
+         },
+         "tapped": false,
+         "toughness": {
+          "type": "Fixed",
+          "value": 1
+         },
+         "type": "Token",
+         "types": [
+          "Creature",
+          "Cat"
+         ]
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": null,
+        "target_prompt": null
+       },
+       "mode": "Phase",
+       "optional": false,
+       "origin": null,
+       "phase": "End",
+       "secondary": false,
+       "trigger_zones": [
+        "Command"
+       ],
+       "valid_card": null,
+       "valid_source": null,
+       "valid_target": null
+      }
+     ],
+     "type": "CreateEmblem"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Planeswalker"
+   ],
+   "subtypes": [
+    "Ajani"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "oracle_text": "[+1]: Put a +1/+1 counter on each of up to two target creatures.\n[\u22122]: Return target creature card with mana value 2 or less from your graveyard to the battlefield.\n[\u22127]: You get an emblem with \"At the beginning of your end step, create three 1/1 white Cat creature tokens with lifelink.\"",
+  "triggers": []
+ },
+ "Court of Grace": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "oracle_text": "When this enchantment enters, you become the monarch.\nAt the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, you become the monarch.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "type": "BecomeMonarch"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, create a 1/1 white Spirit creature token with flying. If you're the monarch, create a 4/4 white Angel creature token with flying instead.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "White"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [
+       "Flying"
+      ],
+      "name": "Spirit",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Spirit"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "inner": {
+        "type": "IsMonarch"
+       },
+       "type": "ConditionInstead"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [
+        "White"
+       ],
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "enters_attacking": false,
+       "keywords": [
+        "Flying"
+       ],
+       "name": "Angel",
+       "owner": {
+        "type": "Controller"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 4
+       },
+       "tapped": false,
+       "toughness": {
+        "type": "Fixed",
+        "value": 4
+       },
+       "type": "Token",
+       "types": [
+        "Creature",
+        "Angel"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Denethor, Stone Seer": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 3,
+        "shards": [
+         "Red"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "count": 1,
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "declares_chosen_group": 2147483648,
+    "description": "{3}{R}, {T}, Sacrifice ~: Target player becomes the monarch. ~ deals 3 damage to any target.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "Player"
+     },
+     "type": "BecomeMonarch"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "target": {
+       "type": "Any"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Noble"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "oracle_text": "When Denethor enters, scry 2.\n{3}{R}, {T}, Sacrifice Denethor: Target player becomes the monarch. Denethor deals 3 damage to any target.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, scry 2.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Scry"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Elspeth, Knight-Errant": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": 1,
+     "type": "Loyalty"
+    },
+    "description": "[+1]: Create a 1/1 white Soldier creature token.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "White"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "enters_attacking": false,
+     "keywords": [],
+     "name": "Soldier",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Soldier"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": 1,
+     "type": "Loyalty"
+    },
+    "description": "[+1]: Target creature gets +3/+3 and gains flying until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "get +3/+3 and gains flying",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "type": "AddPower",
+         "value": 3
+        },
+        {
+         "type": "AddToughness",
+         "value": 3
+        },
+        {
+         "keyword": "Flying",
+         "type": "AddKeyword"
+        }
+       ]
+      }
+     ],
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": -8,
+     "type": "Loyalty"
+    },
+    "description": "[\u22128]: You get an emblem with \"Artifacts, creatures, enchantments, and lands you control have indestructible.\"",
+    "duration": null,
+    "effect": {
+     "statics": [
+      {
+       "active_zones": [
+        "Command"
+       ],
+       "affected": {
+        "filters": [
+         {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Artifact"
+          ]
+         },
+         {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Enchantment"
+          ]
+         },
+         {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Land"
+          ]
+         }
+        ],
+        "type": "Or"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "Artifacts, creatures, enchantments, and lands you control have indestructible",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "keyword": "Indestructible",
+         "type": "AddKeyword"
+        }
+       ]
+      }
+     ],
+     "triggers": [],
+     "type": "CreateEmblem"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Planeswalker"
+   ],
+   "subtypes": [
+    "Elspeth"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "oracle_text": "[+1]: Create a 1/1 white Soldier creature token.\n[+1]: Target creature gets +3/+3 and gains flying until end of turn.\n[\u22128]: You get an emblem with \"Artifacts, creatures, enchantments, and lands you control have indestructible.\"",
+  "triggers": []
+ },
+ "Felidar Sovereign": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Cat",
+    "Beast"
+   ],
+   "supertypes": []
+  },
+  "oracle_text": "Vigilance (Attacking doesn't cause this creature to tap.)\nLifelink (Damage dealt by this creature also causes you to gain that much life.)\nAt the beginning of your upkeep, if you have 40 or more life, you win the game.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "player": {
+        "type": "Controller"
+       },
+       "type": "LifeTotal"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 40
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, if you have 40 or more life, you win the game.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "type": "Controller"
+      },
+      "type": "WinTheGame"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Gideon, Ally of Zendikar": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": 1,
+     "type": "Loyalty"
+    },
+    "description": "[+1]: Until end of turn, ~ becomes a 5/5 Human Soldier Ally creature with indestructible that's still a planeswalker. Prevent all damage that would be dealt to him this turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "SelfRef"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "become a 5/5 Human Soldier Ally creature with indestructible that's still a planeswalker",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "type": "SetPower",
+         "value": 5
+        },
+        {
+         "type": "SetToughness",
+         "value": 5
+        },
+        {
+         "keyword": "Indestructible",
+         "type": "AddKeyword"
+        },
+        {
+         "core_type": "Creature",
+         "type": "AddType"
+        },
+        {
+         "set": "Creature",
+         "type": "RemoveAllSubtypes"
+        },
+        {
+         "subtype": "Human",
+         "type": "AddSubtype"
+        },
+        {
+         "subtype": "Soldier",
+         "type": "AddSubtype"
+        },
+        {
+         "subtype": "Ally",
+         "type": "AddSubtype"
+        }
+       ]
+      }
+     ],
+     "target": null,
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "amount": "All",
+      "recipient_scope": {
+       "type": "Single"
+      },
+      "scope": "AllDamage",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PreventDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": 0,
+     "type": "Loyalty"
+    },
+    "description": "[0]: Create a 2/2 white Knight Ally creature token.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "White"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "enters_attacking": false,
+     "keywords": [],
+     "name": "Knight Ally",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Knight",
+      "Ally"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": -4,
+     "type": "Loyalty"
+    },
+    "description": "[\u22124]: You get an emblem with \"Creatures you control get +1/+1.\"",
+    "duration": null,
+    "effect": {
+     "statics": [
+      {
+       "active_zones": [
+        "Command"
+       ],
+       "affected": {
+        "controller": "You",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "Creatures you control get +1/+1",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "type": "AddPower",
+         "value": 1
+        },
+        {
+         "type": "AddToughness",
+         "value": 1
+        }
+       ]
+      }
+     ],
+     "triggers": [],
+     "type": "CreateEmblem"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Planeswalker"
+   ],
+   "subtypes": [
+    "Gideon"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "oracle_text": "[+1]: Until end of turn, Gideon becomes a 5/5 Human Soldier Ally creature with indestructible that's still a planeswalker. Prevent all damage that would be dealt to him this turn.\n[0]: Create a 2/2 white Knight Ally creature token.\n[\u22124]: You get an emblem with \"Creatures you control get +1/+1.\"",
+  "triggers": []
+ },
+ "Koth of the Hammer": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": 1,
+     "type": "Loyalty"
+    },
+    "description": "[+1]: Untap target Mountain. It becomes a 4/4 red Elemental creature until end of turn. It's still a land.",
+    "duration": null,
+    "effect": {
+     "scope": {
+      "type": "Single"
+     },
+     "state": {
+      "type": "Untap"
+     },
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Mountain"
+       }
+      ]
+     },
+     "type": "SetTapState"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "become a 4/4 red Elemental creature",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "type": "SetPower",
+          "value": 4
+         },
+         {
+          "type": "SetToughness",
+          "value": 4
+         },
+         {
+          "colors": [
+           "Red"
+          ],
+          "type": "SetColor"
+         },
+         {
+          "core_type": "Creature",
+          "type": "AddType"
+         },
+         {
+          "set": "Creature",
+          "type": "RemoveAllSubtypes"
+         },
+         {
+          "subtype": "Elemental",
+          "type": "AddSubtype"
+         }
+        ]
+       }
+      ],
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": "UntilEndOfTurn",
+      "effect": {
+       "duration": "UntilEndOfTurn",
+       "static_abilities": [
+        {
+         "active_zones": [],
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "affected_zone": null,
+         "characteristic_defining": false,
+         "condition": null,
+         "description": "It's still a land",
+         "effect_zone": null,
+         "mode": "Continuous",
+         "modifications": [
+          {
+           "core_type": "Land",
+           "type": "AddType"
+          }
+         ]
+        }
+       ],
+       "target": {
+        "type": "ParentTarget"
+       },
+       "type": "GenericEffect"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": -2,
+     "type": "Loyalty"
+    },
+    "description": "[\u22122]: Add {R} for each Mountain you control.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "color_options": [
+       "Red"
+      ],
+      "count": {
+       "qty": {
+        "filter": {
+         "controller": "You",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Mountain"
+          }
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      },
+      "type": "AnyOneColor"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": -5,
+     "type": "Loyalty"
+    },
+    "description": "[\u22125]: You get an emblem with \"Mountains you control have '{T}: ~ deals 1 damage to any target.'\"",
+    "duration": null,
+    "effect": {
+     "statics": [
+      {
+       "active_zones": [
+        "Command"
+       ],
+       "affected": {
+        "controller": "You",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Land",
+         {
+          "Subtype": "Mountain"
+         }
+        ]
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "Mountains you control have \"{T}: ~ deals 1 damage to any target.\"",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "definition": {
+          "condition": null,
+          "cost": {
+           "type": "Tap"
+          },
+          "description": "{T}: ~ deals 1 damage to any target.",
+          "duration": null,
+          "effect": {
+           "amount": {
+            "type": "Fixed",
+            "value": 1
+           },
+           "target": {
+            "type": "Any"
+           },
+           "type": "DealDamage"
+          },
+          "forward_result": false,
+          "kind": "Activated",
+          "optional": false,
+          "optional_targeting": false,
+          "sub_ability": null,
+          "target_prompt": null
+         },
+         "type": "GrantAbility"
+        }
+       ]
+      }
+     ],
+     "triggers": [],
+     "type": "CreateEmblem"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Planeswalker"
+   ],
+   "subtypes": [
+    "Koth"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "oracle_text": "[+1]: Untap target Mountain. It becomes a 4/4 red Elemental creature until end of turn. It's still a land.\n[\u22122]: Add {R} for each Mountain you control.\n[\u22125]: You get an emblem with \"Mountains you control have '{T}: This land deals 1 damage to any target.'\"",
+  "triggers": []
+ },
+ "Praetor's Counsel": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Return all cards from your graveyard to your hand. Exile ~. You have no maximum hand size for the rest of the game.",
+    "duration": null,
+    "effect": {
+     "destination": "Hand",
+     "origin": "Graveyard",
+     "target": {
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": "Permanent",
+      "effect": {
+       "statics": [
+        {
+         "active_zones": [
+          "Command"
+         ],
+         "affected": null,
+         "affected_zone": null,
+         "characteristic_defining": false,
+         "condition": null,
+         "description": "You have no maximum hand size.",
+         "effect_zone": null,
+         "mode": "NoMaximumHandSize",
+         "modifications": []
+        }
+       ],
+       "triggers": [],
+       "type": "CreateEmblem"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "oracle_text": "Return all cards from your graveyard to your hand. Exile Praetor's Counsel. You have no maximum hand size for the rest of the game.",
+  "triggers": []
+ }
+}
