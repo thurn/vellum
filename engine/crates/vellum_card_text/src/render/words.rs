@@ -7,6 +7,7 @@ use crate::effect::Comparison;
 use crate::ids::{TurnStep, Zone};
 use crate::mana::{HybridCounts as _, SymbolCount};
 use crate::mana::{ManaColor, ManaCost, ManaSet};
+pub(crate) use crate::naming::{colors, hexproof_from, list, mana_color, named};
 use crate::words::Words;
 
 /// The name of a zone each player has one of: "library", "hand"
@@ -130,16 +131,6 @@ pub(super) fn plural(noun: &str) -> String {
         return format!("{noun}es");
     }
     format!("{noun}s")
-}
-
-/// Items joined as a list: "a", "a or b", "a, b, or c".
-pub(crate) fn list(items: &[String], conjunction: &str) -> String {
-    match items {
-        [] => String::new(),
-        [only] => only.clone(),
-        [first, second] => format!("{first} {conjunction} {second}"),
-        [init @ .., last] => format!("{}, {conjunction} {last}", init.join(", ")),
-    }
 }
 
 /// `text` with its first letter capitalized, as a sentence starts.
@@ -321,19 +312,6 @@ pub(super) fn mana_set(mana: ManaSet) -> String {
     list(&each, "or")
 }
 
-/// A constant's name as words: `FIRST_STRIKE` is "first strike".
-fn words_of(constant: &str) -> String {
-    constant.to_lowercase().replace('_', " ")
-}
-
-/// The names of the members of a set, in the order the set's list writes them.
-fn named<T: Copy>(set: T, all: &[(T, &str)], has: impl Fn(T, T) -> bool) -> Vec<String> {
-    all.iter()
-        .filter(|&&(member, _)| has(set, member))
-        .map(|&(_, name)| words_of(name))
-        .collect()
-}
-
 /// The card types of a set, in lower case: "artifact", "creature"
 /// ([CR 205.2a](https://yawgatog.com/resources/magic-rules/#R2052a)).
 pub(super) fn types(types: Types) -> Vec<String> {
@@ -358,12 +336,6 @@ pub(super) fn supertypes(supertypes: Supertypes) -> Vec<String> {
     named(supertypes, Supertypes::NAMED, Supertypes::contains)
 }
 
-/// The colors of a set, in lower case: "white", "blue"
-/// ([CR 105.1](https://yawgatog.com/resources/magic-rules/#R1051)).
-pub(super) fn colors(colors: Colors) -> Vec<String> {
-    named(colors, Colors::NAMED, Colors::contains)
-}
-
 /// The colors of a token, as Oracle text orders them: a pair whose colors are not neighbors
 /// in the order white, blue, black, red, green is said the other way round, as its mana
 /// symbols are ([`mana_text_in_pair_order`]): "green and white", "red and white", "green and
@@ -382,18 +354,6 @@ pub(super) fn colors_in_pair_order(set: Colors) -> Vec<String> {
     named
 }
 
-/// A kind of mana, in lower case: "red", "colorless".
-pub(crate) const fn mana_color(color: ManaColor) -> &'static str {
-    match color {
-        ManaColor::White => "white",
-        ManaColor::Blue => "blue",
-        ManaColor::Black => "black",
-        ManaColor::Red => "red",
-        ManaColor::Green => "green",
-        ManaColor::Colorless => "colorless",
-    }
-}
-
 /// What an object that becomes exactly these colors is: "white", "blue and red", or
 /// "colorless" with none ([CR 105.2c](https://yawgatog.com/resources/magic-rules/#R1052c)):
 /// "A colorless object has no color."
@@ -403,15 +363,6 @@ pub(super) fn color_words(set: Colors) -> String {
     } else {
         list(&colors(set), "and")
     }
-}
-
-/// The wording of one or more hexproof abilities with color qualities (CR 702.11f).
-pub(crate) fn hexproof_from(set: Colors) -> String {
-    let from: Vec<_> = colors(set)
-        .into_iter()
-        .map(|color| format!("from {color}"))
-        .collect();
-    format!("hexproof {}", list(&from, "and"))
 }
 
 /// What a spell with at least one color is in Oracle text: "spells that are one or more

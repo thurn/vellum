@@ -314,7 +314,7 @@ fn choosing_an_opponents_exiled_card_with_a_counter_lets_it_be_played_free() {
 
 #[test]
 fn choosing_an_exiled_card_with_a_counter_renders_its_permission() {
-    let text = vellum_card::render::render(&EXILE_PLAYER);
+    let text = vellum_card_text::render(&EXILE_PLAYER);
     assert!(text.contains("Choose an exiled card an opponent owns with a void counter on it. You may play it this turn without paying its mana cost."), "{text}");
 }
 

@@ -18,6 +18,8 @@ doctest = false
 # The pre-compiled engine facade (both `Small` and `Large` layouts at opt-level 1), plus the
 # library, kernel and card types the tests build test cards from.
 vellum_card = { path = "../vellum_card" }
+# Some tests also compare a test card's rules text.
+vellum_card_text = { path = "../vellum_card_text" }
 vellum_engine = { path = "../vellum_engine" }
 vellum_kernel = { path = "../vellum_kernel" }
 vellum_rules = { path = "../vellum_rules" }

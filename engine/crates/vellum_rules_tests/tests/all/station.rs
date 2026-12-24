@@ -187,7 +187,7 @@ fn a_tapped_creature_that_left_is_read_as_it_last_existed() {
 #[test]
 fn station_renders_its_keyword_and_symbol() {
     assert_eq!(
-        vellum_card::render::render_face(&SHIP, vellum_card::FaceIx::FRONT),
+        vellum_card_text::render_face(&SHIP, vellum_card::FaceIx::FRONT),
         "Station\n6+ | Flying"
     );
 }

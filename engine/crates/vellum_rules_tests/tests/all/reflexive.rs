@@ -169,7 +169,7 @@ fn with_no_creature_to_target_the_trigger_leaves_the_stack() {
 /// It renders as one paragraph, the reflexive ability inside the activated one's.
 #[test]
 fn it_renders_as_a_sentence_of_the_ability_that_makes_it() {
-    let text = vellum_card::render::render(&URN);
+    let text = vellum_card_text::render(&URN);
     assert!(
         text.contains(
             "{T}: Exile target card from a graveyard. When a creature card is exiled this way, \
@@ -271,7 +271,7 @@ fn reflexive_intervening_if_is_checked_again_on_resolution() {
 
 #[test]
 fn reflexive_intervening_if_renders_after_the_reflexive_event() {
-    let text = vellum_card::render::render(&SIGNALER);
+    let text = vellum_card_text::render(&SIGNALER);
     assert!(
         text.contains("When you do, if you control another red permanent, you gain 1 life."),
         "{text}"

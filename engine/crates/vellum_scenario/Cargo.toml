@@ -11,6 +11,8 @@ workspace = true
 
 [dependencies]
 vellum_card = { path = "../vellum_card" }
+# Writes the mana costs that a script's answers name.
+vellum_card_text = { path = "../vellum_card_text" }
 vellum_engine = { path = "../vellum_engine" }
 # Each commander's color identity, which a definition cannot give since it lacks the mana
 # symbols of some rules text (CR 903.4).

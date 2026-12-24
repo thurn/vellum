@@ -259,7 +259,7 @@ fn granted_flashback_still_casts_for_the_mana_cost_and_exiles() {
 #[test]
 fn printed_flashback_renders_its_cost_and_reminder() {
     let last = |def| {
-        vellum_card::render::render_face(def, FaceIx::FRONT)
+        vellum_card_text::render_face(def, FaceIx::FRONT)
             .lines()
             .last()
             .unwrap()

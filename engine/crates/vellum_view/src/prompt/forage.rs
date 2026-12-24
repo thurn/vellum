@@ -127,7 +127,7 @@ impl Forage {
             .skip(2)
             .filter(|(_, number)| numbers.contains(number))
             .map(|(cost, number)| {
-                let cost = vellum_card::render::render_cost(cost);
+                let cost = vellum_card_text::render_cost(cost);
                 (number, Msg::prompt_additional_cost_pay(cost))
             })
             .collect();

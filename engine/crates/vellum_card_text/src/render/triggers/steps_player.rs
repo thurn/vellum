@@ -39,7 +39,7 @@ pub(in crate::render) fn names_the_steps_player(ability: &crate::Ability) -> boo
     }
     let mut found = false;
     ability.walk(&mut |node| {
-        found |= matches!(node, crate::walk::Node::Players(Players::ThatPlayer));
+        found |= matches!(node, crate::Node::Players(Players::ThatPlayer));
     });
     found
 }

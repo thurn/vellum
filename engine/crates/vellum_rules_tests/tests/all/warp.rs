@@ -257,7 +257,7 @@ fn warp_does_not_exile_a_permanent_that_left_and_returned() {
 #[test]
 fn warp_renders_its_cost_and_reminder() {
     assert_eq!(
-        vellum_card::render::render_face(&WARPER, FaceIx::FRONT),
+        vellum_card_text::render_face(&WARPER, FaceIx::FRONT),
         "Flash\nWarp {W} (You may cast this card from your hand for its warp cost. \
          Exile this creature at the beginning of the next end step, then you may cast \
          it from exile on a later turn.)"

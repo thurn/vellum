@@ -73,7 +73,7 @@ fn returning_a_permanent_cost_uses_an_on_table_picker_for_either_seat() {
     const BATTLEFIELD: &[&str] = &[LAND.name];
     const LIBRARY: &[&str] = &[LAND.name; 6];
     assert_eq!(
-        vellum_card::render::render_casting_option(&SPELL, vellum_card::FaceIx::FRONT, ALTERNATIVE)
+        vellum_card_text::render_casting_option(&SPELL, vellum_card::FaceIx::FRONT, ALTERNATIVE)
             .as_deref(),
         Some(
             "You may return an Island you control to its owner's hand rather than pay this spell's mana cost."

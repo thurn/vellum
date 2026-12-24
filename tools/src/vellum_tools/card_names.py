@@ -35,6 +35,7 @@ ALLOWLIST: Path = paths.REPO / "data" / "card-names-allowlist.json"
 # expert system and its frozen copy, which this project leaves alone.
 SCOPE = (
     "engine/crates/vellum_card/src",
+    "engine/crates/vellum_card_text/src",
     "engine/crates/vellum_card_build/src",
     "engine/crates/vellum_kernel/src",
     "engine/crates/vellum_rules/src",

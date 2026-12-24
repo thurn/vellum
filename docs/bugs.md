@@ -284,9 +284,9 @@ was not found and fixed in the same session. Newest first.
   types, supertypes, and subtypes" (CR 205.1b), so the type is now added. Guard:
   the renderer no longer writes "It's still a land" for a land that sets a
   creature type without being an artifact (`animate` in
-  `vellum_card/src/render/modify/animated.rs`), so such a definition fails the
-  comparison with its Oracle text, and a generated scenario makes each land a
-  Coward before it is animated again (`retyped` in
+  `vellum_card_text/src/render/modify/animated.rs`), so such a definition fails
+  the comparison with its Oracle text, and a generated scenario makes each land
+  a Coward before it is animated again (`retyped` in
   `vellum_cards/src/derive/witness/effects/temporary.rs`). XMage has the same
   bug.
 
@@ -3831,9 +3831,9 @@ was not found and fixed in the same session. Newest first.
   Plainses, sacrifice this creature." `render::words::plural` added "es" to
   every noun ending in "s", and the subtype "Plains" is its own plural. Fixed:
   "Plains" is listed with the other subtypes that take no plural ending. Guard:
-  a render test in `vellum_card`'s `render/tests.rs` reads Dandân through the
-  change. No type can say which nouns are their own plural, so the list is the
-  guard, and `data/card-text-allowlist.json` shows any rendered text that
+  a render test in `vellum_card_text`'s `render/tests.rs` reads Dandân through
+  the change. No type can say which nouns are their own plural, so the list is
+  the guard, and `data/card-text-allowlist.json` shows any rendered text that
   changes.
 
 - **Casting a spell asked how to pay when tapping lands covered the cost.** With

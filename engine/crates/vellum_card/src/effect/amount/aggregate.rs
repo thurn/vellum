@@ -53,3 +53,20 @@ pub enum Quality {
     /// [CR 202.3a]: https://yawgatog.com/resources/magic-rules/#R2023a
     ManaValue,
 }
+
+impl Quality {
+    /// One value of it: "creature type".
+    pub const fn singular(self) -> &'static str {
+        match self {
+            Quality::CardType => "card type",
+            Quality::BasicLandType => "basic land type",
+            Quality::CreatureType => "creature type",
+            Quality::Color => "color",
+            Quality::Power => "power",
+            Quality::Name => "name",
+            Quality::CounterKind => "kind of counter",
+            Quality::Controller => "controller",
+            Quality::ManaValue => "mana value",
+        }
+    }
+}

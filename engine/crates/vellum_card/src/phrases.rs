@@ -216,7 +216,7 @@ pub const PUT_YOUR_COMMANDER_INTO_YOUR_HAND: Effect = sequence(&[
 pub const YOU_CONTROL_YOUR_COMMANDER: Condition = exists(&permanents(YOUR_COMMANDER));
 
 /// The permanents [`YOU_CONTROL_YOUR_COMMANDER`] looks for: commanders you own and control.
-pub(crate) const YOUR_COMMANDER: Filter = Filter::All(&[
+pub const YOUR_COMMANDER: Filter = Filter::All(&[
     Filter::Commander,
     Filter::Owned(&Players::You),
     Filter::Whose(&Players::You),

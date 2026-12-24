@@ -165,7 +165,7 @@ fn a_card_in_the_graveyard_is_cast_only_for_its_blitz_cost() {
 #[test]
 fn blitz_renders_its_keyword_line_and_the_graveyard_permission() {
     assert_eq!(
-        vellum_card::render::render_face(&BLITZER, FaceIx::FRONT),
+        vellum_card_text::render_face(&BLITZER, FaceIx::FRONT),
         "Blitz\u{2014}{W}, Pay 2 life. (If you cast this spell for its blitz cost, it gains haste \
          and \"When this creature dies, draw a card.\" Sacrifice it at the beginning of the next \
          end step.)\nYou may cast this card from your graveyard using its blitz ability."

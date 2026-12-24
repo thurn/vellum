@@ -314,9 +314,10 @@ impl Anchor {
         self.def.face(self.face)
     }
 
-    /// The word and the abilities it gives, as the card prints them: "Sultai — Whenever ...".
-    pub fn text(self) -> String {
-        vellum_card::render::render_anchor(self.def, self.face, self.word)
+    /// The card and face that list the word, and its place in the face's list, from which
+    /// `vellum_card_text::render_anchor` writes the word with the abilities it gives.
+    pub fn printed_at(self) -> (&'static CardDef, FaceIx, u8) {
+        (self.def, self.face, self.word)
     }
 
     /// Whether `ability` is one of the face's own that this word marks (see [CR 607.2m]): the choice

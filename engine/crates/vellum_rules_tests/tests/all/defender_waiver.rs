@@ -306,7 +306,7 @@ fn defender_without_waiver_still_blocks_normally() {
 
 #[test]
 fn render_defender_waiver_forms() {
-    let tyrannodon = vellum_card::render::render_face(&TYRANNODON, vellum_card::FaceIx::FRONT);
+    let tyrannodon = vellum_card_text::render_face(&TYRANNODON, vellum_card::FaceIx::FRONT);
     assert!(
         tyrannodon.contains(
             "As long as you control a creature with power 4 or greater, \
@@ -314,12 +314,12 @@ fn render_defender_waiver_forms() {
         ),
         "got:\n{tyrannodon}"
     );
-    let cuts = vellum_card::render::render_face(&CUTS_WALL, vellum_card::FaceIx::FRONT);
+    let cuts = vellum_card_text::render_face(&CUTS_WALL, vellum_card::FaceIx::FRONT);
     assert!(
         cuts.contains("{W}: This creature can attack this turn as though it didn't have defender."),
         "got:\n{cuts}"
     );
-    let alert = vellum_card::render::render_face(&GLOBAL_WAIVER, vellum_card::FaceIx::FRONT);
+    let alert = vellum_card_text::render_face(&GLOBAL_WAIVER, vellum_card::FaceIx::FRONT);
     assert!(
         alert.contains("Each creature you control can attack as though it didn't have defender."),
         "got:\n{alert}"

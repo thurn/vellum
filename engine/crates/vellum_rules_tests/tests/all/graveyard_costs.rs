@@ -325,7 +325,7 @@ fn a_defined_power_counts_the_graveyard_from_the_graveyard_and_the_stack() {
 
 #[test]
 fn the_escape_renders_its_cost() {
-    let rules = vellum_card::render::render_face(&ESCAPER, FaceIx::FRONT);
+    let rules = vellum_card_text::render_face(&ESCAPER, FaceIx::FRONT);
     assert_eq!(
         rules.lines().last().unwrap(),
         "Escape—{W}, Exile any number of other cards from your graveyard with four or more \

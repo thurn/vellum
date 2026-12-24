@@ -73,7 +73,7 @@ pub fn cost_choice_label<L: Layout>(
 ) -> Option<String> {
     vellum_engine::cost_alternatives(obs.shown(), t)
         .get(usize::from(index))
-        .map(vellum_card::render::render_cost)
+        .map(vellum_card_text::render_cost)
 }
 
 /// The way at `index` of forage's two (see CR 701.61a), as its cost is written: exiling cards
@@ -84,7 +84,7 @@ pub fn forage_label(index: u8) -> Option<String> {
         vellum_card::Cost::FORAGE_SACRIFICE,
     ]
     .get(usize::from(index))
-    .map(vellum_card::render::render_cost)
+    .map(vellum_card_text::render_cost)
 }
 
 /// The message for `option` of a prompt for `purpose` whose numbered options are always worded
@@ -148,7 +148,7 @@ pub fn catalog_label<L: Layout>(
     {
         let bit = vellum_engine::UnsignedNumber::to_u8_saturating(bit);
         let keyword = vellum_card::Keywords(1 << bit);
-        return Some(vellum_card::render::render_keyword(keyword));
+        return Some(vellum_card_text::render_keyword(keyword));
     }
     if d.prompt.purpose == vellum_card::Purpose::RemoveCounterKind
         && let Opt::Number(index) = o
@@ -742,7 +742,7 @@ fn activate_label<L: Layout>(
 /// A mana cost in braces, X first, as Oracle text writes it: "{X}{2}{W}{W}", the card
 /// renderer's form of it.
 pub fn mana_text(cost: ManaCost) -> String {
-    vellum_card::render::mana_text(cost)
+    vellum_card_text::mana_text(cost)
 }
 
 /// Activating ability `ability` of the object in `slot`.

@@ -51,12 +51,12 @@ impl Ability {
     }
 
     /// Whether its text names "you" ([`Ability::says_you`]).
-    pub(crate) const fn names_you(&self) -> bool {
+    pub const fn names_you(&self) -> bool {
         self.flags & SAYS_YOU != 0
     }
 
     /// How its text makes the join at `n`, if it says ([`Ability::joined`]).
-    pub(crate) const fn join(&self, n: usize) -> Option<Join> {
+    pub const fn join(&self, n: usize) -> Option<Join> {
         if n >= JOINS {
             return None;
         }

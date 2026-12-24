@@ -1,0 +1,20 @@
+[package]
+name = "vellum_card_text"
+version = "0.1.0"
+description = "A card definition rendered back to Oracle-style rules text, for tools and the UI"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+# The vocabulary this renders. Card files, the kernel and the rules do not depend on this crate,
+# so an edit to a template compiles none of them.
+vellum_card = { path = "../vellum_card" }
+
+[dev-dependencies]
+# Every shared dependency with the whole workspace's features, so that a build of this
+# package's tests alone builds what the whole workspace's does (vellum_workspace_hack).
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }

@@ -419,7 +419,7 @@ fn large_replicate_pays_for_the_original_and_every_copy() {
 fn spell_or_triggered_ability_targets_colored_trigger_and_colorless_spell_only() {
     // 1. Renders Oracle text cleanly.
     assert_eq!(
-        vellum_card::render::render(&CONSIGN),
+        vellum_card_text::render(&CONSIGN),
         "Replicate {1}\nCounter target triggered ability or colorless spell."
     );
 

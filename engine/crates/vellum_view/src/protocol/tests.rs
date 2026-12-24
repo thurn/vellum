@@ -194,7 +194,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
     const DECK: &[(u8, &str)] = &[(40, SPELL.name)];
 
     assert_eq!(
-        vellum_card::render::render_face(&SPELL, FaceIx::FRONT),
+        vellum_card_text::render_face(&SPELL, FaceIx::FRONT),
         "Choose three. You may choose the same mode more than once.\n• You gain 1 life.\n• Draw a card."
     );
     let table = GameTable::new(Format::CONSTRUCTED, &TABLE, [DECK, DECK]).unwrap();

@@ -145,7 +145,7 @@ pub fn prompt_view<L: Layout>(
         && d.prompt.part == Part::Pick
         && let Some((spec, words, pick, total)) = crate::protocol::rules_text::modal_target(t, obs)
     {
-        let subject = vellum_card::render::render_target_subject(*spec, &words);
+        let subject = vellum_card_text::render_target_subject(*spec, &words);
         view.title = modal_target_title(subject.as_deref(), pick, total);
     }
     view
@@ -221,7 +221,7 @@ fn word_selection<L: Layout>(
         // "Choose a creature you control or a warped creature card you own in exile."
         Purpose::Choose
             if let Some((objects, words)) = vellum_engine::objects_being_chosen(obs.shown(), t)
-                && let Some(what) = vellum_card::render::render_choosable(*objects, &words) =>
+                && let Some(what) = vellum_card_text::render_choosable(*objects, &words) =>
         {
             view.title = Msg::prompt_choose_from_exile(what);
         }
@@ -238,7 +238,7 @@ fn word_selection<L: Layout>(
                 .last()
                 .map_or(vellum_card::Words::NONE, |entry| obs.entry_words(entry));
             let name =
-                |kind: &vellum_card::Filter| vellum_card::render::render_card_filter(*kind, &words);
+                |kind: &vellum_card::Filter| vellum_card_text::render_card_filter(*kind, &words);
             view.title = match kinds {
                 [a, b, c] => {
                     // "A black, a green, and a blue card": the noun they share is said once.
@@ -430,7 +430,7 @@ fn show_choices<L: Layout>(
                 Msg::prompt_remove_counter_kind_option(kind.name())
             } else if d.prompt.purpose == Purpose::ChooseKeyword {
                 let keyword = vellum_card::Keywords(1 << number);
-                Msg::prompt_choose_keyword_option(vellum_card::render::render_keyword(keyword))
+                Msg::prompt_choose_keyword_option(vellum_card_text::render_keyword(keyword))
             } else if d.prompt.purpose == Purpose::CostChoice {
                 Msg::prompt_cost_choice_option(crate::protocol::cost_choice_label(t, obs, number)?)
             } else if d.prompt.purpose == Purpose::Dungeon {
@@ -448,7 +448,8 @@ fn show_choices<L: Layout>(
             } else {
                 // The card's own text: an anchor word's abilities, or a room's.
                 Msg::literal(if d.prompt.purpose == Purpose::Anchor {
-                    t.anchor(number)?.text()
+                    let (def, face, word) = t.anchor(number)?.printed_at();
+                    vellum_card_text::render_anchor(def, face, word)
                 } else {
                     room_label(t, obs, d.player, number)?
                 })

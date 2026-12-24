@@ -101,6 +101,13 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
         "vellum_workspace_hack",
     ):
         assert packages[name]["opt-level"] == 0, name
+    # A set crate that keeps an incremental cache costs more on each vocabulary edit than the cache
+    # saves (the root `Cargo.toml`), and Cargo has no pattern that names them all.
+    for crate in sorted((paths.ENGINE / "cards").iterdir()):
+        if (crate / "Cargo.toml").is_file():
+            assert (
+                packages.get(crate.name, {}).get("incremental") is False
+            ), f"add [profile.test.package.{crate.name}] with incremental = false to Cargo.toml"
     for label, command in cli_commands().items():
         assert package_selection(command) == paths.CLI_SCOPE, label
         assert command[command.index("--profile") + 1] == "test", label

@@ -293,7 +293,7 @@ fn mode_costs<L: Layout>(
         .filter(|modal| modal.has_mode_costs())
         .into_iter()
         .flat_map(|modal| modal.modes)
-        .map(|mode| vellum_card::render::mana_text(mode.cost))
+        .map(|mode| vellum_card_text::mana_text(mode.cost))
 }
 
 /// The pawprints of each mode of a spell that chooses them within a budget, in printed order

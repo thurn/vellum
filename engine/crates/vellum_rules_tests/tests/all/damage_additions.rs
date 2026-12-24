@@ -313,8 +313,7 @@ fn damage_replacements_render_as_oracle_text() {
     static TORBRANS: Replacement = damage_plus(&RED_TO_OPPONENTS, 2);
     static TORTURE_PITS: Replacement = damage_plus(&YOURS_TO_OPPONENTS, 2);
     static FURNACES: Replacement = Replacement::multiplies_damage(2);
-    let render =
-        |r: &'static Replacement| vellum_card::render::render_ability(&Ability::replacing(r));
+    let render = |r: &'static Replacement| vellum_card_text::render_ability(&Ability::replacing(r));
     assert_eq!(
         render(&TORBRANS),
         "If a red source you control would deal damage to an opponent or a permanent an \

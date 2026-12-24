@@ -73,9 +73,9 @@ fn whole_cost(cost: ManaCost, parts: &[CostPart]) -> Msg {
     words.extend(parts.iter().filter_map(|part| match part {
         CostPart::Life(n) => Some(Msg::prompt_candidate_life(Arg::Number((*n).into()))),
         // The card renderer's rules text for the payment: card text, which is data.
-        CostPart::PayCounters(kind, n) => Some(Msg::literal(vellum_card::render::counter_payment(
-            *kind, *n,
-        ))),
+        CostPart::PayCounters(kind, n) => {
+            Some(Msg::literal(vellum_card_text::counter_payment(*kind, *n)))
+        }
         // A discard an effect asks for rather than the mana cost.
         CostPart::Chosen(CostAction::Discard, _) => Some(Msg::prompt_candidate_discard_card()),
         part => exile_text(part),
@@ -105,7 +105,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 // "Kicker—Sacrifice a creature": the cost as Oracle text writes it, lowercased
                 // after "with kicker" as evoke's exiled card is.
                 CastingOption::Kicker { cost, parts, .. } if !parts.is_empty() => {
-                    let text = vellum_card::render::render_cost(&Cost::of(cost, parts));
+                    let text = vellum_card_text::render_cost(&Cost::of(cost, parts));
                     Msg::prompt_candidate_with_kicker(lowercase_first(&text))
                 }
                 CastingOption::Kicker { cost, .. } => Msg::prompt_candidate_with_kicker(mana(cost)),
@@ -140,7 +140,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                     parts: parts @ [_, ..],
                     ..
                 } => {
-                    let text = vellum_card::render::render_cost(&Cost::of(ManaCost::NONE, parts));
+                    let text = vellum_card_text::render_cost(&Cost::of(ManaCost::NONE, parts));
                     Msg::prompt_candidate_for(lowercase_first(&text))
                 }
                 // CR 702.138a: escape lets a player cast a card from their graveyard for its
@@ -210,9 +210,9 @@ pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
         | CastingOption::Warp { cost, parts }
             if !parts.is_empty() =>
         {
-            vellum_card::render::render_cost(&Cost::of(cost, parts))
+            vellum_card_text::render_cost(&Cost::of(cost, parts))
         }
-        CastingOption::Gift => vellum_card::render::render_gift(face).unwrap_or_default(),
+        CastingOption::Gift => vellum_card_text::render_gift(face).unwrap_or_default(),
         CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. }
             if let Some(what) = super::rules_text::optionally_beheld(option) =>
         {
@@ -318,7 +318,7 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool) -> Msg {
         match *part {
             // The card renderer's rules text for the payment: card text, which is data.
             CostPart::PayCounters(kind, n) => {
-                parts.push(Msg::literal(vellum_card::render::counter_payment(kind, n)));
+                parts.push(Msg::literal(vellum_card_text::counter_payment(kind, n)));
             }
             CostPart::This(CostAction::Tap) => parts.push(Msg::literal("{T}")),
             CostPart::This(CostAction::Sacrifice) => {

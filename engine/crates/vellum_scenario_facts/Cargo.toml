@@ -10,10 +10,12 @@ publish = false
 workspace = true
 
 [dependencies]
-# The vocabulary and the scenario value types, and nothing else: the facts are read from
+# The vocabulary, its rules text and the scenario value types, and nothing else: the facts are read from
 # definitions alone, so an edit to the rules must not rebuild this crate. It was part of
 # `vellum_scenario`, which rebuilds with every rules edit.
 vellum_card = { path = "../vellum_card" }
+# Writes the costs and cast conditions the facts carry.
+vellum_card_text = { path = "../vellum_card_text" }
 vellum_scenario_types = { path = "../vellum_scenario_types" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

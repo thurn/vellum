@@ -181,7 +181,7 @@ fn a_permanent_that_enters_during_its_controllers_upkeep_owes_echo_at_the_next()
 #[test]
 fn echo_renders_the_keyword_and_its_reminder() {
     assert_eq!(
-        vellum_card::render::render_face(&ECHOER, vellum_card::FaceIx::FRONT),
+        vellum_card_text::render_face(&ECHOER, vellum_card::FaceIx::FRONT),
         "Echo {1} (At the beginning of your upkeep, if this came under your control since the \
          beginning of your last upkeep, sacrifice it unless you pay its echo cost.)"
     );

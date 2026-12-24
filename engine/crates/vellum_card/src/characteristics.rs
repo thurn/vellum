@@ -12,7 +12,7 @@ macro_rules! bitset {
             $($(#[$fmeta])* pub const $flag: $name = $name(1 << $bit);)*
 
             /// Every member with the name of its constant, in the order written, so that a
-            /// tool can name each member ([`crate::render`]) and a new member is named the
+            /// tool can name each member (`vellum_card_text`) and a new member is named the
             /// moment it is added: `FIRST_STRIKE` is "first strike".
             pub const NAMED: &[($name, &str)] = &[$(($name::$flag, stringify!($flag))),*];
 

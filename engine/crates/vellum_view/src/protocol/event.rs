@@ -348,7 +348,7 @@ pub fn heard<L: Layout>(
                         .spell_ability_with(costs)
                         .and_then(vellum_card::Ability::modes)
                     {
-                        let text = vellum_card::render::render_chosen_modes(
+                        let text = vellum_card_text::render_chosen_modes(
                             def,
                             face,
                             modal,

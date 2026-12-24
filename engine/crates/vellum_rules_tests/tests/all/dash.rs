@@ -151,7 +151,7 @@ fn dash_does_not_return_a_phased_out_permanent() {
 #[test]
 fn dash_renders_the_keyword_and_its_reminder() {
     assert_eq!(
-        vellum_card::render::render_face(&RUNNER, FaceIx::FRONT),
+        vellum_card_text::render_face(&RUNNER, FaceIx::FRONT),
         "Dash {W} (You may cast this spell for its dash cost. If you do, it gains haste, \
          and it's returned from the battlefield to its owner's hand at the beginning of the next end step.)"
     );

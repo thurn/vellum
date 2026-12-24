@@ -14,6 +14,8 @@ workspace = true
 [dependencies]
 # The vocabulary a card's effect data is written in.
 vellum_card = { path = "../vellum_card" }
+# The rules text that `vellum_scenario render` prints and the tests compare.
+vellum_card_text = { path = "../vellum_card_text", optional = true }
 # The card names and the fixed decklists, re-exported here.
 vellum_card_names = { path = "../vellum_card_names" }
 # The tokens and props card files share, re-exported here.
@@ -99,6 +101,7 @@ vellum_exhaust = { path = "../vellum_exhaust" }
 # Every card's scenarios, the `SCENARIOS` table, the generated positions and the dump binary.
 # Tests and tools turn it on; the app never does.
 scenarios = [
+    "dep:vellum_card_text",
     "dep:vellum_kernel",
     "dep:vellum_scenario",
     "dep:vellum_scenario_types",

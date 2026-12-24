@@ -24,6 +24,17 @@ pub enum Stat {
     Toughness,
 }
 
+impl Stat {
+    /// The number's name: "power", "mana value".
+    pub const fn name(self) -> &'static str {
+        match self {
+            Stat::Power => "power",
+            Stat::Toughness => "toughness",
+            Stat::ManaValue => "mana value",
+        }
+    }
+}
+
 /// What a [`Filter::Stat`] compares the object's number with.
 ///
 /// A filter holds at most one value that is not a [`StatValue::Number`], because its reader

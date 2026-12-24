@@ -86,10 +86,10 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
     }
     let colors = changes.hexproof_colors();
     if !colors.is_empty() {
-        rules.push(crate::render::words::hexproof_from(colors));
+        rules.push(crate::naming::hexproof_from(colors));
     }
     for color in ManaColor::ALL {
-        let kind = crate::render::words::mana_color(color);
+        let kind = crate::naming::mana_color(color);
         if changes.contains(PlayerRules::keeps_unspent_mana(color)) {
             rules.push(format!("unspent {kind} mana that isn't lost"));
         }
@@ -102,7 +102,7 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
     if rules.is_empty() {
         "with no change to themselves".to_owned()
     } else {
-        format!("with {}", crate::render::words::list(&rules, "and"))
+        format!("with {}", crate::naming::list(&rules, "and"))
     }
 }
 
@@ -574,7 +574,7 @@ impl RuleChange {
 }
 
 /// The name of a keyword that [`Governed::GrantPayment`] gives.
-pub(crate) fn payment_keyword(keyword: Keywords) -> &'static str {
+pub fn payment_keyword(keyword: Keywords) -> &'static str {
     if keyword.contains(Keywords::DELVE) {
         "delve"
     } else if keyword.contains(Keywords::CONVOKE) {

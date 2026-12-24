@@ -15,8 +15,9 @@ bench = false
 workspace = true
 
 [dependencies]
-# The renderer (`vellum_card::render`) writes an ability's rules text where its card prints none.
 vellum_card = { path = "../vellum_card" }
+# The renderer, which writes an ability's rules text where its card prints none.
+vellum_card_text = { path = "../vellum_card_text" }
 vellum_card_store = { path = "../vellum_card_store", default-features = false }
 # The message value that views and errors carry instead of finished wording.
 vellum_messages = { path = "../vellum_messages", features = ["serde"] }

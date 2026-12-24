@@ -1,11 +1,11 @@
 //! Building the open decision, its refusals and what passing leads to.
 
-use vellum_card::render::{
+use vellum_card::{Behavior, Effect, Filter, Objects, Rewrite, Words};
+use vellum_card_text::{
     opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
     render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_among,
     render_divided_recipients, render_optional_card_filter, render_optional_target_subject,
 };
-use vellum_card::{Behavior, Effect, Filter, Objects, Rewrite, Words};
 use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
 use vellum_engine::layout::Queue;
 use vellum_engine::state::{CastStep, Pending, StackEntry, TurnStep};
@@ -432,7 +432,7 @@ fn one_target_what<L: Layout>(
         (true, true) => Some(render_optional_card_filter(spec.filter, &words)),
         (true, false) => Some(render_card_filter(spec.filter, &words)),
         (false, true) => render_optional_target_subject(spec, &words),
-        (false, false) => vellum_card::render::render_target_subject(spec, &words),
+        (false, false) => vellum_card_text::render_target_subject(spec, &words),
     }
 }
 
@@ -553,7 +553,7 @@ fn decision_what<L: Layout>(
     if d.prompt.purpose == Purpose::TapX {
         let n = u8::try_from(d.prompt.count).unwrap_or(u8::MAX);
         return vellum_engine::chosen_cost_being_paid(obs.shown(), t).map(|(_, chosen, words)| {
-            vellum_card::render::render_tapped_permanents(chosen.filter, n, &words)
+            vellum_card_text::render_tapped_permanents(chosen.filter, n, &words)
         });
     }
     if matches!(
@@ -626,7 +626,7 @@ fn decision_what<L: Layout>(
     {
         let n = u8::try_from(d.prompt.count).unwrap_or(u8::MAX);
         let words = obs.shown().entry_words(e);
-        return Some(vellum_card::render::render_tapped_permanents(
+        return Some(vellum_card_text::render_tapped_permanents(
             filter, n, &words,
         ));
     }
@@ -651,7 +651,7 @@ fn of_color_what<L: Layout>(
     let filter = resolving.ability_in(t)?.filter_at(d.filter?)?;
     let words = obs.shown().entry_words(resolving);
     let color = d.prompt.count;
-    Some(vellum_card::render::render_permanent_of_color(
+    Some(vellum_card_text::render_permanent_of_color(
         filter, color, &words,
     ))
 }

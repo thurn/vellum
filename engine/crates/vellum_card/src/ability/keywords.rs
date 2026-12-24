@@ -57,17 +57,17 @@ mod encore;
 mod entry;
 mod equip;
 mod gift;
-pub(crate) use counters::{
+pub use counters::{
     CounterKeyword, FADING_UPKEEP, GRAFT_MOVE, VANISHING_SACRIFICE, VANISHING_UPKEEP,
     counter_keyword,
 };
 pub use entry::DEVOUR_MOST;
-pub(crate) use entry::{
+pub use entry::{
     EntryKeyword, RAVENOUS_COUNTERS, RAVENOUS_DRAW, RIOT, UNLEASH, UNLEASHED_CANT_BLOCK, devour_of,
     entry_choice_of,
 };
 
-pub(crate) static CASCADE: Effect = Effect::Sequence(&[
+pub static CASCADE: Effect = Effect::Sequence(&[
     Effect::ExileUntil {
         player: Players::You,
         matching: ExileMatch::Card {
@@ -145,7 +145,7 @@ static UMBRA_ARMOR: RuleChange = RuleChange {
 const PROWESS_TRIGGER: Trigger = Trigger::casts(Players::You, noncreature());
 
 /// Prowess's effect: this creature gets +1/+1 until end of turn (CR 702.108a).
-pub(crate) static PROWESS_BONUS: Effect = Effect::Modify {
+pub static PROWESS_BONUS: Effect = Effect::Modify {
     objects: Objects::This,
     modifications: &[Modification::ModifyPt(1, 1)],
     duration: Duration::EndOfTurn,
@@ -169,7 +169,7 @@ pub const EARTHBEND_BECOMES: &[Modification] = &[
 /// What a suspected permanent has (see CR 701.60c): "menace and “This creature can’t block”".
 pub const SUSPECTED_KEYWORDS: Keywords = Keywords::MENACE.union(Keywords::CANT_BLOCK);
 /// [`SUSPECTED_KEYWORDS`], as the layer change that suspecting a creature starts.
-pub(crate) const SUSPECTED: &[Modification] = &[Modification::AddKeywords(SUSPECTED_KEYWORDS)];
+pub const SUSPECTED: &[Modification] = &[Modification::AddKeywords(SUSPECTED_KEYWORDS)];
 const EARTHBEND_DEPARTURE: Trigger = Trigger::of(
     TriggerEvent::DiesOrExiled,
     Subject::Carried(Filter::Types(Types::LAND)),

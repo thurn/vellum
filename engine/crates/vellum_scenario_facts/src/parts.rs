@@ -82,7 +82,7 @@ pub(crate) fn mana_facts(mana: ManaSet) -> ManaFacts {
 /// A mana cost in Scryfall's notation, as "{X}{2}{W}{U}" or "{1}{W/B}{W/B}", as the card
 /// renderer writes it; `None` for no mana at all.
 pub(crate) fn mana_text(cost: ManaCost) -> Option<String> {
-    (!cost.is_zero()).then(|| vellum_card::render::mana_text(cost))
+    (!cost.is_zero()).then(|| vellum_card_text::mana_text(cost))
 }
 
 /// What a dig takes, as the oracle exporter reads it: a count for "put [n] of them into your

@@ -303,7 +303,7 @@ fn priced<L: Layout>(at: Payment, s: &State<L>, t: &GameTable) -> Payment {
         Some(x) if at.cost.is_none() => Payment {
             cost: L::Count::try_from_u64(x)
                 .and_then(|x| cost_being_cast(s, t, x))
-                .map(vellum_card::render::mana_text),
+                .map(vellum_card_text::mana_text),
             ..at
         },
         _ => at,

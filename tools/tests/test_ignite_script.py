@@ -273,6 +273,7 @@ def test_an_engine_crate_or_data_edit_relists_every_moment() -> None:
         "engine/crates/vellum_rules/src/lib.rs",
         "engine/crates/vellum_kernel/src/lib.rs",
         "engine/crates/vellum_card/src/lib.rs",
+        "engine/crates/vellum_card_text/src/lib.rs",
         "engine/crates/vellum_session/src/lib.rs",
         "engine/crates/vellum_scenario/src/lib.rs",
         "engine/crates/vellum_cli/src/lib.rs",

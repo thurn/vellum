@@ -57,14 +57,14 @@ pub(crate) static TRIBUTE: [Replacement; ENTRIES] = {
 };
 
 /// Riot's replacement (CR 702.136a).
-pub(crate) static RIOT: Replacement = Replacement::riot();
+pub static RIOT: Replacement = Replacement::riot();
 
 /// Unleash's replacement (CR 702.98a).
-pub(crate) static UNLEASH: Replacement = Replacement::unleash();
+pub static UNLEASH: Replacement = Replacement::unleash();
 
 /// Unleash's "This permanent can't block as long as it has a +1/+1 counter on it"
 /// (CR 702.98a).
-pub(crate) static UNLEASHED_CANT_BLOCK: RuleChange = RuleChange {
+pub static UNLEASHED_CANT_BLOCK: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::Block(Objects::This),
     when: When::Never,
@@ -77,7 +77,7 @@ static HAS_PLUS_ONE: Condition = Condition::Is(
 );
 
 /// Ravenous's "This permanent enters with X +1/+1 counters on it" (CR 702.156a).
-pub(crate) static RAVENOUS_COUNTERS: Replacement =
+pub static RAVENOUS_COUNTERS: Replacement =
     Replacement::enters_with_counters(CounterKind::PlusOne, &Amount::X);
 
 /// Ravenous's "if X is 5 or more" (CR 702.156a), the X its spell was cast with (see
@@ -86,7 +86,7 @@ static X_FIVE_OR_MORE: Condition =
     Condition::Compare(Amount::X, Comparison::AtLeast, Amount::Fixed(5));
 
 /// Ravenous's "draw a card" (CR 702.156a).
-pub(crate) static RAVENOUS_DRAW: Effect = crate::effect::build::draw(Players::You, 1);
+pub static RAVENOUS_DRAW: Effect = crate::effect::build::draw(Players::You, 1);
 
 /// Exploit's effect (CR 702.110a).
 pub(crate) static EXPLOIT: Effect = Effect::Keyword(&KeywordEffect::Exploit);
@@ -200,7 +200,7 @@ impl Ability {
 }
 
 /// The N and the filter of a devour replacement, if `replacement` is one.
-pub(crate) const fn devour_of(replacement: &Replacement) -> Option<(u8, &'static Filter)> {
+pub const fn devour_of(replacement: &Replacement) -> Option<(u8, &'static Filter)> {
     if let Rewrite::ForEach {
         action: EntryAction::Sacrifice,
         per,
@@ -214,7 +214,7 @@ pub(crate) const fn devour_of(replacement: &Replacement) -> Option<(u8, &'static
 }
 
 /// The keyword of an amplify or tribute replacement, if `replacement` is one, with its N.
-pub(crate) const fn entry_choice_of(replacement: &Replacement) -> Option<(EntryKeyword, u8)> {
+pub const fn entry_choice_of(replacement: &Replacement) -> Option<(EntryKeyword, u8)> {
     if let Rewrite::ForEach {
         action: EntryAction::RevealFromHand,
         per,
@@ -231,7 +231,7 @@ pub(crate) const fn entry_choice_of(replacement: &Replacement) -> Option<(EntryK
 
 /// A numbered keyword whose permanent chooses as it enters ([`entry_choice_of`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum EntryKeyword {
+pub enum EntryKeyword {
     Amplify,
     Tribute,
 }

@@ -94,31 +94,3 @@ pub(in crate::render) const fn with_different(quality: Quality) -> Option<&'stat
         | Quality::ManaValue => None,
     }
 }
-
-impl Stat {
-    /// The number's name: "power", "mana value".
-    pub(in crate::render) const fn name(self) -> &'static str {
-        match self {
-            Stat::Power => "power",
-            Stat::Toughness => "toughness",
-            Stat::ManaValue => "mana value",
-        }
-    }
-}
-
-impl Quality {
-    /// One value of it: "creature type".
-    pub(in crate::render) const fn singular(self) -> &'static str {
-        match self {
-            Quality::CardType => "card type",
-            Quality::BasicLandType => "basic land type",
-            Quality::CreatureType => "creature type",
-            Quality::Color => "color",
-            Quality::Power => "power",
-            Quality::Name => "name",
-            Quality::CounterKind => "kind of counter",
-            Quality::Controller => "controller",
-            Quality::ManaValue => "mana value",
-        }
-    }
-}

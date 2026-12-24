@@ -206,7 +206,7 @@ fn advance_to_step(g: &mut Game, target_turn: u16, step: TurnStep) {
 #[test]
 fn wording_matches_oracle() {
     assert_eq!(
-        vellum_card::render::render_ability_of(
+        vellum_card_text::render_ability_of(
             &MAKO,
             vellum_card::FaceIx::FRONT,
             &MAKO.faces[0].abilities[0]
@@ -214,7 +214,7 @@ fn wording_matches_oracle() {
         "Whenever you discard one or more cards, put that many +1/+1 counters on this creature."
     );
     assert_eq!(
-        vellum_card::render::render_ability_of(
+        vellum_card_text::render_ability_of(
             &INTI_LIKE,
             vellum_card::FaceIx::FRONT,
             &INTI_LIKE.faces[0].abilities[0],

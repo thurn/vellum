@@ -3,7 +3,7 @@
 //! search of its caster's library and graveyard.
 
 use vellum_card::Subtype;
-use vellum_card::render::{render_card_filter, render_optional_card_filter};
+use vellum_card_text::{render_card_filter, render_optional_card_filter};
 use vellum_engine::Layout;
 use vellum_engine::state::Pending;
 use vellum_messages::Msg;

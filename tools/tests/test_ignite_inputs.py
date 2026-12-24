@@ -190,7 +190,7 @@ def test_the_exporters_tests_are_selected_by_what_they_read_alone() -> None:
             assert python.covers(inputs, path), f"{test} reads {path}"
         for path in (
             "engine/cards/cards_1993/lea/counterspell.rs",
-            "engine/crates/vellum_card/src/render/clauses.rs",
+            "engine/crates/vellum_card_text/src/render/clauses.rs",
             "data/card-text-allowlist.json",
             "data/oracle-exporter-gaps.json",
             "data/pytest-reads.json",

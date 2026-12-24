@@ -1,6 +1,6 @@
 """`card render [names | --all]`: each card's rendered rules text against its Oracle text.
 
-A card's definition is data, and `vellum_card::render` turns it back into English. When the English
+A card's definition is data, and `vellum_card_text` turns it back into English. When the English
 differs from the card's Oracle text in the card store, either the definition does something other
 than the card says (a rules error, which is the reason this check exists) or a template words it differently.
 

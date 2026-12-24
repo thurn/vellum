@@ -595,14 +595,14 @@ fn seventeen_lent_rows_are_full_in_small_and_widened_equals_large() {
 /// Rendering of `Modification::Lend` produces the expected Oracle phrasing.
 #[test]
 fn renders_lent_static_abilities() {
-    let cauldron_text = vellum_card::render::render_face(&CAULDRON, FaceIx::FRONT);
+    let cauldron_text = vellum_card_text::render_face(&CAULDRON, FaceIx::FRONT);
     assert!(
         cauldron_text.contains(
             "have all activated abilities of all creature cards exiled with this artifact"
         ),
         "unexpected cauldron text: {cauldron_text}"
     );
-    let ooze_text = vellum_card::render::render_face(&OOZE, FaceIx::FRONT);
+    let ooze_text = vellum_card_text::render_face(&OOZE, FaceIx::FRONT);
     assert!(
         ooze_text.contains("has all activated abilities of all creature cards in all graveyards"),
         "unexpected ooze text: {ooze_text}"

@@ -220,7 +220,7 @@ fn linked_exile_stops_producing_mana_when_the_card_leaves_exile() {
 #[test]
 fn linked_exile_mana_renders_as_card_text() {
     assert_eq!(
-        vellum_card::render::render_ability(&SOURCE.faces[0].abilities[1]),
+        vellum_card_text::render_ability(&SOURCE.faces[0].abilities[1]),
         "{T}: Add one mana of any of the exiled card's colors."
     );
 }

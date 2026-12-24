@@ -21,7 +21,8 @@ impl Ability {
     }
 
     /// Copies the ability with the mana a particular activation costs, for rendering.
-    pub(crate) const fn with_mana_cost(mut self, mana: crate::ManaCost) -> Self {
+    #[must_use]
+    pub const fn with_mana_cost(mut self, mana: crate::ManaCost) -> Self {
         self.cost.mana = mana;
         self
     }

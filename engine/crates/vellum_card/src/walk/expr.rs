@@ -91,7 +91,7 @@ impl Filter {
 }
 
 impl Objects {
-    pub(super) fn walk(&self, visit: Visit) {
+    pub fn walk(&self, visit: Visit) {
         visit(Node::Objects(self));
         match self {
             Objects::This
@@ -144,7 +144,7 @@ impl Objects {
 }
 
 impl Players {
-    pub(super) fn walk(&self, visit: Visit) {
+    pub fn walk(&self, visit: Visit) {
         visit(Node::Players(self));
         match self {
             Players::You

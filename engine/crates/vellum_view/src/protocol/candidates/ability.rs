@@ -28,7 +28,7 @@ pub(super) fn ability_text<L: Layout>(
                 && let Some(mana) = activation_mana(t, obs, slot, activated)
                 && mana != activated.cost().mana
             {
-                return Some(vellum_card::render::render_activation_of(
+                return Some(vellum_card_text::render_activation_of(
                     def, face, activated, &words, mana,
                 ));
             }
@@ -39,7 +39,7 @@ pub(super) fn ability_text<L: Layout>(
             let words = obs.trigger_words(&trigger);
             let Some(ability) = trigger.of.ability.face_ability() else {
                 let face = t.def(trigger.of.card).face(trigger.of.face);
-                return Some(vellum_card::render::render_ability_read(
+                return Some(vellum_card_text::render_ability_read(
                     trigger.of.ability.of_face(face),
                     &words,
                 ));

@@ -113,6 +113,6 @@ fn a_gift_of_a_card_is_named_as_the_card_names_it() {
         .get(SCRAPSHOOTER)
         .expect("Scrapshooter is implemented")
         .face(FaceIx::FRONT);
-    let gift = vellum_card::render::render_gift(face);
+    let gift = vellum_card_text::render_gift(face);
     assert_eq!(gift.as_deref(), Some("a card"));
 }

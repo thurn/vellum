@@ -88,5 +88,5 @@ pub(super) fn any_number_what<L: Layout>(
             Purpose::Sacrifice | Purpose::AttachEach | Purpose::RemoveCounterEach
         );
     let entry = resolving.filter(|_| any_number)?;
-    vellum_card::render::render_any_number(entry.ability_in(t)?, &obs.shown().entry_words(entry))
+    vellum_card_text::render_any_number(entry.ability_in(t)?, &obs.shown().entry_words(entry))
 }

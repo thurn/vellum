@@ -280,7 +280,7 @@ impl Ability {
 
 impl ManaRestriction {
     /// The filters and players the restriction names.
-    pub(super) fn walk(&self, visit: Visit) {
+    pub fn walk(&self, visit: Visit) {
         self.cast.walk(visit);
         if let Some(abilities) = self.also.ability_sources() {
             abilities.walk(visit);
@@ -349,7 +349,7 @@ impl LayerSpec {
 }
 
 impl Modification {
-    pub(super) fn walk(&self, visit: Visit) {
+    pub fn walk(&self, visit: Visit) {
         if let Some((power, toughness)) = self.pt_amounts() {
             for amount in [power, toughness].into_iter().flatten() {
                 amount.walk(visit);

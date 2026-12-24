@@ -36,6 +36,7 @@ vellum_session = { path = "../vellum_session" }
 # The unit target uses the session library's dependencies. The integration tests
 # also need the embedded store, protocol test helpers and pseudo-localization.
 vellum_card = { path = "../vellum_card" }
+vellum_card_text = { path = "../vellum_card_text" }
 vellum_card_names = { path = "../vellum_card_names" }
 vellum_card_records = { path = "../vellum_card_records" }
 vellum_card_store = { path = "../vellum_card_store" }

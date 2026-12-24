@@ -249,6 +249,8 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_card_shared]
 opt-level = 1
+[profile.dev.package.vellum_card_text]
+opt-level = 1
 [profile.dev.package.vellum_cards]
 opt-level = 1
 [profile.dev.package.vellum_cli]
@@ -437,19 +439,30 @@ debug = "line-tables-only"
 opt-level = 0
 debug = "line-tables-only"
 
-# The engine crates that the client links, with line tables.
+# The engine crates that the client links, with line tables. Those with `codegen-units = 16`
+# would otherwise be split into up to 256 units, the default with an incremental cache, and each
+# unit is compiled with copies of what it calls in the others. After a type is added to
+# `vellum_card` in a tree with no cache, 16 units took 6 to 17% fewer instructions in each of
+# these crates (arm64 macOS, 2026-12-24). An edit to one function of `vellum_rules` compiled them
+# no slower. `vellum_engine` and `vellum_rules` keep the default: with 16 units that edit took
+# 117 CPU-seconds in `engine-bins` instead of 62, all of it in `vellum_engine`.
 [profile.test.package.vellum_art]
 debug = "line-tables-only"
 [profile.test.package.vellum_card]
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.vellum_card_names]
 debug = "line-tables-only"
 [profile.test.package.vellum_card_records]
 debug = "line-tables-only"
 [profile.test.package.vellum_card_shared]
 debug = "line-tables-only"
+[profile.test.package.vellum_card_text]
+debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.vellum_cards]
 debug = "line-tables-only"
+codegen-units = 16
 # `vellum_cli` is the only one of them at opt-level 0. Every edit to an engine crate compiles it
 # again, and at opt-level 1 it was about 60 of the 1,007 CPU-seconds of such a build of
 # `vellum_cli` and `vellum_scenario`. Its own code mostly calls the crates below it, which stay
@@ -459,6 +472,7 @@ opt-level = 0
 debug = "line-tables-only"
 [profile.test.package.vellum_kernel]
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.vellum_link]
 debug = "line-tables-only"
 [profile.test.package.vellum_link_iroh]
@@ -469,6 +483,7 @@ debug = "line-tables-only"
 debug = "line-tables-only"
 [profile.test.package.vellum_protocol]
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.vellum_scenario_facts]
 debug = "line-tables-only"
 [profile.test.package.vellum_scenario_types]
@@ -486,6 +501,7 @@ codegen-units = 16
 debug = "line-tables-only"
 [profile.test.package.vellum_session]
 debug = "line-tables-only"
+codegen-units = 16
 # Both session test binaries skip optimization. The integration tests and the CLI
 # share the session library at the profile's default opt-level 1.
 [profile.test.package.vellum_session_tests]
@@ -501,8 +517,105 @@ debug = "line-tables-only"
 debug = "line-tables-only"
 [profile.test.package.vellum_view]
 debug = "line-tables-only"
+codegen-units = 16
 [profile.test.package.vellum_words]
 debug = "line-tables-only"
+
+# The set crates compile without an incremental cache. A card file is constants, so a set crate's
+# time is type checking and evaluating them, and writing the cache costs more than the work it
+# saves: after a type is added to `vellum_card` in a tree with no cache, as a cloud container's
+# is, the 44 crates took 929 billion instructions with it and 698 without (arm64 macOS,
+# 2026-12-24, `engine-bins` and `rust-tests` builds together). An edit to one card of the largest
+# crate then takes 8.9 CPU-seconds instead of 4.7. Cargo has no pattern for workspace members, so
+# each crate is named; tools/tests/test_cli_build.py fails when one is missing.
+[profile.test.package.cards_1993]
+incremental = false
+[profile.test.package.cards_1994]
+incremental = false
+[profile.test.package.cards_1995]
+incremental = false
+[profile.test.package.cards_1996]
+incremental = false
+[profile.test.package.cards_1997]
+incremental = false
+[profile.test.package.cards_1998]
+incremental = false
+[profile.test.package.cards_1999]
+incremental = false
+[profile.test.package.cards_2000]
+incremental = false
+[profile.test.package.cards_2001]
+incremental = false
+[profile.test.package.cards_2002]
+incremental = false
+[profile.test.package.cards_2003]
+incremental = false
+[profile.test.package.cards_2004]
+incremental = false
+[profile.test.package.cards_2005]
+incremental = false
+[profile.test.package.cards_2006]
+incremental = false
+[profile.test.package.cards_2007]
+incremental = false
+[profile.test.package.cards_2008]
+incremental = false
+[profile.test.package.cards_2009]
+incremental = false
+[profile.test.package.cards_2010]
+incremental = false
+[profile.test.package.cards_2011]
+incremental = false
+[profile.test.package.cards_2012]
+incremental = false
+[profile.test.package.cards_2013]
+incremental = false
+[profile.test.package.cards_2014]
+incremental = false
+[profile.test.package.cards_2015]
+incremental = false
+[profile.test.package.cards_2016]
+incremental = false
+[profile.test.package.cards_2017]
+incremental = false
+[profile.test.package.cards_2018]
+incremental = false
+[profile.test.package.cards_2019_h1]
+incremental = false
+[profile.test.package.cards_2019_h2]
+incremental = false
+[profile.test.package.cards_2020_h1]
+incremental = false
+[profile.test.package.cards_2020_h2]
+incremental = false
+[profile.test.package.cards_2021_h1]
+incremental = false
+[profile.test.package.cards_2021_h2]
+incremental = false
+[profile.test.package.cards_2022_h1]
+incremental = false
+[profile.test.package.cards_2022_h2]
+incremental = false
+[profile.test.package.cards_2023_h1]
+incremental = false
+[profile.test.package.cards_2023_h2]
+incremental = false
+[profile.test.package.cards_2024_h1]
+incremental = false
+[profile.test.package.cards_2024_h2]
+incremental = false
+[profile.test.package.cards_2025_h1]
+incremental = false
+[profile.test.package.cards_2025_h2]
+incremental = false
+[profile.test.package.cards_2026_q1]
+incremental = false
+[profile.test.package.cards_2026_q2]
+incremental = false
+[profile.test.package.cards_2026_q3]
+incremental = false
+[profile.test.package.cards_2026_q4]
+incremental = false
 
 # Keep the rules and the engine optimized for the CLI and for fast test execution.
 [profile.test.package.vellum_rules]

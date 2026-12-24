@@ -179,7 +179,7 @@ fn ninth_player_counter_row_is_full_in_small_and_fits_in_large() {
 
 #[test]
 fn energy_renders_as_symbols() {
-    let rendered = vellum_card::render::render(&ENERGY_DEVICE);
+    let rendered = vellum_card_text::render(&ENERGY_DEVICE);
     assert!(rendered.contains("You get {E}{E}."), "{rendered}");
     assert!(rendered.contains("gain 1 life and get {E}."), "{rendered}");
     assert!(
@@ -464,7 +464,7 @@ fn a_player_without_energy_is_not_asked_and_pays_zero() {
 
 #[test]
 fn any_amount_of_energy_renders_with_the_amount_paid() {
-    let rendered = vellum_card::render::render(&ENERGY_FIELD);
+    let rendered = vellum_card_text::render(&ENERGY_FIELD);
     assert!(
         rendered.contains(
             "You get {E}{E}, then you may pay any amount of {E}. Destroy each artifact, creature, \

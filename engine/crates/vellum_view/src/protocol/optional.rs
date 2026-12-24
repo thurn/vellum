@@ -3,10 +3,10 @@
 //! The record of a [`Purpose::May`](vellum_engine::card::Purpose::May) does not carry which
 //! effect asks, so the question is worded only where the ability has a single "may".
 
-use vellum_card::render::{render_counters, render_created_tokens};
 use vellum_card::{
     Ability, Amount, Arrival, Behavior, Effect, KeywordEffect, Objects, TriggerEvent,
 };
+use vellum_card_text::{render_counters, render_created_tokens};
 use vellum_engine::state::StackEntry;
 use vellum_engine::{GameTable, Layout, Observation};
 

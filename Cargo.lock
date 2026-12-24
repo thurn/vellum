@@ -8049,6 +8049,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "vellum_card_text"
+version = "0.1.0"
+dependencies = [
+ "vellum_card",
+ "vellum_workspace_hack",
+]
+
+[[package]]
 name = "vellum_cards"
 version = "0.1.0"
 dependencies = [
@@ -8102,6 +8110,7 @@ dependencies = [
  "vellum_card_build",
  "vellum_card_names",
  "vellum_card_shared",
+ "vellum_card_text",
  "vellum_cards",
  "vellum_engine",
  "vellum_exhaust",
@@ -8597,6 +8606,7 @@ name = "vellum_rules_tests"
 version = "0.1.0"
 dependencies = [
  "vellum_card",
+ "vellum_card_text",
  "vellum_engine",
  "vellum_kernel",
  "vellum_rules",
@@ -8612,6 +8622,7 @@ dependencies = [
  "serde_json",
  "vellum_card",
  "vellum_card_store",
+ "vellum_card_text",
  "vellum_engine",
  "vellum_scenario",
  "vellum_scenario_facts",
@@ -8626,6 +8637,7 @@ dependencies = [
  "serde",
  "serde_json",
  "vellum_card",
+ "vellum_card_text",
  "vellum_scenario_types",
  "vellum_workspace_hack",
 ]
@@ -8678,6 +8690,7 @@ dependencies = [
  "vellum_card_names",
  "vellum_card_records",
  "vellum_card_store",
+ "vellum_card_text",
  "vellum_console",
  "vellum_engine",
  "vellum_messages",
@@ -8705,6 +8718,7 @@ dependencies = [
  "vellum_card_names",
  "vellum_card_records",
  "vellum_card_store",
+ "vellum_card_text",
  "vellum_cards",
  "vellum_console",
  "vellum_engine",
@@ -8822,6 +8836,7 @@ dependencies = [
  "vellum_card",
  "vellum_card_records",
  "vellum_card_store",
+ "vellum_card_text",
  "vellum_engine",
  "vellum_messages",
  "vellum_protocol",

@@ -39,7 +39,7 @@ pub(super) fn cost_to_cast<L: Layout>(
         let mana = obs.shown().copiable(slot).face(t).cost;
         return Some(format!(
             "{}, {life} life",
-            vellum_card::render::mana_text(mana)
+            vellum_card_text::mana_text(mana)
         ));
     }
     let cost = if object.zone() == Zone::Exile {
@@ -53,7 +53,7 @@ pub(super) fn cost_to_cast<L: Layout>(
     } else {
         None
     }?;
-    Some(vellum_card::render::mana_text(
+    Some(vellum_card_text::mana_text(
         cost.map_generic(|n| u32::try_from(n).unwrap_or(u32::MAX)),
     ))
 }
@@ -80,7 +80,7 @@ pub(super) fn face_down_ward<L: Layout>(
         .find_map(|(_, ability)| ability.ward_cost())?;
     cost.parts()
         .is_empty()
-        .then(|| format!("Ward {}", vellum_card::render::mana_text(cost.mana)))
+        .then(|| format!("Ward {}", vellum_card_text::mana_text(cost.mana)))
 }
 
 /// How the permanent `o` takes part in combat, as the viewer of `obs` sees it, if it does:

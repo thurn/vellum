@@ -152,9 +152,9 @@ pub fn search_zone_option(option: u8) -> Msg {
 pub(super) fn counters_asked(kind: CounterKind, count: u8) -> String {
     match (kind, count) {
         (CounterKind::Energy, 0 | 5..) => {
-            format!("{count} {}", vellum_card::render::counter_payment(kind, 1))
+            format!("{count} {}", vellum_card_text::counter_payment(kind, 1))
         }
-        _ => vellum_card::render::counter_payment(kind, count),
+        _ => vellum_card_text::counter_payment(kind, count),
     }
 }
 

@@ -1,8 +1,8 @@
 //! Object details and priority checks shared by the console and offline saves.
 
 use std::time::Duration;
-use vellum_card::render::{mana_text, render_ability_read};
 use vellum_card::{Colors, Keywords, Layer, ManaCost, SourceClass, Supertypes, Types};
+use vellum_card_text::{mana_text, render_ability_read};
 use vellum_console::{
     Line, ObjectFilter, ObjectRef, ParsedArg, ParsedCommand, Registry, Reply, Span, TokenClass,
 };
@@ -214,7 +214,7 @@ fn details<L: Layout>(
     for a in face.abilities {
         lines.push(Line::plain(format!(
             "  {}",
-            vellum_card::render::render_ability(a)
+            vellum_card_text::render_ability(a)
         )));
     }
     let values = s.copiable(slot);

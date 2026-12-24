@@ -241,7 +241,7 @@ fn attacks_while_saddled_triggers_only_if_saddled_as_it_attacks() {
 #[test]
 fn saddle_renders_its_keyword() {
     assert_eq!(
-        vellum_card::render::render_face(&MOUNT, vellum_card::FaceIx::FRONT),
+        vellum_card_text::render_face(&MOUNT, vellum_card::FaceIx::FRONT),
         "Whenever this creature attacks while saddled, you gain 3 life.\nSaddle 3"
     );
 }

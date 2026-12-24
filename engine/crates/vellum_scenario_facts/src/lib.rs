@@ -399,7 +399,7 @@ fn face_facts(name: &'static str, face: &'static Face, transformed: bool) -> Fac
             .map(|(bit, &option)| casting_facts(bit, option))
             .collect(),
         gives_keyed: keyed_facts(face),
-        cast_condition: vellum_card::render::render_cast_condition(face, name),
+        cast_condition: vellum_card_text::render_cast_condition(face, name),
         additional_cost: face.additional_cost.iter().map(part_facts).collect(),
     }
 }

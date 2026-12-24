@@ -59,7 +59,7 @@ fn line(decision: &DecisionView, record: &Prompt) -> String {
         record.most,
     );
     if record.cost != ManaCost::default() {
-        write!(out, " {}", vellum_card::render::mana_text(record.cost)).unwrap();
+        write!(out, " {}", vellum_card_text::mana_text(record.cost)).unwrap();
     }
     for place in record.places.into_iter().filter_map(PlaceName::of) {
         write!(out, " >{}", name(&place)).unwrap();

@@ -56,7 +56,7 @@ pub(crate) static GRAFT: [Replacement; ENTRIES] = entering_with(CounterKind::Plu
 
 /// Graft's "you may move a +1/+1 counter from this permanent onto that creature"
 /// (CR 702.58a).
-pub(crate) static GRAFT_MOVE: Effect = Effect::May {
+pub static GRAFT_MOVE: Effect = Effect::May {
     player: Players::You,
     effect: &MOVE_PLUS_ONE,
 };
@@ -94,14 +94,14 @@ const REMOVE_FADE: Effect = Effect::RemoveCounters {
 
 /// Fading's upkeep effect (CR 702.32a): "remove a fade counter from this permanent. If you
 /// can't, sacrifice the permanent."
-pub(crate) static FADING_UPKEEP: Effect = Effect::If {
+pub static FADING_UPKEEP: Effect = Effect::If {
     condition: has_counter(CounterKind::Fade),
     then: &REMOVE_FADE,
     otherwise: Some(&Effect::Sacrifice(Objects::This)),
 };
 
 /// Vanishing's upkeep effect (CR 702.63a): "remove a time counter from it".
-pub(crate) static VANISHING_UPKEEP: Effect = Effect::RemoveCounters {
+pub static VANISHING_UPKEEP: Effect = Effect::RemoveCounters {
     objects: Objects::This,
     kind: Some(CounterKind::Time),
     count: Amount::Fixed(1),
@@ -118,7 +118,7 @@ const LAST_TIME_COUNTER: Trigger = Trigger::of(
 );
 
 /// Vanishing's "sacrifice it" (CR 702.63a).
-pub(crate) static VANISHING_SACRIFICE: Effect = Effect::Sacrifice(Objects::This);
+pub static VANISHING_SACRIFICE: Effect = Effect::Sacrifice(Objects::This);
 
 /// Bloodthirst's "If an opponent was dealt damage this turn" (CR 702.54a).
 static OPPONENT_DEALT_DAMAGE: Condition = Condition::DealtDamageThisTurn(Players::EachOpponent);
@@ -232,7 +232,7 @@ impl Ability {
 
 /// The counter keyword whose replacement `replacement` is, by the address of its table entry,
 /// with its N.
-pub(crate) fn counter_keyword(replacement: &Replacement) -> Option<(CounterKeyword, u8)> {
+pub fn counter_keyword(replacement: &Replacement) -> Option<(CounterKeyword, u8)> {
     let index = |table: &[Replacement; ENTRIES]| {
         table
             .iter()
@@ -254,7 +254,7 @@ pub(crate) fn counter_keyword(replacement: &Replacement) -> Option<(CounterKeywo
 
 /// A keyword of this file, as [`counter_keyword`] finds it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum CounterKeyword {
+pub enum CounterKeyword {
     Fading,
     Vanishing,
     Sunburst,

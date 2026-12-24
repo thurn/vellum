@@ -197,12 +197,12 @@ pub(super) fn stack_item_cast<L: Layout>(
     // Both Mobilize triggers use the keyword and count
     // (G-0349Izc0U 3:24.0 and 3:32.5).
     let text = if let Some(FaceAbility::Own(index)) = id
-        && let Some(label) = vellum_card::render::mobilize_trigger_label(face, index)
+        && let Some(label) = vellum_card_text::mobilize_trigger_label(face, index)
     {
         Some(label)
     } else if chapter.is_some() || ability.room_of().is_some() {
         // A chapter's badge has its number, so its plate drops it; a room keeps its name.
-        let mut text = vellum_card::render::render_ability_of_read(def, up, ability, &words);
+        let mut text = vellum_card_text::render_ability_of_read(def, up, ability, &words);
         let symbols = chapter
             .and(text.split_once(" — "))
             .map(|(s, _)| s.len() + " — ".len());
@@ -211,7 +211,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     } else if let Some(id) = id {
         super::rules_text::unprinted_read(t, e.card(), up, id, &words)
     } else {
-        Some(vellum_card::render::render_ability_read(ability, &words))
+        Some(vellum_card_text::render_ability_read(ability, &words))
     };
     let crew = match ability.cost().measure() {
         Some(Measure::TotalPower(power)) => Some(power),
@@ -228,7 +228,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         })
     );
     let text = if (crew.is_some() && !granted) || ability.is_station() || storm {
-        Some(vellum_card::render::render_ability_read(ability, &words))
+        Some(vellum_card_text::render_ability_read(ability, &words))
     } else {
         text
     };
@@ -238,7 +238,7 @@ pub(super) fn stack_item_cast<L: Layout>(
     // Equipment triggers likewise read "For Mirrodin!" (UrGalw_f35w 39:07.0) or
     // "Living weapon" (0VsYGs88NXA 18:30.5), without the reminder.
     // Firebending's says "Firebending 2" (`Z7v8MeRXmR0 9:25.5`).
-    let text = vellum_card::render::trigger_keyword_label(ability, &words).or(text);
+    let text = vellum_card_text::trigger_keyword_label(ability, &words).or(text);
     let text = trigger_x_text(def, e, ability, &words, text);
     let replicate = replicate_text(def, e.face(), ability);
     let (source, name, title, text) = earthbend_plate(t, obs, e).map_or_else(
@@ -405,9 +405,8 @@ fn trigger_x_text<L: Layout>(
         }
         _ => return text,
     };
-    let rules = text.unwrap_or_else(|| {
-        vellum_card::render::render_ability_of_read(def, e.face(), ability, words)
-    });
+    let rules = text
+        .unwrap_or_else(|| vellum_card_text::render_ability_of_read(def, e.face(), ability, words));
     Some(format!("X={x}{separator}{rules}"))
 }
 
@@ -426,7 +425,7 @@ fn replicate_text(
         .copied()
         .find_map(|option| match option {
             CastingOption::Replicate(_) => {
-                vellum_card::render::render_casting_option(def, face_ix, option)
+                vellum_card_text::render_casting_option(def, face_ix, option)
             }
             _ => None,
         })

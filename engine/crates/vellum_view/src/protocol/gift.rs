@@ -4,7 +4,7 @@
 //! See [CR 702.174a](https://yawgatog.com/resources/magic-rules/#R702174a), the promise, which
 //! `vellum_rules::casting::gift` implements.
 
-use vellum_card::render::render_gift;
+use vellum_card_text::render_gift;
 use vellum_engine::card::{CastingKind, CastingOption, FaceIx};
 use vellum_engine::table::Capability;
 use vellum_engine::{CardId, GameTable, Layout, Observation, Opt, Zone};

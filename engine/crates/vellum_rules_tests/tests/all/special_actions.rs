@@ -398,7 +398,7 @@ static MAKES_PLOTTED: CardDef = vellum_card::definition::card(
 
 #[test]
 fn plot_and_foretell_render_their_keyword_lines() {
-    let render = |def: &CardDef| vellum_card::render::render_face(def, FaceIx::FRONT);
+    let render = |def: &CardDef| vellum_card_text::render_face(def, FaceIx::FRONT);
     assert_eq!(
         render(&PLOTTER),
         "You gain 3 life.\nPlot {W} (You may pay {W} and exile this card from your hand. Cast \

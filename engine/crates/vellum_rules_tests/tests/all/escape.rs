@@ -189,7 +189,7 @@ fn printed_escape_coexists_with_granted_escape_and_a_graveyard_permission() {
 
 #[test]
 fn printed_escape_renders_its_cost_and_reminder() {
-    let rules = vellum_card::render::render_face(&CREATURE, FaceIx::FRONT);
+    let rules = vellum_card_text::render_face(&CREATURE, FaceIx::FRONT);
     assert_eq!(rules.lines().count(), 2);
     assert_eq!(
         rules.lines().last().unwrap(),

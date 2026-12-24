@@ -189,7 +189,7 @@ impl Filter {
     }
 
     /// The filters required together, when this is a conjunction.
-    pub(crate) const fn conjunction(self) -> Option<&'static [Filter]> {
+    pub const fn conjunction(self) -> Option<&'static [Filter]> {
         match self {
             Filter::All(filters) => Some(filters),
             Filter::Any

@@ -552,14 +552,14 @@ fn a_copy_keeps_its_modes_and_can_choose_new_targets_for_each() {
 #[test]
 fn conditional_modal_renders_optional_two_and_mandatory_both() {
     assert_eq!(
-        vellum_card::render::render_face(&OPTIONAL_EXTRA, vellum_card::FaceIx::FRONT),
+        vellum_card_text::render_face(&OPTIONAL_EXTRA, vellum_card::FaceIx::FRONT),
         "Choose one. If you control a Wizard as you cast this spell, you may choose two instead.\n\
          • Return target creature to its owner's hand.\n\
          • Put target permanent into its owner's graveyard.\n\
          • You gain 2 life."
     );
     assert_eq!(
-        vellum_card::render::render_face(&MANDATORY_EXTRA, vellum_card::FaceIx::FRONT),
+        vellum_card_text::render_face(&MANDATORY_EXTRA, vellum_card::FaceIx::FRONT),
         "Choose one. If you control a Wizard as you cast this spell, choose both instead.\n\
          • Return target creature to its owner's hand.\n\
          • You gain 2 life."

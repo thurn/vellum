@@ -479,7 +479,7 @@ fn a_spree_mode_whose_target_left_is_skipped_while_the_others_resolve() {
 
 #[test]
 fn the_repeated_costs_render_as_oracle_text() {
-    use vellum_card::render::render;
+    use vellum_card_text::render;
     assert_eq!(
         render(&CHALICE),
         "Multikicker {2}\nThis artifact enters with a charge counter on it for each time it \

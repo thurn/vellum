@@ -65,6 +65,7 @@ inputs = [
   "Cargo.toml",
   "Cargo.lock",
   "engine/crates/vellum_card/**",
+  "engine/crates/vellum_card_text/**",
   "engine/crates/vellum_card_build/**",
   "engine/crates/vellum_card_names/**",
   "engine/crates/vellum_card_records/**",

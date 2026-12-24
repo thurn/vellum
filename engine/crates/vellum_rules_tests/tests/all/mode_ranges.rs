@@ -444,7 +444,7 @@ fn check_admits_one_or_both_and_one_or_more_only() {
 
 #[test]
 fn ranges_render_one_or_both_and_one_or_more() {
-    let render = |card| vellum_card::render::render_face(card, vellum_card::FaceIx::FRONT);
+    let render = |card| vellum_card_text::render_face(card, vellum_card::FaceIx::FRONT);
     assert_eq!(
         render(&ONE_OR_BOTH),
         "Choose one or both —\n\

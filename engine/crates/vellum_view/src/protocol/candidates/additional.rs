@@ -20,7 +20,7 @@ pub fn additional_cost_label<L: Layout>(
     index: u8,
 ) -> Option<Msg> {
     let cost = vellum_engine::cost_alternatives(obs.shown(), t).get(usize::from(index))?;
-    let text = vellum_card::render::render_cost(cost);
+    let text = vellum_card_text::render_cost(cost);
     Some(if text.starts_with('{') {
         Msg::prompt_additional_cost_pay(text)
     } else {

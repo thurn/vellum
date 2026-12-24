@@ -113,6 +113,6 @@ fn the_casting_lock_ends_when_the_permanent_leaves_or_loses_abilities() {
 
 #[test]
 fn the_casting_lock_renders_like_oracle_text() {
-    let text = vellum_card::render::render_ability(&LOCK.faces[0].abilities[0]);
+    let text = vellum_card_text::render_ability(&LOCK.faces[0].abilities[0]);
     assert_eq!(text, "Your opponents can't cast spells during your turn.");
 }

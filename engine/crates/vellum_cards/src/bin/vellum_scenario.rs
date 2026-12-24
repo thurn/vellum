@@ -1,5 +1,5 @@
 //! `vellum_scenario render [--json] [NAME]...`: prints the rules text each named card's definition
-//! renders to ([`vellum_card::render`]), each face under its name, or every card written in a file
+//! renders to ([`vellum_card_text`]), each face under its name, or every card written in a file
 //! when none is named, for comparing a definition with the card's Oracle text. With
 //! `--json` it prints one JSON object per card and line, `{"name": .., "faces": [{"name": ..,
 //! "text": ..}]}`, which `just card render` reads.
@@ -678,7 +678,7 @@ fn render(args: &[String]) -> ExitCode {
             let faces: Vec<String> = def
                 .printed_face_ixs()
                 .map(|face| {
-                    let text = vellum_card::render::render_face(def, face);
+                    let text = vellum_card_text::render_face(def, face);
                     format!(
                         "{{\"name\": {}, \"text\": {}}}",
                         json_string(def.face_name(face)),
@@ -699,7 +699,7 @@ fn render(args: &[String]) -> ExitCode {
         .map(|def| {
             def.printed_face_ixs()
                 .map(|face| {
-                    let text = vellum_card::render::render_face(def, face);
+                    let text = vellum_card_text::render_face(def, face);
                     format!("{}\n{text}", def.face_name(face))
                 })
                 .collect::<Vec<_>>()

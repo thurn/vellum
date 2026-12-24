@@ -7,10 +7,10 @@ use vellum_card::effect::build::{
     counter, create_tapped_tokens, create_tokens, destroy, draw, return_to_battlefield, sequence,
     target, you,
 };
-use vellum_card::render::render;
 use vellum_card::{
     CastingKind, CastingOption, Condition, Effect, Filter, Players, TargetSpec, Trigger, mana,
 };
+use vellum_card_text::render;
 
 use super::cast::{CRYPT, Game, ISLAND, cast};
 use crate::facade::card::{Ability, CardDef, Castings, Face, FaceIx, Types};

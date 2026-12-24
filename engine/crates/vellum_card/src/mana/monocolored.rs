@@ -276,7 +276,7 @@ impl Monocolored {
     /// The symbols and the generic mana that write what is left to pay: the last symbols give
     /// way to the discount, two generic mana for each. For symbols of one color this cost has
     /// the same ways to be paid.
-    pub(crate) fn as_written(self) -> ([u8; 5], u8) {
+    pub fn as_written(self) -> ([u8; 5], u8) {
         let mut written = self.counts;
         for _ in 0..self.discount.div_ceil(2) {
             if let Some(last) = written.iter_mut().rev().find(|n| **n > 0) {

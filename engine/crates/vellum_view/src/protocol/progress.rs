@@ -55,7 +55,7 @@ pub(super) fn of<L: Layout>(
                 Some(Counted {
                     count: u32::try_from(count).expect("the battlefield fits in u32"),
                     // The card renderer's words for the filter: card text, which is data.
-                    subject: Msg::literal(vellum_card::render::render_card_filter(*filter, &words)),
+                    subject: Msg::literal(vellum_card_text::render_card_filter(*filter, &words)),
                     description: Msg::default(),
                     items: Vec::new(),
                 })

@@ -9,14 +9,14 @@
 //! abilities by a spell or ability"), an ability of a token or emblem the card store has no text for, and any ability
 //! whose definition has more abilities of its kind than the printed text has paragraphs of it,
 //! as the sacrifice trigger of evoke is where Oracle text prints no reminder text.
-//! For those the session sends the definition's own text, as `vellum_card::render` writes it.
+//! For those the session sends the definition's own text, as `vellum_card_text` writes it.
 
 use vellum_card::CastNumber;
-use vellum_card::render::{
+use vellum_card_store::STORE;
+use vellum_card_text::{
     render_ability_of, render_ability_of_read, render_beheld, render_casting_option,
     render_chosen_modes, render_face_read, render_granted_ability, render_mode,
 };
-use vellum_card_store::STORE;
 use vellum_engine::card::{
     Amount, CardDef, CardShape as Shape, CastingOption, CostPart, FaceAbility, FaceIx, Keywords,
     Players, Subtype, Supertypes, Types, Words,
@@ -120,7 +120,10 @@ pub(super) fn anchored<L: Layout>(
         Some(ChosenValue::Anchor(n)) => t.anchors_of(face).find(|&word| word == n),
         _ => None,
     };
-    let text = word.and_then(|n| Some(t.anchor(n)?.text()));
+    let text = word.and_then(|n| {
+        let (def, face, word) = t.anchor(n)?.printed_at();
+        Some(vellum_card_text::render_anchor(def, face, word))
+    });
     Some(text.unwrap_or_default())
 }
 
@@ -776,8 +779,8 @@ mod tests {
     #[test]
     fn typecycling_reminder_identifies_the_activated_paragraph() {
         use vellum_card::effect::build::typecycling_search;
-        use vellum_card::render::render_ability;
         use vellum_card::{Ability, Filter, ManaCost, Subtype};
+        use vellum_card_text::render_ability;
 
         const ABILITY: Ability = Ability::typecycling(
             ManaCost::generic(1),

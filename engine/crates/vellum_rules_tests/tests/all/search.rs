@@ -475,7 +475,7 @@ fn plain_shuffle_is_applied_only_when_the_player_accepts() {
 
 #[test]
 fn library_search_and_shuffle_render_their_oracle_clauses() {
-    let rendered = vellum_card::render::render(&DEVICE);
+    let rendered = vellum_card_text::render(&DEVICE);
     for expected in [
         "Search your library for a card, put that card into your graveyard, then shuffle.",
         "Search your library for a card, then shuffle and put that card on top.",
@@ -578,7 +578,7 @@ fn typecycling_discards_from_hand_and_searches_for_the_type_it_reads() {
 #[test]
 fn typecycling_and_ordinary_cycling_have_keyword_identity_and_text() {
     use vellum_card::Supertypes;
-    use vellum_card::render::{render_ability, render_ability_read};
+    use vellum_card_text::{render_ability, render_ability_read};
 
     const SEARCH: vellum_card::Effect =
         search(you(), Filter::Subtype(Subtype::Plains), Found::RevealToHand);

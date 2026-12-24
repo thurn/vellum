@@ -32,7 +32,7 @@ pub use hand_size::HandSize;
 pub use named::Named;
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
-pub(crate) use words::payment_keyword;
+pub use words::payment_keyword;
 
 /// A change to a rule of the game rather than to an object's characteristics
 /// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous

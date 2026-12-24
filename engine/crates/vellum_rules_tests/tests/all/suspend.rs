@@ -280,7 +280,7 @@ static ALONE: CardDef = CardDef {
 
 #[test]
 fn suspend_renders_its_keyword_line_and_needs_its_two_triggers() {
-    let render = |def: &CardDef| vellum_card::render::render_face(def, FaceIx::FRONT);
+    let render = |def: &CardDef| vellum_card_text::render_face(def, FaceIx::FRONT);
     assert_eq!(
         render(&SUSPENDED_SORCERY),
         "You gain 3 life.\nSuspend 3\u{2014}{W} (Rather than cast this card from your hand, you \
