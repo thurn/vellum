@@ -72,20 +72,22 @@ fn a_draw_then_random_discard_is_one_sentence() {
     );
 }
 
-/// Sign in Blood says "you draw a card and you lose 1 life" where later cards say "draw a card
-/// and lose 1 life". The card records which.
+/// Snooping Page says "you draw a card and lose 1 life" where Dread Presence says "You draw a
+/// card and you lose 1 life". A draw paired with a life loss names "you" at its start on every
+/// card, so the card records only whether it names "you" again.
 #[test]
 fn a_card_records_that_it_joins_with_and_and_names_you() {
     static SEQ: Effect = sequence(&[draw(you(), 1), lose_life(you(), 1)]);
     let plain = Ability::spell().effect(&SEQ).joined(&[Join::And]);
-    assert_eq!(render_ability(&plain), "Draw a card and lose 1 life.");
+    assert_eq!(render_ability(&plain), "You draw a card and lose 1 life.");
     assert_eq!(
         render_ability(&plain.says_you()),
         "You draw a card and you lose 1 life."
     );
 }
 
-/// Each recorded join is used in order, over the renderer's own choice.
+/// Each recorded join is used in order, over the renderer's own choice. Gaining life names "you"
+/// again, even after "and".
 #[test]
 fn recorded_joins_are_made_in_order() {
     static SEQ: Effect = sequence(&[draw(you(), 1), scry(you(), 1), gain_life(you(), 2)]);
@@ -100,7 +102,7 @@ fn recorded_joins_are_made_in_order() {
     );
     assert_eq!(
         render_ability(&ability.joined(&[Join::And, Join::And])),
-        "Draw a card, scry 1, and gain 2 life."
+        "Draw a card, scry 1, and you gain 2 life."
     );
 }
 
