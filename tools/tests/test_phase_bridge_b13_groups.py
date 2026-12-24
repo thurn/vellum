@@ -146,7 +146,8 @@ def test_two_targets_are_still_refused() -> None:
 
 def test_shuffle_itself_into_its_owners_library() -> None:
     assert one("Alabaster Dragon", "triggers") == (
-        "shuffle_into(Players::OwnerOf(this()), this())"
+        "shuffle_into(Players::OwnerOf(that_card_from_your_graveyard()), "
+        "that_card_from_your_graveyard())"
     )
 
 
