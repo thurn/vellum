@@ -94,6 +94,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -458,6 +459,58 @@ public final class VellumForgeHarness {
             }
         }
 
+        /**
+         * GameState checks state-based actions before it registers the triggers and replacement
+         * effects of the cards it loads, so an unattached Aura goes to its owner's graveyard
+         * (CR 704.5m) without its "put into a graveyard from the battlefield" trigger, or where
+         * a disturbed Aura would be exiled instead. Puts each one back, for Forge's next
+         * state-based actions to move with both in place.
+         */
+        void returnUnattachedAuras() {
+            for (String line : scenario.get("state").getAsString().split("\n")) {
+                if (!line.matches("p\\dbattlefield=.+")) {
+                    continue;
+                }
+                Player owner = game.getPlayers().get(line.charAt(1) - '0');
+                for (String entry : line.substring(line.indexOf('=') + 1).split(";")) {
+                    if (entry.contains("|Attach")) {
+                        continue;
+                    }
+                    String name = entry.split("\\|")[0];
+                    long listed = Arrays.stream(line.substring(line.indexOf('=') + 1).split(";"))
+                            .filter(other -> other.split("\\|")[0].equals(name))
+                            .count();
+                    if (owner.getCardsIn(ZoneType.Battlefield).stream()
+                            .filter(other -> other.getName().equals(name))
+                            .count() >= listed) {
+                        continue;
+                    }
+                    for (Card card : new ArrayList<>(owner.getCardsIn(ZoneType.Graveyard))) {
+                        if (!card.getName().equals(name)) {
+                            continue;
+                        }
+                        boolean transformed = entry.contains("|Transformed");
+                        if (transformed) {
+                            card.setBackSide(true);
+                            card.setState(CardStateName.Backside, true);
+                        }
+                        if (card.isAura()) {
+                            owner.getZone(ZoneType.Graveyard).remove(card);
+                            owner.getZone(ZoneType.Battlefield).add(card);
+                            game.getTriggerHandler().resetActiveTriggers();
+                            // Leaves-the-battlefield triggers look back at this (CR 603.10).
+                            game.copyLastState();
+                            break;
+                        }
+                        if (transformed) {
+                            card.setBackSide(false);
+                            card.setState(CardStateName.Original, true);
+                        }
+                    }
+                }
+            }
+        }
+
         /** Marks setup permanents with `"sick": true` as summoning-sick (CR 302.6). */
         void applySickSetup() {
             if (!scenario.has("sick")) {
@@ -561,6 +614,8 @@ public final class VellumForgeHarness {
                 Setup setup = new Setup();
                 setup.parse(state);
                 setup.apply(game);
+                returnUnattachedAuras();
+                game.getAction().checkStateEffects(true);
                 refuseReplacedSetupDeath();
                 forgetSetupArrivals();
                 countSetupMainPhases();
@@ -1092,10 +1147,16 @@ public final class VellumForgeHarness {
                     // passes in the steps between: pass here until Forge asks.
                     return null;
                 }
-                if (phases.getPhase() == PhaseType.END_OF_TURN
-                        && isAnswerFor(head, phases.getPlayerTurn(), "cleanup")) {
-                    // Vellum can skip the remaining end step passes. Forge still gives
-                    // priority before it enters cleanup and asks for the CR 514.1 discard.
+                if (isAnswerFor(head, phases.getPlayerTurn(), "cleanup")) {
+                    // Vellum gives no priority where neither player could act, so its next
+                    // answer can be the CR 514.1 discard while Forge is still giving priority
+                    // in an earlier step of that turn: pass here until Forge asks.
+                    return null;
+                }
+                if (purpose.equals("cast-offer")) {
+                    // The offer of a suspended card comes when its last time counter is removed
+                    // in its owner's upkeep (CR 702.62a), which Vellum reaches without the
+                    // priority that only passes in the steps before: pass here until Forge asks.
                     return null;
                 }
                 if (!UNASKED_PURPOSES.contains(purpose) && (!game.getStack().isEmpty() || phases.inCombat())) {

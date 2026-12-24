@@ -18,6 +18,7 @@ from vellum_tools import (
 from vellum_tools.card_facts import Cards, ESCAPE, FREE, Unsupported
 from vellum_tools.casting_facts import GIVEN_WARP, KEYED
 from vellum_tools.payment_trace import payment_position
+from vellum_tools.forge_abilities import activate_step
 from vellum_tools.forge_payment import (
     floating_mana,
     record_payment_pick,
@@ -508,25 +509,17 @@ def test_an_activation_forge_resolves_itself_gets_no_resolve(
     assert resolve_after_activation([activation], before, before | after) is None
 
 
-def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A card newer than the pinned Forge has no script, so GameState leaves it out of the
-    opening. That is nothing for Forge to disagree with."""
+def played_in_forge(
+    scenario: Json, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Json:
+    """The Forge harness's result for one scenario, or a skip where Forge isn't built."""
     monkeypatch.setenv("VELLUM_CACHE", str(MACHINE_CACHE))
     try:
         jar, java = oracles.forge_jar(), oracles.java_home()
     except oracles.StepFailed as error:
         pytest.skip(str(error))
-        return
+        raise  # Unreachable: `skip` raises.
     scenarios = tmp_path / "scenarios.json"
-    scenario: Json = {
-        "card": "A Card Forge Lacks",
-        "name": "cast from hand",
-        "seed": 0,
-        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0hand=A Card Forge Lacks",
-        "steps": [],
-    }
     scenarios.write_text(json.dumps([scenario]))
     [result] = oracle_runner.run_forge_harness(
         java,
@@ -538,10 +531,140 @@ def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
         tmp_path / "harness.log",
         tmp_path / "harness.jsa",
     )
+    return result
+
+
+def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A card newer than the pinned Forge has no script, so GameState leaves it out of the
+    opening. That is nothing for Forge to disagree with."""
+    scenario: Json = {
+        "card": "A Card Forge Lacks",
+        "name": "cast from hand",
+        "seed": 0,
+        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0hand=A Card Forge Lacks",
+        "steps": [],
+    }
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
     assert result["status"] == "unsupported"
     assert (
         result["reason"] == "the Forge build has no card script for A Card Forge Lacks"
     )
+
+
+@pytest.mark.parametrize(
+    ("state", "steps"),
+    [
+        # CR 514.1: the discard comes in cleanup, several priorities after the script
+        # reaches it.
+        (
+            "activeplayer=p0\nactivephase=MAIN1\n"
+            "p0hand=Island;Island;Island;Island;Island;Island;Island;Island",
+            [
+                {
+                    "op": "answer",
+                    "player": 0,
+                    "kind": "ChooseObject",
+                    "purpose": "cleanup",
+                    "pick": {"pick": "Card", "card": "Island"},
+                },
+                {
+                    "op": "assert",
+                    "assertion": {
+                        "assert": "Count",
+                        "player": 0,
+                        "zone": "Graveyard",
+                        "card": "Island",
+                        "count": 1,
+                    },
+                },
+            ],
+        ),
+        # CR 702.62a: the offer comes in the owner's next upkeep.
+        (
+            "activeplayer=p1\nactivephase=MAIN1\np0library=Island;Island\n"
+            "p0exile=Durkwood Baloth|Counters:TIME=1",
+            [
+                {
+                    "op": "answer",
+                    "player": 0,
+                    "kind": "CastOffer",
+                    "purpose": "cast-offer",
+                    "pick": {
+                        "pick": "Cast",
+                        "card": "Durkwood Baloth",
+                        "face": 0,
+                        "costs": 0,
+                    },
+                },
+                {"op": "resolve"},
+                {
+                    "op": "assert",
+                    "assertion": {
+                        "assert": "Controls",
+                        "player": 0,
+                        "card": "Durkwood Baloth",
+                        "count": 1,
+                    },
+                },
+            ],
+        ),
+    ],
+)
+def test_forge_passes_until_it_asks_the_choice_vellum_answered_next(
+    state: str,
+    steps: list[Json],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    scenario: Json = {
+        "card": "Island",
+        "name": "a later choice",
+        "seed": 0,
+        "state": f"turn=3\np0life=20\np1life=20\n{state}",
+        "steps": steps,
+    }
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
+    assert result["status"] == "pass", result
+
+
+@pytest.mark.parametrize(
+    ("card", "state", "opening_stack", "zone"),
+    [
+        # CR 704.5m: the Aura goes to the graveyard, and its trigger returns it.
+        ("Aspect of Mongoose", "Aspect of Mongoose", 1, "Hand"),
+        # A disturbed Aura is exiled instead of going to the graveyard.
+        ("Binding Geist", "Binding Geist|Transformed", 0, "Exile"),
+    ],
+)
+def test_an_unattached_aura_in_a_setup_leaves_as_its_abilities_say(
+    card: str,
+    state: str,
+    opening_stack: int,
+    zone: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    count: Json = {
+        "assert": "Count",
+        "player": 0,
+        "zone": zone,
+        "card": card,
+        "count": 1,
+    }
+    scenario: Json = {
+        "card": card,
+        "name": "unattached",
+        "seed": 0,
+        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0life=20\n"
+        f"p0battlefield={state}\np1life=20",
+        "opening_stack": opening_stack,
+        "steps": [{"op": "resolve"}] * opening_stack
+        + [{"op": "assert", "assertion": count}],
+    }
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
+    assert result["status"] == "pass", result
 
 
 def test_coin_flips_come_from_the_trace() -> None:
@@ -2465,6 +2588,104 @@ def test_a_three_color_lands_tap_names_the_color_vellum_made() -> None:
     assert taps(action, [action], trace, 0, cards, {monastery}) == [
         {"card": monastery, "color": "R", "restricted": False}
     ]
+
+
+def test_a_painlands_tap_names_the_color_vellum_made() -> None:
+    # The damage sentence follows the colors, and without the color Forge taps Brushland
+    # for {C}, which deals no damage.
+    brushland = "Brushland"
+    tap_cost = {"parts": [{"action": "Tap", "of": "This"}]}
+    cards = Cards(
+        {
+            brushland: {
+                "faces": [
+                    {
+                        "name": brushland,
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": tap_cost,
+                                "produces": {"colors": colors, "amount": 1},
+                            }
+                            for colors in (["Colorless"], ["White", "Green"])
+                        ],
+                    }
+                ]
+            }
+        },
+        {
+            brushland: "{T}: Add {C}.\n{T}: Add {G} or {W}. This land deals 1 damage "
+            "to you."
+        },
+    )
+    action: Json = {"action": "Cast", "player": 0, "card": "Wetland Sambar"}
+    trace: list[Json] = [
+        {},
+        {
+            "taps": [brushland],
+            "mana": [
+                {
+                    "source": brushland,
+                    "color": "White",
+                    "amount": 1,
+                    "restricted": False,
+                }
+            ],
+        },
+    ]
+
+    assert taps(action, [action], trace, 0, cards, {brushland}) == [
+        {"card": brushland, "color": "W", "restricted": False}
+    ]
+
+
+def test_an_attach_ability_usable_at_any_time_is_not_taken_for_equip() -> None:
+    # Cranial Plating's "{B}{B}: Attach" has no timing limit, so it isn't equip
+    # (CR 702.6a), and Forge's description of its "Equip {1}" says "Attach" too.
+    attach: Json = {
+        "kind": "Activated",
+        "instructions": [{"kind": "Attach", "objects": "This"}],
+    }
+    plating = "Cranial Plating"
+    cards = Cards(
+        {
+            plating: {
+                "faces": [
+                    {
+                        "name": plating,
+                        "abilities": [
+                            attach
+                            | {
+                                "index": "Own 0",
+                                "cost": {"mana": "{B}{B}"},
+                                "any_time": True,
+                            },
+                            attach | {"index": "Own 1", "cost": {"mana": "{1}"}},
+                        ],
+                    }
+                ]
+            }
+        },
+        {
+            plating: "{B}{B}: Attach this Equipment to target creature you control."
+            "\nEquip {1}"
+        },
+    )
+
+    selectors = [
+        activate_step(
+            cards,
+            {
+                "action": "Activate",
+                "player": 0,
+                "card": plating,
+                "ability": {"Own": index},
+            },
+        )["ability"]
+        for index in (0, 1)
+    ]
+
+    assert selectors == ["{B}{B}:", "Equip"]
 
 
 def test_a_crewing_creature_is_not_also_tapped_for_mana() -> None:
