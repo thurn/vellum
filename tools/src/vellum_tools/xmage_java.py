@@ -694,7 +694,7 @@ def spell_cast(cards: Cards, card: str, face: int, costs: int) -> SpellCast:
         morph = cards.casting_bit(card, keyword, face)
         if costs and (morph is None or costs != 1 << morph):
             raise Unsupported(f"casting option {costs:#b} of face-down {card}")
-        return SpellCast(name + SPELL_SUFFIX[keyword], name, FACE_DOWN, 0)
+        return SpellCast(name + SPELL_SUFFIX[keyword], name, face, 0)
     if (given := given_keyed(cards, card, costs)) is not None:
         keyword, _ = given
         if keyword not in SPELL_SUFFIX:
@@ -726,7 +726,9 @@ def spell_cast(cards: Cards, card: str, face: int, costs: int) -> SpellCast:
         if keyword == "Fuse":
             printed = cards.printed_name(card)
             return SpellCast(f"fused {printed}", printed, face, 0)
-        selected = FACE_DOWN if keyword in FACE_DOWN_KEYWORDS else face
+        selected = face
+        if keyword in FACE_DOWN_KEYWORDS:
+            selected = FACE_DOWN_WARD if keyword == "Disguise" else FACE_DOWN
         return SpellCast(name + SPELL_SUFFIX[keyword], name, selected, 0)
     return SpellCast(command, name, face, costs)
 

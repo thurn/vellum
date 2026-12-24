@@ -1489,18 +1489,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Unyielding Gatekeeper",
-    "scenario": "Disguise casts Unyielding Gatekeeper face down for three generic mana",
-    "gap": "The spell face lookup rejects Vellum's face-down value for a spell cast with disguise, so the XMage exporter cannot select the disguise spell ability."
-  },
-  {
-    "oracle": "forge",
-    "card": "Unyielding Gatekeeper",
-    "scenario": "Disguise casts Unyielding Gatekeeper face down for three generic mana",
-    "gap": "The spell face lookup rejects Vellum's face-down value for a spell cast with disguise, so the Forge exporter cannot replay the face-down cast."
-  },
-  {
-    "oracle": "xmage",
     "card": "Zhentarim Bandit",
     "scenario": "Two Zhentarim Bandits attacking ask twice",
     "gap": "XMage asks to order the two identical attack triggers; Vellum puts them on the stack without asking, so the exporter has no answer to send."
@@ -2393,5 +2381,30 @@
     "card": "Kaito, Bane of Nightmares",
     "scenario": "ninjutsu is paid with the mana of the attacker it returns",
     "gap": "XMage pays the {2} of Pili-Pala's mana ability from the pool in its own order and spends the blue mana that ninjutsu needs. The exporter has no way to say which mana pays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Offender at Large",
+    "scenario": "generated 70: turn another creature face up beside matching permanents on the battlefield",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the XMage exporter refuses the setup."
+  },
+  {
+    "oracle": "forge",
+    "card": "Offender at Large",
+    "scenario": "generated 70: turn another creature face up beside matching permanents on the battlefield",
+    "gap": "The scenario starts with a face-down Wetland Sambar. XMage has no setup command that puts a named card onto the battlefield face down, and Forge's GameState gives one no ward {2}, so the Forge exporter refuses the setup."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Unyielding Gatekeeper",
+    "scenario": "generated 9: cast back face and turn face up from hand with a stolen creature",
+    "failure": "PlayerA has no Ornithopter in BATTLEFIELD at index 0",
+    "gap": "XMage returns the stolen Ornithopter under its owner's control, against CR 110.2a, which puts it under the control of the player whose effect returns it. data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
+  },
+  {
+    "oracle": "forge",
+    "card": "Unyielding Gatekeeper",
+    "scenario": "generated 9: cast back face and turn face up from hand with a stolen creature",
+    "gap": "Forge asks who controls the Ornithopter now that it is in exile, against the last known information of CR 608.2h, so it leaves it there and creates a Detective token. data/oracle-divergences.json can't record it, since it needs the other oracle to pass and both fail here."
   }
 ]

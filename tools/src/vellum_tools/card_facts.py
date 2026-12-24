@@ -442,7 +442,7 @@ class Cards:
     def cast_face(self, card: str, face: int) -> str:
         """The name of the chosen spell face, or the source card of a face-down cast."""
         faces = self.faces.get(card, [])
-        if face == FACE_DOWN or (face == 0 and not faces):
+        if face in (FACE_DOWN, FACE_DOWN_WARD) or (face == 0 and not faces):
             return card
         if 0 <= face < len(faces) and not faces[face].get("transformed"):
             return cast(str, faces[face]["name"])
