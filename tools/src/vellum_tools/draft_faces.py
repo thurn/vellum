@@ -74,12 +74,10 @@ def compose(
             for name, part in zip(names, parts, strict=True)
         ]
         try:
-            constants, fused = b13_siege.fused(card, *halves)
+            listed = b13_siege.fused(card, *halves)
         except Unsupported as error:
             clause = Clause(str(record.get("name")), str(error), error.node_kind)
             return Draft("", (clause,), source_note)
-        statics = [*statics, *constants]
-        listed = ["LEFT_HALF", "RIGHT_HALF", fused]
     faces = "".join(f"\n        {face}," for face in listed)
     creating = list(dict.fromkeys(t for part in parts for t in part.build.creating))
     expression = (

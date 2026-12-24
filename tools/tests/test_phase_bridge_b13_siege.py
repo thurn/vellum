@@ -36,6 +36,21 @@ def test_a_siege_lists_its_intrinsic_ability_first_on_its_front_face() -> None:
     )
 
 
+FAR = (
+    "Printed::Far.abilities(&[\n"
+    "    Ability::spell().target(&TargetSpec::creature())"
+    ".effect(&return_to_hand(target())),\n"
+    "])"
+)
+AWAY = (
+    "Printed::Away.abilities(&[\n"
+    "    Ability::spell().target(&TargetSpec::player())"
+    ".effect(&sacrifice_chosen(target_player(), "
+    "Filter::Types(Types::CREATURE), 1)),\n"
+    "])"
+)
+
+
 def test_a_fuse_card_has_a_fused_face_with_both_halves_targets_in_order() -> None:
     record = DATA["records"]["Far // Away"]
     proposal = draft_faces.compose(record, DATA["phase"], tuple)
@@ -45,9 +60,9 @@ def test_a_fuse_card_has_a_fused_face_with_both_halves_targets_in_order() -> Non
         "    Card::FarAway,\n"
         "    PrintedShape::Far,\n"
         "    &[\n"
-        "        LEFT_HALF,\n"
-        "        RIGHT_HALF,\n"
-        "        Face::fused(Card::FarAway, &LEFT_HALF, &RIGHT_HALF, &[\n"
+        f"        {FAR},\n"
+        f"        {AWAY},\n"
+        f"        Face::fused(Card::FarAway, &{FAR}, &{AWAY}, &[\n"
         "    Ability::spell().targeting(&[TargetSpec::creature(), "
         "TargetSpec::player()]).effect(&sequence(&[return_to_hand(target()), "
         "sacrifice_chosen(nth_target_player(1), "
@@ -56,8 +71,7 @@ def test_a_fuse_card_has_a_fused_face_with_both_halves_targets_in_order() -> Non
         "    ],\n"
         ")"
     )
-    assert "const LEFT_HALF: Face = Printed::Far.abilities(&[" in proposal.preamble
-    assert "CastingOption::Fuse" not in proposal.preamble
+    assert "CastingOption::Fuse" not in proposal.expression
 
 
 def half(ability: Ability) -> b13_siege.Half:

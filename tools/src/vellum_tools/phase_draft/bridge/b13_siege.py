@@ -69,9 +69,13 @@ def spell(half: Half) -> Ability:
     return half.abilities[0]
 
 
-def fused(card: str, left: Half, right: Half) -> tuple[list[str], str]:
-    """The `const` of each half and the faces of the card: both halves and the fused one.
-    `card` is the card's `Card::<Name>` constant."""
+def fused(card: str, left: Half, right: Half) -> list[str]:
+    """The faces of the card: both halves and the fused one. `card` is the card's
+    `Card::<Name>` constant.
+
+    Each half is written out twice rather than named by a `const`: a `const` cannot borrow
+    the card-local `static` of a token that a half creates.
+    """
     first, second = spell(left), spell(right)
     effects = list(first.effects)
     for effect in second.effects:
@@ -81,12 +85,8 @@ def fused(card: str, left: Half, right: Half) -> tuple[list[str], str]:
         effects.append(effect if moved is None else moved)
     # A shifted effect may need a `use`, which the right half's build now holds.
     joined = Ability(SPELL, tuple(effects), tuple([*first.targets, *second.targets]))
-    constants = [
-        f"const {name}: Face = {half.expression};"
-        for name, half in (("LEFT_HALF", left), ("RIGHT_HALF", right))
-    ]
     face = (
-        f"Face::fused({card}, &LEFT_HALF, &RIGHT_HALF, &[\n"
+        f"Face::fused({card}, &{left.expression}, &{right.expression}, &[\n"
         f"    {joined.expression()},\n])"
     )
-    return constants, face
+    return [left.expression, right.expression, face]
