@@ -2,10 +2,11 @@
 
 use vellum_card::words::Words;
 use vellum_card::{CardDef, Filter, Node, Objects, Subtype, TargetKind, Zone};
-use vellum_scenario::Permanent;
+use vellum_scenario::{P1, Permanent};
 use vellum_scenario_types::{ME, Resolve, THEM};
 
 use super::Witness;
+use crate::derive::position::partners::sides;
 use crate::{names, props};
 
 /// A spell that targets an Aura needs one cast onto a creature. A loose Aura on the starting
@@ -34,8 +35,9 @@ pub(in crate::derive) fn requires_aura(filter: Filter) -> bool {
     }
 }
 
-/// A group effect can distinguish Auras by controller. The opponent casts an Aura
-/// with flash using the two Islands in the starting position.
+/// A group effect, or a target that may be any player's Aura, can distinguish Auras by
+/// controller. The opponent casts an Aura with flash using the two Islands in the starting
+/// position.
 const BOTH_AURAS: Witness = Witness {
     words: "with an Aura controlled by each player",
     prelude: &[
@@ -71,10 +73,19 @@ pub(super) fn witness(def: &CardDef) -> Option<&'static Witness> {
     if group {
         return Some(&BOTH_AURAS);
     }
-    def.faces
+    let mut targeted = def
+        .faces
         .iter()
         .flat_map(|face| face.abilities.iter().chain(face.grants))
         .flat_map(vellum_card::Ability::targets)
-        .any(|t| t.kind == TargetKind::Permanent && requires_aura(t.filter))
-        .then_some(&ATTACHED_AURA)
+        .filter(|t| t.kind == TargetKind::Permanent && requires_aura(t.filter))
+        .peekable();
+    targeted.peek()?;
+    Some(
+        if targeted.any(|t| sides(t.filter).any(|seat| seat == P1)) {
+            &BOTH_AURAS
+        } else {
+            &ATTACHED_AURA
+        },
+    )
 }

@@ -1,5 +1,6 @@
 //! Where a generated run may leave out an action: a target the runner chose without asking,
-//! and a cast that another answer to an earlier question takes away.
+//! a spell that has resolved because no player could respond to it, and a cast that another
+//! answer to an earlier question takes away.
 
 use vellum_engine::{Decision, DecisionKind, Step};
 use vellum_scenario::{Action, Live};
@@ -10,7 +11,7 @@ use super::{Walk, act};
 pub(super) fn prelude(live: &mut Live, prelude: &[Action]) -> Result<Vec<Action>, String> {
     let mut ran = Vec::with_capacity(prelude.len());
     for &action in prelude {
-        if chosen_silently(live, action) {
+        if chosen_silently(live, action) || resolved_silently(live, action) {
             continue;
         }
         live.act(action)
@@ -33,6 +34,14 @@ fn chosen_silently(live: &mut Live, action: Action) -> bool {
         live.position(action),
         Ok(Step::Decide(d)) if d.kind == DecisionKind::Priority
     )
+}
+
+/// Whether `action` resolves a spell that is gone from the stack: no player could respond to it,
+/// so the runner has passed for them all. A card its owner can cast at instant speed keeps the
+/// same spell on the stack until this action.
+fn resolved_silently(live: &mut Live, action: Action) -> bool {
+    // The runner passes for the players as it advances to the next decision.
+    action == Action::Resolve && live.position(action).is_ok() && live.state().stack().is_empty()
 }
 
 /// Takes `action` in `walk`, saying whether the walk ends there. A run that answers an

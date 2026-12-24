@@ -14,6 +14,17 @@ use super::Message;
 pub const ZONE_TABS: &str = "zone tabs";
 use crate::hud::HudIn;
 
+/// The bottom of the row of tabs on a phone, where the question of a prompt that has them stands
+/// between that row and the viewer's life total.
+pub(super) fn tabs_bottom(prompt: &PromptView, input: &HudIn<'_>) -> Option<f32> {
+    let data = input.profile.data();
+    (data.size_class == SizeClass::Compact
+        && (prompt.buttons.iter()).any(|b| matches!(b.id, ButtonId::ShowZone { .. })))
+    .then(|| input.profile.slot(SlotName::PromptGraveyards))
+    .flatten()
+    .map(|slot| slot.rect.y + data.checks.target_points)
+}
+
 pub(super) fn tabs(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
     let active = prompt.from?;
     let mut buttons = prompt

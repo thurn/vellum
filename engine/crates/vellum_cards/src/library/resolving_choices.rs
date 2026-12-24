@@ -18,7 +18,8 @@ const TALENT: &str = names::SCAVENGERS_TALENT;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const HOLE: &str = props::ARTIFACT.card;
 const SCIMITAR: &str = props::EQUIPMENT.card;
-const MANALITH: &str = names::MANALITH;
+const JACE: &str = props::PLANESWALKER.card;
+const RACCOON: &str = names::RACCOON_RALLIER;
 const BOLT: &str = names::LIGHTNING_BOLT;
 
 /// The keyword is chosen as the effect is applied, so an ability whose only target is gone
@@ -61,9 +62,10 @@ const KEYWORD: &[Scenario] = &[
 const COMBINATION: &[Scenario] = &[
     Scenario::new("Muerra alone adds one mana of the color chosen")
         .at(1, P0, TurnStep::Upkeep)
-        .battlefield(P0, &[MUERRA])
-        // An instant to hold priority with, so the mana is read before the step ends.
-        .hand(P0, &[names::GIANT_GROWTH])
+        // A creature spell its controller can cast holds the step open, so the mana is read
+        // before it empties.
+        .battlefield(P0, &[MUERRA, names::FOREST])
+        .hand(P0, &[BEARS])
         .actions(&[
             advance_to(1, TurnStep::PrecombatMain),
             Resolve,
@@ -72,8 +74,9 @@ const COMBINATION: &[Scenario] = &[
             ME.mana(ManaColor::Red, 0),
         ]),
     Scenario::new("Muerra and another Raccoon add one red and one green mana")
+        .interaction(&[RACCOON])
         .at(1, P0, TurnStep::Upkeep)
-        .battlefield(P0, &[MUERRA, names::RACCOON_RALLIER])
+        .battlefield(P0, &[MUERRA, RACCOON])
         .actions(&[
             advance_to(1, TurnStep::PrecombatMain),
             Resolve,
@@ -121,7 +124,7 @@ const OPTIONAL_SACRIFICE: &[Scenario] = &[
                 TALENT,
                 HOLE,
                 SCIMITAR,
-                MANALITH,
+                JACE,
                 names::SWAMP,
                 names::SWAMP,
                 names::SWAMP,
@@ -152,7 +155,7 @@ const OPTIONAL_SACRIFICE: &[Scenario] = &[
             Resolve,
             ME.has(Zone::Graveyard, HOLE, 1),
             ME.has(Zone::Graveyard, SCIMITAR, 1),
-            ME.has(Zone::Graveyard, MANALITH, 1),
+            ME.has(Zone::Graveyard, JACE, 1),
             ME.has(Zone::Battlefield, BEARS, 1),
             THEM.has(Zone::Graveyard, names::PLAINS, 6),
         ]),

@@ -34,6 +34,9 @@ pub(super) struct PromptSlots<'a> {
     /// Words the table writes on the shaded table that the pill must stand clear of: the
     /// words for the ends of a pile ordered on the library.
     pub(super) keep_clear: Option<Rect>,
+    /// The bottom of the tabs that switch the zone a prompt shows (`graveyards::tabs_bottom`),
+    /// which the pill over the strip must stand below.
+    pub(super) tabs_bottom: Option<f32>,
     pub(super) phase: (f32, f32),
     /// The phase button in its own slot (`phase::corner`), where the profile gives it one.
     pub(super) phase_corner: Option<Rect>,
@@ -98,6 +101,7 @@ impl<'a> PromptSlots<'a> {
             opening,
             split_gap: super::pill::split_gap(input, bar, metrics.asked_gap),
             keep_clear: None,
+            tabs_bottom: None,
             phase,
             phase_corner: profile.slot(SlotName::PhaseIcon).map(|slot| slot.rect),
             phase_icon,

@@ -1626,6 +1626,8 @@ clever-impersonator/generated-6-cast-from-hand-with-a-creature-of-ones-own
 clever-impersonator/generated-7-cast-from-hand-with-a-creature-of-ones-own
 clever-impersonator/generated-9-cast-from-hand-with-a-creature-of-ones-own
 clever-impersonator/humility-prevents-clever-impersonator-from-copying-a-creature-as-it-enters
+cloudpost/adds-mana-for-each-players-loci
+cloudpost/enters-tapped
 coalition-skyknight/declining-enlist-deals-2
 coalition-skyknight/does-not-offer-a-summoning-sick-creature-to-enlist
 coalition-skyknight/enlists-a-3-power-creature-and-deals-5

@@ -132,7 +132,9 @@ fn pill(
     let below = super::subtitle(prompt, slots.words, below_size);
     let (x, end) = pill_span(asks, place, slots);
     let below_line = below_size * type_style::BODY.line_height;
-    let mut height = line + below_line * lines(below_text.as_deref(), below_size, end - x, slots);
+    let tall =
+        |width: f32| line + below_line * lines(below_text.as_deref(), below_size, width, slots);
+    let mut height = tall(end - x);
     if !matches!(place, PillPlace::Over(_)) {
         // Enlarged text makes each line taller, and the places tried on the table have to clear
         // the cards at that height.
@@ -166,6 +168,7 @@ fn pill(
     let min_width = least_width(asks, below_text.as_deref(), below_size, slots);
     let mut bounds = rect(x, top, width, height);
     let mut squeezed = None;
+    let mut under_tabs = false;
     if between.is_none()
         && let Some(scene) = slots.scene
     {
@@ -180,6 +183,9 @@ fn pill(
                 })
             });
             bounds = over_slot(scene, slots, bounds, needed, min_width, ways_width);
+            if let Some(clear) = clear_of_tabs(scene, slots, bounds, tall) {
+                (bounds, under_tabs) = (clear, true);
+            }
         } else {
             let words = (asks, below_text.as_deref().map(|text| (text, below_size)));
             let least = (slots.word_width(asks), min_width);
@@ -202,26 +208,54 @@ fn pill(
         None => title,
     }
     .width(bounds.width)
-    .min_height(if between.is_some() { line } else { height })
+    .min_height(if between.is_some() || under_tabs {
+        line
+    } else {
+        height
+    })
     .background(color::PANEL)
     // A pill of two lines keeps the ends of one, rounding only its corners.
     .radius(line / 2.0)
     .passes(true);
     pill.style.padding = [padding / 2.0, padding, padding / 2.0, padding];
-    pill.anchor = Some(match (between, place) {
-        (Some(gap), _) => Anchor::Point(
-            Vec2::new(bounds.x, gap.y + gap.height / 2.0),
-            Vec2::new(0.0, 0.5),
-        ),
+    pill.anchor = Some(anchor(place, between, bounds, squeezed.is_some()));
+    (pill, bounds)
+}
+
+/// The point the pill of `bounds` hangs from: the middle of the gap `between` two piles or of a
+/// place its words were `squeezed` into, the foot of its place over the strip, or else its top.
+fn anchor(place: PillPlace, between: Option<Rect>, bounds: Rect, squeezed: bool) -> Anchor {
+    let middle = |y: f32| Anchor::Point(Vec2::new(bounds.x, y), Vec2::new(0.0, 0.5));
+    match (between, place) {
+        (Some(gap), _) => middle(gap.y + gap.height / 2.0),
         // The box is as tall as the estimated lines, which can be more than the words take.
-        (None, _) if squeezed.is_some() => Anchor::Point(
-            Vec2::new(bounds.x, bounds.y + bounds.height / 2.0),
-            Vec2::new(0.0, 0.5),
-        ),
+        (None, _) if squeezed => middle(bounds.y + bounds.height / 2.0),
         (None, PillPlace::Over(_)) => Anchor::Point(Vec2::new(bounds.x, bounds.bottom()), Vec2::Y),
         (None, _) => Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO),
-    });
-    (pill, bounds)
+    }
+}
+
+/// Where the pill stands when its place above the life orb, `bounds`, would run its question under
+/// the zone tabs, as a long translation did. The stacked buttons stand beside the orb, so there it
+/// takes the whole strip, on fewer lines, and moves down into the gap over the orb as far as its
+/// first line needs to clear the tabs. Its padding may run under them. `tall` is its height at a
+/// width. `None` where it clears the tabs already or stands elsewhere.
+fn clear_of_tabs(
+    scene: &PlacementScene,
+    slots: &PromptSlots<'_>,
+    bounds: Rect,
+    tall: impl Fn(f32) -> f32,
+) -> Option<Rect> {
+    let tabs = slots.tabs_bottom.filter(|&tabs| bounds.y < tabs)?;
+    let (_, orb) = scene.viewer_orb()?;
+    let room = orb.y - bounds.bottom();
+    if room < 0.0 {
+        return None;
+    }
+    let high = tall(slots.asked.width);
+    let top = bounds.bottom() - high;
+    let down = (tabs - top - slots.metrics.pill_padding / 2.0).clamp(0.0, room);
+    Some(rect(slots.asked.x, top + down, slots.asked.width, high))
 }
 
 /// Where the pill holding `words`, a question and the line under it with its size, stands on a

@@ -161,7 +161,11 @@ fn printed_battlefield_filters_have_a_partner_in_the_pool() {
                 return;
             }
             for seat in sides(filter) {
-                if matches(filter, seat, &|_| None) == Some(false) {
+                // An alternative no starting permanent meets, such as "this creature" in "this
+                // creature and other Knights you control", leaves only the others, which may
+                // all be one player's.
+                let met = |part| (!printed_outcomes(part).0).then_some(false);
+                if matches(filter, seat, &met) == Some(false) {
                     continue;
                 }
                 let partner = pick(def, &|_| false, true, |&(permanent, face)| {

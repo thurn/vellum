@@ -40,6 +40,14 @@
       "among"
     ]
   },
+  "Cloudpost": {
+    "reason": "wording",
+    "note": "A subtype named without \"card\" or \"spell\" means a permanent on the battlefield (CR 109.2), so \"each Locus\" and \"each Locus on the battlefield\" count the same lands.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
   "Currency Converter": {
     "reason": "wording",
     "note": "\"Otherwise\" after \"if it's a land card\" is \"if it's a nonland card\", and the card is put into the graveyard only if one was chosen.",
