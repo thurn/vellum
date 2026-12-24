@@ -35,8 +35,10 @@ pub(super) fn tabs(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
     // Phones use the 40-point touch target, as "View Battlefield" does, so landscape tabs clear the fan.
     let target = input.profile.data().checks.target_points;
     let height = target.max(if compact { 0.0 } else { size::BUTTON_HEIGHT });
+    // A compact screen's tabs share a line with the prompt's buttons, so they end before them.
     let width = if compact {
-        (slot.width - gap) / 2.0
+        let end = super::view::buttons_left(prompt, input).unwrap_or(f32::INFINITY);
+        (slot.width.min(end - slot.x) - gap) / 2.0
     } else {
         slot.width
     };

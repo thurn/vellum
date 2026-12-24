@@ -7,6 +7,7 @@ pub mod candidates;
 pub mod catalog;
 mod declare;
 mod divide;
+pub use divide::SHARE_AMOUNT;
 mod mode;
 mod number;
 pub mod order;

@@ -280,7 +280,7 @@ fn edge_share(
             size::SHARE_STEP.min((card.height - target - 1.0).max(space::M))
         });
     let mut shown = text(&share.amount.to_string())
-        .name(&format!("share amount {}", slot.0))
+        .name(&format!("{} {}", super::SHARE_AMOUNT, slot.0))
         .style(type_style::BODY)
         .text_align(TextAlign::Center)
         .background(color::PANEL)

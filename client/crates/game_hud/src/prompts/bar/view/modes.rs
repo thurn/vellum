@@ -15,10 +15,12 @@ use kit_ui::widgets::{
 use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptButton, PromptView, Purpose};
 use vellum_protocol::protocol::{Candidate, Counter, Side, Status};
 
+use super::super::browser::place;
+use super::super::stands_in_toggle_slot;
 use super::{Message, PromptSlots};
 use crate::hud::HudIn;
 use crate::hud::placement_scene::PlacementScene;
-use crate::prompts::{bar_buttons, modal_selection, mode};
+use crate::prompts::{bar_buttons, has_browser, modal_selection, mode};
 
 pub(super) fn view(
     prompt: &PromptView,
@@ -27,7 +29,7 @@ pub(super) fn view(
     input: &HudIn<'_>,
 ) -> Element {
     let shared = modal_selection(prompt).and_then(|selection| selection.shared.as_deref());
-    let panel = panel(slots, input).noting(shared);
+    let panel = panel(prompt, slots, input).noting(shared);
     let words = input.words;
     let choices = if let Some(selection) = modal_selection(prompt) {
         let labels: Vec<String> = (selection.options.iter())
@@ -360,7 +362,14 @@ fn lists_words<T>(
     })
 }
 
-fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
+/// The foot of the button that shows the battlefield, where `prompt`'s chooser has one.
+fn toggle_bottom(prompt: &PromptView, input: &HudIn<'_>) -> Option<f32> {
+    let toggled = has_browser(prompt) || stands_in_toggle_slot(prompt, input);
+    let (_, y, height) = toggled.then(|| place(input)).flatten()?;
+    Some(y + height)
+}
+
+fn panel(prompt: &PromptView, slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
     let window = input.window.size;
     let landscape = window.width > window.height;
     let Some(slots) = slots else {
@@ -394,6 +403,8 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
     let area = slots.clearance;
     // The phone's Phase button sits at the top edge of the play area. At enlarged font scales,
     // use the full vertical room below the opponent's strip/orb and keep the panel left of Phase.
+    // The button that shows the battlefield reaches further down than those, so the title
+    // starts under it.
     let phase = input.profile.slot(SlotName::PhaseIcon);
     let enlarged = input.font_scale > 1.0 && !landscape;
     let opponent_bottom = input
@@ -408,7 +419,9 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
             strip.max(orb)
         });
     let top = if enlarged {
-        area.y.max(opponent_bottom)
+        area.y
+            .max(opponent_bottom)
+            .max(toggle_bottom(prompt, input).unwrap_or(0.0))
     } else {
         phase.map_or(area.y, |phase| area.y.max(phase.rect.bottom()))
     } + gap;

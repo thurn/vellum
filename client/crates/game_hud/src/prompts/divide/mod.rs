@@ -2,6 +2,9 @@
 
 mod view;
 
+/// How the name of the text that shows one recipient's share starts.
+pub const SHARE_AMOUNT: &str = "share amount";
+
 use super::{Shown, Steps};
 use super::{begin_spans, end_spans, mark_spans, target_arrows};
 use game_play::light::Span;

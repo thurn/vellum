@@ -1298,7 +1298,7 @@ fn a_question_over_a_permanent_needs_something_drawn_behind_it() {
 
 /// A prompt with a title over a second text `gap` points below it, each one line of the given
 /// type size.
-fn headed(title: f32, subtitle: f32, gap: f32) -> Frame {
+fn headed(title: f32, subtitle: f32, gap: f32, second: &'static str) -> Frame {
     let mut frame = Frame::with_capacity(4, 4, 4096);
     let mut builder = FrameBuilder::new(
         &mut frame,
@@ -1310,7 +1310,7 @@ fn headed(title: f32, subtitle: f32, gap: f32) -> Frame {
     for spec in [
         layer(Role::Region, "prompt", 100, rect(40.0, 100.0, 200.0, 48.0)),
         layer(Role::Text, "Choose One", 101, above).parent(0),
-        layer(Role::Text, "Choose options.", 102, below).parent(0),
+        layer(Role::Text, second, 102, below).parent(0),
     ] {
         builder.resolved(spec.name, spec.element);
     }
@@ -1323,10 +1323,11 @@ fn headed(title: f32, subtitle: f32, gap: f32) -> Frame {
 #[test]
 fn a_subtitle_as_large_as_its_title_is_a_fault() {
     let context = context(SizeClass::Compact);
-    let faults = |title, subtitle, gap| {
-        let fault = heading_sizes(&headed(title, subtitle, gap), &context);
+    let second = |title, subtitle, gap, name| {
+        let fault = heading_sizes(&headed(title, subtitle, gap, name), &context);
         summary(fault.as_slice())
     };
+    let faults = |title, subtitle, gap| second(title, subtitle, gap, "Choose options.");
     let fault = one(
         Rule::HeadingSizes,
         &["text \"Choose One\" #101", "text \"Choose options.\" #102"],
@@ -1340,4 +1341,6 @@ fn a_subtitle_as_large_as_its_title_is_a_fault() {
     assert_eq!(faults(16.0, 16.0, 60.0), vec![]);
     // Nor is one on a target above the title, as where a phone's title sits under its targets.
     assert_eq!(faults(16.0, 16.0, -120.0), vec![]);
+    // Nor is a share on a card that stands right under the title.
+    assert_eq!(second(16.0, 16.0, 6.0, "share amount 3"), vec![]);
 }

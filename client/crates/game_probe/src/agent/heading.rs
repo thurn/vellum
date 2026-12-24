@@ -1,5 +1,6 @@
 //! Checks that a prompt's title is written larger than the line under it.
 
+use game_hud::prompts::SHARE_AMOUNT;
 use game_hud::prompts::bar::NAME as PROMPT;
 use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::seen::{in_or_under, opaque};
@@ -15,9 +16,9 @@ struct Words {
 }
 
 /// The title and subtitle of the open prompt: the first two texts that share a parent in the
-/// prompt and are not part of a control, where the second is right under the first. Text further
-/// down or above is not a subtitle, such as each target's share of divided damage. `None` for a
-/// prompt with only a title.
+/// prompt and are not part of a control, where the second is right under the first. Each target's
+/// share of divided damage is no subtitle, though its card can stand right under the title, and
+/// nor is text further down or above. `None` for a prompt with only a title.
 fn heading(frame: &Frame) -> Option<(Words, Words)> {
     let mut title: Option<Words> = None;
     let mut lines = frame.lines.iter().peekable();
@@ -29,6 +30,7 @@ fn heading(frame: &Frame) -> Option<(Words, Words)> {
         let element = &frame.resolved[line.element as usize];
         let asks = element.role == Role::Text
             && !element.state.has(StateBits::DEPARTING)
+            && !frame.name(element.name).starts_with(SHARE_AMOUNT)
             && !in_or_under(frame, line.element, |parent| parent.interactive)
             && in_or_under(frame, line.element, |parent| {
                 parent.role == Role::Region && frame.name(parent.name) == PROMPT

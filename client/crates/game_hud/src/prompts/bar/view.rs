@@ -211,6 +211,16 @@ fn action_dock(
 
 pub(super) use super::question::subtitle;
 
+/// The left edge of the floating bar's buttons at the dock's right edge, such as a chooser's
+/// Done, which grow with their labels. What shares their line ends before it.
+pub(super) fn buttons_left(prompt: &PromptView, input: &HudIn) -> Option<f32> {
+    let slots = PromptSlots::new(input, false)?;
+    let widest = bar_buttons(prompt)
+        .map(|button| slots.label_width(button))
+        .reduce(f32::max)?;
+    Some(slots.dock.right() - widest - slots.metrics.gap)
+}
+
 /// Place the optional pass button, with its label, at the turn action's left and its caption
 /// below.
 pub fn turn_action(
