@@ -29,4 +29,3 @@ pub static CARD: CardDef = Printed::CephalidInkmage
     ])
     .flavor_words(&[FlavorWord::new(1, "Threshold")])
     .card();
-

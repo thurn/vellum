@@ -20,4 +20,3 @@ pub static CARD: CardDef = Printed::SearslicerGoblin
     .flavor_words(&[FlavorWord::new(0, "Raid")])
     .card()
     .creating(&[&GOBLIN]);
-

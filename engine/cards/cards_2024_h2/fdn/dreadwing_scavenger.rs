@@ -32,4 +32,3 @@ pub static CARD: CardDef = Printed::DreadwingScavenger
     ])
     .flavor_words(&[FlavorWord::new(2, "Threshold")])
     .card();
-

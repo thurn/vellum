@@ -23,4 +23,3 @@ pub static CARD: CardDef = Printed::StrongboxRaider
     .only_if(&Condition::AttackedThisTurn(you()))])
     .flavor_words(&[FlavorWord::new(0, "Raid")])
     .card();
-

@@ -27,4 +27,3 @@ pub static CARD: CardDef = Printed::WardensOfTheCycle
     ])
     .flavor_words(&[FlavorWord::new(0, "Morbid")])
     .card();
-

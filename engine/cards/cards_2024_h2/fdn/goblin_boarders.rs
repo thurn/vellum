@@ -16,4 +16,3 @@ pub static CARD: CardDef = Printed::GoblinBoarders
     .only_if(&Condition::AttackedThisTurn(you()))])
     .flavor_words(&[FlavorWord::new(0, "Raid")])
     .card();
-

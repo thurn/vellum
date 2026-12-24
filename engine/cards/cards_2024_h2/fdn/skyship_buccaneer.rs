@@ -16,4 +16,3 @@ pub static CARD: CardDef = Printed::SkyshipBuccaneer
         .effect(&draw(you(), 1))])
     .flavor_words(&[FlavorWord::new(0, "Raid")])
     .card();
-
