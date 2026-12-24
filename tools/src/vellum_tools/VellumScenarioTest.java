@@ -929,6 +929,9 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     }
                 }
             }
+            if (tapOfferedColor(name, text, game)) {
+                return true;
+            }
             String found = game.getBattlefield().getAllActivePermanents(getId()).stream()
                     .filter(p -> p.getName().equals(name))
                     .map(p -> (p.isTapped() ? "tapped " : "untapped ")
@@ -936,6 +939,37 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     .collect(java.util.stream.Collectors.joining(", "));
             throw new AssertionError("no untapped " + name + " of " + getName() + " has " + text
                     + "; XMage has: " + found);
+        }
+
+        /**
+         * Activates the one ability XMage writes for a choice of colors, as "{1}: Add {R}, {W},
+         * or {B}", where `text` names the single color chosen, as "{1}: Add {W}".
+         */
+        private boolean tapOfferedColor(String name, String text, Game game) {
+            Matcher wanted = Pattern.compile("(.*: Add )\\{([WUBRG])\\}").matcher(text);
+            if (!wanted.matches()) {
+                return false;
+            }
+            String color = new String[] {"White", "Blue", "Black", "Red", "Green"}[
+                    "WUBRG".indexOf(wanted.group(2))];
+            for (Permanent permanent : game.getBattlefield().getAllActivePermanents(getId())) {
+                if (permanent.isTapped() || !permanent.getName().equals(name)) {
+                    continue;
+                }
+                for (ActivatedManaAbilityImpl ability : permanent.getAbilities(game)
+                        .getAvailableActivatedManaAbilities(Zone.BATTLEFIELD, getId(), game)) {
+                    String written = ability.toString();
+                    if (!written.startsWith(wanted.group(1))) {
+                        continue;
+                    }
+                    String offered = written.substring(wanted.group(1).length()).split("\\.")[0];
+                    if (offered.contains(" or ") && offered.contains("{" + wanted.group(2) + "}")) {
+                        getChoices().add(0, color);
+                        return activateAbility(ability.copy(), game);
+                    }
+                }
+            }
+            return false;
         }
 
         /** Replays mana when a land type change and a grant may both affect the source. */
