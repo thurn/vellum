@@ -5,7 +5,7 @@
 //! Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 //! Whenever Ty Lee attacks, you may pay {1}. When you do, target creature can't block this turn.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

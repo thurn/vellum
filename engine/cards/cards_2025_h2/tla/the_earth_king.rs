@@ -6,7 +6,7 @@
 //! Whenever one or more creatures you control with power 4 or greater attack, search your library
 //! for up to that many basic land cards, put them onto the battlefield tapped, then shuffle.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: The Earth King
@@ -29,3 +29,31 @@ pub static CARD: CardDef = Printed::TheEarthKing
     ])
     .card()
     .creating(&[&BEAR]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The Earth King's Bear attacks and searches up one basic land")
+                .hand(P0, &[Card::TheEarthKing])
+                .battlefield(
+                    P0,
+                    &[Card::Forest, Card::Forest, Card::Forest, Card::Forest],
+                )
+                .library(P0, &[Card::Island, Card::Plains, Card::Mountain])
+                .library(P1, &[Card::Island, Card::Island])
+                .actions(&[
+                    ME.casts(Card::TheEarthKing),
+                    advance_to(3, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with("Bear Token"),
+                    ME.done_attacking(),
+                    ME.picks_up_to(Card::Plains),
+                    advance_to(3, TurnStep::PostcombatMain),
+                    ME.controls(Card::Plains, 1),
+                    THEM.life(16),
+                ]),
+        ];
+}

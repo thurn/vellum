@@ -6,7 +6,7 @@
 //! Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
 //! {3}: This creature deals 1 damage to each opponent.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

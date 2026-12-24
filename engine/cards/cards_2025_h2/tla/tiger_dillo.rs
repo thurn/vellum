@@ -4,7 +4,7 @@
 //!
 //! This creature can't attack or block unless you control another creature with power 4 or greater.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -35,6 +35,12 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Tiger-Dillo and The Lion-Turtle each attack on their own condition")
+                .interaction(&[
+                    Card::TheLionTurtle,
+                    Card::AangsJourney,
+                    Card::AbandonAttachments,
+                    Card::AccumulateWisdom,
+                ])
                 .battlefield(P0, &[Card::TigerDillo, Card::TheLionTurtle])
                 .graveyard(
                     P0,

@@ -4,7 +4,7 @@
 //!
 //! Create X 1/1 white Ally creature tokens, then put a +1/+1 counter on each creature you control.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: United Front

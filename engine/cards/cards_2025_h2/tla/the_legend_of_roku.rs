@@ -15,7 +15,7 @@
 //! combat.)
 //! {8}: Create a 4/4 red Dragon creature token with flying and firebending 4.
 // End of the generated card header.
-// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

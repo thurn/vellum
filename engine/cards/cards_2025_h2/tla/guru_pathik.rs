@@ -8,7 +8,7 @@
 //! Whenever you cast a Lesson, Saga, or Shrine spell, put a +1/+1 counter on another target
 //! creature you control.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

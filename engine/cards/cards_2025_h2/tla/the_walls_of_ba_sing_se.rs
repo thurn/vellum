@@ -5,7 +5,7 @@
 //! Defender
 //! Other permanents you control have indestructible.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
