@@ -8,6 +8,13 @@ from functools import cache
 from .. import catalogs
 from .node import Node, items
 
+# The catalog of the subtypes of each card type Phase adds beside a bare subtype.
+HOMES: dict[str, str] = {
+    "Creature": "creature-types",
+    "Land": "land-types",
+    "Artifact": "artifact-types",
+}
+
 
 def variant(name: str) -> str:
     """The Rust variant `vellum_card_build` writes for a catalog name ("Time Lord" is
@@ -27,3 +34,67 @@ def subtype_variants() -> dict[str, str]:
         for name in items(entries.take(category))
         if isinstance(name, str)
     }
+
+
+@cache
+def subtype_names(category: str) -> frozenset[str]:
+    """The subtypes of one catalog of `data/catalogs.json`."""
+    entries = Node(catalogs.load()["catalogs"], "catalogs")
+    return frozenset(n for n in items(entries.take(category)) if isinstance(n, str))
+
+
+def plurals(name: str) -> set[str]:
+    """The singular and the plurals a card may print for a subtype."""
+    found = {name, f"{name}s", f"{name}es"}
+    if name.endswith("y"):
+        found.add(f"{name[:-1]}ies")
+    if name.endswith("f"):
+        found.add(f"{name[:-1]}ves")
+    return found
+
+
+def says_bare(name: str, noun: str, description: str) -> bool:
+    """Whether the text names `name` and never says it of a `noun`: "Elves you control" and
+    not "Elf creatures" or "Elf or Goblin creature"."""
+    word = rf"\b(?:{'|'.join(map(re.escape, sorted(plurals(name))))})\b"
+    of_noun = rf"(?:(?:,| and/or| or| and|, or|, and) [A-Z][\w-]*)*,? {noun}"
+    return bool(re.search(word, description)) and not re.search(
+        word + of_noun, description
+    )
+
+
+def drop_implied_type(node: Node, description: str) -> None:
+    """Phase adds the card type of a subtype to a `Typed` node that names only the subtype:
+    "Elves you control" comes with "Creature", "a Plains card" with "Land". Drops that type
+    where the text does not say it, since the card means every object with the subtype
+    (CR 205.3). A commander is a designation (CR 903.3), so "commanders you control" comes
+    with "Permanent" the same way."""
+    types = items(node.fields.get("type_filters", []))
+    named = [
+        value
+        for entry in types
+        if isinstance(entry, dict)
+        and set(entry) == {"Subtype"}
+        and isinstance(value := entry["Subtype"], str)
+    ]
+    others = [t for t in types if isinstance(t, str)]
+    if len(others) != 1 or len(named) + 1 != len(types):
+        return
+    card_type = others[0]
+    properties = items(node.fields.get("properties", []))
+    if card_type == "Permanent" and not named:
+        if {"type": "IsCommander"} not in properties or not re.search(
+            r"\b[Cc]ommanders?\b(?! (?:permanent|creature))", description
+        ):
+            return
+    else:
+        home = HOMES.get(card_type)
+        if home is None or not named:
+            return
+        noun = card_type.lower()
+        if not all(
+            name in subtype_names(home) and says_bare(name, noun, description)
+            for name in named
+        ):
+            return
+    node.fields["type_filters"] = [t for t in types if t != card_type]
