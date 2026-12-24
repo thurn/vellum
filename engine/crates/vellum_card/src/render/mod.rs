@@ -87,6 +87,7 @@ mod replacements;
 mod resources;
 mod revealed;
 mod rules;
+mod shared_subject;
 mod statics;
 mod this_way;
 mod top_cards;

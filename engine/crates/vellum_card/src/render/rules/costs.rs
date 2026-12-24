@@ -82,10 +82,16 @@ impl Ctx {
         }
         match change {
             SpellCost::More(n) => {
-                format!("{} cost {{{n}}} more to cast", noun.plural(Kind::Spell))
+                format!(
+                    "{} cost {{{n}}} more to cast",
+                    noun.every(Kind::Spell, true)
+                )
             }
             SpellCost::Less(n) => {
-                format!("{} cost {{{n}}} less to cast", noun.plural(Kind::Spell))
+                format!(
+                    "{} cost {{{n}}} less to cast",
+                    noun.every(Kind::Spell, true)
+                )
             }
             SpellCost::MoreBy(amount) => {
                 let amount = self.amount(*amount);

@@ -3,9 +3,8 @@
 //! ("destroy target creature"), and two instructions joined by ", then".
 
 use super::Ctx;
-use super::joins::{
-    continues_with_then, joined_by_and, joined_by_then, push_joined, starts_sentence_with_then,
-};
+use super::joins::{continues_with_then, joined_by_then, push_joined, starts_sentence_with_then};
+use super::shared_subject::join_shared_subject;
 use super::words::{colors, list};
 use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{
@@ -328,6 +327,7 @@ impl Ctx {
 
     /// Each instruction's clauses in turn, with adjacent instructions joined where Oracle
     /// text puts them in one sentence.
+    #[allow(clippy::too_many_lines)] // One chain of joins, then one loop over them.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
         if let Some(clauses) = self
             .optional_cost(effects)
@@ -387,7 +387,7 @@ impl Ctx {
                 continue;
             }
             let then = previous.is_some_and(|before| continues_with_then(before, effect));
-            let and = previous.is_some_and(|before| joined_by_and(before, effect, rest.first()));
+            let and = previous.is_some_and(|before| self.says_and(before, effect, rest));
             // "Draw three cards. Then discard two cards unless you discard a basic land
             // card": an instruction Oracle would join with ", then" starts a sentence of its
             // own with "Then" when an "unless" follows it.
@@ -423,6 +423,8 @@ impl Ctx {
             {
                 last.push_str(" and ");
                 last.push_str(&more.remove(0));
+            } else {
+                join_shared_subject(&mut clauses, previous, effect, &mut more);
             }
             if (then_unless
                 || previous.is_some_and(|before| starts_sentence_with_then(before, effect)))
