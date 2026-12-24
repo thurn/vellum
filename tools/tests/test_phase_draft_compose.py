@@ -90,10 +90,11 @@ def test_you_may_then_if_you_do() -> None:
     )
 
 
-def test_an_optional_effect_with_an_unconditional_chain_is_rejected() -> None:
-    """ "You may mill three cards. Then return ..." does not say whether the "may" covers
-    the return, so it is not guessed."""
-    assert rejected("a-druidic ritual") == "ability.optional@chain"
+def test_an_optional_sentence_does_not_cover_the_next_one() -> None:
+    """ "You may mill three cards. Then return ..." makes the mill alone optional. The
+    card is still refused for the return's "up to one", which only a spell's first
+    instruction can have."""
+    assert rejected("a-druidic ritual") == "ability.multi_target@later"
 
 
 def test_otherwise_becomes_if_else() -> None:

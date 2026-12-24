@@ -3,8 +3,11 @@
 
 Phase writes the alternative as the instruction's `sub_ability`, with the condition
 `ConditionInstead` around an `inner` condition. "Instead" replaces only the instruction
-directly before it, so the chain must be exactly the instruction and its alternative: after
-two instructions, or before a third, Phase does not say which of them the condition covers
+directly before it. Links before that pair are read as they stand, when the alternative is
+the same kind of instruction as the one it replaces. Links after it belong to the
+alternative when its sentence is the last one and has several instructions ("instead counter
+that spell, then scry 2"), and happen either way when its sentence has one instruction and
+another sentence follows. Anything else does not say what the condition covers
 (`condition:ConditionInstead@chain`). A `ParentTarget` of the alternative is the
 instruction's target, and the two instructions must declare the same targets
 (`condition:ConditionInstead@target`).
@@ -29,6 +32,7 @@ from ..effects import effect
 from ..node import Json, Node, Unsupported, tag
 from ..registry import FOLDS
 from ..subtypes import subtype_variants
+from .b13_chain import one_instruction, sentences_of
 from .b1_cost_slots import drop_repeated_targets, instruction_fields
 
 KIND = "condition:ConditionInstead"
@@ -128,13 +132,25 @@ def condition_instead(chain: list[Node], build: Build) -> str | None:
     ]
     if not at:
         return None
-    if at != [1] or len(chain) != 2:
+    if len(at) != 1 or at[0] == 0:
         raise reject("chain")
-    base, alternative = chain
+    before, base = chain[: at[0] - 1], chain[at[0] - 1]
+    alternative, after = chain[at[0]], chain[at[0] + 1 :]
+    covered = 0
+    if before or after:
+        covered = covered_after(chain, at[0], build.description)
+    prefix = [read_before(link, index, build) for index, link in enumerate(before)]
+    if before:
+        for key in ("kind", "sub_link", "cost", "condition"):
+            base.take(key, None)
+        base.take("sub_ability")
+        base.take("description")
     instruction = cast(Json, base.take("effect"))
     duration = base.take("duration")
     base.finish()
 
+    if after:
+        alternative.take("sub_ability")
     condition, other, other_duration, sentence = instruction_fields(alternative)
     wrapper = Node(condition, "condition")
     wrapper.expect("type", "ConditionInstead", required=True)
@@ -158,7 +174,64 @@ def condition_instead(chain: list[Node], build: Build) -> str | None:
     drop_repeated_targets(build, start, middle, f"{KIND}@target")
     test = inner_condition(inner, build)
     build.description = description
-    return f"if_else({test}, &{second}, &{first})"
+    following = [read_after(link, build) for link in after]
+    if covered:
+        second = sequence([second, *following[:covered]])
+    result = f"if_else({test}, &{second}, &{first})"
+    return sequence([*prefix, result, *following[covered:]])
+
+
+def sequence(effects: list[str]) -> str:
+    return effects[0] if len(effects) == 1 else f"sequence(&[{', '.join(effects)}])"
+
+
+def covered_after(chain: list[Node], at: int, text: str) -> int:
+    """How many links after the alternative at `at` belong to it. Raises where the
+    wording, or the shape of the links around the pair, does not say."""
+    base, alternative = chain[at - 1], chain[at]
+    others = chain[:at - 1] + chain[at + 1 :]
+    kind = tag(alternative.fields.get("effect"))
+    if (
+        any(link.fields.get("condition") is not None for link in others)
+        or any(link.fields.get("else_ability") is not None for link in chain)
+        or any(tag(link.fields.get("effect")) == "SearchLibrary" for link in chain)
+        or (at > 1 and tag(base.fields.get("effect")) != kind)
+    ):
+        raise reject("chain")
+    sentences = sentences_of(text)
+    found = [index for index, s in enumerate(sentences) if "instead" in s]
+    # Each link before the pair is a sentence of its own.
+    if len(found) != 1 or (at > 1 and found[0] != at):
+        raise reject("chain")
+    after = len(chain) - at - 1
+    if not after:
+        return 0
+    words = sentences[found[0]].split("instead")
+    one = one_instruction(words[1]) if words[1].strip(" .") else True
+    if found[0] + 1 == len(sentences) and not one:
+        return after
+    if found[0] + 1 < len(sentences) and one:
+        return 0
+    raise reject("chain")
+
+
+def read_before(link: Node, index: int, build: Build) -> str:
+    if index == 0:
+        # `ability` has read every other field of the chain's first link.
+        expression = effect(
+            Node(link.take("effect"), "effect"), build, link.take("duration")
+        )
+        link.finish()
+        return expression
+    return read_after(link, build)
+
+
+def read_after(link: Node, build: Build) -> str:
+    # Imported here: `compose` imports the registries this module fills.
+    from ..compose import ability
+
+    fields = {**link.fields, "sub_ability": None}
+    return ability(fields, build, parent=True).effect_expression()
 
 
 FOLDS.add(condition_instead)

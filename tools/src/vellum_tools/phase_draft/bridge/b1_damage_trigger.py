@@ -186,6 +186,19 @@ GAPS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("Conditional", re.compile(r"\bif\b", re.I)),
 )
 
+# "If it's a Cyclops", "if that creature is a Cat": a test of the object "it" then names.
+TESTS_IT: re.Pattern[str] = re.compile(
+    r"\bif (?:it['\u2019]s|it is|it was|that (?:creature|permanent|spell) (?:is|was)) an? ",
+    re.I,
+)
+
+
+def tests_its_own_target(text: str) -> bool:
+    """Whether every "if" of the text asks what the one target is, so that "it" after the
+    condition is still that target."""
+    return len(TESTS_IT.findall(text)) == len(re.findall(r"\bif\b", text, re.I))
+
+
 # "Its controller", "that land's controller", "their owner": the player behind the target,
 # for an effect that acts on players. Phase writes both this and "it" as `ParentTarget`.
 PLAYER_OF_TARGET: re.Pattern[str] = re.compile(
@@ -265,7 +278,9 @@ def parent_target(node: Node, build: Build, up_to: TargetCounts | None) -> Targe
         gap = "NoTarget"
     else:
         gap = next((name for name, found in GAPS if found.search(text)), "")
-        if gap == "Conditional" and player:
+        if gap == "Conditional" and not player and tests_its_own_target(text):
+            gap = ""
+        elif gap == "Conditional" and player:
             # "If you win, it deals damage to that creature's controller": Phase loses
             # which of the two the later clause acts on.
             gap = "Controller"

@@ -41,10 +41,10 @@ def read_conditions(
     an "Otherwise" become `if_then` and `if_else` around its effect."""
     follows = tag(condition) if parent else None
     if follows in SUB_CONDITIONS:
-        test = link_condition(None, otherwise, child, build)
+        test = link_condition(None, otherwise, build)
         return Conditions(test=test, follows=str(follows), raw=condition)
     if parent or otherwise is not None:
-        test = link_condition(condition, otherwise, child, build)
+        test = link_condition(condition, otherwise, build)
         return Conditions(test=test, raw=condition)
     if condition is not None:
         gate(condition, "ability")
@@ -68,15 +68,9 @@ def gated(condition: object, build: Build, expression: str) -> str:
     return reader(Node(condition, "condition"), build, expression)
 
 
-def link_condition(
-    condition: object,
-    otherwise: object,
-    child: object,
-    build: Build,
-) -> str:
+def link_condition(condition: object, otherwise: object, build: Build) -> str:
     """The `Condition` expression of a link's `condition` or of an ability with an
-    `else_ability`, or "" for none. A conditional link with more links after it is
-    rejected, because Phase does not say whether the condition covers them."""
+    `else_ability`, or "" for none."""
     if condition is None:
         if otherwise is not None:
             raise Unsupported(
@@ -84,11 +78,6 @@ def link_condition(
                 "ability.else_ability",
             )
         return ""
-    if child is not None:
-        raise Unsupported(
-            "sub_ability.condition: a condition over a chain",
-            "sub_ability.condition@chain",
-        )
     return read_condition(condition, build)
 
 

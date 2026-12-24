@@ -2,23 +2,27 @@
 
 from __future__ import annotations
 
+import re
+
 from ..amounts import amount
 from ..build import Build
 from ..node import COLORS, TYPES, Node, Unsupported, items, node_kind, number
 from ..registry import CONDITIONS, QUANTITIES, Reader
+from ..subtypes import subtype_variants
 from ..targets import filter_of
 from . import b13_kicked
 from . import b13_kicked
 from .b1_cost_slots import NON_MANA_KICKERS, kicked
 from .b5_new_costs_evidence import CAST_WITH_EVIDENCE, evidence_collected
 
-# These types and subtypes occur in conditions. The target filter reader does not
-# yet read them from type_filters, even though the vocabulary can express them.
+# Card types that occur in conditions. The target filter reader does not yet read them
+# from type_filters, even though the vocabulary can express them.
 SPELL_TYPES = {"Instant": "Types::INSTANT", "Sorcery": "Types::SORCERY"}
-SUBTYPES: frozenset[str] = frozenset(
-    "Angel Aura Cleric Detective Insect Phyrexian Pirate Saproling Scout Soldier "
-    "Spirit Warrior Wizard".split()
+# The effects after which `those()` is the object they moved or showed.
+MOVED_OR_SHOWN: frozenset[str] = frozenset(
+    "Bounce ChangeZone Counter Destroy Discard Mill RevealTop Sacrifice".split()
 )
+THAT_ONE_WAS: re.Pattern[str] = re.compile(r"\bthat (?:creature|permanent) was\b", re.I)
 COUNTERS = {"oil": "Oil", "quest": "Quest", "unlock": "Unlock"}
 
 
@@ -60,7 +64,7 @@ def typed_condition_filter(node: Node, build: Build, *, moved: bool, kind: str) 
             if (
                 len(entry) != 1
                 or not isinstance(subtype, str)
-                or subtype not in SUBTYPES
+                or subtype not in subtype_variants()
             ):
                 raise Unsupported(f"{kind}: unsupported subtype {entry!r}", kind)
             extra.append(f"Filter::Subtype(Subtype::{subtype})")
@@ -107,9 +111,19 @@ def revealed_type(node: Node, build: Build) -> str:
             "reveal condition: additional filter",
             "condition:RevealedHasCardType.additional_filter",
         )
-    filter_expression = card_type(
-        node.take("card_type"), "condition:RevealedHasCardType.card_type"
-    )
+    kind = "condition:RevealedHasCardType.card_type"
+    types = node.take("card_types", None)
+    if types is None:
+        filter_expression = card_type(node.take("card_type"), kind)
+    else:
+        filters = [card_type(name, kind) for name in items(types)]
+        if not filters:
+            raise Unsupported("reveal condition: no card type", kind)
+        filter_expression = (
+            filters[0]
+            if len(filters) == 1
+            else f"Filter::AnyOf(&[{', '.join(filters)}])"
+        )
     return negate(f"Condition::Is(those(), {filter_expression})", flag(node, "negated"))
 
 
@@ -120,15 +134,39 @@ def changed_zone(node: Node, build: Build) -> str:
     return f"Condition::Is(those(), {filter_expression})"
 
 
+def tested_object(use_lki: bool, build: Build) -> str:
+    """What "it" or "that creature" of a condition names: the set the instruction before
+    moved, else the ability's target while nothing has moved it, else the object whose
+    death triggered the ability. After an instruction that moves nothing, the set of the
+    instruction before is empty or is something else, so `those()` would be wrong."""
+    last = build.chain[-1] if build.chain else ""
+    if last in MOVED_OR_SHOWN and (use_lki or build.moved or not build.targets):
+        return "those()"
+    if use_lki and not build.chain:
+        return "those()"
+    if build.targets and not build.moved:
+        build.uses.add("use vellum_card::SpecIx;")
+        return f"Objects::Target(SpecIx::new({build.parent_target()}))"
+    if (
+        use_lki
+        and not build.targets
+        and build.trigger_mode == "ChangesZone"
+        and THAT_ONE_WAS.search(build.description)
+    ):
+        return "Objects::TriggeredOn"
+    if not use_lki and not build.targets:
+        build.parent_target()
+    raise Unsupported(
+        "TargetMatchesFilter: the object tested is not certain",
+        "condition:TargetMatchesFilter@object",
+    )
+
+
 def target_matches(node: Node, build: Build) -> str:
     use_lki = flag(node, "use_lki")
     negated = flag(node, "negated")
-    spec = None if use_lki else build.parent_target()
     filter_expression = tested_filter(node.take("filter"), build, "TargetMatchesFilter")
-    subject = "those()"
-    if spec is not None:
-        build.uses.add("use vellum_card::SpecIx;")
-        subject = f"Objects::Target(SpecIx::new({spec}))"
+    subject = tested_object(use_lki, build)
     return negate(f"Condition::Is({subject}, {filter_expression})", negated)
 
 
@@ -173,6 +211,11 @@ def source_condition(variant: str) -> Reader:
 
 def mana_color_spent(node: Node, build: Build) -> str:
     color = node.take("color")
+    if isinstance(color, dict):
+        symbol_node = Node(color, "condition:ManaColorSpent.color")
+        symbol_node.expect("type", "ManaSymbol", required=True)
+        color = symbol_node.take("color")
+        symbol_node.finish()
     if not isinstance(color, str) or color not in COLORS or color == "Colorless":
         raise Unsupported(
             f"unsupported mana color {color!r}", "condition:ManaColorSpent.color"

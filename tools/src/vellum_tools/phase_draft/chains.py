@@ -23,6 +23,19 @@ def without_if_you_do(child: object, kind: str = "IfYouDo") -> object:
     return link
 
 
+def split(child: object, span: int, condition: object) -> tuple[object, object]:
+    """`child` cut after `span` links: the covered links, without their copies of
+    `condition`, and the links after them."""
+    if span == 0 or not isinstance(child, dict):
+        return None, child
+    link = dict(cast(Json, child))
+    if condition is not None and link.get("condition") == condition:
+        link["condition"] = None
+    covered, rest = split(link.get("sub_ability"), span - 1, condition)
+    link["sub_ability"] = covered
+    return link, rest
+
+
 def fold(
     body: Node, duration: object, child: object, build: Build
 ) -> tuple[Fold, str] | None:
