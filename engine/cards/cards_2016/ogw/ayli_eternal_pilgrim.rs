@@ -7,6 +7,7 @@
 //! {1}{W}{B}, Sacrifice another creature: Exile target nonland permanent. Activate only if you have
 //! at least 10 life more than your starting life total.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! Whenever another non-Human creature you control enters, you may pay {X}. When you do, put X
 //! +1/+1 counters on this creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

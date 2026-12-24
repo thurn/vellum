@@ -4224,3 +4224,8 @@ def test_one_optional_card_of_a_look_is_a_yes_or_no_and_a_target(
     ability = {"index": "Own 0", "kind": "Triggered", "instructions": [dig]}
     faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
     assert card_facts.Cards(faces).may_choose(name) == asked
+
+
+def test_counters_that_need_the_card_cast_are_not_added_by_add_card() -> None:
+    myojin = "This enters with a divinity counter on it if you cast it from your hand."
+    assert xmage_java.entering_counters(myojin, "Divinity") == 0

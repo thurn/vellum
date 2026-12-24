@@ -135,8 +135,10 @@ def entering_counters(oracle: str, kind: str) -> int:
     oracle = re.sub(r"(?:Sunburst|Bloodthirst \d+) \([^)]*\)", "", oracle)
     # "A charge counter on it for each time it was kicked" is a count that `addCard` sets
     # to zero, as it never kicks the card, not the one counter the words "a counter" name.
+    # "If you cast it from your hand" is likewise false of a card that `addCard` puts there.
     found = re.search(
-        rf"enters with (\w+) {re.escape(word)} counters? on it(?! for each)", oracle
+        rf"enters with (\w+) {re.escape(word)} counters? on it(?! for each| if you cast it)",
+        oracle,
     )
     return NUMBER_WORDS.get(found.group(1), 0) if found else 0
 

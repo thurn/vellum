@@ -4,6 +4,7 @@
 //!
 //! Each opponent loses X life. You gain life equal to the life lost this way.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

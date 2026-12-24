@@ -6,6 +6,7 @@
 //! Whenever this creature deals combat damage to a player, each player discards their hand, then
 //! draws seven cards.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

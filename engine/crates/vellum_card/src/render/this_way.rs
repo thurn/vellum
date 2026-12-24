@@ -20,6 +20,8 @@ impl Ctx {
 
     /// Records the kind of permanent a destruction of every one of them names.
     pub(super) fn note_destroyed(&mut self, objects: Objects) {
+        self.lost_this_way = false;
+        self.destroyed_this_way = None;
         if let Objects::All {
             zone: Zone::Battlefield,
             filter,
@@ -40,6 +42,9 @@ impl Ctx {
         arrival: Arrival,
     ) -> Option<String> {
         let Amount::Count(&Objects::Matching(&Objects::Those, filter)) = count else {
+            return None;
+        };
+        let Filter::All(&[filter, Filter::InZone(Zone::Graveyard)]) = filter else {
             return None;
         };
         if player != Players::You || self.done_this_way != Some("milled") {

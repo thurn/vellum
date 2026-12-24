@@ -453,6 +453,8 @@ impl Ctx {
                     });
                 let clause = self.cards(player, ("mill", "mills"), count);
                 self.done_this_way = Some("milled");
+                self.lost_this_way = false;
+                self.destroyed_this_way = None;
                 vec![clause]
             }
             Effect::Scry { player, count } => {
@@ -496,6 +498,7 @@ impl Ctx {
             }
             Effect::LoseLife { player, amount } => {
                 self.lost_this_way = true;
+                self.destroyed_this_way = None;
                 vec![self.stated(player, ("lose", "loses"), |c| {
                     if matches!(amount, Amount::Count(_)) {
                         format!("life equal to {}", c.amount(amount))

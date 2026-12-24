@@ -4,6 +4,7 @@
 //!
 //! Destroy all creatures. You gain 1 life for each creature destroyed this way.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

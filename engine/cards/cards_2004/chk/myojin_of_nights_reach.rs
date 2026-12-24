@@ -6,6 +6,7 @@
 //! Myojin of Night's Reach has indestructible as long as it has a divinity counter on it.
 //! Remove a divinity counter from Myojin of Night's Reach: Each opponent discards their hand.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! your hand, then shuffle. An opponent gains control of this artifact. Activate only during your
 //! turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

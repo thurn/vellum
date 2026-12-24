@@ -5,6 +5,7 @@
 //! Flying
 //! This creature gets +1/+0 for each basic Island you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

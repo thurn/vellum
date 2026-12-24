@@ -6,6 +6,7 @@
 //! tapped 2/2 black Zombie creature token. (To mill a card, a player puts the top card of their
 //! library into their graveyard.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -22,10 +23,37 @@ pub static CARD: CardDef = Printed::DreadSummons
             token: &ZOMBIE,
             count: Amount::Count(&Objects::Matching(
                 &Objects::Those,
-                Filter::Types(Types::CREATURE),
+                // With Rest in Peace out, the milled cards are exiled and count for nothing.
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::InZone(Zone::Graveyard),
+                ]),
             )),
             arrival: Arrival::TAPPED,
         },
     ]))])
     .card()
     .creating(&[&ZOMBIE]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Dread Summons counts no creature card that Rest in Peace exiles")
+                .interaction(&[Card::RestInPeace])
+                .battlefield(P0, &[Card::Swamp; 3])
+                .battlefield(P1, &[Card::RestInPeace])
+                .hand(P0, &[Card::DreadSummons])
+                .library(P0, &[Card::Six])
+                .library(P1, &[Card::Six])
+                .actions(&[
+                    ME.casts(Card::DreadSummons),
+                    ME.x(1),
+                    Resolve,
+                    ME.has(Zone::Exile, Card::Six, 1),
+                    ME.controls("Zombie Token", 0),
+                ]),
+        ];
+}
