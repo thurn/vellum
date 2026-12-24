@@ -123,7 +123,11 @@ impl Ctx {
                 self.put_from_hand.clone().unwrap_or_default()
             }
             Objects::Carried | Objects::CarriedYouControl => self.carried_reference(),
-            Objects::All { zone, filter } => self.all_objects(zone, filter),
+            Objects::All { zone, filter } => {
+                // "Its" would now mean one of these.
+                self.this_named.set(false);
+                self.all_objects(zone, filter)
+            }
             Objects::InZoneOf {
                 zone,
                 players,
@@ -138,6 +142,7 @@ impl Ctx {
             Objects::Everywhere(filter) => self.everywhere(filter),
             // "Each other creature": one at a time, so the verb after it is singular.
             Objects::Other(&Objects::All { zone, filter }) => {
+                self.this_named.set(false);
                 let kind = Kind::of_zone(zone);
                 format!("each other {}", self.noun(filter, kind).singular(kind))
             }
@@ -278,6 +283,15 @@ impl Ctx {
                             | TriggerEvent::BlocksOrBecomesBlocked { .. }
                     ) || matches!(
                         (trigger.event, trigger.subject),
+                        (TriggerEvent::Dies, Subject::A(filter)) if mentions_owner(filter)
+                    ) || matches!(
+                        (trigger.event, trigger.subject),
+                        (
+                            TriggerEvent::Enters | TriggerEvent::Dies,
+                            Subject::Another(_) | Subject::ThisOr(_)
+                        )
+                    ) || matches!(
+                        (trigger.event, trigger.subject),
                         (TriggerEvent::Enters, Subject::Another(Filter::Types(types)))
                             if types == Types::CREATURE
                     )
@@ -291,7 +305,7 @@ impl Ctx {
                 its
             }
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => "its".to_owned(),
-            Objects::This if self.this_is_it => "its".to_owned(),
+            Objects::This if self.this_possessive_is_its() => "its".to_owned(),
             Objects::Target(n)
                 if let Some((target, name)) = &self.named_condition_target
                     && n == *target =>
@@ -374,7 +388,9 @@ impl Ctx {
 
     /// The object the ability is on, or "it" when the preceding text identifies it.
     pub(super) fn this_word(&self) -> String {
-        if self.this_is_it {
+        let it_next = self.it_next.replace(false);
+        self.this_named.set(true);
+        if self.this_is_it || it_next {
             "it".to_owned()
         } else {
             self.this.clone()
@@ -383,6 +399,9 @@ impl Ctx {
 
     /// A target said before: "it", or "them" for several, and "that player" for a player.
     fn pronoun(&self, n: SpecIx) -> String {
+        if self.says_that_creature(n) {
+            return "that creature".to_owned();
+        }
         match self.targets.get(n.index()) {
             Some(spec) if spec.kind == TargetKind::Player => "that player".to_owned(),
             Some(spec) if spec.several() => "them".to_owned(),
@@ -552,11 +571,16 @@ impl Ctx {
                     self.counted_objects(objects)
                 )
             }
-            Amount::Counters(objects, kind) => format!(
-                "the number of {} counters on {}",
-                kind.name(),
-                self.objects(objects)
-            ),
+            // "Remove all charge counters from this artifact: it deals damage equal to the
+            // number of charge counters on it": the object the sentence has named is "it".
+            Amount::Counters(objects, kind) => {
+                let on = if objects == Objects::This && self.this_named.get() {
+                    "it".to_owned()
+                } else {
+                    self.objects(objects)
+                };
+                format!("the number of {} counters on {on}", kind.name())
+            }
             Amount::AllCounters(objects) => {
                 format!("the number of counters on {}", self.objects(*objects))
             }

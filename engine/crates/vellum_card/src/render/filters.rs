@@ -544,12 +544,15 @@ impl Ctx {
             }
             // "A permanent other than that creature or this Equipment".
             Filter::OneOf(objects) => {
+                let was = std::mem::replace(&mut self.excluding, true);
                 let excluded = self.objects(*objects);
+                self.excluding = was;
                 noun.suffix(format!("other than {excluded}"));
             }
             Filter::AnyOf(parts)
                 if !parts.is_empty() && parts.iter().all(|p| matches!(p, Filter::OneOf(_))) =>
             {
+                let was = std::mem::replace(&mut self.excluding, true);
                 let excluded: Vec<String> = parts
                     .iter()
                     .filter_map(|part| {
@@ -560,6 +563,7 @@ impl Ctx {
                         }
                     })
                     .collect();
+                self.excluding = was;
                 noun.suffix(format!("other than {}", list(&excluded, "or")));
             }
             Filter::Any

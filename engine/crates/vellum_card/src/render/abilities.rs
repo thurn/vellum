@@ -115,7 +115,13 @@ impl Ctx {
             AbilityKind::Activated => {
                 let cost = self.cost_text(ability.cost());
                 // A cost that sacrifices, discards, or removes counters from the object names it.
-                self.this_is_it = entry::cost_names_this(ability.cost());
+                // "Remove a +1/+1 counter from this creature: It deals 1 damage to any
+                // target."
+                self.this_is_it = entry::cost_names_this(ability.cost())
+                    || entry::cost_removes_one_counter(ability.cost())
+                        && matches!(ability.body(), Behavior::Data(Effect::DealDamage { .. }));
+                // A cost that names the object leaves the effect to name it again.
+                self.this_named.set(false);
                 let body = self.body(ability.body());
                 self.this_is_it = false;
                 let prefix = if ability.is_channel() {
@@ -304,8 +310,11 @@ impl Ctx {
                         ..
                     ]))
                 ));
+        self.it_next
+            .set(Self::lead_names_the_actor(trigger, ability));
         let mut clauses = self.body(ability.body());
         self.this_is_it = false;
+        self.it_next.set(false);
         match clauses.first_mut() {
             Some(first)
                 if matches!(trigger.subject, Subject::Carried(_))

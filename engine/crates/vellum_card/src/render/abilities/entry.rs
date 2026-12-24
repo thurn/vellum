@@ -275,6 +275,16 @@ pub(super) fn enters_or_attacks(trigger: &crate::Trigger) -> bool {
 }
 
 /// Whether `cost` names the source object, so its effect refers to it as "it".
+/// Whether the cost removes one counter from the object.
+pub(super) fn cost_removes_one_counter(cost: &crate::cost::Cost) -> bool {
+    cost.parts().iter().any(|part| {
+        matches!(
+            part,
+            CostPart::This(crate::cost::CostAction::RemoveCounter(_))
+        )
+    })
+}
+
 pub(super) fn cost_names_this(cost: &crate::cost::Cost) -> bool {
     cost.parts().iter().any(|part| {
         matches!(
