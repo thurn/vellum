@@ -262,7 +262,10 @@ impl Source {
                     self.show(holds == atom.applies, &words, out, |opening| {
                         opening.start.setup.players[P0.index()].graveyard =
                             Vec::leak(vec![card; usize::from(count)]);
-                        opening.admit(self.def, card);
+                        // With none counted, no scenario names the card.
+                        if count > 0 {
+                            opening.admit(self.def, card);
+                        }
                         true
                     });
                 }

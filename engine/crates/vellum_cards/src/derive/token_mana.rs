@@ -280,6 +280,25 @@ fn without(start: &Scenario, seat: Seat, card: &str) -> Option<Scenario> {
     change_board(&mut fewer, seat, |board| {
         board.remove(at);
     });
+    // A card that has left the game this way is one the scenario no longer names.
+    let remains = fewer.setup.players.iter().any(|player| {
+        player.permanents.iter().any(|p| p.card == card)
+            || [
+                player.battlefield,
+                player.hand,
+                player.library,
+                player.graveyard,
+            ]
+            .iter()
+            .any(|zone| zone.contains(&card))
+    });
+    if !remains {
+        fewer.interaction = Vec::leak(
+            (fewer.interaction.iter().copied())
+                .filter(|&name| name != card)
+                .collect(),
+        );
+    }
     Some(fewer)
 }
 
