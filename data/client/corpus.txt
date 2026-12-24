@@ -2818,6 +2818,8 @@ endurance/can-target-a-player-with-an-empty-graveyard
 endurance/flashes-in-and-blocks-a-flier
 endurance/flashes-in-and-blocks-a-flier-2
 endurance/flashes-in-and-blocks-a-flier-ways-2
+endure-another
+endure-one
 enduring-scalelord/a-creature-that-enters-with-a-counter-triggers-it
 enduring-scalelord/a-creature-that-enters-with-a-counter-triggers-it-ask-2
 enduring-scalelord/a-creature-that-enters-with-a-counter-triggers-it-no-2
@@ -3041,6 +3043,7 @@ fable-of-the-mirror-breaker/reflection-copying-a-creature-with-doubling-season-s
 fable-of-the-mirror-breaker/reflection-creates-a-hasty-copy-and-sacrifices-it
 fable-of-the-mirror-breaker/the-saga-creates-an-attacking-goblin-and-transforms
 fable-of-the-mirror-breaker/the-saga-creates-an-attacking-goblin-and-transforms-0
+fabricate-two
 fallowsage/attacks-and-its-controller-draws-a-card
 fallowsage/attacks-and-its-controller-draws-a-card-ask-2
 fallowsage/attacks-and-its-controller-draws-a-card-no-2
