@@ -27,12 +27,13 @@ use vellum_engine::{
 };
 use vellum_exhaust::invariants;
 
-/// A basic Plains so library searches for basic lands find a card.
+/// A basic Plains so library searches for basic lands find a card. It is an artifact too, so
+/// that an emblem that targets an artifact has one, and one that isn't a creature.
 static BASIC_LAND: CardDef = vellum_card::definition::card(
     "Sourceless Test Plains",
     &[Face::EMPTY
         .supertypes(Supertypes::BASIC)
-        .types(Types::LAND)
+        .types(Types::ARTIFACT.union(Types::LAND))
         .subtypes(Subtypes::of(&[Subtype::Plains]))],
 );
 

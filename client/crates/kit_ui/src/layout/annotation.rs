@@ -63,9 +63,16 @@ impl Node {
             || line_top + line.rect.y + line.rect.height / 2.0,
             |cap| line_top + line.baseline - cap / 2.0,
         );
+        // A target taller than the last line of a wrapped caption would reach up over the words
+        // of the line above, so it starts at the last line's top instead.
+        let highest = if block.lines.len() > 1 {
+            line_top + line.rect.y
+        } else {
+            self.rect.y
+        };
         let y = (center_y - info.rect.height / 2.0)
             .min(self.rect.bottom() - info.rect.height)
-            .max(self.rect.y);
+            .max(highest);
         info.rect.x = x;
         info.rect.y = y;
         info.content = Rect {

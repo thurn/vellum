@@ -130,6 +130,7 @@ impl<'a> Layout<'a> {
             },
             before,
             after,
+            unfit: eligible.len() < self.packs.len(),
         }
     }
 

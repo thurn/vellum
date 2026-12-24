@@ -175,6 +175,46 @@ fn a_reporting_row_s_info_button_starts_where_its_caption_ends() {
     }
 }
 
+// At larger text the caption wraps, and the (i) button's 40-point target is taller than the last
+// line it stands beside, so centred on that line it covered the words of the line above.
+#[test]
+fn a_wrapped_reporting_row_s_info_button_keeps_off_its_caption() {
+    use super::flat_layer::edges;
+    let mut wrapped = 0;
+    for scale in [
+        FontScale::Percent115,
+        FontScale::Percent130,
+        FontScale::Percent150,
+    ] {
+        let mut page = home().with_font_scale(scale);
+        page.nav_to(Nav::Down, "Settings");
+        page.nav(Nav::Confirm);
+        preferences::reporting(&mut page);
+        let frame = page.frame();
+        for row in ["Send crash reports", "Send gameplay logs"] {
+            let caption = find(frame, Role::Text, row);
+            let button = find(frame, Role::Button, &format!("{row} info"));
+            let (left, top, right, bottom) = edges(frame, button);
+            let lines: Vec<_> = (frame.lines.iter())
+                .filter(|line| line.element as usize == caption)
+                .map(|line| line.rect)
+                .collect();
+            wrapped += usize::from(lines.len() > 1);
+            for line in lines {
+                let clear = line.right() <= left + 1.0
+                    || right <= line.x + 1.0
+                    || line.bottom() <= top + 1.0
+                    || bottom <= line.y + 1.0;
+                assert!(
+                    clear,
+                    "{row} info [{left}, {top}, {right}, {bottom}] covers its caption's line {line:?} at {scale:?}"
+                );
+            }
+        }
+    }
+    assert!(wrapped > 0, "some caption wraps at a larger font scale");
+}
+
 /// The card that a press on the crash reports row's information button pins open.
 const CRASH_CARD: &str = "text \"Send crash reports info card\"";
 

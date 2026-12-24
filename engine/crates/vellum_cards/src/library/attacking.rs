@@ -94,7 +94,7 @@ pub const TOKENS_HAVE_DEATHTOUCH: &[Scenario] = &[
             THEM.controls(GIANT, 1),
         ]),
     Scenario::new("an attacking creature that is no token has no deathtouch")
-        .interaction(&[BEARS, GIANT])
+        .interaction(&[GIANT])
         .battlefield(P0, &[BUTCHER, BEARS])
         .battlefield(P1, &[GIANT])
         .actions(&[
@@ -224,7 +224,7 @@ pub const ATTACKING_TRIGGERS_AGAIN: &[Scenario] = &[
         ]),
     SIEGE_ENTERS
         .titled("whenever you attack triggers twice for one declaration of two attackers")
-        .interaction(&[HORDECALLER, BEARS])
+        .interaction(&[HORDECALLER])
         .battlefield(P0, &[HORDECALLER, BEARS, MOUNTAIN, PLAINS, PLAINS])
         .actions(&[
             ME.casts(SIEGE),
@@ -239,7 +239,7 @@ pub const ATTACKING_TRIGGERS_AGAIN: &[Scenario] = &[
         ]),
     SIEGE_ENTERS
         .titled("an opponent's creature attacking triggers your ability twice")
-        .interaction(&[CAUSE, BEARS])
+        .interaction(&[CAUSE])
         .battlefield(P0, &[CAUSE, MOUNTAIN, PLAINS, PLAINS])
         .battlefield(P1, &[BEARS])
         .actions(&[
@@ -256,7 +256,7 @@ pub const ATTACKING_TRIGGERS_AGAIN: &[Scenario] = &[
         ]),
     SIEGE_ENTERS
         .titled("an opponent's ability triggers once")
-        .interaction(&[CAUSE, BEARS])
+        .interaction(&[CAUSE])
         .battlefield(P0, &[BEARS, MOUNTAIN, PLAINS, PLAINS])
         .battlefield(P1, &[CAUSE])
         .actions(&[

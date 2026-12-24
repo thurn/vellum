@@ -50,6 +50,12 @@ const CHANGES_ITS_SOURCE: &[(&str, AbilityKind, Variant, &str)] = &[
         Variant::Reads,
         "graft moves a +1/+1 counter off itself, which a permanent that has left can't give",
     ),
+    (
+        "Rottenmouth Viper",
+        AbilityKind::Triggered,
+        Variant::Reads,
+        "puts a blight counter on itself, then costs each opponent life for each one on it",
+    ),
 ];
 
 /// What the branches of one card's abilities found.

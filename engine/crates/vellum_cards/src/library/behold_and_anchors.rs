@@ -55,6 +55,7 @@ const ATTACKED: Scenario = Scenario::setup()
 const BEHOLD: &[Scenario] = &[
     ATTACKED
         .titled("Osseous Exhale beholds a Dragon in hand, which stays there")
+        .interaction(&[HATCHLING, BOLT])
         .battlefield(P0, &[PLAINS, PLAINS])
         .hand(P0, &[EXHALE, HATCHLING])
         .actions(&[
@@ -70,6 +71,7 @@ const BEHOLD: &[Scenario] = &[
         ]),
     ATTACKED
         .titled("A Dragon that dies after it was beheld still counts for Osseous Exhale")
+        .interaction(&[HATCHLING, BOLT])
         .battlefield(P0, &[PLAINS, PLAINS, HATCHLING])
         .hand(P0, &[EXHALE])
         .actions(&[
@@ -88,6 +90,7 @@ const BEHOLD: &[Scenario] = &[
         ]),
     ATTACKED
         .titled("Osseous Exhale gains no life when no Dragon was beheld")
+        .interaction(&[HATCHLING, BOLT])
         .battlefield(P0, &[PLAINS, PLAINS, HATCHLING])
         .hand(P0, &[EXHALE])
         .actions(&[
@@ -101,6 +104,7 @@ const BEHOLD: &[Scenario] = &[
         ]),
     ATTACKED
         .titled("Osseous Exhale asks which Dragon to behold, in hand or on the battlefield")
+        .interaction(&[HATCHLING, SHIVAN, BOLT])
         .battlefield(P1, &[BEARS, OTHER, MOUNTAIN])
         .battlefield(P0, &[PLAINS, PLAINS, HATCHLING])
         .hand(P0, &[EXHALE, SHIVAN])
@@ -117,6 +121,7 @@ const BEHOLD: &[Scenario] = &[
 
 const BEHOLD_OR_PAY: &[Scenario] = &[
     Scenario::new("Caustic Exhale beholds a Dragon in hand and costs no {1}")
+        .interaction(&[HATCHLING])
         .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[SWAMP])
         .hand(P0, &[CAUSTIC, HATCHLING])
@@ -128,6 +133,7 @@ const BEHOLD_OR_PAY: &[Scenario] = &[
             ME.has(Zone::Hand, HATCHLING, 1),
         ]),
     Scenario::new("Caustic Exhale's caster pays {1} and shows no Dragon")
+        .interaction(&[HATCHLING])
         .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[SWAMP, SWAMP])
         .hand(P0, &[CAUSTIC, HATCHLING])
@@ -144,6 +150,7 @@ const BEHOLD_OR_PAY: &[Scenario] = &[
 const FLASH: &[Scenario] = &[
     ATTACKED
         .titled("Molten Exhale is cast on the other player's turn by beholding a Dragon")
+        .interaction(&[HATCHLING, BOLT])
         .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
         .hand(P0, &[MOLTEN, HATCHLING])
         .actions(&[
@@ -159,6 +166,7 @@ const FLASH: &[Scenario] = &[
             ME.has(Zone::Hand, HATCHLING, 1),
         ]),
     Scenario::new("Molten Exhale beholds nothing in its caster's main phase")
+        .interaction(&[HATCHLING])
         .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
         .hand(P0, &[MOLTEN, HATCHLING])
@@ -177,6 +185,7 @@ const SARKHAN_ENTERS: Scenario = Scenario::setup()
 const MAY_BEHOLD: &[Scenario] = &[
     SARKHAN_ENTERS
         .titled("Sarkhan, Dragon Ascendant beholds a Dragon in hand and creates a Treasure")
+        .interaction(&[HATCHLING])
         .hand(P0, &[SARKHAN, HATCHLING])
         .actions(&[
             ME.casts(SARKHAN),
@@ -188,6 +197,7 @@ const MAY_BEHOLD: &[Scenario] = &[
         ]),
     SARKHAN_ENTERS
         .titled("Sarkhan, Dragon Ascendant creates no Treasure when no Dragon is beheld")
+        .interaction(&[HATCHLING])
         .hand(P0, &[SARKHAN, HATCHLING])
         .actions(&[
             ME.casts(SARKHAN),
@@ -210,6 +220,7 @@ const MAY_BEHOLD: &[Scenario] = &[
 /// The other enchantment puts a +1/+1 counter on the attacker as well, so each word's ability has
 /// its chance to trigger.
 const SIEGE_ENTERS: Scenario = Scenario::setup()
+    .interaction(&[REGIMEN])
     .at(1, P0, TurnStep::PrecombatMain)
     .battlefield(P0, &[SWAMP, FOREST, BEARS, REGIMEN])
     .hand(P0, &[SIEGE])
@@ -283,6 +294,7 @@ const BECOMES_A_COPY: &[Scenario] = &[Scenario::new(
 const BITES: &[Scenario] =
     &[
         Scenario::new("Piercing Exhale's caster beholds a Dragon and surveils two cards")
+            .interaction(&[HATCHLING, ORACLE])
             .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[FOREST, FOREST, ORACLE])
             .hand(P0, &[PIERCING, HATCHLING])
@@ -307,6 +319,7 @@ const BITES: &[Scenario] =
     ];
 
 const BOLT_COUNTERED: Scenario = Scenario::setup()
+    .interaction(&[HATCHLING, BOLT])
     .at(1, P1, TurnStep::PrecombatMain)
     .battlefield(P0, &[ISLAND, ISLAND])
     .hand(P0, &[DISPELLING, HATCHLING])

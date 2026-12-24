@@ -302,16 +302,20 @@ pub(super) fn battlefield_row(
     names: (Option<&NameIds<'_>>, Option<&[ObjectId]>),
 ) {
     let (layout, ..) = fitted;
-    let whole = lay_row(placement, cards, place, fitted, offset, names, false);
+    let window = lay_row(placement, cards, place, fitted, offset, names, false);
+    let whole = window.before + window.after == 0;
     // The cards' widths can fit while one tucked under another keeps too little uncovered to
-    // press. Such a row collapses too, rather than leave its cards out.
-    if !whole && layout.row_zoom.is_some_and(|limits| limits.collapse) {
+    // press. Such a row collapses too, rather than leave its cards out. A desktop row scrolls
+    // instead, but no scrolling shows a permanent that holds more cards than the row has room
+    // for, such as Knowledge Pool with seven, so that row collapses as well.
+    let collapses = window.unfit || layout.row_zoom.is_some_and(|limits| limits.collapse);
+    if !whole && collapses {
         lay_row(placement, cards, place, fitted, offset, names, true);
     }
 }
 
 /// Lays out `battlefield_row`, as one pile if `pile` or if its cards are too wide for it, and
-/// returns whether every card is in view.
+/// returns the window of its cards that is in view.
 fn lay_row(
     placement: &mut Placement,
     cards: &[&ObjectView],
@@ -320,7 +324,7 @@ fn lay_row(
     offset: usize,
     (ids, stack_slots): (Option<&NameIds<'_>>, Option<&[ObjectId]>),
     pile: bool,
-) -> bool {
+) -> solver::Window {
     let RowFit { area, y, .. } = fit;
     let (cards, under, names) = prepared(cards, row, ids);
     let beneath = Beneath::new(under, &cards);
@@ -443,7 +447,7 @@ fn lay_row(
     }
     placement.rows.collapsed[side_index(side)][row_index(row)] = top.map(|top| top.slot);
     placement.rows.battlefield[side_index(side)][row_index(row)] = window_of(&window);
-    window.before + window.after == 0
+    window
 }
 
 /// The zoom a collapsed row's pile is drawn at: the row's full size, since the pile has the
