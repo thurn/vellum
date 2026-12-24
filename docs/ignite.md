@@ -5803,11 +5803,12 @@ December 23. Its search had no culprit when the window ended at 9:30 PM and went
 on for more than 15 minutes, because the end of the window stopped only a search
 that had confirmed one. A probe may take the last free landing tree, or one that
 idle work holds, at once: each probe of that search took 8 to 12 minutes, 5 of
-them waiting until it was allowed to. Each reverted landing stays with the ticket that owns its own
-failure. Until 2026-12-23 one search covered every failure together and reported
-only at its end. A repair ended the searches of trains 27 to 30 and 32 before
-then, so those trains recorded no culprit and reverted nothing, although each
-repair but train 27's took longer than the 30-minute window.
+them waiting until it was allowed to. Each reverted landing stays with the
+ticket that owns its own failure. Until 2026-12-23 one search covered every
+failure together and reported only at its end. A repair ended the searches of
+trains 27 to 30 and 32 before then, so those trains recorded no culprit and
+reverted nothing, although each repair but train 27's took longer than the
+30-minute window.
 
 That search cannot start until the canonical host's round is over, so a machine
 that takes portable batches begins it earlier. When no batch is free and the hub
