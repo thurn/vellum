@@ -274,7 +274,7 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::Mill(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter => {
+            | CostPart::Granter(_) => {
                 unreachable!("the card table refuses a spell's cost the engine cannot pay")
             }
         };
@@ -362,13 +362,13 @@ pub(super) fn after_free_substitutes<L: Layout>(
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 #[inline]
 pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    // The permanent an "Exile [the granter]" cost takes may raise what another source makes,
+    // The permanent an "Exile [the granter]" or "Tap [the granter]" cost takes may raise what another source makes,
     // as The Dominion Bracelet's +1/+1 does a creature that taps for its power, so the mana
     // abilities are activated while it is still there (see CR 601.2g).
     if t.can(Capability::ReadsGranter)
         && top(s)
             .ability_in(t)
-            .is_some_and(|ability| ability.cost().exiles_granter())
+            .is_some_and(|ability| ability.cost().takes_granter())
     {
         return true;
     }
@@ -512,9 +512,9 @@ pub(super) fn pay<L: Layout>(
             | CostPart::DiscardHand => pay_with_player(s, t, sink, part)?,
             // Paid after every other part, its mana too ([`mill::pay_last`]).
             CostPart::Mill(_) => {}
-            // "Exile The Dominion Bracelet": the permanent that granted the ability, kept as
-            // it was activated ([`CostPart::ExileGranter`]).
-            CostPart::ExileGranter => pay_with_granter(s, t, sink)?,
+            // "Exile The Dominion Bracelet", "Tap Fishing Pole": the permanent that granted the
+            // ability, kept as it was activated ([`CostPart::Granter`]).
+            CostPart::Granter(action) => pay_with_granter(s, t, sink, action)?,
             // Ward's effect pays this one itself.
             CostPart::DiscardAtRandom(_) => {
                 unreachable!("the card table refuses a random discard as a casting cost")

@@ -1335,5 +1335,12 @@
     "scenario": "generated 35: become a creature type after having another on the battlefield",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "XMage removes the creature types a land already has when it becomes a creature that is \"still a land\", though the rule keeps all of its prior subtypes. Forge keeps them."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fishing Pole",
+    "scenario": "A tapped Fishing Pole can't be tapped to pay",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "XMage's TapAttachmentCost inherits a check that only looks for the Equipment still being attached, so the creature's ability is offered while Fishing Pole is tapped, and only paying the cost fails."
   }
 ]

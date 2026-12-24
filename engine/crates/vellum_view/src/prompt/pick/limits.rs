@@ -50,8 +50,8 @@ pub(super) enum Limit {
     /// Which of the kinds a search names each card is, a bit for each: every card picked
     /// takes a kind of its own.
     Kinds(Vec<(ObjectId, u8)>),
-    /// How many counters of the kind a cost removes each permanent has: how often it may be
-    /// picked, one counter each time.
+    /// How many counters of the kind a cost removes, or of every kind, each permanent has: how
+    /// often it may be picked, one counter each time.
     Counters(Vec<(Subject, usize)>),
 }
 
@@ -73,7 +73,7 @@ impl Limit {
                     .collect(),
             ),
             Purpose::RemoveCountersAmong => {
-                let Some((CostAction::RemoveCounter(Some(kind)), ..)) =
+                let Some((CostAction::RemoveCounter(kind), ..)) =
                     vellum_engine::chosen_cost_being_paid(s, table.t)
                 else {
                     return Self::None;
@@ -81,7 +81,10 @@ impl Limit {
                 Self::Counters(
                     cards
                         .map(|(id, slot)| {
-                            let has = s.counters_of(slot, kind).to_i64();
+                            let has = match kind {
+                                Some(kind) => s.counters_of(slot, kind).to_i64().unsigned_abs(),
+                                None => s.counters(slot).total(),
+                            };
                             (card(id), usize::try_from(has).unwrap_or(0))
                         })
                         .collect(),

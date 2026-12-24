@@ -477,10 +477,12 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             return ", ".join([*words, "Return "])
         if part["action"] == "RemoveCounter" and part.get("of") == "Chosen":
             # "Remove two +1/+1 counters from among artifacts you control".
-            kind = cast(str, part["counter"])
-            counter = _COUNTER_WORDS.get(kind, kind.lower())
+            kind = cast("str | None", part.get("counter"))
+            counter = (
+                "" if kind is None else _COUNTER_WORDS.get(kind, kind.lower()) + " "
+            )
             count = NUMBER_WORDS[cast(int, part["count"])]
-            return ", ".join([*words, f"Remove {count} {counter} counters from among"])
+            return ", ".join([*words, f"Remove {count} {counter}counters from among"])
         if "total_mana_value" in part:
             # Both oracles name the keyword, not the exile it means (see CR 701.59a).
             return ", ".join([*words, f"Collect evidence {part['total_mana_value']}"])
@@ -489,10 +491,10 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             # graveyard" and "Tap an untapped Wizard you control", as the card's text goes
             # on: the count and the filter's words are left to the text.
             return ", ".join([*words, cast(str, part["action"])])
-        if part.get("of") == "Granter" and part["action"] == "Exile":
-            # "Exile The Dominion Bracelet", the permanent that granted the ability: its
-            # name is left to the card's text.
-            return ", ".join([*words, "Exile"])
+        if part.get("of") == "Granter":
+            # "Exile The Dominion Bracelet" and "Tap Fishing Pole", the permanent that
+            # granted the ability: its name is left to the card's text.
+            return ", ".join([*words, cast(str, part["action"])])
         if part.get("of") != "This":
             return None
         action = part["action"]
@@ -504,6 +506,20 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         if action == "Exile":
             # "Exile this card from your graveyard", as the card's text goes on.
             return ", ".join([*words, "Exile"])
+        if action == "ReturnToHand":
+            # "Return this land to its owner's hand", as the card's text goes on.
+            return ", ".join([*words, "Return"])
+        if action == "PutCounters":
+            # "Put a page counter on this artifact", or "Put two page counters on" it.
+            kind = cast(str, part["counter"])
+            counter = _COUNTER_WORDS.get(kind, kind.lower())
+            count = cast(int, part["amount"])
+            if count > 1:
+                return ", ".join(
+                    [*words, f"Put {NUMBER_WORDS[count]} {counter} counters"]
+                )
+            article = "an" if counter[0] in "aeiou" else "a"
+            return ", ".join([*words, f"Put {article} {counter} counter"])
         if action == "RemoveCounter":
             # A counter of any kind has no `counter`: "Remove a counter from this creature".
             kind = cast("str | None", part.get("counter"))

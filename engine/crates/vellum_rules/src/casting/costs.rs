@@ -751,7 +751,8 @@ pub fn cast_payable<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
         .unwrap_or(true)
 }
 
-/// `spent` with the permanent an "Exile [the granter]" cost of `ability` takes, which is kept
+/// `spent` with the permanent an "Exile [the granter]" or "Tap [the granter]" cost of `ability`
+/// takes, which is kept
 /// from the mana payment ([CR 118.3]): "A player can't pay a cost without having the necessary
 /// resources to pay it fully."
 ///
@@ -763,7 +764,7 @@ fn keep_granter<L: Layout>(
     ability: &Ability,
     mut spent: Bitboard<L::Slot>,
 ) -> Bitboard<L::Slot> {
-    if ability.cost().exiles_granter()
+    if ability.cost().takes_granter()
         && let StackItem::Activated {
             paid: Some(granter),
             ..

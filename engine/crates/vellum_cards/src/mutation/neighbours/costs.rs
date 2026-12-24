@@ -155,7 +155,9 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             .collect()
     };
     match part {
-        CostPart::This(CostAction::Tap) => vec![("sacrifice".to_owned(), CostPart::SACRIFICE)],
+        CostPart::This(CostAction::Tap | CostAction::ReturnToHand) => {
+            vec![("sacrifice".to_owned(), CostPart::SACRIFICE)]
+        }
         CostPart::This(CostAction::Sacrifice | CostAction::Untap) => {
             vec![("tap".to_owned(), CostPart::TAP)]
         }
@@ -165,7 +167,14 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
                 CostPart::This(CostAction::PutCounters(kind, n))
             })
         }
-        CostPart::This(_) | CostPart::DiscardHand | CostPart::ExileGranter => Vec::new(),
+        // The two things a cost does to the permanent that granted its ability.
+        CostPart::Granter(CostAction::Exile) => {
+            vec![("tap".to_owned(), CostPart::tap_granter())]
+        }
+        CostPart::Granter(CostAction::Tap) => {
+            vec![("exile".to_owned(), CostPart::exile_granter())]
+        }
+        CostPart::This(_) | CostPart::DiscardHand | CostPart::Granter(_) => Vec::new(),
         CostPart::DiscardAtRandom(n) => unsigned(n)
             .filter(|&n| n > 0)
             .map(|n| (n.to_string(), CostPart::DiscardAtRandom(n)))

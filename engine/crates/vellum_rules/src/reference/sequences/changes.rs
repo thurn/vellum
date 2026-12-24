@@ -209,6 +209,7 @@ pub(in crate::reference) fn activation_on<L: Layout>(
                                 | CostAction::Untap
                                 | CostAction::Sacrifice
                                 | CostAction::RemoveCounter(_)
+                                | CostAction::RemoveCounters(..)
                         )
                 ) || (*part == CostPart::EXILE && a.exiles_permanent())
             });

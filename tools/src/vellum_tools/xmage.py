@@ -658,6 +658,10 @@ class Exporter:
                 asks_replicate=bool(following and following[0].purpose in REPEATED),
             )
         )
+        xmage_counters.starts_paying(
+            self,
+            xmage_counters.cast_option_parts(self, card, cost_face, chosen.costs),
+        )
         if objects is not None:
             if no_mana:
                 self.lines.extend(xmage_exile.object_only_payment(who, objects))

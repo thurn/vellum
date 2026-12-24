@@ -17,7 +17,7 @@ from ..registry import EFFECTS, PRODUCED, ProducedReader, Reader
 # `Ability::tap_for_mana` makes at most this many mana of one kind, and `Ability::mana_of`
 # at most this many terms.
 MOST_MANA = 3
-MOST_TERMS = 3
+MOST_TERMS = 5
 
 
 def fixed_list(node: Node, build: Build, payment: str) -> str:

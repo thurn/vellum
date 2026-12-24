@@ -389,7 +389,8 @@ pub fn offered(decision: &DecisionView) -> Vec<ObjectId> {
 pub struct Run {
     purpose: Purpose,
     steps: VecDeque<Step>,
-    /// The run goes on after a choice of targets asked between its picks.
+    /// The run goes on after a choice of targets, or of a kind of counter, asked between its
+    /// picks.
     waits: bool,
     /// The run's first pick continues the answer before it.
     continues: bool,
@@ -499,7 +500,8 @@ impl Run {
     /// ([CR 603.3d](https://yawgatog.com/resources/magic-rules/#R6033d): "The remainder of
     /// the process for putting a triggered ability on the stack is identical to the process
     /// for casting a spell listed in rules 601.2c-d"), and that choice is a prompt of its
-    /// own.
+    /// own. A pick of a permanent whose counters are of several kinds asks for the kind to
+    /// remove in the same way.
     #[must_use]
     pub fn waiting(mut self) -> Run {
         self.waits = true;
@@ -547,7 +549,12 @@ impl Run {
 
     /// Whether `d`, a decision the run does not answer, leaves it waiting for its next pick.
     fn waits_through<L: Layout>(&self, d: &Decision<L>) -> bool {
-        self.waits && !self.steps.is_empty() && d.prompt.purpose == Purpose::Target
+        self.waits
+            && !self.steps.is_empty()
+            && matches!(
+                d.prompt.purpose,
+                Purpose::Target | Purpose::RemoveCounterKind
+            )
     }
 
     /// The run's answer to `d`, the next decision of its player in the game `s`, if `d`

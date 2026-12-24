@@ -221,7 +221,7 @@ impl Ability {
     }
 
     /// Whether its effect or its cost names the permanent that granted it
-    /// ([`Objects::Granter`], [`crate::CostPart::ExileGranter`]).
+    /// ([`Objects::Granter`], [`crate::CostPart::Granter`]).
     pub fn names_granter(&self) -> bool {
         self.names(|objects| matches!(objects, Objects::Granter))
     }

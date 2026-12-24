@@ -149,6 +149,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Untapped
         // The attachment: "this Equipment", or one the filter accepts.
         | ClassifiedTrigger::BecomesAttached { .. }
+        // The source, of all the damage it deals at one time.
+        | ClassifiedTrigger::DealsTotal { .. }
         // Each blocking pair is an event of its own, so a filter may say which attacker.
         | ClassifiedTrigger::Blocked(_) => (About::Either, false),
         // The player who controls the permanent as it leaves: of "one or more" of them, and of the
@@ -171,7 +173,6 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             to: Toward::Anything | Toward::Permanent,
             ..
         })
-        | ClassifiedTrigger::DealsTotal { .. }
         | ClassifiedTrigger::ClassLevel(_)
         | ClassifiedTrigger::BecomesMonstrous
         // The face with the ability is the one up after the event, so only "this" is matched.

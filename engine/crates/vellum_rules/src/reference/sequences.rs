@@ -276,11 +276,15 @@ fn activations<L: Layout>(
             let cost = a.cost();
             let taps_source = cost.does(CostAction::Tap);
             let sacrifices_source = a.consumes_permanent();
-            // A cost that removes a counter can be paid only while the source has one (see
-            // CR 118.3), and without {T} once for each: each activation is a permanent of its
+            // A cost that removes counters can be paid only while the source has that many (see
+            // CR 118.3), and without {T} as often as it has them, within a limit: each activation is a permanent of its
             // own here, used at most once.
-            if let Some(kind) = removed_counter(a) {
-                let n = vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind));
+            if let Some((kind, each)) = removed_counter(a) {
+                let has = vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind));
+                let mut n = has / u64::from(each);
+                if a.limit() != crate::card::Limit::None {
+                    n = n.min(1);
+                }
                 if n == 0 {
                     continue;
                 }

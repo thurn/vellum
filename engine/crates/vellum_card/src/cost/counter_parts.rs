@@ -1,0 +1,93 @@
+//! The parts of a cost that remove counters or put them: from or on the permanent the cost is
+//! on, and from among permanents its player chooses.
+
+use super::{Chosen, CostAction, CostPart, Measure};
+use crate::counter::CounterKind;
+use crate::filter::Filter;
+use crate::ids::Zone;
+
+impl CostPart {
+    /// "Remove a [kind] counter from this permanent".
+    pub const fn remove(kind: CounterKind) -> CostPart {
+        CostPart::This(CostAction::RemoveCounter(Some(kind)))
+    }
+
+    /// "Remove `n` [kind] counters from this permanent", for `n` of 2 or more.
+    pub const fn remove_n(kind: CounterKind, n: u8) -> CostPart {
+        assert!(n >= 2, "one counter is CostPart::remove");
+        CostPart::This(CostAction::RemoveCounters(Some(kind), n))
+    }
+
+    /// "Remove a [kind] counter from a [filter] you control", as Sunstar Chaplain's "Remove a
+    /// +1/+1 counter from a creature you control". Its payer picks which of them it comes from.
+    pub const fn remove_counter_from(kind: CounterKind, filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::RemoveCounter(Some(kind)),
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::Count(1),
+            },
+        )
+    }
+
+    /// "Remove `count` [kind] counters from among [filter]s you control", for `count` of 2 or
+    /// more, as Iron Spider, Stark Upgrade's "Remove two +1/+1 counters from among artifacts you
+    /// control". Each pick of a permanent takes one counter from it, and the same permanent may
+    /// be picked again while it has another, so one permanent may supply them all.
+    pub const fn remove_counters_among(kind: CounterKind, count: u8, filter: Filter) -> CostPart {
+        assert!(count >= 2, "one counter comes from one permanent");
+        CostPart::Chosen(
+            CostAction::RemoveCounter(Some(kind)),
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::Count(count),
+            },
+        )
+    }
+
+    /// "Remove `count` counters from among [filter]s you control", of any kinds, for `count` of
+    /// 2 or more, as Quilled Greatwurm's "by removing six counters from among creatures you
+    /// control". It is picked as [`CostPart::remove_counters_among`] is, and a permanent picked
+    /// that has counters of two kinds or more asks which kind leaves it.
+    pub const fn remove_any_counters_among(count: u8, filter: Filter) -> CostPart {
+        assert!(count >= 2, "one counter comes from one permanent");
+        CostPart::Chosen(
+            CostAction::RemoveCounter(None),
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::Count(count),
+            },
+        )
+    }
+
+    /// Whether it removes counters from among permanents its player chooses
+    /// ([`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`]).
+    pub const fn removes_counters_among(&self) -> bool {
+        matches!(self, CostPart::Chosen(CostAction::RemoveCounter(_), _))
+    }
+
+    /// "Put `n` [kind] counters on this permanent".
+    pub const fn put_on_this(kind: CounterKind, n: u8) -> CostPart {
+        assert!(n > 0, "a cost of no counters is no part");
+        CostPart::This(CostAction::PutCounters(kind, n))
+    }
+
+    /// "Remove a counter from this creature": one counter of any kind, as Loch Mare's and
+    /// Flitterwing Nuisance's.
+    pub const fn remove_any() -> CostPart {
+        CostPart::This(CostAction::RemoveCounter(None))
+    }
+
+    /// "Remove `n` counters from this creature", of any kinds, for `n` of 2 or more, as Loch
+    /// Mare's "Remove two counters from this creature".
+    pub const fn remove_any_n(n: u8) -> CostPart {
+        assert!(n >= 2, "one counter is CostPart::remove_any");
+        CostPart::This(CostAction::RemoveCounters(None, n))
+    }
+}

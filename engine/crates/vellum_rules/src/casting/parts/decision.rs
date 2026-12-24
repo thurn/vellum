@@ -129,6 +129,10 @@ fn leaving_mana<L: Layout>(
 }
 
 /// The question of [`CastStep::Objects`].
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, an arm per kind of measure"
+)]
 pub(in crate::casting) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -142,6 +146,11 @@ pub(in crate::casting) fn decision<L: Layout>(
         return Ok(super::behold::decision(s, t, c, quality));
     }
     let (action, chosen) = part_being_paid(t, entry, c);
+    if matches!(action, CostAction::RemoveCounter(_))
+        && let Some(question) = super::among::kind_question(s, c, action)?
+    {
+        return Ok(question);
+    }
     // Craft's materials are never the craft permanent, which its cost exiles first: "exile".
     // Only a tap of creatures by power or of one creature can be saddle's or station's. A
     // spell's tap of a number of creatures, conspire's, is asked as harmonize's tap is.

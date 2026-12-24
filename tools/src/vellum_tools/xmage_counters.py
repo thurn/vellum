@@ -1,5 +1,6 @@
 """XMage commands for a cost that removes counters from permanents: counters of any kind from
-the source, and counters of one kind from among permanents its player chooses."""
+the source, and counters of one kind or of any from among permanents its player chooses.
+"""
 
 from __future__ import annotations
 
@@ -20,11 +21,28 @@ def cost_parts(exporter: Exporter, card: str, how: str, index: int) -> list[Json
     return cast(list[Json], cast(Json, ability.get("cost") or {}).get("parts", []))
 
 
+def cast_option_parts(
+    exporter: Exporter, card: str, face: int, costs: int
+) -> list[Json]:
+    """The parts of the casting options of `face` that the bits `costs` name."""
+    return [
+        part
+        for option in exporter.cards.casting(card, face)
+        if costs >> cast(int, option["bit"]) & 1
+        for part in cast(list[Json], option.get("counters_among", []))
+    ]
+
+
 def activated(exporter: Exporter, card: str, how: str, index: int) -> None:
     """Notes how many counters the cost of an ability just activated takes from among
     permanents. XMage always asks which permanents they come from, where Vellum asks nothing
     when there is one way to pay, so such a payment has no pick to export."""
-    for part in cost_parts(exporter, card, how, index):
+    starts_paying(exporter, cost_parts(exporter, card, how, index))
+
+
+def starts_paying(exporter: Exporter, parts: list[Json]) -> None:
+    """[`activated`] for the `parts` of any cost, a spell's too."""
+    for part in parts:
         if part.get("of") != "Chosen" or part["action"] != "RemoveCounter":
             continue
         following = exporter.trace[exporter.index + 1 : exporter.index + 2]
@@ -57,7 +75,8 @@ def commands(who: str, at: str, count: int, picks: list[str]) -> list[str]:
     permanents = list(dict.fromkeys(picks))
     lines = [f"setChoice({who}, {java_string(name)});" for name in permanents]
     if len(permanents) < count:
-        lines.append(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+        # XMage asks for no more once no other permanent has a counter.
+        lines.append(f"setOptionalChoice({who}, {at}, TestPlayer.CHOICE_SKIP);")
     left = count
     for name in permanents:
         taken = picks.count(name)

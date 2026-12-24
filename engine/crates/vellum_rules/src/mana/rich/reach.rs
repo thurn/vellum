@@ -83,8 +83,8 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
 /// The most mana one activation of a mana ability of the permanent in `slot` makes, with the
 /// intrinsic mana ability of a basic land type making one: at least an activation's total as
 /// the rich path counts it (`RichActivation::total_mana`) in a game with no mana-changing
-/// effect. A mana ability without {T} whose cost removes a counter from the permanent
-/// ([`removed_counter`]) adds what it makes once for each such counter, as the rich path may
+/// effect. A mana ability without {T} whose cost removes counters from the permanent
+/// ([`removed_counter`]) adds what it makes as often as they pay for it, as the rich path may
 /// activate it that many times beside the permanent's other abilities, and one that takes only
 /// life as often as the player has that life. One whose whole cost is mana, however often it is
 /// activated, makes no more than it takes, or its amount is unknown. `None` if an ability
@@ -109,8 +109,8 @@ fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u6
             continue;
         }
         match removed_counter(a) {
-            Some(kind) if !a.cost().does(CostAction::Tap) => {
-                let n = vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind));
+            Some(removed) if !a.cost().does(CostAction::Tap) => {
+                let n = super::repeats::counter_repeats(s, slot, a, removed);
                 repeated = repeated.saturating_add(made.saturating_mul(n));
             }
             _ => most = most.max(made),

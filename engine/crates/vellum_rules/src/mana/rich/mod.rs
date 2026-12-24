@@ -27,6 +27,7 @@ mod plans;
 mod prune;
 mod reach;
 mod recount;
+mod repeats;
 mod terms;
 mod unlimited;
 mod walk;

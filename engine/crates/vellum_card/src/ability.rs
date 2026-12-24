@@ -166,7 +166,7 @@ static ONE_TERM: [[[Term; 1]; 64]; MOST_MANA as usize] = {
 };
 
 /// The most terms a mana ability's product has ([`Ability::mana_of`]).
-const MOST_TERMS: usize = 3;
+const MOST_TERMS: usize = 5;
 
 /// "Add [terms]", for the controller of a mana ability ([`Ability::mana_of`]), whose terms
 /// the ability holds.
@@ -341,7 +341,7 @@ impl Ability {
     pub const fn mana_of(cost: Cost, terms: &'static [Term]) -> Ability {
         assert!(
             !terms.is_empty() && terms.len() <= MOST_TERMS,
-            "a mana ability's product is one to three terms"
+            "a mana ability's product is one to five terms"
         );
         assert!(
             terms.len() > 1 || terms[0].as_set().is_none(),

@@ -2,7 +2,7 @@
 //! sources with the chosen name cost {2} more to activate." does: one with no mana in its cost
 //! then has a price, which is paid before the rest of its cost.
 //!
-//! Whether one whose cost takes life or a counter can be activated now is asked here too.
+//! Whether one whose cost takes life or counters can be activated now is asked here too.
 //!
 //! Implements: none. Offers the activations of CR 605.3, which `mana::priority` carries out.
 
@@ -43,8 +43,7 @@ pub(super) fn can_activate<L: Layout>(
         || a.cost().mana.x != 0
         || (a.cost().does(CostAction::Tap) && !can_tap(s, player, slot, d))
         || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
-        || removed_counter(a)
-            .is_some_and(|kind| vellum_kernel::Number::is_zero(s.counters_of(slot, kind)))
+        || removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) < n.into())
         || !crate::game::life::can_pay(s, t, player, mana_life(a))
         || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         || used_up(s, t, slot, ability, a)
@@ -154,9 +153,9 @@ pub(super) fn is_life_mana_now<L: Layout>(
         && !used_up(s, t, slot, ability, a)
 }
 
-/// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost removes a
-/// counter from its source ([`removed_counter`]) that `player` can activate now: the source
-/// has such a counter, can be tapped if the cost says {T}, and the ability's mana is
+/// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost removes
+/// counters from its source ([`removed_counter`]) that `player` can activate now: the source
+/// has as many of the kind (see CR 118.3), can be tapped if the cost says {T}, and the ability's mana is
 /// unrestricted.
 pub(super) fn is_counter_mana_now<L: Layout>(
     s: &State<L>,
@@ -166,8 +165,7 @@ pub(super) fn is_counter_mana_now<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    removed_counter(a)
-        .is_some_and(|kind| !vellum_kernel::Number::is_zero(s.counters_of(slot, kind)))
+    removed_counter(a).is_some_and(|(kind, n)| s.counters_of(slot, kind) >= n.into())
         && a.timing() != Timing::AsInstant
         && a.spend().is_none()
         && !is_raised(s, t, player, slot, a)
