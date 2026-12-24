@@ -7,7 +7,7 @@ from typing import cast
 from .build import Build
 from .node import Json, Node, Unsupported, fixed, tag
 from .registry import FOLDS, SEARCH_FILTERS
-from .targets import filter_of
+from .targets import card_filter_of
 
 # Where a `SearchLibrary` chain puts what it finds: the destination of its `ChangeZone`
 # and whether the search reveals, the Oracle words for one card and for several, and the
@@ -70,7 +70,7 @@ def searched_filter(value: object, build: Build) -> str:
     if kind == "Any":
         node.finish()
         return "Filter::Any"
-    read = filter_of if kind == "Typed" else SEARCH_FILTERS.reader(kind)
+    read = card_filter_of if kind == "Typed" else SEARCH_FILTERS.reader(kind)
     result = read(node, build)
     node.finish()
     return result

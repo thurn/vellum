@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from functools import cache
+from typing import cast
 
 from .. import card_store
 from .build import Build, Target
@@ -350,6 +351,22 @@ def filter_of(node: Node, build: Build) -> str:
     if len(filters) > 1:
         return f"Filter::All(&[{', '.join(filters)}])"
     return filters[0] if filters else "Filter::Any"
+
+
+def card_filter_of(node: Node, build: Build) -> str:
+    """`filter_of` for a filter of cards: a "permanent card" is one of a permanent type,
+    where `filter_of` reads "permanent" as what every object on the battlefield is."""
+    kinds = node.fields.get("type_filters")
+    if not isinstance(kinds, list) or "Permanent" not in kinds:
+        return filter_of(node, build)
+    node.fields["type_filters"] = [
+        k for k in cast(list[object], kinds) if k != "Permanent"
+    ]
+    rest = filter_of(node, build)
+    permanent = "Filter::Types(Types::PERMANENT)"
+    return (
+        permanent if rest == "Filter::Any" else f"Filter::All(&[{permanent}, {rest}])"
+    )
 
 
 def bare_typed(member: object) -> str | None:

@@ -47,7 +47,10 @@ WORDS: dict[tuple[str, bool, bool], tuple[tuple[str, str], ...]] = {
     ("Hand", True, False): ((REVEALED, "RevealToHand"),),
     ("Hand", False, False): (
         (r"puts? (?:it|them) into (?:your|their) hand", "ItToHand"),
-        (r"puts? (?:that card|the card|those cards) into (?:your|their) hand", "ToHand"),
+        (
+            r"puts? (?:that card|the card|those cards) into (?:your|their) hand",
+            "ToHand",
+        ),
     ),
     ("Battlefield", False, False): (
         (r"puts? (?:it|them) onto the battlefield", "OntoBattlefield"),
@@ -141,9 +144,7 @@ def on_top(links: list[object], reveal: bool, several: bool, build: Build) -> st
     if reveal:
         said = rf"reveal {ONE}, {said}"
     if several or not re.search(said, build.description, re.IGNORECASE):
-        raise Unsupported(
-            "SearchLibrary: unsupported wording", "SearchLibrary.wording:on_top"
-        )
+        raise Unsupported("SearchLibrary: unsupported wording", "SearchLibrary.wording")
     return "RevealOnTopAfterShuffle" if reveal else "OnTopAfterShuffle"
 
 
@@ -185,9 +186,7 @@ def moved(
         None,
     )
     if found is None:
-        raise Unsupported(
-            "SearchLibrary: unsupported wording", "SearchLibrary.wording"
-        )
+        raise Unsupported("SearchLibrary: unsupported wording", "SearchLibrary.wording")
     return found, str(destination)
 
 
@@ -296,11 +295,12 @@ def search_prefix(
     node = Node(copy.deepcopy(body.fields), "SearchLibrary")
     node.take("type")
     card = searched_filter(node.take("filter"), build)
-    expression, count = found_count(node.take("count"), build)
+    stated = node.take("count")
     reveal = node.take("reveal", False)
     divided = node.take("split")
     searched = node.take("target_player")
     node.finish()
+    expression, count = found_count(stated, build)
     if type(reveal) is not bool:
         raise Unsupported(
             "SearchLibrary.reveal: expected a boolean", "SearchLibrary.reveal"
@@ -333,8 +333,10 @@ def search_prefix(
     build.links.append(("SearchLibrary", "Any", destination))
     if count == 1:
         return f"search({searcher}, {card}, Found::{found})", tail
+    # As `search_chain` writes it.
+    player = "Players::You" if searcher == "you()" else searcher
     return (
-        f"Effect::Search {{ player: {searcher}, filter: {card}, "
+        f"Effect::Search {{ player: {player}, filter: {card}, "
         f"count: {expression}, found: Found::{found} }}"
     ), tail
 

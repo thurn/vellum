@@ -49,14 +49,14 @@ def test_an_older_wording_for_a_tapped_land() -> None:
 
 def test_up_to_three_cards_into_the_graveyard() -> None:
     assert effects("Buried Alive") == (
-        "Effect::Search { player: you(), filter: Filter::Types(Types::CREATURE), "
+        "Effect::Search { player: Players::You, filter: Filter::Types(Types::CREATURE), "
         "count: Amount::Fixed(3), found: Found::IntoGraveyard }",
     )
 
 
 def test_exactly_three_cards_and_the_next_sentence() -> None:
     assert effects("Manipulate Fate") == (
-        "Effect::Search { player: you(), filter: Filter::Any, "
+        "Effect::Search { player: Players::You, filter: Filter::Any, "
         "count: Amount::Fixed(3), found: Found::Exile }",
         "draw(you(), 1)",
     )
@@ -71,7 +71,7 @@ def test_a_sentence_after_the_shuffle() -> None:
 
 def test_two_cards_split_between_hand_and_graveyard() -> None:
     assert effects("Fork in the Road") == (
-        f"Effect::Search {{ player: you(), filter: {BASIC_LAND}, "
+        f"Effect::Search {{ player: Players::You, filter: {BASIC_LAND}, "
         "count: Amount::Fixed(2), found: Found::Split { first: "
         "PutTo::Hand { reveal: true }, rest: PutTo::Graveyard } }",
     )

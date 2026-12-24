@@ -174,7 +174,8 @@ def test_rejects_a_counted_amount_of_mana_that_phase_could_not_resolve() -> None
 def test_translates_a_dig_of_x_cards_and_rejects_x_without_a_cost() -> None:
     build = phase_draft.Build(has_x=True, is_spell=True)
     assert phase_draft.ability(node("dig_x"), build).expression() == (
-        "Ability::spell().effect(&Effect::Dig { player: you(), look: Amount::X, "
+        "Ability::spell().effect(&Effect::Dig { player: you(), library: None, "
+        "look: Amount::X, "
         "take: taken_into_hand(1), top: 0, top_optional: false, "
         "rest: LibraryRest::Bottom(LibraryOrder::Any) })"
     )
