@@ -476,6 +476,15 @@ fn sets(which: Objects, valid: &dyn Fn(Objects) -> bool) -> Neighbours<Objects> 
             .then(|| ("not except those".to_owned(), *inner))
             .into_iter()
             .collect(),
+        // The permanents every player lost ruled out, not only these players'.
+        Objects::ExceptThoseOf(inner, _) => valid(Objects::ExceptThose(inner))
+            .then(|| {
+                let every = Objects::ExceptThose(inner);
+                ("except all of those".to_owned(), every)
+            })
+            .into_iter()
+            .chain(valid(*inner).then(|| ("not except those".to_owned(), *inner)))
+            .collect(),
         Objects::LibraryTop {
             players: who,
             count,

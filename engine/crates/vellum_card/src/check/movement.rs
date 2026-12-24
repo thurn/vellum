@@ -212,6 +212,7 @@ impl Moved {
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
@@ -248,6 +249,7 @@ impl Moved {
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
@@ -309,6 +311,7 @@ impl super::Scope<'_> {
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)

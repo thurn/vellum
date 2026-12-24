@@ -95,6 +95,12 @@ pub const fn except_those(objects: &'static Objects) -> Objects {
     Objects::ExceptThose(objects)
 }
 
+/// The set minus what the preceding instruction took from the battlefield under `players`'
+/// control ([`Objects::ExceptThoseOf`]).
+pub const fn except_those_of(objects: &'static Objects, players: &'static Players) -> Objects {
+    Objects::ExceptThoseOf(objects, players)
+}
+
 /// The members of `objects` that pass `filter`: "a creature card from among them" of the
 /// cards just revealed is `matching(&top_of_library(&you(), 10), creature())`.
 pub const fn matching(objects: &'static Objects, filter: Filter) -> Objects {

@@ -94,6 +94,13 @@ impl Ctx {
                 self.others_but_chosen(zone, filter)
             }
             Objects::ExceptThose(objects) => self.except_those(*objects),
+            Objects::ExceptThoseOf(objects, players) => {
+                let who = self.player(*players);
+                format!(
+                    "{} other than those {who} controlled",
+                    self.objects(*objects)
+                )
+            }
             // "Put a stun counter on each of those creatures you don't control", of the
             // targets before.
             Objects::Matching(&Objects::Target(spec), Filter::Whose(&Players::EachOpponent)) => {
@@ -231,6 +238,7 @@ impl Ctx {
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
@@ -344,6 +352,7 @@ impl Ctx {
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
@@ -381,7 +390,8 @@ impl Ctx {
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)
             | Objects::And(..)
-            | Objects::ExceptThose(_) => true,
+            | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..) => true,
             Objects::LibraryTop { count, .. } => *count != Amount::Fixed(1),
             // "Each nonland card in your graveyard has": one at a time.
             Objects::Everywhere(filter) => zone_of(filter).is_none(),
@@ -492,6 +502,10 @@ impl Ctx {
             }
             Amount::SpellsCastBefore => {
                 "the number of other spells cast before it this turn".to_owned()
+            }
+            Amount::YourInstantsAndSorceriesCastBefore => {
+                "the number of other instant and sorcery spells you've cast before it this turn"
+                    .to_owned()
             }
             Amount::ModesChosen => "the number of times you chose a mode for that spell".to_owned(),
             Amount::TimesReplicated => "the number of times its replicate cost was paid".to_owned(),

@@ -4532,3 +4532,18 @@ def test_a_card_cast_only_for_life_leaves_xmage_no_cost_to_choose(
         }
     )
     assert xmage_exile.asked_costs(cards, card_facts.FREE) == asked
+
+
+def test_a_choice_of_another_graveyard_card_is_one_pick_with_no_yes_or_no() -> None:
+    # "If you sacrificed a permanent this way, you may return another permanent card from your
+    # graveyard to your hand": XMage asks for up to one card.
+    name = "Made-Up Brew"
+    instructions = [
+        {"kind": "SacrificeChosen", "player": "EachPlayer", "count": 1},
+        {"kind": "Choose", "objects": "ExceptThoseOf", "optional": True},
+        {"kind": "ReturnToHand", "objects": "Those"},
+    ]
+    ability = {"index": "Own 0", "kind": "Spell", "instructions": instructions}
+    faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
+    exporter = cast(xmage.Exporter, SimpleNamespace(cards=card_facts.Cards(faces)))
+    assert xmage_optional.optional_pick(exporter, name) == (False, "setChoice")

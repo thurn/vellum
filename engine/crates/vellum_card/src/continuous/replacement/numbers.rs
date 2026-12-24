@@ -55,6 +55,18 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would gain life, they gain that much life plus [n] instead." (Angel of
+    /// Vitality). It applies once to each gain, and the player chooses the order of it and a
+    /// multiplier ([CR 616.1]): "the affected player chooses one to apply".
+    ///
+    /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+    pub const fn plus_life_gained(players: Players, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::GainLife(players),
+            rewrite: Rewrite::Plus(n),
+        }
+    }
+
     /// "If [players] would lose life, they lose [N times] that much life instead." (Bloodletter
     /// of Aclazotz). It applies to each loss. Damage causes one ([CR 120.3a]): "Damage dealt to
     /// a player by a source without infect causes that player to lose that much life." The

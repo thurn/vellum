@@ -196,6 +196,7 @@ fn departed_original<L: Layout>(
         | Objects::LibraryTop { .. }
         | Objects::Matching(..)
         | Objects::ExceptThose(_)
+        | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)

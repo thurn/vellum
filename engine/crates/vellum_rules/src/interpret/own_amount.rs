@@ -62,6 +62,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
+        | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked

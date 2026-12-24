@@ -87,6 +87,18 @@ impl Ctx {
                 "each {what} enters with an additional {name} counter on it for each {lands}"
             );
         }
+        // "For each Angel you already control": the permanent entering is not there yet to be
+        // counted ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)).
+        if let Amount::Count(counted) = n {
+            let each = self.one_of_counted(*counted);
+            let each = match each.strip_suffix("you control") {
+                Some(kind) => format!("{kind}you already control"),
+                None => each,
+            };
+            return format!(
+                "each other {what} enters with an additional {name} counter on it for each {each}"
+            );
+        }
         let counters = if let Amount::Fixed(k) = n {
             if k == 1 {
                 format!("an additional {name} counter")

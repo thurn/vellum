@@ -436,6 +436,7 @@ impl Ctx {
             | Amount::GreatestSharingCreatureType(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked

@@ -12,14 +12,16 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::Prevented;
+use crate::replacement::event::{EventKind, ReplacementKind};
 use crate::state::ObjectRef;
+use crate::table::GameTable;
 
 /// The lifelink of one source's damage to several recipients at once, gained as one life gain
 /// event ([CR 702.15e]): "If multiple sources with lifelink deal damage at the same time, they
 /// cause separate life gain events". One source is one event, however many recipients. Only a
-/// game with a card that triggers on gaining life counts the events, so only it keeps the
-/// gain for [`OneGain::gain`]; any other gains as each recipient is dealt damage, which leaves
-/// the same life total.
+/// game with a card that triggers on gaining life or replaces a life gain counts the events
+/// ([`counts_life_gains`]), so only it keeps the gain for [`OneGain::gain`]; any other gains as
+/// each recipient is dealt damage, which leaves the same life total.
 ///
 /// [CR 702.15e]: https://yawgatog.com/resources/magic-rules/#R70215e
 pub(crate) struct OneGain<L: Layout> {
@@ -36,14 +38,20 @@ pub(crate) struct OneGain<L: Layout> {
     prevented: Option<Box<Prevented<L>>>,
 }
 
+/// Whether a card of the game tells one life gain event from two of the same total: one that
+/// triggers on gaining life, or that replaces a gain, as "you gain that much life plus 1" does.
+#[inline]
+pub(in crate::combat) fn counts_life_gains(t: &GameTable) -> bool {
+    t.listens_anywhere().hears(EventKind::LifeGained)
+        || t.replaces_any().replaces(ReplacementKind::LifeGain)
+}
+
 impl<L: Layout> OneGain<L> {
     #[inline]
     pub(crate) fn new(game: &Game<'_, L>) -> Self {
         let t = game.table();
         Self {
-            keeps: t
-                .listens_anywhere()
-                .hears(crate::replacement::event::EventKind::LifeGained),
+            keeps: counts_life_gains(t),
             total: t
                 .listens_anywhere()
                 .hears(crate::replacement::event::EventKind::DealtTotal)

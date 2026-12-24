@@ -453,6 +453,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::LibraryTop { .. }
                         | Objects::Matching(..)
                         | Objects::ExceptThose(_)
+                        | Objects::ExceptThoseOf(..)
                         | Objects::PutOntoBattlefieldWithThis
                         | Objects::Convoked
                         | Objects::Carried

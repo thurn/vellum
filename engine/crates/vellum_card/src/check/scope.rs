@@ -193,6 +193,7 @@ impl Scope<'_> {
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
@@ -441,6 +442,10 @@ impl Scope<'_> {
             }
             Objects::Everywhere(_) => Err(Malformed::Everywhere),
             Objects::Other(objects) | Objects::ExceptThose(objects) => self.objects(objects),
+            Objects::ExceptThoseOf(objects, players) => match self.objects(objects) {
+                Ok(()) => self.players(players),
+                refused => refused,
+            },
             Objects::Matching(objects, filter) => {
                 both(self.objects(objects), self.set_filter(filter))
             }

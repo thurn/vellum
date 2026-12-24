@@ -54,8 +54,9 @@ fn gain_with_rules<L: Layout>(
     gain_events(game, player, amount, L::Count::ONE)
 }
 
-/// Gains `amount` life for `player` as `events` life gain events, in a game with life gain
-/// rules ([`gain_with_rules`]) or a token stack's lifelink ([`gain_apart`]).
+/// Gains `amount` life in all for `player` as `events` life gain events, in a game with life gain
+/// rules ([`gain_with_rules`]), a token stack's lifelink or a batch of like abilities
+/// ([`gain_apart`]).
 #[cold]
 #[inline(never)]
 fn gain_events<L: Layout>(
@@ -68,9 +69,9 @@ fn gain_events<L: Layout>(
     if rules && !rule_change::life_can_rise(game.state, game.table, player) {
         return Ok(());
     }
-    // "If you would gain life, you gain twice that much life instead", after the test of whether
-    // the player can gain life at all (CR 119.7).
-    let amount = crate::replacement::life_gained(game, player, amount)?;
+    // "If you would gain life, you gain twice that much life instead", or that much plus 1, after
+    // the test of whether the player can gain life at all (CR 119.7).
+    let amount = crate::replacement::life_gained(game, player, amount, events)?;
     let e = game.state.gain_life(player, amount)?;
     let first = rules && !game.state.turn_flagged(TurnFlag::LifeGained, player);
     if rules && amount > L::Life::ZERO {
@@ -100,8 +101,9 @@ fn gain_events<L: Layout>(
 /// once: the lifelink of a token stack's combat damage, one event for each token
 /// (see [CR 702.15e]): "If multiple sources with lifelink deal damage at the same time, they cause
 /// separate life gain events". The life total changes once, and each "whenever you gain life"
-/// ability triggers once for each event, in one batch. Out of line: only a game in `Large` with
-/// such an ability gains life this way.
+/// ability triggers once for each event, in one batch. An effect that adds to a life gain adds to
+/// each event. Several like abilities that resolve as one batch gain life this way too, each a
+/// separate event. Out of line: only a game in `Large` gains life this way.
 ///
 /// [CR 702.15e]: https://yawgatog.com/resources/magic-rules/#R70215e
 #[cold]

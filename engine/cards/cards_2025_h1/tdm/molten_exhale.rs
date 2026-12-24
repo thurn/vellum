@@ -13,6 +13,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MoltenExhale
     .casting(&[CastingOption::AdditionalForFlash {
+        cost: ManaCost::NONE,
         parts: &[CostPart::behold(&Filter::Subtype(Subtype::Dragon))],
     }])
     .abilities(&[Ability::spell()

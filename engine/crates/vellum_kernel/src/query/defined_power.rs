@@ -329,6 +329,7 @@ impl<L: Layout> State<L> {
             | Amount::StartingLife(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked

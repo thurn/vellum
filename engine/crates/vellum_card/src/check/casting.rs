@@ -83,8 +83,8 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         if reduced && sacrifices > 0 {
             return Err(Malformed::Cost);
         }
-        if let CastingOption::AdditionalForFlash { parts } = face.casting[i]
-            && (parts.is_empty()
+        if let CastingOption::AdditionalForFlash { cost, parts } = face.casting[i]
+            && ((parts.is_empty() && super::no_mana(&crate::Cost::mana(cost)))
                 || crate::Types::INSTANT.minus(face.types).is_empty()
                 || crate::Keywords::FLASH.minus(face.keywords).is_empty())
         {

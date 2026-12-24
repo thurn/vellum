@@ -26,7 +26,7 @@ mod dies;
 mod encore;
 mod entry;
 mod exert;
-mod firebending;
+pub(in crate::render) mod firebending;
 mod gift;
 pub use gift::render_gift;
 mod granted;

@@ -72,6 +72,9 @@ def casting_option(cards: Cards, card: str, costs: int, face: int = 0) -> str:
         elif keyword == "Additional":
             # "You may waterbend {4}": Forge's optional cost with no keyword of its own.
             names.append("Generic")
+        elif keyword == "AdditionalForFlash":
+            # "If you pay {2} more to cast it": Forge's optional cost is named for what it buys.
+            names.append("Flash")
         elif o.get("conditional", False):
             names.append("ConditionalAlternative")
         else:

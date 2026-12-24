@@ -578,6 +578,11 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             "spells cast before + 1".to_owned(),
             Amount::Plus(1, &Amount::SpellsCastBefore),
         )],
+        // Every player's spells of every kind.
+        Amount::YourInstantsAndSorceriesCastBefore => vec![(
+            "every spell cast before".to_owned(),
+            Amount::SpellsCastBefore,
+        )],
         // One of the permanents that entered, not all of them, and one mana already spent.
         Amount::ManaSpentOnEntrants => vec![
             (

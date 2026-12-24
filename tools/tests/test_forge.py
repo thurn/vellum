@@ -1613,6 +1613,14 @@ def test_a_casting_option_is_named_by_its_keyword() -> None:
         forge.casting_option(cards, "Made-Up Relic", 0b11)
 
 
+def test_a_cost_paid_for_flash_has_forges_name_for_it() -> None:
+    casting = [{"bit": 0, "keyword": "AdditionalForFlash", "cost": {"mana": "{2}"}}]
+    faces: dict[str, object] = {
+        "Made-Up Tide": {"faces": [{"name": "Made-Up Tide", "casting": casting}]}
+    }
+    assert forge.casting_option(Cards(faces, {}), "Made-Up Tide", 0b01) == "Flash"
+
+
 def web_slinging_cards() -> Cards:
     """A card whose rule gives web-slinging, and a spell that lists no option."""
     faces: dict[str, object] = {

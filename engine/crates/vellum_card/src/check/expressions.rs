@@ -164,13 +164,15 @@ impl Scope<'_> {
             Amount::TimesResolvedThisTurn if self.ability.trigger().is_some() => Ok(()),
             Amount::TimesResolvedThisTurn => Err(Malformed::TriggeredOn),
             // Of the spell whose casting triggered the ability, the source's or another.
-            Amount::SpellsCastBefore => match self.ability.trigger() {
-                Some(Trigger {
-                    event: TriggerEvent::Casts,
-                    ..
-                }) => Ok(()),
-                _ => Err(Malformed::CastBefore),
-            },
+            Amount::SpellsCastBefore | Amount::YourInstantsAndSorceriesCastBefore => {
+                match self.ability.trigger() {
+                    Some(Trigger {
+                        event: TriggerEvent::Casts,
+                        ..
+                    }) => Ok(()),
+                    _ => Err(Malformed::CastBefore),
+                }
+            }
             // How many modes "choose up to X" allows is all that asks it, of the spell cast.
             Amount::ModesChosen => match (self.ability.trigger(), self.ability.modes()) {
                 (

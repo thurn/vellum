@@ -121,6 +121,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Squad(c)
                 | CastingOption::Buyback(c)
                 | CastingOption::Additional { cost: c, .. }
+                | CastingOption::AdditionalForFlash { cost: c, .. }
                 | CastingOption::Entwine { cost: c, .. } => cost += i32::from(c.mana_value()),
                 CastingOption::Replicate(_)
                 | CastingOption::ReducingSacrifice { .. }
@@ -131,7 +132,6 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
-                | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Aftermath => {}
                 // An alternative cost, instead of the mana cost.
                 CastingOption::Impending { cost: c, .. }

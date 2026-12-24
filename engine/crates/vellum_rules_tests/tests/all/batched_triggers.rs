@@ -59,6 +59,7 @@ macro_rules! ench_card {
 }
 
 mod entrants;
+mod events_apart;
 mod zone_changes;
 
 static INSECT_TOKEN: CardDef = creature_card!("Test Insect Token", &[]);
@@ -236,7 +237,11 @@ const DECK: &Decklist = &[
 ];
 
 fn large_game() -> (GameTable, State<Large>) {
-    let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
+    large_game_of(&CARDS, DECK)
+}
+
+fn large_game_of(cards: &'static CardTable, deck: &Decklist) -> (GameTable, State<Large>) {
+    let t = GameTable::new(Format::CONSTRUCTED, cards, [deck, deck]).unwrap();
     let mut s = State::<Large>::deal(&t, 7, Profile::EXACT).unwrap();
     let mut x = Scratch::new();
     loop {

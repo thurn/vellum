@@ -134,6 +134,7 @@ pub(super) fn optionally_beheld(option: CastingOption) -> Option<String> {
         }
         | CastingOption::AdditionalForFlash {
             parts: &[CostPart::Behold(&quality)],
+            ..
         } => Some(render_beheld(quality, &Words::NONE)),
         _ => None,
     }

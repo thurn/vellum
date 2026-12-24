@@ -185,7 +185,7 @@ pub(super) fn casting_line(
                 format!("Entwine\u{2014}{}", dashed_cost(ctx, cost, parts))
             },
         ),
-        CastingOption::AdditionalForFlash { parts } => (true, flash_line(ctx, parts)),
+        CastingOption::AdditionalForFlash { cost, parts } => (true, flash_line(ctx, cost, parts)),
         CastingOption::Multikicker(cost) => (true, format!("Multikicker {}", mana_text(cost))),
         // Squad's line says its entering trigger too ([`crate::Ability::SQUAD`]).
         CastingOption::Squad(cost) => (true, format!("Squad {}", mana_text(cost))),
@@ -235,11 +235,19 @@ fn additional_line(ctx: &mut Ctx, cost: ManaCost, parts: &'static [CostPart]) ->
 }
 
 /// "You may cast this spell as though it had flash if you behold a Dragon as an additional cost
-/// to cast it." ([`CastingOption::AdditionalForFlash`]).
-fn flash_line(ctx: &mut Ctx, parts: &'static [CostPart]) -> String {
+/// to cast it." or "if you pay {2} more to cast it." ([`CastingOption::AdditionalForFlash`]).
+fn flash_line(ctx: &mut Ctx, cost: ManaCost, parts: &'static [CostPart]) -> String {
+    const FLASH: &str = "You may cast this spell as though it had flash if you";
+    if parts.is_empty() {
+        return format!("{FLASH} pay {} more to cast it.", mana_text(cost));
+    }
+    let mut actions = ctx.cost_actions(Cost::of_parts(parts));
+    if !cost.is_zero() {
+        actions.insert(0, format!("pay {}", mana_text(cost)));
+    }
     format!(
-        "You may cast this spell as though it had flash if you {} as an additional cost to cast it.",
-        list(&ctx.cost_actions(Cost::of_parts(parts)), "and")
+        "{FLASH} {} as an additional cost to cast it.",
+        list(&actions, "and")
     )
 }
 

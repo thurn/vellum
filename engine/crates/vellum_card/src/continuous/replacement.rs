@@ -272,9 +272,10 @@ impl Replacement {
     /// apply and how they apply, check the characteristics of the permanent as it would exist
     /// on the battlefield". The permanent with the ability is not yet on the battlefield as it
     /// enters itself, so its own ability never gives it counters. The amount is
-    /// [`Amount::Fixed`], [`Amount::PlayersWho`] ("for each opponent who lost life this turn")
-    /// or the lands that entered under your control this turn: the card table refuses any
-    /// other.
+    /// [`Amount::Fixed`], [`Amount::PlayersWho`] ("for each opponent who lost life this turn"),
+    /// the lands that entered under your control this turn, or an [`Amount::Count`] of permanents
+    /// ("for each Angel you already control": Giada, Font of Hope), which counts the permanent
+    /// with the ability and not the one entering. The card table refuses any other.
     ///
     /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
     pub const fn others_enter_with_counters(
@@ -456,8 +457,8 @@ pub enum Replaced {
     /// One of these players milling one or more cards ([`Replacement::mills_plus`]), "you"
     /// being the permanent's controller.
     Mill(Players),
-    /// One of these players gaining life ([`Replacement::multiplies_life_gained`]), "you" being
-    /// the permanent's controller.
+    /// One of these players gaining life ([`Replacement::multiplies_life_gained`],
+    /// [`Replacement::plus_life_gained`]), "you" being the permanent's controller.
     GainLife(Players),
     /// One of these players losing life, to an effect, to damage or by paying it
     /// ([`Replacement::multiplies_life_lost`]), "you" being the permanent's controller.

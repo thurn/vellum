@@ -288,11 +288,20 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                     _,
                     &vellum_card::Amount::Fixed(1..)
                     | &vellum_card::Amount::Tally(..)
-                    | &vellum_card::Amount::PlayersWho(..),
+                    | &vellum_card::Amount::PlayersWho(..)
+                    | &vellum_card::Amount::Count(&Objects::All {
+                        zone: Zone::Battlefield,
+                        ..
+                    }),
                 )
                 | Rewrite::EntersTapped,
             ) => {
                 mask = mask | ReplacementKind::Counters;
+                // What one permanent enters with depends on those that entered before it.
+                if let Rewrite::EntersWithCounters(_, vellum_card::Amount::Count(_)) = rewrite
+                {
+                    mask = mask | ReplacementKind::Entry;
+                }
             }
             // "Lands you control enter untapped": applied after the other effects of how a
             // permanent enters.
@@ -308,9 +317,12 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::Mill;
             }
-            (Replaced::GainLife(players), Rewrite::Multiply(n)) if n > 1 => {
+            (Replaced::GainLife(players), rewrite @ (Rewrite::Multiply(2..) | Rewrite::Plus(1..))) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::LifeGain;
+                if let Rewrite::Plus(_) = rewrite {
+                    mask = mask | ReplacementKind::LifeGainPlus;
+                }
             }
             (Replaced::LoseLife(players), Rewrite::Multiply(n)) if n > 1 => {
                 reads_players(players)?;

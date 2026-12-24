@@ -131,6 +131,10 @@ impl Objects {
                 count.walk(visit);
             }
             Objects::Other(objects) | Objects::ExceptThose(objects) => objects.walk(visit),
+            Objects::ExceptThoseOf(objects, players) => {
+                objects.walk(visit);
+                players.walk(visit);
+            }
             Objects::Matching(objects, filter) => {
                 objects.walk(visit);
                 filter.walk(visit);
@@ -178,6 +182,7 @@ impl Amount {
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked

@@ -34,6 +34,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::LibraryTop { .. }
         | Objects::Matching(..)
         | Objects::ExceptThose(_)
+        | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)

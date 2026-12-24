@@ -143,6 +143,14 @@ pub enum Amount {
     ///
     /// [CR 702.40a]: https://yawgatog.com/resources/magic-rules/#R70240a
     SpellsCastBefore,
+    /// "For each other instant and sorcery spell you've cast before it this turn" (Thousand-Year
+    /// Storm): the instant and sorcery spells the ability's controller cast this turn before the
+    /// spell whose casting triggered it. Their spells that were countered count, and copies don't
+    /// ([CR 707.10]): "a copy of a spell isn’t cast". It is read and kept as
+    /// [`Amount::SpellsCastBefore`] is.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    YourInstantsAndSorceriesCastBefore,
     /// The number of times this ability has resolved this turn, counting this resolution.
     TimesResolvedThisTurn,
     /// The total number of counters of this kind the players have.
@@ -421,6 +429,7 @@ impl Amount {
             | Amount::ThoseOf(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::ColorsSpent
             | Amount::ManaSpentOnEntrants
@@ -486,6 +495,7 @@ impl Amount {
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked

@@ -31,15 +31,16 @@ pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static st
         let printed = def.faces.iter().map(|face| {
             let symbols = |cost: ManaCost| u16::from(cost.symbols[color.index()]);
             // A spell can pay both kickers in the same cast.
-            let kicker: u16 =
-                face.casting
-                    .iter()
-                    .filter_map(|option| match *option {
-                        CastingOption::Kicker { cost, .. }
-                        | CastingOption::Additional { cost, .. } => Some(symbols(cost)),
-                        _ => None,
-                    })
-                    .sum();
+            let kicker: u16 = face
+                .casting
+                .iter()
+                .filter_map(|option| match *option {
+                    CastingOption::Kicker { cost, .. }
+                    | CastingOption::Additional { cost, .. }
+                    | CastingOption::AdditionalForFlash { cost, .. } => Some(symbols(cost)),
+                    _ => None,
+                })
+                .sum();
             symbols(face.cost) + kicker + most_mode_mana(face, symbols)
         });
         printed
@@ -72,7 +73,9 @@ pub(super) fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static st
             // Beside the printed cost, as Secret of Bloodbending's "you may waterbend {10}".
             let mut extra = most_mode_mana(face, total);
             for option in face.casting {
-                if let CastingOption::Additional { cost, .. } = *option {
+                if let CastingOption::Additional { cost, .. }
+                | CastingOption::AdditionalForFlash { cost, .. } = *option
+                {
                     extra += total(cost);
                 }
             }

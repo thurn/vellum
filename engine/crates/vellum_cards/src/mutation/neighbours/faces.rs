@@ -297,8 +297,11 @@ fn casting_option_parts(
         CastingOption::Additional { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Additional { cost, parts });
         }
-        CastingOption::AdditionalForFlash { parts } => {
-            push_parts(parts, &|parts| CastingOption::AdditionalForFlash { parts });
+        CastingOption::AdditionalForFlash { cost, parts } => {
+            push_parts(parts, &|parts| CastingOption::AdditionalForFlash {
+                cost,
+                parts,
+            });
         }
         CastingOption::Morph(cost) => {
             push_parts(cost.parts(), &|parts| {
