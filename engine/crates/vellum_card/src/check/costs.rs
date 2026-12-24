@@ -269,6 +269,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::Mill(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => {}
         }
@@ -461,6 +462,17 @@ impl Scope<'_> {
         match cost.parts() {
             [CostPart::Chosen(..) | CostPart::OneOf(_)] if life > 0 => self.resolution_cost(cost),
             _ => Err(Malformed::Cost),
+        }
+    }
+
+    /// The cost an [`crate::Effect::MayPay`] offers ([`may_pay_cost`]), or a choice between a
+    /// sacrifice and a discard.
+    pub(super) const fn offered_cost(self, cost: &Cost) -> Checked {
+        match (may_pay_cost(cost), cost.parts()) {
+            (Err(_), [CostPart::OneOf(alternatives)]) if no_mana(cost) => {
+                self.either_cost(alternatives)
+            }
+            (checked, _) => checked,
         }
     }
 

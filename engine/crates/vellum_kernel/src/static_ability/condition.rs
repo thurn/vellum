@@ -373,7 +373,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
         Condition::Compare(..) if flag_compared(condition).is_some() => true,
         Condition::Compare(left, _, right) => counted(left).is_some() && counted(right).is_some(),
-        Condition::Is(Objects::This, filter) => read_by_the_layers(*filter),
+        Condition::Is(Objects::This | Objects::AttachedTo, filter) => read_by_the_layers(*filter),
         Condition::Not(condition) => supported(condition),
         Condition::All(conditions) | Condition::Any(conditions) => conditions.iter().all(supported),
         Condition::TurnOf(players) => turn_of(*players).is_some(),
@@ -611,6 +611,7 @@ pub fn holds<L: Layout>(
             (s.object(s.battlefield()[at]).attached_to())
                 .is_some_and(|host| s.object(host).is_attacking())
         }
+        Condition::Is(Objects::AttachedTo, filter) => results.host_is(*filter),
         Condition::Holds(
             Players::You,
             designation @ vellum_card::PlayerDesignation::CitysBlessing,

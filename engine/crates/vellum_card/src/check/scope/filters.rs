@@ -163,6 +163,7 @@ impl Scope<'_> {
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
             | Filter::Keywords(_)
+            | Filter::NoAbilities
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned

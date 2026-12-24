@@ -20,7 +20,7 @@
 //!
 //! Implements: none. Stores resolved effects and indexes them by what they do.
 
-use vellum_card::{ControlSpan, CounterKind, TextChange};
+use vellum_card::{ControlSpan, CounterKind, GrantIx, TextChange};
 
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
@@ -34,6 +34,7 @@ use crate::state::State;
 use crate::store::{Duration, Ended};
 use crate::table::GameTable;
 
+mod card_ability;
 mod change;
 pub mod control;
 pub mod copy;
@@ -154,6 +155,9 @@ pub enum Continuous<L: Layout = Small> {
     /// Changes nothing: notes that the object dealt damage this turn while the player controlled
     /// it ([`State::note_damage_source`]).
     DamageSource(Seat, ObjectRef<L>),
+    /// Gives a card that is no permanent the activated ability at this place of its
+    /// source card's grants ([`crate::object::GrantRef`], [`State::card_grant`]). It ends as the card moves (see CR 400.7).
+    CardAbility(ObjectRef<L>, GrantIx),
 }
 
 impl<L: Layout> Continuous<L> {
@@ -171,6 +175,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::Cast(object, _)
             | Continuous::Copy(object, _)
             | Continuous::Text(object, _)
+            | Continuous::CardAbility(object, _)
             | Continuous::RuleWith(object, ..) => Affects::object(object),
             Continuous::Rule(subject, _) | Continuous::Prevent(subject, _) => subject.stored(),
             Continuous::Control { controlled, .. } => Affects::Player(controlled),
@@ -207,6 +212,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
             Continuous::Replacing(_, effect) => Payload::Replacing(effect),
             Continuous::DamageSource(_, source) => Payload::DamageSource(source),
+            Continuous::CardAbility(_, grant) => Payload::CardAbility(grant),
         }
     }
 }
@@ -343,6 +349,9 @@ pub enum Payload<L: Layout = Small> {
     /// The object dealt damage this turn while the affected player controlled it
     /// ([`Continuous::DamageSource`]), as it was then: it may have left since.
     DamageSource(ObjectRef<L>),
+    /// Gives the affected card an activated ability its source card grants
+    /// ([`Continuous::CardAbility`]), by its place across that card's faces ([`crate::object::GrantRef`]).
+    CardAbility(GrantIx),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -660,6 +669,7 @@ impl<L: Layout> State<L> {
                 | Continuous::EntersWith(..)
                 | Continuous::Replacing(..)
                 | Continuous::DamageSource(..)
+                | Continuous::CardAbility(..)
                 | Continuous::ExtraTurn(..) => {}
             }
         }

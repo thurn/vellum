@@ -20,6 +20,7 @@ mod dimir_hogaak;
 mod doomsday;
 mod eldrazi_aggro;
 mod entry_choices;
+mod entry_exile;
 mod estimate;
 mod expert;
 mod families;

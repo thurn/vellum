@@ -456,17 +456,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::Colored | Filter::SharesColorWithThis => {
             vec![("filter colorless".to_owned(), Filter::Colorless)]
         }
-        Filter::Keywords(keywords) => {
-            let other = if keywords.contains(Keywords::FLYING) {
-                Keywords::DEFENDER
-            } else {
-                Keywords::FLYING
-            };
-            vec![(
-                format!("filter keywords {other:?}"),
-                Filter::Keywords(other),
-            )]
-        }
+        Filter::Keywords(keywords) => keyword_parts(keywords),
         Filter::Stat { stat, cmp, value } => stat_parts(stat, cmp, value),
         Filter::Named(_) => vec![(
             "filter creatures".to_owned(),
@@ -503,6 +493,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::OwnedByController
+        | Filter::NoAbilities
         | Filter::Commander => vec![(format!("not {filter:?}"), Filter::Not(leak(filter)))],
         // Attached to anything else, or to nothing.
         Filter::AttachedTo(_) => vec![("not attached to it".to_owned(), Filter::Not(leak(filter)))],
@@ -547,6 +538,18 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         }
         _ => Vec::new(),
     }
+}
+
+fn keyword_parts(keywords: Keywords) -> Neighbours<Filter> {
+    let other = if keywords.contains(Keywords::FLYING) {
+        Keywords::DEFENDER
+    } else {
+        Keywords::FLYING
+    };
+    vec![(
+        format!("filter keywords {other:?}"),
+        Filter::Keywords(other),
+    )]
 }
 
 fn subtype_parts(word: SubtypeWord) -> Neighbours<Filter> {

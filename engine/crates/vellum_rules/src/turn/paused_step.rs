@@ -190,6 +190,7 @@ fn run<L: Layout>(
             sink.chosen.clear();
             sink.copies.clear();
             sink.exiled_by.clear();
+            sink.exiled.clear();
             Ok(stopped)
         }
         done => done.map(|()| None),

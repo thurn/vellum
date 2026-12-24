@@ -802,6 +802,11 @@ vellum_card::bit_kinds! {
         /// [`vellum_card::Amount::BasePower`]), so each run of the layers keeps the power every
         /// permanent has before counters and other changes apply ([`crate::State::base_power`]).
         ReadsBasePower = 198,
+        /// An effect gives a card that is no permanent an activated ability
+        /// ([`vellum_card::Effect::GrantCardAbility`]), so the priority decision looks for such
+        /// cards, and an activation may cost its card's mana cost
+        /// ([`vellum_card::CostPart::ItsManaCost`]).
+        GivesCardAbilities = 199,
     }
     numbers below Capabilities::BITS;
 }

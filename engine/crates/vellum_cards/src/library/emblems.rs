@@ -165,10 +165,93 @@ pub const RING_LEVELS: &[Scenario] = &[
         ]),
 ];
 
+const CHANDRA: &str = names::CHANDRA_SPARK_HUNTER;
+const THOPTER: &str = props::COLORLESS_CREATURE.card;
+const BEARS: &str = props::GREEN_CREATURE.card;
+
+/// An emblem is the source of the damage its ability deals, and it has no color
+/// ([CR 114.3](https://yawgatog.com/resources/magic-rules/#R1143)): "An emblem has no
+/// characteristics other than the abilities defined by the effect that created it. In particular,
+/// an emblem has no types, no mana cost, and no color." So protection from red doesn't stop
+/// what the emblem of a red planeswalker does.
+const EMBLEM_DAMAGE: &[Scenario] = &[
+    Scenario::new("An emblem deals damage to a player")
+        .permanents(
+            P0,
+            &[Permanent::new(CHANDRA).counters(CounterKind::Loyalty, 7)],
+        )
+        .hand(P0, &[THOPTER])
+        .actions(&[
+            ME.activates(CHANDRA, 3),
+            Resolve,
+            ME.casts(THOPTER),
+            Resolve,
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(17),
+        ]),
+    Scenario::new("The emblem of a red planeswalker damages a creature with protection from red")
+        .interaction(&[names::ABSOLUTE_LAW])
+        .permanents(
+            P0,
+            &[Permanent::new(CHANDRA).counters(CounterKind::Loyalty, 7)],
+        )
+        .hand(P0, &[THOPTER])
+        .battlefield(P1, &[names::ABSOLUTE_LAW, BEARS])
+        .actions(&[
+            ME.activates(CHANDRA, 3),
+            Resolve,
+            ME.casts(THOPTER),
+            Resolve,
+            ME.targets(BEARS),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+];
+
+/// "You may sacrifice an artifact or discard a card" as an ability resolves: its controller says
+/// which, or neither ([CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)).
+const EITHER_COST: &[Scenario] = &[
+    Scenario::new("A resolving ability's either cost is paid with an artifact")
+        .battlefield(P0, &[CHANDRA, THOPTER])
+        .hand(P0, &[BEARS])
+        .actions(&[
+            ME.activates(CHANDRA, 1),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseUpTo, THOPTER),
+            ME.has(Zone::Graveyard, THOPTER, 1),
+            ME.has_cards(Zone::Hand, 2),
+        ]),
+    Scenario::new("A resolving ability's either cost is paid with a card")
+        .battlefield(P0, &[CHANDRA, THOPTER])
+        .hand(P0, &[BEARS])
+        .actions(&[
+            ME.activates(CHANDRA, 1),
+            Resolve,
+            ME.chooses(DecisionKind::ChooseUpTo, BEARS),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.controls(THOPTER, 1),
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("A resolving ability's either cost is declined")
+        .battlefield(P0, &[CHANDRA, THOPTER])
+        .hand(P0, &[BEARS])
+        .actions(&[
+            ME.activates(CHANDRA, 1),
+            Resolve,
+            ME.done_picking(),
+            ME.has_cards(Zone::Hand, 1),
+            ME.controls(THOPTER, 1),
+            ME.has_loyalty(CHANDRA, 6),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::TEFERI_HERO_OF_DOMINARIA, SCENARIOS),
     (names::ENRAGED_HUORN, RING_TEMPTS_TWICE),
     (vellum_card::designations::RING_NAME, RING_LEVELS),
+    (CHANDRA, EMBLEM_DAMAGE),
+    (CHANDRA, EITHER_COST),
 ];

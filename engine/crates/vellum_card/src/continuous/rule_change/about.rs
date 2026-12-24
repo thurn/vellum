@@ -51,6 +51,7 @@ impl Governed {
             | Governed::LegendRule(objects)
             | Governed::RemoveDamageInCleanup(objects)
             | Governed::TurnFaceUp(objects)
+            | Governed::BeAttacked(objects)
             | Governed::BeSacrificed(objects)
             | Governed::UmbraArmor(objects)
             | Governed::IgnoreHexproof(objects)

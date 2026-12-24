@@ -6,6 +6,7 @@
 mod amounts;
 mod combined;
 mod names;
+mod no_abilities;
 mod warp;
 
 pub use vellum_card::Filter;
@@ -19,6 +20,7 @@ pub(crate) use self::combined::passes_so_far;
 use self::combined::{combined, unblocked};
 pub use self::combined::{creature_types, targets_match};
 pub use self::names::same_name;
+pub use self::no_abilities::prints_none as prints_no_abilities;
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
@@ -274,6 +276,7 @@ impl Evaluate for Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Chosen(_)
             | Filter::Targets { .. }
             | Filter::SharesColorWithThis => combined(self, s, t, slot, you, words, u64::from(x)),
@@ -442,6 +445,7 @@ fn matches_printed(
         }
         Filter::HasFlashback => combined::prints_flashback(front),
         Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
+        Filter::NoAbilities => no_abilities::prints_none(front) && back.is_none_or(no_abilities::prints_none),
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
@@ -706,6 +710,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::InZone(_) => 0,
     }

@@ -92,6 +92,7 @@ pub(crate) fn departed_matches<L: Layout>(
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesColorWithThis
-        | Filter::SharesCreatureTypeWithThis => filter.matches(s, t, slot, you, words),
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities => filter.matches(s, t, slot, you, words),
     }
 }

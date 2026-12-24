@@ -18,7 +18,7 @@ use super::arrival;
 use crate::PlayerSet;
 use crate::additions::Addition;
 use crate::bitboard::Bitboard;
-use crate::card::{CardDef, FaceIx, Stop};
+use crate::card::{CardDef, FaceAbility, FaceIx, Stop};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::{Seat, SlotId};
@@ -104,7 +104,7 @@ impl TokenEntry {
 /// Reclaims duplicate battlefield token slots in `Large` when the shared token pool is full.
 #[cold]
 #[inline(never)]
-fn reclaim_token_slots<L: Layout>(
+pub(super) fn reclaim_token_slots<L: Layout>(
     s: &mut crate::state::State<L>,
     t: &GameTable,
     sink: &mut crate::replacement::event::Sink<L>,
@@ -390,6 +390,19 @@ pub(crate) fn create_sized<L: Layout>(
     create_batch(game, controller, what, count, entry, x.is_zero())
 }
 
+/// The card a resolving ability copies as "this card" where its source was no permanent, as embalm
+/// copies the card its cost exiled (see [CR 702.128a]): the card with the ability, which is another
+/// than the one that lists the ability where an effect granted it.
+///
+/// [CR 702.128a]: https://yawgatog.com/resources/magic-rules/#R702128a
+fn this_card<L: Layout>(run: &Run<'_, '_, L>) -> Copiable<L> {
+    let entry = &run.resolution().entry;
+    match (entry.ability(), entry.source()) {
+        (Some(FaceAbility::Grant(_)), Some(source)) => run.state().printed_card(source.slot),
+        _ => Copiable::of_card(entry.card()),
+    }
+}
+
 /// [`Effect::CreateCopies`](vellum_card::Effect::CreateCopies): "[Player] creates [count] tokens
 /// that are copies of [object]" (see [CR 707.2]): "the copy acquires the copiable values of the
 /// original object's characteristics". Once the ability's source leaves or the effect
@@ -437,7 +450,7 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         let what = run
             .scene()
             .departed_source_copiable()
-            .unwrap_or_else(|| Copiable::of_card(run.resolution().entry.card()));
+            .unwrap_or_else(|| this_card(run));
         copy(what, count, L::Count::ZERO)?;
     }
     let scale_by_stack = !matches!(of, Objects::This);

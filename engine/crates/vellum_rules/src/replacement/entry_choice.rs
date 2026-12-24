@@ -35,8 +35,9 @@ use crate::replacement::event::Sink;
 use crate::state::{AbilityMask, CounterKind, State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use vellum_card::{ChosenKind, EntryAction, Filter};
-use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::memos::LinkKind;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// Whether tribute was paid for an arriving permanent
 /// ([`Entry::tribute`](super::event::Entry::tribute)).
@@ -135,6 +136,12 @@ fn add_entering<L: Layout>(
 /// cards in its controller's hand that its filter accepts, read with the permanent as "it", and
 /// each card chosen is revealed to every player (see CR 701.20a).
 ///
+/// "As this enters, exile up to X creature cards from your graveyard": X is what its spell was
+/// cast with, and 0 for a permanent that no spell became (see [CR 107.3m]). The choice is among the
+/// cards of its controller's graveyard that the filter accepts, and not a card that enters now.
+/// The cards are exiled at once, and those that reach exile are counted. Once the permanent has
+/// entered, they are exiled with it ([`link_exiled`]).
+///
 /// A printed card with devour or amplify enters with no counters of another kind, so the
 /// counters join any +1/+1 counters it already enters with. Out of line: only a game with a card
 /// that chooses as it enters comes here.
@@ -143,6 +150,7 @@ fn add_entering<L: Layout>(
 /// [CR 702.82b]: https://yawgatog.com/resources/magic-rules/#R70282b
 /// [CR 702.82c]: https://yawgatog.com/resources/magic-rules/#R70282c
 /// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
+/// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
 #[cold]
 #[inline(never)]
 pub(crate) fn for_each<L: Layout>(
@@ -188,13 +196,21 @@ pub(crate) fn for_each<L: Layout>(
             Prompt::new(Purpose::Amplify).count(u16::from(per)),
             Bitboard::EMPTY,
         ),
+        EntryAction::ExileFromGraveyard => {
+            (Prompt::new(Purpose::ExileCost), Bitboard::single(m.slot))
+        }
+    };
+    // How many it may choose in all.
+    let limit = match action {
+        EntryAction::Sacrifice | EntryAction::RevealFromHand => u32::MAX,
+        EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
     };
     let mut picked = Bitboard::EMPTY;
     // The cards to reveal in the order they were picked.
     let mut order = <L::Queue<L::Slot, OPTIONS>>::default();
     loop {
         let left = able & !picked;
-        if left.is_empty() {
+        if left.is_empty() || picked.count() >= limit {
             break;
         }
         let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
@@ -202,7 +218,8 @@ pub(crate) fn for_each<L: Layout>(
         Candidates::<L>::extend_options(&mut options, collapse(s, left), |out, p| {
             out.push(Opt::Object(p))
         })?;
-        let most = u16::try_from(left.count()).unwrap_or(u16::MAX);
+        let most = left.count().min(limit - picked.count());
+        let most = u16::try_from(most).unwrap_or(u16::MAX);
         let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt.most(most))
             .about(about);
         match d.candidates.option(answer(s, sink, &d)?) {
@@ -216,7 +233,7 @@ pub(crate) fn for_each<L: Layout>(
     if picked.is_empty() {
         return Ok(m);
     }
-    let chosen = picked.count();
+    let mut chosen = picked.count();
     match action {
         EntryAction::Sacrifice => {
             sacrifice(s, t, sink, m.slot, picked)?;
@@ -227,6 +244,21 @@ pub(crate) fn for_each<L: Layout>(
                 s.reveal(sink, player, card);
             }
         }
+        EntryAction::ExileFromGraveyard => {
+            exile(s, t, sink, m.slot, player, picked)?;
+            let exiled = picked & s.in_zone(Zone::Exile);
+            chosen = exiled.count();
+            if exiled.is_empty() {
+                return Ok(m);
+            }
+            let by = m.slot;
+            (sink.exiled).extend(
+                exiled
+                    .sorted(|card| card)
+                    .into_iter()
+                    .map(|card| (by, card)),
+            );
+        }
     }
     let count = L::Count::try_from_u64(u64::from(chosen) * u64::from(per)).ok_or(Full::here())?;
     add_entering(s, t, sink, &mut m, player, CounterKind::PlusOne, count)?;
@@ -234,8 +266,9 @@ pub(crate) fn for_each<L: Layout>(
 }
 
 /// The objects `player` may choose for the [`Rewrite::ForEach`] of the permanent in `slot`:
-/// the other permanents they control that `filter` accepts, to sacrifice, or the cards in their
-/// hand it accepts with the permanent as "this", to reveal. Neither is the permanent itself or
+/// the other permanents they control that `filter` accepts, to sacrifice, the cards in their
+/// hand it accepts with the permanent as "this", to reveal, or the cards in their graveyard it
+/// accepts, to exile. None is the permanent itself or
 /// another object of `batch`, which enters at the same time (CR 702.38a).
 fn candidates<L: Layout>(
     s: &State<L>,
@@ -267,6 +300,11 @@ fn candidates<L: Layout>(
                     && filter.matches_x(s, t, card, player, &words, this)
             })
         }
+        EntryAction::ExileFromGraveyard => {
+            s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|card| {
+                card != slot && !batch.contains(&card) && filter.matches(s, t, card, player, &words)
+            })
+        }
     }
 }
 
@@ -280,18 +318,72 @@ fn sacrifice<L: Layout>(
     slot: L::Slot,
     permanents: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
+    apart(s, t, sink, slot, |game| {
+        let permanents = game.state.permanents_in(permanents);
+        crate::actions::sacrifice::sacrifice_all(game, permanents)
+    })
+}
+
+/// Has `player` exile `cards` for the permanent in `slot` as it enters.
+fn exile<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    apart(s, t, sink, slot, |game| {
+        crate::actions::exile::exile(game, player, cards)
+    })
+}
+
+/// Runs `act`, a batch of moves of its own that the entering of the permanent in `slot` causes,
+/// with what the batch under way keeps of its permanents' choices set aside.
+fn apart<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    act: impl FnOnce(&mut Game<'_, L>) -> Result<(), Full>,
+) -> Result<(), Full> {
     let values = std::mem::take(&mut sink.chosen);
     let copies = std::mem::take(&mut sink.copies);
+    let exiled = std::mem::take(&mut sink.exiled);
     let taker = sink.taker.take();
     sink.enter_source(|| s.object_ref(slot));
-    let permanents = s.permanents_in(permanents);
-    let sacrificed =
-        crate::actions::sacrifice::sacrifice_all(&mut Game::new(s, t, sink), permanents);
+    let acted = act(&mut Game::new(s, t, sink));
     sink.leave();
     sink.chosen = values;
     sink.copies = copies;
+    sink.exiled = exiled;
     sink.taker = taker;
-    sacrificed
+    acted
+}
+
+/// Links the cards that the permanents of a batch exiled as they entered to those permanents,
+/// once they are on the battlefield (see [CR 607.2b]): "The second ability refers only to cards
+/// in the exile zone that were put there as a direct result of a replacement event caused by the
+/// first ability." So a permanent that leaves and returns finds none of them (see CR 400.7).
+///
+/// [CR 607.2b]: https://yawgatog.com/resources/magic-rules/#R6072b
+#[cold]
+#[inline(never)]
+pub(super) fn link_exiled<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    for (permanent, card) in std::mem::take(&mut sink.exiled) {
+        if s.permanent_at(permanent).is_none() {
+            continue;
+        }
+        let source = s.object_ref(permanent);
+        let cards = Bitboard::single(card);
+        let game = &mut Game::new(s, t, sink);
+        crate::objects::linked::link(game, cards, source, LinkKind::ExiledWith)?;
+    }
+    Ok(())
 }
 
 /// Has the permanent in `slot`, which devoured `devoured` permanents as it entered, remember

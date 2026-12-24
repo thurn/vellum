@@ -20,7 +20,10 @@ pub(crate) fn variant<T: std::fmt::Debug, S: Serializer>(
 pub(crate) fn ability_ix<S: Serializer>(ability: &ObjectAbility, s: S) -> Result<S::Ok, S::Error> {
     match *ability {
         ObjectAbility::Own(i) => s.serialize_newtype_variant("ObjectAbility", 0, "Own", &i.get()),
-        ObjectAbility::Granted(k) => s.serialize_newtype_variant("ObjectAbility", 1, "Granted", &k),
+        // The oracles have one kind of granted ability, whatever has it.
+        ObjectAbility::Granted(k) | ObjectAbility::CardGrant(k) => {
+            s.serialize_newtype_variant("ObjectAbility", 1, "Granted", &k)
+        }
         ObjectAbility::Merged(place, i) => {
             s.serialize_newtype_variant("ObjectAbility", 2, "Merged", &[place, i.get()])
         }

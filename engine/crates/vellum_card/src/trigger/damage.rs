@@ -197,6 +197,21 @@ impl Trigger {
         .whose(whose)
     }
 
+    /// "Whenever [subject] deals combat damage", once for each combat damage step with all the
+    /// damage it deals in it, to every recipient ([`crate::Amount::Carried`]): The Aetherspark's
+    /// "put that many loyalty counters on The Aetherspark" ([`TriggerEvent::DealsDamage`]).
+    pub const fn deals_combat_damage(subject: Subject) -> Trigger {
+        Trigger::of(
+            TriggerEvent::DealsDamage {
+                dealing: Dealing::Combat,
+                to: DealtTo::Anything,
+                at_least: Some(1),
+                exactly_toughness: false,
+            },
+            subject,
+        )
+    }
+
     /// "Whenever [source] deals damage to [whose]", or "deals combat damage" when `combat`:
     /// [`DamageTaker::PlayerBySource`]. It triggers once for each source that `source`
     /// accepts, even when several deal damage at once. The trigger's object is that source,

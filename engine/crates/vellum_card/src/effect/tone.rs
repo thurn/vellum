@@ -102,6 +102,7 @@ impl Effect {
             | Effect::Regenerate(objects)
             | Effect::Explore(objects)
             | Effect::GainGraveyardCast { objects, .. }
+            | Effect::GrantCardAbility(crate::effect::CardGrant { cards: objects, .. })
             | Effect::Earthbend {
                 target: objects, ..
             } => {
@@ -624,6 +625,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
+        | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::CastSpells(_)

@@ -32,6 +32,7 @@ use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time};
 use vellum_kernel::layout::PaymentCost;
 
 mod activation;
+mod card_grants;
 mod cast_condition;
 mod castable;
 mod copies;

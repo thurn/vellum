@@ -40,6 +40,7 @@ mod finish;
 mod prune;
 pub(crate) mod requirements;
 pub(super) mod stacks;
+mod unattackable;
 
 pub(crate) use assignment::damage_may_ask;
 pub use assignment::first_strike_step;
@@ -52,6 +53,7 @@ pub use defenders::blocking_player;
 pub(crate) use departed::{pass_over, settle_attack, settle_blocks, settle_choice, settle_payment};
 use finish::finish_attack;
 pub(crate) use prune::prune;
+pub use unattackable::cant_be_attacked;
 
 fn has<L: Layout>(s: &State<L>, slot: L::Slot, keyword: Keywords) -> bool {
     s.derived(slot).keywords.contains(keyword)
@@ -219,7 +221,7 @@ pub fn attack_decision<L: Layout>(
             let attackers = collapse(s, eligible);
             let groups = s.profile().group_picks.contains(s.turn().active())
                 && eligible.count() > attackers.count()
-                && attack_targets(s)?.len() == 1;
+                && unattackable::declared_targets(s, t)?.len() == 1;
             Candidates::<L>::extend_options(&mut list, attackers, |out, slot| {
                 out.push(Opt::attack(slot))?;
                 if stacks::offers_attack_all(s, eligible, slot, groups) {
@@ -235,7 +237,7 @@ pub fn attack_decision<L: Layout>(
         }
         (s.turn().active(), DecisionKind::Attacker, Part::Pick)
     } else {
-        list = attack_targets(s)?;
+        list = unattackable::declared_targets(s, t)?;
         if let Some(attacker) = attacker {
             attackable::keep_targets(s, t, attacker, &mut list)?;
         }

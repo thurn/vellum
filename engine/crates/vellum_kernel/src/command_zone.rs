@@ -198,10 +198,20 @@ impl<L: Layout> CommandZone<L> {
     }
 }
 
-/// The command zone `from` in layout `M`. A layout without one is asked only for a game
+/// The command zone `from` in layout `M`, in which the emblems are in the slots `emblems`. A layout without one is asked only for a game
 /// with no commander ([`GameTable::fits`]).
-pub(crate) fn relayout<L: Layout, M: Layout>(from: &L::Command) -> M::Command {
+pub(crate) fn relayout<L: Layout, M: Layout>(
+    from: &L::Command,
+    emblems: Bitboard<M::Slot>,
+) -> M::Command {
     let mut to = M::Command::default();
+    // A layout without the store marks an emblem only by the zone of its object.
+    if !L::Command::SUPPORTED
+        && !emblems.is_empty()
+        && let Some(to) = to.get_mut()
+    {
+        to.in_zone = emblems;
+    }
     if let Some(from) = from.get()
         && from != &CommandZone::default()
         && let Some(to) = to.get_mut()
@@ -510,9 +520,18 @@ impl<L: Layout> State<L> {
     }
 
     /// The command zone's invariants: its cards are exactly the objects whose zone is the
-    /// command zone, every commander is a card of its owner's deck slots, and a game whose
+    /// command zone, each emblem has its object there, every commander is a card of its owner's deck slots, and a game whose
     /// table has no commander has none.
     pub(crate) fn check_command_zone(&self, t: &GameTable) -> Result<(), Violation> {
+        for player in self.players().in_seat_order() {
+            for index in 0..self.player(player).emblems().len() {
+                check(
+                    self.emblem_object(player, index).is_some(),
+                    "an emblem with no object in the command zone",
+                    None,
+                )?;
+            }
+        }
         let Some(c) = self.command.get() else {
             return Ok(());
         };

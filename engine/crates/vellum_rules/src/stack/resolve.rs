@@ -467,6 +467,7 @@ fn run_answered<L: Layout>(
             sink.chosen.clear();
             sink.copies.clear();
             sink.exiled_by.clear();
+            sink.exiled.clear();
             stopped.map_or(Err(full), |question| Ok(Some(question)))
         }
         ran => ran,

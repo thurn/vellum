@@ -631,7 +631,8 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
                     ObjectAbility::Own(_)
                     | ObjectAbility::Granted(_)
                     | ObjectAbility::Merged(..)
-                    | ObjectAbility::Lent(..) => None,
+                    | ObjectAbility::Lent(..)
+                    | ObjectAbility::CardGrant(_) => None,
                 };
                 entry.map(|entry| (entry, Some(ability)))
             })

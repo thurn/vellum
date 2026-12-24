@@ -151,6 +151,10 @@ impl RuleKind {
             (Governed::TurnFaceUp(Objects::AttachedTo), When::Never) => {
                 for_controller(RuleKind::CantTurnFaceUp)
             }
+            // "The Aetherspark can't be attacked": asked of the planeswalker itself.
+            (Governed::BeAttacked(Objects::This), When::Never) => {
+                for_controller(RuleKind::CantBeAttacked)
+            }
             // "The legend rule doesn't apply to Spiders you control": of the permanents a filter
             // accepts on the battlefield, read for the controller of the one that says it.
             (
@@ -474,6 +478,7 @@ impl RuleKind {
                 | Governed::UmbraArmor(_)
                 | Governed::UntapAtMost { .. }
                 | Governed::TurnFaceUp(_)
+                | Governed::BeAttacked(_)
                 | Governed::StationsWith { .. }
                 | Governed::CrewsWith { .. },
                 _,

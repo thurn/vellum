@@ -1,6 +1,6 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
-use vellum_card::{Arrival, Attacking, Effect, Objects, Players, Regeneration};
+use vellum_card::{Arrival, Attacking, CardGrant, Effect, Objects, Players, Regeneration};
 
 use super::super::continuous::rules;
 use super::super::operands::{
@@ -204,6 +204,10 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::PutOntoAttached { put, host } => battlefield::put_attached(put, host, &mut add),
         Effect::GainGraveyardCast { objects, keyword } => {
             casting::graveyard_cast(objects, keyword, &mut add);
+        }
+        Effect::GrantCardAbility(granted) => {
+            let grant = |cards| Effect::GrantCardAbility(CardGrant { cards, ..granted });
+            objects_of(granted.cards, grant, &mut add);
         }
         Effect::PutIntoLibrary {
             objects: which,

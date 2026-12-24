@@ -641,6 +641,17 @@ pub enum Governed {
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
     TurnFaceUp(Objects),
+    /// "The Aetherspark can't be attacked": creatures can't be declared attacking the
+    /// planeswalker (see [CR 508.1c]). A creature an effect puts onto the battlefield attacking
+    /// may still attack it ([CR 508.4c]): "A creature that's put onto the battlefield attacking or
+    /// that is stated to be attacking isn't affected by requirements or restrictions that apply
+    /// to the declaration of attackers." One that attacks it already goes on doing so. Made with
+    /// [`When::Never`] for "you" as a static ability of the planeswalker, whose condition is
+    /// the ability's own.
+    ///
+    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+    /// [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
+    BeAttacked(Objects),
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
     /// additional time." ([CR 603.2d]): "An ability may state that a triggered ability triggers
     /// additional times. In this case, rather than simply determining that such an ability has

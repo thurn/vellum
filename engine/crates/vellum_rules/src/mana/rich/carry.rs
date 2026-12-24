@@ -379,7 +379,9 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         let id = act.ability.expect("a printed mana ability");
         let index = match id {
             ObjectAbility::Own(i) | ObjectAbility::Merged(_, i) => i,
-            ObjectAbility::Granted(_) | ObjectAbility::Lent(..) => AbilityIx::new(0),
+            ObjectAbility::Granted(_) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
+                AbilityIx::new(0)
+            }
         };
         let trigger = PendingTrigger {
             of: AbilityRef {

@@ -140,6 +140,7 @@ impl Effect {
             | Effect::ForEachColor(_)
             | Effect::ForEachPlayer { .. }
             | Effect::GainGraveyardCast { .. }
+            | Effect::GrantCardAbility(_)
             | Effect::GainLife { .. }
             | Effect::GetEmblem { .. }
             | Effect::Goad(_)

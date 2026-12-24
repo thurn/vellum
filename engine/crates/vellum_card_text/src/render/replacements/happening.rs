@@ -6,6 +6,7 @@ use super::super::filters::{Kind, zone_name};
 use super::super::words::{number, with_article};
 use crate::continuous::{Replaced, Rewrite};
 use crate::effect::{Amount, Players};
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
@@ -136,4 +137,15 @@ pub(super) fn shuffled_instead(this: &str, zone: Zone) -> String {
     format!(
         "if {this} would be put into {place} from anywhere, reveal {this} and shuffle it into its owner's library instead"
     )
+}
+
+/// The card types a choice of one offers: "a card type other than creature", or "a card type"
+/// of a filter that leaves out none in those words.
+pub(super) fn card_type_among(among: &Filter) -> String {
+    if let Filter::Not(&Filter::Types(types)) = *among {
+        let left_out = super::super::words::types(types).join(" or ");
+        format!("a card type other than {left_out}")
+    } else {
+        "a card type".to_owned()
+    }
 }

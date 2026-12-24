@@ -76,6 +76,7 @@ impl Filter {
             | Filter::SameNameAs(_)
             | Filter::SharesColorWithThis
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Stat { .. }
             | Filter::SubtypeWord(_)
             | Filter::Supertypes(_)

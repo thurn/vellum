@@ -1,6 +1,6 @@
 //! What a permanent does, once for each object it chooses, as it enters
-//! ([`super::Rewrite::ForEach`]): devour's sacrifice and amplify's reveal, and the
-//! constructors of the replacements that choose as their permanent enters.
+//! ([`super::Rewrite::ForEach`]): devour's sacrifice, amplify's reveal and
+//! Mimeoplasm's exile, and the constructors of the replacements that choose as their permanent enters.
 
 use super::{ChosenKind, Replacement, Rewrite};
 use crate::characteristics::Keywords;
@@ -35,6 +35,15 @@ pub enum EntryAction {
     ///
     /// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
     RevealFromHand,
+    /// Exile the chosen cards, at most X of them, from its controller's graveyard: "As
+    /// Mimeoplasm enters, exile up to X creature cards from your graveyard." X is the value
+    /// chosen as the permanent's spell was cast ([CR 107.3m]), and 0 for one that wasn't cast.
+    /// The cards are exiled with the permanent ([`crate::TargetSpec::exiled_with_this`]), so an ability
+    /// of its own finds them ([CR 607.2b]).
+    ///
+    /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
+    /// [CR 607.2b]: https://yawgatog.com/resources/magic-rules/#R6072b
+    ExileFromGraveyard,
 }
 
 impl Replacement {
@@ -76,6 +85,17 @@ impl Replacement {
             action: EntryAction::RevealFromHand,
             per,
             filter: &Filter::SharesCreatureTypeWithThis,
+        })
+    }
+
+    /// "As this enters, exile up to X [cards `filter` accepts] from your graveyard. It enters with
+    /// `per` +1/+1 counters on it for each card exiled this way."
+    /// ([`EntryAction::ExileFromGraveyard`]).
+    pub const fn exile_up_to_x_as_enters(per: u8, filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::ExileFromGraveyard,
+            per,
+            filter,
         })
     }
 

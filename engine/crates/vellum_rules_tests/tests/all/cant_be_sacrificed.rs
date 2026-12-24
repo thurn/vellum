@@ -5,18 +5,20 @@
 //!
 //! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 
-use vellum_card::effect::build::{gain_life, lose_life, sacrifice_chosen, sequence, this, you};
+use vellum_card::effect::build::{
+    gain_life, if_then, lose_life, may_pay_cost, sacrifice_chosen, sequence, this, you,
+};
 use vellum_card::prelude::CANT_BE_SACRIFICED;
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
 use crate::facade::card::{
-    Ability, AbilityIx, CardDef, Cost, CostPart, Effect, Face, ManaColor, ManaSet, ObjectAbility,
-    Players, Types,
+    Ability, AbilityIx, CardDef, Condition, Cost, CostPart, Effect, Face, ManaColor, ManaSet,
+    ObjectAbility, Players, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, Opt, Payment, Profile};
+use crate::facade::{CardTable, DecisionKind, Opt, Payment, Profile};
 
 const CREATURE: Filter = Filter::Types(Types::CREATURE);
 
@@ -84,6 +86,40 @@ static RED: CardDef = vellum_card::definition::card(
         ..Face::EMPTY
     }],
 );
+const SACRIFICE_A_CREATURE: Cost = Cost::of_parts(&[CostPart::sacrifice(CREATURE)]);
+/// {0} sorcery: "You may sacrifice a creature. If you do, you gain 5 life."
+static HERALD: CardDef = vellum_card::definition::card(
+    "Test Herald",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            may_pay_cost(you(), SACRIFICE_A_CREATURE),
+            if_then(Condition::Did, &gain_life(you(), 5)),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// {0} sorcery: "You may sacrifice a creature or discard an enchantment
+/// card. If you do, you gain 5 life."
+static CHOOSER: CardDef = vellum_card::definition::card(
+    "Test Chooser",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            may_pay_cost(
+                you(),
+                Cost::of_parts(&[CostPart::OneOf(&[
+                    SACRIFICE_A_CREATURE,
+                    Cost::of_parts(&[CostPart::discard(Filter::Types(Types::ENCHANTMENT))]),
+                ])]),
+            ),
+            if_then(Condition::Did, &gain_life(you(), 5)),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
 /// A creature that can't be sacrificed, with "{0}: Sacrifice this creature. You lose 1 life."
 static MARTYR: CardDef = vellum_card::definition::card(
     "Test Martyr",
@@ -102,10 +138,14 @@ static MARTYR: CardDef = vellum_card::definition::card(
 );
 
 fn game() -> Game {
-    static CARDS: CardTable = CardTable::new(&[&LAND, &IDOL, &BEAR, &EATER, &EDICT, &RED, &MARTYR]);
+    static CARDS: CardTable = CardTable::new(&[
+        &LAND, &IDOL, &BEAR, &EATER, &EDICT, &RED, &MARTYR, &HERALD, &CHOOSER,
+    ]);
     let deck = &[
-        (30, LAND.name),
+        (28, LAND.name),
         (2, IDOL.name),
+        (1, HERALD.name),
+        (1, CHOOSER.name),
         (3, BEAR.name),
         (1, EATER.name),
         (1, EDICT.name),
@@ -181,4 +221,26 @@ fn an_effect_that_sacrifices_it_does_the_rest() {
     g.pass_both();
     assert_eq!(g.s.object(martyr).zone(), Zone::Battlefield);
     assert_eq!(g.s.player(g.me).life(), life - 1);
+}
+
+/// A cost that a resolving effect offers never offers it.
+#[test]
+fn an_offered_sacrifice_does_not_offer_it() {
+    for name in [HERALD.name, CHOOSER.name] {
+        let mut g = game();
+        let idol = g.give(g.me, IDOL.name, Zone::Battlefield);
+        let spell = g.give(g.me, name, Zone::Hand);
+        let life = g.s.player(g.me).life();
+        g.pick(cast(spell));
+        g.pass_both();
+        // A player with a hand is asked for a card to discard even if none fits, since the
+        // question must not tell what they hold.
+        let d = g.current();
+        assert_eq!(index_of(&d, Opt::Object(idol)), None, "{name}");
+        if d.kind != DecisionKind::Priority {
+            g.pick(Opt::Done);
+        }
+        assert_eq!(g.s.object(idol).zone(), Zone::Battlefield, "{name}");
+        assert_eq!(g.s.player(g.me).life(), life, "{name}");
+    }
 }

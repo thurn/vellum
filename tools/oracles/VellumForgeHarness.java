@@ -2350,6 +2350,12 @@ public final class VellumForgeHarness {
                 TargetRestrictions tr = part.getTargetRestrictions();
                 int min = tr.getMinTargets(part.getHostCard(), part);
                 int max = tr.getMaxTargets(part.getHostCard(), part);
+                List<GameObject> candidates = candidates(part);
+                if (min == 0 && candidates.isEmpty()) {
+                    // "Up to one target Mount card" with none there: Vellum asks nothing of it, so
+                    // the next count is for a later part.
+                    continue;
+                }
                 JsonObject count = takeFollowing(player, Set.of("TargetCount"));
                 // With X = 1, Vellum goes straight to the target. Forge allows zero targets
                 // in its restriction, so the scripted target supplies the omitted count.
@@ -2359,7 +2365,6 @@ public final class VellumForgeHarness {
                 }
                 int wanted = shares.isEmpty() ? (count != null ? count.get("n").getAsInt() : min)
                         : shares.size();
-                List<GameObject> candidates = candidates(part);
                 List<GameObject> chosen = new ArrayList<>();
                 for (int i = 0; i < wanted; i++) {
                     JsonObject pick = takeFollowing(player, Set.of("Target"));
@@ -4034,6 +4039,17 @@ public final class VellumForgeHarness {
 
         @Override
         public boolean confirmAction(SpellAbility sa, PlayerActionConfirmMode mode, String message, List<String> options, Card cardToShow, Map<String, Object> params) {
+            // "You may search your library and/or graveyard": Forge asks of the library, then of the
+            // graveyard, then whether to search at all. Vellum's one answer is 0 for the library, 1 for
+            // the graveyard and 2 for both, and `takeSearchZone` takes it as the search begins.
+            if (sa != null && sa.hasParam("OriginAlternative")
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "search-zone")) {
+                int zone = run.peekPastAsserts().getAsJsonObject("pick").get("n").getAsInt();
+                if (mode != PlayerActionConfirmMode.ChangeZoneFromAltSource) {
+                    return true;
+                }
+                return zone != (message.contains("graveyard") ? 0 : 1);
+            }
             // "Do you want to copy it?" after the permanent is chosen: Vellum's pick of the
             // permanent (`copies`) already said yes.
             if (sa != null && sa.getApi() == ApiType.Clone) {
@@ -5714,6 +5730,11 @@ public final class VellumForgeHarness {
             // of a stated quality never must (CR 701.23b), so a search for one of each asks.
             boolean mayStop = isOptional || run.isAnswerFor(run.peekPastAsserts(), player, "search-pair");
             List<Card> picked = pickMany(List.copyOf(fetchList), mayStop ? 0 : 1, 1, "move " + selectPrompt);
+            if (!mayStop && fetchList.size() == 1 && sa != null && sa.hasParam("OriginAlternative")) {
+                // Forge must find a card that is in the graveyard, where Vellum's player may find none,
+                // so `pickMany` took the only one without its answer.
+                run.takeFor(player, "search");
+            }
             if (picked == null) {
                 return super.chooseSingleCardForZoneChange(destination, origin, sa, fetchList, delayedReveal, selectPrompt, isOptional, decider);
             }

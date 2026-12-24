@@ -714,6 +714,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::ReplaceUntil { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
+        | Effect::GrantCardAbility(_)
         | Effect::PermitCast { .. }
         | Effect::MayCast { .. }
         | Effect::UntapUpTo { .. }

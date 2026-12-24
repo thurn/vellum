@@ -1,0 +1,45 @@
+//! The rule changes a permanent's static ability makes about itself, or about what it is attached
+//! to, that have no number to say: "This token can't be sacrificed."
+
+use crate::{Governed, Objects, Players, RuleChange, When};
+
+/// "You may choose not to untap this artifact during your untap step.": the rule change of
+/// Amber Prison, Rubinia Soulsinger, Rust Tick and Old Man of the Sea, a static ability of
+/// the permanent itself ([`When::Optionally`]).
+pub const MAY_STAY_TAPPED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::UntapInUntapStep(Objects::This),
+    when: When::Optionally,
+};
+
+/// "Damage isn't removed from this creature during cleanup steps.": the rule change of Ancient
+/// Adamantoise ([`Governed::RemoveDamageInCleanup`]), a static ability of the permanent itself.
+pub const KEEPS_DAMAGE: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::RemoveDamageInCleanup(Objects::This),
+    when: When::Never,
+};
+
+/// "This token can't be sacrificed.": the rule change Zurgo, Thunder's Decree gives tokens
+/// ([`Governed::BeSacrificed`]), a static ability of the permanent itself.
+pub const CANT_BE_SACRIFICED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::BeSacrificed(Objects::This),
+    when: When::Never,
+};
+
+/// "As long as enchanted creature is face down, it can't be turned face up."
+/// ([`Governed::TurnFaceUp`]): Unable to Scream's.
+pub const ATTACHED_CANT_BE_TURNED_FACE_UP: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::TurnFaceUp(Objects::AttachedTo),
+    when: When::Never,
+};
+
+/// "[This] can't be attacked.": the rule change of The Aetherspark ([`Governed::BeAttacked`]), a
+/// static ability of the planeswalker itself.
+pub const CANT_BE_ATTACKED: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::BeAttacked(Objects::This),
+    when: When::Never,
+};

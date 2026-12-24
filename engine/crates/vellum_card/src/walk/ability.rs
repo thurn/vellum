@@ -316,6 +316,7 @@ impl CostPart {
             | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
             | CostPart::DiscardHand
+            | CostPart::ItsManaCost
             | CostPart::DiscardAtRandom(_) => {}
             CostPart::Granter(_) => visit(Node::Objects(&Objects::Granter)),
             CostPart::LifeFor(amount)
@@ -427,6 +428,7 @@ impl crate::RuleChange {
             | Governed::TurnFaceUp(objects)
             | Governed::IgnoreHexproof(objects)
             | Governed::TriggerWard(objects)
+            | Governed::BeAttacked(objects)
             | Governed::StationsWith {
                 creatures: objects, ..
             }

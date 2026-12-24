@@ -28,6 +28,7 @@ from . import (
     xmage_exile,
     xmage_guards,
     xmage_modes,
+    xmage_devour,
     xmage_piles,
 )
 from .xmage_choices import choose_keyword, choose_player, color_choice
@@ -63,7 +64,7 @@ from .xmage_java import (
     return_cost_choice,
     trigger_order_choice,
 )
-from .xmage_devour import amplify_answer, queue_entry_sacrifice, queue_scry_bottom
+from .xmage_devour import queue_entry_sacrifice, queue_scry_bottom
 from .xmage_gives_up import queue_gives_up
 from .xmage_stack import ward_triggers
 from .xmage_payment import offered_cast_choices
@@ -187,8 +188,7 @@ def queue_answer(
             raise Unsupported("a choice among more than two costs")
         exporter.emit(f"setChoice({who}, {'true' if n == 0 else 'false'});")
         return
-    if action.get("purpose", p.purpose) == "amplify":
-        amplify_answer(exporter, who, action, p)
+    if xmage_devour.answered(exporter, who, action, p):
         return
     if action.get("purpose", p.purpose) == "blight" and card is not None:
         # XMage's BlightCost chooses the creature with `choose`, from the choice queue.

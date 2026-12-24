@@ -1,9 +1,8 @@
 //! Checks that apply to one instruction and the operands it reads.
 
-use super::costs::{may_pay_cost, ward_cost_ok};
+use super::costs::ward_cost_ok;
 use super::dice::die_table;
 use super::modifications::one_keyword_each;
-use super::sources::needs_source;
 use super::{Checked, Malformed, Scope, both};
 use crate::TurnStep;
 use crate::ability::AbilityKind;
@@ -42,7 +41,7 @@ impl Scope<'_> {
     /// of each of its operands.
     #[allow(clippy::too_many_lines)] // Each instruction is classified in one match.
     pub(super) const fn instruction(self, effect: &Effect) -> Checked {
-        let source = if matches!(self.source, super::Source::None) && needs_source(effect) {
+        let source = if self.source.is_missing_for(effect) {
             Err(Malformed::NeedsSource)
         } else {
             Ok(())
@@ -165,6 +164,7 @@ impl Scope<'_> {
             } => Err(Malformed::WhileControlled),
             _ if super::movement::keeps_mana_too_long(effect) => Err(Malformed::KeptMana),
             _ if super::movement::outlasts_no_exile(effect) => Err(Malformed::UntilAnotherExiled),
+            Effect::GrantCardAbility(grant) => self.card_grant(grant),
             Effect::ChangeRule { rule, .. } => self.rule(rule),
             Effect::DealDamage {
                 to,
@@ -456,7 +456,7 @@ impl Scope<'_> {
             }
             Effect::GetEmblem { emblem, .. } => super::check_emblem(emblem),
             Effect::RollDie(crate::Roll { sides, results, .. }) => die_table(*sides, results),
-            Effect::MayPay { cost, .. } => may_pay_cost(cost),
+            Effect::MayPay { cost, .. } => self.offered_cost(cost),
             Effect::ChangeMana {
                 change:
                     crate::ManaChange::Adds {

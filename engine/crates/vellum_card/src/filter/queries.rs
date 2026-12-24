@@ -105,6 +105,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -188,6 +189,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
@@ -254,6 +256,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
@@ -332,6 +335,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -387,6 +391,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
             // Its reader passes the source of the resolving ability, or of the one that targets.
@@ -517,6 +522,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }
@@ -592,6 +598,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => None,
         }
@@ -670,6 +677,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => 0,
         }
@@ -748,6 +756,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
         }

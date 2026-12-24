@@ -157,6 +157,7 @@ pub(super) fn combined<L: Layout>(
         Filter::SharesCreatureTypeWithThis => shares_creature_type(s, t, slot, x),
         // X is the ability's source as `super::object_as_x` writes it.
         Filter::CrewedOrSaddledThisThisTurn => s.mounted(slot, x),
+        Filter::NoAbilities => s.has_no_abilities(t, slot),
         // X is the slot of the ability's source plus one, which a trigger's matcher passes.
         Filter::CrewedByThisThisTurn => linked_to_source(s, slot, LinkKind::Crewed, x),
         Filter::PutIntoGraveyardThisTurn => s.put_into_graveyard_this_turn(slot),
@@ -438,6 +439,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::Colored => !so_far.colors.is_empty(),
         Filter::Multicolored => so_far.colors.is_multicolored(),
         Filter::Keywords(keys) => so_far.keywords.matches(keys),
+        Filter::NoAbilities => s.has_no_abilities_so_far(t, slot, so_far),
         Filter::InZone(expected) => zone == expected,
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),

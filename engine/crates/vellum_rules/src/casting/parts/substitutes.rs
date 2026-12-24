@@ -57,6 +57,7 @@ pub(in crate::casting) fn substitute(
         | CostPart::Behold(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
+        | CostPart::ItsManaCost
         | CostPart::Granter(_) => None,
     })
 }

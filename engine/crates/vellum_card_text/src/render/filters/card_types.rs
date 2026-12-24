@@ -64,6 +64,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
@@ -162,6 +163,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::Targets { .. } => true,
     }
 }

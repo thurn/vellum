@@ -18,6 +18,7 @@ use super::{
     face_name, name, side,
 };
 
+mod activate;
 mod additional;
 pub use additional::{additional_cost_label, asks_additional_cost};
 mod ability;
@@ -26,6 +27,7 @@ mod division;
 mod doors;
 mod triggers;
 mod worded;
+pub(super) use activate::activate;
 pub use division::division_targets;
 pub(crate) use doors::door_label;
 pub(super) use triggers::trigger;
@@ -476,6 +478,11 @@ pub(super) fn face_ability<L: Layout>(
             let (card, face) = obs.copiable(slot)?.merged_face(place)?;
             (card, face, FaceAbility::Own(i))
         }
+        ObjectAbility::CardGrant(k) => {
+            let grant = obs.card(slot).and(obs.shown().card_grant(slot, k))?;
+            let (face, index) = grant.printed(t);
+            (grant.card, face, FaceAbility::Grant(index))
+        }
         ObjectAbility::Lent(..) => {
             let (card, face, i, _) = obs.lent_ability(t, slot, ability)?;
             (card, face, i)
@@ -730,22 +737,6 @@ fn activate_label<L: Layout>(
 /// renderer's form of it.
 pub fn mana_text(cost: ManaCost) -> String {
     vellum_card_text::mana_text(cost)
-}
-
-/// Activating ability `ability` of the object in `slot`.
-pub(super) fn activate<S: SlotId>(slot: S, ability: ObjectAbility) -> Candidate {
-    let (ability, granted, merged) = match ability {
-        ObjectAbility::Own(i) => (i.get(), false, None),
-        ObjectAbility::Granted(k) => (k, true, None),
-        ObjectAbility::Merged(place, i) => (i.get(), false, Some(place)),
-        ObjectAbility::Lent(row, k) => (k, true, Some(row)),
-    };
-    Candidate::Activate {
-        slot: ObjectId::of(slot),
-        ability,
-        granted,
-        merged,
-    }
 }
 
 /// Mana symbols by [`ManaColor`] index.

@@ -11,7 +11,7 @@ use crate::table::GameTable;
 
 use super::super::super::costs::activation_mana_at;
 use super::super::super::timing::activated;
-use super::super::super::{color_for_life, cost_choice, owed};
+use super::super::super::{color_for_life, cost_choice, owed, own_mana_cost};
 use super::super::{Situation, spent_by_cost};
 use super::{activation_mana_payable, activation_pays};
 
@@ -73,7 +73,7 @@ fn plain_symbols<L: Layout>(
     a: &Ability,
     x: u64,
 ) -> Option<u8> {
-    let symbols = a.cost().mana.phyrexian();
+    let symbols = own_mana_cost::of(s, t, Some(slot), a).phyrexian();
     let spent = spent_by_cost(slot, a);
     (1..=mana::life_symbols(s, t, player, symbols)).find(|&life| {
         let Ok(cost) = activation_mana_at(s, t, player, slot, a, x, life) else {
@@ -112,7 +112,7 @@ pub(in crate::casting::legal) fn activation_life<L: Layout>(
         return 0;
     };
     let a = source.face(t).ability(index);
-    if a.cost().mana.phyrexian() == 0 && !color_for_life::possible(t) {
+    if own_mana_cost::of(s, t, Some(slot), a).phyrexian() == 0 && !color_for_life::possible(t) {
         return 0;
     }
     let now = Situation::<L, false>::of(player);

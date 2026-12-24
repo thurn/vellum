@@ -1,0 +1,51 @@
+//! The words of an effect that changes the characteristics of objects for a time.
+
+use crate::continuous::{Duration, Modification};
+use crate::effect::Objects;
+use crate::render::Ctx;
+use crate::render::words::duration_suffix;
+
+impl Ctx {
+    /// "[Objects] get +1/+1 and gain flying until end of turn" ([`crate::Effect::Modify`]).
+    pub(super) fn modified(
+        &mut self,
+        objects: Objects,
+        modifications: &'static [Modification],
+        duration: Duration,
+    ) -> Vec<String> {
+        if let Some(said) = self.chosen_becomes_artifact_creature(objects, modifications, duration)
+        {
+            return said;
+        }
+        if let Some((text, still_land)) = self.animate(objects, modifications) {
+            let still = if still_land {
+                ". It's still a land"
+            } else {
+                ""
+            };
+            return vec![format!(
+                "{text}{}{still}",
+                duration_suffix(duration, &self.this)
+            )];
+        }
+        if duration == Duration::EndOfTurn
+            && let Some(text) = self.set_base_pt_and_add_creature_type(objects, modifications)
+        {
+            return vec![text];
+        }
+        if let Duration::WhileAffectedHas(kind) = duration {
+            return vec![self.modify_while_it_has(objects, modifications, kind)];
+        }
+        let text = self.modify_lasting(objects, modifications, duration);
+        if let Some(text) = crate::render::combined::leading_duration(&text, duration) {
+            return vec![text];
+        }
+        let after = self.duration_after(duration);
+        vec![crate::render::modify::with_duration(
+            &text,
+            modifications,
+            duration,
+            &after,
+        )]
+    }
+}

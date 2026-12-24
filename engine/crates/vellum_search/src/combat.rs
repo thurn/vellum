@@ -718,7 +718,9 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
             .battlefield()
             .iter()
             .filter(|&&w| {
-                s.controller(w) == me && s.derived(w).types.intersects(Types::PLANESWALKER)
+                s.controller(w) == me
+                    && s.derived(w).types.intersects(Types::PLANESWALKER)
+                    && !vellum_engine::cant_be_attacked(s, self.t, w)
             })
             .map(|&w| {
                 if back >= s.object(w).counters().loyalty.quantity_i64() {

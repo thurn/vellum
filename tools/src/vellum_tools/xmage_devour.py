@@ -88,11 +88,10 @@ def queue_scry_bottom(exporter: Exporter) -> None:
     picked.clear()
 
 
-def amplify_answer(exporter: Exporter, who: str, action: Json, p: Position) -> None:
-    """Vellum's picks of cards to reveal for amplify, one after another and then Done (CR
-    702.38a). XMage's `AmplifyEffect` asks "Reveal cards to Amplify?" and then takes every card
-    at once as one target, so the first pick answers for all of the amplify picks that follow
-    it, which are marked taken."""
+def picks_from(exporter: Exporter, action: Json, purpose: str) -> list[str]:
+    """The cards that `action` and the answers right after it pick for `purpose`, one after
+    another and then Done, which are marked taken: XMage takes them all as one target.
+    """
     names: list[str] = []
     start = next(
         (i for i, a in enumerate(exporter.actions) if a is action), exporter.index
@@ -101,15 +100,52 @@ def amplify_answer(exporter: Exporter, who: str, action: Json, p: Position) -> N
         later = exporter.actions[i]
         if later.get("action") != "Answer" or later.get("player") != action["player"]:
             break
-        if later.get("purpose", exporter.trace[i].purpose) != "amplify":
+        if later.get("purpose", exporter.trace[i].purpose) != purpose:
             break
         exporter.taken.add(id(later))
         card = cast("str | None", cast(Json, later["pick"]).get("card"))
         if card is None:
             break
         names.append(exporter.trace[i].object_name(card))
+    return names
+
+
+def amplify_answer(exporter: Exporter, who: str, action: Json) -> None:
+    """Vellum's picks of cards to reveal for amplify (CR 702.38a). XMage's `AmplifyEffect` asks
+    "Reveal cards to Amplify?" and then takes every card at once as one target, so the first pick
+    answers for all of the amplify picks that follow it."""
+    names = picks_from(exporter, action, "amplify")
     if not names:
         exporter.emit(f"setChoice({who}, false);")
         return
     exporter.emit(f"setChoice({who}, true);")
     exporter.emit(f"addTarget({who}, {java_string('^'.join(names))});")
+
+
+def exiles_as_it_enters(exporter: Exporter, action: Json, p: Position) -> bool:
+    """Whether `action` picks a card for "As Mimeoplasm enters, exile up to X creature cards
+    from your graveyard", of the spell that becomes the permanent."""
+    if action.get("purpose", p.purpose) != "exile-cost" or not p.stack:
+        return False
+    text = exporter.faces.oracle.get(cast(str, p.stack[-1]["name"]), "")
+    return "enters, exile up to X" in text
+
+
+def entry_exile_answer(exporter: Exporter, who: str, action: Json) -> None:
+    """Vellum's picks of cards a permanent exiles as it enters, which XMage takes at once as one
+    target of up to X cards."""
+    names = picks_from(exporter, action, "exile-cost")
+    target = java_string("^".join(names)) if names else "TestPlayer.TARGET_SKIP"
+    exporter.emit(f"addTarget({who}, {target});")
+
+
+def answered(exporter: Exporter, who: str, action: Json, p: Position) -> bool:
+    """Queues the answer to a choice of cards made as a permanent enters, amplify's or
+    Mimeoplasm's, and returns whether `action` was one."""
+    if action.get("purpose", p.purpose) == "amplify":
+        amplify_answer(exporter, who, action)
+        return True
+    if exiles_as_it_enters(exporter, action, p):
+        entry_exile_answer(exporter, who, action)
+        return True
+    return False

@@ -211,7 +211,10 @@ impl<L: Layout> State<L> {
 
     fn is_pool_card(&self, player: Seat, slot: L::Slot) -> bool {
         let object = self.object(slot);
-        object.zone != Zone::Nowhere && !object.is_token() && object.owner == Some(player)
+        object.zone != Zone::Nowhere
+            && !object.is_token()
+            && object.owner == Some(player)
+            && !self.is_emblem(slot)
     }
 
     /// Prepares a sideboard card in a free pool slot. The rules then reveal it, if required,

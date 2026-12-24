@@ -15,6 +15,7 @@ use super::super::color_for_life::payable;
 use super::{UNLESS, UNLESS_LIFE, has_left, may_pay, may_pay_life, pay_owing};
 use crate::bitboard::Bitboard;
 use crate::card::{Players, Prompt, Purpose, Stop};
+use crate::continuous::rule_change;
 use crate::continuous::rule_change::life_can_change;
 use crate::decision::Opt;
 use crate::filter::Evaluate as _;
@@ -88,6 +89,7 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [_] if let Some((filter, mana)) = cost.discard_or_mana() => {
             return one_of::may_pay_either(run, player, filter, mana);
         }
+        [CostPart::OneOf(costs)] => return super::either::may_either(run, player, costs),
         [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
             return may_sacrifice(run, player, chosen);
@@ -200,6 +202,7 @@ fn may_sacrifice<L: Layout>(
                 && chosen.filter.matches(s, game.table, slot, player, &words)
         })
         .collect();
+    let able = rule_change::sacrificable(game.state, game.table, able);
     if game.state.count_objects(able) < u64::from(n) {
         return Ok(Outcome::NOTHING);
     }

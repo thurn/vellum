@@ -424,6 +424,17 @@ fn way_paid<L: Layout>(
         .expect("an outlet mana ability and what pays it")
 }
 
+/// The place of `ability` on its own object's face, or the first place for one that an effect
+/// gave the object, which has none there.
+fn index_on_face(ability: ObjectAbility) -> AbilityIx {
+    match ability {
+        ObjectAbility::Own(i) | ObjectAbility::Merged(_, i) => i,
+        ObjectAbility::Granted(_) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
+            AbilityIx::new(0)
+        }
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn activate_outlet_whole<L: Layout>(
     s: &mut State<L>,
@@ -490,10 +501,7 @@ fn activate_outlet_whole<L: Layout>(
     if printed.cost().parts().iter().any(CostPart::is_forage) {
         crate::casting::raise_foraged(s, t, controller)?;
     }
-    let index = match ability {
-        ObjectAbility::Own(i) | ObjectAbility::Merged(_, i) => i,
-        ObjectAbility::Granted(_) | ObjectAbility::Lent(..) => AbilityIx::new(0),
-    };
+    let index = index_on_face(ability);
     let activation = || PendingTrigger {
         of: AbilityRef {
             source: Some(source),

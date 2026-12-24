@@ -12,6 +12,18 @@ use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
+    /// "The Aetherspark is attached to a creature": what an Equipment asks of its host, which its
+    /// text says of itself. `None` for any other condition.
+    fn equipment_on_a_creature(&self, objects: Objects, filter: Filter) -> Option<String> {
+        let equipment = self.face.is_some_and(|face| {
+            (face.subtypes.read(&self.words)).contains(crate::Subtype::Equipment)
+        });
+        (equipment
+            && objects == Objects::AttachedTo
+            && filter == Filter::Types(crate::Types::CREATURE))
+        .then(|| format!("{} is attached to a creature", self.this_word()))
+    }
+
     /// "There is an instant card and a sorcery card in your graveyard."
     pub(super) fn same_graveyard(&mut self, conditions: &[Condition]) -> Option<String> {
         if conditions.len() < 2 {
@@ -111,36 +123,9 @@ impl Ctx {
         Some(format!("{} {said}", self.objects(objects)))
     }
 
-    /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
-    /// before is "that [kind]", and a card is "it".
-    pub(in crate::render) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
-        if let Some(said) = self.said_of_damage(objects, filter) {
-            return said;
-        }
-        if let Some(said) = self.said_of_what_left(objects, filter) {
-            return said;
-        }
-        // "When this dies, if it was a creature": the permanent as it last existed, not the card.
-        if let (Objects::TriggeredOn, Filter::Types(set)) = (objects, filter)
-            && (self.ability.and_then(|ability| ability.trigger()))
-                .is_some_and(|trigger| trigger.event == crate::trigger::TriggerEvent::Dies)
-        {
-            return format!("it was {}", crate::render::words::a_types(set));
-        }
-        if let Filter::WithCounter(kind) = filter
-            && let Some(said) = self.has_counter(objects, kind)
-        {
-            return said;
-        }
-        // "If this creature isn't saddled": a status said by its adjective alone. Oracle says
-        // "is untapped" rather than "isn't tapped".
-        if let Filter::Not(inner) = filter
-            && *inner != Filter::Tapped
-            && let Some(adjective) = self.noun(*inner, Kind::Permanent).adjectives_only()
-        {
-            return format!("{} isn't {adjective}", self.objects(objects));
-        }
-        let permanent = match objects {
+    /// The target spec that `objects` names, where it is a permanent's.
+    fn target_permanent(&self, objects: Objects) -> Option<crate::TargetSpec> {
+        match objects {
             Objects::Target(n) => self
                 .targets
                 .get(n.index())
@@ -177,7 +162,42 @@ impl Ctx {
             | Objects::Everywhere(_)
             | Objects::Paid(_)
             | Objects::Other(_) => None,
-        };
+        }
+    }
+
+    /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
+    /// before is "that [kind]", and a card is "it".
+    pub(in crate::render) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
+        if let Some(said) = self.said_of_damage(objects, filter) {
+            return said;
+        }
+        if let Some(said) = self.equipment_on_a_creature(objects, filter) {
+            return said;
+        }
+        if let Some(said) = self.said_of_what_left(objects, filter) {
+            return said;
+        }
+        // "When this dies, if it was a creature": the permanent as it last existed, not the card.
+        if let (Objects::TriggeredOn, Filter::Types(set)) = (objects, filter)
+            && (self.ability.and_then(|ability| ability.trigger()))
+                .is_some_and(|trigger| trigger.event == crate::trigger::TriggerEvent::Dies)
+        {
+            return format!("it was {}", crate::render::words::a_types(set));
+        }
+        if let Filter::WithCounter(kind) = filter
+            && let Some(said) = self.has_counter(objects, kind)
+        {
+            return said;
+        }
+        // "If this creature isn't saddled": a status said by its adjective alone. Oracle says
+        // "is untapped" rather than "isn't tapped".
+        if let Filter::Not(inner) = filter
+            && *inner != Filter::Tapped
+            && let Some(adjective) = self.noun(*inner, Kind::Permanent).adjectives_only()
+        {
+            return format!("{} isn't {adjective}", self.objects(objects));
+        }
+        let permanent = self.target_permanent(objects);
         let (what, kind) = match permanent {
             Some(spec) => {
                 let head = self.noun(kind_of(spec.filter), Kind::Permanent);

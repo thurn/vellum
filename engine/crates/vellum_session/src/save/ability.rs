@@ -34,7 +34,8 @@ impl AbilityRef {
                 n: activated_before(s.definition(slot).face(t), i),
                 merged: None,
             },
-            ObjectAbility::Granted(n) => AbilityRef {
+            // Only a card that is no permanent has the second kind, and it has no other grant.
+            ObjectAbility::Granted(n) | ObjectAbility::CardGrant(n) => AbilityRef {
                 granted: true,
                 n,
                 merged: None,

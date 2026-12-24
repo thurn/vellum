@@ -47,6 +47,7 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)

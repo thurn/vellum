@@ -368,7 +368,11 @@ impl Ctx {
     ) -> String {
         let plural = self.is_plural(objects);
         let subject = self.objects(objects);
+        // "This becomes a copy of target creature card exiled with it".
+        let saved_it = self.this_is_it;
+        self.this_is_it |= objects == Objects::This;
         let of = self.objects(of);
+        self.this_is_it = saved_it;
         let changes = except
             .and_then(|ix| self.face?.excepts.get(ix.index()))
             .map_or(&[][..], |exception| exception.0);

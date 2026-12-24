@@ -276,6 +276,7 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::Mill(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::ItsManaCost
             | CostPart::Granter(_) => {
                 unreachable!("the card table refuses a spell's cost the engine cannot pay")
             }
@@ -517,8 +518,9 @@ pub(super) fn pay<L: Layout>(
             | CostPart::Life(_)
             | CostPart::LifeX
             | CostPart::DiscardHand => pay_with_player(s, t, sink, part)?,
-            // Paid after every other part, its mana too ([`mill::pay_last`]).
-            CostPart::Mill(_) => {}
+            // Paid after every other part, its mana too ([`mill::pay_last`]), and paid with the
+            // mana of the total cost ([`super::own_mana_cost`]).
+            CostPart::Mill(_) | CostPart::ItsManaCost => {}
             // "Exile The Dominion Bracelet", "Tap Fishing Pole": the permanent that granted the
             // ability, kept as it was activated ([`CostPart::Granter`]).
             CostPart::Granter(action) => pay_with_granter(s, t, sink, action)?,

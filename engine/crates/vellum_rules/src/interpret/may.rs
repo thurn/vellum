@@ -375,6 +375,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ReplaceUntil { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
+        | Effect::GrantCardAbility(_)
         | Effect::PermitCast { .. }
         | Effect::MayCast { .. }
         | Effect::UntapUpTo { .. }

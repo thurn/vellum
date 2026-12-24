@@ -282,9 +282,11 @@ impl<L: Layout> Runner<L> {
             Some(vellum_engine::Opt::Activate { slot, ability })
                 if self.offers_from(slot, player)
                     && self.name(slot) == card
-                    && self.s.abilities(&self.t, slot).any(|(id, a)| {
-                        id == ability && a.kind() != vellum_card::AbilityKind::Mana
-                    }))
+                    // What an effect gave a card is no mana ability.
+                    && (matches!(ability, vellum_card::ObjectAbility::CardGrant(_))
+                        || self.s.abilities(&self.t, slot).any(|(id, a)| {
+                            id == ability && a.kind() != vellum_card::AbilityKind::Mana
+                        })))
         });
         if offered == available {
             Ok(())

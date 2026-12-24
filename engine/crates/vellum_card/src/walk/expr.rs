@@ -57,6 +57,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::InZone(_) => {}
             Filter::Whose(players) | Filter::Owned(players) | Filter::RingBearer(players) => {
                 players.walk(visit);

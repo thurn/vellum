@@ -324,6 +324,26 @@ impl Scope<'_> {
         checked
     }
 
+    /// Whether the ability an effect gives a card ([`crate::Effect::GrantCardAbility`]) is one of
+    /// the face's grants and an activated ability of a card in a graveyard, which is the one kind
+    /// the engine offers there.
+    pub(super) const fn card_grant(self, grant: &crate::effect::CardGrant) -> Checked {
+        let index = grant.grant.index();
+        if index >= self.face.grants.len() {
+            return Err(Malformed::NotYet(CARD_GRANT));
+        }
+        let ability = &self.face.grants[index];
+        let zones = ability.zones();
+        if matches!(ability.kind(), crate::AbilityKind::Activated)
+            && zones.includes(crate::ZoneSet::GRAVEYARD)
+            && crate::ZoneSet::GRAVEYARD.includes(zones)
+        {
+            Ok(())
+        } else {
+            Err(Malformed::NotYet(CARD_GRANT))
+        }
+    }
+
     pub(super) const fn modification(self, modification: &Modification) -> Checked {
         match modification {
             Modification::Grant(grant) if grant.index() >= self.face.grants.len() => {
@@ -595,3 +615,6 @@ pub(super) const fn one_keyword_each(choices: &[crate::Modification]) -> Result<
     }
     Ok(())
 }
+
+/// Why an effect can't give a card an ability ([`Scope::card_grant`]).
+const CARD_GRANT: &str = "an ability given to a card that isn't one of the face's `.grants(...)` and activated from the graveyard alone, as `Ability::embalm_for_its_mana_cost(0)` is";

@@ -66,6 +66,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)
         | Filter::InZone(_) => false,
@@ -239,6 +240,7 @@ impl Effect {
             | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
+            | Effect::GrantCardAbility(_)
             | Effect::PermitCast { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

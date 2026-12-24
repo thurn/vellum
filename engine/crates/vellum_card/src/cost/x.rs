@@ -80,6 +80,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })

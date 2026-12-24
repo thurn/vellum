@@ -193,6 +193,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             count: Some(n),
             ..PartFacts::default()
         },
+        // Its mana is the card's own mana cost, which the oracles work out themselves.
+        CostPart::ItsManaCost => PartFacts {
+            action: "ItsManaCost".to_owned(),
+            ..PartFacts::default()
+        },
         CostPart::Granter(done) => PartFacts {
             action: action(done).0,
             of: Some("Granter"),

@@ -400,7 +400,7 @@ pub(crate) fn static_condition_holds<L: Layout>(
             };
             (card, face, index)
         }
-        ObjectAbility::Granted(_) | ObjectAbility::Lent(..) => {
+        ObjectAbility::Granted(_) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
             unreachable!("the card table refuses a granted or lent replacement or rule change")
         }
     };

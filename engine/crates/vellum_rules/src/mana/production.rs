@@ -128,7 +128,9 @@ pub(super) fn activate_product<L: Layout>(
         if !printed.after_mana().is_empty() {
             let index = match ability {
                 ObjectAbility::Own(i) | ObjectAbility::Merged(_, i) => i,
-                ObjectAbility::Granted(_) | ObjectAbility::Lent(..) => AbilityIx::new(0),
+                ObjectAbility::Granted(_)
+                | ObjectAbility::Lent(..)
+                | ObjectAbility::CardGrant(_) => AbilityIx::new(0),
             };
             let activation = PendingTrigger {
                 of: AbilityRef {

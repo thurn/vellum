@@ -506,6 +506,24 @@ was not found and fixed in the same session. Newest first.
   (`data/oracle-divergences.json`). No type yet makes a reader of
   `Objects::AttachedTo` say what it does once that object has left.
 
+- **A card embalmed with an embalm that another permanent gave it became a copy
+  of that permanent.** Cursecloth Wrappings gives a creature card embalm, and
+  the token copied the Wrappings. The instruction copies "this card" from the
+  card that lists the ability once its source is no permanent, and a granted
+  ability is listed on another card. It now copies the card with the ability
+  (`this_card` in `vellum_rules/src/zones/tokens.rs`). Guard: "A card that gains
+  embalm is embalmed for its own mana cost" in
+  `vellum_cards/src/library/given_embalm.rs`, which XMage and Forge play too.
+
+- **"You may sacrifice a permanent" offered one that can't be sacrificed.** The
+  player could then choose it, sacrifice nothing and still do what follows "if
+  you do". `may_sacrifice` in `vellum_rules/src/casting/payment/optional.rs` and
+  `choose_either` in `either.rs` beside it now offer only what
+  `rule_change::sacrificable` allows. Guard:
+  `an_offered_sacrifice_does_not_offer_it` in
+  `vellum_rules_tests/tests/all/cant_be_sacrificed.rs`. No type yet tells a set
+  of permanents that was narrowed this way from one that was not.
+
 - **Two Treasures could pay with one of them twice.** Under Mm'menon, the Right
   Hand, a Treasure can be sacrificed for one mana or tapped for restricted {U}.
   The mana planner merged the Treasures into one class for their own ability but

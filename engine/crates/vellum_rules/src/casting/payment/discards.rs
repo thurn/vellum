@@ -151,6 +151,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::ReplaceUntil { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
+        | Effect::GrantCardAbility(_)
         | Effect::PermitCast { .. }
         | Effect::MayCast { .. }
         | Effect::UntapUpTo { .. }

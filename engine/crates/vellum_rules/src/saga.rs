@@ -45,7 +45,7 @@ fn chapters<'a, L: Layout>(
                 let (face, index) = grant.printed(t);
                 (grant.card, face, FaceAbility::Grant(index))
             }
-            ObjectAbility::Lent(..) => return None,
+            ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => return None,
         };
         Some((card, face, TriggeredAbility::of(index), numbers))
     });

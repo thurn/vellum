@@ -85,6 +85,7 @@ pub use definition::{
     BESTOW_ENCHANT, CardDef, Door, FACE_DOWN, FACE_DOWN_COPY, FACE_DOWN_WARD, FACE_DOWN_WARD_CARD,
     Face, FaceAbility, FaceIx, FlavorWord, ObjectAbility, card, card_with_shape, is_face_down_face,
 };
+pub use effect::CardGrant;
 pub use effect::CastSubstitute;
 pub use effect::{
     Amount, Arrival, Attacking, CastFace, CastTerms, ChoiceEffect, ColorChooser, Comparison,
@@ -133,7 +134,7 @@ pub mod prelude {
     pub use crate::definition::{doors, halves, room};
     pub use crate::discover;
     pub use crate::effect::build::*;
-    pub use crate::effect::{row, row_up};
+    pub use crate::effect::{grant_card_ability, row, row_up};
     pub use crate::filter::stat::{
         mana_value_at_least, mana_value_at_most, mana_value_at_most_x, mana_value_is,
         mana_value_is_x, mana_value_is_x_plus, power_above_base, power_at_least, power_at_most,
@@ -142,8 +143,8 @@ pub mod prelude {
     pub use crate::filter::{with_any_counter, with_counter};
     pub use crate::mana::Rider;
     pub use crate::phrases::{
-        ATTACHED_CANT_BE_TURNED_FACE_UP, CANT_BE_SACRIFICED, KEEPS_DAMAGE, MAY_STAY_TAPPED,
-        cant_gain_life,
+        ATTACHED_CANT_BE_TURNED_FACE_UP, CANT_BE_ATTACKED, CANT_BE_SACRIFICED, KEEPS_DAMAGE,
+        MAY_STAY_TAPPED, cant_gain_life,
     };
     pub use crate::phrases::{
         PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER,

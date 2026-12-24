@@ -491,8 +491,8 @@ pub(super) fn look_back_away<L: Layout>(
 
 /// [`super::match_look_back`] for the abilities of each player's emblems (see [CR 114.4]):
 /// "Abilities of emblems function in the command zone." An emblem that says "whenever a creature
-/// dies" sees each creature of the batch die. An emblem has no source on the battlefield and no
-/// words of its own changed. Out of line: only a game with such an emblem comes here
+/// dies" sees each creature of the batch die. Its source is the emblem's object in the command
+/// zone, and no words of its own are changed. Out of line: only a game with such an emblem comes here
 /// ([`crate::table::Capability::EmblemsLookBack`]).
 ///
 /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
@@ -509,13 +509,15 @@ pub(super) fn look_back_emblems<L: Layout>(
         for controller in s.players().in_seat_order() {
             for index in 0..s.player(controller).emblems().len() {
                 let card = s.player(controller).emblems()[index];
+                let mut source = None;
                 for kind in look_back_kinds(to, reason) {
                     for l in t.listeners(card, FaceIx::FRONT, kind) {
                         if l.trigger.batched {
                             continue;
                         }
+                        source = source.or_else(|| s.emblem_object(controller, index));
                         let of = AbilityRef {
-                            source: None,
+                            source,
                             card,
                             face: FaceIx::FRONT,
                             ability: TriggeredAbility::own(l.ability),
@@ -549,19 +551,46 @@ pub(super) fn visit_designations<L: Layout>(
 ) -> Result<(), Full> {
     for designation in PlayerDesignation::ALL {
         if let Some((holder, card)) = designations::held(s, t, designation) {
-            visit_sourceless(s, t, k, holder, card, visit)?;
+            visit_of(s, t, k, holder, card, None, visit)?;
         }
     }
     Ok(())
 }
 
-/// Visits the listeners of kind `k` on an emblem or designation.
-pub(super) fn visit_sourceless<L: Layout>(
+/// Visits the listeners of kind `k` on `controller`'s emblem `index`. Its source is the
+/// emblem's object in the command zone (see
+/// [CR 113.7](https://yawgatog.com/resources/magic-rules/#R1137)): "The source of an ability is
+/// the object that generated it."
+pub(super) fn visit_emblem<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    k: EventKind,
+    controller: Seat,
+    index: usize,
+    visit: &mut impl FnMut(
+        &mut State<L>,
+        &Trigger,
+        AbilityRef<L, TriggeredAbility>,
+        Option<Words>,
+    ) -> Result<(), Full>,
+) -> Result<(), Full> {
+    let card = s.player(controller).emblems()[index];
+    if !Copiable::<L>::of_card(card).may_listen(t).hears(k) {
+        return Ok(());
+    }
+    let source = s.emblem_object(controller, index);
+    visit_of(s, t, k, controller, card, source, visit)
+}
+
+/// Visits the listeners of kind `k` on `card`, an emblem or a designation, whose source is
+/// `source`.
+fn visit_of<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     k: EventKind,
     controller: Seat,
     card: L::Card,
+    source: Option<ObjectRef<L>>,
     visit: &mut impl FnMut(
         &mut State<L>,
         &Trigger,
@@ -574,7 +603,7 @@ pub(super) fn visit_sourceless<L: Layout>(
     }
     for l in t.listeners(card, FaceIx::FRONT, k) {
         let of = AbilityRef {
-            source: None,
+            source,
             card,
             face: FaceIx::FRONT,
             ability: TriggeredAbility::own(l.ability),

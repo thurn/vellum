@@ -187,6 +187,25 @@ impl Ctx {
     }
 
     /// The quality devour names, `None` for creatures, and the plural of what it sacrifices.
+    /// "As Mimeoplasm enters, exile up to X creature cards from your graveyard. It enters with
+    /// three +1/+1 counters on it for each creature card exiled this way"
+    /// ([`crate::EntryAction::ExileFromGraveyard`]).
+    pub(in crate::render) fn exiled_as_it_enters(
+        &mut self,
+        this: &str,
+        per: u8,
+        filter: Filter,
+    ) -> Vec<String> {
+        let kind = Kind::Card(Some(crate::Zone::Graveyard));
+        let noun = self.noun(filter, kind);
+        let (one, several) = (noun.singular(kind), noun.plural(kind));
+        let counters = counted(per, "+1/+1 counter", "+1/+1 counters");
+        vec![
+            format!("as {this} enters, exile up to X {several} from your graveyard"),
+            format!("it enters with {counters} on it for each {one} exiled this way"),
+        ]
+    }
+
     fn devoured_nouns(&mut self, filter: &Filter) -> (Option<String>, String) {
         let noun = self.noun(*filter, Kind::Permanent);
         let creatures = matches!(filter, Filter::Types(crate::Types::CREATURE));

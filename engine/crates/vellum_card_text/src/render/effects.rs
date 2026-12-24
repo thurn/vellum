@@ -11,12 +11,12 @@
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
 use crate::ability::Behavior;
-use crate::continuous::Duration;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects, Players, Taken};
 use crate::filter::Filter;
 use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
+mod changed;
 mod choose;
 mod may;
 mod payments;
@@ -639,39 +639,7 @@ impl Ctx {
                 objects,
                 modifications,
                 duration,
-            } => {
-                if let Some((text, still_land)) = self.animate(objects, modifications) {
-                    let still = if still_land {
-                        ". It's still a land"
-                    } else {
-                        ""
-                    };
-                    return vec![format!(
-                        "{text}{}{still}",
-                        duration_suffix(duration, &self.this)
-                    )];
-                }
-                if duration == Duration::EndOfTurn
-                    && let Some(text) =
-                        self.set_base_pt_and_add_creature_type(objects, modifications)
-                {
-                    return vec![text];
-                }
-                if let Duration::WhileAffectedHas(kind) = duration {
-                    return vec![self.modify_while_it_has(objects, modifications, kind)];
-                }
-                let text = self.modify_lasting(objects, modifications, duration);
-                if let Some(text) = super::combined::leading_duration(&text, duration) {
-                    return vec![text];
-                }
-                let after = self.duration_after(duration);
-                vec![super::modify::with_duration(
-                    &text,
-                    modifications,
-                    duration,
-                    &after,
-                )]
-            }
+            } => self.modified(objects, modifications, duration),
             Effect::ChangeText {
                 objects,
                 words,
@@ -696,6 +664,7 @@ impl Ctx {
             Effect::GainGraveyardCast { objects, keyword } => {
                 self.gain_graveyard_cast(objects, keyword)
             }
+            Effect::GrantCardAbility(grant) => self.grant_card_ability(grant),
             Effect::PermitCast {
                 player,
                 cards,

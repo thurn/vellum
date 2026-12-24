@@ -114,6 +114,16 @@ impl Player {
         Action::activate_merged(self.0, card, place, index)
     }
 
+    /// Activates the `k`th ability effects gave `card`, a card that is no permanent
+    /// ([`ObjectAbility::CardGrant`]), as Cursecloth Wrappings gives one in a graveyard embalm.
+    pub const fn activates_given(self, card: &'static str, k: u8) -> Action {
+        Action::Activate {
+            player: self.0,
+            card,
+            ability: ObjectAbility::CardGrant(k),
+        }
+    }
+
     /// Activates the `k`th ability lent to `card` by row `row` ([`ObjectAbility::Lent`]).
     pub const fn activates_lent(self, card: &'static str, row: u8, k: u8) -> Action {
         Action::Activate {

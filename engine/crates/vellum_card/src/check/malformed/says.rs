@@ -273,13 +273,13 @@ impl Malformed {
                 "a cast condition cannot read this permanent, its payments or a resolving spell"
             }
             Malformed::NeedsSource => {
-                "a dungeon room, an emblem's ability or a designation's ability has no source object, so it cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"
+                "a dungeon room or a designation's ability has no source object, and an emblem is a source only of damage, so they cannot use `Effect::DealDamage`, `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`, `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`: use an instruction that needs no source, or escalate the card in `data/card-escalations.json`"
             }
             Malformed::WardCost => {
                 "`Ability::ward` takes `Cost::mana` of fixed mana, `CostPart::Life(n)` alone or with fixed mana, `CostPart::LifeFor(amount)` alone, one `CostPart::discard` or `CostPart::discard_at_random`, one `CostPart::sacrifice` or `CostPart::sacrifice_n`, or `CostPart::waterbend(n)` beside n generic mana, and `Effect::OnStack(StackEffect::Ward)` belongs only in `Ability::ward`: escalate any other ward cost in `data/card-escalations.json`"
             }
             Malformed::MayPayCost => {
-                "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, `CostPart::exile(n, Zone::Graveyard, ..)` alone or with mana, one `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` with no mana, one `CostPart::collect_evidence(n)` with no mana, one part that taps, or sacrifices, a number of permanents with no mana, with n above 0, or one `CostPart::OneOf` of a `CostPart::discard` and `Cost::mana`: escalate any other optional payment in `data/card-escalations.json`"
+                "`may_pay_cost` takes mana alone, `CostPart::Life(n)` alone or with mana, `CostPart::exile(n, Zone::Graveyard, ..)` alone or with mana, one `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` with no mana, one `CostPart::collect_evidence(n)` with no mana, one part that taps, or sacrifices, a number of permanents with no mana, with n above 0, one `CostPart::OneOf` of a `CostPart::discard` and `Cost::mana`, or one `CostPart::OneOf` of costs that each sacrifice a permanent or discard a card: escalate any other optional payment in `data/card-escalations.json`"
             }
             Malformed::ChangeTargets => {
                 "`StackEffect::ChangeTargets` changes the targets of its ability's target spell or ability (`Objects::Target` of a spec that can choose a spell or an ability on the stack), and `TargetChange::ChangeTheTarget` needs that spec to be `with_a_single_target()`"

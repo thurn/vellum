@@ -337,7 +337,9 @@ fn enlist<L: Layout>(
                 TriggeredAbility::of(FaceAbility::Grant(grant)),
             )
         }
-        ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => return Ok(()),
+        ObjectAbility::Merged(..) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
+            return Ok(());
+        }
     };
     let source = s.object_ref(attacker);
     let enlisted_ref = s.object_ref(enlisted);

@@ -758,8 +758,9 @@ impl Default for FaceAbility {
 /// card and token that represents it." That one is named by the card's place among the
 /// faces the permanent has every ability of, counting from the top of the pile down, and
 /// its index on that card's face, or the `k`th ability lent to it by a row of the state's
-/// table of grants ([`Modification::Lend`](crate::Modification::Lend)). All counts are the
-/// state's, indexes into no list of a definition, so they are plain numbers.
+/// table of grants ([`Modification::Lend`](crate::Modification::Lend)), or the `k`th
+/// ability effects gave a card that is no permanent ([`crate::Effect::GrantCardAbility`]). All
+/// counts are the state's, indexes into no list of a definition, so they are plain numbers.
 ///
 /// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -768,6 +769,7 @@ pub enum ObjectAbility {
     Granted(u8),
     Merged(u8, AbilityIx),
     Lent(u8, u8),
+    CardGrant(u8),
 }
 
 impl ObjectAbility {

@@ -14,6 +14,15 @@ use crate::ids::Seat;
 pub trait LayerResults {
     /// Whether the permanent with the ability passes `filter`.
     fn is(&self, filter: Filter) -> bool;
+
+    /// Whether the permanent with the ability is attached to a permanent that passes `filter`,
+    /// read for the controller of the one with the ability: "as long as The Aetherspark is
+    /// attached to a creature". Only the layers' own results, which know the attachments, read
+    /// it.
+    fn host_is(&self, _filter: Filter) -> bool {
+        unreachable!("what a permanent is attached to is read as the layer applies")
+    }
+
     /// Whether any permanent passes `filter` for the controller of the permanent with the ability.
     fn any(&self, filter: Filter) -> bool {
         self.count(filter) != 0

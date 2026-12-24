@@ -725,6 +725,7 @@ pub mod definition;
 pub mod derive;
 pub mod edit;
 pub mod effects;
+mod emblem;
 pub mod event;
 pub mod filter;
 pub mod fired_together;

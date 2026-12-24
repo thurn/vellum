@@ -1,7 +1,7 @@
 use super::*;
 use crate::CastingOption;
 use crate::continuous::Duration;
-use crate::cost::CastingKind;
+use crate::cost::{CastingKind, Cost, CostPart};
 use crate::effect::build::taken_into_hand;
 use crate::effect::build::{
     add_mana, carried_object, counter_and_exile, counter_to_top_of_library, deal_damage_to,
@@ -737,7 +737,7 @@ fn emblems_and_designations_refuse_instructions_that_need_a_source() {
     use crate::{PlayerDesignation, Types};
 
     static DAMAGE: Effect = deal_damage_to(Players::EachOpponent, 2);
-    // An emblem's own ability has no source; an ability it grants to a permanent does.
+    // An emblem is the source of damage its ability deals, and of nothing a permanent must do.
     static OK_EMBLEM: CardDef = CardDef {
         name: "Test Emblem",
         shape: Shape::Single,
@@ -745,6 +745,7 @@ fn emblems_and_designations_refuse_instructions_that_need_a_source() {
             abilities: &[
                 Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
                     .effect(&lose_life(Players::EachOpponent, 1)),
+                Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&DAMAGE),
                 Ability::static_ability(&LayerSpec {
                     affected: Objects::All {
                         zone: Zone::Battlefield,
@@ -767,7 +768,8 @@ fn emblems_and_designations_refuse_instructions_that_need_a_source() {
         shape: Shape::Single,
         faces: &[Face {
             abilities: &[
-                Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&DAMAGE),
+                Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+                    .effect(&Effect::MarkAbilityUsed),
             ],
             has_mana_cost: true,
             ..Face::EMPTY

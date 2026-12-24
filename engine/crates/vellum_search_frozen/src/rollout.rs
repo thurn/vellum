@@ -356,9 +356,10 @@ impl Policy<'_> {
             Opt::Cast { slot, face, costs } => self.cast(slot, face, costs),
             Opt::Activate { slot, ability } => match ability {
                 ObjectAbility::Own(i) => self.activate(slot, i.get()),
-                ObjectAbility::Granted(_) | ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => {
-                    0
-                }
+                ObjectAbility::Granted(_)
+                | ObjectAbility::Merged(..)
+                | ObjectAbility::Lent(..)
+                | ObjectAbility::CardGrant(_) => 0,
             },
             _ => 0,
         }

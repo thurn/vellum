@@ -277,6 +277,7 @@ pub(super) fn delve_most<S: SlotId>(
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::Behold(_)
+            | CostPart::ItsManaCost
             | CostPart::Granter(_) => 0,
         })
         .sum();

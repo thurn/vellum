@@ -314,8 +314,8 @@ pub enum Malformed {
     /// An instruction that needs its ability's source object (`Effect::DealDamage`,
     /// `Effect::FlipCoin`, `Effect::ExileLinked`, `Effect::ExileUntilThisLeaves`,
     /// `Effect::Mutate`, or `Effect::PutOntoBattlefield` with `attacking` or `linked`) in an
-    /// ability that has no source: a dungeon room (CR 309.4c), an emblem's ability, or a
-    /// designation's ability.
+    /// ability that has no source: a dungeon room (CR 309.4c) or a designation's ability. An
+    /// emblem's ability may use only the first.
     NeedsSource,
     /// The condition to begin a cast needs a permanent, a payment or a resolution.
     CastCondition,

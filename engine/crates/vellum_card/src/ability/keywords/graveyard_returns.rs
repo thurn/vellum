@@ -87,6 +87,10 @@ const fn unearth_steps(exile: u8) -> [Effect; 4] {
 /// Embalm's and eternalize's cost after its mana: "Exile this card from your graveyard".
 static EXILE_THIS: [CostPart; 1] = [CostPart::This(CostAction::Exile)];
 
+/// The cost of an embalm ability whose cost is equal to its card's mana cost.
+static ITS_MANA_AND_EXILE_THIS: [CostPart; 2] =
+    [CostPart::ItsManaCost, CostPart::This(CostAction::Exile)];
+
 /// Embalm's and eternalize's instruction by the index of its copy exception: "Create a token
 /// that's a copy of it, except ...".
 static RETURN_COPIES: [Effect; RETURN_EXCEPT_MOST as usize + 1] = {
@@ -223,7 +227,15 @@ impl Ability {
     ///
     /// [CR 702.128a]: https://yawgatog.com/resources/magic-rules/#R702128a
     pub const fn embalm(cost: ManaCost, except: u8) -> Ability {
-        Ability::exile_to_copy(cost, except)
+        Ability::exile_to_copy(Cost::of(cost, &EXILE_THIS), except)
+    }
+
+    /// Embalm whose cost is equal to its card's mana cost ([`CostPart::ItsManaCost`]), an
+    /// ability an effect grants a card ([`Effect::GrantCardAbility`]), as Cursecloth Wrappings'
+    /// "The embalm cost is equal to its mana cost" does. The face lists [`EMBALMED`] as it does
+    /// for [`Ability::embalm`].
+    pub const fn embalm_for_its_mana_cost(except: u8) -> Ability {
+        Ability::exile_to_copy(Cost::of(ManaCost::NONE, &ITS_MANA_AND_EXILE_THIS), except)
     }
 
     /// Eternalize [cost] ([CR 702.129a]): "[Cost], Exile this card from your graveyard: Create
@@ -236,17 +248,17 @@ impl Ability {
     ///
     /// [CR 702.129a]: https://yawgatog.com/resources/magic-rules/#R702129a
     pub const fn eternalize(cost: ManaCost, except: u8) -> Ability {
-        Ability::exile_to_copy(cost, except)
+        Ability::exile_to_copy(Cost::of(cost, &EXILE_THIS), except)
     }
 
     /// The activated ability embalm and eternalize share, which the exception it names tells
     /// apart.
-    const fn exile_to_copy(cost: ManaCost, except: u8) -> Ability {
+    const fn exile_to_copy(cost: Cost, except: u8) -> Ability {
         assert!(
             except <= RETURN_EXCEPT_MOST,
             "embalm's and eternalize's exception index runs from 0 to 3"
         );
-        Ability::activated(Cost::of(cost, &EXILE_THIS))
+        Ability::activated(cost)
             .in_zones(ZoneSet::GRAVEYARD)
             .as_a_sorcery()
             .effect(&RETURN_COPIES[except as usize])
@@ -260,7 +272,8 @@ impl Ability {
         if self.kind() != AbilityKind::Activated
             || self.zones() != ZoneSet::GRAVEYARD
             || self.timing() != Timing::Sorcery
-            || self.cost().parts() != EXILE_THIS.as_slice()
+            || !(self.cost().parts() == EXILE_THIS.as_slice()
+                || self.cost().parts() == ITS_MANA_AND_EXILE_THIS.as_slice())
         {
             return None;
         }

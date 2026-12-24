@@ -245,6 +245,17 @@ def permanent_text(
     return "|".join(parts)
 
 
+def exiles_as_it_enters(cards: Cards, stack: list[JsonObject]) -> bool:
+    """Whether the spell on top of the stack becomes a permanent that exiles cards its
+    controller chooses as it enters, as Mimeoplasm does. No player pays a cost with them.
+    """
+    if not stack:
+        return False
+    return any(
+        "enters, exile up to X" in p for p in cards.paragraphs(str(stack[-1]["name"]))
+    )
+
+
 def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject | None:
     """Convert a Vellum action using card facts and the prompt purpose of an answer."""
     kind = action["action"]
@@ -615,6 +626,9 @@ def export(
                 ):
                     unchecked += 1
                     continue
+                if purpose == "exile-cost" and exiles_as_it_enters(described, stack):
+                    # Its controller picks these cards in Forge as the permanent enters.
+                    purpose = "enters-exile"
                 converted = step(action, described, purpose)
                 if converted is not None:
                     if purpose == "madness" and (

@@ -22,6 +22,7 @@ use crate::table::{Capability, GameTable};
 use super::super::activation_payment::{self, ActivationPayment};
 use super::super::convoke;
 use super::super::owed;
+use super::super::own_mana_cost;
 use super::super::parts;
 use super::super::targets::{Itself, targetable_through, x::XTargets};
 use super::super::timing::{activated, sorcery_timing};
@@ -30,7 +31,7 @@ use super::super::x_options::resources_cover_x;
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
 use super::resources::{ability_payable, player_resources_payable};
 use super::spent_by_cost;
-use super::{Failure, Situation, split_second};
+use super::{Failure, Situation, card_grants, split_second};
 use crate::card::{ManaCost, Measure};
 
 mod phyrexian;
@@ -375,7 +376,7 @@ fn activation_payable<L: Layout, const TARGETS: bool>(
 /// Whether the activation can fund its mana with `x` as its X, and any part paid in place of
 /// generic mana.
 #[inline]
-fn activation_mana_payable<L: Layout, const TARGETS: bool>(
+pub(super) fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,
@@ -384,6 +385,9 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     a: &Ability,
     x: u64,
 ) -> bool {
+    if own_mana_cost::unpayable(s, t, slot, a) {
+        return false;
+    }
     let Ok(cost) = super::super::costs::activation_mana_at(s, t, now.player, slot, a, x, 0) else {
         return false;
     };
@@ -513,7 +517,7 @@ pub fn pointless<L: Layout>(
     has_no_effect(s, t, slot, ability, source.face(t).ability(index))
 }
 
-fn has_no_effect<L: Layout>(
+pub(super) fn has_no_effect<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
@@ -625,6 +629,9 @@ fn activation_options_for<L: Layout, const TARGETS: bool, const CHECK_EXTRAS: bo
     let mut other_zones = s.zone(ZoneKey::Of(player, Zone::Hand));
     if t.can(Capability::ActivatesFromGraveyardOrExile) {
         other_zones |= graveyard_and_exile(s, player);
+        if t.can(Capability::GivesCardAbilities) {
+            card_grants::options(s, t, now, prunes, out)?;
+        }
     }
     let objects = permanents | other_zones.filter(|slot| facts(slot).activates());
     let objects = if types.is_none() {

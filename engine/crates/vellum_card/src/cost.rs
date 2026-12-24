@@ -10,6 +10,7 @@ use crate::mana::ManaCost;
 mod action;
 mod casting;
 mod counter_parts;
+mod granted;
 mod parts;
 mod x;
 pub use action::CostAction;
@@ -179,6 +180,10 @@ pub enum CostPart {
     /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
     /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
     Granter(CostAction),
+    /// Mana equal to the mana cost of the card with the ability, its symbols and {X} included, as
+    /// "The embalm cost is equal to its mana cost" ([`crate::Effect::GrantCardAbility`]). With no
+    /// mana cost it can't be paid (see CR 118.6). [`Cost::mana`] is empty beside it.
+    ItsManaCost,
     /// "Choose a creature you control or a warped creature card you own in exile": one of these
     /// objects, to which nothing happens as the cost is paid ([CR 118.1]): "To pay a cost, a
     /// player carries out the instructions specified by the spell, ability, or effect that
@@ -347,6 +352,7 @@ impl Cost {
                 | CostPart::OneOf(_)
                 | CostPart::Mill(_)
                 | CostPart::DiscardAtRandom(_)
+                | CostPart::ItsManaCost
                 | CostPart::Granter(_)
                 | CostPart::Behold(_) => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
@@ -414,14 +420,6 @@ impl Cost {
     /// Station's cost (CR 702.184a), as Warmaker Gunship and Adagia, Windswept Bastion have.
     pub const fn station() -> Cost {
         Cost::of_parts(&STATION)
-    }
-
-    /// Whether a part exiles or taps the permanent that granted the ability
-    /// ([`CostPart::Granter`]).
-    #[inline]
-    pub fn takes_granter(&self) -> bool {
-        self.kinds & kinds::OTHER != 0
-            && (self.parts.iter()).any(|part| matches!(part, CostPart::Granter(_)))
     }
 
     /// Its parts that are not mana, in the order printed.
@@ -575,6 +573,7 @@ impl Cost {
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
                 | CostPart::DiscardAtRandom(_)
+                | CostPart::ItsManaCost
                 | CostPart::Granter(_)
                 | CostPart::Choose(_)
                 | CostPart::Behold(_) => false,
@@ -651,6 +650,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })
@@ -682,6 +682,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
+            | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })
@@ -710,6 +711,7 @@ impl Cost {
             | CostPart::Mill(_)
             | CostPart::DiscardHand
             | CostPart::DiscardAtRandom(_)
+            | CostPart::ItsManaCost
             | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })

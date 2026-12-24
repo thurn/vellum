@@ -514,7 +514,7 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
 /// [`read_by_the_layers`] for an effect that finds its set once `settled` is final.
 fn read_when(filter: Filter, settled: Settled) -> bool {
     match filter {
-        Filter::Keywords(_) => settled == Settled::Keywords,
+        Filter::Keywords(_) | Filter::NoAbilities => settled == Settled::Keywords,
         Filter::Any
         | Filter::Types(_)
         | Filter::Supertypes(_)

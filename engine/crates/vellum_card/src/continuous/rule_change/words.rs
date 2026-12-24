@@ -225,6 +225,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
+        | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
     }
@@ -288,6 +289,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::GreatestOfController(..)
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
@@ -378,6 +380,7 @@ impl RuleChange {
             (Governed::TriggerWard(_), _) => {
                 "with creatures whose ward abilities don't trigger".to_owned()
             }
+            (Governed::BeAttacked(_), _) => "with planeswalkers that can't be attacked".to_owned(),
             (Governed::RemoveDamageInCleanup(_), _) => {
                 "with permanents that keep their damage in cleanup steps".to_owned()
             }

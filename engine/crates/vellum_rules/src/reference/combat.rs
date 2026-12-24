@@ -288,7 +288,9 @@ impl Prices {
             if d.types.contains(Types::BATTLE) {
                 combat::battles::attackable(s, slot)
             } else {
-                d.types.contains(Types::PLANESWALKER) && may_attack(d.controller)
+                d.types.contains(Types::PLANESWALKER)
+                    && may_attack(d.controller)
+                    && !combat::cant_be_attacked(s, t, slot)
             }
         });
         let mut costs: Vec<ManaCost> = Vec::new();

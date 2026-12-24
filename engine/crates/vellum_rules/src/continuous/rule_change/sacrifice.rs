@@ -19,7 +19,7 @@ use crate::table::GameTable;
 #[inline]
 pub(crate) fn cant_be_sacrificed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::CantBeSacrificed);
-    !of_kind.is_empty() && banned(s, t, slot, of_kind)
+    !of_kind.is_empty() && says_of_itself(s, t, slot, of_kind)
 }
 
 /// Those of `objects` that can be sacrificed as far as their own abilities say
@@ -34,15 +34,21 @@ pub(crate) fn sacrificable<L: Layout>(
     if of_kind.is_empty() {
         objects
     } else {
-        objects.filter(|slot| !banned(s, t, slot, of_kind))
+        objects.filter(|slot| !says_of_itself(s, t, slot, of_kind))
     }
 }
 
-/// [`cant_be_sacrificed`] in a game whose cards can say it. A permanent that has lost the
-/// ability may be sacrificed.
+/// Whether an ability the permanent in `slot` has now makes one of the rule changes `of_kind`
+/// about itself, in a game whose cards can say one. A permanent that has lost the ability
+/// may be sacrificed or attacked.
 #[cold]
 #[inline(never)]
-fn banned<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules) -> bool {
+pub(crate) fn says_of_itself<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+) -> bool {
     s.object(slot).on_battlefield()
         && object_rules(s, t, slot).common(of_kind).iter().any(|id| {
             (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())
