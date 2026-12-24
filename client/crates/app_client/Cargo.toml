@@ -36,6 +36,8 @@ kit_space.workspace = true
 kit_fx.workspace = true
 kit_scene.workspace = true
 kit_probe.workspace = true
+# Reads recorded protocol values without compiling their readers here.
+game_json.workspace = true
 game_table.workspace = true
 game_play.workspace = true
 game_hud.workspace = true

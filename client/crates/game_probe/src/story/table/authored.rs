@@ -37,6 +37,7 @@ impl TableStory {
         while let Some(&(index, line)) = lines.next() {
             let (kind, value) = line.split_once(' ').unwrap_or((line, ""));
             let why = |error| format!("line {index}: {error}");
+            let json = |error: serde_json::Error| why(error.to_string());
             match kind {
                 "card" => {
                     let card = Card::parse(value).map_err(why)?;
@@ -63,15 +64,20 @@ impl TableStory {
                 "shared" if value.is_empty() => shared = true,
                 "action" if !value.is_empty() => actions.push(value.to_owned()),
                 "message" => {
-                    extra
-                        .push(serde_json::from_str(value).map_err(|error| why(error.to_string()))?);
+                    extra.push(game_json::message_text(value).map_err(json)?);
                 }
                 "battlefield-order" if value.is_empty() => battlefield_order = true,
-                "handling" if handling.is_none() => handling = Some(json(value).map_err(why)?),
-                "prompt" if decision.is_none() => decision = Some(json(value).map_err(why)?),
+                "handling" if handling.is_none() => {
+                    handling = Some(game_json::handling_text(value).map_err(json)?);
+                }
+                "prompt" if decision.is_none() => {
+                    decision = Some(game_json::decision_text(value).map_err(json)?);
+                }
                 // A shortcut proposal's state, `proposed` or `awaitingResponses`, as the
                 // protocol writes a `Status`.
-                "status" if status.is_none() => status = Some(json(value).map_err(why)?),
+                "status" if status.is_none() => {
+                    status = Some(game_json::status_text(value).map_err(json)?);
+                }
                 "script" => {
                     let together = value == "together";
                     let source = if value.is_empty() || together {
@@ -84,8 +90,7 @@ impl TableStory {
                     } else {
                         value.to_owned()
                     };
-                    let script =
-                        serde_json::from_str(&source).map_err(|error| why(error.to_string()))?;
+                    let script = game_json::script_text(&source).map_err(json)?;
                     scripts.push((script, together));
                 }
                 _ => return Err(why(format!("unknown or repeated table input {kind:?}"))),
@@ -219,7 +224,8 @@ impl Stack {
             .split_once(' ')
             .ok_or("write ability <id> <StackItem JSON>")?;
         let id = id.parse().map_err(|_| "an ability needs a numeric id")?;
-        let item: StackItem = serde_json::from_str(item).map_err(|error| error.to_string())?;
+        let item: StackItem =
+            game_json::stack_item_text(item).map_err(|error| error.to_string())?;
         if !matches!(item, StackItem::Ability { .. }) {
             return Err("an ability line must hold a stack ability".to_owned());
         }
@@ -232,7 +238,7 @@ impl Stack {
     }
 
     fn spell(&mut self, text: &str) -> Result<(), String> {
-        let item = serde_json::from_str(text).map_err(|error| error.to_string())?;
+        let item = game_json::stack_item_text(text).map_err(|error| error.to_string())?;
         if !matches!(item, StackItem::Spell { .. }) {
             return Err("a spell line must hold a stack spell".to_owned());
         }
@@ -416,9 +422,4 @@ impl Slots {
             }
         }
     }
-}
-
-/// The value a story line's JSON text holds, or what is wrong with it.
-fn json<T: serde::de::DeserializeOwned>(text: &str) -> Result<T, String> {
-    serde_json::from_str(text).map_err(|error| error.to_string())
 }

@@ -22,6 +22,9 @@ pub struct TuningFile {
     pub reader: &'static str,
 }
 
+/// Supplies the text of the tuning file it is given the name of.
+type Load<'a> = dyn FnMut(&str) -> Result<String, String> + 'a;
+
 struct File<T> {
     name: &'static str,
     reader: std::marker::PhantomData<T>,
@@ -37,7 +40,7 @@ impl<T> File<T> {
 
     fn decode(
         &self,
-        load: &mut impl FnMut(&str) -> Result<String, String>,
+        load: &mut Load<'_>,
         parse: impl FnOnce(&str, &str) -> Result<T, String>,
     ) -> Result<T, String> {
         parse(self.name, &load(self.name)?)
@@ -115,10 +118,21 @@ impl Data {
         profiles: &[(&str, &str)],
         effects: impl IntoIterator<Item = (&'a str, &'a str)>,
     ) -> Result<Self, String> {
-        let VerbFile { verbs } = VERBS.decode(&mut load, read)?;
+        // A generic function is compiled in the crate that calls it. Reading the files here, in a
+        // function with no type parameters, compiles their readers once, in this crate, and not
+        // again in each host that supplies the files.
+        Self::read_files(&mut load, profiles, &mut effects.into_iter())
+    }
+
+    fn read_files<'a>(
+        load: &mut Load<'_>,
+        profiles: &[(&str, &str)],
+        effects: &mut dyn Iterator<Item = (&'a str, &'a str)>,
+    ) -> Result<Self, String> {
+        let VerbFile { verbs } = VERBS.decode(load, read)?;
         validate(&verbs).map_err(|(key, why)| format!("verbs.json: verbs.{key}: {why}"))?;
-        let light = LIGHT.decode(&mut load, |_, text| Light::parse(text))?;
-        let palette = EFFECT_PALETTE.decode(&mut load, read)?;
+        let light = LIGHT.decode(load, |_, text| Light::parse(text))?;
+        let palette = EFFECT_PALETTE.decode(load, read)?;
         let effects = Effects::parse(effects)?
             .with_lift(light.lift)
             .with_table_below(light.on_table_below)
@@ -128,26 +142,26 @@ impl Data {
                 return Err(format!("effects/{required}.json: missing definition"));
             }
         }
-        let card = CARD.decode(&mut load, |_, text| Card::parse(text))?;
+        let card = CARD.decode(load, |_, text| Card::parse(text))?;
         Ok(Self {
             card,
-            badges: BADGES.decode(&mut load, |_, text| BadgeTuning::parse(text))?,
+            badges: BADGES.decode(load, |_, text| BadgeTuning::parse(text))?,
             verbs,
-            flat: FLAT.decode(&mut load, read)?,
-            hud: HUD.decode(&mut load, read)?,
-            audit: AUDIT.decode(&mut load, read)?,
-            pointer: POINTER.decode(&mut load, |_, text| PointerTuning::parse(text))?,
-            input: INPUT.decode(&mut load, |_, text| Input::parse(text))?,
+            flat: FLAT.decode(load, read)?,
+            hud: HUD.decode(load, read)?,
+            audit: AUDIT.decode(load, read)?,
+            pointer: POINTER.decode(load, |_, text| PointerTuning::parse(text))?,
+            input: INPUT.decode(load, |_, text| Input::parse(text))?,
             light,
-            own: OWN.decode(&mut load, |_, text| Own::parse(text))?,
-            catch_up: CATCH_UP.decode(&mut load, |_, text| CatchUp::parse(text))?,
-            frame_rate: FRAME_RATE.decode(&mut load, |_, text| FrameRate::parse(text))?,
-            slide: SLIDE.decode(&mut load, read)?,
-            tier_probe: TIER_PROBE.decode(&mut load, read)?,
-            notices: NOTICES.decode(&mut load, read)?,
-            revealed: REVEALED.decode(&mut load, read)?,
-            shown: SHOWN.decode(&mut load, read)?,
-            lighting: LIGHTING.decode(&mut load, |_, text| Lighting::parse(text))?,
+            own: OWN.decode(load, |_, text| Own::parse(text))?,
+            catch_up: CATCH_UP.decode(load, |_, text| CatchUp::parse(text))?,
+            frame_rate: FRAME_RATE.decode(load, |_, text| FrameRate::parse(text))?,
+            slide: SLIDE.decode(load, read)?,
+            tier_probe: TIER_PROBE.decode(load, read)?,
+            notices: NOTICES.decode(load, read)?,
+            revealed: REVEALED.decode(load, read)?,
+            shown: SHOWN.decode(load, read)?,
+            lighting: LIGHTING.decode(load, |_, text| Lighting::parse(text))?,
             profiles: Profiles::parse(profiles, card)?,
             effects,
         })

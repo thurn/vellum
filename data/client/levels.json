@@ -40,33 +40,37 @@
       "level": "toolkit",
       "order": 9
     },
-    "game_art": {
+    "game_json": {
       "level": "game",
       "order": 10
     },
-    "game_table": {
+    "game_art": {
       "level": "game",
       "order": 11
     },
-    "game_play": {
+    "game_table": {
       "level": "game",
       "order": 12
     },
-    "game_hud": {
+    "game_play": {
       "level": "game",
       "order": 13
     },
-    "game_probe": {
+    "game_hud": {
       "level": "game",
       "order": 14
     },
+    "game_probe": {
+      "level": "game",
+      "order": 15
+    },
     "app_screens": {
       "level": "app",
-      "order": 15
+      "order": 16
     },
     "app_client": {
       "level": "app",
-      "order": 16
+      "order": 17
     }
   },
   "guide_allowances": {

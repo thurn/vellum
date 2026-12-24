@@ -225,6 +225,7 @@ dependencies = [
  "app_screens",
  "client_workspace_hack",
  "game_hud",
+ "game_json",
  "game_play",
  "game_probe",
  "game_table",
@@ -2572,6 +2573,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "game_json"
+version = "0.1.0"
+dependencies = [
+ "client_workspace_hack",
+ "serde",
+ "serde_json",
+ "vellum_protocol",
+]
+
+[[package]]
 name = "game_play"
 version = "0.1.0"
 dependencies = [
@@ -2617,6 +2628,7 @@ version = "0.1.0"
 dependencies = [
  "client_workspace_hack",
  "game_hud",
+ "game_json",
  "game_play",
  "game_probe",
  "game_table",
@@ -8342,6 +8354,7 @@ dependencies = [
  "client_workspace_hack",
  "fluent-syntax",
  "game_hud",
+ "game_json",
  "game_play",
  "game_probe",
  "game_table",

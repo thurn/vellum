@@ -1,0 +1,28 @@
+[package]
+name = "game_json"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# It has no tests of its own: the story, recording and inspector tests read through it.
+[lib]
+test = false
+bench = false
+doctest = false
+
+[dependencies]
+vellum_protocol.workspace = true
+# The traits that the protocol's derived readers and writers implement.
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# Unifies shared dependency features so building this package alone reuses the workspace's
+# build (client_workspace_hack).
+client_workspace_hack.workspace = true
+# Matches the workspace's features so subset builds reuse the same libraries.
+vellum_protocol = { workspace = true, features = ["testing"] }

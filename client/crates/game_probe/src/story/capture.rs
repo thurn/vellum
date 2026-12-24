@@ -24,7 +24,7 @@ pub(super) fn read_replay(lines: &[(usize, &str)]) -> Result<Vec<FixtureMessage>
                 && event == GAME_UPDATE
             {
                 let update: GameUpdate =
-                    serde_json::from_value(payload.clone()).map_err(|error| error.to_string())?;
+                    game_json::game_update(payload).map_err(|error| error.to_string())?;
                 views.push(update.view);
             }
         }
@@ -57,7 +57,7 @@ pub(super) fn read(lines: &[(usize, &str)]) -> Result<Vec<FixtureMessage>, Strin
             }
             current = Some((payload, Vec::new()));
         } else if let Some(text) = line.strip_prefix("message ") {
-            messages.push(serde_json::from_str(text).map_err(|error| why(error.to_string()))?);
+            messages.push(game_json::message_text(text).map_err(|error| why(error.to_string()))?);
         } else {
             return Err(why("write a view, card, or message line".to_owned()));
         }
@@ -97,7 +97,7 @@ pub(super) fn write(text: &mut String, message: &FixtureMessage) -> Result<(), s
 }
 
 fn write_card(text: &mut String, object: &Value) -> Result<(), serde_json::Error> {
-    let card: ObjectView = serde_json::from_value(object.clone())?;
+    let card: ObjectView = game_json::object(object)?;
     let side = if card.zone == ZoneName::Battlefield {
         card.controller
     } else {

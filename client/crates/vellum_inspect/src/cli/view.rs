@@ -125,7 +125,7 @@ fn unlaid(options: &Options) -> Result<Option<Printed>, Usage> {
     let view = views
         .last()
         .ok_or_else(|| Usage(format!("{} holds no view", options.name())))?;
-    let json = serde_json::to_string_pretty(&view.view)
+    let json = game_json::view_pretty(&view.view)
         .map_err(|error| Usage(format!("the view does not serialize: {error}")))?;
     Ok(Some(Printed::text(format!(
         "{}\nview {n} of {n}: this window's layout profile seats fewer than the recording's \

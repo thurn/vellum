@@ -3820,5 +3820,10 @@
     "label": "The file-length check refuses a landing only above 860 lines instead of 800, so a few lines no longer force a split that conflicts with other tickets. Baseline: `source:file-length` refused 18 of 91 landings in the 6 hours to 12:30 PM Pacific on December 24, 2026. Judge it when 10 landings have begun with it, and at most 6 hours after it lands, by those refusals, by landings per hour (about 15), and by the median and ninth in ten of all landings (24 and 124 minutes).",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "The client's JSON readers of protocol views and tuning files are compiled in one crate each (`game_json` and `kit_base`), not again in `game_probe`, `app_client` and `vellum_inspect`. In the 24 hours to 10:45 AM Pacific on December 24, 2026, `client-tests` and `client-headless` builds that compiled no card crate took 47.1 CPU-hours, of which those three crates took 13. After an edit to `kit_frame`, both builds took 203 CPU-seconds instead of 314. Judge it a day after landing by the CPU-hours of those builds (47.1), per ticket landed.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -47,6 +47,7 @@ members = [
     "client/crates/kit_fx",
     "client/crates/kit_scene",
     "client/crates/kit_probe",
+    "client/crates/game_json",
     "client/crates/game_art",
     "client/crates/game_table",
     "client/crates/game_play",
@@ -121,6 +122,8 @@ kit_fx = { path = "client/crates/kit_fx" }
 kit_scene = { path = "client/crates/kit_scene" }
 # The tree printout, locators, actions, the interface checks, toolkit stories.
 kit_probe = { path = "client/crates/kit_probe" }
+# The JSON readers and writers of the protocol's types, compiled once for the crates below.
+game_json = { path = "client/crates/game_json" }
 # Game-level card faces and HUD coverage artwork shared by table, playback and HUD crates.
 game_art = { path = "client/crates/game_art" }
 # Each zone as a container, for each profile: rows, hands, the stack, piles, trays, badges.

@@ -24,7 +24,7 @@ use vellum_protocol::ipc::{
     self, CancelRequest, ChooseRequest, ConcedeRequest, FixtureMessage, PassOnRequest,
     SetStopsRequest, UndoRequest,
 };
-use vellum_protocol::multiplayer::{LobbyOffer, RoomView};
+use vellum_protocol::multiplayer::RoomView;
 use vellum_protocol::prompt::{Click, ClickReply};
 use vellum_protocol::{AgentView, CandidateIndex, SessionId};
 
@@ -56,7 +56,7 @@ impl Recording {
     ///
     /// When the value is not a game update.
     pub fn decode_update(value: &Value) -> Result<GameUpdate, serde_json::Error> {
-        GameUpdate::deserialize(value)
+        game_json::game_update(value)
     }
 
     /// Reads the answer to a `click` command.
@@ -65,7 +65,7 @@ impl Recording {
     ///
     /// When the value is not a click reply.
     pub fn decode_click(value: &Value) -> Result<ClickReply, serde_json::Error> {
-        ClickReply::deserialize(value)
+        game_json::click_reply(value)
     }
 
     /// Reads the answer to a `list_agents` command.
@@ -74,7 +74,7 @@ impl Recording {
     ///
     /// When the value is not a list of agents.
     pub fn decode_agents(value: &Value) -> Result<Vec<AgentView>, serde_json::Error> {
-        Vec::<AgentView>::deserialize(value)
+        game_json::agents(value)
     }
 
     /// Reads the answer to a `card_records` command.
@@ -83,7 +83,7 @@ impl Recording {
     ///
     /// When the value is not a set of card records.
     pub fn decode_card_records(value: &Value) -> Result<CardRecords, serde_json::Error> {
-        CardRecords::deserialize(value)
+        game_json::card_records(value)
     }
 }
 
@@ -274,7 +274,7 @@ impl Recording {
                 return None;
             };
             (event == LOBBIES).then(|| {
-                let lobbies = Vec::<LobbyOffer>::deserialize(payload).unwrap_or_else(|error| {
+                let lobbies = game_json::lobbies(payload).unwrap_or_else(|error| {
                     panic!("message {at} has invalid lobby offers: {error}")
                 });
                 client::Input::Lobbies(lobbies)
@@ -311,12 +311,12 @@ impl Recording {
             .iter()
             .enumerate()
             .filter_map(|(at, message)| match message {
-                FixtureMessage::Event { event, payload } if event == ROOM => Some(
-                    vellum_protocol::multiplayer::RoomView::deserialize(payload).map_or_else(
+                FixtureMessage::Event { event, payload } if event == ROOM => {
+                    Some(game_json::room(payload).map_or_else(
                         |error| panic!("message {at} is not a room: {error}"),
                         client::Input::Room,
-                    ),
-                ),
+                    ))
+                }
                 _ => None,
             })
             .collect()
@@ -555,7 +555,7 @@ impl Responses {
         // A Join can reply before the remote host confirms that the guest has a seat.
         // A story can supply the later room here to deliver it after the Join press.
         let room = if name == JOIN {
-            Option::<RoomView>::deserialize(value).map_err(|error| recorded(name, error))?
+            game_json::joined_room(value).map_err(|error| recorded(name, error))?
         } else {
             None
         };
