@@ -157,6 +157,34 @@ def test_the_check_compiles_a_card_for_each_literal_it_finds(tree: Tree) -> None
     assert tree.drafts.drafted == ["Found", "Plain"]
 
 
+def test_the_tree_is_not_written_while_its_drafts_compile(tree: Tree) -> None:
+    # Ignite refuses a landing whose source changes while its checks run.
+    cards = tree.root / "engine" / "cards"
+    tree.problems(Plain=PLAIN)
+    crate = tree.crates[0]
+    written: Path = cards / crate / "lea" / "plain.rs"
+    written.parent.mkdir(parents=True)
+    written.write_text("by hand", encoding="utf-8")
+    (cards / crate / "lib.rs").write_text("crate", encoding="utf-8")
+    other = cards / "another_crate"
+    other.mkdir()
+    (other / "card.rs").write_text("other", encoding="utf-8")
+    during: list[str] = []
+
+    def check(root: Path, crates: list[str]) -> list[str]:
+        during.append(written.read_text(encoding="utf-8"))
+        assert (root / "engine" / "cards" / "another_crate" / "card.rs").is_file()
+        return tree.check(root, crates)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(draft_compile, "check_crates", check)
+        assert tree.problems(Plain=PLAIN) == []
+    assert during == ["by hand"]
+    # The draft stands in for the card, beside the rest of its crate.
+    assert {PLAIN, "crate"} <= set(tree.compiled)
+    assert "by hand" not in tree.compiled
+
+
 def test_cards_are_picked_from_as_few_crates_as_hold_every_literal(tree: Tree) -> None:
     tree.sets = {"Rare": "neo", "Twin": "neo"}
     assert tree.problems(Plain=PLAIN, Rare=RARE, Twin=PLAIN) == []
