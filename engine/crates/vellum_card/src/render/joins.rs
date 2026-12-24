@@ -260,6 +260,32 @@ impl Ctx {
 }
 
 impl Ctx {
+    /// "Create a 1/1 red Goblin creature token. That token attacks this combat if able."
+    pub(super) fn token_attacks_this_combat(&mut self, effects: &[Effect]) -> Option<String> {
+        let [
+            create @ Effect::CreateTokens {
+                count: Amount::Fixed(1),
+                ..
+            },
+            Effect::ChangeRule {
+                rule:
+                    RuleChange {
+                        what: Governed::MustAttack(Objects::Those),
+                        when: When::AsUsual,
+                        ..
+                    },
+                duration: Duration::EndOfCombat,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let create = self.effect(create).join(" ");
+        Some(format!("{create}. that token attacks this combat if able"))
+    }
+}
+
+impl Ctx {
     /// Joins tapping several targets and putting counters on them: "tap up to that many target
     /// creatures and put a stun counter on each of them", as Seasoned Cryomancer says. One
     /// target keeps two sentences, as Kaito, Bane of Nightmares's "Tap target creature. Put two
@@ -495,6 +521,18 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
                 // "Copy that spell, except the copy isn't legendary. Then put a +1/+1 counter on
                 // this creature."
                 | (Effect::CopySpell { .. }, Effect::AddCounters { .. })
+                // "Put X +1/+1 counters on Sita Varma. Then you may have the base power and
+                // toughness of each other creature you control become ..."
+                | (
+                    Effect::AddCounters { .. },
+                    Effect::May {
+                        effect: Effect::Modify {
+                            modifications: [Modification::SetBasePt(..)],
+                            ..
+                        },
+                        ..
+                    }
+                )
                 | (
                     Effect::AddCounters {
                         count: Amount::X,

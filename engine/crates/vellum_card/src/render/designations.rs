@@ -329,12 +329,28 @@ impl Ctx {
     /// [`Effect::ChangeSpeed`]: "your speed increases by 1", or "reduce that opponent's speed
     /// by 1".
     pub(super) fn speed_change(&mut self, player: Players, by: i8) -> String {
-        let speed = self.possessive(player);
+        let speed = self.speed_owner(player);
         if by < 0 {
-            format!("reduce {speed} speed by {}", by.unsigned_abs())
+            // No effect reduces a speed below 1, which Oracle text says after the reduction.
+            let whose = if player == Players::You { "your" } else { "their" };
+            format!(
+                "reduce {speed} speed by {}. this effect can't reduce {whose} speed below 1",
+                by.unsigned_abs()
+            )
         } else {
             format!("{speed} speed increases by {by}")
         }
+    }
+
+    /// Whose speed: "your", or "that opponent's" for the controller of a target that only an
+    /// opponent can control.
+    pub(super) fn speed_owner(&mut self, player: Players) -> String {
+        if let Players::ControllerOf(Objects::Target(n)) = player
+            && self.opponents_target(n)
+        {
+            return "that opponent's".to_owned();
+        }
+        self.possessive(player)
     }
 }
 

@@ -182,6 +182,10 @@ impl Ctx {
             ) if (ability.layer()).is_some_and(|layer| !sets_base_pt_alone(layer)) => {
                 vec![format!("{text} as long as {}", self.condition(condition))]
             }
+            // "During turns other than yours, Midnight Mangler is an artifact creature."
+            Some(Condition::Not(&Condition::TurnOf(Players::You))) if ability.layer().is_some() => {
+                vec![format!("during turns other than yours, {text}")]
+            }
             // "During your turn, this creature has first strike and deathtouch."
             Some(Condition::TurnOf(Players::You)) if ability.layer().is_some() => {
                 vec![format!("during your turn, {text}")]
@@ -303,7 +307,8 @@ impl Ctx {
         });
         (artifact
             && layer.affected == Objects::This
-            && matches!(layer.modifications, [Modification::AddTypes(added)] if *added == Types::CREATURE))
+            && matches!(layer.modifications, [Modification::AddTypes(added)]
+                if *added == Types::CREATURE || *added == Types::ARTIFACT.union(Types::CREATURE)))
         .then(|| format!("{} is an artifact creature", self.this_word()))
     }
 

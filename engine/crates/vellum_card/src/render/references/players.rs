@@ -118,7 +118,7 @@ impl Ctx {
     /// Whether the `n`th target, already said, is a permanent an opponent controls, whose
     /// controller is then "that player": "Put target permanent an opponent controls on top
     /// of its owner's library. That player may search ...".
-    pub(super) fn opponents_target(&self, n: SpecIx) -> bool {
+    pub(in crate::render) fn opponents_target(&self, n: SpecIx) -> bool {
         let opponents = |filter: &Filter| matches!(filter, Filter::Whose(Players::EachOpponent));
         self.mentioned.get(n.index()).is_some_and(|&said| said)
             && self.targets.get(n.index()).is_some_and(|spec| {

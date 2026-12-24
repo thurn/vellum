@@ -396,7 +396,8 @@ impl Ctx {
             let noun = c.noun(filter, Kind::Card(None));
             let (one, many) = (
                 noun.singular(Kind::Card(None)),
-                noun.plural(Kind::Card(None)),
+                // Several cards of either of two types are "artifact and/or creature cards".
+                noun.some_of_each(Kind::Card(None)),
             );
             // A search for cards with a quality may find fewer than it names (see CR 701.23b),
             // which Oracle says as "up to" for more than one. The largest count already reads
@@ -453,7 +454,6 @@ impl Ctx {
                 }
                 Found::DifferentNamesOntoBattlefieldTapped => {
                     // "Up to two basic land cards and/or Town cards with different names".
-let many = noun.some_of_each(Kind::Card(None));
                     let cards = format!("up to {}", c.count_of(count, &one, &many));
                     return format!("{library} library for {cards} with different names, {put} {it} onto the battlefield tapped, then {shuffle}");
                 }

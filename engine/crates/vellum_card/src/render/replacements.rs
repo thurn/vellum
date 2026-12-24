@@ -1,6 +1,8 @@
 //! The template of a replacement effect's clauses ([`Replacement`]), such as "this land
 //! enters tapped".
 
+mod others_enter;
+
 use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::words::{number, ordinal, with_article};
@@ -593,38 +595,8 @@ impl Ctx {
         ))
     }
 
-    /// "Each other non-Human creature you control enters with an additional +1/+1 counter on
-    /// it" ([`crate::Replacement::others_enter_with_counters`]).
-    fn others_enter_with_counters(
-        &mut self,
-        objects: Filter,
-        kind: CounterKind,
-        n: Amount,
-    ) -> String {
-        let noun = Kind::Permanent;
-        let what = self.noun(objects, noun).singular(noun);
-        let name = kind.name();
-        if let Amount::Tally(players, crate::Tally::LandsEntered, _) = n {
-            let lands = self.lands_entered(players);
-            return format!(
-                "each {what} enters with an additional {name} counter on it for each {lands}"
-            );
-        }
-        let counters = if let Amount::Fixed(k) = n {
-            if k == 1 {
-                format!("an additional {name} counter")
-            } else {
-                format!("{} additional {name} counters", number(k))
-            }
-        } else {
-            let one = format!("additional {name} counter");
-            self.count_of(n, &one, &format!("{one}s"))
-        };
-        format!("each other {what} enters with {counters} on it")
-    }
-
     /// "Land that entered the battlefield under your control this turn".
-    fn lands_entered(&mut self, players: Players) -> String {
+    pub(super) fn lands_entered(&mut self, players: Players) -> String {
         format!(
             "land that entered the battlefield under {} control this turn",
             self.possessive(players)
