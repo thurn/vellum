@@ -1,0 +1,425 @@
+{
+ "about face": {
+  "name": "About Face",
+  "oracle_text": "Switch target creature's power and toughness until end of turn.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "SwitchPT",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Switch target creature's power and toughness until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": []
+ },
+ "frenetic efreet": {
+  "name": "Frenetic Efreet",
+  "oracle_text": "Flying\n{0}: Flip a coin. If you win the flip, this creature phases out. If you lose the flip, sacrifice this creature. (While it's phased out, it's treated as though it doesn't exist. It phases in before you untap during your next untap step.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Efreet"
+   ]
+  },
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "FlipCoins",
+     "flips": {
+      "type": "Exactly",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "win_effect": {
+      "kind": "Activated",
+      "effect": {
+       "type": "PhaseOut",
+       "target": {
+        "type": "SelfRef"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "lose_effect": {
+      "kind": "Activated",
+      "effect": {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{0}: Flip a coin. If you win the flip, ~ phases out. If you lose the flip, sacrifice ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": []
+ },
+ "maraleaf rider": {
+  "name": "Maraleaf Rider",
+  "oracle_text": "Sacrifice a Food: Target creature blocks this creature this turn if able.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Knight"
+   ]
+  },
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ForceBlock",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "attacker": {
+      "type": "Source"
+     },
+     "duration": "UntilEndOfTurn"
+    },
+    "cost": {
+     "type": "Sacrifice",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Food"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "count": 1
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Sacrifice a Food: Target creature blocks ~ this turn if able.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": []
+ },
+ "temporal mastery": {
+  "name": "Temporal Mastery",
+  "oracle_text": "Take an extra turn after this one. Exile Temporal Mastery.\nMiracle {1}{U} (You may cast this card for its miracle cost when you draw it if it's the first card you drew this turn.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "keywords": [
+   {
+    "Miracle": {
+     "type": "Cost",
+     "shards": [
+      "Blue"
+     ],
+     "generic": 1
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ExtraTurn",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "SelfRef"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Take an extra turn after this one. Exile ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": []
+ },
+ "nacatl hunt-pride": {
+  "name": "Nacatl Hunt-Pride",
+  "oracle_text": "Vigilance\n{R}, {T}: Target creature can't block this turn.\n{G}, {T}: Target creature blocks this turn if able.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Cat",
+    "Warrior"
+   ]
+  },
+  "keywords": [
+   "Vigilance"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "CantBlock",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": "CantBlock"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "can't block"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Red"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{R}, {T}: Target creature can't block this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ForceBlock",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "duration": "UntilEndOfTurn"
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Green"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{G}, {T}: Target creature blocks this turn if able.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": []
+ },
+ "time stretch": {
+  "name": "Time Stretch",
+  "oracle_text": "Target player takes two extra turns after this one.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ExtraTurn",
+     "target": {
+      "type": "Player"
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     }
+    },
+    "declares_chosen_group": 2147483648,
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Target player takes two extra turns after this one.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": []
+ }
+}
