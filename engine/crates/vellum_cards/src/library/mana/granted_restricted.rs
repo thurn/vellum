@@ -19,23 +19,23 @@ const SCIMITAR: &str = names::LEONIN_SCIMITAR;
 pub const FROM_OUTSIDE_THE_HAND: &[Scenario] = &[
     Scenario::new("An artifact's granted mana casts the artifact on top of the library")
         .battlefield(P0, &[MMMENON, SCIMITAR])
-        .library(P0, &[names::SOL_RING, names::ISLAND])
+        .library(P0, &[SCIMITAR, names::ISLAND])
         .actions(&[
-            ME.casts(names::SOL_RING),
+            ME.casts(SCIMITAR),
             ME.tapped(SCIMITAR, 1),
             Resolve,
-            ME.controls(names::SOL_RING, 1),
+            ME.controls(SCIMITAR, 2),
         ]),
     Scenario::new("An artifact's granted mana can't cast an artifact from the hand")
         .battlefield(P0, &[MMMENON, SCIMITAR, names::ISLAND])
-        .hand(P0, &[names::SOL_RING])
+        .hand(P0, &[SCIMITAR])
         .library(P0, &[names::ISLAND])
         .actions(&[
-            ME.casts(names::SOL_RING),
+            ME.casts(SCIMITAR),
             ME.tapped(SCIMITAR, 0),
             ME.tapped(names::ISLAND, 1),
             Resolve,
-            ME.controls(names::SOL_RING, 1),
+            ME.controls(SCIMITAR, 2),
             ME.has_cards(Zone::Hand, 0),
         ]),
 ];

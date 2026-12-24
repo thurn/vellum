@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Two Treasures could pay with one of them twice.** Under Mm'menon, the Right
+  Hand, a Treasure can be sacrificed for one mana or tapped for restricted {U}.
+  The mana planner merged the Treasures into one class for their own ability but
+  kept a class for each one's granted ability, and it links two ways of using
+  one permanent only when both classes hold the same permanents. A plan could
+  tap a Treasure and then sacrifice the same one. A source that makes restricted
+  mana is now never merged (`vellum_rules/src/mana/sources.rs`). Guard:
+  `a_petal_is_tapped_for_granted_mana_or_sacrificed_and_never_both` in
+  `vellum_rules_tests/tests/all/restricted_mana.rs`. No type yet stops two
+  classes from sharing some of their permanents without a link.
+
 - **A join timed out when either app was also searching for open games.**
   Hosting, joining and each search bound their own iroh endpoint with the same
   key, and a relay delivers a key's traffic only to the newest one, so a search

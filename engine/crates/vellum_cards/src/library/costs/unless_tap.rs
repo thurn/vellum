@@ -20,12 +20,13 @@ const fn played(name: &'static str) -> Scenario {
 
 pub const UNLESS_TAP: &[Scenario] = &[
     played("Tapping a creature keeps Command Bridge")
-        .battlefield(P0, &[BEARS])
+        .battlefield(P0, &[BEARS, names::ISLAND])
         .actions(&[
             ME.plays(BRIDGE),
             Resolve,
             ME.picks_up_to(BEARS),
             ME.tapped(BEARS, 1),
+            ME.tapped(names::ISLAND, 0),
             ME.controls(BRIDGE, 1),
         ]),
     played("Declining to tap a creature sacrifices Command Bridge")

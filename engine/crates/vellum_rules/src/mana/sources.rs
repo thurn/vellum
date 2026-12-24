@@ -204,11 +204,11 @@ pub(crate) struct Sources<L: Layout = Small> {
 
 pub(super) use super::limits::allowed;
 
-/// Whether the source in `slot`, which [`source`] found makes one mana
-/// at a time and has another ability, may have mana abilities of two amounts
-/// ([`amount_alternatives`]), which [`source`] reads as one mana: whether its face has a mana
-/// ability that makes several, or the game's cards grant mana abilities. A source that also
-/// makes restricted mana stays one class, since a class has one twin.
+/// Whether the source in `slot`, which [`source`] found makes one mana at a time and has another
+/// ability, may have mana abilities of two amounts ([`amount_alternatives`]), which [`source`]
+/// reads as one mana: whether its face has a mana ability that makes several, or the game's cards
+/// grant mana abilities. A source that also makes restricted mana stays one class, since a class
+/// has one twin.
 #[inline]
 pub(super) fn may_make_two_amounts<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     (s.definition(slot).facts(t).taps_for_multiple() || t.can(Capability::GrantsMana))
@@ -378,8 +378,7 @@ impl<L: Layout> Sources<L> {
             if exclude.stops(slot, d) {
                 continue;
             }
-            let makes_restricted;
-            let plain = match scan.classify(slot, d) {
+            let (plain, makes_restricted) = match scan.classify(slot, d) {
                 Production::Sequence => {
                     let changes = scan.changes.as_ref().map(|c| c.matching(s, t, slot));
                     out.memory |= super::rich::collect_extra(
@@ -399,8 +398,7 @@ impl<L: Layout> Sources<L> {
                     if let Some(candidate) = restricted {
                         restricted_slots.push(candidate)?;
                     }
-                    makes_restricted = restricted.is_some();
-                    plain
+                    (plain, restricted.is_some())
                 }
             };
             let Some((kinds, amount, other, consumed)) = plain else {
@@ -423,8 +421,7 @@ impl<L: Layout> Sources<L> {
                     flags: CLASS_CONSUMED,
                     twin: NO_TWIN,
                 };
-                // A Treasure that is also granted restricted mana is tapped for one or the other,
-                // so it is a class of its own, which its restricted class is the twin of.
+                // A Treasure also granted restricted mana is a class of its own, its twin's.
                 if makes_restricted {
                     push_stack(classes, class, stack, false)?;
                     continue;

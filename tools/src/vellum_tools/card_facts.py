@@ -498,12 +498,13 @@ class Cards:
             for t in cast(list[Json], a.get("targets", []))
         )
 
-    def unless_sacrifices(self, card: str) -> bool:
-        """Whether one of the card's abilities offers a sacrifice as it resolves."""
+    def unless(self, card: str, action: str) -> bool:
+        """Whether an ability's effect happens unless a player pays with `action`: "Sacrifice" or
+        "Tap" a permanent."""
         return any(
             instruction["kind"] == "Unless"
             and any(
-                part["action"] == "Sacrifice"
+                part["action"] == action
                 for part in cast(
                     list[Json], cast(Json, instruction.get("cost", {})).get("parts", [])
                 )

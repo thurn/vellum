@@ -320,6 +320,13 @@ def test_what_resolving_a_card_does_picks_the_questions_xmage_asks() -> None:
     assert not cards.choices_as_targets("Gadget")
 
 
+def test_what_an_unless_asks_its_player_to_do_is_read_from_its_cost() -> None:
+    tap: Json = {"parts": [{"action": "Tap", "of": "Chosen", "zone": "Battlefield"}]}
+    cards = gadget(ability(0, "Triggered", does("Unless", cost=tap), trigger="Enters"))
+    assert cards.unless("Gadget", "Tap")
+    assert not cards.unless("Gadget", "Sacrifice")
+
+
 def test_choices_among_cards_go_to_the_queue_their_instruction_says() -> None:
     choose = gadget(ability(0, "Triggered", does("Choose", optional=True)))
     assert choose.may_choose("Gadget") == (False, "setChoice")

@@ -5,6 +5,7 @@
 //! Return up to three target creature cards with total mana value 3 or less from your graveyard to
 //! the battlefield. Put a +1/+1 counter on each of them.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
