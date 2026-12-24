@@ -488,6 +488,7 @@ impl Scope<'_> {
             || self.ability.cost().mana.x > 0
             || self.ability.cost().pays_x_life()
             || self.ability.cost().pays_x_counters().is_some()
+            || crate::Cost::of_parts(self.face.additional_cost).pays_x_life()
             || self.ability.takes_x_from_cost()
     }
 }

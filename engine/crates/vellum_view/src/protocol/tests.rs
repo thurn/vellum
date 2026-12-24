@@ -184,6 +184,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
                 extra: None,
                 shared: None,
                 spree: false,
+                escalate: ManaCost::NONE,
             })],
             has_mana_cost: true,
             ..Face::EMPTY
@@ -374,6 +375,7 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
                     optional: true,
                 }),
                 spree: false,
+                escalate: ManaCost::NONE,
             })],
             has_mana_cost: true,
             ..Face::EMPTY

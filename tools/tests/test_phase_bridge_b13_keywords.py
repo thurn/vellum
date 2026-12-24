@@ -34,7 +34,7 @@ def candidates(entry: Json) -> draft.PhaseCandidates:
             "aethersnipe",
             'CastingOption::Evoke { cost: mana("{1}{U}{U}"), parts: &[] }',
         ),
-        ("observant alseid", 'CastingOption::Bestow(mana("{4}{W}"))'),
+        ("observant alseid", 'CastingOption::bestow(mana("{4}{W}"))'),
         ("boulder salvo", 'CastingOption::keyed(CostKeyword::Surge, mana("{1}{R}"))'),
         (
             "drill bit",

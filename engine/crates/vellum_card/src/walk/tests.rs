@@ -111,6 +111,7 @@ fn what_a_card_creates_includes_what_its_modes_create() {
             extra: None,
             shared: None,
             spree: false,
+            escalate: crate::ManaCost::NONE,
         })])],
     );
 

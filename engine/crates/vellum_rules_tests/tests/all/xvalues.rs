@@ -79,6 +79,7 @@ static COMMAND: CardDef = CardDef {
             extra: None,
             shared: None,
             spree: false,
+            escalate: ManaCost::NONE,
         })],
         ..Face::EMPTY
     }],

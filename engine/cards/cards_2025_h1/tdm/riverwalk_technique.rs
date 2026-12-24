@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::RiverwalkTechnique
         repeat: false,
         extra: None,
         spree: false,
+        escalate: ManaCost::NONE,
         shared: None,
         modes: &[
             Mode::new(

@@ -8,7 +8,7 @@
 //! You control enchanted creature.
 //! Enchanted creature gets +1/+1 and has flying.
 // End of the generated card header.
-// Provisional (unread d776e84027b3, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::HypnoticSiren
@@ -28,6 +28,6 @@ const FACE: Face = Printed::HypnoticSiren
             ],
         }),
     ])
-    .casting(&[CastingOption::Bestow(mana("{5}{U}{U}"))]);
+    .casting(&[CastingOption::bestow(mana("{5}{U}{U}"))]);
 
 pub static CARD: CardDef = card(Card::HypnoticSiren, &[FACE, FACE.bestowed()]);

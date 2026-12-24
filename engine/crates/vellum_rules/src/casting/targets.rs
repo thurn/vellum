@@ -625,11 +625,11 @@ pub(crate) fn target_trigger<L: Layout>(
     };
     if let Some(modal) = ability.modes() {
         // Its modes are chosen before their targets (see CR 700.2b).
-        let Some(step) = super::modal::of_trigger(s, t, modal) else {
+        let Some(step) = super::modal::of_trigger(s, t, modal)? else {
             remove_unannounced(s, sink);
             return Ok(());
         };
-        let c = Casting::new(entry.controller(), CastKind::Trigger, step);
+        let c = Casting::new(top(s).controller(), CastKind::Trigger, step);
         return advance(s, t, sink, c);
     }
     if ability.targets().is_empty() {

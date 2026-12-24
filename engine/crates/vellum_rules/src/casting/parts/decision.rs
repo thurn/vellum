@@ -373,8 +373,10 @@ fn after_waterbend<L: Layout>(
         waterbend::bent(s, t, c.player)?;
     }
     let entry = top(s);
-    if let StackItem::Spell { card, face, .. } = entry.item
-        && let Some(part) = convoke::part_of(s, t, c.player, t.def(card).face(face))
+    if let StackItem::Spell {
+        object, card, face, ..
+    } = entry.item
+        && let Some(part) = convoke::part_of(s, t, c.player, object.slot, t.def(card).face(face))
     {
         let cost = total_cost(s, t, entry, &c)?;
         let left = step_count(convoke::payable_count(part, cost))?;

@@ -244,6 +244,7 @@ fn modal_hidden_pick_finds_mode_filter() {
             Mode::new(&HIDDEN_PICK, &[]),
         ],
         spree: false,
+        escalate: vellum_card::ManaCost::NONE,
     };
     static MODAL_FACES: [Face; 1] = [Face::EMPTY
         .types(Types::SORCERY)

@@ -44,7 +44,7 @@ def bestow(value: object, build: Build) -> str:
         raise Unsupported(
             "keyword Bestow: not an enchantment creature", "keyword:Bestow.card_type"
         )
-    build.casting.append(f"CastingOption::Bestow({cost})")
+    build.casting.append(f"CastingOption::bestow({cost})")
     return ""
 
 
@@ -97,7 +97,7 @@ def card_of(face: str, name: str, build: Build) -> tuple[str, str]:
     is named first."""
     if not face:
         return "", ""
-    if not any(o.startswith("CastingOption::Bestow(") for o in build.casting):
+    if not any(o.startswith("CastingOption::bestow(") for o in build.casting):
         return "", f"{face}.card()"
     return (
         f"const FACE: Face = {face};\n",

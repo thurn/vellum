@@ -7,7 +7,7 @@
 //! Flying, first strike, vigilance, trample, lifelink
 //! Enchanted creature gets +4/+4 and has flying, first strike, vigilance, trample, and lifelink.
 // End of the generated card header.
-// Provisional (unread e447f7f5d2df, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::Chromanticore
@@ -32,6 +32,6 @@ const FACE: Face = Printed::Chromanticore
             ),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{2}{W}{U}{B}{R}{G}"))]);
+    .casting(&[CastingOption::bestow(mana("{2}{W}{U}{B}{R}{G}"))]);
 
 pub static CARD: CardDef = card(Card::Chromanticore, &[FACE, FACE.bestowed()]);

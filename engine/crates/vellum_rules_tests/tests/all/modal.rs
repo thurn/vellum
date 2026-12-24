@@ -79,6 +79,7 @@ static ONE: CardDef = instant(
             extra: None,
             shared: None,
             spree: false,
+            escalate: ManaCost::NONE,
         })],
         ..INSTANT
     }],
@@ -94,6 +95,7 @@ static THREE: CardDef = instant(
             extra: None,
             shared: None,
             spree: false,
+            escalate: ManaCost::NONE,
         })],
         ..INSTANT
     }],
@@ -127,6 +129,7 @@ static COSTED_PAIR: CardDef = instant(
             extra: None,
             shared: None,
             spree: false,
+            escalate: ManaCost::NONE,
         })],
         ..INSTANT
     }],
@@ -213,6 +216,7 @@ static OPTIONAL_EXTRA: CardDef = instant(
                 optional: true,
             }),
             spree: false,
+            escalate: ManaCost::NONE,
         })],
         ..INSTANT
     }],
@@ -232,6 +236,7 @@ static MANDATORY_EXTRA: CardDef = instant(
                 optional: false,
             }),
             spree: false,
+            escalate: ManaCost::NONE,
         })],
         ..INSTANT
     }],
@@ -251,6 +256,7 @@ static OPTIONAL_LAND_EXTRA: CardDef = instant(
                 optional: true,
             }),
             spree: false,
+            escalate: ManaCost::NONE,
         })],
         ..INSTANT
     }],
@@ -270,6 +276,7 @@ static MANDATORY_LAND_EXTRA: CardDef = instant(
                 optional: false,
             }),
             spree: false,
+            escalate: ManaCost::NONE,
         })],
         ..INSTANT
     }],

@@ -7,7 +7,7 @@
 //! Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
 //! Enchanted creature gets +1/+1 and has deathtouch.
 // End of the generated card header.
-// Provisional (unread 0365f9a0b06d, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::BalefulEidolon
@@ -20,6 +20,6 @@ const FACE: Face = Printed::BalefulEidolon
             Modification::AddKeywords(Keywords::DEATHTOUCH),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{4}{B}"))]);
+    .casting(&[CastingOption::bestow(mana("{4}{B}"))]);
 
 pub static CARD: CardDef = card(Card::BalefulEidolon, &[FACE, FACE.bestowed()]);

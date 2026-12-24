@@ -46,7 +46,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     if (ability.trigger()).is_some_and(reads_damage_source) {
         found |= Capability::DamageTriggersReadSource.bit();
     }
-    if ability.cost_reduction().is_some() {
+    if ability.cost_reduction().is_some() || ability.mana_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();
     }
     if ability.limit() != Limit::None
@@ -705,9 +705,14 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         };
     }
     // "Spells you cast from your graveyard cost {2} less": the spell remembers its zone, as it
-    // is on the stack when its cost is determined.
+    // is on the stack when its cost is determined. "Noncreature spells you cast from exile have
+    // convoke" asks the same.
     found |= Capabilities::when(
-        matches!(rule.what, Governed::SpellCosts { spells, .. } if spells.cast_zone().is_some()),
+        matches!(
+            rule.what,
+            Governed::SpellCosts { spells, .. } | Governed::GrantPayment { spells, .. }
+                if spells.cast_zone().is_some()
+        ),
         Capability::RemembersCastZone,
     );
     found |= Capabilities::when(

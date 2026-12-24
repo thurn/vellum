@@ -16,7 +16,7 @@ use crate::render::render_casting_option;
 /// Temper, Tenacious Underdog, Elder Deep-Fiend, Crabomination, Nyxborn
 /// Courser, Beloved Beggar, Raven's Crime, Torch the Tower, Make Disappear, Capsize, Tooth
 /// and Nail, Everflowing Chalice and Spring // Mind.
-static LINES: [(Types, CastingOption, &str); 22] = [
+static LINES: [(Types, CastingOption, &str); 23] = [
     (
         Types::INSTANT,
         CastingOption::Madness(mana("{R}")),
@@ -51,8 +51,16 @@ static LINES: [(Types, CastingOption, &str); 22] = [
     ),
     (
         Types::CREATURE,
-        CastingOption::Bestow(mana("{1}{G}")),
+        CastingOption::bestow(mana("{1}{G}")),
         "Bestow {1}{G}",
+    ),
+    (
+        Types::CREATURE,
+        CastingOption::Bestow {
+            cost: mana("{R}"),
+            parts: &[CostPart::collect_evidence(6)],
+        },
+        "Bestow\u{2014}{R}, Collect evidence 6.",
     ),
     (
         Types::CREATURE,

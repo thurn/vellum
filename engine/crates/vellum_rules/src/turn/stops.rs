@@ -87,13 +87,16 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             && d.prompt.purpose == Purpose::Mana)
         || d.prompt.purpose == Purpose::Modes
             && profile.asks_targets.contains(d.player)
-            && d.prompt.count > 1
             && d.prompt.most == d.prompt.count
             && s.stack()
                 .last()
                 .and_then(|entry| crate::casting::modal::definition(t, entry))
                 .is_some_and(|modal| {
-                    !modal.spree && modal.extra.is_none() && modal.choose.is_range()
+                    !modal.spree
+                        && modal.extra.is_none()
+                        && modal.choose.is_range()
+                        // Its caster may be able to pay for one mode alone.
+                        && (d.prompt.count > 1 || modal.escalates())
                 })
         || d.prompt.purpose == Purpose::Behold
             && profile.asks_targets.contains(d.player)

@@ -393,7 +393,7 @@ impl Ctx {
             } => return self.keyed_cost(spells, &who, keyword, cost),
             Governed::GrantWarp { cards, cost } => return self.hand_has_warp(cards, cost),
             Governed::GrantPayment { spells, keyword } => {
-                return self.granted_payment(spells, &who, keyword);
+                return self.granted_payment(spells, rule.players, &who, keyword);
             }
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {

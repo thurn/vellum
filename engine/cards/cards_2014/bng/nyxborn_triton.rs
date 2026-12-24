@@ -6,7 +6,7 @@
 //! creature. It becomes a creature again if it's not attached.)
 //! Enchanted creature gets +2/+3.
 // End of the generated card header.
-// Provisional (unread 25d6e121d5f8, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::NyxbornTriton
@@ -15,6 +15,6 @@ const FACE: Face = Printed::NyxbornTriton
         condition: None,
         modifications: &[Modification::ModifyPt(2, 3)],
     })])
-    .casting(&[CastingOption::Bestow(mana("{4}{U}"))]);
+    .casting(&[CastingOption::bestow(mana("{4}{U}"))]);
 
 pub static CARD: CardDef = card(Card::NyxbornTriton, &[FACE, FACE.bestowed()]);

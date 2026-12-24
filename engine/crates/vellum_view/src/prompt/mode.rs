@@ -530,7 +530,7 @@ fn spree_clicked(
                 < usize::from(selection.remaining)
             {
                 selection.picked[mode] = 1;
-            } else if selection.remaining == 1 {
+            } else if selection.replaces() {
                 // With one mode to choose, another takes its place.
                 selection.picked.fill(0);
                 selection.picked[mode] = 1;

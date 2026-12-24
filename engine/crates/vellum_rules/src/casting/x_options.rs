@@ -15,7 +15,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
-use crate::state::{Casting, CounterKind, StackEntry, StackItem, State};
+use crate::state::{Casting, CostChange, CounterKind, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, spent_by_entry, total_cost, x_range_start};
@@ -67,10 +67,14 @@ pub(super) fn x_options<L: Layout>(
     };
     let payability = Payability::of(s, t, entry);
     let resources = resources_taking_x(t, entry);
+    let spell_life = spell_life_beside_x(s, t, entry);
     let pay_at = |x: u64, raise: i64| -> Result<bool, Full> {
         if let Some(cost) = resources
             && !resources_cover_x(s, t, c.player, cost, x)
         {
+            return Ok(false);
+        }
+        if spell_life.is_some_and(|life| !life_covers(s, t, c.player, x.saturating_add(life))) {
             return Ok(false);
         }
         if c.from_graveyard_permission()
@@ -170,21 +174,9 @@ pub(super) fn resources_cover_x<L: Layout>(
     cost: &Cost,
     x: u64,
 ) -> bool {
-    if cost.pays_x_life() {
-        let beside: u64 = (cost.parts().iter())
-            .map(|part| {
-                if let CostPart::Life(n) = part {
-                    u64::from(*n)
-                } else {
-                    0
-                }
-            })
-            .sum();
-        if !L::Life::try_from_u64(x.saturating_add(beside))
-            .is_some_and(|life| crate::game::life::can_pay_total(s, t, player, life))
-        {
-            return false;
-        }
+    if cost.pays_x_life() && !life_covers(s, t, player, x.saturating_add(fixed_life(cost.parts())))
+    {
+        return false;
     }
     (cost.pays_x_counters())
         .is_none_or(|kind| counters_cover_x(s, t, player, cost.parts(), kind, x))
@@ -218,6 +210,61 @@ pub(super) fn counters_cover_x<L: Layout>(
         .sum();
     let count = u32::try_from(x.saturating_add(fixed)).unwrap_or(u32::MAX);
     parts::counter_payment_fits(s, t, player, kind, count)
+}
+
+/// The life the other costs of the spell `entry` take, where its additional cost takes X life
+/// ([`CostPart::LifeX`]): X stops where the player's life does, as for an ability
+/// ([`resources_cover_x`]). A spell cast for life rather than its mana cost
+/// ([`super::life_for_mana`]) owes that life as well, and one cast from a graveyard the life its
+/// permission asks for ([`graveyard::life_owed`]).
+#[inline]
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
+fn spell_life_beside_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+) -> Option<u64> {
+    let StackItem::Spell {
+        object,
+        card,
+        face,
+        costs,
+        ..
+    } = entry.item
+    else {
+        return None;
+    };
+    let face = t.def(card).face(face);
+    if !face.additional_cost.contains(&CostPart::LifeX) {
+        return None;
+    }
+    let rather_than_mana = if s.has_cost_change(object, CostChange::LifeForMana) {
+        u64::from(face.cost.mana_value())
+    } else {
+        0
+    };
+    let permission = u64::from(graveyard::life_owed(s, t, object));
+    let parts = face.cost_parts(costs, t.keyed_grants());
+    Some(rather_than_mana + permission + fixed_life(parts))
+}
+
+/// Whether `player` can pay `life` life.
+fn life_covers<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, life: u64) -> bool {
+    L::Life::try_from_u64(life)
+        .is_some_and(|life| crate::game::life::can_pay_total(s, t, player, life))
+}
+
+/// The life that `parts` name by a number.
+fn fixed_life<'a>(parts: impl IntoIterator<Item = &'a CostPart>) -> u64 {
+    (parts.into_iter())
+        .map(|part| {
+            if let CostPart::Life(n) = part {
+                u64::from(*n)
+            } else {
+                0
+            }
+        })
+        .sum()
 }
 
 /// Find the payable prefix of each interval with the same legal targets. Keep

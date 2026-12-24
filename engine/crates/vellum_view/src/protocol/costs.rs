@@ -188,7 +188,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                     keyword: ReducingKeyword::Emerge,
                     ..
                 }
-                | CastingOption::Bestow(_)
+                | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { parts: [], .. }
@@ -209,12 +209,13 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
 }
 
 /// The casting `option` of `face` with its mana, the gift it promises, or with its whole cost
-/// where a flashback, kicker or warp cost has parts that are not mana.
+/// where a flashback, kicker, warp or bestow cost has parts that are not mana.
 pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
     let mana = match option {
         CastingOption::Flashback { cost, parts }
         | CastingOption::Kicker { cost, parts, .. }
         | CastingOption::Warp { cost, parts }
+        | CastingOption::Bestow { cost, parts }
             if !parts.is_empty() =>
         {
             vellum_card_text::render_cost(&Cost::of(cost, parts))

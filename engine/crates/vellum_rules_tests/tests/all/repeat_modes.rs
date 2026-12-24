@@ -105,6 +105,7 @@ static ENTWINE: CardDef = vellum_card::card(
             extra: None,
             shared: None,
             spree: false,
+            escalate: vellum_card::ManaCost::NONE,
         })],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -135,6 +136,7 @@ static TARGETED_ENTWINE: CardDef = vellum_card::card(
             extra: None,
             shared: None,
             spree: false,
+            escalate: vellum_card::ManaCost::NONE,
         })],
         has_mana_cost: true,
         ..Face::EMPTY

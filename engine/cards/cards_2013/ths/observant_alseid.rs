@@ -7,7 +7,7 @@
 //! Vigilance
 //! Enchanted creature gets +2/+2 and has vigilance.
 // End of the generated card header.
-// Provisional (unread d015fe53a679, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::ObservantAlseid
@@ -20,6 +20,6 @@ const FACE: Face = Printed::ObservantAlseid
             Modification::AddKeywords(Keywords::VIGILANCE),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{4}{W}"))]);
+    .casting(&[CastingOption::bestow(mana("{4}{W}"))]);
 
 pub static CARD: CardDef = card(Card::ObservantAlseid, &[FACE, FACE.bestowed()]);

@@ -3199,6 +3199,12 @@ public final class VellumForgeHarness {
                 return new ArrayList<>();
             }
             if (!run.scriptedModes(player, sa)) {
+                // "If it was kicked, choose both instead": Vellum chooses every mode without
+                // asking, so the script has no answer for them.
+                if (!allowRepeat && min == possible.size()
+                        && min == sa.getAdditionalAbilityList("Choices").size()) {
+                    return new ArrayList<>(possible);
+                }
                 return super.chooseModeForAbility(sa, possible, min, max, allowRepeat);
             }
             // Vellum identifies modes by their printed position even when Forge has filtered
@@ -5529,7 +5535,7 @@ public final class VellumForgeHarness {
                 // the rest. Put each trigger on the stack before taking another choice.
                 SpellAbility sa = remaining.remove(nextTrigger(remaining));
                 if (sa.isTrigger() && !sa.isCopied()
-                        && (scriptedTargets(sa) || run.scriptedModes(player, sa))) {
+                        && (scriptedTargets(sa) || run.scriptedModes(player, sa) || choosesEveryMode(sa))) {
                     run.checkAsserts();
                     if (run.mode == Run.Mode.RESOLVE && !run.onStack(run.resolving)) {
                         // The object a Resolve step waited on has resolved and its trigger, such
@@ -5581,6 +5587,20 @@ public final class VellumForgeHarness {
                     super.orderAndPlaySimultaneousSa(List.of(sa));
                 }
             }
+        }
+
+        /**
+         * Whether `sa` is a modal ability that must choose each of its modes once, as "If it was
+         * kicked, choose both instead" does. Vellum asks for its targets alone.
+         */
+        private static boolean choosesEveryMode(SpellAbility sa) {
+            if (sa.getApi() != ApiType.Charm || sa.hasParam("CanRepeatModes")
+                    || sa.hasParam("MinCharmNum")) {
+                return false;
+            }
+            int modes = sa.getAdditionalAbilityList("Choices").size();
+            return modes > 1 && modes == AbilityUtils.calculateAmount(sa.getHostCard(),
+                    sa.getParamOrDefault("CharmNum", "1"), sa);
         }
 
         /** Whether `host` is the effect that a card named `name` left in the command zone. */

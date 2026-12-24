@@ -135,6 +135,9 @@ pub struct Modal {
     /// means 'Choose one or more modes. As an additional cost to cast this spell, pay the costs
     /// associated with those modes.'"
     pub spree: bool,
+    /// The cost escalate adds for each mode chosen beyond the first ([`Modal::escalating`]), or
+    /// [`ManaCost::NONE`].
+    pub escalate: ManaCost,
 }
 
 /// One bulleted instruction, with its own instances of the word "target".
@@ -380,6 +383,7 @@ impl Modal {
             extra: None,
             shared: None,
             spree: false,
+            escalate: ManaCost::NONE,
         }
     }
 
@@ -412,6 +416,7 @@ impl Modal {
             extra: None,
             shared: None,
             spree: false,
+            escalate: ManaCost::NONE,
         }
     }
 
@@ -435,7 +440,28 @@ impl Modal {
             extra: None,
             shared: None,
             spree: true,
+            escalate: ManaCost::NONE,
         }
+    }
+
+    /// "Escalate [cost]" ([CR 702.120a]): "Escalate is a static ability of modal spells (see rule
+    /// 700.2) that functions while the spell with escalate is on the stack. “Escalate [cost]”
+    /// means “For each mode you choose beyond the first as you cast this spell, you pay an
+    /// additional [cost].”" It belongs to a spell that chooses "one or more" of modes with no
+    /// costs of their own: Collective Resistance.
+    ///
+    /// [CR 702.120a]: https://yawgatog.com/resources/magic-rules/#R702120a
+    #[must_use]
+    pub const fn escalating(self, cost: ManaCost) -> Self {
+        Self {
+            escalate: cost,
+            ..self
+        }
+    }
+
+    /// Whether it has escalate ([`Modal::escalating`]).
+    pub const fn escalates(&self) -> bool {
+        !self.escalate.is_empty()
     }
 
     /// These modes with the instruction `shared`, which each of them carries out first
@@ -448,6 +474,8 @@ impl Modal {
         }
     }
 
+    /// Whether what the spell costs depends on the modes chosen: a mode's own cost, or escalate's
+    /// for each mode beyond the first.
     pub const fn has_mode_costs(&self) -> bool {
         let mut i = 0;
         while i < self.modes.len() {
@@ -456,7 +484,7 @@ impl Modal {
             }
             i += 1;
         }
-        self.tiered
+        self.tiered || self.escalates()
     }
 
     /// The chosen modes, repeated as picked and in printed order.

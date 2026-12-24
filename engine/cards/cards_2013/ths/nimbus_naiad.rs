@@ -7,7 +7,7 @@
 //! Flying
 //! Enchanted creature gets +2/+2 and has flying.
 // End of the generated card header.
-// Provisional (unread fbd59976087a, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::NimbusNaiad
@@ -20,6 +20,6 @@ const FACE: Face = Printed::NimbusNaiad
             Modification::AddKeywords(Keywords::FLYING),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{4}{U}"))]);
+    .casting(&[CastingOption::bestow(mana("{4}{U}"))]);
 
 pub static CARD: CardDef = card(Card::NimbusNaiad, &[FACE, FACE.bestowed()]);

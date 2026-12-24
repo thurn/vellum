@@ -125,6 +125,11 @@ impl super::CastingOption {
     pub const fn warp(cost: ManaCost) -> super::CastingOption {
         super::CastingOption::Warp { cost, parts: &[] }
     }
+
+    /// "Bestow [cost]" for a cost of mana alone, as a card file writes it.
+    pub const fn bestow(cost: ManaCost) -> super::CastingOption {
+        super::CastingOption::Bestow { cost, parts: &[] }
+    }
 }
 
 impl CastingOption {
@@ -148,7 +153,7 @@ impl CastingOption {
             | CastingOption::Foretell(cost)
             | CastingOption::Blitz { cost, .. }
             | CastingOption::Reduced { cost, .. }
-            | CastingOption::Bestow(cost)
+            | CastingOption::Bestow { cost, .. }
             | CastingOption::Disturb(cost)
             | CastingOption::Buyback(cost)
             | CastingOption::Entwine { cost, .. }
@@ -198,6 +203,7 @@ impl CastingOption {
             | CastingOption::Additional { parts, .. }
             | CastingOption::AdditionalForFlash { parts, .. }
             | CastingOption::FromGraveyard { parts, .. }
+            | CastingOption::Bestow { parts, .. }
             | CastingOption::Kicker { parts, .. }
             | CastingOption::Replicate { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,
@@ -222,7 +228,6 @@ impl CastingOption {
             | CastingOption::Miracle(_)
             | CastingOption::Madness(_)
             | CastingOption::Foretell(_)
-            | CastingOption::Bestow(_)
             | CastingOption::Disturb(_)
             | CastingOption::Buyback(_)
             | CastingOption::Multikicker(_)

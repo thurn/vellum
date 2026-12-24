@@ -441,6 +441,9 @@ pub enum Malformed {
     /// [`crate::Measure::ForGenericX`] ([`crate::CostPart::waterbend_x`]) in a cost whose mana
     /// has no {X} for it to pay.
     GenericX,
+    /// An activation cost with {X} that is reduced on a condition
+    /// ([`crate::Ability::costs_less_mana_if`]), or a reduction of {X}.
+    ReducedX,
     /// A [`crate::CostPart::Choose`] that names anything but the objects of one zone
     /// ([`crate::Objects::All`]) or several such sets together ([`crate::Objects::And`]).
     Choose,

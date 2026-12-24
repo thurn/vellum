@@ -185,8 +185,12 @@ pub enum CastingOption {
     /// Bestow ([CR 702.103a](https://yawgatog.com/resources/magic-rules/#R702103a)): "'Bestow [cost]' means 'As you cast this
     /// spell, you may choose to cast it bestowed. If you do, you pay [cost] rather than its mana
     /// cost.'" A bestowed spell is cast with the face at [`crate::FaceIx::BESTOWED`]. Springheart
-    /// Nantuko and Boon Satyr have it.
-    Bestow(ManaCost),
+    /// Nantuko and Boon Satyr have it. The cost is `cost` and `parts`, as Detective's Phoenix's
+    /// "Bestow--{R}, Collect evidence 6." One of mana alone is [`CastingOption::bestow`].
+    Bestow {
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    },
     /// Disturb ([CR 702.146a](https://yawgatog.com/resources/magic-rules/#R702146a)): "'Disturb [cost]' means 'You may cast this
     /// card transformed from your graveyard by paying [cost] rather than its mana cost.'" The
     /// spell has [`crate::FaceIx::BACK`] up. Lunarch Veteran and Baithook Angler have it.
@@ -419,7 +423,7 @@ impl CastingOption {
             | CastingOption::Flashback { .. }
             | CastingOption::Foretell(_)
             | CastingOption::Reduced { .. }
-            | CastingOption::Bestow(_)
+            | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
@@ -481,7 +485,7 @@ impl CastingOption {
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
             | CastingOption::Reduced { .. }
-            | CastingOption::Bestow(_)
+            | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
@@ -542,7 +546,7 @@ impl CastingOption {
             | CastingOption::Fuse
             | CastingOption::Prototype { .. }
             | CastingOption::Reduced { .. }
-            | CastingOption::Bestow(_)
+            | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
@@ -590,7 +594,7 @@ impl CastingOption {
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }
             | CastingOption::Reduced { .. }
-            | CastingOption::Bestow(_)
+            | CastingOption::Bestow { .. }
             | CastingOption::Disturb(_)
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
@@ -632,7 +636,7 @@ impl CastingOption {
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced { .. }
-                | CastingOption::Bestow(_)
+                | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
         ) || matches!(self, CastingOption::Keyed { keyword, .. } if keyword.alternative())
     }

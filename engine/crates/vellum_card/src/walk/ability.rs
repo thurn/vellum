@@ -84,6 +84,9 @@ impl Ability {
         if let Some(amount) = self.cost_reduction() {
             amount.walk(visit);
         }
+        if let Some(reduction) = self.mana_reduction() {
+            reduction.condition.walk(visit);
+        }
         for part in self.cost().parts() {
             part.walk(visit);
         }

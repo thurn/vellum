@@ -8,7 +8,7 @@
 //! share a color with it.)
 //! Enchanted creature gets +2/+2 and has intimidate.
 // End of the generated card header.
-// Provisional (unread 6dc5a8657bc7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::CavernLampad
@@ -21,6 +21,6 @@ const FACE: Face = Printed::CavernLampad
             Modification::AddKeywords(Keywords::INTIMIDATE),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{5}{B}"))]);
+    .casting(&[CastingOption::bestow(mana("{5}{B}"))]);
 
 pub static CARD: CardDef = card(Card::CavernLampad, &[FACE, FACE.bestowed()]);

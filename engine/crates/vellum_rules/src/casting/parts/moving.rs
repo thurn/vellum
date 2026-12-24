@@ -299,7 +299,8 @@ impl<L: Layout> Payment<'_, L> {
                     return Ok(false);
                 }
                 // A choice was made before the parts that share objects ([`ordered_parts`]).
-                CostPart::Life(_) | CostPart::Choose(_) => {}
+                // X life may be 0 life.
+                CostPart::Life(_) | CostPart::LifeX | CostPart::Choose(_) => {}
                 CostPart::PayCounters(kind, _) => {
                     if !super::counter_parts_fit(s, self.t, self.player, *kind, || {
                         parts.iter().map(|part| part.0)
@@ -312,7 +313,6 @@ impl<L: Layout> Payment<'_, L> {
                 CostPart::This(_)
                 | CostPart::Loyalty(_)
                 | CostPart::LifeFor(_)
-                | CostPart::LifeX
                 | CostPart::GenericFor(_)
                 | CostPart::PayCountersFor(..)
                 | CostPart::PayCountersX(_)

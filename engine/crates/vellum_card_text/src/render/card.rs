@@ -387,8 +387,9 @@ fn append_closing_paragraphs(
     for &option in printed {
         if let Some(line) = casting_line(ctx, face.types, option, false) {
             lines.push(line);
-            lines.extend(permissions_using(face, option));
         }
+        // The line of an option that opens the text, as bestow's, has its permission here too.
+        lines.extend(permissions_using(face, option));
     }
     for ability in face.abilities.iter().filter(|a| escapes_with(a)) {
         lines.push(ctx.paragraph(ability));
@@ -638,12 +639,24 @@ impl Ctx {
             } else {
                 format!("choose {max_word} instead")
             };
-            format!("Choose {count}. If {condition} as you cast this spell, {choose}.")
+            // A triggered ability's modes are chosen as it is put on the stack.
+            let when = if self.trigger.is_some() {
+                ""
+            } else {
+                " as you cast this spell"
+            };
+            format!("Choose {count}. If {condition}{when}, {choose}.")
         } else if modal.repeat {
             format!("Choose {count}. You may choose the same mode more than once.")
         } else {
             format!("Choose {count} —")
         };
+        if modal.escalates() {
+            text = format!(
+                "Escalate {} (Pay this cost for each mode chosen beyond the first.)\n{text}",
+                mana_text(modal.escalate)
+            );
+        }
         if let Some(shared) = self.shared_paragraph(modal) {
             text.push('\n');
             text.push_str(&shared);

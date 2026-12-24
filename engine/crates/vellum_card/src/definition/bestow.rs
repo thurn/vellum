@@ -83,7 +83,7 @@ impl Face {
     pub const fn has_bestow(&self) -> bool {
         let mut i = 0;
         while i < self.casting.len() {
-            if matches!(self.casting[i], CastingOption::Bestow(_)) {
+            if matches!(self.casting[i], CastingOption::Bestow { .. }) {
                 return true;
             }
             i += 1;

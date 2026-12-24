@@ -83,6 +83,7 @@ static MODAL: CardDef = card(
         extra: None,
         shared: None,
         spree: false,
+        escalate: vellum_card::ManaCost::NONE,
     })]),
 );
 

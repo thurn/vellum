@@ -117,6 +117,13 @@
       "clicks": ["press option 0", "press confirm", "player you"]
     },
     {
+      "name": "choice-escalated-mode",
+      "board": "choice-escalated-mode",
+      "until": "first mode decision for seat 0",
+      "where": ["prompt modes", "3 candidates"],
+      "clicks": ["press option 0", "press option 2"]
+    },
+    {
       "name": "pawprints-open",
       "board": "pawprints-open",
       "until": "first mode decision for seat 0",

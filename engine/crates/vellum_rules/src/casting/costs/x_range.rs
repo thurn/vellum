@@ -11,7 +11,7 @@ use crate::card::{CastingOption, Castings, Face, KeyedGrants};
 /// includes X, then the only legal choice for X is 0."
 ///
 /// An additional cost with {X}, as in "As an additional cost to cast this spell, waterbend
-/// {X}", has X announced however the spell is cast (see CR 601.2b): "If the spell has a variable
+/// {X}" and "pay X life", has X announced however the spell is cast (see CR 601.2b): "If the spell has a variable
 /// cost that will be paid as it's being cast (such as an {X} in its mana cost; see rule 107.3),
 /// the player announces the value of that variable."
 #[inline]
@@ -73,7 +73,7 @@ fn x_range_with_costs(
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }
                 | CastingOption::Reduced { .. }
-                | CastingOption::Bestow(_)
+                | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
@@ -100,11 +100,13 @@ fn x_range_with_costs(
     min
 }
 
-/// Whether `face`'s additional cost has {X} ([`crate::card::CostPart::spell_waterbend`]).
+/// Whether `face`'s additional cost has an X: a waterbend cost's {X}
+/// ([`crate::card::CostPart::spell_waterbend`]), or "pay X life".
 #[cold]
 #[inline(never)]
 fn additional_x(face: &Face) -> bool {
-    face.additional_cost
-        .iter()
-        .any(|part| part.spell_waterbend().is_some_and(|cost| cost.mana.x > 0))
+    face.additional_cost.iter().any(|part| {
+        matches!(part, crate::card::CostPart::LifeX)
+            || part.spell_waterbend().is_some_and(|cost| cost.mana.x > 0)
+    })
 }

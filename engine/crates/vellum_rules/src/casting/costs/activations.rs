@@ -16,7 +16,9 @@ use crate::state::{CastKind, CastStep, Casting, StackEntry, State};
 use crate::table::{Capability, GameTable};
 
 /// The mana in the cost of activating `a`, the ability `entry` that `c` puts on the stack, X at
-/// its announced value, with the increases and before the reductions (see CR 601.2f).
+/// its announced value, with the increases and before the reductions of generic mana (see
+/// CR 601.2f). The ability's own reduction on a condition, which takes symbols too, is taken
+/// off already ([`less_mana`]).
 #[inline]
 pub(super) fn before_reductions<L: Layout>(
     s: &State<L>,
@@ -35,7 +37,10 @@ pub(super) fn before_reductions<L: Layout>(
         printed = super::super::power_up::powered_up(s, t, source.slot, a, printed);
     }
     // Increases before reductions (see CR 601.2f), as they were when the activation began.
-    let more = c.activation_increase().to_u64();
+    let mut more = c.activation_increase().to_u64();
+    if c.mana_reduced() {
+        printed = less_mana(a, printed, std::mem::take(&mut more));
+    }
     let mut cost = printed.map_generic(|n| {
         (u64::from(n).saturating_add(more))
             .saturating_add(u64::from(printed.x).saturating_mul(entry.x.to_u64()))
@@ -141,6 +146,30 @@ fn own_reduction<L: Layout>(
     }
 }
 
+/// Whether `ability` of the object in `slot` costs `player` less mana now, by its own words
+/// ([`Ability::costs_less_mana_if`]): "This ability costs {4}{B} less to activate if you've drawn
+/// three or more cards this turn."
+fn mana_reduction<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: &Ability,
+) -> bool {
+    ability
+        .mana_reduction()
+        .is_some_and(|less| crate::interpret::holds_for(s, t, slot, player, &less.condition))
+}
+
+/// `mana`, raised by `more` generic mana, less what `ability` takes off on its condition
+/// ([`Ability::mana_reduction`]). A symbol the cost doesn't have takes generic mana instead (see
+/// CR 118.7b).
+fn less_mana(ability: &Ability, mana: ManaCost, more: u64) -> ManaCost {
+    let more = u8::try_from(more).unwrap_or(u8::MAX);
+    let raised = mana.map_generic(|n| n.saturating_add(more));
+    (ability.mana_reduction()).map_or(raised, |less| raised.reduced_by(&less.mana))
+}
+
 /// Keeps in `c`, an activation that is beginning, what its cost is raised and reduced by
 /// through payment. `c`'s ability is on top of the stack.
 #[cold]
@@ -157,6 +186,9 @@ pub(in crate::casting) fn lock_activation_changes<L: Layout>(
     if rules.more > 0 {
         let more = L::Count::try_from_u64(rules.more.into()).ok_or(Full::here())?;
         c.set_activation_increase(more);
+    }
+    if mana_reduction(s, t, player, slot, ability) {
+        c.reduce_mana();
     }
     keep_reduction(s, t, c)
 }
@@ -276,7 +308,10 @@ fn changed_mana<L: Layout>(
     }
     let own = own_reduction(s, t, player, slot, ability)?;
     let rules = ability_cost::reductions(s, t, player, slot, ability);
-    let cost = rules.raised(cost);
+    let mut cost = rules.raised(cost);
+    if mana_reduction(s, t, player, slot, ability) {
+        cost = less_mana(ability, cost, 0);
+    }
     let mut reduction = ability_cost::reduction_of(cost, own, rules);
     // Before a target is chosen, the cost is the least that some legal target leaves.
     if ability_cost::may_be_aimed(t, ability) {

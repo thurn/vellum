@@ -93,9 +93,13 @@ pub(super) fn mode_bounds<L: Layout>(
     let Some(extra) = modal.extra else {
         return printed;
     };
-    let holds = itself
-        .spell
-        .is_some_and(|slot| crate::interpret::holds_for(s, t, slot, player, &extra.condition));
+    let holds = if let Some(slot) = itself.spell {
+        crate::interpret::holds_for(s, t, slot, player, &extra.condition)
+    } else {
+        // "When you cast this spell, choose one. If it was kicked, choose both instead."
+        choosing_trigger(s)
+            .is_some_and(|trigger| crate::interpret::holds(s, t, &trigger, &extra.condition))
+    };
     if holds {
         let min = if extra.optional {
             modal.choose.min
@@ -108,6 +112,24 @@ pub(super) fn mode_bounds<L: Layout>(
     }
 }
 
+/// The triggered ability on top of the stack, whose modes are being chosen, as the interpreter
+/// reads a trigger. It remembers the spell it triggered on, so what was paid for that spell is
+/// known even once the spell has left the stack. None for a spell or an activated ability.
+#[cold]
+#[inline(never)]
+fn choosing_trigger<L: Layout>(s: &State<L>) -> Option<PendingTrigger<L>> {
+    let entry = top(s);
+    let StackItem::Triggered { of, info } = entry.item else {
+        return None;
+    };
+    Some(PendingTrigger {
+        of,
+        info,
+        words: Some(entry.words),
+        batch: entry.batch,
+    })
+}
+
 /// The most modes the triggered ability on top of the stack may choose where it says "choose up
 /// to" an amount ([`vellum_card::ModeCount::up_to`]): the amount, read of the ability as its
 /// modes are chosen, and never more than it has modes, since none is chosen twice (see
@@ -115,16 +137,8 @@ pub(super) fn mode_bounds<L: Layout>(
 #[cold]
 #[inline(never)]
 fn most_up_to<L: Layout>(s: &State<L>, t: &GameTable, modal: &Modal) -> u8 {
-    let entry = top(s);
-    let (Some(&amount), StackItem::Triggered { of, info }) = (modal.choose.up_to, entry.item)
-    else {
+    let (Some(&amount), Some(trigger)) = (modal.choose.up_to, choosing_trigger(s)) else {
         return modal.choose.max;
-    };
-    let trigger = PendingTrigger {
-        of,
-        info,
-        words: Some(entry.words),
-        batch: entry.batch,
     };
     let most = crate::interpret::amount_of_trigger(s, t, &trigger, amount);
     // An amount too large to read is more than the ability has modes.
@@ -157,18 +171,24 @@ fn chosen_before<L: Layout>(s: &State<L>, entry: &StackEntry<L>, modal: &Modal) 
 #[cold]
 #[inline(never)]
 pub(super) fn of_trigger<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     modal: &Modal,
-) -> Option<CastStep<L>> {
+) -> Result<Option<CastStep<L>>, Full> {
     let entry = top(s);
     let (itself, player) = (Itself::top(entry), entry.controller());
     let x = vellum_kernel::UnsignedNumber::to_u64(entry.x);
     let legal = legal_modes(s, t, modal, player, itself, x, entry.source())
         & !chosen_before(s, entry, modal);
     let (min, max) = mode_bounds(s, t, modal, player, itself);
-    (max > 0 && legal.count_ones() >= u32::from(min.max(1)))
-        .then(|| CastStep::Modes(ModePicks::default()))
+    if max == 0 || legal.count_ones() < u32::from(min.max(1)) {
+        return Ok(None);
+    }
+    // "Choose both instead" leaves nothing to ask: each mode is legal and must be chosen.
+    if modal.extra.is_some() && !modal.repeat && min == every_mode(modal) {
+        return choose_all(s, t, false).map(Some);
+    }
+    Ok(Some(CastStep::Modes(ModePicks::default())))
 }
 
 /// Whether a player can announce a complete set of legal modes (see CR 601.2b). A spell with a
@@ -360,7 +380,9 @@ pub(super) fn can_finish(
 
 /// Checks the additional costs of the modes offered on the stack. A free cast replaces
 /// only the printed mana cost (see CR 118.9d): "any additional costs, cost increases,
-/// and cost reductions that affect that spell are applied to that alternative cost."
+/// and cost reductions that affect that spell are applied to that alternative cost." With them
+/// comes the most modes a caster can pay for in all, where each beyond the first costs
+/// escalate's cost.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -377,7 +399,7 @@ fn payable_on_stack<L: Layout>(
     picks: ModePicks,
     legal: u8,
     min: u8,
-) -> Result<u8, Full> {
+) -> Result<(u8, u8), Full> {
     use vellum_kernel::UnsignedNumber as _;
     let StackItem::Spell {
         object,
@@ -400,7 +422,7 @@ fn payable_on_stack<L: Layout>(
         s.cost_increase(object),
         c.free(),
     );
-    payable_modes(modal, picks, legal, min, |picks| {
+    let mut pays = |picks| {
         let cost = add_mode_costs(base, modal, picks);
         let cost = crate::continuous::rule_change::spell_cost(
             s,
@@ -413,7 +435,38 @@ fn payable_on_stack<L: Layout>(
             cost,
         )?;
         payability.covers(s, t, c, entry, fit_cost::<L>(cost)?)
-    })
+    };
+    let offered = payable_modes(modal, picks, legal, min, &mut pays)?;
+    let most = if modal.escalates() {
+        most_escalated(modal, picks, offered, &mut pays)?
+    } else {
+        u8::MAX
+    };
+    Ok((offered, most))
+}
+
+/// The most modes that can be chosen with `picks` among them and the rest among `offered`, as
+/// far as the caster can pay escalate's cost for each beyond the first
+/// (see CR 702.120a). Every mode adds the
+/// same cost, so which modes are tried doesn't matter.
+#[cold]
+#[inline(never)]
+fn most_escalated(
+    modal: &Modal,
+    picks: ModePicks,
+    offered: u8,
+    pays: &mut impl FnMut(ModePicks) -> Result<bool, Full>,
+) -> Result<u8, Full> {
+    let mut picks = picks;
+    while let left @ 1.. = unpicked(modal, picks, offered) {
+        let index = u8::try_from(left.trailing_zeros()).expect("the index of a bit in a byte");
+        let more = picks.with(ModeIx::new(index));
+        if !pays(more)? {
+            break;
+        }
+        picks = more;
+    }
+    Ok(picks.len())
 }
 
 #[cold]
@@ -450,11 +503,12 @@ pub(super) fn decision<L: Layout>(
         entry.source(),
     ) & !chosen_before(s, entry, modal);
     let costed = t.can(Capability::CostedModes) && modal.has_mode_costs();
-    let legal = if costed {
+    let (legal, affordable) = if costed {
         payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?
     } else {
-        unpicked(modal, picks, legal)
+        (unpicked(modal, picks, legal), u8::MAX)
     };
+    let max_choose = max_choose.min(affordable);
     for (index, _) in (0u8..).zip(modal.modes) {
         if legal & (1 << index) != 0 {
             list.push(Opt::Number(L::Count::from(index)))?;
@@ -464,7 +518,13 @@ pub(super) fn decision<L: Layout>(
         list.push(Opt::Pass)?;
     }
     let prompt = Prompt::new(Purpose::Modes)
-        .part(if costed { Part::CostedMode } else { Part::Pick })
+        // The modes of a spell with escalate have no costs of their own, so they are asked for as
+        // those of any "one or more" are.
+        .part(if costed && !modal.escalates() {
+            Part::CostedMode
+        } else {
+            Part::Pick
+        })
         .count(u16::from(max_choose))
         .most(u16::from(max_choose - picks.len()));
     // A spell's object, or the source of an activated ability (see CR 700.2a).
@@ -530,7 +590,7 @@ fn pick<L: Layout>(
             entry.source(),
         ) & !chosen_before(s, entry, modal);
         let available = if t.can(Capability::CostedModes) && modal.has_mode_costs() {
-            payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?
+            payable_on_stack(s, t, c, entry, modal, picks, legal, min_choose)?.0
         } else {
             unpicked(modal, picks, legal)
         };

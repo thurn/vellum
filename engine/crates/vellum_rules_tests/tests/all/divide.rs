@@ -55,6 +55,7 @@ const ABZAN_CHARM_FACE: Face = Face {
             ),
         ],
         spree: false,
+        escalate: ManaCost::NONE,
     })],
     ..Face::EMPTY
 };

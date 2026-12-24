@@ -7,7 +7,7 @@
 //! First strike
 //! Enchanted creature gets +2/+2 and has first strike.
 // End of the generated card header.
-// Provisional (unread a096dbf728db, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::SpearpointOread
@@ -20,6 +20,6 @@ const FACE: Face = Printed::SpearpointOread
             Modification::AddKeywords(Keywords::FIRST_STRIKE),
         ],
     })])
-    .casting(&[CastingOption::Bestow(mana("{5}{R}"))]);
+    .casting(&[CastingOption::bestow(mana("{5}{R}"))]);
 
 pub static CARD: CardDef = card(Card::SpearpointOread, &[FACE, FACE.bestowed()]);

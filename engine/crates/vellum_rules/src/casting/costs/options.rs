@@ -238,7 +238,7 @@ pub(super) fn option_sets_for<
                 }
                 CastingOption::Prototype { .. } => prototyped = true,
                 // Only the bestowed face is cast with bestow, and it only so (see CR 702.103a).
-                CastingOption::Bestow(_) => bestowed = true,
+                CastingOption::Bestow { .. } => bestowed = true,
                 // Only a foretold card is cast for its foretell cost (`foretold_sets`).
                 CastingOption::Foretell(_) if !FORETOLD => return false,
                 CastingOption::Foretell(_) => foretelling = true,

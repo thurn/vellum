@@ -26,6 +26,14 @@ pub struct OpeningHand {
     pub action: &'static Effect,
 }
 
+/// "This ability costs `mana` less to activate if `condition`"
+/// ([`Ability::costs_less_mana_if`]).
+#[derive(Clone, Copy, Debug)]
+pub struct ActivationReduction {
+    pub mana: crate::ManaCost,
+    pub condition: Condition,
+}
+
 impl OfKind {
     /// The control and spending restrictions of a mana ability.
     const fn mana(self) -> (Option<&'static Filter>, Option<&'static ManaRestriction>) {
@@ -33,6 +41,7 @@ impl OfKind {
             OfKind::Mana(filter, spend) => (filter, spend),
             OfKind::None
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -106,6 +115,7 @@ impl Ability {
             OfKind::None
             | OfKind::PlaySelfFrom(_)
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -156,6 +166,36 @@ impl Ability {
         matches!(self.of_kind, OfKind::Channel(_))
     }
 
+    /// "This ability costs {4}{B} less to activate if [condition]": the mana, symbols and all,
+    /// that `reduction` takes off this activation's cost while its condition holds as the
+    /// activation begins. A symbol the cost has none of takes generic mana ([CR 118.7b]): "If a
+    /// cost is reduced by an amount of colored or colorless mana, but the cost doesn't require
+    /// mana of that type, the cost is reduced by that amount of generic mana."
+    ///
+    /// [CR 118.7b]: https://yawgatog.com/resources/magic-rules/#R1187b
+    #[must_use]
+    pub const fn costs_less_mana_if(self, reduction: &'static ActivationReduction) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated)
+                && matches!(self.of_kind, OfKind::None | OfKind::CostLessIf(_)),
+            "an activated ability that uses no other kind-specific data"
+        );
+        Ability {
+            of_kind: OfKind::CostLessIf(reduction),
+            ..self
+        }
+    }
+
+    /// The mana its cost is reduced by on a condition ([`Ability::costs_less_mana_if`]).
+    #[inline]
+    pub const fn mana_reduction(&self) -> Option<&'static ActivationReduction> {
+        if let OfKind::CostLessIf(reduction) = self.of_kind {
+            Some(reduction)
+        } else {
+            None
+        }
+    }
+
     /// Reduces the generic mana in this activation's cost by the given amount.
     #[must_use]
     pub const fn costs_less_by(self, amount: &'static Amount) -> Ability {
@@ -180,6 +220,7 @@ impl Ability {
             OfKind::CostLessBy(amount) => Some(amount),
             OfKind::Channel(amount) => amount,
             OfKind::None
+            | OfKind::CostLessIf(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
             | OfKind::Trigger(_)
@@ -284,6 +325,7 @@ impl Ability {
             },
             OfKind::None
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -364,6 +406,7 @@ impl Ability {
             | OfKind::BandsWithOther(_)
             | OfKind::None
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -430,6 +473,7 @@ impl Ability {
             OfKind::BandsWithOther(quality) => Some(quality),
             OfKind::None
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -533,6 +577,7 @@ impl Ability {
             OfKind::Firebending => Some(&Trigger::ATTACKS),
             OfKind::None
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -574,6 +619,7 @@ impl Ability {
             OfKind::Replacement(replacement) => Some(replacement),
             OfKind::None
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -619,6 +665,7 @@ impl Ability {
             OfKind::ManaChange(change) => Some(change),
             OfKind::None
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
@@ -664,6 +711,7 @@ impl Ability {
             OfKind::Layer(layer) => Some(layer),
             OfKind::None
             | OfKind::CostLessBy(_)
+            | OfKind::CostLessIf(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
             | OfKind::Keyword(_)
