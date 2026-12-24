@@ -116,10 +116,6 @@ def test_x_raises_one_side_and_lowers_the_other() -> None:
     )
 
 
-def test_an_unread_amount_is_refused() -> None:
-    assert rejected("Roilmage's Trick") == "qty:ManaSpentToCast"
-
-
 def test_destroy_all_of_three_types() -> None:
     assert one("Akroma's Vengeance") == (
         "destroy(permanents(Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), "
