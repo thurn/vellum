@@ -2822,5 +2822,17 @@
     "card": "Greenhouse // Rickety Gazebo",
     "scenario": "generated 19: unlock Rickety Gazebo on the battlefield",
     "gap": "XMage asks which milled permanent cards to return, and the exporter writes no CHOICE command for that pick"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Intruding Soulrager",
+    "scenario": "generated 11: pay with Grand Entryway // Elegant Rotunda for ability 0 on the battlefield",
+    "gap": "XMage asks which Room to sacrifice for the cost, and the exporter writes no CHOICE command that answers it for a Room. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Victor, Valgavoth's Seneschal",
+    "scenario": "the second and third enchantment discard and then reanimate",
+    "gap": "XMage asks the opponent which card to discard even when they hold exactly one. Vellum discards it without asking, so the exporter has no answer to this extra choice. Forge plays the scenario."
   }
 ]
