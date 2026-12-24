@@ -449,17 +449,15 @@ const DREADMAW: &str = names::COLOSSAL_DREADMAW;
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 pub const DEPARTED_SOURCE_ENTERED_THIS_TURN: &[Scenario] = &[
+    // Disfigure targets only creatures, so XMage cannot give it the player the Myr targets.
     Scenario::new("Neriv doubles the damage of a creature that entered this turn and died")
-        .interaction(&[MYR, names::SHOCK])
-        .battlefield(
-            P0,
-            &[NERIV, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN],
-        )
-        .hand(P0, &[MYR, names::SHOCK])
+        .interaction(&[MYR, names::DISFIGURE])
+        .battlefield(P0, &[NERIV, names::MOUNTAIN, names::MOUNTAIN, names::SWAMP])
+        .hand(P0, &[MYR, names::DISFIGURE])
         .actions(&[
             ME.casts(MYR),
             Resolve,
-            ME.casts(names::SHOCK),
+            ME.casts(names::DISFIGURE),
             ME.targets(MYR),
             Resolve,
             ME.targets_player(THEM),
