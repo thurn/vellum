@@ -227,10 +227,9 @@ def test_aura_manifest_reference_is_rejected_even_when_phase_drops_the_attachmen
     assert error.value.node_kind == "effect:Manifest.followup"
 
 
-def test_exert_as_a_cost_is_rejected() -> None:
-    with pytest.raises(Unsupported) as error:
-        ability(spell("angel of condemnation", 1))
-    assert error.value.node_kind == "cost:Exert"
+def test_exert_as_a_cost_of_an_activated_ability() -> None:
+    drafted = ability(spell("angel of condemnation", 1))
+    assert "CostPart::EXERT" in drafted.builder
 
 
 @pytest.mark.parametrize(
