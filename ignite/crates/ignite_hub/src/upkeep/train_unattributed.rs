@@ -144,6 +144,11 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
                 }
                 continue;
             }
+            // An earlier train's repair fixed this check, and this train must carry that repair.
+            if record.owes_check(key) {
+                still_on = true;
+                continue;
+            }
             let Some(owner) = unattributed_owner(&tx, &owners, key)? else {
                 still_on = true;
                 continue;

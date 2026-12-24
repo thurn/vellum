@@ -14,7 +14,7 @@
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    Disposition, ExclusionConflict, Phase, Pin, Record, Response,
+    Disposition, ExclusionConflict, OwedAdaptation, Phase, Pin, Record, Response,
 };
 use ignite_core::traits::Result;
 use serde::{Deserialize, Serialize};
@@ -40,6 +40,8 @@ pub(in crate::tip) struct RepairState {
     pub blocked: Option<String>,
     pub exclusion_conflict: Option<ExclusionConflict>,
     pub dispositions: Vec<Disposition>,
+    #[serde(default)]
+    pub owed: Vec<OwedAdaptation>,
 }
 
 impl RepairState {
@@ -53,6 +55,7 @@ impl RepairState {
             blocked: record.blocked.clone(),
             exclusion_conflict: record.exclusion_conflict.clone(),
             dispositions: response.dispositions.clone(),
+            owed: record.owed.clone(),
         }
     }
 
@@ -66,6 +69,7 @@ impl RepairState {
         self.blocked.clone_from(&record.blocked);
         self.exclusion_conflict
             .clone_from(&record.exclusion_conflict);
+        self.owed.clone_from(&record.owed);
     }
 }
 
@@ -202,6 +206,7 @@ mod tests {
             defer_at: Some(Timestamp::EPOCH.plus_seconds(3600.0)),
             escalate_at: Timestamp::EPOCH.plus_seconds(7200.0),
             exclusion_conflict: None,
+            owed: Vec::new(),
         }
     }
 

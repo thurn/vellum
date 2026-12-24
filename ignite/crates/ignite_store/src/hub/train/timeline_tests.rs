@@ -229,6 +229,7 @@ fn upgrading_summarizes_old_evidence_and_infers_phases_from_the_journal() {
         defer_at: None,
         escalate_at: at(3600.),
         exclusion_conflict: None,
+        owed: Vec::new(),
     };
     conn.execute(
         "INSERT INTO train_records(id,record_json) VALUES(1,?1)",

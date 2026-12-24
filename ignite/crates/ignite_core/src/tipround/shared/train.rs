@@ -10,10 +10,12 @@ use crate::ids::{CheckName, Commit, InputHash, MachineId, TicketId};
 use crate::protocol::hub::ResultKey;
 use crate::time::Timestamp;
 
+mod owed;
 pub mod partial;
 pub mod portable;
 mod report;
 pub mod upload;
+pub use owed::{ADAPTATION_WAIT_SECONDS, OwedAdaptation, OwedState};
 pub use report::{
     BranchDecision, FamilyVerdictAge, HubLag, MissingEvidence, PlatformProgress, Report,
     VERDICT_BOUND_HOURS, VerdictAges,
@@ -134,6 +136,10 @@ pub struct Record {
     /// replacement ([`Remedy::Nominate`]). An older hub leaves it out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exclusion_conflict: Option<ExclusionConflict>,
+    /// The adaptations of earlier trains' repairs that had not landed on `staging` in time for
+    /// this cut (see [`OwedAdaptation`]). An older hub leaves it out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub owed: Vec<OwedAdaptation>,
 }
 
 /// An exclusion that conflicted at a head, and the ticket that owns its repair.
@@ -541,6 +547,18 @@ pub enum Action {
     },
     /// Check the claim, grant a short lease and record its first intent atomically.
     Append(Box<Append>),
+    /// The landing of an adaptation the train owes, replayed onto the train's head as
+    /// `commits`. The hub journals it as a repair, and its reply holds the lease for the push.
+    /// No commits, with the head as the target, means that the train already has the change.
+    Adopt {
+        mutation: Mutation,
+        commits: Vec<Commit>,
+    },
+    /// The landing of an owed adaptation conflicts with the train's head in `files`.
+    AdoptConflict {
+        lease: Lease,
+        files: Vec<String>,
+    },
     /// A clean replay with no tree change needs fresh covering passes.
     Forward {
         mutation: Mutation,
@@ -645,7 +663,8 @@ pub struct Response {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effect: Option<Effect>,
     /// Original range for the claimed staging propagation, even when a
-    /// later repair has already advanced the train.
+    /// later repair has already advanced the train. With a repair lease for an adaptation the
+    /// train owes, the adaptation's landing on `staging`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forward: Option<Box<Append>>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

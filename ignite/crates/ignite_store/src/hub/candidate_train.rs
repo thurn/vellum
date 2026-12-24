@@ -190,11 +190,13 @@ fn writer(
         | Action::PortableDone { .. } => None,
         Action::Intent(mutation)
         | Action::Forward { mutation, .. }
+        | Action::Adopt { mutation, .. }
         | Action::Defer { mutation, .. } => Some(&mutation.lease),
         Action::BrokenBuild { lease, .. }
         | Action::JoinBlocked { lease, .. }
         | Action::ExclusionBlocked { lease, .. }
         | Action::ForwardFailed { lease, .. }
+        | Action::AdoptConflict { lease, .. }
         | Action::VerificationBlocked { lease, .. }
         | Action::Retain { lease, .. }
         | Action::Renew(lease)
@@ -241,6 +243,14 @@ fn require_claim(
     operation: &Operation,
     response: &mut Response,
 ) -> Result<()> {
+    // A canonical verifier applies an adaptation that the train owes once it is on staging.
+    if matches!(operation, Operation::Repair(_))
+        && let Some(landed) = train::owed::next(tx, record)?
+        && landed.operation() == *operation
+    {
+        response.forward = Some(landed.repair(tx, record, &response.reference)?);
+        return Ok(());
+    }
     if !claimable(record, operation) {
         return Err(reject("the operation does not match the train phase"));
     }
@@ -255,6 +265,13 @@ fn require_claim(
                 response.obligations = train::earlier_obligations(tx, &record.pin, *os)?;
                 response.earlier_failures = train::earlier_failures(tx, &record.pin, *os)?;
                 response.switched_off = train::switch_offs::checks(tx, record.pin.train)?;
+                for check in train::owed::checks(record, *os) {
+                    for names in [&mut response.obligations, &mut response.earlier_failures] {
+                        if !names.contains(check) {
+                            names.push(check.clone());
+                        }
+                    }
+                }
             }
         } else {
             if plan.pending_staging || plan.operation().as_ref() != Some(operation) {
@@ -454,6 +471,7 @@ fn apply_operation(
     }
     let mut reply = Reply::default();
     let mut response = response_for(&state.status.policy);
+    let mut carried = false;
     if let Action::Diverged { master, .. } = action {
         selection::require_shipped(tx, status.active.as_ref(), master)?;
     }
@@ -471,6 +489,9 @@ fn apply_operation(
     {
         if !draining {
             selection::poll(tx, &mut state, master, staging, history, now)?;
+            if let Some(record) = train::status(tx)?.active {
+                carried = train::owed::refresh(tx, &record)?;
+            }
         } else if matches!(action, Action::Poll { .. })
             && let Some(record) = &status.active
         {
@@ -494,7 +515,8 @@ fn apply_operation(
     } else if !matches!(action, Action::Poll { .. }) {
         return Err(reject("there is no active train"));
     }
-    refresh_status(tx, &mut state, action, draining, now, &mut response)?;
+    let settles = !draining && (carried || settles_owed_work(action));
+    refresh_status(tx, &mut state, settles, now, &mut response)?;
     if let Some(record) = &response.status.active {
         if matches!(action, Action::Poll { .. } | Action::Claim { .. }) {
             response.joined = selection::joined(tx)?;
@@ -549,24 +571,29 @@ fn apply_operation(
     Ok(reply)
 }
 
+/// Whether `action` can settle the last write or adaptation that a verified train waited for.
+fn settles_owed_work(action: &Action) -> bool {
+    matches!(
+        action,
+        Action::Forward { .. }
+            | Action::ForwardFailed { .. }
+            | Action::Observed { .. }
+            | Action::Retain { .. }
+            | Action::Adopt { .. }
+            | Action::AdoptConflict { .. }
+    )
+}
+
 fn refresh_status(
     tx: &Transaction<'_>,
     state: &mut State,
-    action: &Action,
-    draining: bool,
+    settles: bool,
     now: Timestamp,
     response: &mut Response,
 ) -> Result<()> {
     response.status = train::status(tx)?;
     sync(tx, state, response.status.active.as_ref())?;
-    if !draining
-        && matches!(
-            action,
-            Action::Forward { .. }
-                | Action::ForwardFailed { .. }
-                | Action::Observed { .. }
-                | Action::Retain { .. }
-        )
+    if settles
         && let Some(record) = response.status.active.as_ref()
         && verifier::try_settle(tx, state, record, now)?
     {
@@ -603,10 +630,8 @@ fn recovery(
         Phase::Promoting if !draining || train::unfinished(tx, record.pin.train)?.is_some() => {
             Ok(Some(Operation::Promote))
         }
-        Phase::Reconciling => {
-            Ok(train::history::adaptations_ready(tx, record, history)?
-                .then_some(Operation::Reconcile))
-        }
+        Phase::Reconciling => Ok(train::history::adaptations_ready(tx, record, history, now)?
+            .then_some(Operation::Reconcile)),
         _ if draining => {
             if let Some(effect) = train::unfinished(tx, record.pin.train)? {
                 return Ok(Some(effect.intent.operation)
@@ -614,7 +639,10 @@ fn recovery(
             }
             Ok(train::deferral::next(tx, record, platform, now)?.filter(train::rollback::recovery))
         }
-        _ => train::deferral::next(tx, record, platform, now),
+        _ => match train::owed::next(tx, record)? {
+            Some(landed) => Ok(Some(landed.operation())),
+            None => train::deferral::next(tx, record, platform, now),
+        },
     }
 }
 
@@ -865,7 +893,7 @@ fn grant_claim(
             response.policy_hash = Some(train::policy_hash::current(tx, &state.status.policy)?);
             response.verifiers = state.status.policy.train_verifiers().into_keys().collect();
         }
-        response.train_commits = train::history::changes(tx, record)?;
+        response.train_commits = train::history::changes(tx, record, now)?;
         response.effect = response.effect.take().filter(|e| e.finalized_at.is_none());
     }
     if matches!(operation, Operation::Propagate(_)) {
@@ -916,6 +944,12 @@ fn journal(
     response: &mut Response,
 ) -> Result<()> {
     match action {
+        Action::Adopt { mutation, commits } => {
+            train::owed::begin(tx, mutation, commits, now, response)?;
+        }
+        Action::AdoptConflict { lease, files } => {
+            train::owed::conflicted(tx, lease, files, now)?;
+        }
         Action::Defer {
             mutation,
             sources,

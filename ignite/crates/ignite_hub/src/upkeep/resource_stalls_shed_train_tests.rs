@@ -43,6 +43,7 @@ fn train_repair(conn: &mut Connection, phase: Phase) -> TicketId {
         defer_at: Some(at(30)),
         escalate_at: at(360),
         exclusion_conflict: None,
+        owed: Vec::new(),
     };
     let tx = conn
         .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)

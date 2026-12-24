@@ -334,7 +334,9 @@ fn a_join_waits_ahead_of_the_landings_queued_for_the_staging_lease() {
     assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(JOIN));
 }
 
-fn awaiting_adaptation() -> (Fleet, TicketId) {
+/// A train that shipped its repair [`FIX`] 19 minutes ago, while the ticket that adapts the
+/// repair to staging is still open. The staging join is not offered yet.
+pub(super) fn awaiting_adaptation() -> (Fleet, TicketId) {
     let fleet = propagation::queued();
     propagation::replay(&fleet, CUT, COPY);
     *fleet.world.work.gate_fails.lock().unwrap() = true;
@@ -348,7 +350,7 @@ fn awaiting_adaptation() -> (Fleet, TicketId) {
     assert_eq!(fleet.recover(), TipOutcome::Verified);
     fleet.merge(CUT, JOIN);
     fleet.history(FIX, CUT, &[]);
-    fleet.world.clock.advance(7. * 3600.);
+    fleet.world.clock.advance(19. * 60.);
     assert!(
         fleet
             .local()
@@ -361,7 +363,7 @@ fn awaiting_adaptation() -> (Fleet, TicketId) {
 }
 
 #[test]
-fn a_pending_adaptation_allows_shipment_but_blocks_a_later_cut_until_it_lands() {
+fn an_adaptation_that_lands_within_20_minutes_is_part_of_the_join() {
     let (fleet, owner) = awaiting_adaptation();
     fleet
         .db

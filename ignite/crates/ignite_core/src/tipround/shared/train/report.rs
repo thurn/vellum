@@ -217,6 +217,8 @@ impl Report {
             if let Some(reason) = &train.blocked {
                 lines.push(format!("  Blocked by {reason}"));
             }
+            let owed = train.owed_lines(self.dispositions.iter().map(|entry| &entry.disposition));
+            lines.extend(owed.into_iter().map(|line| format!("  {line}")));
         } else {
             lines.push("No release train has been cut.".into());
         }

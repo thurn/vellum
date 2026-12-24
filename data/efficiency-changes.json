@@ -3655,5 +3655,10 @@
     "label": "A cloud landing refused only by checks that fail on `staging` too keeps running until the fleet has verified them, for up to 30 minutes, and then lands in the same command. Its worker used to release the ticket. From December 22, 4:25 PM to December 24, 2:35 AM Pacific, 2026, that happened 31 times. Recent requests were answered in 4 to 23 minutes, but the landing came a median of 125 minutes after the release, from a new container that built and checked everything again.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train completes 20 minutes after its promotion even if the ticket that adapts one of its repairs to staging is still open. The next train is cut on schedule, owes that adaptation, and is not promoted before it has it. Trains 29 to 33 waited 11 to 226 minutes there, with a median of 44.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

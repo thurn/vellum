@@ -1,11 +1,9 @@
 //! A shipped head can contain repairs and release-only reversions. The
 //! journal identifies each patch even when several commits form one repair.
 
-use ignite_core::ids::Commit;
+use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::emergency::EmergencyScope;
-use ignite_core::protocol::tickets::{
-    BatchRequest, Operation as Edit, Status, TicketFields, TicketType,
-};
+use ignite_core::protocol::tickets::{BatchRequest, Operation as Edit, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::{
     Policy,
@@ -14,7 +12,7 @@ use ignite_core::tipround::shared::{
         BranchDisposition::{
             Adaptation, Applied, Equivalent, IntentionalDifference, Removed, Retained,
         },
-        Effect, Lease, Mutation, Operation, Phase, Record, Response,
+        Effect, Lease, Mutation, Operation, Phase, Record, Response, TrainId,
     },
 };
 use rusqlite::{Connection, Transaction};
@@ -43,7 +41,16 @@ pub(crate) fn require_seal(conn: &Connection, record: &Record, policy: &Policy) 
     Ok(())
 }
 
-pub(crate) fn changes(conn: &Connection, record: &Record) -> Result<Vec<Commit>> {
+/// Whether `owner` is the ticket that upkeep filed to adapt the repair `source` of `train`.
+fn names(conn: &Connection, owner: &TicketId, source: &Commit, train: TrainId) -> Result<bool> {
+    Ok(tickets::load(conn, owner.as_str())?.is_some_and(|t| {
+        t.metadata
+            .get(train::ADAPTATION_KEY)
+            .is_some_and(|data| data["source"] == source.as_str() && data["train"] == train.0)
+    }))
+}
+
+pub(crate) fn changes(conn: &Connection, record: &Record, now: Timestamp) -> Result<Vec<Commit>> {
     let id = record.pin.train;
     let entries: Vec<Effect> = list(
         conn,
@@ -91,12 +98,12 @@ pub(crate) fn changes(conn: &Connection, record: &Record) -> Result<Vec<Commit>>
                     Applied(_) => true,
                     Equivalent(_) => !d.evidence.is_empty(),
                     IntentionalDifference(reason) => !reason.trim().is_empty(),
-                    Adaptation(owner) if record.phase == Phase::Promoting => {
-                        tickets::load(conn, owner.as_str())?.is_some_and(|t| {
-                            t.metadata.get(train::ADAPTATION_KEY).is_some_and(|data| {
-                                data["source"] == target.as_str() && data["train"] == id.0
-                            })
-                        })
+                    Adaptation(owner)
+                        if record.phase == Phase::Promoting
+                            || super::unfinished(conn, id)?.is_some()
+                            || super::owed::carries(conn, record, owner, now)? =>
+                    {
+                        names(conn, owner, target, id)?
                     }
                     _ => false,
                 };
@@ -146,37 +153,35 @@ pub(crate) fn changes(conn: &Connection, record: &Record) -> Result<Vec<Commit>>
 }
 
 /// A staging adaptation can land after shipment. Closing its ticket alone
-/// does not establish delivery. Require its receipt in the integration range.
+/// does not establish delivery. Require its receipt in the integration range. An adaptation
+/// still open 20 minutes after the promotion no longer holds the join, and its disposition stays
+/// unsettled for the next train (see `owed`).
 pub(crate) fn adaptations_ready(
     tx: &Transaction<'_>,
     record: &Record,
     history: &[Commit],
+    now: Timestamp,
 ) -> Result<bool> {
+    // The join is recorded and only its push is to be confirmed. An adaptation that landed
+    // after that join may be too late for the next cut, so its disposition is left alone.
+    if record.phase == Phase::Reconciling && super::unfinished(tx, record.pin.train)?.is_some() {
+        return Ok(true);
+    }
     for mut d in dispositions(tx, record.pin.train)? {
         let Adaptation(owner) = &d.staging else {
             continue;
         };
-        let Some(ticket) =
-            tickets::load(tx, owner.as_str())?.filter(|t| t.status == Status::Closed)
+        if super::owed::carries(tx, record, owner, now)? {
+            continue;
+        }
+        let Some(ticket) = tickets::load(tx, owner.as_str())? else {
+            return Ok(false);
+        };
+        let Some(receipt) =
+            super::owed::receipt(tx, &d, &ticket)?.filter(|sha| history.contains(sha))
         else {
             return Ok(false);
         };
-        let receipt = if ticket.landed_at.is_some() {
-            ticket.landed.and_then(|work| work.commits.last().cloned())
-        } else {
-            super::adaptation::replacement(tx, &d)?
-        };
-        let Some(receipt) = receipt.filter(|sha| history.contains(sha)) else {
-            return Ok(false);
-        };
-        if !tx.query_row(
-            "SELECT EXISTS(SELECT 1 FROM candidate_receipts
-             WHERE commit_sha=?1 AND accepted_at IS NOT NULL)",
-            [receipt.as_str()],
-            |r| r.get::<_, bool>(0),
-        )? {
-            return Ok(false);
-        }
         d.staging = Applied(receipt);
         propagation::update(tx, &d)?;
     }
@@ -195,7 +200,7 @@ pub(crate) fn begin(
     {
         return Err(reject("a manual stop prevents publication"));
     }
-    changes(tx, record)?;
+    changes(tx, record, now)?;
     if mutation.operation == Operation::Reconcile {
         return propagation::staging_intent(tx, mutation, &[], now, response);
     }

@@ -3,6 +3,7 @@
 
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::hub::ResultKey;
+use ignite_core::protocol::tickets::LandedWork;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     BranchDisposition::{Applied, Pending, Removed, Retained},
@@ -195,6 +196,23 @@ pub fn replaced(
 /// The ticket whose landing recorded `commit`, which may be abbreviated, and that landing's
 /// receipt (its last commit). A commit recorded by two landings belongs to the later one.
 pub(super) fn landing_of(conn: &Connection, commit: &Commit) -> Result<(TicketId, Commit)> {
+    let (ticket, landed) = landing_record(conn, commit)?;
+    let landed: serde_json::Value = decode(&landed)?;
+    let receipt = landed["commits"]
+        .as_array()
+        .and_then(|commits| commits.last())
+        .and_then(|c| c.as_str())
+        .ok_or_else(|| reject("the landing records no commits"))?;
+    Ok((ticket, parse("receipt", receipt)?))
+}
+
+/// The landing that recorded `commit`, with its ticket.
+pub(super) fn landed_work(conn: &Connection, commit: &Commit) -> Result<(TicketId, LandedWork)> {
+    let (ticket, landed) = landing_record(conn, commit)?;
+    Ok((ticket, decode(&landed)?))
+}
+
+fn landing_record(conn: &Connection, commit: &Commit) -> Result<(TicketId, String)> {
     const CURRENT: &str = "SELECT c.value, t.id, t.landed_at, t.landed
          FROM tickets t, json_each(t.landed, '$.commits') c
          WHERE t.landed IS NOT NULL AND c.value LIKE ?1 || '%' ORDER BY 3";
@@ -227,13 +245,7 @@ pub(super) fn landing_of(conn: &Connection, commit: &Commit) -> Result<(TicketId
     let Some((_, ticket, landed)) = rows.last() else {
         return Err(reject(&format!("no landing recorded the commit {commit}")));
     };
-    let landed: serde_json::Value = decode(landed)?;
-    let receipt = landed["commits"]
-        .as_array()
-        .and_then(|commits| commits.last())
-        .and_then(|c| c.as_str())
-        .ok_or_else(|| reject("the landing records no commits"))?;
-    Ok((parse("ticket", ticket)?, parse("receipt", receipt)?))
+    Ok((parse("ticket", ticket)?, landed.clone()))
 }
 
 /// When the hub accepted the landing whose receipt is `receipt` onto staging.

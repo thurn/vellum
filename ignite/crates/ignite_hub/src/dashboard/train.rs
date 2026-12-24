@@ -223,6 +223,17 @@ fn facts(summary: &timeline::Summary, deadline: Option<Timestamp>, now: Timestam
             ),
         ));
     }
+    if !summary.owes.is_empty() {
+        items.push((
+            "Owes".to_owned(),
+            summary
+                .owes
+                .iter()
+                .map(|l| esc(l))
+                .collect::<Vec<_>>()
+                .join("<br>"),
+        ));
+    }
     if let Some(build) = &record.broken_build {
         items.push(("Broken build".to_owned(), c::mono(build.check.as_str())));
     }

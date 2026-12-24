@@ -260,13 +260,18 @@ pub fn observe(
                 entry.intent.target
             );
             super::generations::advance(tx, &mut train, &cause, now)?;
-            train.pin.head = entry.intent.target;
-            if let Some(repair) = entry.repair.as_deref() {
+            train.pin.head = entry.intent.target.clone();
+            if !super::owed::applied(tx, &mut train, &entry)?
+                && let Some(repair) = entry.repair.as_deref()
+            {
                 super::repairs::enqueue(tx, &train.pin, repair)?;
             }
             transition(tx, &mut train, Phase::Verifying, now)?;
         }
-        Operation::Promote => transition(tx, &mut train, Phase::Reconciling, now)?,
+        Operation::Promote => {
+            super::owed::shipped(tx, &train)?;
+            transition(tx, &mut train, Phase::Reconciling, now)?;
+        }
         Operation::Reconcile => {
             super::safety::reconciled(tx)?;
             transition(tx, &mut train, Phase::Complete, now)?;

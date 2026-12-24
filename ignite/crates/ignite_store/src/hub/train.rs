@@ -26,6 +26,7 @@ pub mod generations;
 pub(super) mod history;
 mod journal;
 pub mod nomination;
+pub(crate) mod owed;
 pub mod partial;
 pub(crate) mod policy_hash;
 pub mod portable;
@@ -199,6 +200,7 @@ pub fn start(
         defer_at: None,
         escalate_at: now.plus_seconds(6.0 * 3600.0),
         exclusion_conflict: None,
+        owed: owed::at_cut(tx, members)?,
     };
     tx.execute(
         "INSERT INTO train_records(id,record_json) VALUES(?1,?2)",
@@ -444,6 +446,11 @@ fn apply_phase(
     if phase == Phase::Promoting && propagation::next(tx, train)?.is_some() {
         return Err(reject(
             "a staging repair still needs a verdict or an adaptation owner",
+        ));
+    }
+    if phase == Phase::Promoting && train.owes() {
+        return Err(reject(
+            "the train owes the staging adaptation of an earlier train's repair",
         ));
     }
     transition(tx, train, phase, now)

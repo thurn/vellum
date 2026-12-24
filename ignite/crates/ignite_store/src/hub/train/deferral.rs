@@ -74,11 +74,17 @@ pub(crate) fn next(
             .into_iter()
             .filter(|r| r.platform == os)
         {
-            if report.failed.iter().any(|key| {
-                record.broken_build.as_ref() == Some(key)
-                    || (window_over && !searched)
-                    || attributed.contains(key) == window_over
-            }) {
+            // An owed repair fixed these checks, so no landing of the cut broke them.
+            if report
+                .failed
+                .iter()
+                .filter(|key| !record.owes_check(key))
+                .any(|key| {
+                    record.broken_build.as_ref() == Some(key)
+                        || (window_over && !searched)
+                        || attributed.contains(key) == window_over
+                })
+            {
                 return Ok(Some(Operation::Attribute(os)));
             }
         }

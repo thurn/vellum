@@ -19,8 +19,18 @@ pub(crate) fn mark(tx: &Transaction<'_>, state: &Rollback) -> Result<()> {
 
 /// An exclusion survives a cut and belongs to the original receipt. Even
 /// after a staging undo its owner can land a replacement that legacy rounds
-/// cannot test against the original failure.
+/// cannot test against the original failure. A repair that `master` has and `staging` still lacks
+/// blocks it as well, because a legacy round would ship `staging` without the repair.
 pub(crate) fn excluded(tx: &Transaction<'_>) -> Result<bool> {
+    if let Some((ticket, source)) = super::owed::missing(tx)? {
+        mark(
+            tx,
+            &Rollback::Blocked(format!(
+                "Land adaptation {ticket} of shipped repair {source} on staging before disabling trains."
+            )),
+        )?;
+        return Ok(true);
+    }
     let Some(d) = exclusions(tx)?.into_iter().next() else {
         return Ok(false);
     };
@@ -65,7 +75,7 @@ pub(crate) fn poll(
             record.cut, record.expected_master
         ));
     }
-    history::adaptations_ready(tx, record, history)?;
+    history::adaptations_ready(tx, record, history, now)?;
     for d in dispositions(tx, pin.train)? {
         match &d.staging {
             BranchDisposition::Applied(copy) | BranchDisposition::Equivalent(copy)
@@ -90,7 +100,7 @@ pub(crate) fn poll(
         return Ok(());
     }
     // A journal gap cannot be explained by the absence of a disposition.
-    match history::changes(tx, record) {
+    match history::changes(tx, record, now) {
         Err(crate::StoreError::Rejected(reason)) => {
             return block(format!(
                 "Recover the staging decisions for train {} at {} before retiring it. {reason}",

@@ -20,7 +20,7 @@ use crate::Result;
 
 /// Apply `remedy` to the train at `pin` and return the train as it now stands.
 ///
-/// Only a staging adaptation can be nominated during reconciliation. No remedy
+/// Only a staging adaptation can be nominated during reconciliation or repair. No remedy
 /// can interrupt a Git operation waiting for an observation.
 pub fn apply(
     tx: &Transaction<'_>,
@@ -35,8 +35,14 @@ pub fn apply(
         return Err(reject("a train remedy needs a reason"));
     }
     let mut train = current(tx, pin)?;
+    let adaptation = match &remedy {
+        Remedy::Nominate { source, owner, .. } => {
+            train.phase == Phase::Reconciling || super::adaptation::owns(tx, source, owner)?
+        }
+        Remedy::Relist(_) | Remedy::Recut => false,
+    };
     if train.phase != Phase::Verifying
-        && !(train.phase == Phase::Reconciling && matches!(remedy, Remedy::Nominate { .. }))
+        && !(adaptation && matches!(train.phase, Phase::Reconciling | Phase::Repairing))
     {
         return Err(reject(
             "this remedy applies only while the train is verifying",
@@ -52,8 +58,8 @@ pub fn apply(
             receipt,
             owner,
         } => {
-            if train.phase == Phase::Reconciling {
-                super::adaptation::nominate(tx, &train, source, receipt, owner)?;
+            if adaptation {
+                super::adaptation::nominate(tx, source, receipt, owner)?;
             } else {
                 super::nomination::nominate(tx, &mut train, source, receipt, owner)?;
             }

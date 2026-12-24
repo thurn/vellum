@@ -107,6 +107,14 @@ fn owned(conn: &Connection, train: TrainId, now: Timestamp) -> Result<bool> {
             return Ok(true);
         }
     }
+    for owed in train::record(conn, train)?.into_iter().flat_map(|r| r.owed) {
+        if owed.is_open()
+            && tickets::load(conn, owed.ticket.as_str())?
+                .is_some_and(|ticket| ticket.status != Status::Closed)
+        {
+            return Ok(true);
+        }
+    }
     Ok(false)
 }
 

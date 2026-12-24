@@ -199,11 +199,13 @@ pub(super) fn try_settle(
     {
         return Err(reject("incomplete or conflicting canonical train evidence"));
     }
-    let missing = missing_witnesses(tx, state, record, &all, now)?;
+    let mut missing = missing_witnesses(tx, state, record, &all, now)?;
+    let switched_off = train::switch_offs::checks(tx, record.pin.train)?;
+    missing.extend(train::owed::deferred(record, &all, &switched_off));
     if !missing.is_empty() {
         reopen(state, &all, &missing);
         eprintln!(
-            "ignite hub: train {} generation {} is missing displaced checks ({} in all, such as \
+            "ignite hub: train {} generation {} is missing displaced or owed checks ({} in all, such as \
              {}); its verifiers list the head again",
             record.pin.train.0,
             record.pin.generation,
@@ -227,7 +229,8 @@ pub(super) fn try_settle(
     };
     if train::unfinished(tx, record.pin.train)?.is_some()
         || (phase == Phase::Promoting
-            && (train::propagation::next(tx, record)?.is_some()
+            && (record.owes()
+                || train::propagation::next(tx, record)?.is_some()
                 || train::restoration::plan(tx, record.pin.train)?.pending_staging))
     {
         return Ok(false);

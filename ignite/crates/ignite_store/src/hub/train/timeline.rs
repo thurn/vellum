@@ -241,6 +241,8 @@ pub struct Summary {
     pub completed_at: Option<Timestamp>,
     /// Each phase the train entered, oldest first (see [`phases`]).
     pub phases: Vec<PhaseEntry>,
+    /// The staging adaptations it owes or left to the next train, one sentence each.
+    pub owes: Vec<String>,
 }
 
 /// Every train the hub has kept, newest first.
@@ -297,6 +299,7 @@ fn summary(conn: &Connection, record: Record) -> Result<Summary> {
         repairs: repairs as usize,
         failed_checks,
         phases,
+        owes: record.owed_lines(super::dispositions(conn, record.pin.train)?.iter()),
         record,
     })
 }

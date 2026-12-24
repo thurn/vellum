@@ -360,3 +360,27 @@ fn a_train_journal_says_why_each_generation_began() {
         "the cause is given: {journal}"
     );
 }
+
+#[test]
+fn the_trains_pages_name_the_adaptation_a_train_owes() {
+    use ignite_core::tipround::shared::train::{OwedAdaptation, OwedState, TrainId};
+
+    let conn = seeded();
+    let mut record = train::status(&conn).unwrap().active.unwrap();
+    record.owed = vec![OwedAdaptation {
+        train: TrainId(7),
+        source: sha("dddd"),
+        ticket: "ADAPT".parse().unwrap(),
+        checks: vec![key("unit:fixed")],
+        state: OwedState::Open,
+    }];
+    conn.execute(
+        "UPDATE train_records SET record_json=?1",
+        [serde_json::to_string(&record).unwrap()],
+    )
+    .unwrap();
+    assert!(page(&conn, "/trains").contains("owes ADAPT"));
+    let body = page(&conn, "/trains/1");
+    assert!(body.contains("Owes adaptation ADAPT of train 7"), "{body}");
+    assert!(body.contains("It must pass unit:fixed."), "{body}");
+}

@@ -42,8 +42,8 @@ pub enum TrainCommand {
         #[arg(long)]
         reason: String,
     },
-    /// Name another ticket's fix for a deferred landing during verification or for a
-    /// closed staging adaptation during reconciliation.
+    /// Name another ticket's fix for a deferred landing during verification, or for a
+    /// closed staging adaptation that a train waits for.
     Nominate {
         /// The deferred landing or the train repair awaiting adaptation.
         source: String,
@@ -104,7 +104,7 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
         .status
         .active
         .ok_or_else(|| Failure::new(Exit::Conflict, "no release train is active"))?;
-    let pin = record.pin;
+    let pin = record.pin.clone();
     let (value, after) = send(
         hub,
         Action::Remedy {
@@ -133,6 +133,18 @@ pub fn execute(hub: &Hub, command: &TrainCommand) -> Result<Reply> {
              verifier to confirm the receipt in staging history.",
             pin.train.0
         ),
+        Remedy::Nominate { receipt, owner, .. }
+            if record
+                .owed
+                .iter()
+                .any(|owed| owed.ticket == owner && owed.is_open()) =>
+        {
+            format!(
+                "Nominated {receipt} for adaptation {owner}, which release train {} owes. A \
+                 verifier will apply that landing to the train.",
+                pin.train.0
+            )
+        }
         Remedy::Nominate {
             source, receipt, ..
         } => format!(

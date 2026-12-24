@@ -119,6 +119,9 @@ impl TipVerifier {
         response: &Response,
         claim: &Claim,
     ) -> Result<TipOutcome> {
+        if let Operation::Repair(receipt) = op {
+            return self.adopt(ctx, claim, record, response, receipt);
+        }
         if let Operation::Exclude(source) = op {
             return claim.renewing(ctx, self.renew_every, || {
                 let target = match self.exclude(ctx, record, response, source) {
@@ -158,7 +161,14 @@ impl TipVerifier {
                     .iter()
                     .find(|r| r.platform == *os && r.pin == record.pin)
                     .ok_or_else(|| Error::Conflict("missing failure evidence".into()))?;
-                self.attribute(ctx, claim, response, record, &groups, &failed.failed)
+                // No landing of the cut broke a check that an owed repair fixed.
+                let failed: Vec<_> = failed
+                    .failed
+                    .iter()
+                    .filter(|key| !record.owes_check(key))
+                    .cloned()
+                    .collect();
+                self.attribute(ctx, claim, response, record, &groups, &failed)
             }
             Operation::RevertStaging(source) => {
                 self.stage_undo(ctx, claim, response, record, &groups, source)

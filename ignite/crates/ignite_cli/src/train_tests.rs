@@ -32,6 +32,7 @@ fn report(pin: &Pin) -> Report {
         defer_at: None,
         escalate_at: at("2026-12-16T04:01:00.000Z"),
         exclusion_conflict: None,
+        owed: Vec::new(),
         verification_blocks: std::collections::BTreeMap::new(),
     };
     let deadline = record.started_at.plus_seconds(180.0 * 60.0);

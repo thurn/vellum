@@ -489,7 +489,7 @@ fn observe_promotion(
     let commits = report.promoted.as_ref().expect("checked promotion");
     let (record, _) = super::train::authorize(tx, lease, now)?;
     super::train::history::require_seal(tx, &record, &policy)?;
-    let changes = super::train::history::changes(tx, &record)?;
+    let changes = super::train::history::changes(tx, &record, now)?;
     let groups = super::train::groups(tx, lease.pin.train)?;
     let join = super::candidate_round::joined(tx)?.filter(|j| j != &record.expected_master);
     let history = commits.iter().filter(|e| Some(&e.commit) != join.as_ref());

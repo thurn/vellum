@@ -3,19 +3,24 @@
 
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::tickets::{Status, Ticket};
-use ignite_core::tipround::shared::train::{
-    ADAPTATION_KEY, BranchDisposition::Adaptation, Disposition, Record,
-};
+use ignite_core::tipround::shared::train::{ADAPTATION_KEY, Disposition};
 use rusqlite::{Connection, Transaction, params};
 
-use super::{dispositions, reject, restoration, sql_id, status};
+use super::{list, reject, restoration, sql_id};
 use crate::Result;
 use crate::hub::{results::parse, tickets};
 
-fn pending(conn: &Connection, train: &Record, owner: &TicketId) -> Result<Option<Disposition>> {
-    Ok(dispositions(conn, train.pin.train)?
-        .into_iter()
-        .find(|d| matches!(&d.staging, Adaptation(id) if id == owner)))
+/// The repair that `owner` still has to deliver to `staging`. Its train may be complete, with
+/// the adaptation left to the next one (see `owed`).
+fn pending(conn: &Connection, owner: &TicketId) -> Result<Option<Disposition>> {
+    Ok(list(
+        conn,
+        "SELECT disposition_json FROM train_dispositions
+         WHERE json_extract(disposition_json,'$.staging.adaptation')=?1 ORDER BY train",
+        [owner.as_str()],
+    )?
+    .into_iter()
+    .next())
 }
 
 pub(super) fn replacement(conn: &Connection, d: &Disposition) -> Result<Option<Commit>> {
@@ -25,6 +30,11 @@ pub(super) fn replacement(conn: &Connection, d: &Disposition) -> Result<Option<C
         |r| r.get(0),
     )?;
     sha.map(|s| parse("adaptation receipt", &s)).transpose()
+}
+
+/// Whether `owner` still has to deliver the repair `source` to `staging`.
+pub(super) fn owns(conn: &Connection, source: &Commit, owner: &TicketId) -> Result<bool> {
+    Ok(pending(conn, owner)?.is_some_and(|d| d.source == *source))
 }
 
 fn missing(owner: &TicketId) -> crate::StoreError {
@@ -38,8 +48,7 @@ fn missing(owner: &TicketId) -> crate::StoreError {
 pub(in crate::hub) fn guard_close(conn: &Connection, ticket: &Ticket) -> Result<()> {
     if ticket.landed_at.is_none()
         && ticket.metadata.contains_key(ADAPTATION_KEY)
-        && let Some(train) = status(conn)?.active
-        && let Some(d) = pending(conn, &train, &ticket.id)?
+        && let Some(d) = pending(conn, &ticket.id)?
         && replacement(conn, &d)?.is_none()
     {
         return Err(missing(&ticket.id));
@@ -48,9 +57,7 @@ pub(in crate::hub) fn guard_close(conn: &Connection, ticket: &Ticket) -> Result<
 }
 
 pub(super) fn close(tx: &Transaction<'_>, owner: &TicketId, fix: Option<&Commit>) -> Result<()> {
-    if let Some(train) = status(tx)?.active
-        && let Some(d) = pending(tx, &train, owner)?
-    {
+    if let Some(d) = pending(tx, owner)? {
         record(tx, &d, fix.ok_or_else(|| missing(owner))?)?;
     }
     Ok(())
@@ -60,12 +67,11 @@ pub(super) fn close(tx: &Transaction<'_>, owner: &TicketId, fix: Option<&Commit>
 /// nomination is possible until a verifier confirms the receipt in the integration range.
 pub(super) fn nominate(
     tx: &Transaction<'_>,
-    train: &Record,
     source: &Commit,
     receipt: &Commit,
     owner: &TicketId,
 ) -> Result<()> {
-    let d = pending(tx, train, owner)?
+    let d = pending(tx, owner)?
         .filter(|d| &d.source == source)
         .ok_or_else(|| reject("the ticket does not own this pending staging adaptation"))?;
     if !tickets::load(tx, owner.as_str())?

@@ -288,6 +288,7 @@ impl TipVerifier {
         if !ctx.git.is_ancestor(&record.cut, base)? {
             return Err(Error::Conflict("staging lost the released cut".into()));
         }
+        let mut owed = Vec::new();
         for decision in &response.dispositions {
             match &decision.staging {
                 BranchDisposition::Applied(copy)
@@ -301,7 +302,12 @@ impl TipVerifier {
                     }
                 }
                 BranchDisposition::Retained | BranchDisposition::IntentionalDifference(_) => {}
-                _ => {
+                // The hub offers the join while an adaptation is open only once it has waited
+                // long enough. The next train owes what `staging` still lacks.
+                BranchDisposition::Adaptation(ticket) => {
+                    owed.push(format!("- {ticket} adapts {}", decision.source));
+                }
+                BranchDisposition::Pending => {
                     return Err(Error::Conflict(
                         "a staging disposition is unresolved".into(),
                     ));
@@ -311,13 +317,15 @@ impl TipVerifier {
         if ctx.git.is_ancestor(shipped, base)? {
             return Ok(Ok(base.clone()));
         }
-        let merge = match ctx.git.reconcile(
-            &ctx.repo,
-            base,
-            shipped,
-            base,
-            "chore: reconcile the shipped release with staging",
-        ) {
+        let mut message = "chore: reconcile the shipped release with staging".to_owned();
+        if !owed.is_empty() {
+            message.push_str(
+                "\n\nStaging keeps its own side of every file. It still lacks these repairs of the \
+                 release, and the next train waits for the tickets that adapt them:\n",
+            );
+            message.push_str(&owed.join("\n"));
+        }
+        let merge = match ctx.git.reconcile(&ctx.repo, base, shipped, base, &message) {
             Ok(merge) => merge,
             Err(Error::Conflict(reason)) => return Ok(Err(reason)),
             Err(error) => return Err(error),

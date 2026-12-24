@@ -596,6 +596,7 @@ fn conflicted_record(pin: &shared::train::Pin) -> shared::train::Record {
             owner: "T1".parse().unwrap(),
             reason: "the inverse patch conflicts".into(),
         }),
+        owed: Vec::new(),
     }
 }
 

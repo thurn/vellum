@@ -5881,8 +5881,10 @@ patch applied and its gate passed, and the next train could not be cut.
 The hub queues each train fix for a gated cherry-pick onto current `staging`,
 once per source commit. It first proves whether an equivalent fix already
 exists. A conflict becomes a durable P0 adaptation ticket, and shipment does not
-wait for it. The next train does, because the train is not complete until the
-ticket lands. So the ticket has allocation 1000, counts as work that holds
+wait for it. The train's join with `staging` waits for it for 20 minutes, and
+after that the next train owes it (see
+[Adaptations that the next train owes](#adaptations-that-the-next-train-owes)).
+So the ticket has allocation 1000, counts as work that holds
 `master` back until then, and may use the build slot reserved for such work. The
 machine that holds the author's transcript is only a preference in its metadata,
 with no `machine:` label (see
@@ -6054,11 +6056,52 @@ landing can move the tip a second time. The copy of a repair takes the lease the
 same way (see step 3 above, under what happens after a repair lands). Before
 this, landings moved `staging` during each gate of train 32's join on December
 23, 2026. A conflict gets a P0 owner and does not undo the shipment. No
-published branch is rewritten. A pending adaptation must resolve, or its work
-stay excluded, before that work ships again. The ledger credits delivery from
+published branch is rewritten. A pending adaptation holds the join for 20
+minutes after the promotion, and then passes to the next train (see below). The ledger credits delivery from
 the exclusions recorded with the observed promotion. A deferred change keeps its
 original receipt and earns credit once, when its verified replacement reaches
 `master`. A reconciliation merge is never counted as product work.
+
+### Adaptations that the next train owes
+
+No train is cut while another is reconciling. Until 2026-12-24 a train stayed
+there until the adaptation of each of its repairs had landed on `staging`, which
+took a median of 44 minutes and, for train 33, 226 minutes.
+
+When 20 minutes have passed since the promotion and only open adaptation tickets
+hold the join, the hub now offers the join without them. The join keeps
+`staging`'s own side of every file, and its commit message names each ticket and
+the repair it adapts. The train completes, and the next cut follows the ordinary
+rules. An adaptation ticket that was closed without a landing still holds the
+join until `ignite train nominate` names the landing that replaced it.
+
+At the next cut the hub looks at each adaptation that completed trains left
+open. One whose landing is in the cut is settled, and nothing is owed. The train
+owes each of the others, and its record names the repair, the ticket and the
+checks that the repair fixed. `master` already has that repair, so:
+
+- The train is not promoted while it owes an adaptation, even if every check has
+  passed.
+- The checks that the repair fixed are required on the train. No verifier defers
+  them, also after the train's deadline, and upkeep never switches one off for
+  the train.
+- While the adaptation is open, a failure of one of those checks gets no repair
+  ticket, because the adaptation is its repair. No landing of the cut is searched
+  for or reverted for it.
+- The ticket still counts as work that holds `master` back.
+
+Once the adaptation lands on `staging`, a canonical verifier replays its commits
+onto the train and pushes them, as a repair does. That starts a new generation,
+which has to pass everything the train requires. The change came from `staging`,
+so nothing is copied back there. If the replay changes nothing, the train
+already has the change and keeps its verdicts. If the replay conflicts, it is
+not tried again on that train. A failure of the owed checks then gets an
+ordinary repair ticket, whose text names the landing and the conflicting files,
+and the train ships once those checks pass on it. If the ticket is closed
+without a landing, nominate the landing that replaced it.
+
+Trains cannot be turned off while a repair that shipped is still missing from
+`staging`, because the promotion that follows would remove it from `master`.
 
 ### The freeze
 
@@ -6129,7 +6172,9 @@ which is true while later trains still apply it.
 evidence for the current generation (listing complete or not, and how many
 checks are required, passed, failed, without a verdict and deferred), and the
 journal: every Git effect of the train, every operator remedy below and every
-new generation with its cause, oldest first, with who asked and why.
+new generation with its cause, oldest first, with who asked and why. Under the
+first block it names each adaptation the train owes, with its ticket, the repair
+and the checks, or each one that a complete train left to the next.
 
 The dashboard's Trains page (`/trains`) lists every train the hub has kept, with
 its state, cut time, time to ship, landings, tickets, generations, failed
@@ -6142,7 +6187,8 @@ the landings. A family's page (`/trains/<id>/<generation>/<platform>/<family>`)
 lists that family's checks one by one with their verdicts. The hub logs each
 phase change and every round in `train_phases` and `train_round_log`, and
 summarizes each platform's evidence when it is saved, because the evidence of
-one platform lists every required check and is too large to read for a page. A
+one platform lists every required check and is too large to read for a page. Both
+pages name the adaptations that a train owes. A
 train that ran before the log existed shows phase times read from its Git
 journal.
 
@@ -6188,6 +6234,11 @@ machine and the reason in the journal.
   Every canonical verifier then runs the deferred landing's original failing
   checks again at the same head, and the exclusion lifts only once all of them
   pass. Use it when a later landing under another ticket fixed the failure.
+
+  The same command names the landing that replaced an adaptation closed without
+  one: `<source>` is the repair on the train that shipped it, and `--owner` is
+  the adaptation ticket. This works while that train is reconciling, and while a
+  later train that owes the adaptation is verifying or repairing.
 
   The owner ticket cannot simply close either. `ignite close` of a ticket that
   owns a deferred landing with no replacement is refused, because nothing else

@@ -1,6 +1,7 @@
 //! Own a train failure from its first confirmed verdict through repair or deferral.
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::fmt::Write as _;
 
 use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::protocol::hub::{ResultKey, TrainFailure, TrainRegression};
@@ -9,7 +10,7 @@ use ignite_core::protocol::tickets::{
 };
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
-    Evidence, LandingGroup, Operation as TrainOperation, Phase, Record,
+    Evidence, LandingGroup, Operation as TrainOperation, OwedState, Phase, Record,
 };
 use ignite_store::hub::{
     batch::{self, BatchOutcome},
@@ -124,6 +125,15 @@ pub(super) fn pass(conn: &mut Connection, now: Timestamp) -> Result<Vec<Filed>> 
             .map(|r| (r, true));
         for (result, no_verdict) in failures.chain(unanswered) {
             if switched_off.contains(&result.check) {
+                continue;
+            }
+            // An earlier train's repair fixed this check, and its staging adaptation is on its
+            // way to this train. A second repair here would do the same work.
+            if train
+                .owed
+                .iter()
+                .any(|owed| owed.is_open() && owed.covers(result))
+            {
                 continue;
             }
             let sighting = Sighting {
@@ -611,8 +621,9 @@ fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> Ticke
         .filter(|_| label == repairs::LABEL)
         .map_or_else(String::new, held_note);
     let body = format!(
-        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}{unanswered}{landing}{waiting}",
+        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}{unanswered}{}{landing}{waiting}",
         train.pin.head,
+        conflicted_note(train, repair),
     );
     let context = json!({"base": train.expected_master, "repair": repair});
     let mut labels = vec![filing::HUB_LABEL.into(), label.into(), "tier:high".into()];
@@ -628,6 +639,35 @@ fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> Ticke
         metadata: Some(BTreeMap::from([("release_train".into(), context)])),
         ..TicketFields::default()
     }
+}
+
+/// Names the staging adaptations that fix this repair's checks on `staging` and conflicted when a
+/// verifier applied them to the train.
+fn conflicted_note(train: &Record, repair: &Repair) -> String {
+    let mut note = String::new();
+    for owed in &train.owed {
+        let OwedState::Conflicted { receipt, files, .. } = &owed.state else {
+            continue;
+        };
+        if repair
+            .evidence
+            .iter()
+            .filter_map(|seen| seen.result.as_ref())
+            .any(|key| owed.covers(key))
+        {
+            let _ = write!(
+                note,
+                "\n\nRelease train {} already shipped a repair for some of these checks as {}, \
+                 and {} landed it on staging as {receipt}. That landing conflicts with this \
+                 train in {}. Apply the same change to the train by hand.",
+                owed.train.0,
+                owed.source,
+                owed.ticket,
+                files.join(", ")
+            );
+        }
+    }
+    note
 }
 
 /// Which checks a repair's worker runs by hand, because the train waits for them and then for the

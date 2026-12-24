@@ -89,6 +89,7 @@ fn train(pin: Pin, phase: Phase) -> Record {
         defer_at: None,
         escalate_at: at(21600.0),
         exclusion_conflict: None,
+        owed: Vec::new(),
     }
 }
 
@@ -289,4 +290,26 @@ fn an_adaptation_holds_master_back_only_until_its_train_is_complete() {
             "{phase:?}"
         );
     }
+}
+
+/// The train completed without the adaptation, so the next train cannot ship until it lands.
+#[test]
+fn an_adaptation_left_to_the_next_train_still_holds_master_back() {
+    let mut conn = open();
+    let id = adaptation(&mut conn, Phase::Complete);
+    let holds = |conn: &Connection| held::holds_master_id(conn, id.as_str()).unwrap();
+    assert!(!holds(&conn));
+    conn.execute(
+        "INSERT INTO train_dispositions(train,source,excluded,disposition_json)
+         VALUES (1,'eeee',0,?1)",
+        [json!({"staging": {"adaptation": id.as_str()}}).to_string()],
+    )
+    .unwrap();
+    assert!(holds(&conn));
+    conn.execute(
+        "UPDATE train_dispositions SET disposition_json=?1",
+        [json!({"staging": {"applied": "ffff"}}).to_string()],
+    )
+    .unwrap();
+    assert!(!holds(&conn));
 }

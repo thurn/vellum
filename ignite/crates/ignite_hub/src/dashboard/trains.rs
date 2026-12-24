@@ -223,7 +223,11 @@ fn list(root: &str, summaries: &[Summary], now: Timestamp) -> String {
             let record = &summary.record;
             let id = record.pin.train.0;
             let (label, tone) = outcome(record);
-            let state = c::dot(tone, label, record.blocked.as_deref());
+            let mut state = c::dot(tone, label, record.blocked.as_deref());
+            for owed in record.owed.iter().filter(|owed| owed.is_open()) {
+                state.push(' ');
+                state.push_str(&c::muted(&esc(&format!("owes {}", owed.ticket))));
+            }
             let took = match summary.shipped_at {
                 Some(shipped) => duration(shipped.seconds_since(record.started_at)),
                 None if record.phase == Phase::Complete => "–".to_owned(),

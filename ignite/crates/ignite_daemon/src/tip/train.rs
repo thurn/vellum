@@ -8,8 +8,8 @@ use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::hub::{TipClaim, TipClaimReply};
 use ignite_core::tipround::shared::train::{
-    Action, Evidence, Lease, Mutation, Operation, Phase, Pin, Request, Response, RoundOutcome,
-    VERSION,
+    Action, Effect, Evidence, Lease, Mutation, Operation, Phase, Pin, Record, Request, Response,
+    RoundOutcome, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Reply};
 use ignite_core::traits::{Error, Push, Result};
@@ -21,6 +21,7 @@ use super::round::require_running;
 use super::{TipCheck, TipOutcome, TipVerifier, cache, meter};
 use crate::server::Context;
 
+mod adopt;
 mod after;
 mod delivery;
 mod discover;
@@ -299,24 +300,8 @@ impl TipVerifier {
         let Some(record) = &response.status.active else {
             return Ok(self.sweep_target(ctx, &master));
         };
-        // A worker can disappear after the remote accepts its repair. A
-        // canonical host can take over the expired lease to report the ref,
-        // but even the original worker must never repeat the push.
         if let Some(effect) = response.effect.as_ref().filter(|e| e.repair.is_some()) {
-            if observed.as_ref() == Some(&effect.intent.target)
-                && (response.status.rollback.is_some()
-                    || effect.intent.lease.expires_at <= ctx.clock.now())
-            {
-                let (lease, _) = claim(ctx, &record.pin, effect.intent.operation.clone())?;
-                send(
-                    ctx,
-                    Action::Observed {
-                        lease,
-                        effect: effect.intent.id(),
-                        remote: observed,
-                    },
-                )?;
-            }
+            settle_repair(ctx, record, effect, &response, observed)?;
             return Ok(None);
         }
         // The staging copy of a repair, or the staging revert of a landing the train already
@@ -519,6 +504,36 @@ impl TipVerifier {
 
 /// The journal grants a push only on the first committed intent. If either
 /// reply was lost, even the original writer can only read and report the ref.
+/// Reports the train ref once an unfinished push of a repair has moved it. A worker can disappear
+/// after the remote accepts its repair. A canonical host can take over the expired lease to report
+/// the ref, but even the original worker must never repeat the push. The one exception is an
+/// adaptation that this machine itself was applying to the train (see [`adopt::resume`]).
+fn settle_repair(
+    ctx: &Context,
+    record: &Record,
+    effect: &Effect,
+    response: &Response,
+    observed: Option<Commit>,
+) -> Result<()> {
+    if response.status.rollback.is_none() && effect.intent.lease.expires_at > ctx.clock.now() {
+        return Ok(());
+    }
+    if observed.as_ref() == Some(&effect.intent.target) {
+        let (lease, _) = claim(ctx, &record.pin, effect.intent.operation.clone())?;
+        send(
+            ctx,
+            Action::Observed {
+                lease,
+                effect: effect.intent.id(),
+                remote: observed,
+            },
+        )?;
+    } else if observed.as_ref() == Some(&record.pin.head) {
+        adopt::resume(ctx, record, effect)?;
+    }
+    Ok(())
+}
+
 fn prepare(ctx: &Context, pin: &Pin) -> Result<Commit> {
     let (lease, response) = claim(ctx, pin, Operation::Cut)?;
     let mut failure = None;
