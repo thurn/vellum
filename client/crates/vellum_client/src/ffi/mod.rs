@@ -310,7 +310,8 @@ pub unsafe extern "C" fn vellum_client_panic_on_next_call(app: *mut VellumClient
     unsafe { panic_on_next_call(app) };
 }
 
-/// Makes one frame outlast the restart threshold in the desktop recovery smoke test.
+/// Makes one frame outlast the restart threshold in the desktop recovery smoke test, and lets
+/// the watchdog restart this process, which a `tools` build otherwise never does.
 ///
 /// # Safety
 ///
@@ -322,6 +323,7 @@ pub unsafe extern "C" fn vellum_client_hang_next_frame(app: *mut VellumClient) {
     // SAFETY: the caller's promise.
     if let Some(client) = unsafe { app.as_mut() } {
         client.hang_frame = true;
+        crate::recovery::arm_restart();
     }
 }
 

@@ -6,16 +6,44 @@
 //! suggested commands shown in the console on the first drawn frame.
 
 use std::path::Path;
+#[cfg(feature = "tools")]
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use vellum_console::{Line, Span, TokenClass};
 use vellum_messages::Msg;
 use vellum_session::journal;
 use vellum_update::{RELOAD_REASON_RECOVERY, RecoveryMarker, RecoveryReason, has_game_in_progress};
 
-/// Called on the watchdog thread just before it ends the process. A phone reads the
-/// marker on its next launch. On desktop even a player who declined crash collection
-/// needs a monitor to restart the host, so start one on demand without a dump socket.
-pub(crate) fn frame_hang(data: &Path, call: &str, relaunch: bool) {
+/// Whether a call that hangs restarts a `tools` build, as it always restarts an installed app.
+/// `vellum_client_hang_next_frame` sets it for the smoke test of the restart.
+///
+/// The `tools` build is also the one the integration tests link. They run many live clients in
+/// one process, where a restart would end every test because one frame was slow on a loaded
+/// machine, and would start the test program again with arguments it does not know.
+#[cfg(feature = "tools")]
+static RESTART_ARMED: AtomicBool = AtomicBool::new(false);
+
+/// Lets the next hung call restart this `tools` build.
+#[cfg(feature = "tools")]
+pub(crate) fn arm_restart() {
+    RESTART_ARMED.store(true, Ordering::Release);
+}
+
+/// Called on the watchdog thread when a call has run past its restart limit. Returns whether
+/// the watchdog ends the process, which only a `tools` build that no test armed refuses
+/// (`RESTART_ARMED`). A phone reads the marker on its next launch. On desktop even a player
+/// who declined crash collection needs a monitor to restart the host, so start one on demand
+/// without a dump socket.
+pub(crate) fn frame_hang(data: &Path, call: &str, relaunch: bool) -> bool {
+    #[cfg(feature = "tools")]
+    if !RESTART_ARMED.load(Ordering::Acquire) {
+        journal::warn(
+            "watchdog",
+            "a call ran past the limit at which an installed app restarts",
+            serde_json::json!({ "call": call }),
+        );
+        return false;
+    }
     let marker = RecoveryMarker::new(RecoveryReason::FrameHang, call, env!("VELLUM_COMMIT"));
     let error = marker.write(data).err().map(|error| error.to_string());
     // The session journal flushes each record before returning.
@@ -34,6 +62,7 @@ pub(crate) fn frame_hang(data: &Path, call: &str, relaunch: bool) {
     }
     #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
     let _ = relaunch;
+    true
 }
 
 #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
