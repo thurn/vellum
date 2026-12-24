@@ -6,8 +6,7 @@
   `Min`) is rejected.
 - `BasicLandTypeCount`, which has no fields: domain's "the number of basic land types among
   lands you control", `Amount::Distinct(Quality::BasicLandType, &permanents(<your lands>))`.
-  Phase names no lands or controller, so the reader accepts it only when the ability's
-  description says exactly that.
+  The reader accepts it only for your lands, when the ability's description says so.
 - `DistinctCardTypesInZone { zone: "Graveyard", scope }`: "the number of card types among
   cards in your graveyard" (`scope` `Controller`) or "among cards in all graveyards" (`All`),
   `Amount::Distinct(Quality::CardType, ..)`. Any other zone or scope is rejected.
@@ -19,6 +18,7 @@ from ..build import Build
 from ..node import Node, Unsupported
 from ..registry import QUANTITIES
 from ..targets import filter_of
+from . import b13_attcounts
 
 STATS: dict[str, str] = {
     "Power": "Stat::Power",
@@ -26,8 +26,6 @@ STATS: dict[str, str] = {
     "ManaValue": "Stat::ManaValue",
 }
 
-# The only wording `BasicLandTypeCount` is accepted with.
-DOMAIN = "basic land types among lands you control"
 YOUR_LANDS = "permanents(Filter::All(&[Filter::Types(Types::LAND), Filter::Whose(&Players::You)]))"
 
 GRAVEYARDS: dict[str, str] = {
@@ -57,12 +55,8 @@ def greatest(node: Node, build: Build) -> str:
 
 
 def basic_land_types(node: Node, build: Build) -> str:
-    """`BasicLandTypeCount`: domain's count, only with its exact wording."""
-    if DOMAIN not in build.description:
-        raise Unsupported(
-            "qty: basic land types among other objects",
-            "qty:BasicLandTypeCount@description",
-        )
+    """`BasicLandTypeCount`: domain's count of your lands."""
+    b13_attcounts.your_domain(node, build)
     return f"Amount::Distinct(Quality::BasicLandType, &{YOUR_LANDS})"
 
 

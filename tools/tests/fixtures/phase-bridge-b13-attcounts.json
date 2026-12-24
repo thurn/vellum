@@ -1,0 +1,538 @@
+{
+ "Allied Assault": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Up to two target creatures each get +X/+X until end of turn, where X is the number of creatures in your party.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "power": {
+      "type": "Quantity",
+      "value": {
+       "inner": {
+        "qty": {
+         "player": {
+          "type": "Controller"
+         },
+         "type": "PartySize"
+        },
+        "type": "Ref"
+       },
+       "minimum": 0,
+       "type": "ClampMin"
+      }
+     },
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "toughness": {
+      "type": "Quantity",
+      "value": {
+       "inner": {
+        "qty": {
+         "player": {
+          "type": "Controller"
+         },
+         "type": "PartySize"
+        },
+        "type": "Ref"
+       },
+       "minimum": 0,
+       "type": "ClampMin"
+      }
+     },
+     "type": "Pump"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "multi_target": {
+     "max": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "min": 0
+    },
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "oracle_text": "Up to two target creatures each get +X/+X until end of turn, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)"
+ },
+ "Allied Strategies": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Domain — Target player draws a card for each basic land type among lands they control.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "qty": {
+       "controller": "TargetPlayer",
+       "type": "BasicLandTypeCount"
+      },
+      "type": "Ref"
+     },
+     "target": {
+      "type": "Player"
+     },
+     "type": "Draw"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "oracle_text": "Domain — Target player draws a card for each basic land type among lands they control."
+ },
+ "Alpha Status": {
+  "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 for each other creature on the battlefield that shares a creature type with it.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Enchanted creature gets +2/+2 for each other creature on the battlefield that shares a creature type with it.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "factor": 2,
+       "inner": {
+        "qty": {
+         "filter": {
+          "controller": null,
+          "properties": [
+           {
+            "type": "Another"
+           },
+           {
+            "quality": "CreatureType",
+            "reference": {
+             "type": "ParentTarget"
+            },
+            "type": "SharesQuality"
+           }
+          ],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      }
+     },
+     {
+      "type": "AddDynamicToughness",
+      "value": {
+       "factor": 2,
+       "inner": {
+        "qty": {
+         "filter": {
+          "controller": null,
+          "properties": [
+           {
+            "type": "Another"
+           },
+           {
+            "quality": "CreatureType",
+            "reference": {
+             "type": "ParentTarget"
+            },
+            "type": "SharesQuality"
+           }
+          ],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Baki's Curse": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "~ deals 2 damage to each creature for each Aura attached to that creature.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "factor": 2,
+      "inner": {
+       "qty": {
+        "filter": {
+         "controller": null,
+         "properties": [
+          {
+           "to": {
+            "type": "Recipient"
+           },
+           "type": "AttachedTo"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Aura"
+          }
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      },
+      "type": "Multiply"
+     },
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "DamageAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "oracle_text": "Baki's Curse deals 2 damage to each creature for each Aura attached to that creature."
+ },
+ "Exotic Curse": {
+  "oracle_text": "Enchant creature\nDomain — Enchanted creature gets -1/-1 for each basic land type among lands you control.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Domain — Enchanted creature gets -1/-1 for each basic land type among lands you control.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "factor": -1,
+       "inner": {
+        "qty": {
+         "controller": "You",
+         "type": "BasicLandTypeCount"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      }
+     },
+     {
+      "type": "AddDynamicToughness",
+      "value": {
+       "factor": -1,
+       "inner": {
+        "qty": {
+         "controller": "You",
+         "type": "BasicLandTypeCount"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Goblin Gaveleer": {
+  "oracle_text": "Trample\nThis creature gets +2/+0 for each Equipment attached to it.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "~ gets +2/+0 for each Equipment attached to it.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "factor": 2,
+       "inner": {
+        "qty": {
+         "filter": {
+          "controller": null,
+          "properties": [
+           {
+            "to": {
+             "type": "Recipient"
+            },
+            "type": "AttachedTo"
+           }
+          ],
+          "type": "Typed",
+          "type_filters": [
+           {
+            "Subtype": "Equipment"
+           }
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       },
+       "type": "Multiply"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Myr Adapter": {
+  "oracle_text": "This creature gets +1/+1 for each Equipment attached to it.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "~ gets +1/+1 for each Equipment attached to it.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "qty": {
+        "filter": {
+         "controller": null,
+         "properties": [
+          {
+           "to": {
+            "type": "Recipient"
+           },
+           "type": "AttachedTo"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Equipment"
+          }
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      }
+     },
+     {
+      "type": "AddDynamicToughness",
+      "value": {
+       "qty": {
+        "filter": {
+         "controller": null,
+         "properties": [
+          {
+           "to": {
+            "type": "Recipient"
+           },
+           "type": "AttachedTo"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Equipment"
+          }
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "Pattern Matcher": {
+  "oracle_text": "When this creature enters, you may search your library for a card with the same name as another creature you control, reveal it, put it into your hand, then shuffle.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, you may search your library for a card with the same name as another creature you control, reveal it, put it into your hand, then shuffle.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "filter": {
+       "controller": null,
+       "properties": [
+        {
+         "quality": "Name",
+         "reference": {
+          "controller": "You",
+          "properties": [
+           {
+            "type": "Another"
+           },
+           {
+            "type": "InZone",
+            "zone": "Battlefield"
+           }
+          ],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "SharesQuality"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      },
+      "reveal": true,
+      "type": "SearchLibrary"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Hand",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": "Library",
+       "owner_library": false,
+       "target": {
+        "type": "Any"
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "target": {
+         "type": "Controller"
+        },
+        "type": "Shuffle"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
