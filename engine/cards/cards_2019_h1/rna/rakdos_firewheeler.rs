@@ -1,0 +1,31 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Rakdos Firewheeler {B}{B}{R}{R}
+//! Creature — Human Rogue, 4/3
+//!
+//! When this creature enters, it deals 2 damage to target opponent and 2 damage to up to one target
+//! creature or planeswalker.
+// End of the generated card header.
+// Provisional (unread ce52b2ab329a, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::RakdosFirewheeler
+    .abilities(&[Ability::triggered(&Trigger::ENTERS)
+        .targeting(&[
+            TargetSpec::opponent(),
+            TargetSpec::up_to_one(
+                TargetKind::Permanent,
+                Filter::AnyOf(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Types(Types::PLANESWALKER),
+                ]),
+            ),
+        ])
+        .effect(&sequence(&[
+            deal_damage_to(target_player(), 2),
+            Effect::DealDamage {
+                to: Recipients::Permanents(nth_target(1)),
+                amount: Amount::Fixed(2),
+            },
+        ]))])
+    .card();
