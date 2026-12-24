@@ -87,6 +87,8 @@ impl Ctx {
             zone: Zone::Battlefield,
             filter,
         }) = objects
+            // "Whenever this creature attacks, each other attacking creature gets".
+            && (self.trigger).is_none_or(|t| t.event != crate::TriggerEvent::Attacks)
         {
             ("other ", filter)
         } else if let Objects::All {
