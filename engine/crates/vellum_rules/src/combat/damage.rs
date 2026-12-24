@@ -402,6 +402,8 @@ fn toxic<L: Layout>(
     if !s.derived(source.slot).types.contains(Types::CREATURE) {
         return Ok(());
     }
+    // The creature's controller gives the player the counters.
+    let by = s.controller(source.slot);
     let total: u64 = s
         .abilities(game.table(), source.slot)
         .filter_map(|(_, ability)| {
@@ -414,7 +416,8 @@ fn toxic<L: Layout>(
         return Ok(());
     }
     let count = L::Count::try_from_u64(total).ok_or(Full::here())?;
-    crate::zones::counters::give_player_counters(game, player, CounterKind::Poison, count)
+    crate::zones::counters::give_player_counters(game, player, by, CounterKind::Poison, count)?;
+    Ok(())
 }
 
 /// A stack of tokens dealt damage by a source with infect or wither, and how many -1/-1

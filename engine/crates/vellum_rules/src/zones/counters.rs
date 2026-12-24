@@ -117,6 +117,7 @@ fn add_with_cause<L: Layout>(
             kind,
             amount,
             by_effect: by.effect,
+            by: by.player,
         },
     )?;
     if kind == CounterKind::Lore {
@@ -162,6 +163,7 @@ fn place<L: Layout>(
             kind,
             amount,
             by_effect: by.effect,
+            by: by.player,
         },
     )?;
     if kind == CounterKind::Lore {
@@ -736,10 +738,11 @@ pub(crate) fn add_player_instruction<L: Layout>(
     let scene = run.scene();
     let count = scene.amount(count)?;
     let players = scene.players(who);
+    let by = run.you();
     let (game, _) = run.resolving();
     let mut outcome = Outcome::NOTHING;
     for player in players.in_seat_order() {
-        give_player_counters(game, player, kind, count)?;
+        let count = give_player_counters(game, player, by, kind, count)?;
         outcome = outcome.with(Outcome::of_count(Bitboard::EMPTY, count))?;
     }
     Ok(outcome)
@@ -747,21 +750,26 @@ pub(crate) fn add_player_instruction<L: Layout>(
 
 /// Gives `player` `count` counters of `kind` (see CR 122.1), as an effect's instruction
 /// "[player] gets [count] [kind] counters" does, or poison counters for toxic's damage.
+/// `by` is the player who puts them, which the replacement effects of counters ask
+/// ([`replacement::player_counters`]). Returns how many the player got after those.
 pub(crate) fn give_player_counters<L: Layout>(
     game: &mut Game<'_, L>,
-    player: crate::ids::Seat,
+    player: Seat,
+    by: Seat,
     kind: CounterKind,
     count: L::Count,
-) -> Result<(), Full> {
+) -> Result<L::Count, Full> {
     debug_assert!(game.table.can(crate::table::Capability::PlayerCounters));
+    let count =
+        replacement::player_counters(game.state, game.table, game.sink, player, by, kind, count)?;
     game.state.add_player_counters(player, kind, count)?;
     if !count.is_zero() {
-        let count = game.state.player_counters_of(player, kind);
+        let total = game.state.player_counters_of(player, kind);
         game.sink.note(replacement::event::Event::PlayerCounters {
             player,
             kind,
-            count,
+            count: total,
         });
     }
-    Ok(())
+    Ok(count)
 }

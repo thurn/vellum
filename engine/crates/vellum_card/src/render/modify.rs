@@ -7,8 +7,8 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{
-    a_types, color_words, colors, keywords, land_types, list, other_types, plural_types,
-    possessive, protection, pt_change, types, with_article,
+    a_types, color_words, colors, keywords, land_types, list, other_types, possessive, protection,
+    pt_change, types, with_article,
 };
 use crate::characteristics::Types;
 use crate::continuous::{Duration, Modification, PtSigns};
@@ -20,6 +20,9 @@ mod animated;
 mod by_amount;
 mod doubled;
 mod raised;
+mod gained;
+
+use gained::{add_card_types, gained};
 
 /// One part of the effect in words: a whole clause, or what the objects do, said after them.
 enum Said {
@@ -259,6 +262,7 @@ impl Ctx {
                 | Modification::SetName(_)
                 | Modification::ControlBy(_)
                 | Modification::SetBasePower(_)
+                | Modification::SetBaseToughness(_)
                 | Modification::AddEveryCreatureType
                 | Modification::GrantOthers
                 | Modification::Lend(_) => {}
@@ -375,6 +379,13 @@ impl Ctx {
             Modification::SetBasePower(power) => {
                 format!("{} {}", verb("has", "have"), self.base_power(*power))
             }
+            Modification::SetBaseToughness(toughness) => {
+                format!(
+                    "{} {}",
+                    verb("has", "have"),
+                    self.base_toughness(*toughness)
+                )
+            }
             Modification::Lend(lent) => format!("{} {}", verb("has", "have"), self.lent(lent)),
             Modification::ModifyPt(p, t) => format!("{} {}", verb("gets", "get"), pt_change(p, t)),
             Modification::ModifyPtLarge(p, t) => {
@@ -435,37 +446,6 @@ impl Ctx {
             }
         })
     }
-}
-
-/// What a part that gains something with no value of its own gains: "gains escape", "gains
-/// retrace", or "gain all creature types" as Mirror Entity says.
-fn gained(modification: Modification) -> &'static str {
-    if let Modification::AddEveryCreatureType = modification {
-        "all creature types"
-    } else if let Modification::AddEveryBasicLandType = modification {
-        "all basic land types"
-    } else if let Modification::GrantRetrace = modification {
-        "retrace"
-    } else if let Modification::GrantMayhem = modification {
-        "mayhem"
-    } else {
-        "escape"
-    }
-}
-
-/// Adding card types keeps the object's existing types.
-fn add_card_types(set: Types, plural: bool) -> String {
-    let (verb, possessive) = if plural {
-        ("become", "their")
-    } else {
-        ("becomes", "its")
-    };
-    let types = if plural {
-        plural_types(set)
-    } else {
-        a_types(set)
-    };
-    format!("{verb} {types} in addition to {possessive} other types")
 }
 
 /// Whether the effect sets the card types and something more that a card says in the same

@@ -9,7 +9,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::query::Copiable;
 
 use super::tokens::{Applied, Candidate, Candidates, Change, choose};
-use vellum_card::Filter;
+use vellum_card::{Filter, Players};
 
 use crate::card::{Ability, AbilityKind, Replaced, Replacement};
 use crate::continuous::layers;
@@ -34,6 +34,8 @@ pub(crate) struct Counters<L: Layout> {
     /// its controller's precombat main phase). An event does not say what caused it, so each
     /// place that puts counters says which it is.
     pub by_effect: bool,
+    /// The player who puts them, which "if you would put one or more counters" asks.
+    pub by: Seat,
 }
 
 /// The object entering the battlefield that a proposal of [`entering_counters`] is about,
@@ -159,20 +161,25 @@ fn candidates<L: Layout>(
                     objects,
                     kind,
                     only_effects,
+                    by,
+                    players: _,
                 },
             rewrite,
         } if a.kind() == AbilityKind::Replacement
             && kind.is_none_or(|k| k == p.kind)
             && (p.by_effect || !only_effects) =>
         {
-            Some((objects, Change::of(rewrite)?))
+            Some((objects, by, Change::of(rewrite)?))
         }
         _ => None,
     };
-    for (slot, ability, a, (objects, change)) in
+    for (slot, ability, a, (objects, by, change)) in
         super::replacements(s, t, ReplacementKind::Counters, pick)
     {
         if applied.contains(&Some((slot, ability))) {
+            continue;
+        }
+        if !puts(by, p.by, s.controller(slot)) {
             continue;
         }
         if !accepts(s, t, p.on, slot, objects, entering)? {
@@ -186,6 +193,99 @@ fn candidates<L: Layout>(
         }))?;
     }
     Ok(found)
+}
+
+/// Whether `player` is one of those a replacement of counters names as putting them, read for
+/// `you`, the controller of its permanent; one that names nobody applies whoever puts them.
+fn puts(by: Option<Players>, player: Seat, you: Seat) -> bool {
+    by.is_none_or(|by| crate::filter::is_for(&by, player, you))
+}
+
+/// Applies the replacement effects of counters to `amount` counters of `kind` that `by` would
+/// give `player`, and returns the number to give. Only a replacement that names players
+/// applies, and none of those is limited to what an effect puts. The receiving player chooses
+/// the order ([CR 616.1]): "the affected object's controller (or its owner if it has no
+/// controller) or the affected player chooses one to apply".
+///
+/// Gated on [`ReplacementKind::Counters`], as [`counters`] is.
+///
+/// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+#[inline]
+pub(crate) fn player_counters<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    by: Seat,
+    kind: CounterKind,
+    amount: L::Count,
+) -> Result<L::Count, Full> {
+    if !s
+        .replacing()
+        .is_some_and(|r| r.replaces(ReplacementKind::Counters))
+        || amount.is_zero()
+    {
+        return Ok(amount);
+    }
+    replaced_for_player(s, t, sink, player, by, kind, amount)
+}
+
+/// [`player_counters`] once some permanent replaces counters being put, in the loop of
+/// [`replaced`].
+#[cold]
+#[inline(never)]
+fn replaced_for_player<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    by: Seat,
+    kind: CounterKind,
+    mut amount: L::Count,
+) -> Result<L::Count, Full> {
+    let pick = move |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces:
+                Replaced::Counters {
+                    kind: only,
+                    only_effects: false,
+                    by,
+                    players: Some(players),
+                    ..
+                },
+            rewrite,
+        } if a.kind() == AbilityKind::Replacement && only.is_none_or(|k| k == kind) => {
+            Some((by, players, Change::of(rewrite)?))
+        }
+        _ => None,
+    };
+    let mut applied = Applied::<L>::default();
+    while !amount.is_zero() {
+        let mut found = Candidates::<L>::default();
+        for (slot, ability, a, (putters, players, change)) in
+            super::replacements(s, t, ReplacementKind::Counters, pick)
+        {
+            let you = s.controller(slot);
+            if applied.as_slice().contains(&Some((slot, ability)))
+                || !puts(putters, by, you)
+                || !crate::filter::is_for(&players, player, you)
+            {
+                continue;
+            }
+            crate::coverage::hit(a);
+            found.push(Some(Candidate {
+                slot,
+                ability,
+                change,
+            }))?;
+        }
+        let Some(c) = choose(s, sink, player, found.as_slice())? else {
+            break;
+        };
+        applied.push(Some((c.slot, c.ability)))?;
+        amount = c.change.apply(amount)?;
+    }
+    Ok(amount)
 }
 
 /// Whether the filter of the replacement of the permanent in `source` accepts the object in

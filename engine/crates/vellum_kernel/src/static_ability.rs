@@ -142,6 +142,7 @@ impl Settled {
                     | Modification::ModifyPtLarge(..)
                     | Modification::ModifyPtBy { .. }
                     | Modification::SetBasePt(..)
+                    | Modification::SetBaseToughness(_)
                     | Modification::SwitchPt
             )
         };
@@ -265,7 +266,8 @@ fn defines(spec: &LayerSpec) -> Result<(), Unapplied> {
 /// The amounts the part at `part` of a static ability's continuous effect reads as its
 /// layer applies: the power, the toughness or both of a [`Modification::DefinePt`], or the
 /// power and toughness of a [`Modification::SetBasePt`] or a [`Modification::ModifyPtBy`], or
-/// the power of a [`Modification::SetBasePower`].
+/// the power of a [`Modification::SetBasePower`] or the toughness of a
+/// [`Modification::SetBaseToughness`].
 ///
 /// # Panics
 ///
@@ -328,10 +330,16 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         // The permanents a filter accepts, the colors among them and the counters on them: a
         // counter's change marks the results stale while an amount counts them
         // ([`Inputs::ANY_COUNTERS`]).
-        Amount::Count(&Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        })
+        Amount::Count(
+            &(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }
+            | Objects::Other(&Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            })),
+        )
         | Amount::Distinct(
             vellum_card::Quality::Color,
             &Objects::All {
@@ -487,6 +495,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Stat {
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,
@@ -585,7 +594,9 @@ fn read_layer_amount(modification: Modification) -> bool {
     };
     let settled = matches!(
         modification,
-        Modification::SetBasePt(..) | Modification::SetBasePower(_)
+        Modification::SetBasePt(..)
+            | Modification::SetBasePower(_)
+            | Modification::SetBaseToughness(_)
     ) && [power, toughness]
         .into_iter()
         .flatten()

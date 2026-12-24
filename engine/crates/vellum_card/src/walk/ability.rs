@@ -147,12 +147,20 @@ impl Ability {
                 Replaced::PutInto(filter, _)
                 | Replaced::Enters {
                     objects: filter, ..
-                }
-                | Replaced::Counters {
-                    objects: filter, ..
                 },
             ) => {
                 filter.walk(visit);
+            }
+            Some(Replaced::Counters {
+                objects,
+                by,
+                players,
+                ..
+            }) => {
+                objects.walk(visit);
+                for players in [by, players].into_iter().flatten() {
+                    players.walk(visit);
+                }
             }
             Some(Replaced::Damage(matching)) => {
                 matching.source.walk(visit);

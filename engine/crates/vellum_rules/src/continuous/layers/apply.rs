@@ -218,6 +218,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::SetBasePower(_)
+        | LayerChange::SetBaseToughness(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::SetSubtype(_)
@@ -294,6 +295,9 @@ fn read<L: Layout>(
             LayerChange::SetBasePt(number(power)?, number(toughness)?)
         }
         Modification::SetBasePower(power) => LayerChange::SetBasePower(number(power)?),
+        Modification::SetBaseToughness(toughness) => {
+            LayerChange::SetBaseToughness(number(toughness)?)
+        }
         // "Gets -X/-X" lowers by what the amount reads (see CR 613.4c).
         Modification::ModifyPtBy {
             power,
@@ -390,6 +394,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::SetBasePower(_)
+        | LayerChange::SetBaseToughness(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::Read { .. }
@@ -525,8 +530,10 @@ fn modify<L: Layout>(
         // CR 613.4a: "Layer 7a: Effects from characteristic-defining abilities that define
         // power and/or toughness are applied."
         LayerChange::DefinedPower(power) | LayerChange::SetBasePower(power) => d.power = power,
-        // The same for a definition of the toughness alone: the power keeps its value.
-        LayerChange::DefinedToughness(toughness) => d.toughness = toughness,
+        // The same for the toughness alone: the power keeps its value.
+        LayerChange::DefinedToughness(toughness) | LayerChange::SetBaseToughness(toughness) => {
+            d.toughness = toughness;
+        }
         // The same in layer 7a, and CR 613.4b: "Layer 7b: Effects that set power and/or
         // toughness to a specific number or value are applied."
         LayerChange::DefinedPt(power, toughness) | LayerChange::SetBasePt(power, toughness) => {

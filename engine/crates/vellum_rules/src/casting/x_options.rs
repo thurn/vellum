@@ -51,6 +51,19 @@ pub(super) fn x_options<L: Layout>(
             entry.ability_in(t).map_or(0, vellum_card::Ability::least_x)
         }
     });
+    // The permission to cast it from the top of a library may ask for a larger X.
+    let least = match entry.item {
+        StackItem::Spell { card, face, .. }
+            if c.from == crate::state::Zone::Library && !c.resolving() =>
+        {
+            let face = t.def(card).face(face);
+            let asked = super::legal::library_least_x(s, t, c.player, face);
+            least.max(u64::from(asked.unwrap_or(0)))
+        }
+        StackItem::Spell { .. } | StackItem::Activated { .. } | StackItem::Triggered { .. } => {
+            least
+        }
+    };
     let payability = Payability::of(s, t, entry);
     let life = life_beside_x(t, entry);
     let pay_at = |x: u64, raise: i64| -> Result<bool, Full> {

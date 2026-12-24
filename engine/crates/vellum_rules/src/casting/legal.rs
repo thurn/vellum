@@ -18,7 +18,9 @@ use crate::mana::{self, Funds};
 use crate::state::{RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
-use super::costs::{From, base_spell_cost, foretold_sets, only_sets, option_sets, x_range_start};
+use super::costs::{
+    From, Only, base_spell_cost, foretold_sets, only_sets, option_sets, x_range_start,
+};
 use super::delve;
 use super::mana_payment;
 use super::parts;
@@ -33,6 +35,7 @@ mod cast_condition;
 mod castable;
 mod copies;
 mod costed;
+mod free;
 mod granted;
 mod library_top;
 mod others;
@@ -51,8 +54,9 @@ pub use why::{Action, Failure, why};
 use activation::activation_options;
 pub use activation::pointless;
 use costed::costed_refusal;
+use free::{discard_options, free_options};
 pub use library_top::library_life_cost;
-pub(super) use library_top::{costs_life, face_costs_life};
+pub(super) use library_top::{costs_life, face_costs_life, library_least_x};
 pub(super) use payment::permitted_cost;
 use payment::{
     higher_x_is_payable, pays_fallback, pays_with_any_type, pays_without_itself,
@@ -147,6 +151,29 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         Ok(cost)
     }
 
+    /// [`Situation::apply_spell_cost`] with `less` generic mana off for what the caster would
+    /// choose to sacrifice or tap ([`rule_change::reduced_spell_cost`]). Out of line: only a cast
+    /// that gives something up for a lower cost comes here.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
+    fn reduce_spell_cost(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        spell: L::Slot,
+        face: &Face,
+        x: u64,
+        cost: ManaCost<u64>,
+        less: u64,
+    ) -> Result<ManaCost<u64>, Full> {
+        let cost = rule_change::reduced_spell_cost(s, t, self.player, spell, face, x, cost, less)?;
+        if super::exiled::permission(s, t, self.player, spell).is_some_and(|p| p.any_mana) {
+            return Ok(cost.as_any_type());
+        }
+        Ok(cost)
+    }
+
     /// `Full` if a check needed more classes of sources than [`Funds`] holds, so that its answer was
     /// not found: the options listed stand only if this is `Ok`.
     pub(super) fn complete(&self) -> Result<(), Full> {
@@ -207,8 +234,19 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     let player = now.player;
     // A rule change that prohibits the cast (CR 601.3 above) is told as a timing refusal.
     let spell = || s.copiable(slot).turned(t, face_index);
-    let min_x =
-        || u64::from(x_range_start(face, costs, t.keyed_grants(), from.free()).unwrap_or(0));
+    // The permission to cast it for its costs from the top of a library may ask for a larger X.
+    // Most faces have no {X}, and pay one test for this.
+    let library_x = || {
+        if face.cost.x > 0 {
+            library_top::asked_x(s, t, player, slot, face, from)
+        } else {
+            0
+        }
+    };
+    let min_x = || {
+        let least = x_range_start(face, costs, t.keyed_grants(), from.free()).unwrap_or(0);
+        u64::from(least.max(library_x()))
+    };
     if !timing_checked && !in_time(s, t, now, slot, face, from) {
         return Some(Refusal::Timing { by: None });
     }
@@ -232,6 +270,16 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "A player can't pay a
     // cost without having the necessary resources to pay it fully."
     let least = x_range_start(face, costs, t.keyed_grants(), free);
+    let least = if face.cost.x > 0 {
+        match (least, library_x()) {
+            (_, 0) => least,
+            // Where no X is announced, X is 0, which is too little.
+            (None, _) => return Some(Refusal::Timing { by: None }),
+            (Some(least), asked) => Some(least.max(asked)),
+        }
+    } else {
+        least
+    };
     let cost_refusal = |x, base| {
         let cost = now.apply_spell_cost(s, t, slot, face, x, base);
         let Ok(cost) = cost.and_then(super::costs::fit_cost::<L>) else {
@@ -304,12 +352,18 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     };
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
     // and see CR 702.180a).
+    // So is a spell that may sacrifice permanents for a lower cost.
     if t.can(Capability::UsesPermanentToCast)
-        && let Some(reduced) = super::reduced::reduced(face, costs)
+        && let Some(reduces) = super::reduced::reduced(face, costs)
+            .map(reduced_cost::Reduction::Object)
+            .or_else(|| {
+                super::reduced::sacrifices(face)
+                    .map(|(filter, less)| reduced_cost::Reduction::Sacrifices(filter, less))
+            })
     {
         let x = u64::from(least.unwrap_or(0));
         let at = (slot, face_index, face, costs);
-        return reduced_cost::refused(s, t, now, at, base(x), increase, x, reduced);
+        return reduced_cost::refused(s, t, now, at, base(x), increase, x, reduces);
     }
     if t.can(Capability::CostedModes)
         && let Some(modal) = face
@@ -506,8 +560,12 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                 if ways.casts_from_graveyard() {
                     graveyard_options(s, t, now, slot, f, ways, out)?;
                 }
-                if let Some(only) = ways.only {
-                    only_options(s, t, now, slot, f, from, only, out)?;
+                match ways.only {
+                    None => {}
+                    Some(Only::Option(only)) => {
+                        only_options(s, t, now, slot, f, from, only, out)?;
+                    }
+                    Some(Only::Discard) => discard_options(s, t, now, slot, f, from, out)?,
                 }
             }
         }
@@ -541,50 +599,6 @@ fn graveyard_options<L: Layout, const TARGETS: bool>(
     };
     for costs in ways.graveyard_sets(def_face, &meets_condition) {
         if refused(s, t, now, slot, face, costs, From::Priority, 0).is_none() {
-            out.push(Opt::Cast { slot, face, costs })?;
-        }
-    }
-    Ok(())
-}
-
-/// Appends the casts of `face` without paying its mana cost that a rule change in force
-/// allows ([`Castings::FREE`]), with any of the face's additional costs and none of its
-/// alternative costs (see [CR 118.9a]): "Only one alternative cost can be applied to any one spell
-/// as it's being cast." A cost increase is still paid, and X is 0 (see CR 107.3b). Out of
-/// line: only a game with such a rule in force comes here.
-///
-/// [CR 118.9a]: https://yawgatog.com/resources/magic-rules/#R1189a
-#[cold]
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads the face being cast (see CR 709.3b)"
-)]
-fn free_options<L: Layout, const TARGETS: bool>(
-    s: &State<L>,
-    t: &GameTable,
-    now: &Situation<L, TARGETS>,
-    slot: L::Slot,
-    face: FaceIx,
-    ways: Ways,
-    from: From,
-    in_own_hand: &dyn Fn() -> bool,
-    out: &mut L::Queue<Opt<L>, OPTIONS>,
-) -> Result<(), Full> {
-    if t.can(Capability::LibraryTop) && costs_life(s, t, now.player, slot, face) {
-        return library_top::life_options(s, t, now, slot, face, ways, out);
-    }
-    let def_face = s.copiable(slot).turned(t, face).face(t);
-    if !ways::free_by_rule(s, t, now.player, slot, def_face) {
-        return Ok(());
-    }
-    let from = from.without_paying();
-    for costs in option_sets::<false>(def_face, true, in_own_hand, |_| false) {
-        let costs = costs.with_free();
-        if ways.permitted(s, t, now.player, slot, def_face, costs)
-            && refused(s, t, now, slot, face, costs, from, ways.increase).is_none()
-        {
             out.push(Opt::Cast { slot, face, costs })?;
         }
     }
@@ -666,7 +680,7 @@ pub fn miracle_payable<L: Layout>(
 ) -> bool {
     let now = Situation::<L, false>::of(player);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let only = Some(crate::card::OptionKind::Miracle);
+    let only = Some(Only::Option(crate::card::OptionKind::Miracle));
     let from = From::resolution(crate::card::CastTerms::PLAIN, only);
     let found = cast_options::<L, false, false>(s, t, &now, Bitboard::single(slot), from, &mut out);
     found.is_err() || now.complete().is_err() || !out.is_empty()

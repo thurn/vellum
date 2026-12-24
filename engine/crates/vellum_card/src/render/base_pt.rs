@@ -1,4 +1,4 @@
-//! A base power, or a base power and toughness, that an effect sets.
+//! A base power, a base toughness, or both, that an effect sets.
 
 use super::Ctx;
 use crate::effect::{Amount, Players};
@@ -11,6 +11,16 @@ impl Ctx {
             format!("base power {p}")
         } else {
             format!("base power equal to {}", self.amount(power))
+        }
+    }
+
+    /// "Base toughness 1", or the amount in words when it is not a number
+    /// ([CR 613.4b](https://yawgatog.com/resources/magic-rules/#R6134b)).
+    pub(super) fn base_toughness(&mut self, toughness: Amount) -> String {
+        if let Amount::Fixed(t) = toughness {
+            format!("base toughness {t}")
+        } else {
+            format!("base toughness equal to {}", self.amount(toughness))
         }
     }
 

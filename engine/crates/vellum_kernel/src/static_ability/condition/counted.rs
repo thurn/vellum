@@ -1,0 +1,157 @@
+//! The amounts a static ability's condition may compare.
+//!
+//! Implements: none. Validates the amounts of static ability conditions.
+
+use vellum_card::{Amount, Colors, CounterKind, Filter, Objects, Players, Span, Tally, Zone};
+
+use super::tally_players;
+use crate::static_ability::{GraveyardScope, read_by_the_layers, reads_printed};
+
+/// An amount a static ability's condition may compare.
+pub(super) enum Counted {
+    /// A number printed on the card.
+    Number(u8),
+    /// The counters of a kind on the permanent with the ability.
+    Counters(CounterKind),
+    /// The number of permanents the filter accepts, read for the controller of the
+    /// permanent with the ability.
+    Permanents(Filter),
+    /// The number of permanents the filter accepts but the one with the ability
+    /// ([`Objects::Other`]): "as long as you control another Villain".
+    Others(Filter),
+    /// The life total of the controller of the permanent with the ability ("you").
+    Life,
+    /// The lowest life total among that player's opponents: "as long as an opponent has 10 or
+    /// less life". The opponents' life totals are never added together, because no card asks
+    /// for their sum.
+    LowestOpposingLife,
+    /// The unspent mana of the controller of the permanent with the ability, or of their
+    /// opponents in all.
+    UnspentMana(Players),
+    Hand,
+    GraveyardCards(Filter),
+    GraveyardTypes(GraveyardScope),
+    /// The number of card types among the cards exiled with the source (see
+    /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability
+    /// refers only to cards in the exile zone that were put there as a result of an
+    /// instruction to exile them in the first ability."
+    ExiledWithThisTypes,
+    /// The devotion to the colors of the controller of the permanent with the ability
+    /// ([`Amount::Devotion`]): the mana symbols of those colors among the mana costs of the
+    /// permanents they control.
+    Devotion(Colors),
+    /// A tally of this turn of the controller of the permanent with the ability, their
+    /// opponents or every player ([`Amount::Tally`]).
+    Tally(Players, Tally),
+}
+
+/// `amount` as a static ability's condition may compare it, or `None` for any other amount.
+pub(super) fn counted(amount: &Amount) -> Option<Counted> {
+    match amount {
+        Amount::Fixed(n) => Some(Counted::Number(*n)),
+        Amount::Counters(Objects::This, kind) => Some(Counted::Counters(*kind)),
+        Amount::Count(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) if read_by_the_layers(*filter) => Some(Counted::Permanents(*filter)),
+        Amount::Count(Objects::Other(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        })) if read_by_the_layers(*filter) => Some(Counted::Others(*filter)),
+        Amount::Count(Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: Players::You,
+            filter: Filter::Any,
+        }) => Some(Counted::Hand),
+        Amount::Count(Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            filter,
+        }) if reads_printed(*filter) => Some(Counted::GraveyardCards(*filter)),
+        Amount::Life(Players::You) => Some(Counted::Life),
+        Amount::Fewest(Players::EachOpponent, Amount::Life(Players::You)) => {
+            Some(Counted::LowestOpposingLife)
+        }
+        Amount::UnspentMana(players @ (Players::You | Players::EachOpponent)) => {
+            Some(Counted::UnspentMana(*players))
+        }
+        Amount::Distinct(vellum_card::Quality::CardType, Objects::ExiledWithThis) => {
+            Some(Counted::ExiledWithThisTypes)
+        }
+        Amount::Distinct(vellum_card::Quality::CardType, objects) => {
+            GraveyardScope::of(objects).map(Counted::GraveyardTypes)
+        }
+        Amount::Devotion {
+            players: Players::You,
+            colors,
+        } => Some(Counted::Devotion(*colors)),
+        Amount::Tally(players, tally, Span::ThisTurn) if !tally.is_flag() => {
+            tally_players(*players).map(|players| Counted::Tally(players, *tally))
+        }
+        Amount::X
+        | Amount::ThatMany
+        | Amount::Carried
+        | Amount::ThoseOf(_)
+        | Amount::Count(_)
+        | Amount::Times(..)
+        | Amount::DividedBy { .. }
+        | Amount::Half { .. }
+        | Amount::Plus(..)
+        | Amount::Sum(..)
+        | Amount::Difference(..)
+        | Amount::Power(_)
+        | Amount::Toughness(_)
+        | Amount::Devoured(_)
+        | Amount::Blockers { .. }
+        | Amount::Divided { .. }
+        | Amount::PlayersAttacked
+        | Amount::UnspentMana(_)
+        | Amount::ExcessDamage(_)
+        | Amount::GreatestSharingCreatureType(_)
+        | Amount::ManaValue(_)
+        | Amount::ColorsOf(_)
+        | Amount::CreatureTypesOf(_)
+        | Amount::AtMost(..)
+        | Amount::Counters(..)
+        | Amount::AllCounters(_)
+        | Amount::PlayerCounters(..)
+        | Amount::Life(_)
+        | Amount::Most(..)
+        | Amount::Fewest(..)
+        | Amount::PlayersWho(..)
+        | Amount::Devotion { .. }
+        | Amount::If { .. }
+        | Amount::Speed(_)
+        | Amount::StartingLife(_)
+        | Amount::Tally(..)
+        | Amount::TimesResolvedThisTurn
+        | Amount::SpellsCastBefore
+        | Amount::TimesReplicated
+        | Amount::TimesKicked
+        | Amount::ColorsSpent
+        | Amount::ManaSpent(_)
+        | Amount::Greatest(..)
+        | Amount::Distinct(..)
+        | Amount::Party(_) => None,
+    }
+}
+
+/// The filter of "the number of different powers among [permanents]" ([`Amount::Distinct`] of powers),
+/// read for the controller of the permanent with the ability, if `amount` is one the layers'
+/// results can count. Power is a result of layer 7, so only a condition read after every layer
+/// has applied may compare it ([`supported_after_layers`]).
+pub(super) fn different_powers(amount: &Amount) -> Option<Filter> {
+    if let Amount::Distinct(
+        vellum_card::Quality::Power,
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        },
+    ) = amount
+        && read_by_the_layers(*filter)
+    {
+        Some(*filter)
+    } else {
+        None
+    }
+}

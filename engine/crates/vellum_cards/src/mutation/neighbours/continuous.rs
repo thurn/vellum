@@ -1,8 +1,8 @@
 //! Neighbours of static abilities, replacements and rules.
 
 use vellum_card::{
-    Ability, AbilitySources, CounterKind, Draws, Duration, Filter, Governed, LayerSpec,
-    Modification, Objects, Replaced, Replacement, Rewrite, RuleChange, Types, When, Zone,
+    Ability, AbilitySources, Draws, Duration, Filter, Governed, LayerSpec, Modification, Objects,
+    Replaced, Replacement, Rewrite, RuleChange, Types, When, Zone,
 };
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
@@ -10,6 +10,7 @@ use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, ta
 mod assigns;
 mod blocked_by;
 mod combat;
+mod counter_events;
 mod graveyard;
 mod keyed;
 mod library_top;
@@ -19,6 +20,7 @@ mod small;
 mod spells;
 use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
+use counter_events::counter_replacement_events;
 use keyed::{grant_warp_neighbours, granted_payment_neighbours, keyed_cost_neighbours};
 use modifications::modifications_of;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
@@ -299,57 +301,11 @@ fn replacement_events(
         objects,
         kind,
         only_effects,
+        by,
+        players,
     } = replacement.replaces
     {
-        counter_replacement_events(replacement, objects, kind, only_effects, out);
-    }
-}
-
-fn counter_replacement_events(
-    replacement: &Replacement,
-    objects: &'static Filter,
-    kind: Option<CounterKind>,
-    only_effects: bool,
-    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
-) {
-    for (name, changed) in filters(*objects) {
-        out.push((
-            "replacement event",
-            Kind::ReplacementEvent,
-            name,
-            Replacement {
-                replaces: Replaced::Counters {
-                    objects: leak(changed),
-                    kind,
-                    only_effects,
-                },
-                ..*replacement
-            },
-        ));
-    }
-    let kinds = match kind {
-        Some(_) => vec![None],
-        None => vec![Some(CounterKind::PlusOne)],
-    };
-    let flipped = kinds
-        .into_iter()
-        .map(|kind| (kind, only_effects))
-        .chain([(kind, !only_effects)]);
-    for (kind, only_effects) in flipped {
-        let replaces = Replaced::Counters {
-            objects,
-            kind,
-            only_effects,
-        };
-        out.push((
-            "replacement event",
-            Kind::ReplacementEvent,
-            format!("{replaces:?}"),
-            Replacement {
-                replaces,
-                ..*replacement
-            },
-        ));
+        counter_replacement_events(replacement, objects, kind, only_effects, [by, players], out);
     }
 }
 

@@ -221,6 +221,8 @@ fn replacement_damage_source_and_counters_filters_are_mutated() {
             objects: &COUNTERS_FILTER,
             kind: Some(CounterKind::PlusOne),
             only_effects: false,
+            by: None,
+            players: None,
         },
         rewrite: Rewrite::Multiply(2),
     };

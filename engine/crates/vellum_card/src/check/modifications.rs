@@ -263,6 +263,7 @@ impl Scope<'_> {
                 | Modification::GrantFlashback { .. }
                 | Modification::SetName(_)
                 | Modification::SetBasePower(_)
+                | Modification::SetBaseToughness(_)
                 | Modification::AddEveryCreatureType
                 | Modification::Lend(_) => self.modification(&modifications[i]),
             };
@@ -301,7 +302,9 @@ impl Scope<'_> {
             | Modification::ModifyPtBy {
                 power, toughness, ..
             } => both(self.amount(power), self.amount(toughness)),
-            Modification::SetBasePower(power) => self.amount(power),
+            Modification::SetBasePower(amount) | Modification::SetBaseToughness(amount) => {
+                self.amount(amount)
+            }
             // Only a resolving effect names the player who gains control, and only a static
             // ability sets a name: [`Scope::resolved_modifications`] and [`Scope::layer`] admit
             // each where it belongs.

@@ -2,19 +2,16 @@
 //!
 //! Implements: none. The parent module declares these rules.
 
-use crate::bitboard::Bitboard;
 use crate::card::FaceIx;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
-use super::cast_condition::cast_condition_holds;
 use super::ways::{self, Ways};
-use super::{Situation, copies, costs_life, library_top, refused};
+use super::{Situation, costs_life, library_top, refused};
 
 /// Appends the casts of `face` without paying its mana cost that a rule change in force
 /// allows ([`Castings::FREE`]), with any of the face's additional costs and none of its
@@ -87,29 +84,4 @@ pub(super) fn discard_options<L: Layout, const TARGETS: bool>(
         }
     }
     Ok(())
-}
-
-/// Retains candidates whose timing is legal through a free alternative cost.
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads each face the card may be cast as"
-)]
-pub(super) fn free_at_instant_speed<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-) -> Bitboard<L::Slot> {
-    cards.filter(|slot| {
-        copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
-            def.face_ixs().any(|f| {
-                let face = def.face(f);
-                face.playable()
-                    && cast_condition_holds(s, t, player, slot, face)
-                    && ways::free_as_instant(s, t, player, slot, face)
-            })
-        })
-    })
 }

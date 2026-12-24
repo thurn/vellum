@@ -263,7 +263,9 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 },
                 Rewrite::EntersWithCounters(
                     _,
-                    &vellum_card::Amount::Fixed(1..) | &vellum_card::Amount::Tally(..),
+                    &vellum_card::Amount::Fixed(1..)
+                    | &vellum_card::Amount::Tally(..)
+                    | &vellum_card::Amount::PlayersWho(..),
                 )
                 | Rewrite::EntersTapped,
             ) => {
@@ -354,10 +356,16 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 }
                 mask = mask | ReplacementKind::Tokens;
             }
-            (Replaced::Counters { .. }, Rewrite::Multiply(n)) if n > 1 => {
+            (Replaced::Counters { by, players, .. }, Rewrite::Multiply(n)) if n > 1 => {
+                for named in [by, players].into_iter().flatten() {
+                    reads_players(named)?;
+                }
                 mask = mask | ReplacementKind::Counters;
             }
-            (Replaced::Counters { .. }, Rewrite::Plus(n)) if n > 0 => {
+            (Replaced::Counters { by, players, .. }, Rewrite::Plus(n)) if n > 0 => {
+                for named in [by, players].into_iter().flatten() {
+                    reads_players(named)?;
+                }
                 mask = mask | ReplacementKind::Counters;
             }
             (

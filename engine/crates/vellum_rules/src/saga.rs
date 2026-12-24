@@ -195,6 +195,8 @@ pub fn advance<L: Layout>(
             .expect("Saga on the battlefield");
         // The turn-based action puts the counter, not an effect ([CR 715.3c]), so a
         // replacement of only the counters an effect puts does not apply, and any other does.
+        // The Saga's controller puts it.
+        let by = s.controller(slot);
         let amount = crate::replacement::counters(
             s,
             t,
@@ -204,6 +206,7 @@ pub fn advance<L: Layout>(
                 kind: CounterKind::Lore,
                 amount: L::Count::from(1),
                 by_effect: false,
+                by,
             },
         )?;
         befores.push(Some((s.counters_of(slot, CounterKind::Lore), amount)))?;

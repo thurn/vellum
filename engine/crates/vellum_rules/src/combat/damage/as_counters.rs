@@ -52,7 +52,8 @@ pub(super) fn damage_counters<L: Layout>(
 ) -> Result<(), Full> {
     match to {
         Recipient::Player(player) if keywords.contains(Keywords::INFECT) => {
-            counters::give_player_counters(game, player, CounterKind::Poison, amount)
+            counters::give_player_counters(game, player, by, CounterKind::Poison, amount)?;
+            Ok(())
         }
         Recipient::Player(_) => Ok(()),
         Recipient::Permanent(_) => {

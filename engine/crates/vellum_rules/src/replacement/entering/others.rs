@@ -46,7 +46,10 @@ fn others_entering<L: Layout>(
                     not_cast: false,
                 },
             rewrite:
-                Rewrite::EntersWithCounters(kind, amount @ (Amount::Fixed(_) | Amount::Tally(..))),
+                Rewrite::EntersWithCounters(
+                    kind,
+                    amount @ (Amount::Fixed(_) | Amount::Tally(..) | Amount::PlayersWho(..)),
+                ),
         } if a.kind() == AbilityKind::Replacement => Some((objects, Some((kind, amount)))),
         Replacement {
             replaces:
@@ -213,6 +216,7 @@ pub(super) fn counters_entering<L: Layout>(
             kind,
             amount,
             by_effect: true,
+            by: controller,
         };
         let n = super::super::entering_counters(s, t, sink, proposal, entering)?;
         entry.counters = Some((kind, n));
@@ -223,6 +227,7 @@ pub(super) fn counters_entering<L: Layout>(
             kind: CounterKind::Lore,
             amount: entry.saga_lore,
             by_effect: true,
+            by: controller,
         };
         entry.saga_lore = super::super::entering_counters(s, t, sink, proposal, entering)?;
     }
@@ -235,6 +240,7 @@ pub(super) fn counters_entering<L: Layout>(
             kind,
             amount,
             by_effect: true,
+            by: controller,
         };
         let n = super::super::entering_counters(s, t, sink, proposal, entering)?;
         *place = Some((kind, n));

@@ -371,6 +371,10 @@ pub enum Modification {
     ///
     /// [CR 613.4b]: https://yawgatog.com/resources/magic-rules/#R6134b
     SetBasePower(&'static Amount),
+    /// Layer 7b: "[have] base toughness N", leaving power as it is
+    /// ([CR 613.4b](https://yawgatog.com/resources/magic-rules/#R6134b)): "Effects that set
+    /// power and/or toughness to a specific number or value are applied."
+    SetBaseToughness(&'static Amount),
     /// Layer 6: "has flashback", of a card in a graveyard ([CR 702.34a]): "'Flashback [cost]'
     /// means 'You may cast this card from your graveyard if the resulting spell is an instant or
     /// sorcery spell by paying [cost] rather than paying its mana cost'". Like
@@ -462,6 +466,7 @@ impl Modification {
             | Modification::SetName(_)
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
+            | Modification::SetBaseToughness(_)
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
             | Modification::Lend(_) => None,
@@ -508,6 +513,7 @@ impl Modification {
             | Modification::SetName(_)
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
+            | Modification::SetBaseToughness(_)
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
             | Modification::Lend(_) => false,
@@ -524,6 +530,7 @@ impl Modification {
                 power, toughness, ..
             } => Some((Some(power), Some(toughness))),
             Modification::SetBasePower(power) => Some((Some(power), None)),
+            Modification::SetBaseToughness(toughness) => Some((None, Some(toughness))),
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)

@@ -70,7 +70,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => of(amount),
             Amount::Sum(a, b) => of(a).union(of(b)),
-            Amount::Count(&Objects::All { filter, .. })
+            Amount::Count(
+                &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
+            )
             | Amount::Counters(Objects::All { filter, .. }, _)
             | Amount::Greatest(
                 Stat::ManaValue,
@@ -168,6 +170,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::SetBasePower(_)
+        | LayerChange::SetBaseToughness(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::SetSubtype(_)

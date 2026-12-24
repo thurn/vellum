@@ -41,7 +41,7 @@ mod destruction;
 mod finality;
 mod tokens;
 pub(crate) use amounts::{cards_milled, life_gained, wins_flips};
-pub(crate) use counters::{Counters, Entering, counters, entering_counters};
+pub(crate) use counters::{Counters, Entering, counters, entering_counters, player_counters};
 pub(crate) use damage::{Damage, Prevented, damage, puts_counters, redirects};
 pub(crate) use destruction::destruction;
 pub(crate) use tokens::{AddedTokens, Tokens, copies_instead, only_multiplied, tokens};

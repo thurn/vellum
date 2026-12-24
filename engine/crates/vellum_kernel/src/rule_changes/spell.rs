@@ -86,7 +86,7 @@ fn of_cast_prohibition(filter: Filter) -> bool {
     } else if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
         filters.iter().copied().all(of_cast_prohibition)
     } else {
-        of_spell_characteristics(filter, false)
+        of_spell_characteristics(filter, ManaValues::None)
     }
 }
 
@@ -141,6 +141,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::Warped
@@ -161,13 +162,31 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
     }
 }
 
+/// Which comparisons of a spell's mana value a rule change may make. The mana value of a spell
+/// with {X} rises with X, so a rule that a larger X could start to apply to needs its reader
+/// to try every X.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ManaValues {
+    None,
+    /// "With mana value N or less", which only the least X can meet.
+    AtMost,
+    /// Any comparison, for a permission whose reader finds the least X it accepts.
+    Any,
+}
+
 /// Whether a filter asks only for what a spell is by its own characteristics, which is all
 /// that is read of a spell a player has yet to cast.
 pub(super) fn of_a_spells_characteristics(filter: Filter) -> bool {
-    of_spell_characteristics(filter, true)
+    of_spell_characteristics(filter, ManaValues::AtMost)
 }
 
-fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> bool {
+/// [`of_a_spells_characteristics`] for the spells a player may cast from the top of their
+/// library, whose mana value may be compared in any way ("with mana value 4 or greater").
+pub(super) fn of_library_casts(filter: Filter) -> bool {
+    of_spell_characteristics(filter, ManaValues::Any)
+}
+
+fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
     match filter {
         Filter::Any
         | Filter::Types(_)
@@ -178,12 +197,17 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Colored
         | Filter::Named(_)
         | Filter::Keywords(_)
-        | Filter::ManaCostIs(_) => true,
+        | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX => true,
         Filter::Stat {
             stat: Stat::ManaValue,
-            cmp: Comparison::AtMost,
+            cmp,
             value: StatValue::Number(_),
-        } => allow_mana_value_at_most,
+        } => match values {
+            ManaValues::None => false,
+            ManaValues::AtMost => cmp == Comparison::AtMost,
+            ManaValues::Any => true,
+        },
         Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::Attacking
@@ -221,10 +245,10 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
         | Filter::InZone(_) => false,
-        Filter::Not(filter) => of_spell_characteristics(*filter, allow_mana_value_at_most),
+        Filter::Not(filter) => of_spell_characteristics(*filter, values),
         Filter::All(filters) | Filter::AnyOf(filters) => filters
             .iter()
-            .all(|&filter| of_spell_characteristics(filter, allow_mana_value_at_most)),
+            .all(|&filter| of_spell_characteristics(filter, values)),
     }
 }
 
