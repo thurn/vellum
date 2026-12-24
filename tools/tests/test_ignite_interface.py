@@ -674,9 +674,7 @@ def test_a_changed_rule_lists_every_recording_at_the_two_plain_windows(
 
 
 def test_the_rule_inputs_name_the_interface_rules() -> None:
-    patterns = cast(
-        list[str], manifest()["family"]["client-interface"]["rule_inputs"]
-    )
+    patterns = cast(list[str], manifest()["family"]["client-interface"]["rule_inputs"])
     rules = list((paths.REPO / "client/crates/game_probe/src/agent").glob("*.rs"))
     assert rules
     for file in rules:
