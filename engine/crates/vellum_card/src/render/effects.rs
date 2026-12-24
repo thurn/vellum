@@ -479,34 +479,8 @@ impl Ctx {
                 vec![self.clause(player, ("flip", "flips"), |_| "a coin".to_owned())]
             }
             Effect::RollDie(roll) => vec![self.roll_die(roll)],
-            Effect::GainLife {
-                player,
-                amount: Amount::ThatMany,
-            } if let Some(cards) = self.shuffled_this_way.take() => {
-                vec![self.stated(player, ("gain", "gains"), |_| {
-                    format!("life equal to {cards}")
-                })]
-            }
-            Effect::GainLife {
-                player,
-                amount: Amount::ThatMany,
-            } if let Some(cause) = self.life_cause() => {
-                vec![self.stated(player, ("gain", "gains"), |_| cause)]
-            }
-            Effect::GainLife { player, amount } => {
-                vec![self.stated(player, ("gain", "gains"), |c| c.quantity(amount, "life"))]
-            }
-            Effect::LoseLife { player, amount } => {
-                self.lost_this_way = true;
-                self.destroyed_this_way = None;
-                vec![self.stated(player, ("lose", "loses"), |c| {
-                    if matches!(amount, Amount::Count(_)) {
-                        format!("life equal to {}", c.amount(amount))
-                    } else {
-                        c.quantity(amount, "life")
-                    }
-                })]
-            }
+            Effect::GainLife { player, amount } => vec![self.gain_life(player, amount)],
+            Effect::LoseLife { player, amount } => vec![self.lose_life(player, amount)],
             Effect::SetLife { player, to } => {
                 let whose = self.possessive(player);
                 vec![format!("{whose} life total becomes {}", self.amount(to))]
@@ -755,12 +729,7 @@ impl Ctx {
                 ability,
                 carrying,
                 ..
-            } => {
-                self.carried_x = self.paid_x && carrying == Some(&Amount::ThatMany);
-                let clauses = self.reflexive(condition, ability);
-                self.carried_x = false;
-                clauses
-            }
+            } => self.reflexive_with(condition, ability, carrying),
             Effect::GetEmblem { player, emblem } => self.get_emblem(player, emblem),
             Effect::WinGame(player) => {
                 vec![self.stated(player, ("win", "wins"), |_| "the game".to_owned())]
