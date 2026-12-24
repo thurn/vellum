@@ -264,6 +264,14 @@
     ],
     "extra": []
   },
+  "Razorkin Needlehead": {
+    "reason": "wording",
+    "note": "\"That player\" is the opponent who drew, which Oracle calls \"them\"; \"during your turn\" is said before the clause instead of after it.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
   "Rite of the Moth": {
     "reason": "wording",
     "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",
