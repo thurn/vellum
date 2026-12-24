@@ -1,0 +1,1559 @@
+{
+ "seasoned hallowblade": {
+  "name": "Seasoned Hallowblade",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Discard a card: Tap this creature. It gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SetTapState",
+     "target": {
+      "type": "SelfRef"
+     },
+     "scope": {
+      "type": "Single"
+     },
+     "state": {
+      "type": "Tap"
+     }
+    },
+    "cost": {
+     "type": "Discard",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "filter": null,
+     "random": false,
+     "self_ref": false
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "SelfRef"
+        },
+        "modifications": [
+         {
+          "type": "AddKeyword",
+          "keyword": "Indestructible"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "gain indestructible"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Discard a card: Tap ~. It gains indestructible until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "d03dbb60-e32b-4b74-ae8a-73d428d344cd",
+  "metadata": {
+   "source_printing_ids": [
+    "feb59931-8941-46fb-8e1c-f80ff3730dd9"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "M21",
+   "PWCS"
+  ],
+  "rulings": [
+   {
+    "date": "2020-06-23",
+    "text": "You can activate Seasoned Hallowblade's ability even if nothing's about to destroy it, even if it's already tapped, and even if it already has indestructible."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "loathsome catoblepas": {
+  "name": "Loathsome Catoblepas",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{2}{G}: This creature must be blocked this turn if able.\nWhen this creature dies, target creature an opponent controls gets -3/-3 until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": {
+        "MustBeBlocked": {
+         "by": null
+        }
+       },
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": {
+          "MustBeBlocked": {
+           "by": null
+          }
+         }
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": null
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Green"
+      ],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{2}{G}: ~ must be blocked this turn if able.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Pump",
+      "power": {
+       "type": "Fixed",
+       "value": -3
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": -3
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "Opponent",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ dies, target creature an opponent controls gets -3/-3 until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Green"
+  ],
+  "scryfall_oracle_id": "c6f68e4b-af2b-43d5-8052-104defe7f3ec",
+  "metadata": {
+   "source_printing_ids": [
+    "4a8cff2f-ba52-4d22-83e8-13c56368f1df"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "THS"
+  ],
+  "rulings": [
+   {
+    "date": "2013-09-15",
+    "text": "If Loathsome Catoblepas is attacking and its activated ability has resolved, the defending player must assign at least one blocker to it during the declare blockers step if that player controls any creatures that could block it."
+   },
+   {
+    "date": "2013-09-15",
+    "text": "The activated ability doesn't target any creature or make any specific creature have to block. Activating it more than once in a turn provides no additional benefit."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "elder land wurm": {
+  "name": "Elder Land Wurm",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White",
+    "White"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dragon",
+    "Wurm"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Defender, trample\nWhen this creature blocks, it loses defender.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Defender",
+   "Trample"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Blocks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "SelfRef"
+        },
+        "modifications": [
+         {
+          "type": "RemoveKeyword",
+          "keyword": "Defender"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "lose defender"
+       }
+      ],
+      "duration": null,
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ blocks, it loses defender.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "5948381a-419d-4b8b-8ea2-ea623cb0d606",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "4BB",
+   "4ED",
+   "LEG",
+   "ME1",
+   "REN"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Another effect can give Elder Land Wurm defender after it has lost it. Blocking again will cause it to lose that instance of defender too."
+   }
+  ]
+ },
+ "enlarge": {
+  "name": "Enlarge",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Target creature gets +7/+7 and gains trample until end of turn. It must be blocked this turn if able. (A creature with trample can deal excess combat damage to the player or planeswalker it's attacking.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "AddPower",
+         "value": 7
+        },
+        {
+         "type": "AddToughness",
+         "value": 7
+        },
+        {
+         "type": "AddKeyword",
+         "keyword": "Trample"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "get +7/+7 and gains trample"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": {
+         "MustBeBlocked": {
+          "by": null
+         }
+        },
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddStaticMode",
+          "mode": {
+           "MustBeBlocked": {
+            "by": null
+           }
+          }
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": null
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "Target creature gets +7/+7 and gains trample until end of turn. It must be blocked this turn if able.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "405cd74a-6b44-4a80-b53c-ff1406d8ff45",
+  "metadata": {
+   "source_printing_ids": [
+    "008c53b1-4179-4cda-a413-784acca6c212",
+    "0f4e699f-5f2c-4487-8a40-42be6f561631",
+    "76f2e230-4c40-4e2a-a39e-81560122cd88",
+    "b46cd181-59d8-4d4c-a8b6-e6b38704009c"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2XM",
+   "IMA",
+   "J22",
+   "JMP",
+   "M14",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2020-08-07",
+    "text": "If each creature the defending player controls can't block for any reason (such as being tapped), then the affected creature isn't blocked. If there's a cost associated with blocking the affected creature, the defending player isn't forced to pay that cost, so it doesn't have to be blocked in that case either."
+   },
+   {
+    "date": "2020-08-07",
+    "text": "Only one creature is required to block the affected creature. Other creatures may also block it and are free to block other creatures or not block at all."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "cavern stomper": {
+  "name": "Cavern Stomper",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dinosaur"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 7
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 7
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, scry 2. (Look at the top two cards of your library, then put any number of them on the bottom and the rest on top in any order.)\n{3}{G}: This creature can't be blocked by creatures with power 2 or less this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": {
+        "CantBeBlockedBy": {
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": null,
+          "properties": [
+           {
+            "type": "PtComparison",
+            "stat": "Power",
+            "scope": "Current",
+            "comparator": "LE",
+            "value": {
+             "type": "Fixed",
+             "value": 2
+            }
+           }
+          ]
+         }
+        }
+       },
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": {
+          "CantBeBlockedBy": {
+           "filter": {
+            "type": "Typed",
+            "type_filters": [
+             "Creature"
+            ],
+            "controller": null,
+            "properties": [
+             {
+              "type": "PtComparison",
+              "stat": "Power",
+              "scope": "Current",
+              "comparator": "LE",
+              "value": {
+               "type": "Fixed",
+               "value": 2
+              }
+             }
+            ]
+           }
+          }
+         }
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "can't be blocked by creatures with power 2 or less"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Green"
+      ],
+      "generic": 3
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{3}{G}: ~ can't be blocked by creatures with power 2 or less this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Scry",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, scry 2.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "94657522-9977-4d2b-8eb6-f1e64e82cd0f",
+  "metadata": {
+   "source_printing_ids": [
+    "decdfd6b-55ab-47fd-9f98-1845261f1caf"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "LCI"
+  ],
+  "rulings": [
+   {
+    "date": "2023-11-10",
+    "text": "Activating Cavern Stomper's last ability after it has been blocked by one or more creatures with power 2 or less won't change or undo those blocks."
+   },
+   {
+    "date": "2023-11-10",
+    "text": "Reducing a creature's power after it has blocked Cavern Stomper will not remove that blocking creature from combat or make Cavern Stomper unblocked."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "gilded light": {
+  "name": "Gilded Light",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "You gain shroud until end of turn. (You can't be the target of spells or abilities.)\nCycling {2} ({2}, Discard this card: Draw a card.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Cycling": {
+     "type": "Mana",
+     "data": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "Controller"
+       },
+       "modifications": [
+        {
+         "type": "AddKeyword",
+         "keyword": "Shroud"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "gain shroud"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "You gain shroud until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": true
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "activation_zone": "Hand",
+    "ability_tag": {
+     "type": "Cycling"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "consumes_source": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "f7e7b2aa-9fd2-41dd-b11e-3a233530dc83",
+  "metadata": {
+   "source_printing_ids": [
+    "8ff59aa2-5e97-4e6c-b568-470ac2371bd7"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "J21",
+   "MH1",
+   "SCG",
+   "VMA"
+  ],
+  "rulings": [
+   {
+    "date": "2008-10-01",
+    "text": "Cycling is an activated ability. Effects that interact with activated abilities (such as Stifle or Rings of Brighthearth) will interact with cycling. Effects that interact with spells (such as Remove Soul or Faerie Tauntings) will not."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "borne upon a wind": {
+  "name": "Borne Upon a Wind",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "You may cast spells this turn as though they had flash.\nDraw a card.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": null,
+       "modifications": [
+        {
+         "type": "GrantStaticAbility",
+         "definition": {
+          "mode": "CastWithFlash",
+          "affected": {
+           "type": "Any"
+          },
+          "modifications": [],
+          "condition": null,
+          "affected_zone": null,
+          "effect_zone": null,
+          "active_zones": [],
+          "characteristic_defining": false,
+          "description": null,
+          "origin": "Resolution"
+         }
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": null
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "You may cast spells this turn as though they had flash.\nDraw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "ce19962d-94f9-4b2b-b668-963c0acce308",
+  "metadata": {
+   "source_printing_ids": [
+    "41774567-35e8-462d-a463-0150c039521a",
+    "60ebd6a8-2e93-40ee-951a-4fcf12c85e3d",
+    "728cb877-4361-4352-9c8b-57972a40bd4e",
+    "a9379675-1a32-4e2b-8aaf-5f908c595f31",
+    "cfc8001f-25ac-41c4-9cdf-1bc0d1959808"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "LTR",
+   "PLTR",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2023-06-16",
+    "text": "This applies only to casting spells. It does not, for example, change when you can activate abilities that can be activated \"only as a sorcery.\""
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "summer bloom": {
+  "name": "Summer Bloom",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "You may play up to three additional lands this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": {
+        "AdditionalLandDrop": {
+         "count": 3
+        }
+       },
+       "affected": {
+        "type": "Controller"
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": {
+          "AdditionalLandDrop": {
+           "count": 3
+          }
+         }
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": null
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "You may play up to three additional lands this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "e5df4597-1647-4ac2-bdb3-a517598d1431",
+  "metadata": {
+   "source_printing_ids": [
+    "7383f71d-3f51-4632-9ea0-27d47fa2fa50"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "banned",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2X2",
+   "6ED",
+   "9ED",
+   "POR",
+   "S99",
+   "VIS"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "This spell increases the number of lands you can play in a turn. The land cards are played as you would normally play lands."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "alluring scent": {
+  "name": "Alluring Scent",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "All creatures able to block target creature this turn do so.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": {
+        "MustBeBlockedByAll": {}
+       },
+       "affected": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": {
+          "MustBeBlockedByAll": {}
+         }
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": null
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "All creatures able to block target creature this turn do so.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "ad218276-a44b-4a61-8e42-26a27929bbbb",
+  "metadata": {
+   "source_printing_ids": [
+    "c5335684-2ec8-423b-97ba-0fc99cfd94f8"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ME4",
+   "P02",
+   "PLST",
+   "POR",
+   "S99"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "answered prayers": {
+  "name": "Answered Prayers",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever a creature you control enters, you gain 1 life. If this enchantment isn't a creature, it becomes a 3/3 Angel creature with flying in addition to its other types until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "Continuous",
+         "affected": {
+          "type": "SelfRef"
+         },
+         "modifications": [
+          {
+           "type": "SetPower",
+           "value": 3
+          },
+          {
+           "type": "SetToughness",
+           "value": 3
+          },
+          {
+           "type": "AddKeyword",
+           "keyword": "Flying"
+          },
+          {
+           "type": "AddType",
+           "core_type": "Creature"
+          },
+          {
+           "type": "AddSubtype",
+           "subtype": "Angel"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "become a 3/3 Angel creature with flying in addition to its other types"
+        }
+       ],
+       "duration": "UntilEndOfTurn",
+       "target": null
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "Not",
+       "condition": {
+        "type": "SourceMatchesFilter",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": null,
+         "properties": []
+        }
+       }
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a creature you control enters, you gain 1 life. If ~ isn't a creature, it becomes a 3/3 Angel creature with flying in addition to its other types until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "7b238254-51b4-4e68-a8c6-93ab1180012e",
+  "metadata": {
+   "source_printing_ids": [
+    "175b6e34-9cb3-4c8d-9cc0-960082a9ee71"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MH1"
+  ],
+  "rulings": [
+   {
+    "date": "2019-06-14",
+    "text": "If Answered Prayers becomes a creature but you haven’t controlled it continuously since your most recent turn began, you won’t be able to attack with it."
+   },
+   {
+    "date": "2019-06-14",
+    "text": "Once Answered Prayers becomes a creature, you’ll still gain life whenever a creature enters the battlefield under your control."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ }
+}

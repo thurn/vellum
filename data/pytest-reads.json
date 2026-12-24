@@ -991,6 +991,11 @@
     "tools/tests/test_phase_bridge_b7_filters_mana.py": [
       "tools/tests/fixtures/phase-bridge-b7-filters-mana.json"
     ],
+    "tools/tests/test_phase_bridge_b13_generic.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-generic.json"
+    ],
     "tools/tests/test_phase_bridge_b13_groups.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-groups.json"

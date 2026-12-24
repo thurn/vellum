@@ -4,7 +4,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::mana_text;
+use super::words::{mana_text, number};
 use crate::CounterKind;
 use crate::characteristics::Keywords;
 use crate::continuous::{
@@ -291,6 +291,11 @@ impl Ctx {
             let attackers = self.objects(objects);
             return vec![format!("{attackers} must be blocked this turn if able")];
         }
+        if duration == Duration::EndOfTurn
+            && let Some(clause) = self.rule_this_turn(rule)
+        {
+            return vec![clause];
+        }
         // "Target creature defending player controls blocks it this combat if able." of a
         // trigger in combat, and "Target creature blocks target creature this turn if able."
         // of a spell or activated ability.
@@ -392,6 +397,36 @@ impl Ctx {
             format!("{clause} for the rest of the game")
         } else {
             format!("{prefix}{clause}")
+        }
+    }
+
+    /// "All creatures able to block this creature this turn do so.", "You may play up to
+    /// three additional lands this turn." and "You may cast spells this turn as though they
+    /// had flash."
+    fn rule_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
+        match (rule.what, rule.when) {
+            (Governed::MustBlock(objects), _) => {
+                let attackers = self.objects(objects);
+                Some(format!(
+                    "all creatures able to block {attackers} this turn do so"
+                ))
+            }
+            (Governed::ExtraLandPlays(n), _) => {
+                let lands = if n == 1 {
+                    "an additional land".to_owned()
+                } else {
+                    format!("up to {} additional lands", number(n))
+                };
+                let who = self.player(rule.players);
+                Some(format!("{who} may play {lands} this turn"))
+            }
+            (Governed::CastSpells(Filter::Any), When::AsInstant) => {
+                let who = self.player(rule.players);
+                Some(format!(
+                    "{who} may cast spells this turn as though they had flash"
+                ))
+            }
+            _ => None,
         }
     }
 

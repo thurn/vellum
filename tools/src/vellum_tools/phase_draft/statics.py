@@ -27,6 +27,7 @@ from .registry import (
     GRANTED_KEYWORDS,
     MODIFICATION_FOLDS,
     MODIFICATIONS,
+    SELF_SUBJECTS,
     CONDITIONED_STATIC_MODES,
     STATIC_MODES,
     duration_key,
@@ -539,7 +540,10 @@ def effect_objects(code: Node, grant: Node, build: Build) -> str:
         objects = f"permanents({permanent_filter(node, build, 'generic_affected')})"
         node.finish()
         return f"Objects::Other(&{objects})" if other else objects
-    if tag(affected) == "SelfRef" and not NAMES_THIS.search(build.description):
+    if tag(affected) == "SelfRef" and not (
+        NAMES_THIS.search(build.description)
+        or any(names(build.description) for names in SELF_SUBJECTS)
+    ):
         # Phase writes "it" in a sub-ability as `SelfRef` too: Kashi-Tribe Warriors's
         # "tap that creature and it doesn't untap" is about the damaged creature.
         raise Unsupported(

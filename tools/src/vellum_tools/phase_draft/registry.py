@@ -331,6 +331,13 @@ RULE_MODIFICATIONS: Registry[AbilityReader] = Registry(
 GENERIC_EFFECT_MODES: Registry[Reader] = Registry(
     "mode", "generic_effect", bridge_only=True
 )
+# A `GenericEffect` about a player rather than objects, keyed by its whole shape: the
+# effect, or None to decline.
+GENERIC_EFFECT_HEADS: Ordered[Callable[[Node, Build], str | None]] = Ordered(
+    "effect", bridge_only=True
+)
+# Says whether an Oracle text means this permanent where Phase writes `SelfRef`.
+SELF_SUBJECTS: Ordered[Callable[[str], bool]] = Ordered("affected", bridge_only=True)
 # A `SearchLibrary` node's `filter` that is not one `Typed` node, keyed by its type.
 SEARCH_FILTERS: Registry[Reader] = Registry(
     "filter", "SearchLibrary.filter", bridge_only=True
@@ -428,6 +435,8 @@ ALL: dict[str, Listed] = {
     "SACRIFICERS": SACRIFICERS,
     "TOKEN_ABILITIES": TOKEN_ABILITIES,
     "PLAYER_SCOPES": PLAYER_SCOPES,
+    "GENERIC_EFFECT_HEADS": GENERIC_EFFECT_HEADS,
+    "SELF_SUBJECTS": SELF_SUBJECTS,
 }
 
 # An ability with modes: its raw node, and the builder of the triggered ability it is, or "".
