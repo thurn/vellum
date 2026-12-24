@@ -438,6 +438,26 @@ public final class VellumForgeHarness {
             }
         }
 
+        /**
+         * Counts the main phases that began before the setup. Forge counts them only as it begins
+         * them, so a game set up in or after a main phase would take its second one for its first
+         * and miss what triggers there, such as survival.
+         */
+        void countSetupMainPhases() {
+            PhaseHandler phases = game.getPhaseHandler();
+            PhaseType start = phases.getPhase();
+            if (start.isBefore(PhaseType.MAIN1)) {
+                return;
+            }
+            try {
+                java.lang.reflect.Field count = PhaseHandler.class.getDeclaredField("nMainsThisTurn");
+                count.setAccessible(true);
+                count.setInt(phases, start.isBefore(PhaseType.MAIN2) ? 1 : 2);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Forge no longer counts main phases this way", e);
+            }
+        }
+
         /** Marks setup permanents with `"sick": true` as summoning-sick (CR 302.6). */
         void applySickSetup() {
             if (!scenario.has("sick")) {
@@ -543,6 +563,7 @@ public final class VellumForgeHarness {
                 setup.apply(game);
                 refuseReplacedSetupDeath();
                 forgetSetupArrivals();
+                countSetupMainPhases();
                 applySickSetup();
                 protectBattles();
                 applyCommanderSetup();

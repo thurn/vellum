@@ -1127,20 +1127,6 @@
     "reason": "Forge looks up the enchanted creature and its power from what the Aura is attached to as the ability resolves. The Aura's creature has left, so it finds none and deals no damage. When the Aura left first, Forge reads the creature from the Aura's last known information and deals the damage, as Vellum does."
   },
   {
-    "oracle": "forge",
-    "card": "Fireglass Mentor",
-    "scenario": "Fireglass Mentor lets its controller play one of two cards after an attack",
-    "cr": "CR 505.1a (https://yawgatog.com/resources/magic-rules/#R5051a): \"Only the first main phase of the turn is a precombat main phase. All other main phases are postcombat main phases. This includes the second main phase of a turn in which the combat phase has been skipped. It is also true of a turn in which an effect has caused an additional combat phase and an additional main phase to be created.\"",
-    "reason": "Forge counts the main phases of the turn before it checks the trigger, so an ability of the second main phase triggers in the first one, before any opponent has lost life."
-  },
-  {
-    "oracle": "forge",
-    "card": "Fireglass Mentor",
-    "scenario": "generated 2: to PostcombatMain of turn 3 on the battlefield",
-    "cr": "CR 505.1a (https://yawgatog.com/resources/magic-rules/#R5051a): \"Only the first main phase of the turn is a precombat main phase. All other main phases are postcombat main phases. This includes the second main phase of a turn in which the combat phase has been skipped. It is also true of a turn in which an effect has caused an additional combat phase and an additional main phase to be created.\"",
-    "reason": "Forge counts the main phases of the turn before it checks the trigger, so an ability of the second main phase triggers in the first one, before any opponent has lost life."
-  },
-  {
     "oracle": "xmage",
     "card": "Season of the Bold",
     "scenario": "Season of the Bold deals damage for spells until the end of the next turn",
