@@ -266,11 +266,7 @@ impl Card {
             .min_height(size::ROW - size::HAIRLINE)
             .align_items(Align::Center)
             .justify_content(Justify::SpaceBetween)
-            .child(
-                caption(name)
-                    .width(available)
-                    .margin([gap, 0.0, gap, 0.0]),
-            )
+            .child(caption(name).width(available).margin([gap, 0.0, gap, 0.0]))
             .child(square(checked).margin([0.0, space::S, 0.0, 0.0]))
             .children(help.map(|h| annotation(name, h, width)));
         toggle.press = Some(action);
