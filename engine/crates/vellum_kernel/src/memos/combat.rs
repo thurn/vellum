@@ -140,6 +140,7 @@ impl<L: Layout> State<L> {
                 | Memo::WasAttachedTo(_)
                 | Memo::CrewedBy(_)
                 | Memo::BuriedWith(_)
+                | Memo::Mounted(_)
                 | Memo::Modes(_)
                 | Memo::ColorsSpent(_)
                 | Memo::Drawn

@@ -127,6 +127,7 @@ fn matches_spell<L: Layout>(
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

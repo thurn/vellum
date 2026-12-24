@@ -167,6 +167,7 @@ impl Ctx {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)) => format!("{} cards", self.amount(other)),
         };

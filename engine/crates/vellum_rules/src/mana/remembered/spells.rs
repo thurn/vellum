@@ -64,6 +64,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -146,6 +147,7 @@ pub(super) fn spell_has_chosen(
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

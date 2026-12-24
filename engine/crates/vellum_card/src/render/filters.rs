@@ -16,6 +16,7 @@ mod card_types;
 mod combat;
 mod divided;
 mod modified;
+mod mounted;
 mod phrase;
 mod stat;
 mod target;
@@ -381,6 +382,7 @@ impl Ctx {
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
             Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
             Filter::Modal => noun.adjectives.push("modal".to_owned()),
+            Filter::CrewedOrSaddledThisThisTurn => noun.suffix(self.mounted_this()),
             Filter::CrewedByThisThisTurn => {
                 noun.suffix(format!("crewed by {} this turn", self.this_word()));
             }
@@ -607,6 +609,7 @@ impl Ctx {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

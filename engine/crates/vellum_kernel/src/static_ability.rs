@@ -467,6 +467,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
@@ -551,6 +552,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Unpaired
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis

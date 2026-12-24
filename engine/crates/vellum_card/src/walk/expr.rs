@@ -46,6 +46,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -174,6 +175,7 @@ impl Amount {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,

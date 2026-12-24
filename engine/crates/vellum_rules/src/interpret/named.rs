@@ -135,8 +135,9 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The members of `objects` that pass `filter`, which compares names with objects the
     /// resolution names ([`Filter::SameNameAs`]), asks for one of those objects
-    /// ([`Filter::OneOf`]), reads a chosen value ([`Filter::Chosen`]) or
-    /// compares with an amount; its other parts are read as [`Scene::passing`] reads any
+    /// ([`Filter::OneOf`]), reads a chosen value ([`Filter::Chosen`]),
+    /// asks what saddled the source ([`Filter::CrewedOrSaddledThisThisTurn`]) or compares with an
+    /// amount; its other parts are read as [`Scene::passing`] reads any
     /// filter. Out of line: only a game with a card that reads one of these comes here.
     #[cold]
     #[inline(never)]
@@ -155,6 +156,11 @@ impl<L: Layout> Scene<'_, L> {
             Filter::OneOf(objects) => self.objects(*objects).contains(slot),
             Filter::AttachedTo(objects) => (self.s.object(slot).attached_to())
                 .is_some_and(|host| self.objects(*objects).contains(host)),
+            // "It" is the ability's source, even one that has left (see CR 113.7a).
+            Filter::CrewedOrSaddledThisThisTurn => self.subject.of.source.is_some_and(|mount| {
+                let x = crate::filter::object_as_x(mount);
+                filter.matches_x(self.s, self.t, slot, self.you(), words, x)
+            }),
             Filter::Chosen(ChosenKind::CardName) => self.has_the_chosen_name(slot),
             // Another value is compared as X ([`ChosenValue::x`]): the one this resolution
             // chose, else the one its source chose as it entered.

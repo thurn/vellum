@@ -94,6 +94,7 @@ impl Scope<'_> {
             Amount::Devoured(_)
             | Amount::Blockers { .. }
             | Amount::TimesKicked
+            | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::X
                 if self.casting() =>
@@ -103,6 +104,7 @@ impl Scope<'_> {
             // Only a permanent's own memo says what it devoured, and only its own combat which
             // creatures block it, as rampage counts them.
             Amount::Fixed(_)
+            | Amount::CrewersThisTurn
             | Amount::X
             | Amount::ThatMany
             | Amount::ColorsSpent

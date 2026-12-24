@@ -97,8 +97,11 @@ pub(super) fn pay_with_object<L: Layout>(
             return Ok(());
         }
         Measure::TotalPower(_) => {
-            let slot = object.expect("an object to pay with");
-            paying.left = super::crew::pay_with_power(s, t, sink, action, slot, paying.left)?;
+            let picked = object.or(match option {
+                Some(Opt::Object(slot)) => Some(slot),
+                _ => None,
+            });
+            return super::crew::perform(s, t, sink, c, action, picked);
         }
         Measure::AtLeast(_) => {
             let picked = object.or(match option {

@@ -51,6 +51,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -110,6 +111,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -169,6 +171,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::Multicolored

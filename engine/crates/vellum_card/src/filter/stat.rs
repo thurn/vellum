@@ -159,6 +159,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -319,6 +320,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

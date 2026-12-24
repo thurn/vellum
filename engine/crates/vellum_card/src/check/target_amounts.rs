@@ -39,10 +39,10 @@ impl Scope<'_> {
             return self.amount(amount);
         }
         let Filter::All(filters) = filter else {
-            return self.filter(filter);
+            return self.sourced_filter(filter);
         };
         if filter.reads_amount().is_none() {
-            return self.filter(filter);
+            return self.sourced_filter(filter);
         }
         if filter.chosen_values() > 0 {
             return Err(Malformed::ChosenValues);

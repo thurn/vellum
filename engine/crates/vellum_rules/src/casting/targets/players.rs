@@ -48,6 +48,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::Modified

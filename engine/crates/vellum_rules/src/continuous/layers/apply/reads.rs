@@ -137,6 +137,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)

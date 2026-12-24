@@ -84,6 +84,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -160,6 +161,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -219,6 +221,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -290,6 +293,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -346,6 +350,8 @@ impl Filter {
             | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,
+            // Its reader passes the source of the resolving ability, or of the one that targets.
+            Filter::CrewedOrSaddledThisThisTurn => true,
             // A chosen name is offered and compared only by a resolution; every other chosen
             // value is remembered by the permanent too, and read where the filter is.
             Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),
@@ -457,6 +463,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -525,6 +532,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -596,6 +604,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -667,6 +676,7 @@ impl Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

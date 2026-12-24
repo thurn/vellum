@@ -172,8 +172,9 @@ def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> boo
 
 def crew_picks(exporter: Exporter, who: str, p: Position) -> None:
     """The creatures tapped to crew, then a skip: Vellum stops asking once they have the power
-    needed, where XMage offers any other untapped creature too. The skip is optional, as XMage
-    asks no more once none is left."""
+    needed, but in a game with a card that asks who crewed, where XMage always offers any other
+    untapped creature too. The skip is optional, as XMage asks no more once none is left.
+    """
     at = exporter.index + 1
     picked = False
     while at < len(exporter.actions):
@@ -182,9 +183,15 @@ def crew_picks(exporter: Exporter, who: str, p: Position) -> None:
         # belongs to the position after it.
         picks = [f for f in position.forced if f.get("purpose") in ("crew", "saddle")]
         answer = exporter.actions[at]
-        scripted = answer["action"] == "Answer" and answer.get("kind") == "ChooseObject"
+        # A creature tapped past the power needed, or the end of those, is an "up to" choice.
+        scripted = answer["action"] == "Answer" and (
+            answer.get("kind") == "ChooseObject"
+            or answer.get("kind") == "ChooseUpTo"
+            and position.purpose in ("crew", "saddle")
+        )
         if scripted:
             picks.append(answer)
+            exporter.taken.add(id(answer))
         for pick in picks:
             card = cast(Json, pick["pick"]).get("card")
             if isinstance(card, str):

@@ -23,8 +23,10 @@
 //! [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 
 mod cast;
+mod flags;
 mod gift;
 
+pub use flags::KnownFlags;
 pub use gift::ColorsAndGift;
 
 use vellum_card::{Keywords, Zone};
@@ -58,6 +60,8 @@ pub struct LastKnown<L: Layout = Small> {
     pub counters: KnownCounters<L>,
     /// Whether it was a token and was saddled.
     pub flags: KnownFlags,
+    /// How many creatures had crewed it that turn ([`State::crewers`]).
+    pub crewers: u8,
     pub copiable: Copiable<L>,
 }
 
@@ -108,44 +112,10 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         self.flags.hash(h);
         self.copiable.hash(h);
         self.attached_to().hash(h);
-    }
-}
-
-/// What else a [`LastKnown`] row says of the permanent, in one byte: the byte a `bool` of whether
-/// it was a token took, which it hashes as.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct KnownFlags(u8);
-
-impl KnownFlags {
-    pub const NONE: KnownFlags = KnownFlags(0);
-    /// It was a token.
-    pub const TOKEN: KnownFlags = KnownFlags(1 << 0);
-    /// It was saddled (see CR 702.171b), which the rulings of a saddled Mount's attack
-    /// trigger read from a Mount that has left the battlefield.
-    pub const SADDLED: KnownFlags = KnownFlags(1 << 1);
-    /// It entered the battlefield this turn ([`Tracker::EnteredThisTurn`]), which a damage
-    /// modifier asks of a source that has left (see CR 608.2h).
-    pub const ENTERED_THIS_TURN: KnownFlags = KnownFlags(1 << 2);
-
-    /// Whether every flag of `other` is set.
-    #[inline]
-    #[must_use]
-    pub const fn contains(self, other: KnownFlags) -> bool {
-        self.0 & other.0 == other.0
-    }
-
-    /// The flags of both.
-    #[inline]
-    #[must_use]
-    pub const fn union(self, other: KnownFlags) -> KnownFlags {
-        KnownFlags(self.0 | other.0)
-    }
-
-    /// `flag` if `on`, else none.
-    #[inline]
-    #[must_use]
-    pub const fn when(on: bool, flag: KnownFlags) -> KnownFlags {
-        if on { flag } else { KnownFlags::NONE }
+        // Hashed only when a creature crewed it, so any other row hashes as it did before.
+        if self.crewers != 0 {
+            self.crewers.hash(h);
+        }
     }
 }
 
@@ -185,6 +155,7 @@ impl<L: Layout> LastKnown<L> {
         self.derived == other.derived
             && self.counters == other.counters
             && self.flags == other.flags
+            && self.crewers == other.crewers
             && self.copiable == other.copiable
             && self.attached_to() == other.attached_to()
     }
@@ -509,6 +480,7 @@ impl<L: Layout> State<L> {
             derived,
             counters: KnownCounters::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token(), KnownFlags::TOKEN).union(self.known_marks(slot)),
+            crewers: self.crewers(slot),
             copiable: self.copiable(slot),
         };
         self.last_known.push(row)

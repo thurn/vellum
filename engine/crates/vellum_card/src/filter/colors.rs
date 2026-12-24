@@ -60,6 +60,7 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Targets { .. }
             | Filter::HasFlashback
             | Filter::Modal

@@ -313,6 +313,7 @@ impl<L: Layout> State<L> {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)
@@ -623,6 +624,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

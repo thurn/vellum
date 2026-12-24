@@ -66,6 +66,7 @@ impl Filter {
             | Filter::RingBearer(_)
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::SameNameAs(_)
             | Filter::SharesColorWithThis
             | Filter::SharesCreatureTypeWithThis

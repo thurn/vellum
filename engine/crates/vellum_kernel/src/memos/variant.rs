@@ -13,6 +13,7 @@ impl<L: Layout> Memo<L> {
         match (self, other) {
             (Memo::Convoked(a), Memo::Convoked(b))
             | (Memo::CrewedBy(a), Memo::CrewedBy(b))
+            | (Memo::Mounted(a), Memo::Mounted(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b)) => a == b,
@@ -71,6 +72,7 @@ impl<L: Layout> Memo<L> {
             Memo::WasAttachedTo(link) => Memo::WasAttachedTo(link.relayout()),
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
+            Memo::Mounted(link) => Memo::Mounted(link.relayout()),
             Memo::Modes(picks) => Memo::Modes(picks),
             Memo::ColorsSpent(colors) => Memo::ColorsSpent(colors),
             Memo::ManaSpent(total) => Memo::ManaSpent(number(total)),

@@ -47,7 +47,7 @@ fn layout_contract() {
     assert_eq!(size_of::<TriggerInfo<Small>>(), 6);
     // Firebending's flag lives in a restriction bit of the existing entry.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 4);
-    assert_eq!(size_of::<State<Small>>(), 20_664);
+    assert_eq!(size_of::<State<Small>>(), 20_696);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
@@ -188,6 +188,7 @@ fn numbers() {
         (Memo::Doors(vellum_card::FaceIx::LOCKED), 57),
         (Memo::HeldAsCast(1), 58),
         (Memo::BuriedWith(link), 59),
+        (Memo::Mounted(link), 60),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -209,6 +209,7 @@ fn departed<L: Layout>(
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Blocking
         | Filter::Blocked
         | Filter::Chosen(_)

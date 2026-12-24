@@ -47,6 +47,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsTriggeringController,
         Capability::ReadsPaid,
         Capability::ReadsSaddled,
+        Capability::ReadsCrewedBy,
         Capability::ReadsSourceStats,
         Capability::SharingTargets,
         Capability::ReadsDepartedHost,
@@ -90,6 +91,9 @@ pub(crate) fn match_look_back<L: Layout>(
             && t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
         {
             keep_dying_creatures(s, leaving.clone().map(to))?;
+        }
+        if t.can(Capability::ReadsCrewedBy) {
+            keep_crewed_sources(s, leaving.clone().map(to))?;
         }
         if t.can(Capability::ReadsSaddled) {
             keep_saddled_sources(s, leaving.map(to))?;
@@ -509,14 +513,42 @@ fn keep_saddled_sources<L: Layout>(
         {
             continue;
         }
-        let source = Some(permanent.into());
-        if s.stack().iter().any(|entry| entry.source() == source)
-            || s.triggers()
-                .iter()
-                .any(|pending| pending.of.source == source)
+        keep_waiting_source(s, permanent)?;
+    }
+    Ok(())
+}
+
+/// Keeps the last-known information of each departing Vehicle that a creature crewed this turn and
+/// that is the source of an ability waiting or on the stack, which may count those creatures as it
+/// resolves ([`vellum_card::Amount::CrewersThisTurn`], see CR 608.2h). A Vehicle nothing crewed
+/// needs no row: having none says so.
+#[cold]
+#[inline(never)]
+fn keep_crewed_sources<L: Layout>(
+    s: &mut State<L>,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    for (slot, _) in leaving {
+        if let Some(permanent) = s.permanent_at(slot)
+            && s.crewers(slot) > 0
         {
-            s.record_last_known(permanent)?;
+            keep_waiting_source(s, permanent)?;
         }
+    }
+    Ok(())
+}
+
+/// Keeps the last-known information of `permanent` if it is the source of an ability waiting or on
+/// the stack.
+fn keep_waiting_source<L: Layout>(
+    s: &mut State<L>,
+    permanent: vellum_kernel::reference::Permanent<L>,
+) -> Result<(), Full> {
+    let source = Some(permanent.into());
+    if s.stack().iter().any(|entry| entry.source() == source)
+        || (s.triggers().iter()).any(|pending| pending.of.source == source)
+    {
+        s.record_last_known(permanent)?;
     }
     Ok(())
 }

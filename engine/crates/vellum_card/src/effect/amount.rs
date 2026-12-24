@@ -215,6 +215,16 @@ pub enum Amount {
     ///
     /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
     TimesKicked,
+    /// "[For] each creature that crewed it this turn": how many creatures were tapped this turn
+    /// to pay the cost of this Vehicle's crew ability ([CR 702.122b]): "A creature 'crews a
+    /// Vehicle' when it's tapped to pay the cost to activate a Vehicle's crew ability." A
+    /// creature that has left the battlefield since still counts ([CR 608.2i]): "they don't need
+    /// to be currently in the zone they were in at the time of that previous game state or
+    /// action". Whether the crew ability resolved doesn't matter. Luxurious Locomotive.
+    ///
+    /// [CR 608.2i]: https://yawgatog.com/resources/magic-rules/#R6082i
+    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+    CrewersThisTurn,
     /// "The number of creatures in [player]'s party" ([CR 700.8]): "A player's party consists of
     /// up to one Cleric creature that player controls, up to one Rogue creature they control, up
     /// to one Warrior creature they control, and up to one Wizard creature they control." A
@@ -392,7 +402,10 @@ impl Amount {
     /// ([`Objects::needs_a_resolution`]): its X, or how much an instruction before did.
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
-            Amount::Fixed(_) | Amount::TimesReplicated | Amount::TimesKicked => false,
+            Amount::Fixed(_)
+            | Amount::TimesReplicated
+            | Amount::TimesKicked
+            | Amount::CrewersThisTurn => false,
             Amount::X
             | Amount::ThatMany
             | Amount::Carried
@@ -466,6 +479,7 @@ impl Amount {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::CrewersThisTurn
             | Amount::ColorsSpent
             | Amount::Divided { .. }
             | Amount::PlayersAttacked => false,

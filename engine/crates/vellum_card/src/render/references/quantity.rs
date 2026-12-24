@@ -26,6 +26,9 @@ impl Ctx {
                     self.players_who(players, *condition).0
                 )
             }
+            Amount::CrewersThisTurn => {
+                format!("1 {unit} for each creature that crewed it this turn")
+            }
             Amount::TimesKicked => format!("1 {unit} for each time it was kicked"),
             // Ancient Cornucopia's "gain 1 life for each of that spell's colors".
             Amount::Times(n, Amount::ColorsOf(objects)) => {

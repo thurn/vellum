@@ -4,7 +4,7 @@ use crate::effect::Players;
 use crate::filter::Filter;
 
 /// The filter without its "you control", when it has one.
-pub(super) fn without_you(filter: Filter) -> Option<Filter> {
+pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
     match filter {
         Filter::Whose(Players::You) => Some(Filter::Any),
         Filter::All([first, Filter::Whose(Players::You)]) => Some(*first),
@@ -52,6 +52,7 @@ pub(super) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

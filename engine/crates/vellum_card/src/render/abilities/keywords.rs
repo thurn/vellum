@@ -154,7 +154,13 @@ impl Ctx {
             return Some("Station".to_owned());
         }
         if let Some(Measure::TotalPower(n)) = cost.measure() {
-            return Some(format!("Crew {n}"));
+            // "Crew 1. Activate only once each turn."
+            let limit = if ability.limit() == crate::Limit::OnceEachTurn {
+                ". Activate only once each turn"
+            } else {
+                ""
+            };
+            return Some(format!("Crew {n}{limit}"));
         }
         // Craft's whole ability (CR 702.167a).
         if ability.is_craft() {

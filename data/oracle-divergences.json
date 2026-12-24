@@ -1321,5 +1321,12 @@
     "scenario": "Paranormal Analyst triggers on manifesting dread with an empty library",
     "cr": "CR 701.62b (https://yawgatog.com/resources/magic-rules/#R70162b): \"An ability that triggers whenever a player manifests dread triggers after the process described in rule 701.62a is complete, even if some or all of those actions were impossible.\"",
     "reason": "XMage doesn't fire the ability when the library is empty, though it triggers after the process is complete even if every action was impossible."
+  },
+  {
+    "oracle": "forge",
+    "card": "Luxurious Locomotive",
+    "scenario": "Luxurious Locomotive returned to hand still counts what crewed it",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge counts the creatures that crewed the Vehicle only while it is on the battlefield, so it makes no Treasure once Luxurious Locomotive has left. Its last known information says how many crewed it."
   }
 ]

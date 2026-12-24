@@ -250,6 +250,18 @@ pub enum Filter {
     ///
     /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
     CrewedByThisThisTurn,
+    /// "That crewed it this turn" or "that saddled it this turn": a creature tapped this turn to
+    /// pay the crew or saddle cost of the ability's own source ([CR 702.122b], [CR 702.171c]): "A
+    /// creature “saddles” a permanent as it's tapped to pay the cost to activate a permanent's
+    /// saddle ability." Whether the ability resolved doesn't matter, nor who controls the
+    /// creature now, but one that left the battlefield and returned is a new object and doesn't
+    /// pass. The source may have left. Only a target and the objects a resolving ability names
+    /// may ask it: their readers pass the source ([`Filter::reads_mounted_by`]). Giant Beaver,
+    /// Rambling Possum, The Gitrog, Ravenous Ride and Fortune, Loyal Steed.
+    ///
+    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+    /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
+    CrewedOrSaddledThisThisTurn,
     /// A blocking creature ([CR 509.1g]): "Each chosen creature still controlled by the
     /// defending player becomes a blocking creature. ... It remains a blocking creature until
     /// it's removed from combat or the combat phase ends, whichever comes first."
