@@ -424,7 +424,7 @@ class Listed(Protocol):
 # A face's rules that Phase's entry does not say: its store record, its drafted abilities and
 # its build, giving the abilities the face lists.
 FaceFinisher = Callable[[Json, list[Ability], Build], list[Ability]]
-FACE_FINISHERS: Ordered[FaceFinisher] = Ordered("face", bridge_only=True)
+FACE_FINISHERS: Ordered[FaceFinisher] = Ordered("card_type", bridge_only=True)
 
 ALL: dict[str, Listed] = {
     "TARGETS": TARGETS,
