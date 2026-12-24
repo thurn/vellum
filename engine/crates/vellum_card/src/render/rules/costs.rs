@@ -317,6 +317,7 @@ impl Ctx {
                         ..
                     }
                 ) && !each.contains(" control")
+                    && !each.contains(" on the battlefield")
                 {
                     each.push_str(" on the battlefield");
                 }

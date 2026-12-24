@@ -2,6 +2,8 @@
 
 use super::super::words::{article, list, with_article};
 use super::{Kind, Noun};
+use crate::effect::Objects;
+use crate::ids::Zone;
 
 /// What several permanents of several opponents are followed by.
 pub(super) const OPPONENTS_CONTROL: &str = "your opponents control";
@@ -65,10 +67,66 @@ impl Noun {
         }
     }
 
+    /// Adds card types: two of them read in the order a type line does, "artifact creature"
+    /// and "land creature", whichever the filter names first
+    /// ([CR 205.1](https://yawgatog.com/resources/magic-rules/#R2051)).
+    pub(super) fn card_types(&mut self, names: Vec<String>) {
+        let rank = |word: &str| {
+            ["enchantment", "artifact", "land", "creature"]
+                .iter()
+                .position(|&each| each == word)
+        };
+        if let ([old], [new]) = (self.kinds.as_slice(), names.as_slice())
+            && let (Some(old_rank), Some(new_rank)) = (rank(old), rank(new))
+            && old_rank < new_rank
+        {
+            self.adjectives.push(old.clone());
+            self.kinds = names;
+        } else {
+            self.kind_or_adjective(names);
+        }
+    }
+
+    /// Adds supertypes, which come before any subtype: "legendary Spirit permanent card".
+    pub(super) fn supertypes(&mut self, names: Vec<String>) {
+        let at = (self.adjectives.iter())
+            .position(|word| word.starts_with(char::is_uppercase))
+            .unwrap_or(self.adjectives.len());
+        self.adjectives.splice(at..at, names);
+    }
+
+    /// Adds "of the chosen color", which comes before who controls it: "creatures of the
+    /// chosen type your opponents control".
+    pub(super) fn chosen(&mut self, text: String) {
+        match (self.suffixes.iter()).position(|s| s.text(true) == OPPONENTS_CONTROL) {
+            Some(at) if text.starts_with("of ") => {
+                self.suffixes.insert(at, super::Suffix::Fixed(text));
+            }
+            _ => self.suffix(text),
+        }
+    }
+
+    /// Whether a phrase after it speaks of "it", so that each one is said on its own: "each
+    /// other creature you control with a +1/+1 counter on it".
+    pub(in crate::render) fn speaks_of_it(&self) -> bool {
+        (self.suffixes.iter()).any(|s| s.text(false).ends_with(" on it"))
+    }
+
+    /// Each of them in the singular, after "each": "creature and planeswalker", and
+    /// "creature your opponents control", since "an opponent controls" reads as one of them.
+    pub(in crate::render) fn each_one(&self, kind: Kind) -> String {
+        let text = self.every(kind, false);
+        match (self.suffixes.iter()).find(|s| s.text(true) == OPPONENTS_CONTROL) {
+            Some(suffix) => text.replacen(suffix.text(false), OPPONENTS_CONTROL, 1),
+            None => text,
+        }
+    }
+
     /// One of them with its article: "a creature", "an artifact card", and "a Plains or an
     /// Island" for subtypes, which each take their own.
     pub(in crate::render) fn indefinite(&self, kind: Kind) -> String {
-        let subtypes = self.kinds.len() > 1
+        let subtypes = !self.one_article
+            && self.kinds.len() > 1
             && self.adjectives.is_empty()
             && !self.token
             && Noun::head(kind).is_none()
@@ -93,5 +151,26 @@ impl Noun {
             return format!("an{phrase}");
         }
         format!("{} {phrase}", article(&phrase))
+    }
+}
+
+impl crate::render::Ctx {
+    /// "Other black creatures get", as the subject of a static ability and of what an enters
+    /// or activated ability does. A trigger on anything else keeps "each other attacking
+    /// creature gets", as does a noun with a phrase that speaks of "it".
+    pub(in crate::render) fn others_together(&mut self, objects: Objects) -> Option<String> {
+        if let Objects::Other(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = objects
+            && filter.reads_amount().is_none()
+            && (self.trigger).is_none_or(|t| t.event == crate::TriggerEvent::Enters)
+        {
+            let noun = self.noun(filter, Kind::Permanent);
+            if !noun.speaks_of_it() {
+                return Some(format!("other {}", noun.every(Kind::Permanent, true)));
+            }
+        }
+        None
     }
 }

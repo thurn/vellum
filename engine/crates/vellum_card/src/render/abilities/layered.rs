@@ -61,10 +61,11 @@ impl Ctx {
             let each = self.noun(filter, card).every(card, false);
             (format!("each {each}"), false)
         } else {
-            (
-                self.modified_objects(layer.affected),
-                self.is_plural(layer.affected),
-            )
+            let who = self.modified_objects(layer.affected);
+            // "Other creatures" are said together.
+            let plural = self.is_plural(layer.affected)
+                || (matches!(layer.affected, Objects::Other(_)) && who.starts_with("other "));
+            (who, plural)
         }
     }
 

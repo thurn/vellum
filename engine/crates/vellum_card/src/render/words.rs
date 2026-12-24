@@ -340,6 +340,18 @@ pub(super) fn types(types: Types) -> Vec<String> {
     named(types, Types::NAMED, Types::contains)
 }
 
+/// The card types of a token in the order a type line says them: "enchantment creature",
+/// "land creature" ([CR 205.1](https://yawgatog.com/resources/magic-rules/#R2051)).
+pub(super) fn type_line(set: Types) -> String {
+    let mut said = types(set);
+    said.sort_by_key(|word| {
+        ["enchantment", "artifact", "land", "creature"]
+            .iter()
+            .position(|&each| each == word)
+    });
+    said.join(" ")
+}
+
 /// The supertypes of a set, in lower case: "basic", "legendary"
 /// ([CR 205.4a](https://yawgatog.com/resources/magic-rules/#R2054a)).
 pub(super) fn supertypes(supertypes: Supertypes) -> Vec<String> {

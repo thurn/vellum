@@ -492,25 +492,11 @@
       "Rough Rhino Cavalry: exhaust — {8} : put two +1/+1 counters on ~ . [-it-] {+~+} gains trample until end of turn ."
     ]
   },
-  "Bumi Bash": {
-    "reason": "wording",
-    "note": "The renderer says \"creature land\" where Oracle says \"land creature\". Both require the land and creature types.",
-    "diff": [
-      "Bumi Bash: choose one — • ~ deals damage equal to the number of lands you control to target creature . • Destroy target {+creature+} land [-creature-] or nonbasic land ."
-    ]
-  },
   "Day of Black Sun": {
     "reason": "wording",
     "note": "The renderer names the set as \"creatures with mana value X or less\" and then \"them\" where Oracle says \"each creature\" and \"those creatures\". The same creatures lose abilities and are destroyed.",
     "diff": [
       "Day of Black Sun: [-each creature-] {+creatures+} with mana value X or less [-loses-] {+lose+} all abilities until end of turn . destroy [-those creatures-] {+them+} ."
-    ]
-  },
-  "Iroh's Demonstration": {
-    "reason": "wording",
-    "note": "The renderer says \"an opponent controls\" after \"each creature\" where Oracle says \"your opponents control\". Both name the creatures of every opponent, however many there are.",
-    "diff": [
-      "Iroh's Demonstration: choose one — • ~ deals 1 damage to each creature [-your opponents control-] {+an opponent controls+} . • ~ deals 4 damage to target creature ."
     ]
   },
   "Price of Freedom": {
@@ -567,7 +553,7 @@
     "reason": "wording",
     "note": "\"Each creature artifact or Vehicle\" and \"each artifact creature and/or Vehicle\" name the same permanents, and each gets one counter even if it is both.",
     "diff": [
-      "Iron Spider, Stark Upgrade: {T} : put a +1/+1 counter on each {+creature+} artifact [-creature and/or-] {+or+} Vehicle you control ."
+      "Iron Spider, Stark Upgrade: {T} : put a +1/+1 counter on each artifact creature [-and/or-] {+and+} Vehicle you control ."
     ]
   },
   "Miles Morales // Ultimate Spider-Man": {

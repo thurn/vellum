@@ -68,6 +68,9 @@ impl Ctx {
         {
             return self.every_object(Zone::Battlefield, filter, true);
         }
+        if let Some(said) = self.others_together(objects) {
+            return said;
+        }
         self.objects(objects)
     }
 

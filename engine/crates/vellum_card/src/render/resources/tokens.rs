@@ -102,7 +102,7 @@ impl Ctx {
         let (one, many) = if let (Some(power), Some(toughness)) = (face.power, face.toughness) {
             let all_colors = face.defined_colors() == crate::Colors::ALL;
             let colors = said_first(face.defined_colors());
-            let types = words::types(face.types.minus(Types::KINDRED)).join(" ");
+            let types = words::type_line(face.types.minus(Types::KINDRED));
             // CR 111.3: "The spell or ability that creates a token may define the values of
             // any number of characteristics for the token."
             let mut keywords = words::keywords(face.keywords);
@@ -201,7 +201,7 @@ impl Ctx {
         } else {
             words::list(&colors, "and")
         };
-        let mut types = words::types(face.types.minus(Types::KINDRED)).join(" ");
+        let mut types = words::type_line(face.types.minus(Types::KINDRED));
         if !subtypes.is_empty() {
             types = format!("{subtypes} {types}");
         }

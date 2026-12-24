@@ -206,6 +206,18 @@ impl Ctx {
         if super::triggers::names_the_steps_player(ability) {
             lead = lead.replacen("each ", "each player's ", 1);
         }
+        // "At the beginning of the end step, sacrifice this creature": an ability that takes
+        // its own object away happens once, and Oracle text says "the" end step.
+        if matches!(
+            ability.body(),
+            Behavior::Data(
+                Effect::Sacrifice(Objects::This)
+                    | Effect::ReturnToHand(Objects::This)
+                    | Effect::Transform(Objects::This)
+            )
+        ) {
+            lead = lead.replacen("of each end step", "of the end step", 1);
+        }
         if ability.limit() == crate::Limit::FirstTimeEachTurn {
             lead.push_str(" for the first time each turn");
         }

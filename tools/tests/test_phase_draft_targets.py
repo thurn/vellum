@@ -10,6 +10,8 @@ from typing import cast
 import pytest
 
 from vellum_tools import card_store, phase_draft
+from vellum_tools.phase_draft import shapes
+from vellum_tools.phase_draft.statics import static_objects
 from vellum_tools.phase_draft.targets import filter_of, target
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-targets.json"
@@ -270,3 +272,54 @@ def effect_target_filter(card: card_store.Json) -> Json:
         if "filter" in body:
             return copy.deepcopy(cast(Json, body["filter"]))
     raise AssertionError("no filter")
+
+
+def test_a_library_search_keeps_permanent_card(
+    phase: dict[str, card_store.Json],
+) -> None:
+    search = cast(list[Json], phase["amrou scout"]["abilities"])[0]
+    assert (
+        "Filter::All(&[Filter::Types(Types::PERMANENT), "
+        "Filter::All(&[Filter::Subtype(Subtype::Rebel), mana_value_at_most(3)])])"
+        in phase_draft.ability(
+            cast(Json, shapes.convert(search, "ability"))
+        ).expression()
+    )
+
+
+def test_you_dont_control_is_the_cards_wording_of_an_opponents(
+    phase: dict[str, card_store.Json],
+) -> None:
+    fight = cast(list[Json], phase["pounce"]["abilities"])[0]
+    other = effect_target(phase["pounce"], "Fight")
+    assert "Filter::Not(&Filter::Whose(&Players::You))" in spec_of(
+        other, str(fight["description"])
+    )
+    assert "Filter::Whose(&Players::EachOpponent)" in spec_of(
+        other, "Target creature an opponent controls."
+    )
+
+
+def test_all_slivers_asks_for_no_creature(
+    phase: dict[str, card_store.Json],
+) -> None:
+    static = cast(list[Json], phase["clot sliver"]["static_abilities"])[0]
+    every = static_objects(
+        copy.deepcopy(static["affected"]),
+        phase_draft.Build(description=str(static["description"])),
+    )
+    assert every == "permanents(Filter::Subtype(Subtype::Sliver))"
+    creatures = static_objects(
+        copy.deepcopy(static["affected"]),
+        phase_draft.Build(description="All Sliver creatures have haste."),
+    )
+    assert "Filter::Types(Types::CREATURE)" in creatures
+
+
+def test_what_one_opponent_controls_is_not_a_count_of_every_opponents(
+    phase: dict[str, card_store.Json],
+) -> None:
+    edge = cast(list[Json], phase["tectonic edge"]["abilities"])[1]
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(copy.deepcopy(edge))
+    assert raised.value.node_kind == "condition.lhs:an_opponent_controls"

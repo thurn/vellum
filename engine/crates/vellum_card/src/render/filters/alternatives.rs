@@ -43,6 +43,87 @@ impl Ctx {
         noun
     }
 
+    /// Adds what every alternative says once, and returns whether it could: "artifact or
+    /// enchantment an opponent controls" where each alternative says who controls it, and
+    /// "blue or red creature" and "Elf or Soldier creature" where each names the same type.
+    pub(super) fn add_shared(&mut self, noun: &mut Noun, filters: &[Filter], kind: Kind) -> bool {
+        let parts = |filter: Filter| {
+            if let Filter::All(parts) = filter {
+                parts.to_vec()
+            } else {
+                vec![filter]
+            }
+        };
+        let Some((&first, others)) = filters.split_first() else {
+            return false;
+        };
+        let typed = |f: &Filter| matches!(f, Filter::Types(_) | Filter::SubtypeWord(_));
+        let in_all = |part: &Filter| others.iter().all(|&f| parts(f).contains(part));
+        let whose = |f: &Filter| matches!(f, Filter::Whose(_) | Filter::Not(Filter::Whose(_)));
+        if let Some(shared) = parts(first).into_iter().find(|p| whose(p) && in_all(p)) {
+            let rest: Vec<Vec<Filter>> = (filters.iter())
+                .map(|&f| parts(f).into_iter().filter(|&p| p != shared).collect())
+                .collect();
+            if !rest
+                .iter()
+                .all(|r| !r.is_empty() && r.len() <= 2 && r.iter().all(typed))
+            {
+                return false;
+            }
+            let mut kinds = Vec::new();
+            for each in &rest {
+                let mut one = Noun::default();
+                for &part in each {
+                    self.add(&mut one, part, kind);
+                }
+                if let [_] = each.as_slice() {
+                    kinds.extend(one.kinds);
+                } else {
+                    // The head noun ("card") is the whole phrase's.
+                    kinds.push(one.singular(Kind::Permanent));
+                }
+            }
+            noun.kind_or_adjective(kinds);
+            noun.one_article = true;
+            self.add(noun, shared, kind);
+            return true;
+        }
+        let shared = parts(first)
+            .into_iter()
+            .find(|p| matches!(p, Filter::Types(_)) && in_all(p));
+        let Some(shared) = shared else {
+            return false;
+        };
+        let mut said = Vec::new();
+        for &filter in filters {
+            let [one] = parts(filter)
+                .into_iter()
+                .filter(|&p| p != shared)
+                .collect::<Vec<_>>()[..]
+            else {
+                return false;
+            };
+            said.push(one);
+        }
+        let mut words = Vec::new();
+        for &each in &said {
+            if let Filter::ColorWords(set) = each {
+                words.extend(colors(set.read(&self.words)));
+            } else if let Filter::SubtypeWord(word) = each {
+                words.push(word.read(&self.words).name().to_owned());
+            }
+        }
+        // All colors or all subtypes: "blue or red", never "blue or Elf".
+        let colored = |f: &Filter| matches!(f, Filter::ColorWords(_));
+        let subtyped = |f: &Filter| matches!(f, Filter::SubtypeWord(_));
+        if !said.iter().all(colored) && !said.iter().all(subtyped) {
+            return false;
+        }
+        noun.adjectives.push(list(&words, "or"));
+        self.add(noun, shared, kind);
+        true
+    }
+
     /// Adds the one phrase that `filters`, read as "any of", say together, and returns whether
     /// it did. Returns false for alternatives that are plain nouns.
     pub(super) fn add_special_alternatives(&mut self, noun: &mut Noun, filters: &[Filter]) -> bool {

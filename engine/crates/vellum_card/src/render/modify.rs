@@ -133,8 +133,10 @@ impl Ctx {
                 format!("control of {}", c.objects(objects))
             });
         }
-        let plural = self.is_plural(objects);
         let who = self.modified_objects(objects);
+        // "Other creatures" are said together, where "each other creature" is one at a time.
+        let plural = self.is_plural(objects)
+            || (matches!(objects, Objects::Other(_)) && who.starts_with("other "));
         let becoming = becomes_one_thing(modifications);
         let animated = super::combined::artifact_creature_base(modifications);
         let mut clauses = Vec::new();

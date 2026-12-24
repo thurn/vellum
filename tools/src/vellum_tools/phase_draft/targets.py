@@ -248,10 +248,13 @@ def zone_of(properties: list[object]) -> tuple[str | None, list[object]]:
     return (zones[0] if zones else None), rest
 
 
-def type_filter(entry: object, kind: str, zoned: bool, targeted: bool = True) -> str:
+def type_filter(
+    entry: object, kind: str, zoned: bool, targeted: bool = True, cards: bool = False
+) -> str:
     """The filter of one `type_filters` entry, or "" for one the target kind says:
     "Card" of a spell, a card in a zone, or any card an untargeted filter picks (its
-    effect names the zone), "Permanent" of a permanent."""
+    effect names the zone), "Permanent" of a permanent. With `cards`, the filter picks
+    cards out of a library, where "Permanent" asks for a permanent card (CR 110.4a)."""
     if isinstance(entry, str):
         if entry in CARD_TYPES:
             return f"Filter::Types({CARD_TYPES[entry]})"
@@ -260,7 +263,7 @@ def type_filter(entry: object, kind: str, zoned: bool, targeted: bool = True) ->
         ):
             return ""
         if entry == "Permanent":
-            if kind == "Permanent" and not zoned:
+            if kind == "Permanent" and not zoned and not cards:
                 return ""
             return "Filter::Types(Types::PERMANENT)"
     elif isinstance(entry, dict) and len(entry) == 1:
@@ -299,7 +302,7 @@ def subtype_filter(name: str) -> str:
 
 
 def typed_filters(
-    node: Node, build: Build, targeted: bool = False
+    node: Node, build: Build, targeted: bool = False, cards: bool = False
 ) -> tuple[str, list[str]]:
     """The target kind (`Spell`, `GraveyardCard` or `Permanent`) and the filters of a `Typed`
     node's `type_filters`, `controller` and `properties`. A targeted `InZone` property
@@ -330,10 +333,14 @@ def typed_filters(
             kind = "Spell"
         else:
             zone_filters.append(f"Filter::InZone(Zone::{zone})")
-    filters = [type_filter(t, kind, zone is not None, targeted) for t in types]
+    filters = [type_filter(t, kind, zone is not None, targeted, cards) for t in types]
     filters = [f for f in filters if f]
     if controller == "You":
         filters.append("Filter::Whose(&Players::You)")
+    elif controller == "Opponent" and says_not_yours(build.description):
+        # Phase writes "you don't control" as an opponent's. No player of Vellum has a
+        # teammate, so both accept the same permanents, and this is the card's wording.
+        filters.append("Filter::Not(&Filter::Whose(&Players::You))")
     elif controller == "Opponent":
         filters.append("Filter::Whose(&Players::EachOpponent)")
     elif controller in CONTROLLERS:
@@ -369,6 +376,12 @@ def take_another(node: Node) -> bool:
         return False
     node.fields["properties"] = [p for p in properties if p != ANOTHER]
     return True
+
+
+def says_not_yours(description: str) -> bool:
+    """Whether the text says "you don't control" and names no opponent."""
+    text = description.lower()
+    return "you don't control" in text and "opponent" not in text
 
 
 def filter_of(node: Node, build: Build) -> str:

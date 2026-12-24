@@ -52,10 +52,15 @@ BITES_ITSELF: re.Pattern[str] = re.compile(
 MAY_TAP: re.Pattern[str] = re.compile(
     r"\byou may tap or untap (?:another )?target\b", re.IGNORECASE
 )
-# Who controls a target, and the `Players` its filter must then name.
-CONTROLLERS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"\byou control\b", re.I), "Players::You"),
-    (re.compile(r"\b(?:you don't|an opponent) controls?\b", re.I), "EachOpponent"),
+# The filter of "you don't control" (`targets.typed_filters`).
+NOT_YOURS = "Filter::Not(&Filter::Whose(&Players::You))"
+# Who controls a target, and the words one of which its filter must then hold.
+CONTROLLERS: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
+    (re.compile(r"\byou control\b", re.I), ("Players::You",)),
+    (
+        re.compile(r"\b(?:you don't|an opponent) controls?\b", re.I),
+        ("EachOpponent", NOT_YOURS),
+    ),
 )
 CHOOSE: re.Pattern[str] = re.compile(
     r"^(?:[^:.]*: |(?:[^—.]*— )?(?:When|Whenever|At) [^.]*?, )?"
@@ -96,8 +101,10 @@ def source_of(body: Node, build: Build) -> Target:
 
 def controlled(words: str, spec: str) -> None:
     """Rejects a target whose words say who controls it where its filter does not."""
-    for pattern, players in CONTROLLERS:
-        if pattern.search(words) and players not in spec:
+    for pattern, said in CONTROLLERS:
+        # "You control" is not what `NOT_YOURS` names.
+        read = spec if NOT_YOURS in said else spec.replace(NOT_YOURS, "")
+        if pattern.search(words) and not any(word in read for word in said):
             raise reject("effect:DealDamage.target", "Phase dropped the controller")
 
 

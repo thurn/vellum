@@ -74,7 +74,7 @@ fn an_amount_lowers_toughness_alone() {
     );
     assert_eq!(
         render_ability(&Ability::activated(Cost::TAP).effect(&SHRINK)),
-        "{T}: This permanent gets -0/-X until end of turn, where X is the number of artifacts."
+        "{T}: This permanent gets -0/-X until end of turn, where X is the number of artifacts on the battlefield."
     );
 }
 

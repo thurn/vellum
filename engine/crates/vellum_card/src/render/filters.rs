@@ -108,6 +108,8 @@ pub(super) struct Noun {
     /// "planeswalker". Each subtype among them takes its own article ("a Plains or an
     /// Island").
     kinds: Vec<String>,
+    /// Its kinds are subtypes that one article covers: "a Samurai or Warrior you control".
+    one_article: bool,
     /// Things it may be, each a noun phrase of its own that ends in the head noun ("non-Avatar
     /// creature card", "planeswalker card"), in place of `kinds` where an alternative says
     /// more than a type. Each takes its own article: "a non-Avatar creature card or a
@@ -288,8 +290,8 @@ impl Ctx {
             // `Filter::Whose` says.
             Filter::Any | Filter::InZone(_) => {}
             Filter::Types(Types::PERMANENT) => noun.kind_or_adjective(vec!["permanent".to_owned()]),
-            Filter::Types(set) => noun.kind_or_adjective(types(set)),
-            Filter::Supertypes(set) => noun.adjectives.extend(supertypes(set)),
+            Filter::Types(set) => noun.card_types(types(set)),
+            Filter::Supertypes(set) => noun.supertypes(supertypes(set)),
             Filter::Keywords(set) => noun.suffix(format!("with {}", list(&keywords(set), "and"))),
             Filter::SubtypeWord(word) => {
                 noun.kind_or_adjective(vec![word.read(&self.words).name().to_owned()]);
@@ -364,7 +366,7 @@ impl Ctx {
                     "with the greatest {stat} among creatures that player controls"
                 ));
             }
-            Filter::Chosen(kind) => noun.suffix(super::chosen::filter(kind).to_owned()),
+            Filter::Chosen(kind) => noun.chosen(super::chosen::filter(kind).to_owned()),
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Warped => noun.adjectives.push("warped".to_owned()),
@@ -450,7 +452,7 @@ impl Ctx {
     /// Adds what "any of [filters]" says: "artifact or creature" where each alternative is a
     /// type, else each alternative as a noun phrase of its own.
     fn add_any_of(&mut self, noun: &mut Noun, filters: &[Filter], kind: Kind) {
-        if self.add_special_alternatives(noun, filters) {
+        if self.add_special_alternatives(noun, filters) || self.add_shared(noun, filters, kind) {
             return;
         }
         // "With flying or reach": any one of several keywords.

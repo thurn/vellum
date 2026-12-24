@@ -106,7 +106,7 @@ def alternatives(node: Node, build: Build) -> str:
             member.fields["type_filters"] = without_implied(
                 member.fields["type_filters"]
             )
-        _, filters = typed_filters(member, build)
+        _, filters = typed_filters(member, build, cards=True)
         member.finish()
         members.append(filters)
     shared = [f for f in members[0] if all(f in other for other in members[1:])]

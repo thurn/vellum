@@ -602,7 +602,7 @@ impl Ctx {
                     let thing = with_article(&self.one_of_counted(*objects));
                     return Some(format!("there's {thing}"));
                 }
-                let things = self.counted_objects(*objects);
+                let things = self.tallied(*objects);
                 Some(format!("there are {many} {things}"))
             }
             // "There are three or more different kinds of counters among creatures you control".
@@ -621,6 +621,10 @@ impl Ctx {
             }
             // Coven: "you control three or more creatures with different powers", and Field of
             // the Dead's "seven or more lands with different names".
+            Amount::Distinct(crate::Quality::CardType, objects) => {
+                let among = self.counted_objects(*objects);
+                Some(format!("there are {many} card types among {among}"))
+            }
             Amount::Distinct(quality, objects) => {
                 let different = super::references::with_different(quality)?;
                 let (verb, noun) = self.holding(Amount::Count(objects))?;

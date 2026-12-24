@@ -471,7 +471,7 @@ impl Ctx {
                 let who = self.player(players);
                 format!("the number of them {who} controlled")
             }
-            Amount::Count(objects) => format!("the number of {}", self.counted_objects(*objects)),
+            Amount::Count(objects) => format!("the number of {}", self.tallied(*objects)),
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))
             }

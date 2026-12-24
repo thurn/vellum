@@ -96,11 +96,7 @@ pub(in crate::render) fn need_not_be_creature(filter: &Filter) -> bool {
 /// permanents").
 pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
     match filter {
-        Filter::Any
-        | Filter::Types(_)
-        | Filter::SubtypeWord(_)
-        | Filter::Chosen(_)
-        | Filter::InZone(_) => false,
+        Filter::Any | Filter::Types(_) | Filter::SubtypeWord(_) | Filter::InZone(_) => false,
         Filter::All(filters) => filters.iter().any(|&f| is_bare_subject(f)),
         Filter::AnyOf(filters) => {
             !filters.is_empty() && filters.iter().all(|&f| is_bare_subject(f))
@@ -112,6 +108,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::SharesColorWithThis
         | Filter::Whose(_)
+        | Filter::Chosen(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Tapped
