@@ -2,6 +2,8 @@
 //! `upkeep::train_provisional`).
 
 use super::*;
+use ignite_core::tipround::shared::train::{BranchDisposition, Disposition};
+use rusqlite::TransactionBehavior;
 
 /// The numbers of the comments on `id` that say more checks joined it.
 fn joined_messages(conn: &Connection, id: &str) -> Vec<(u32, String)> {
@@ -69,7 +71,7 @@ fn a_claimed_repair_takes_every_family_and_its_worker_gets_one_message_per_batch
     assert_eq!(open_owners(&conn, &pin), vec![owner.clone()]);
     assert_eq!(joined_messages(&conn, &owner).len(), 2);
 
-    // A confirmed landing still gets its own ticket.
+    // A failure traced to a landing stays on the same ticket, which names the landing.
     write(&mut conn, |tx| {
         train::set_phase(tx, &lease, Phase::Repairing, clock.now())
     });
@@ -83,17 +85,48 @@ fn a_claimed_repair_takes_every_family_and_its_worker_gets_one_message_per_batch
         &original,
         clock.now(),
     );
-    assert_ne!(landing, owner);
-    assert!(
-        owner_checks(&conn, &pin, &landing)
-            .iter()
-            .all(|check| check == "docs:z")
-    );
-    assert_eq!(
-        owner_checks(&conn, &pin, &owner),
-        vec!["rust:a", "pytest:x", "pytest:y"]
-    );
+    assert_eq!(landing, owner);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(open_owners(&conn, &pin), vec![owner.clone()]);
+    let named = format!("bbbb of {original} broke docs:z");
+    let body = |conn: &Connection| tickets::load(conn, &owner).unwrap().unwrap().body;
+    assert!(body(&conn).contains(&named), "{}", body(&conn));
     assert_eq!(joined_messages(&conn, &owner).len(), 2);
+
+    // Once the train excludes that landing, the ticket keeps the other failures, and its worker
+    // hears which check left.
+    write(&mut conn, |tx| {
+        let decision = Disposition {
+            pin: pin.clone(),
+            source: sha("bbbb"),
+            train: BranchDisposition::Removed(sha("cccc")),
+            staging: BranchDisposition::Retained,
+            owner: owner.parse().unwrap(),
+            evidence: vec![key("docs:z", &pin)],
+            verified_replacement: None,
+        };
+        let op = TrainOperation::Exclude(decision.source.clone());
+        let lease = super::lease(tx, &pin, &op, clock.now())?;
+        train::save_disposition(tx, &lease, &decision, true, clock.now())
+    });
+    for _ in 0..2 {
+        let mut tx = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .unwrap();
+        crate::upkeep::reverted::handoff(&mut tx, clock.now()).unwrap();
+        tx.commit().unwrap();
+    }
+    assert_eq!(ticket_status(&conn, &owner), Status::InProgress);
+    assert!(!body(&conn).contains("docs:z"), "{}", body(&conn));
+    assert!(body(&conn).contains("rust:a"), "{}", body(&conn));
+    let left: Vec<_> = tickets::comments(&conn, &owner)
+        .unwrap()
+        .into_iter()
+        .filter(|comment| comment.text.contains("no longer owns"))
+        .collect();
+    assert_eq!(left.len(), 1);
+    assert!(left[0].text.contains("`docs:z`"), "{}", left[0].text);
+    assert_eq!(train::exclusions(&conn).unwrap()[0].owner, original);
 }
 
 /// A check whose own ticket closed with an earlier repair joins the ticket that the new

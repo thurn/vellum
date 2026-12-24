@@ -7,7 +7,7 @@ use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     BranchDisposition::{self, Pending, Removed, Retained},
-    Disposition, Lease, Mutation, Operation, Phase, Pin, Record,
+    Disposition, Lease, Mutation, Operation, Phase, Pin, Record, TrainId,
 };
 use rusqlite::{Connection, Transaction, params};
 
@@ -107,22 +107,39 @@ fn staging_revert(conn: &Connection, pin: &Pin, os: Os) -> Result<Option<Operati
         {
             // A dependent receipt may sort before the original culprit.
             // The train intent names the source of the entire closure.
-            let source = repairs::owners(conn, pin.train)?
+            let source = match repairs::owners(conn, pin.train)?
                 .into_iter()
-                .find_map(|(id, r)| {
-                    if id == d.owner
-                        && let repairs::Cause::Landing(source) = r.cause
-                    {
-                        Some(source)
-                    } else {
-                        None
-                    }
-                })
-                .ok_or_else(|| reject("the deferred group lost its owner"))?;
+                .find(|(id, _)| *id == d.owner)
+            {
+                Some((_, r)) if r.blames(&d.source) => Some(d.source.clone()),
+                Some((_, r)) => match r.cause {
+                    repairs::Cause::Landing(source) => Some(source),
+                    _ => reverted_source(conn, pin.train, &d.train)?,
+                },
+                None => None,
+            }
+            .ok_or_else(|| reject("the deferred group lost its owner"))?;
             return Ok(Some(Operation::RevertStaging(source)));
         }
     }
     Ok(None)
+}
+
+/// The culprit named by the train revert whose commit removed a landing, as `removed` records it.
+fn reverted_source(
+    conn: &Connection,
+    train: TrainId,
+    removed: &BranchDisposition,
+) -> Result<Option<Commit>> {
+    let (effects, _) = super::entries(conn, train)?;
+    Ok(effects
+        .into_iter()
+        .find_map(|effect| match effect.intent.operation {
+            Operation::RevertTrain(source) if *removed == Removed(effect.intent.target.clone()) => {
+                Some(source)
+            }
+            _ => None,
+        }))
 }
 
 /// The failures at the train's head that have a culprit on record.
@@ -169,14 +186,11 @@ pub(crate) fn begin(
     let owners = repairs::owners(tx, pin.train)?;
     let attributed = owners.iter().any(|(id, r)| {
         id == owner
-            && r.cause == repairs::Cause::Landing(source.clone())
             && r.evidence.iter().any(|s| {
                 s.pin == *pin
                     && s.platform == os
                     && s.result.as_ref() == Some(result)
-                    && s.attribution
-                        .as_ref()
-                        .is_some_and(|a| a.caused_by.is_some() && a.first_bad == source)
+                    && s.culprit() == Some(&source)
             })
     });
     let members = groups(tx, pin.train)?;
@@ -224,24 +238,20 @@ fn culprit_of(
     os: Os,
     receipt: &Commit,
 ) -> Option<(TicketId, Vec<ResultKey>)> {
-    let (id, repair) = owners
-        .iter()
-        .find(|(_, r)| r.cause == repairs::Cause::Landing(receipt.clone()))?;
-    let mut results = Vec::new();
-    for seen in &repair.evidence {
-        if seen.pin == *pin
-            && seen.platform == os
-            && seen
-                .attribution
-                .as_ref()
-                .is_some_and(|a| a.caused_by.is_some() && a.first_bad == *receipt)
-            && let Some(result) = &seen.result
-            && !results.contains(result)
-        {
-            results.push(result.clone());
+    owners.iter().find_map(|(id, repair)| {
+        let mut results = Vec::new();
+        for seen in &repair.evidence {
+            if seen.pin == *pin
+                && seen.platform == os
+                && seen.culprit() == Some(receipt)
+                && let Some(result) = &seen.result
+                && !results.contains(result)
+            {
+                results.push(result.clone());
+            }
         }
-    }
-    (!results.is_empty()).then(|| (id.clone(), results))
+        (!results.is_empty()).then(|| (id.clone(), results))
+    })
 }
 
 fn update(tx: &Transaction<'_>, d: &Disposition) -> Result<()> {
@@ -336,9 +346,9 @@ pub(super) fn finish(tx: &Transaction<'_>, record: &Record, mutation: &Mutation)
             && d.train == Pending
             && d.staging == Pending
             && (d.owner == primary.owner
-                || owners.iter().any(|(id, r)| {
-                    *id == d.owner && r.cause == repairs::Cause::Landing(d.source.clone())
-                }))
+                || owners
+                    .iter()
+                    .any(|(id, r)| *id == d.owner && r.blames(&d.source)))
         {
             d.train = removed.clone();
             update(tx, &d)?;

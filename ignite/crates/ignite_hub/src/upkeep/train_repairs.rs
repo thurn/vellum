@@ -23,6 +23,7 @@ use rusqlite::{Connection, OptionalExtension, Transaction, TransactionBehavior};
 use serde_json::{Value, json};
 
 use super::filing::{self, Author, Change, Filed, UPKEEP};
+use super::train_culprits;
 use super::train_provisional;
 use super::train_silent::{self, Fleet};
 use crate::routes::dispatch::set_columns;
@@ -361,12 +362,28 @@ fn owner_index(
             }
             train_provisional::owner_index(tx, train, owners, sighting, matches_check)
         }
+        // The hub accepts one repair for each generation, so the failure joins the train's one
+        // ticket. On release train 35 each of eight culprits had its own ticket, and six repairs
+        // landed one at a time, each with a generation of its own.
+        (Cause::Landing(_), None) if settled::hold(tx, train)?.is_some() => {
+            train_provisional::owner_index(tx, train, owners, sighting, matches_check)
+        }
         (Cause::Landing(_), None) => Ok(owners.iter().position(|(_, repair)| {
             repair.cause == Cause::Unattributed
                 && !repair.evidence.is_empty()
                 && repair.evidence.iter().all(matches_check)
         })),
         _ => Ok(index),
+    }
+}
+
+fn new_repair(cause: Cause) -> Repair {
+    Repair {
+        cause,
+        landing: None,
+        original_authors: BTreeMap::new(),
+        evidence: Vec::new(),
+        staging_since: None,
     }
 }
 
@@ -390,18 +407,17 @@ fn assign(
             .is_some_and(|(old, incoming)| same_check(old, incoming))
     };
     let index = owner_index(tx, train, owners, &cause, &sighting, matches_check)?;
+    let shared = group.is_some()
+        && settled::hold(tx, train)?.is_some()
+        && index.is_none_or(|i| owners[i].1.cause == Cause::Unattributed);
     let mut repair = index.map_or_else(
-        || Repair {
-            cause,
-            landing: None,
-            original_authors: BTreeMap::new(),
-            evidence: Vec::new(),
-            staging_since: None,
-        },
+        || new_repair(if shared { Cause::Unattributed } else { cause }),
         |index| owners[index].1.clone(),
     );
     let mut rest = Vec::new();
-    if let Some(group) = group {
+    if let Some(group) = group.filter(|_| shared) {
+        repair.original_authors.extend(original_authors(tx, group)?);
+    } else if let Some(group) = group {
         repair.cause = Cause::Landing(group.receipt.clone());
         repair.landing = Some(group.clone());
         if repair.original_authors.is_empty() {
@@ -479,7 +495,7 @@ fn assign(
     })
 }
 
-fn save_ticket(
+pub(super) fn save_ticket(
     tx: &mut Transaction<'_>,
     train: &Record,
     repair: &Repair,
@@ -566,6 +582,12 @@ fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> Ticke
             repairs::LABEL,
             "Repair the confirmed failure on the release train.",
         ),
+        Cause::Unattributed if repair.evidence.iter().any(|s| s.culprit().is_some()) => (
+            "its failing checks".into(),
+            repairs::LABEL,
+            "Repair every failure below in one landing on the release train, and confirm the \
+             cause of those without a culprit.",
+        ),
         Cause::Unattributed => (
             "checks without a confirmed landing".into(),
             repairs::LABEL,
@@ -621,8 +643,9 @@ fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> Ticke
         .filter(|_| label == repairs::LABEL)
         .map_or_else(String::new, held_note);
     let body = format!(
-        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}{unanswered}{}{landing}{waiting}",
+        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}{unanswered}{}{}{landing}{waiting}",
         train.pin.head,
+        train_culprits::note(repair),
         conflicted_note(train, repair),
     );
     let context = json!({"base": train.expected_master, "repair": repair});

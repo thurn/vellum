@@ -497,6 +497,18 @@ fn switch_offs(
 
 /// Phase changes, Git effects, operator remedies, new generations with their causes, checks
 /// switched off and repair tickets, oldest first.
+/// What a repair ticket is for.
+fn repaired(repair: &train::repairs::Repair) -> String {
+    match &repair.cause {
+        Cause::Landing(commit) => format!("for landing {}", short(commit.as_str())),
+        Cause::Unattributed if repair.evidence.iter().any(|s| s.culprit().is_some()) => {
+            "for all of a generation's failures".to_owned()
+        }
+        Cause::Unattributed => "for a failure no landing was found for".to_owned(),
+        Cause::Infrastructure(os) => format!("for an infrastructure fault on {os}"),
+    }
+}
+
 fn journal(
     conn: &Connection,
     root: &str,
@@ -583,17 +595,12 @@ fn journal(
         let at = filed
             .and_then(|text| Timestamp::parse(&text).ok())
             .unwrap_or(summary.record.started_at);
-        let cause = match &repair.cause {
-            Cause::Landing(commit) => format!("for landing {}", short(commit.as_str())),
-            Cause::Unattributed => "for a failure no landing was found for".to_owned(),
-            Cause::Infrastructure(os) => format!("for an infrastructure fault on {os}"),
-        };
         entries.push((
             at,
             format!(
                 "Repair ticket {} {}",
                 ticket_link(conn, root, ticket.as_str())?,
-                c::muted(&cause)
+                c::muted(&repaired(&repair))
             ),
         ));
     }

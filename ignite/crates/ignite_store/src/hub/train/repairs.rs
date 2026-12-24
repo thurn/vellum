@@ -41,8 +41,22 @@ pub struct Sighting {
     pub no_verdict: bool,
 }
 
+impl Sighting {
+    /// The landing that a verifier confirmed to have caused this failure.
+    #[must_use]
+    pub fn culprit(&self) -> Option<&Commit> {
+        self.attribution
+            .as_ref()
+            .filter(|report| report.caused_by.is_some())
+            .map(|report| &report.first_bad)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Repair {
+    /// With `[train] repair_after_verdicts` one ticket holds all of a generation's failures, so
+    /// it stays `Unattributed` and each sighting names its own culprit (see
+    /// [`Sighting::culprit`]).
     pub cause: Cause,
     pub landing: Option<LandingGroup>,
     pub original_authors: BTreeMap<TicketId, String>,
@@ -51,6 +65,16 @@ pub struct Repair {
     /// `staging` ticket. The train no longer decides what happens to the ticket after that.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub staging_since: Option<Timestamp>,
+}
+
+impl Repair {
+    /// Whether a failure on this ticket was traced to the landing `receipt`.
+    #[must_use]
+    pub fn blames(&self, receipt: &Commit) -> bool {
+        self.evidence
+            .iter()
+            .any(|seen| seen.culprit() == Some(receipt))
+    }
 }
 
 pub fn owners(conn: &Connection, train: TrainId) -> Result<Vec<(TicketId, Repair)>> {

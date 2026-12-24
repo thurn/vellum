@@ -1,5 +1,6 @@
-//! Which repair ticket owns a train failure that no landing is confirmed to have caused, and
-//! what its worker hears when more failures join it.
+//! Which repair ticket owns a train failure, and what its worker hears when more failures join
+//! it. Without `[train] repair_after_verdicts` this covers only the failures that no landing is
+//! confirmed to have caused.
 //!
 //! The hub accepts one repair per generation. With `[train] repair_after_verdicts` it accepts
 //! that repair only once every check has a verdict, so the repair has to fix every failure, and
@@ -142,27 +143,38 @@ pub(super) fn tell_joined(
              each generation of the train, so fix these in the same repair.",
             train.pin.train.0
         );
-        let next: i64 = tx.query_row(
-            "SELECT COALESCE(MAX(n), 0) + 1 FROM comments WHERE ticket = ?1",
-            [id.as_str()],
-            |row| row.get(0),
-        )?;
-        let ops = vec![
-            Operation::Comment {
-                id: id.to_string(),
-                text,
-            },
-            Operation::Update {
-                id: id.to_string(),
-                set: None,
-                set_meta: BTreeMap::from([(TELL_KEY.to_owned(), json!(next))]),
-                unset_meta: Vec::new(),
-                add_labels: Vec::new(),
-                remove_labels: Vec::new(),
-            },
-        ];
-        apply(tx, ops, now)?;
+        tell(tx, id, text, now)?;
     }
+    Ok(())
+}
+
+/// Comments on `id`, and sends the comment to the session that works the ticket.
+pub(super) fn tell(
+    tx: &mut Transaction<'_>,
+    id: &TicketId,
+    text: String,
+    now: Timestamp,
+) -> Result<()> {
+    let next: i64 = tx.query_row(
+        "SELECT COALESCE(MAX(n), 0) + 1 FROM comments WHERE ticket = ?1",
+        [id.as_str()],
+        |row| row.get(0),
+    )?;
+    let ops = vec![
+        Operation::Comment {
+            id: id.to_string(),
+            text,
+        },
+        Operation::Update {
+            id: id.to_string(),
+            set: None,
+            set_meta: BTreeMap::from([(TELL_KEY.to_owned(), json!(next))]),
+            unset_meta: Vec::new(),
+            add_labels: Vec::new(),
+            remove_labels: Vec::new(),
+        },
+    ];
+    apply(tx, ops, now)?;
     Ok(())
 }
 

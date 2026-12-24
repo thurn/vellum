@@ -3685,5 +3685,10 @@
     "label": "An `ignite run` without `--grows` holds at most the machine's `batch` floor (4 cores on cygnus), also for an emergency's ticket, and a run that has gone on for 15 minutes or has `--hang-limit` counts as `batch`, so that such runs share the floor while a landing or test waits. On December 24, 2026 one sweep held 6 of cygnus's 8 shared cores for 111 minutes, and landings there waited 147 minutes for cores in 6 hours.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A release train puts all of a generation's failures on one repair ticket, also those traced to a landing. On December 24, 2026 train 35 had ten repair tickets, and six repairs landed one at a time from 4:41 to 5:41 AM Pacific, each with a verification of its own, while finished repairs were refused and copied each other's commits.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

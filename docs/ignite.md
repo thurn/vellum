@@ -5766,9 +5766,11 @@ A failure files a P0 ticket bound to the train ID and current head. A verifier
 posts a failure to the hub, in a part of its evidence, as soon as the batch that
 ran the check ends, without waiting for the next five-minute post or for its
 round to end, and upkeep files the repair ticket from it at once. With
-`repair_after_verdicts = true`, a train holds one open provisional repair
-ticket, which owns every failure without a confirmed landing: each later failure
-joins it, from any check family and whether or not it is claimed. The hub
+`repair_after_verdicts = true`, a train holds one open repair
+ticket, which owns every failure: each later failure joins it, from any check
+family, whether or not the ticket is claimed and whether or not a landing is
+confirmed to have caused it. The ticket lists each confirmed landing with the
+checks it broke. The hub
 accepts one repair per generation, so a second ticket's work would be lost. On
 train 31 a second ticket was filed because the first was claimed. Both workers
 repaired the whole train, and the second one's repair was refused after it had
@@ -5777,12 +5779,15 @@ different check family opens a second provisional ticket once the first is
 claimed. A train then holds at most two: later failures reuse an open
 provisional ticket for the same check family first, then an unclaimed one, and
 otherwise join the earliest. When failures join a claimed provisional ticket,
-its worker gets one message that names all the checks one upkeep pass added. A
-failure with a confirmed landing gets that landing's own ticket under either
-setting. Each failing check keeps one owner through repeat sightings, repairs
+its worker gets one message that names all the checks one upkeep pass added. With the setting off, a failure with a confirmed landing gets that landing's own
+ticket. Until 2026-12-24 it did so under either setting. Release train 35 then
+had ten repair tickets, and six repairs landed one at a time between 4:41 and
+5:41 AM Pacific, each with a generation of its own. When the train excludes a
+landing, the shared ticket loses the checks that landing broke, its worker is
+told, and it closes only if it has no other failure. Each failing check keeps one owner through repeat sightings, repairs
 and recuts, and its closed ticket is reopened if it fails again, unless the
-train's one provisional ticket is already open. Confirmed attribution reassigns
-only the attributed check from whichever provisional ticket held it. On train 7
+train's one provisional ticket is already open. With the setting off, confirmed attribution reassigns only the attributed check
+from whichever provisional ticket held it. On train 7
 a check failed at 3:09 PM, its round posted the failure only at about 3:48 PM,
 and the ticket was filed only at the train's 3:58 PM deadline. A failed build
 check is still left to the round's report. With `repair_after_verdicts = true`,

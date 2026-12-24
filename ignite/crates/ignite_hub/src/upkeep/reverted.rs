@@ -280,12 +280,7 @@ pub fn handoff(tx: &mut Transaction<'_>, now: Timestamp) -> Result<()> {
         };
         let owner = file_deferred(tx, group, d, now)?;
         train::restoration::transfer(tx, d, owner)?;
-        super::train_repairs::close(
-            tx,
-            &d.owner,
-            "The train excluded this work. The staging repair now owns it.",
-            now,
-        )?;
+        super::train_culprits::landing_excluded(tx, &record, &d.owner, &d.source, now)?;
     }
     Ok(())
 }

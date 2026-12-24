@@ -128,6 +128,52 @@ fn culprits_confirmed_before_the_window_ends_are_reverted_by_one_commit() {
     assert_ne!(decisions[0].owner, decisions[1].owner);
 }
 
+/// Release train 35 had a repair ticket for each of eight landings, although it takes one repair
+/// for each generation. One ticket can own two culprits, and both are still reverted, on the
+/// train and then on `staging`.
+#[test]
+fn culprits_that_share_a_repair_ticket_are_reverted_on_the_train_and_on_staging() {
+    let mut fleet = Fleet::new();
+    for ctx in [&mut fleet.linux, &mut fleet.windows] {
+        ctx.config.train.repair_after_verdicts = true;
+    }
+    let policy = Policy::from_config(&fleet.linux.config);
+    candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+    let clock = fleet.world.clock.clone();
+    let (narrow, wide) = fleet.two_families(LATER, move || clock.advance(600.));
+    fleet.clean(UNDO);
+
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+
+    let decisions = fleet.decisions();
+    let removed = BranchDisposition::Removed(commit(UNDO));
+    assert_eq!(decisions.len(), 2);
+    assert!(decisions.iter().all(|d| d.train == removed));
+    assert_eq!(decisions[0].owner, decisions[1].owner);
+    {
+        let db = fleet.db.lock().unwrap();
+        let ticket = ignite_store::hub::tickets::load(&db, decisions[0].owner.as_str())
+            .unwrap()
+            .unwrap();
+        for (landing, check) in [(CUT, &narrow), (LATER, &wide)] {
+            let line = ticket
+                .body
+                .lines()
+                .find(|l| l.starts_with(&format!("- {landing} ")));
+            assert!(
+                line.is_some_and(|l| l.ends_with(&format!("broke {}", check.check))),
+                "{}",
+                ticket.body
+            );
+        }
+    }
+
+    fleet.clean("ffff005");
+    assert_eq!(fleet.undo_on_staging(), TipOutcome::Recovered);
+    let staged = BranchDisposition::Removed(commit("ffff005"));
+    assert!(fleet.decisions().iter().all(|d| d.staging == staged));
+}
+
 impl Fleet {
     /// A repairing train of two landings, either of which could have broken `wide:wide`, with ten
     /// minutes of its repair window left. The first probe of the search calls `act` and then runs

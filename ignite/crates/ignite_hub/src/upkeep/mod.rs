@@ -94,6 +94,7 @@ mod open_holds;
 pub(crate) mod orphaned_off;
 mod platform_wait;
 mod regression_stalls;
+mod train_culprits;
 mod train_finished;
 mod train_provisional;
 mod train_repairs;

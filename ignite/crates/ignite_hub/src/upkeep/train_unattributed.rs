@@ -611,10 +611,18 @@ fn unattributed_owner(
                 .is_some_and(|r| r.check == key.check && r.platform == key.platform)
         })
     };
-    if owners
-        .iter()
-        .any(|(_, repair)| matches!(repair.cause, Cause::Landing(_)) && sees(repair))
-    {
+    let blamed = |repair: &Repair| {
+        repair.evidence.iter().any(|seen| {
+            seen.culprit().is_some()
+                && seen
+                    .result
+                    .as_ref()
+                    .is_some_and(|r| r.check == key.check && r.platform == key.platform)
+        })
+    };
+    if owners.iter().any(|(_, repair)| {
+        blamed(repair) || (matches!(repair.cause, Cause::Landing(_)) && sees(repair))
+    }) {
         return Ok(None);
     }
     for (id, repair) in owners {
