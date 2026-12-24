@@ -7,6 +7,7 @@
 //! When this enchantment enters, it deals 5 damage to up to one target creature or planeswalker.
 //! {2}, Sacrifice this enchantment: It deals 2 damage to each player who doesn't have max speed.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

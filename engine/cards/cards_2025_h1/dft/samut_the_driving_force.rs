@@ -8,6 +8,7 @@
 //! Other creatures you control get +X/+0, where X is your speed.
 //! Noncreature spells you cast cost {X} less to cast, where X is your speed.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
