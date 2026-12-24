@@ -569,6 +569,7 @@ fn another_family_settling_first_keeps_this_familys_read_list() {
         diagnostic: None,
         reason: None,
         interrupted: false,
+        unkeyed: false,
         cost: None,
     };
     view.note_run_reads(&dir, "rust", std::slice::from_ref(&unknown), &[reported]);

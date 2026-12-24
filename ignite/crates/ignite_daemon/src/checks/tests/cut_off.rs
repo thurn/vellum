@@ -129,6 +129,20 @@ fn a_repeated_command_runs_only_the_checks_its_dead_run_had_not_passed() {
 }
 
 #[test]
+fn an_unkeyed_pass_is_not_taken_over() {
+    let world = container();
+    die_running(
+        &world,
+        &["unit:a", "unit:b"],
+        "{\"check\":\"unit:a\",\"outcome\":\"pass\",\"unkeyed\":true}\n\
+         {\"check\":\"unit:b\",\"outcome\":\"pass\"}\n\
+         {\"check\":\"unit:c\",\"outcome\":\"pass\"}\n",
+    );
+    assert!(run(&world, &["unit:a", "unit:b"]).passed());
+    assert_eq!(runner_commands(&world), [["runner", "unit:a"]]);
+}
+
+#[test]
 fn a_pass_on_other_inputs_is_not_taken_over() {
     let world = container();
     die_running(

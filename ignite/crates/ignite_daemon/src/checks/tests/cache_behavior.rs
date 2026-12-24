@@ -75,6 +75,51 @@ fn a_cached_pass_runs_nothing_and_builds_nothing() {
     assert_eq!(last.family.as_deref(), Some("unit"));
 }
 
+/// A check marked `unkeyed` read something its input hash does not cover, so a result stored
+/// under that hash would answer for trees where what it read is different.
+#[test]
+fn an_unkeyed_result_counts_for_its_run_and_is_not_stored() {
+    let world = jsonl_world();
+    world
+        .launcher
+        .script("unit:a", &[Some("unkeyed-pass"), Some("pass")]);
+    let first = run(&world, &["unit:a", "unit:b"]);
+    assert!(first.passed(), "{first:?}");
+    assert_eq!(outcome(&first, "unit:a"), Outcome::Pass);
+    assert_eq!(cached(&world, "unit:a"), None);
+    assert_eq!(cached(&world, "unit:b"), Some(Outcome::Pass));
+
+    let second = run(&world, &["unit:a", "unit:b"]);
+    assert_eq!((second.ran, second.from_cache), (1, 1));
+    assert_eq!(cached(&world, "unit:a"), Some(Outcome::Pass), "not marked");
+    let runners = world.launcher.commands("runner");
+    assert_eq!(
+        runners,
+        [vec!["runner", "unit:a", "unit:b"], vec!["runner", "unit:a"]]
+    );
+    let runs = world.launcher.runs.lock().unwrap();
+    let told = ("IGNITE_UNKEYED_RESULTS".to_owned(), "1".to_owned());
+    assert!(
+        runs.iter()
+            .filter(|s| s.args[0] == "runner")
+            .all(|s| s.env.contains(&told)),
+        "each command is told that the mark is known"
+    );
+}
+
+#[test]
+fn a_failure_with_an_unkeyed_try_is_reported_and_not_stored() {
+    let world = jsonl_world();
+    // Only the first of the two tries is marked.
+    world
+        .launcher
+        .script("unit:a", &[Some("unkeyed-fail"), Some("fail")]);
+    let failed = run(&world, &["unit:a"]);
+    assert_eq!(outcome(&failed, "unit:a"), Outcome::Fail);
+    assert_eq!(cached(&world, "unit:a"), None);
+    assert_eq!(run(&world, &["unit:a"]).ran, 1);
+}
+
 #[test]
 fn a_changed_digest_misses_the_cache_and_list_is_told_the_base() {
     let world = jsonl_world();

@@ -90,7 +90,7 @@ fn temp_dir() -> PathBuf {
 /// Answers `lister` with the listing, `runner <checks>` by writing each check's next scripted
 /// outcome (a pass when nothing is scripted, nothing for `None`) to `IGNITE_RESULTS`, and
 /// cargo-nextest's commands with their scripted output. `cannot-run` writes an incomplete line
-/// with that reason; `hang` writes nothing and makes the run end as hung.
+/// with that reason; `unkeyed-pass` and `unkeyed-fail` mark the outcome `unkeyed`; `hang` writes nothing and makes the run end as hung.
 #[derive(Default)]
 struct ScriptLauncher {
     dir: PathBuf,

@@ -16,7 +16,7 @@
 //!
 //! [`Checks::recover`] reads those folders before a family's checks run. A check whose input
 //! hash now is the one it had then, that passed and never failed in the dead runner's commands,
-//! is settled as passed exactly as if its command had just ended. A failure is never taken
+//! and whose results were never marked `unkeyed`, is settled as passed exactly as if its command had just ended. A failure is never taken
 //! over: the check runs again, as a first failure does. A command that outlived its runner is
 //! ended first, since nobody would read its results and it holds the cores and the build
 //! locks that the new run needs.
@@ -192,12 +192,15 @@ fn end(run: &Run, spec: &SpecFile) {
 }
 
 /// The checks that `reports` say passed, and never said anything else about. A test that the
-/// restart itself killed is not a word against the test.
+/// restart itself killed is not a word against the test. A check marked `unkeyed` read something
+/// its input hash does not cover, so its pass may not hold now and it is left out.
 fn passes(reports: &[Reported]) -> BTreeSet<CheckName> {
     let mut passed: BTreeSet<CheckName> = BTreeSet::new();
     let mut doubted: BTreeSet<&CheckName> = BTreeSet::new();
     for report in reports {
-        if report.outcome == Outcome::Pass {
+        if report.unkeyed {
+            doubted.insert(&report.check);
+        } else if report.outcome == Outcome::Pass {
             passed.insert(report.check.clone());
         } else if !report.interrupted {
             doubted.insert(&report.check);

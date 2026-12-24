@@ -96,6 +96,27 @@ fn a_partial_pass_is_no_verdict_until_the_last_step_reports() {
 }
 
 #[test]
+fn a_check_is_unkeyed_if_any_of_its_lines_is() {
+    let results = "{\"check\": \"py:a\", \"outcome\": \"pass\", \"partial\": true, \"unkeyed\": true}\n\
+        {\"check\": \"py:a\", \"outcome\": \"pass\"}\n\
+        {\"check\": \"py:b\", \"outcome\": \"fail\"}\n\
+        {\"check\": \"py:b\", \"outcome\": \"pass\", \"unkeyed\": true}\n\
+        {\"check\": \"py:c\", \"outcome\": \"pass\"}\n";
+    let reported: Vec<_> = jsonl_results(results)
+        .into_iter()
+        .map(|r| (r.check.as_str().to_owned(), r.outcome, r.unkeyed))
+        .collect();
+    assert_eq!(
+        reported,
+        [
+            ("py:a".to_owned(), Outcome::Pass, true),
+            ("py:b".to_owned(), Outcome::Fail, true),
+            ("py:c".to_owned(), Outcome::Pass, false),
+        ]
+    );
+}
+
+#[test]
 fn jsonl_run_puts_each_name_in_its_own_argument() {
     let a = CheckName::new("py:t/a.py::x").unwrap();
     let b = CheckName::new("py:t/b.py::y").unwrap();
