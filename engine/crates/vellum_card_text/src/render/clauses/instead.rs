@@ -219,6 +219,41 @@ impl Ctx {
         }
     }
 
+    /// "Target creature gets -1/-0 until end of turn. It gets -4/-0 until end of turn instead if
+    /// you control an outlaw." Otherwise the flashback cost it gives.
+    fn size_or_flashback_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        instruction: &Effect,
+    ) -> Option<Vec<String>> {
+        let (
+            Effect::Modify {
+                objects: Objects::Target(spec),
+                modifications: [Modification::ModifyPt(..)],
+                duration,
+            },
+            Effect::Modify {
+                objects,
+                modifications: [Modification::ModifyPt(..)],
+                duration: same,
+            },
+        ) = (then, instruction)
+        else {
+            return self.flashback_instead_if(condition, then, Some(instruction));
+        };
+        if *objects != Objects::Target(*spec) || duration != same {
+            return self.flashback_instead_if(condition, then, Some(instruction));
+        }
+        let mut clauses = self.effect(instruction);
+        let mut alternative = self.effect(then);
+        let condition = self.condition(condition);
+        let last = alternative.last_mut()?;
+        let _ = write!(last, " instead if {condition}");
+        clauses.extend(alternative);
+        Some(clauses)
+    }
+
     /// "[Instruction]. If [condition], [alternative] instead." of "if [condition],
     /// [alternative], otherwise [instruction]", where the two differ only in their numbers:
     /// the same base power and toughness, or twice the damage. Or in the flashback cost they give
@@ -330,7 +365,7 @@ impl Ctx {
                 ));
                 Some(clauses)
             }
-            _ => self.flashback_instead_if(condition, then, otherwise),
+            _ => self.size_or_flashback_instead(condition, then, instruction),
         }
     }
 

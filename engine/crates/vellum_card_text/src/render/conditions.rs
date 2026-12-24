@@ -464,6 +464,11 @@ impl Ctx {
             let nth = super::words::ordinal(n);
             return format!("this is the {nth} time this ability has resolved this turn");
         }
+        if let (Comparison::AtLeast, Amount::Fixed(1)) = (comparison, right)
+            && left == Amount::OTHER_SPELLS_CAST
+        {
+            return "you've cast another spell this turn".to_owned();
+        }
         if let Some(said) = self.compare_this_way(left, comparison, right) {
             return said;
         }

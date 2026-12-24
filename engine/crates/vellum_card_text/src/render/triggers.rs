@@ -9,6 +9,7 @@ mod objects;
 mod parts;
 mod steps_player;
 pub(super) use antecedent::{destroys_damaged_host, names_itself_again};
+use parts::LATER_SPELL_ON_YOUR_TURN;
 pub(super) use parts::drawn_card;
 pub(super) use steps_player::names_the_steps_player;
 
@@ -56,6 +57,15 @@ impl Ctx {
                 lead.push_str(" while ");
                 lead.push_str(&status);
                 return lead;
+            }
+            // "Whenever you cast a spell during your turn other than your first spell that
+            // turn".
+            if ability.condition_at_trigger_only()
+                && trigger.event == TriggerEvent::Casts
+                && trigger.whose == Players::You
+                && condition == LATER_SPELL_ON_YOUR_TURN
+            {
+                return lead + " during your turn other than your first spell that turn";
             }
             if let Some(when) = self.during_event(ability, condition) {
                 return lead + &when;

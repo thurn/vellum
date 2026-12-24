@@ -117,8 +117,10 @@ impl Ctx {
         Some(format!("{counter} and {draw}"))
     }
 
-    /// Joins a control change, untap and haste grant for one target creature.
+    /// Joins a control change, untap and haste grant for one target creature, in a triggered
+    /// ability. A spell says them as three sentences.
     pub(super) fn control_and_haste(&mut self, effects: &[Effect]) -> Option<String> {
+        self.trigger?;
         let [
             gain @ Effect::Modify {
                 objects: Objects::Target(spec),

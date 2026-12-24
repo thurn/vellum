@@ -467,6 +467,21 @@ pub use stat::{Stat, StatValue};
 const _: () = assert!(size_of::<Filter>() == 24);
 
 impl Filter {
+    /// "Outlaw" ([CR 700.12]): "The term outlaw refers to an object that has the Assassin,
+    /// Mercenary, Pirate, Rogue, and/or Warlock creature types." On the battlefield it takes
+    /// permanents, creature or not ([CR 700.12a]): "Only outlaw permanents are considered for
+    /// these effects unless otherwise specified."
+    ///
+    /// [CR 700.12]: https://yawgatog.com/resources/magic-rules/#R70012
+    /// [CR 700.12a]: https://yawgatog.com/resources/magic-rules/#R70012a
+    pub const OUTLAW: Filter = Filter::AnyOf(&[
+        Filter::Subtype(Subtype::Assassin),
+        Filter::Subtype(Subtype::Mercenary),
+        Filter::Subtype(Subtype::Pirate),
+        Filter::Subtype(Subtype::Rogue),
+        Filter::Subtype(Subtype::Warlock),
+    ]);
+
     /// Whether this filter includes a comparison that can cap the X of a spell being cast.
     pub fn has_cast_mana_value_limit(&self) -> bool {
         matches!(

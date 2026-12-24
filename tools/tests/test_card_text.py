@@ -416,6 +416,14 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "You may cast the exiled card without paying its mana cost.",
             "You may cast that card without paying its mana cost.",
         ),
+        (
+            "~ has flash as long as you control a Desert.",
+            "If you control a Desert, you may cast ~ as though it had flash.",
+        ),
+        (
+            "~ can't be blocked if you've committed a crime this turn.",
+            "~ can't be blocked as long as you've committed a crime this turn.",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

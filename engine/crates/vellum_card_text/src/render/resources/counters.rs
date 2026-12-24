@@ -18,7 +18,15 @@ impl Ctx {
         on: bool,
     ) -> Vec<String> {
         let name = kind.name();
-        let counters = if !on
+        let mut each = String::new();
+        let counters = if let Some((n, one)) = self.counters_beyond_the_first(count) {
+            // "A +1/+1 counter on it for each other Zombie ...": what is counted comes last.
+            each = format!(" for each {one}");
+            match n {
+                1 => format!("a {name} counter"),
+                _ => format!("{} {name} counters", number(n)),
+            }
+        } else if !on
             && let Amount::Counters(from, counted_kind) = count
             && from == objects
             && counted_kind == kind
@@ -44,7 +52,7 @@ impl Ctx {
         } else {
             (("remove", "removes"), "from")
         };
-        let on_what = format!("{word} {}", self.each_of(objects));
+        let on_what = format!("{word} {}{each}", self.each_of(objects));
         // "Put a +1/+1 counter on this creature for each creature that left the battlefield under
         // your control this turn."
         let rest = match counters.split_once(" for each ") {

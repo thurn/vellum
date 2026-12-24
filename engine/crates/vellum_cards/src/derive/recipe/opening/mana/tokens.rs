@@ -2,8 +2,8 @@
 
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Condition, CostAction, CounterKind, Effect,
-    FaceIx, Filter, Keywords, ManaColor, ManaCost, ManaSet, Measure, Objects, Span, Subject, Tally,
-    TargetKind, TriggerEvent, Types,
+    FaceIx, Filter, Keywords, ManaColor, ManaCost, ManaSet, Measure, Modification, Objects, Span,
+    Subject, Tally, TargetKind, TriggerEvent, Types,
 };
 use vellum_engine::{CardTable, DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
@@ -270,7 +270,13 @@ fn append_token_activation_contrasts(def: &'static CardDef, openings: &mut Vec<O
                     openings.push(out);
                 }
             }
+            // Tapping one of several creature tokens leaves another, which a card that gives
+            // haste lets activate at once.
+            let hasty_other = !token_face.types.contains(Types::ARTIFACT)
+                && gives_haste(def)
+                && makes_several(def, token);
             if all_tap
+                && !hasty_other
                 && ability.cost().does(CostAction::Tap)
                 && let Some(mut extra) = lands_for_mana_spent(price, ManaCost::NONE)
             {
@@ -306,6 +312,20 @@ fn append_token_activation_contrasts(def: &'static CardDef, openings: &mut Vec<O
             append_token_no_target_opening(def, token, index, ability, openings);
         }
     }
+}
+
+/// Whether a static ability of the card gives haste.
+fn gives_haste(def: &CardDef) -> bool {
+    def.faces.iter().any(|face| {
+        face.abilities.iter().any(|ability| {
+            ability.layer().is_some_and(|layer| {
+                layer.modifications.iter().any(|modification| {
+                    matches!(modification, Modification::AddKeywords(keywords)
+                        if keywords.contains(Keywords::HASTE))
+                })
+            })
+        })
+    })
 }
 
 /// Whether the card may make more than one `token` before player 0 can tap one: an effect that

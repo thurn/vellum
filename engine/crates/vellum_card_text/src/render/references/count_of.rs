@@ -18,6 +18,13 @@ impl Ctx {
         if self.says_x(amount) {
             return format!("X {plural}");
         }
+        if let Some((n, each)) = self.counters_beyond_the_first(amount) {
+            let what = match n {
+                1 => super::super::words::with_article(singular),
+                _ => counted(n, singular, plural),
+            };
+            return format!("{what} for each {each}");
+        }
         match amount {
             Amount::Fixed(n)
             | Amount::Divided {
