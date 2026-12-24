@@ -134,12 +134,12 @@ body names. It has two more levers inside that pool:
   feature work.
 
 A round edits no weight to get one ticket claimed or to keep epics in order. An
-urgent ticket outside the epics goes ahead of their shares by itself, and the set
-epics are in an epic queue, which works out their weights from their order (see
-"Allocating workers" in [Ignite](ignite.md#allocating-workers)). Rounds used to
-do both by hand. Between December 22 and 24, 2026 four of them set every epic to
-weight 1 until one landing fix was claimed, once for 63 minutes, and each set
-that closed would have needed every later weight multiplied again.
+urgent ticket outside the epics goes ahead of their shares by itself, and the
+set epics are in an epic queue, which works out their weights from their order
+(see "Allocating workers" in [Ignite](ignite.md#allocating-workers)). Rounds
+used to do both by hand. Between December 22 and 24, 2026 four of them set every
+epic to weight 1 until one landing fix was claimed, once for 63 minutes, and
+each set that closed would have needed every later weight multiplied again.
 
 ## Set epics
 
