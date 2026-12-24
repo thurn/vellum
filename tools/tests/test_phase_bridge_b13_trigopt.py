@@ -58,9 +58,18 @@ def test_during_your_turn_limits_the_cast() -> None:
     ]
 
 
-def test_an_opponents_turn_has_no_wording() -> None:
-    assert rejection("brineborn cutthroat") == (
-        "constraint:OnlyDuringOpponentsTurn.no-vocabulary"
+def test_an_opponents_turn_limits_the_cast() -> None:
+    assert read("brineborn cutthroat")[0] == [
+        "Ability::triggered(&Trigger::casts(Players::You, Filter::Any))"
+        ".triggers_while(&Condition::TurnOf(Players::EachOpponent))"
+        ".effect(&add_counters(this(), CounterKind::PlusOne, 1))"
+    ]
+
+
+def test_an_unread_limit_is_refused() -> None:
+    constraint = {"type": "NoSuchKind"}
+    assert rejection("brineborn cutthroat", constraint=constraint) == (
+        "trigger.constraint"
     )
 
 
