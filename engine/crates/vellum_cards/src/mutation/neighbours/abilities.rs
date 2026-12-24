@@ -542,6 +542,18 @@ fn attackers_declared(trigger: &Trigger) -> Vec<(&'static str, Kind, String, Tri
         }
         _ => return Vec::new(),
     };
+    // "One or more creatures attack you" is no count either: any player's attack, instead.
+    if declared == Declared::ANY.at_you() {
+        return vec![(
+            "trigger attackers declared",
+            Kind::TriggerEvent,
+            "attack anyone".to_owned(),
+            Trigger {
+                event: event(Declared::ANY),
+                ..*trigger
+            },
+        )];
+    }
     let n = declared.number();
     let build = |n: u8, exact: bool| {
         if exact {

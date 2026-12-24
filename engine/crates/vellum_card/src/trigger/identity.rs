@@ -54,6 +54,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::PutIntoGraveyard { from: a } => {
                 matches!(other, TriggerEvent::PutIntoGraveyard { from: b } if a == b)
             }
+            TriggerEvent::PutIntoExile { from: a } => {
+                matches!(other, TriggerEvent::PutIntoExile { from: b } if a == b)
+            }
             TriggerEvent::State(a) => {
                 matches!(other, TriggerEvent::State(b) if std::ptr::eq(*a, *b))
             }
@@ -149,6 +152,7 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::Chapter { first, last } => (first, last).hash(h),
             TriggerEvent::PutIntoGraveyard { from } => from.hash(h),
             TriggerEvent::ControlChanges { from } => from.hash(h),
+            TriggerEvent::PutIntoExile { from } => from.hash(h),
             TriggerEvent::Blocks { what: by }
             | TriggerEvent::BecomesBlocked { by }
             | TriggerEvent::BlocksOrBecomesBlocked { by } => {

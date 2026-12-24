@@ -31,6 +31,7 @@ pub(crate) mod damage;
 mod delayed;
 mod draw;
 mod entered;
+mod exiled;
 mod exploits;
 mod fires;
 mod graveyard;
@@ -509,6 +510,9 @@ pub(super) fn fire_through<L: Layout>(
             return Ok(());
         }
         if crate::interpret::condition_holds_through(s, t, &pending, a, words) {
+            if let TriggerEvent::PlayerAttacks(declared) = trigger.event {
+                attack::carry_attackers(s, t, (trigger, declared), &mut pending, e, words)?;
+            }
             // "This ability triggers only once each turn": once it has triggered this turn, no
             // later event and no further occurrence in this one triggers it.
             let once = t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn();

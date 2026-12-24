@@ -13,6 +13,7 @@ use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
 
 mod aggregate;
+mod carried;
 mod counted;
 mod one;
 mod players;
@@ -150,26 +151,6 @@ impl Ctx {
                 format!("{} other than {}", self.objects(*objects), self.this)
             }
         }
-    }
-
-    /// How a carried object is named once the carried tokens are known: "it", "them",
-    /// "that creature" or "that card".
-    fn carried_reference(&self) -> String {
-        // "Exile those tokens when this creature leaves the battlefield."
-        let leaves = (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Leaves);
-        match self.carried_tokens_plural {
-            Some(false) if leaves => "that token",
-            Some(true) if leaves => "those tokens",
-            Some(false) if self.carried_the_tokens => "the token",
-            Some(true) if self.carried_the_tokens => "the tokens",
-            Some(false) => "it",
-            Some(true) => "them",
-            None if self.carried_exiled => "the exiled cards",
-            None if self.carried_milled => "those creatures",
-            None if self.carried_noun() == "creature" => "that creature",
-            None => "that card",
-        }
-        .to_owned()
     }
 
     /// Objects as they are counted: "creatures you control", "cards in your graveyard".
@@ -351,7 +332,11 @@ impl Ctx {
         match objects {
             Objects::Target(n) => self.target_is_plural(n),
             Objects::Those => self.plural,
-            Objects::Carried if self.carried_exiled || self.carried_milled => true,
+            Objects::Carried
+                if self.carried_exiled || self.carried_milled || self.carries_attackers() =>
+            {
+                true
+            }
             Objects::All { .. }
             | Objects::InZoneOf { .. }
             | Objects::CardsIn { .. }

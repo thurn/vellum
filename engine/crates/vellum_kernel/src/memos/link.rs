@@ -303,7 +303,8 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
-            | Memo::ModeChosen { .. } => true,
+            | Memo::ModeChosen { .. }
+            | Memo::ModeChosenThisTurn { .. } => true,
         });
         self.settle_ended(done);
     }

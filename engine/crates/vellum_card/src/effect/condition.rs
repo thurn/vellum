@@ -241,6 +241,11 @@ pub enum Condition {
     ///
     /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
     AttackedWith(Players, &'static Filter),
+    /// "If a Pirate and a Vehicle attacked this combat" (Fearless Swashbuckler), which is two of
+    /// these in [`Condition::All`]: [`Condition::AttackedWith`], asked of the current combat
+    /// phase alone. One creature that both filters accept satisfies both, and one that has left
+    /// combat or the battlefield since it was declared still attacked.
+    AttackedWithThisCombat(Players, &'static Filter),
     /// "An opponent was dealt combat damage by a legendary creature this turn" (Blitzball): at
     /// least one of the named players was dealt combat damage this turn by a source that the
     /// filter accepted as it dealt the damage, whatever became of it since and whoever controls
@@ -367,6 +372,7 @@ impl Condition {
             | Condition::CastSpellOfColor(players, _)
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
+            | Condition::AttackedWithThisCombat(players, _)
             | Condition::DealtCombatDamageBy { players, .. } => players.needs_a_resolution(),
             Condition::Compare(left, _, right) => {
                 left.needs_a_resolution() || right.needs_a_resolution()
@@ -437,6 +443,7 @@ impl Condition {
             | Condition::CastSpellOfColor(players, _)
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
+            | Condition::AttackedWithThisCombat(players, _)
             | Condition::DealtCombatDamageBy { players, .. } => players.names_paid(),
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
             Condition::PutCounterThisTurn(players, objects, _) => {
@@ -536,6 +543,7 @@ impl Condition {
                 | Condition::CastSpellOfColor(..)
                 | Condition::CastSpellThisTurn(..)
                 | Condition::AttackedWith(..)
+                | Condition::AttackedWithThisCombat(..)
                 | Condition::DealtCombatDamageBy { .. } => false,
             }
     }

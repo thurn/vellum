@@ -84,6 +84,7 @@ impl<L: Layout> State<L> {
                 | Memo::GiftTo(_)
                 | Memo::AbilityUsedOnce(_)
                 | Memo::ModeChosen { .. }
+                | Memo::ModeChosenThisTurn { .. }
                 | Memo::ReducedWith(_) => None,
             })
             .unwrap_or_else(|| super::Link::to(self.object_ref(slot)));

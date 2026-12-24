@@ -238,6 +238,10 @@ kinds! {
         ///
         /// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
         ExhaustActivations = "exhaust abilities activated this turn" => None,
+        /// [`Count::AttackerKinds`] of the current combat phase alone, for `vellum_card`'s
+        /// `Condition::AttackedWithThisCombat`: the end of combat clears it
+        /// ([`State::forget_combat_attackers`]).
+        AttackerKindsThisCombat = "kinds of attacker declared this combat, one bit each" => None,
     }
 }
 

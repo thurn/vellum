@@ -27,9 +27,11 @@ mod tally;
 mod this_way;
 mod turn_history;
 mod turns;
+mod whole_zone;
 mod without_you;
 use moved::cast_from_outside_the_hand;
 use turns::{first_of_turn, invert_comparison};
+use whole_zone::whole_zone;
 
 impl Ctx {
     fn is_a_spell(&self) -> bool {
@@ -169,6 +171,9 @@ impl Ctx {
                 self.cast_spell_this_turn(players, *filter, true)
             }
             Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, true),
+            Condition::AttackedWithThisCombat(_, filter) => {
+                self.attacked_this_combat(&[*filter], true)
+            }
             Condition::DealtCombatDamageBy { players, sources } => {
                 self.dealt_combat_damage_by(players, *sources, true)
             }
@@ -358,6 +363,9 @@ impl Ctx {
                 self.cast_spell_this_turn(players, *filter, false)
             }
             Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, false),
+            Condition::AttackedWithThisCombat(_, filter) => {
+                self.attacked_this_combat(&[*filter], false)
+            }
             Condition::DealtCombatDamageBy { players, sources } => {
                 self.dealt_combat_damage_by(players, *sources, false)
             }
@@ -749,50 +757,4 @@ pub(super) fn kind_of(filter: Filter) -> Filter {
             .find(|part| matches!(part, Filter::Types(_)))
             .unwrap_or(Filter::Any)
     })
-}
-
-/// The player and zone of objects that are a whole zone of one player's: "your library".
-fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
-    match objects {
-        Objects::InZoneOf {
-            zone,
-            players,
-            filter: Filter::Any,
-        }
-        | Objects::All {
-            zone: zone @ (Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Exile),
-            filter: Filter::Whose(players),
-        } => Some((*players, zone)),
-        Objects::This
-        | Objects::Target(_)
-        | Objects::AttachedTo
-        | Objects::Those
-        | Objects::Each
-        | Objects::LastOfThose
-        | Objects::Sacrificed
-        | Objects::DestroyedBySpell
-        | Objects::TriggeredOn
-        | Objects::TriggeredOnIn(_)
-        | Objects::ThisIn(_)
-        | Objects::Granter
-        | Objects::ExiledWithThis
-        | Objects::Pair
-        | Objects::And(..)
-        | Objects::LibraryTop { .. }
-        | Objects::Matching(..)
-        | Objects::ExceptThose(_)
-        | Objects::PutOntoBattlefieldWithThis
-        | Objects::Convoked
-        | Objects::WasAttachedToThis(_)
-        | Objects::RevealedBy(_)
-        | Objects::DrawnThisTurn(_)
-        | Objects::Carried
-        | Objects::CarriedYouControl
-        | Objects::All { .. }
-        | Objects::InZoneOf { .. }
-        | Objects::CardsIn { .. }
-        | Objects::Everywhere(_)
-        | Objects::Paid(_)
-        | Objects::Other(_) => None,
-    }
 }

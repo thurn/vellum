@@ -1167,5 +1167,26 @@
     "scenario": "the equipped creature's own dying triggers its ability twice",
     "cr": "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): \"Some zone-change triggers look back in time. These are leaves-the-battlefield abilities, abilities that trigger when a player sacrifices a permanent, abilities that trigger when a card leaves a graveyard, and abilities that trigger when an object that all players can see is put into a hand or library.\"",
     "reason": "XMage counts the triggers after the equipped creature has left, when it no longer has the ability The Masamune gave it, so its own dying triggers once."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ketramose, the New Dawn",
+    "scenario": "A token put into exile is no card and draws nothing",
+    "cr": "CR 111.6 (https://yawgatog.com/resources/magic-rules/#R1116): \"A token is subject to anything that affects permanents in general or that affects the token's card type or subtype. A token isn't a card (even if represented by a card that has a Magic back or that came from a Magic booster pack).\"",
+    "reason": "XMage's trigger asks only which zones the objects moved between, so it triggers on a token put into exile, which is no card."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sabotage Strategist",
+    "scenario": "Only the creature attacking the player gets -1/-0, not one attacking Jace",
+    "cr": "CR 508.3b (https://yawgatog.com/resources/magic-rules/#R5083b): \"An ability that reads 'Whenever [a player, planeswalker, or battle] is attacked, . . .' triggers if one or more creatures are declared as attackers attacking that player or permanent. It won't trigger if a creature is put onto the battlefield attacking that player or permanent.\"",
+    "reason": "Forge gives -1/-0 to every attacking creature, also to one that attacks a planeswalker instead of the player the ability is about."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sabotage Strategist",
+    "scenario": "The creature that attacks another player keeps its power",
+    "cr": "CR 508.3b (https://yawgatog.com/resources/magic-rules/#R5083b): \"An ability that reads 'Whenever [a player, planeswalker, or battle] is attacked, . . .' triggers if one or more creatures are declared as attackers attacking that player or permanent. It won't trigger if a creature is put onto the battlefield attacking that player or permanent.\"",
+    "reason": "Forge gives -1/-0 to every attacking creature, also to one that attacks another player than the ability's controller."
   }
 ]

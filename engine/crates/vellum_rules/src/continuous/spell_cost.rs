@@ -283,6 +283,7 @@ fn last_drop_in_filter(
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn
@@ -628,6 +629,7 @@ fn targeted<L: Layout>(
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn

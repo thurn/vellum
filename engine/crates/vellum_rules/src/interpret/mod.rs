@@ -728,6 +728,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::MeldPair(_)
         | Condition::Not(_)

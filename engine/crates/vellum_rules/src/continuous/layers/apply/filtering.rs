@@ -47,6 +47,9 @@ pub(super) fn passes<L: Layout>(
         Filter::Whose(players) => filter::is_for(players, d.controller, by.you),
         Filter::Owned(players) => (s.object(s.battlefield()[i]).owner())
             .is_some_and(|o| filter::is_for(players, o, by.you)),
+        Filter::OwnedByController => {
+            (s.object(s.battlefield()[i]).owner()).is_none_or(|owner| owner == d.controller)
+        }
         Filter::Tapped => s.object(s.battlefield()[i]).is_tapped(),
         Filter::WithCounter(Some(kind)) => {
             !vellum_kernel::Number::is_zero(s.counters_of(s.battlefield()[i], kind))
@@ -248,7 +251,9 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::Modified | Filter::Enchanted { ours: true } => {
             Characteristics::SUBTYPES.union(Characteristics::CONTROLLER)
         }
-        Filter::Whose(_) | Filter::RingBearer(_) => Characteristics::CONTROLLER,
+        Filter::Whose(_) | Filter::OwnedByController | Filter::RingBearer(_) => {
+            Characteristics::CONTROLLER
+        }
         // The card table refuses it in a layer effect ([`passes`]), but these filters would read power or toughness.
         Filter::Stat { stat, value, .. } => {
             if stat == Stat::ManaValue

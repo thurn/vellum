@@ -31,6 +31,9 @@ pub struct ModeCount {
     /// "Choose one that hasn't been chosen": a mode chosen for the ability before can't be
     /// chosen again while its source is the same object ([`ModeCount::ONE_UNCHOSEN`]).
     pub unchosen: bool,
+    /// "Choose one that hasn't been chosen this turn", with [`ModeCount::unchosen`]: each mode
+    /// can be chosen again once the turn is over ([`ModeCount::ONE_UNCHOSEN_THIS_TURN`]).
+    pub this_turn: bool,
     /// "Choose up to five {P} worth of modes": the number of pawprints the chosen modes may
     /// total, or 0 where modes are counted ([CR 700.2i]): "While casting such a spell, its
     /// controller can choose any number of modes such that the total number of pawprint symbols
@@ -57,6 +60,14 @@ impl ModeCount {
         ..ModeCount::ONE
     };
 
+    /// "Choose one that hasn't been chosen this turn —", of a triggered ability: Monument to
+    /// Endurance. [`ModeCount::ONE_UNCHOSEN`], but the object forgets its modes as the next turn
+    /// begins.
+    pub const ONE_UNCHOSEN_THIS_TURN: ModeCount = ModeCount {
+        this_turn: true,
+        ..ModeCount::ONE_UNCHOSEN
+    };
+
     /// "Choose two —", "Choose three —": exactly `n` modes.
     pub const fn exactly(n: u8) -> ModeCount {
         ModeCount::range(n, n)
@@ -70,6 +81,7 @@ impl ModeCount {
             max,
             up_to: None,
             unchosen: false,
+            this_turn: false,
             budget: 0,
         }
     }

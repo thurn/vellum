@@ -58,6 +58,9 @@ pub(crate) fn match_look_back<L: Layout>(
             if t.can(Capability::BatchedZoneTriggers) {
                 match_batched_leaving(s, t, &leaving)?;
             }
+            if t.listens_anywhere().hears(EventKind::PutIntoExile) {
+                super::exiled::match_batched_exiles(s, t, &leaving, &leaving_graveyards)?;
+            }
             if t.listens_anywhere().hears(EventKind::LeavesGraveyard) {
                 if t.can(Capability::BatchedZoneTriggers) {
                     match_batched_leaving_graveyards(s, t, &leaving_graveyards)?;

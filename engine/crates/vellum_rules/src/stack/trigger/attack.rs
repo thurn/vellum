@@ -3,10 +3,10 @@
 //! alone" or "and at least two other creatures attack", and "whenever [subject] and at least
 //! one other creature [filter] attack".
 //!
-//! Implements: CR 506.5, CR 508.3d, CR 702.83b, CR 702.105a, CR 702.121a, CR 702.149a
+//! Implements: CR 506.5, CR 508.3b, CR 508.3d, CR 702.83b, CR 702.105a, CR 702.121a, CR 702.149a
 
 use crate::card::{Ability, Comparison, Filter, Players, Subject, Trigger, TriggerEvent, Words};
-use vellum_card::{Stat, StatValue};
+use vellum_card::{Declared, Node, Objects, Stat, StatValue};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::AttackTrigger;
@@ -19,7 +19,9 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::MatchedEvent;
-use crate::state::{AbilityRef, AttackTarget, State, TriggerInfo, TriggeredAbility};
+use crate::state::{
+    AbilityRef, AttackTarget, PendingTrigger, State, TriggerInfo, TriggeredAbility,
+};
 use crate::table::GameTable;
 
 /// Whether `trigger`, an attack trigger of a source controlled by `you`, fires as `player`
@@ -89,6 +91,7 @@ pub(super) fn attack_trigger<L: Layout>(
         //
         // [CR 508.3d]: https://yawgatog.com/resources/magic-rules/#R5083d
         AttackTrigger::PlayerAttacks(declared) if whose(player) => {
+            let attackers = attacking_you(s, declared, you, attackers);
             let attacking = subject.count(attackers, &words());
             if attacking > 0 && declared.admits(attacking) {
                 let count = i64::try_from(attacking)
@@ -162,6 +165,72 @@ pub(super) fn attack_trigger<L: Layout>(
         | AttackTrigger::AttacksWith(_)
         | AttackTrigger::AttacksWithOther(_) => None,
     })
+}
+
+/// The creatures of `attackers` that `declared` counts for an ability `you` control: every one,
+/// or for "attack you" ([`Declared::at_you`]) those that attack that player, never a planeswalker
+/// they control or a battle they protect ([CR 508.3b]): such an ability "triggers if one or more
+/// creatures are declared as attackers attacking that player or permanent."
+///
+/// [CR 508.3b]: https://yawgatog.com/resources/magic-rules/#R5083b
+#[inline]
+fn attacking_you<L: Layout>(
+    s: &State<L>,
+    declared: Declared,
+    you: Seat,
+    attackers: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    if declared.is_at_you() {
+        attackers.filter(|slot| s.object(slot).attack_target() == Some(AttackTarget::Player(you)))
+    } else {
+        attackers
+    }
+}
+
+/// Has `pending`, an ability that triggered as `e` declared attackers, carry the creatures its
+/// trigger counted if its effect names them: "whenever one or more creatures attack you, those
+/// creatures get -1/-0" ([`Objects::Carried`]). They stay the ones declared, whatever becomes of
+/// them, and one that has left the battlefield since is not found (see [CR 400.7]).
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+#[cold]
+#[inline(never)]
+pub(super) fn carry_attackers<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    (trigger, declared): (&Trigger, Declared),
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+) -> Result<(), Full> {
+    let &MatchedEvent::Attack { attackers, .. } = e else {
+        return Ok(());
+    };
+    let of = &pending.of;
+    let mut named = false;
+    super::ability(t, of).walk(&mut |node| {
+        named |= matches!(
+            node,
+            Node::Objects(Objects::Carried | Objects::CarriedYouControl)
+        );
+    });
+    if !named {
+        return Ok(());
+    }
+    let source = of.source.map(|source| source.slot);
+    let you = of.controller.seat();
+    let words = words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)));
+    let subject = MatchSubject {
+        state: s,
+        table: t,
+        subject: &trigger.subject,
+        source,
+        controller: you,
+    };
+    let counted = attacking_you(s, declared, you, attackers)
+        .filter(|slot| subject.matches_attacker(s.object_ref(slot), words));
+    pending.info = s.carry(pending.info, counted)?;
+    Ok(())
 }
 
 /// Whether `trigger` is "whenever a creature you control attacks": about any attacker that a
@@ -296,7 +365,6 @@ pub(super) fn ability_triggered<L: Layout>(
 ) -> Result<(), Full> {
     use crate::card::TriggerEvent;
     use crate::replacement::event::EventKind;
-    use crate::state::PendingTrigger;
     let Some(attacker) = tr.of.source else {
         return Ok(());
     };

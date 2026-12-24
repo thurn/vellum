@@ -572,7 +572,12 @@ impl Ctx {
                 format!("Choose up to X, where X is {} —", self.amount(amount))
             }
         } else if modal.choose.unchosen {
-            format!("Choose {count} that hasn't been chosen —")
+            let when = if modal.choose.this_turn {
+                " this turn"
+            } else {
+                ""
+            };
+            format!("Choose {count} that hasn't been chosen{when} —")
         } else if modal.choose.is_range() {
             // The two ranges `Malformed::ModeRange` admits: "one or both" of two modes and
             // "one or more" of more.

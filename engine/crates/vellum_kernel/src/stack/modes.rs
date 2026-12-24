@@ -118,36 +118,51 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// The modes the source of the triggered ability `of` remembers were chosen for it
-    /// ([`Memo::ModeChosen`]), a bit each by the mode's printed place. None for an ability with
-    /// no source, or whose source has left its zone and is a new object (see CR 400.7).
-    pub fn modes_chosen_before(&self, of: &AbilityRef<L, TriggeredAbility>) -> u8 {
+    /// The modes the source of the triggered ability `of` remembers were chosen for it, a bit
+    /// each by the mode's printed place: since the turn began with `this_turn`
+    /// ([`Memo::ModeChosenThisTurn`]), else since the source came to be ([`Memo::ModeChosen`]).
+    /// None for an ability with no source, or whose source has left its zone and is a new
+    /// object (see CR 400.7).
+    pub fn modes_chosen_before(&self, of: &AbilityRef<L, TriggeredAbility>, this_turn: bool) -> u8 {
         let Some(source) = of.source.filter(|&source| self.is_current(source)) else {
             return 0;
         };
         let mut chosen = 0;
         for memo in self.memos(source.slot).iter() {
-            if let Memo::ModeChosen { ability, mode } = memo
-                && ability == of.ability.number()
-            {
+            let (ability, mode, lasts_the_turn) =
+                if let Memo::ModeChosenThisTurn { ability, mode } = memo {
+                    (ability, mode, true)
+                } else if let Memo::ModeChosen { ability, mode } = memo {
+                    (ability, mode, false)
+                } else {
+                    continue;
+                };
+            if ability == of.ability.number() && lasts_the_turn == this_turn {
                 chosen |= 1 << mode.get();
             }
         }
         chosen
     }
 
-    /// Has the source of the triggered ability `of` remember that `picks` were chosen for it.
+    /// Has the source of the triggered ability `of` remember that `picks` were chosen for it:
+    /// for the rest of the turn with `this_turn`, else for as long as it is the same object.
     pub fn remember_modes_chosen(
         &mut self,
         of: &AbilityRef<L, TriggeredAbility>,
         picks: ModePicks,
+        this_turn: bool,
     ) -> Result<(), Full> {
         let Some(source) = of.source.filter(|&source| self.permanent(source).is_some()) else {
             return Ok(());
         };
         for mode in picks.iter() {
             let ability = of.ability.number();
-            self.remember(source.slot, Memo::ModeChosen { ability, mode })?;
+            let memo = if this_turn {
+                Memo::ModeChosenThisTurn { ability, mode }
+            } else {
+                Memo::ModeChosen { ability, mode }
+            };
+            self.remember(source.slot, memo)?;
         }
         Ok(())
     }

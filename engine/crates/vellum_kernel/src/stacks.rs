@@ -451,6 +451,10 @@ impl<L: Layout> State<L> {
             }
         }
 
+        if !self.carried_objects.is_empty() {
+            self.carry_split(slot, new_slot)?;
+        }
+
         sink.note(Event::TokenStackSplit {
             from: self.object_ref(slot),
             to: self.object_ref(new_slot),

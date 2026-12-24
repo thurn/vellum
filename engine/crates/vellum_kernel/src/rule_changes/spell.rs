@@ -122,6 +122,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked
@@ -186,6 +187,7 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         } => allow_mana_value_at_most,
         Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking

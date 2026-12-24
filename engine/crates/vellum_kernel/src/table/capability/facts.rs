@@ -358,15 +358,18 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 
 /// The filters of the spells the cards of `defs` ask whether a player cast this turn
 /// ([`Condition::CastSpellThisTurn`]), those of the attackers they ask whether a player
-/// declared ([`Condition::AttackedWith`]) and those of the sources they ask whether one dealt a
-/// player combat damage ([`Condition::DealtCombatDamageBy`]), each once, in the order the cards name them.
+/// declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`]) and those of the
+/// sources they ask whether one dealt a player combat damage ([`Condition::DealtCombatDamageBy`]), each once, in the order the cards name them.
 pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> [Vec<&'static Filter>; 3] {
     let mut filters = [Vec::new(), Vec::new(), Vec::new()];
     for def in defs {
         def.walk(&mut |node| {
             let (of, filter) = match node {
                 Node::Condition(&Condition::CastSpellThisTurn(_, filter)) => (0, filter),
-                Node::Condition(&Condition::AttackedWith(_, filter)) => (1, filter),
+                Node::Condition(
+                    &(Condition::AttackedWith(_, filter)
+                    | Condition::AttackedWithThisCombat(_, filter)),
+                ) => (1, filter),
                 Node::Condition(&Condition::DealtCombatDamageBy { sources, .. }) => (2, sources),
                 Node::Filter(_)
                 | Node::Amount(_)
@@ -460,6 +463,11 @@ fn tally_reader<'a>(
             }
         } else if let Node::Condition(Condition::AttackedWith(..)) = node {
             let read = (Count::AttackerKinds, Span::ThisTurn);
+            if !reads.contains(&read) {
+                reads.push(read);
+            }
+        } else if let Node::Condition(Condition::AttackedWithThisCombat(..)) = node {
+            let read = (Count::AttackerKindsThisCombat, Span::ThisTurn);
             if !reads.contains(&read) {
                 reads.push(read);
             }

@@ -29,6 +29,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
@@ -111,6 +112,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::SharesColorWithThis
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage

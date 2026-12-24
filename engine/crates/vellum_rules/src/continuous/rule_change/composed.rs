@@ -45,6 +45,7 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         Filter::Keywords(keywords) => face.keywords.matches(keywords),
         Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking

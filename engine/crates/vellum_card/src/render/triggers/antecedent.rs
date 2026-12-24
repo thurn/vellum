@@ -1,0 +1,83 @@
+//! What a trigger's own words make the first instruction of its effect refer back to: "it", for
+//! the object the trigger names.
+
+use crate::effect::{Amount, Effect, Objects, Players, PutOnto};
+use crate::ids::Zone;
+use crate::trigger::{Dealing, DealtTo, Subject, Trigger, TriggerEvent};
+
+/// Whether the trigger supplies the antecedent of "it" in its first instruction.
+pub(in crate::render) fn names_itself_again(
+    trigger: &Trigger,
+    ability: &crate::Ability,
+    effect: &Effect,
+) -> bool {
+    // An intervening "if" can introduce another object before the instruction.
+    if !matches!(trigger.subject, Subject::This) || ability.condition().is_some() {
+        return false;
+    }
+    let instruction = if let Effect::May {
+        player: Players::You,
+        effect: instruction,
+    } = effect
+    {
+        *instruction
+    } else {
+        effect
+    };
+    matches!(
+        (trigger.event, instruction),
+        // The Equipment is still the only permanent named when the instruction says "attach it".
+        (
+            TriggerEvent::Enters,
+            Effect::Attach {
+                objects: Objects::This,
+                to: Objects::Target(_),
+            }
+            | Effect::Unless {
+                effect: Effect::Sacrifice(Objects::This),
+                ..
+            },
+        )
+        | (
+            TriggerEvent::Dies
+            | TriggerEvent::PutIntoGraveyard {
+                from: Some(Zone::Battlefield),
+            },
+            Effect::ReturnToHand(Objects::This)
+            | Effect::ReturnToBattlefield(Objects::This)
+            | Effect::PutOntoBattlefield(PutOnto { objects: Objects::This, .. })
+            | Effect::ReturnTransformed { cards: Objects::This, .. }
+            | Effect::PutIntoLibrary { objects: Objects::This, .. }
+            | Effect::Exile(Objects::This),
+        )
+        // A player is referred to as "that player". A damaged permanent could itself be "it".
+        | (
+            TriggerEvent::DealsDamage {
+                dealing: Dealing::Combat,
+                to: DealtTo::Anything | DealtTo::Player,
+                ..
+            },
+            Effect::DealDamage { .. },
+        )
+        | (
+            TriggerEvent::DealsDamage {
+                to: DealtTo::Anything | DealtTo::Player,
+                ..
+            }
+            | TriggerEvent::Attacks
+            | TriggerEvent::Enters,
+            Effect::AddCounters {
+                objects: Objects::This,
+                count: Amount::Fixed(_) | Amount::Carried | Amount::ThatMany | Amount::X,
+                ..
+            },
+        )
+        | (
+            TriggerEvent::Attacks,
+            Effect::Modify {
+                objects: Objects::This,
+                ..
+            },
+        )
+    )
+}

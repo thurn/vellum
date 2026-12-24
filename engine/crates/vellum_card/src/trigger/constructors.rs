@@ -33,8 +33,8 @@ impl Trigger {
     }
 
     /// "Whenever one or more" objects match an enters, dies, leaves or sacrifice event, or
-    /// arrive in or leave a graveyard: once for all that one event moves ([CR 603.2c]): "An ability triggers only
-    /// once each time its trigger event occurs." Permanents that enter together are one such
+    /// arrive in or leave a graveyard, or are put into exile: once for all that one event moves
+    /// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs." Permanents that enter together are one such
     /// event ([CR 603.6a]): "Each time an event puts one or more permanents onto the
     /// battlefield, all permanents on the battlefield (including the newcomers) are checked".
     /// A batched enters trigger says whose permanents in its subject's filter.
@@ -130,6 +130,12 @@ impl Trigger {
     /// ([`TriggerEvent::LeavesGraveyard`]).
     pub const fn leaves_graveyard(whose: Players, card: Filter) -> Trigger {
         Trigger::of(TriggerEvent::LeavesGraveyard, Subject::A(card)).whose(whose)
+    }
+
+    /// "Whenever one or more cards that `card` accepts are put into exile from `from`"
+    /// ([`TriggerEvent::PutIntoExile`]).
+    pub const fn put_into_exile(from: ZoneSet, card: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::PutIntoExile { from }, Subject::A(card)).batched()
     }
 
     /// "Whenever [whose] discard a card."

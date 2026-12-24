@@ -17,7 +17,8 @@ impl Ctx {
     /// "Look at the top four cards of your library. Exile one of them face down and put the rest
     /// on the bottom of your library in a random order.", or of another player's library, "look
     /// at the top nine cards of target opponent's library, exile two of them face down, then
-    /// put the rest on the bottom of their library in a random order".
+    /// put the rest on the bottom of their library in a random order", or of all it looks at, "looks
+    /// at the top card of that player's library and exiles it face down".
     pub(super) fn dig_face_down(
         &mut self,
         player: Players,
@@ -32,6 +33,11 @@ impl Ctx {
             return vec![self.clause(player, ("look", "looks"), |c| {
                 let top = c.top_cards(library, look);
                 let exile = c.verb("exile", "exiles");
+                // With every card exiled, there is no rest to put anywhere.
+                if look == Amount::Fixed(n) {
+                    let them = if n == 1 { "it" } else { "them" };
+                    return format!("at {top} and {exile} {them} face down");
+                }
                 let put = c.verb("put", "puts");
                 let rest = dig_rest_place(rest, "their");
                 format!("at {top}, {exile} {cards} of them face down, then {put} the rest {rest}")

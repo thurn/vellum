@@ -1,99 +1,24 @@
 //! The template of when a triggered ability triggers ([`Trigger`]): "when this creature
 //! enters", "whenever you cast a noncreature spell", "at the beginning of your upkeep".
 
-mod steps_player;
-pub(super) use steps_player::names_the_steps_player;
+mod antecedent;
 mod attackers;
 mod damage;
 mod objects;
 mod parts;
+mod steps_player;
+pub(super) use antecedent::names_itself_again;
 pub(super) use parts::drawn_card;
+pub(super) use steps_player::names_the_steps_player;
 
 use super::Ctx;
 use super::designations::roman;
 use super::filters::{Kind, need_not_be_creature};
 use super::words::step_name;
 use crate::continuous::Duration;
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
-use crate::ids::{TurnStep, Zone};
-use crate::trigger::{DamageTaker, Dealing, DealtTo, Subject, Trigger, TriggerEvent};
-
-/// Whether the trigger supplies the antecedent of "it" in its first instruction.
-pub(super) fn names_itself_again(
-    trigger: &Trigger,
-    ability: &crate::Ability,
-    effect: &Effect,
-) -> bool {
-    // An intervening "if" can introduce another object before the instruction.
-    if !matches!(trigger.subject, Subject::This) || ability.condition().is_some() {
-        return false;
-    }
-    let instruction = if let Effect::May {
-        player: Players::You,
-        effect: instruction,
-    } = effect
-    {
-        *instruction
-    } else {
-        effect
-    };
-    matches!(
-        (trigger.event, instruction),
-        // The Equipment is still the only permanent named when the instruction says "attach it".
-        (
-            TriggerEvent::Enters,
-            Effect::Attach {
-                objects: Objects::This,
-                to: Objects::Target(_),
-            }
-            | Effect::Unless {
-                effect: Effect::Sacrifice(Objects::This),
-                ..
-            },
-        )
-        | (
-            TriggerEvent::Dies
-            | TriggerEvent::PutIntoGraveyard {
-                from: Some(Zone::Battlefield),
-            },
-            Effect::ReturnToHand(Objects::This)
-            | Effect::ReturnToBattlefield(Objects::This)
-            | Effect::PutOntoBattlefield(PutOnto { objects: Objects::This, .. })
-            | Effect::ReturnTransformed { cards: Objects::This, .. }
-            | Effect::PutIntoLibrary { objects: Objects::This, .. }
-            | Effect::Exile(Objects::This),
-        )
-        // A player is referred to as "that player". A damaged permanent could itself be "it".
-        | (
-            TriggerEvent::DealsDamage {
-                dealing: Dealing::Combat,
-                to: DealtTo::Anything | DealtTo::Player,
-                ..
-            },
-            Effect::DealDamage { .. },
-        )
-        | (
-            TriggerEvent::DealsDamage {
-                to: DealtTo::Anything | DealtTo::Player,
-                ..
-            }
-            | TriggerEvent::Attacks
-            | TriggerEvent::Enters,
-            Effect::AddCounters {
-                objects: Objects::This,
-                count: Amount::Fixed(_) | Amount::Carried | Amount::ThatMany | Amount::X,
-                ..
-            },
-        )
-        | (
-            TriggerEvent::Attacks,
-            Effect::Modify {
-                objects: Objects::This,
-                ..
-            },
-        )
-    )
-}
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::ids::TurnStep;
+use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// Render just the first instruction with the trigger's antecedent. Later instructions
@@ -408,6 +333,7 @@ impl Ctx {
             TriggerEvent::PutIntoGraveyard { .. } | TriggerEvent::LeavesGraveyard => {
                 self.graveyard_trigger_text(trigger)
             }
+            TriggerEvent::PutIntoExile { from } => self.exile_trigger_text(trigger, from),
             TriggerEvent::Draws(draws) => {
                 let card = drawn_card(draws, trigger.whose);
                 format!("whenever {} {card}", player_verb("draw"))
@@ -581,6 +507,7 @@ impl Ctx {
             | TriggerEvent::Draws(_)
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard
+            | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysFrom { lands: true, .. }
             | TriggerEvent::DiesOrExiled
@@ -786,6 +713,7 @@ impl Ctx {
             | TriggerEvent::CombatDamageBatch
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard
+            | TriggerEvent::PutIntoExile { .. }
             | TriggerEvent::LastCounterRemoved(_)
             | TriggerEvent::CountersPut(_)
             | TriggerEvent::State(_) => String::new(),

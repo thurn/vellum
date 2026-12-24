@@ -350,15 +350,18 @@ pub(crate) fn fire_on_prevention<L: Layout>(
     // A shield prevents damage only from a source that is still the object it was chosen as.
     let controller = s.controller_or_owner(source.slot).unwrap_or(player);
     let mut fired = false;
-    s.fire_delayed_with(|d| {
-        let waits = !fired
-            && d.of.card == card
-            && d.of.controller.seat() == player
-            && (trigger::ability(t, &d.of).trigger())
-                .is_some_and(|trigger| trigger.event == TriggerEvent::Reflexive);
-        fired |= waits;
-        waits.then(|| TriggerInfo::new(Some(source), controller, amount))
-    })
+    s.fire_delayed_with(
+        |d| {
+            let waits = !fired
+                && d.of.card == card
+                && d.of.controller.seat() == player
+                && (trigger::ability(t, &d.of).trigger())
+                    .is_some_and(|trigger| trigger.event == TriggerEvent::Reflexive);
+            fired |= waits;
+            waits.then(|| TriggerInfo::new(Some(source), controller, amount))
+        },
+        |_| false,
+    )
 }
 
 /// Fires the delayed triggers that wait for their own source to leave the battlefield, of the
@@ -391,12 +394,15 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             |d: &DelayedTrigger<L>| d.of.ability.is_earthbend() && d.info.object == Some(object);
         if matches!(to, Zone::Graveyard | Zone::Exile) {
             let card = s.moved_ref(left);
-            s.fire_delayed_with(|d| {
-                earthbent(d).then_some(TriggerInfo {
-                    object: Some(card),
-                    ..d.info
-                })
-            })?;
+            s.fire_delayed_with(
+                |d| {
+                    earthbent(d).then_some(TriggerInfo {
+                        object: Some(card),
+                        ..d.info
+                    })
+                },
+                |_| false,
+            )?;
         } else {
             s.retain_delayed(|d| !earthbent(d));
         }
@@ -429,7 +435,9 @@ pub(crate) fn fire_on_leaving<L: Layout>(
     Ok(())
 }
 
-/// Fires the delayed triggers waiting for this step, each once (see [CR 603.7b]).
+/// Fires the delayed triggers waiting for this step, each once ([CR 603.7b]) "unless it has a
+/// stated duration": "at the beginning of each combat this turn" waits on for the turn's next
+/// combat, until [`expire`] ends it.
 /// Each step occurrence has its own beginning event. A trigger created during one
 /// occurrence can fire at the next occurrence of the same step.
 ///
@@ -441,7 +449,7 @@ pub(crate) fn fire_step<L: Layout>(
     active: Seat,
 ) -> Result<(), Full> {
     let turn = s.turn().number();
-    s.fire_delayed(|d| match trigger::ability(t, &d.of).trigger() {
+    let due = |d: &DelayedTrigger<L>| match trigger::ability(t, &d.of).trigger() {
         Some(trigger) if trigger.delayed => {
             d.turn.is_none_or(|due| {
                 turn == due.get() || (turn > due.get() && waits_for_your_turn(trigger))
@@ -452,5 +460,9 @@ pub(crate) fn fire_step<L: Layout>(
             ) && is_for(&trigger.whose, active, d.of.controller.seat())
         }
         _ => unreachable!("a delayed trigger's ability is a delayed one"),
-    })
+    };
+    let lasts = |d: &DelayedTrigger<L>| {
+        (trigger::ability(t, &d.of).trigger()).is_some_and(|trigger| trigger.until.is_some())
+    };
+    s.fire_delayed_with(|d| due(d).then_some(d.info), lasts)
 }

@@ -28,7 +28,7 @@ fn chooses_a_tapped_creature_within_the_bound_and_an_untapped_contrast() {
 /// `printed`.
 fn printed_outcomes(filter: Filter) -> (bool, bool) {
     match filter {
-        Filter::Any | Filter::Unpaired => (true, false),
+        Filter::Any | Filter::Unpaired | Filter::OwnedByController => (true, false),
         Filter::Types(_)
         | Filter::Supertypes(_)
         | Filter::SubtypeWord(_)

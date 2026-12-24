@@ -331,13 +331,14 @@ fn modes_gone<L: Layout>(s: &State<L>, t: &GameTable, purpose: Option<Purpose>) 
     let gone = purpose
         .filter(|&purpose| purpose == Purpose::Modes)
         .and_then(|_| s.stack().last())
-        .filter(|entry| {
-            (entry.ability_in(t))
-                .and_then(vellum_engine::card::Ability::modes)
-                .is_some_and(|modal| modal.choose.unchosen)
+        .and_then(|entry| {
+            let modal = (entry.ability_in(t)).and_then(vellum_engine::card::Ability::modes)?;
+            modal.choose.unchosen.then_some((entry, modal.choose))
         })
-        .map_or(0, |entry| match &entry.item {
-            vellum_engine::state::StackItem::Triggered { of, .. } => s.modes_chosen_before(of),
+        .map_or(0, |(entry, choose)| match &entry.item {
+            vellum_engine::state::StackItem::Triggered { of, .. } => {
+                s.modes_chosen_before(of, choose.this_turn)
+            }
             _ => 0,
         });
     (0..8).filter(|mode| gone & (1 << mode) != 0).collect()

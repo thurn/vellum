@@ -466,8 +466,8 @@ pub(in crate::derive) fn printed(
     zone: Zone,
 ) -> Option<bool> {
     Some(match filter {
-        // A permanent a position starts with is paired with nothing.
-        Filter::Any | Filter::Unpaired => true,
+        // A permanent a position starts with is paired with nothing and owned by its controller.
+        Filter::Any | Filter::Unpaired | Filter::OwnedByController => true,
         Filter::Types(types) => face.types.intersects(types),
         Filter::Supertypes(types) => face.supertypes.intersects(types),
         Filter::SubtypeWord(word) => {

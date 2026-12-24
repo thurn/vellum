@@ -155,6 +155,7 @@ impl<L: Layout> State<L> {
                 | Memo::GiftTo(_)
                 | Memo::AbilityUsedOnce(_)
                 | Memo::ModeChosen { .. }
+                | Memo::ModeChosenThisTurn { .. }
                 | Memo::ReducedWith(_) => None,
             })
     }

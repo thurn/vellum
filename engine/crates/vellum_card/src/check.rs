@@ -38,6 +38,7 @@ mod expressions;
 mod flanking;
 mod instruction;
 mod malformed;
+mod modes;
 mod modifications;
 mod movement;
 mod players_who;

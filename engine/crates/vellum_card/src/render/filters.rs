@@ -313,6 +313,7 @@ impl Ctx {
                 };
                 noun.suffix(verb.to_owned());
             }
+            Filter::OwnedByController => noun.suffix("they own".to_owned()),
             Filter::Tapped => noun.adjectives.push("tapped".to_owned()),
             Filter::Attacking | Filter::Unblocked | Filter::Blocking | Filter::Blocked => {
                 noun.adjectives
@@ -537,6 +538,7 @@ impl Ctx {
                 };
                 noun.suffix(verb.to_owned());
             }
+            Filter::OwnedByController => noun.suffix("they don't own".to_owned()),
             Filter::Named(name) => noun.suffix(format!("not named {name}")),
             // "Target attacking creature without flying": a creature lacking one keyword. A
             // set of several keywords means having all of them, which "without a and b"

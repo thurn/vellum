@@ -4,6 +4,7 @@ use crate::ability::{Ability, Behavior, Limit};
 use crate::continuous::Duration;
 use crate::effect::{Branches, Effect, Objects};
 use crate::filter::Filter;
+use crate::ids::ZoneSet;
 use crate::trigger::{DealtTo, Declared, Subject, TriggerEvent};
 
 use super::{Checked, Malformed};
@@ -91,6 +92,9 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if trigger.delayed && matches!(trigger.event, TriggerEvent::LeavesWithoutDying) {
         return Err(Malformed::NotYet("a delayed \"leaves without dying\""));
     }
+    if !exiles_looked_back_on(trigger) {
+        return Err(Malformed::BatchedTrigger);
+    }
     // Which permanents a batched enters trigger is about is said by its subject's filter alone.
     if trigger.batched
         && (trigger.delayed
@@ -105,6 +109,7 @@ pub(super) const fn check(ability: &Ability) -> Checked {
                     | TriggerEvent::Sacrifices
                     | TriggerEvent::PutIntoGraveyard { .. }
                     | TriggerEvent::LeavesGraveyard
+                    | TriggerEvent::PutIntoExile { .. }
             )
             || (matches!(trigger.event, TriggerEvent::Enters)
                 && !matches!(trigger.whose, crate::Players::EachPlayer)))
@@ -112,6 +117,18 @@ pub(super) const fn check(ability: &Ability) -> Checked {
         return Err(Malformed::BatchedTrigger);
     }
     Ok(())
+}
+
+/// Whether a trigger on cards put into exile is one `vellum_rules`' look-back matcher reads: about
+/// the cards of one event together, as they leave a graveyard or the battlefield. True of every
+/// other trigger.
+const fn exiles_looked_back_on(trigger: &crate::Trigger) -> bool {
+    const LOOKED_BACK: ZoneSet = ZoneSet::BATTLEFIELD.union(ZoneSet::GRAVEYARD);
+    if let TriggerEvent::PutIntoExile { from } = trigger.event {
+        trigger.batched && !from.is_empty() && LOOKED_BACK.includes(from)
+    } else {
+        true
+    }
 }
 
 /// "If it's the first time counters have been put on that creature this turn" is about the

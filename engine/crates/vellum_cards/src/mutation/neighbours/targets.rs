@@ -399,6 +399,7 @@ fn targets_filter_parts(
 }
 
 /// Candidate substitutions for a non-compound, non-player filter leaf.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
     match filter {
         Filter::Any => scope.narrow_any(),
@@ -463,6 +464,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::CrewedByThisThisTurn
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
+        | Filter::OwnedByController
         | Filter::Commander => vec![(format!("not {filter:?}"), Filter::Not(leak(filter)))],
         // Attached to anything else, or to nothing.
         Filter::AttachedTo(_) => vec![("not attached to it".to_owned(), Filter::Not(leak(filter)))],

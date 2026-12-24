@@ -94,6 +94,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::MeldPair(_)

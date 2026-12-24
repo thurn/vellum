@@ -111,6 +111,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Multicolored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked

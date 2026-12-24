@@ -374,6 +374,22 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// The number of cards in exile, whoever owns them, those exiled face down included. A token
+    /// or a copy of a card there is not a card (see [CR 111.6]): "A token isn't a card".
+    ///
+    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    #[cold]
+    #[inline(never)]
+    pub fn cards_in_exile(&self) -> usize {
+        self.in_zone(Zone::Exile)
+            .iter()
+            .filter(|&slot| {
+                let object = self.object(slot);
+                !object.is_token() && !object.flags().has(Flag::Copy)
+            })
+            .count()
+    }
+
     /// Counts cards in the named graveyards, counting a shared graveyard once.
     /// The ordered piles give the count by length. Only objects in the shared slot pool
     /// can be temporary noncards (see [CR 111.6]: "A token isn't a card").
@@ -548,6 +564,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked

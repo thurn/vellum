@@ -160,6 +160,9 @@ fn departed<L: Layout>(
         Filter::EnteredThisTurn => row.entered_this_turn(),
         Filter::Token => row.is_token(),
         Filter::Whose(players) => crate::filter::is_for(players, known.controller, you),
+        Filter::OwnedByController => {
+            (s.object(slot).owner()).is_none_or(|owner| owner == known.controller)
+        }
         Filter::Types(types) => known.types.intersects(types),
         Filter::Supertypes(supertypes) => known.supertypes.intersects(supertypes),
         Filter::SubtypeWord(word) => known.subtypes.contains(t.subtypes(), word.read(words)),

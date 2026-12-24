@@ -73,6 +73,7 @@ impl Ctx {
                 Some(Duration::EndOfTurn),
                 TriggerEvent::CombatDamageBatch
                 | TriggerEvent::Attacks
+                | TriggerEvent::Step(_)
                 | TriggerEvent::Enters
                 | TriggerEvent::Leaves
                 | TriggerEvent::Casts
@@ -440,6 +441,17 @@ fn additional_phases(after: TurnPhase, phases: &[TurnPhase]) -> Vec<String> {
         TurnPhase::Combat => String::new(),
         TurnPhase::Beginning | TurnPhase::Main | TurnPhase::Ending => format!("{} ", name(after)),
     };
+    // "There are two additional combat phases", which no other phase comes between.
+    if let [first, second, rest @ ..] = phases
+        && first == second
+        && rest.iter().all(|phase| phase == first)
+        && let Ok(n) = u8::try_from(phases.len())
+    {
+        let (n, name) = (super::words::number(n), name(*first));
+        return vec![format!(
+            "after this {this}phase, there are {n} additional {name} phases"
+        )];
+    }
     vec![format!("after this {this}phase, there is {added}")]
 }
 

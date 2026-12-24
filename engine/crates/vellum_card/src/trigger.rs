@@ -333,6 +333,17 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     LeavesGraveyard,
+    /// "Whenever one or more [subject] are put into exile from [zones]", cards that move there
+    /// together from a graveyard, from the battlefield or from both. It looks back in time
+    /// ([CR 603.10a]): "Some zone-change triggers look back in time. These are
+    /// leaves-the-battlefield abilities, ... abilities that trigger when a card leaves a
+    /// graveyard", so it is matched before they move, and a permanent exiled among them sees
+    /// the others. A token is no card ([CR 111.6]), so exiling only tokens triggers nothing.
+    /// `check` accepts it only batched and from those two zones. Ketramose, the New Dawn's.
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    PutIntoExile { from: ZoneSet },
     /// "When [subject] dies or is put into exile": it goes from the battlefield to a graveyard
     /// or to exile, and to no other zone. It is a leaves-the-battlefield ability, which looks
     /// back in time ([CR 603.10a]): "Some zone-change triggers look back in time. These are

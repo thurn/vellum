@@ -62,6 +62,22 @@ pub(super) fn mode_neighbours(
             "any mode, chosen before or not".to_owned(),
             choosing(ModeCount {
                 unchosen: false,
+                this_turn: false,
+                ..modal.choose
+            }),
+        ));
+        // Until the source leaves, or until the turn ends.
+        out.push((
+            format!("{at}, modes"),
+            Kind::TriggerFrequency,
+            if modal.choose.this_turn {
+                "no mode chosen on an earlier turn"
+            } else {
+                "no mode chosen this turn"
+            }
+            .to_owned(),
+            choosing(ModeCount {
+                this_turn: !modal.choose.this_turn,
                 ..modal.choose
             }),
         ));

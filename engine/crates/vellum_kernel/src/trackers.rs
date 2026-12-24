@@ -37,6 +37,7 @@ use crate::table::{Capability, GameTable};
 mod kinds;
 mod places;
 mod tally;
+mod this_combat;
 
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub use places::{
@@ -638,7 +639,8 @@ impl<L: Layout> State<L> {
         if filters.is_empty() {
             return Ok(());
         }
-        self.note_kinds_of(t, Count::AttackerKinds, filters, player, (slot, player))
+        self.note_kinds_of(t, Count::AttackerKinds, filters, player, (slot, player))?;
+        self.note_combat_attacker(t, player, slot)
     }
 
     /// Notes which of the kinds of source a card of the game asks about

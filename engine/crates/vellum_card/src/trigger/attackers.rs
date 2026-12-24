@@ -8,8 +8,8 @@ use crate::filter::Filter;
 
 /// How many creatures a declaration of attackers must have, for
 /// [`TriggerEvent::AttacksWith`] and [`TriggerEvent::PlayerAttacks`], packed in one byte: the
-/// low five bits are the number (at most 31), bit six counts each attacked player
-/// separately and the top bit says "exactly" rather than "at least".
+/// low five bits are the number (at most 31), the sixth counts only attackers of the
+/// ability's controller, the seventh counts each attacked player separately and the top bit says "exactly" rather than "at least".
 ///
 /// The number is part of the trigger event, not an intervening "if" clause, so it is read
 /// once, as the attackers are declared: a creature removed from combat before the ability
@@ -36,6 +36,23 @@ impl Declared {
     /// Whether the declaration is counted separately for each attacked player.
     pub const fn per_player(self) -> bool {
         self.0 & Self::PLAYER != 0
+    }
+
+    /// Count only the creatures that attack the ability's controller.
+    const YOU: u8 = 0x20;
+
+    /// "Attack you": only the creatures that attack the ability's controller are counted, never
+    /// one that attacks a planeswalker they control or a battle they protect. Sabotage
+    /// Strategist's "Whenever one or more creatures attack you, those creatures get -1/-0 until
+    /// end of turn", whose creatures are [`crate::Objects::Carried`].
+    #[must_use]
+    pub const fn at_you(self) -> Self {
+        Self(self.0 | Self::YOU)
+    }
+
+    /// Whether only the creatures that attack the ability's controller are counted.
+    pub const fn is_at_you(self) -> bool {
+        self.0 & Self::YOU != 0
     }
 
     /// The bits of the number.

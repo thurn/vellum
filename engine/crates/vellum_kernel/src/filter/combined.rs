@@ -148,6 +148,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::Multicolored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking
@@ -390,6 +391,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::Any
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking

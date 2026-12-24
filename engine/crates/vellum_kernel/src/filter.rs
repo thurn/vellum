@@ -187,6 +187,7 @@ impl Evaluate for Filter {
                     .is_some_and(|owner| is_for_x(players, owner, you, x))
                     || (s.zones.mask == 0 && owned_by_all(s, slot, players, you, x))
             }
+            Filter::OwnedByController => owned_by_controller(s, slot),
             Filter::Tapped => o.flags.has(Flag::Tapped),
             // See CR 508.1k: "Each chosen creature still controlled by the active player
             // becomes an attacking creature." See CR 508.4: creatures put onto the
@@ -352,7 +353,8 @@ fn matches_printed(
     let passes =
         |subfilter: &Filter| matches_printed(subfilter, front, back, owner, words, x, x_paid);
     match *filter {
-        Filter::Any => true,
+        // A card read on its own has no controller but its owner.
+        Filter::Any | Filter::OwnedByController => true,
         Filter::Types(types) => {
             front.types.intersects(types) || back.is_some_and(|f| f.types.intersects(types))
         }
@@ -454,6 +456,24 @@ pub const fn reads(players: &Players) -> bool {
         players,
         Players::You | Players::EachOpponent | Players::EachPlayer
     )
+}
+
+/// Whether the player who controls the object in `slot` owns it ([`Filter::OwnedByController`]; see
+/// CR 108.3: "The owner of a card in the game is the player who started the game with it in their
+/// deck."). Only a permanent or a spell has a controller to compare, and an object with no owner
+/// counts as owned.
+#[cold]
+#[inline(never)]
+fn owned_by_controller<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
+    let o = s.object(slot);
+    let controller = if o.on_battlefield() {
+        s.derived(slot).controller
+    } else if o.zone == vellum_card::Zone::Stack {
+        o.base_controller
+    } else {
+        return true;
+    };
+    o.owner.is_none_or(|owner| owner == controller)
 }
 
 /// Whether `players` owns the object in `slot` in a game whose players share a library and a
@@ -574,6 +594,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked

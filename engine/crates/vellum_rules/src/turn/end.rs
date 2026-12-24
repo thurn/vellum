@@ -32,6 +32,7 @@ pub(super) fn combat_ends<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     s.end_combat();
+    s.forget_combat_attackers(t);
     if t.can(Capability::BoundDurations) {
         s.expire(Duration::EndOfCombat);
         s.end_phase_rules();

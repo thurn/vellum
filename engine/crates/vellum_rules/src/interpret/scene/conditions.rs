@@ -299,6 +299,9 @@ impl<L: Layout> Scene<'_, L> {
             Condition::AttackedWith(players, filter) => self
                 .players(players)
                 .any(|p| self.s.attacked_with_kind(self.t, filter, p)),
+            Condition::AttackedWithThisCombat(players, filter) => self
+                .players(players)
+                .any(|p| self.s.attacked_with_kind_this_combat(self.t, filter, p)),
             // Noted as the damage was dealt (`State::note_damager_kinds`), so a player who has
             // left the game since still counts (see CR 800.4i).
             Condition::DealtCombatDamageBy { players, sources } => {

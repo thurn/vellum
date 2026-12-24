@@ -139,7 +139,9 @@ fn most_up_to<L: Layout>(s: &State<L>, t: &GameTable, modal: &Modal) -> u8 {
 #[inline]
 fn chosen_before<L: Layout>(s: &State<L>, entry: &StackEntry<L>, modal: &Modal) -> u8 {
     match &entry.item {
-        StackItem::Triggered { of, .. } if modal.choose.unchosen => s.modes_chosen_before(of),
+        StackItem::Triggered { of, .. } if modal.choose.unchosen => {
+            s.modes_chosen_before(of, modal.choose.this_turn)
+        }
         StackItem::Triggered { .. } | StackItem::Spell { .. } | StackItem::Activated { .. } => 0,
     }
 }
@@ -566,9 +568,9 @@ pub(super) fn finish<L: Layout>(
 ) -> Result<CastStep<L>, Full> {
     s.choose_modes(picks)?;
     if let StackItem::Triggered { of, .. } = top(s).item
-        && definition(t, top(s)).is_some_and(|modal| modal.choose.unchosen)
+        && let Some(modal) = definition(t, top(s)).filter(|modal| modal.choose.unchosen)
     {
-        s.remember_modes_chosen(&of, picks)?;
+        s.remember_modes_chosen(&of, picks, modal.choose.this_turn)?;
     }
     // A spell with an X to announce announces it after its modes (see CR 601.2b).
     Ok(if x {
