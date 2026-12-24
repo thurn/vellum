@@ -249,6 +249,12 @@ def test_sort_keyword_lines_splits_and_sorts_a_run_of_keywords() -> None:
     )
 
 
+def test_a_long_line_that_is_no_keyword_line_is_told_apart_at_once() -> None:
+    clauses = ", ".join(f"you control exactly {n} lands" for n in range(200))
+    text = f"if {clauses}, create a token."
+    assert render_diff.sort_keyword_lines(text, PLAIN) == text
+
+
 def test_compare_matches_through_every_normalization() -> None:
     oracle = [
         Face(

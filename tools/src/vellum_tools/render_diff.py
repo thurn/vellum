@@ -272,7 +272,9 @@ def lower_sentence_starts(text: str, context: Context) -> str:
 # A keyword line: words, optionally with a cost or number, separated by commas, with no
 # sentence punctuation. CR 702.1: "the object lists only the name of the ability as a
 # “keyword”", some with a cost or number after it.
-KEYWORD_PART = r"[a-z][a-z' ]*(?: [{}0-9A-Z/ ]+| [0-9]+| [a-z]+)*"
+# Each word can match in one way only. Where two repeats could match the same words, a line that is
+# no keyword line took time exponential in its length: a condition of 25 clauses never finished.
+KEYWORD_PART = r"[a-z][a-z']*(?: +[a-z']+)*(?: +[{}0-9A-Z/]+(?: +[a-z]+)*)*"
 KEYWORD_LINE: re.Pattern[str] = re.compile(rf"^{KEYWORD_PART}(?:, {KEYWORD_PART})*$")
 
 
