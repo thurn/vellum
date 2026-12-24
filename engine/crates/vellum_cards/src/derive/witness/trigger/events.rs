@@ -11,6 +11,7 @@ use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, P0, P1, Pick};
 use vellum_scenario_types::ME;
 
+use super::descend_before_end_step;
 use crate::derive::play::Stimulus;
 use crate::derive::position::apart::more_to_copy;
 use crate::derive::position::{LAST_TURN, Place, TURN, with_filter_partners};
@@ -700,21 +701,8 @@ fn tally_conditions_battlefield(
         out.push(opening);
     }
     if has_tally(face.abilities, Tally::Descended, false) && def.name != names::MENTAL_NOTE {
-        let mut opening = Opening::new(def, place, "mill permanent cards before end step");
-        opening.start = opening.start.library(
-            P0,
-            &[
-                props::VANILLA.card,
-                props::FLIER.card,
-                names::ISLAND,
-                names::ISLAND,
-                names::ISLAND,
-            ],
-        );
-        opening.cast(def, P0, names::MENTAL_NOTE);
-        opening
-            .stimuli
-            .extend([Stimulus::PassUntil(TURN, TurnStep::End), Stimulus::Keep]);
+        let mut opening = descend_before_end_step(def, place);
+        opening.stimuli.push(Stimulus::Keep);
         out.push(opening);
     }
 }
@@ -775,23 +763,5 @@ fn hand_trigger_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
         )));
         opening.cast(def, P0, def.name);
         out.push(opening);
-    }
-}
-
-/// Add a cycling ability whose only costs are two mana and the card itself.
-/// Each activation both discards the card and draws a fresh one.
-pub(super) fn cycle_cards(def: &CardDef, opening: &mut Opening, player: Seat, count: u8) {
-    let card = names::KEENEYE_AVEN;
-    let setup = &mut opening.start.setup.players[player.index()];
-    let mut hand = setup.hand.to_vec();
-    hand.extend(std::iter::repeat_n(card, usize::from(count)));
-    setup.hand = Vec::leak(hand);
-    opening.admit(def, card);
-    for _ in 0..count {
-        opening.permanent(player, names::ISLAND);
-        opening.permanent(player, names::ISLAND);
-        opening
-            .stimuli
-            .push(Stimulus::Try(Action::activate(player, card, 0)));
     }
 }

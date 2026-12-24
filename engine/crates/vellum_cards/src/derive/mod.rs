@@ -268,7 +268,7 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     witness::condition_contrasts(&mut generator);
     generator.last_openings();
     generator.apart_openings();
-    generator.paid_target_positions();
+    generator.final_positions();
     generated
 }
 
@@ -573,6 +573,23 @@ impl Generator<'_> {
     fn apart_openings(&mut self) {
         let failures = self.generated.failures.len();
         for opening in witness::apart_openings(self.def) {
+            self.play_recipe(&opening);
+        }
+        self.generated.failures.truncate(failures);
+    }
+
+    /// Play what comes after every opening above.
+    fn final_positions(&mut self) {
+        self.paid_target_positions();
+        self.standing_openings();
+    }
+
+    /// Play the openings for static abilities and combat bans ([`witness::standing`]) after all
+    /// others. As in `target_positions`, a run that the added objects make unplayable says
+    /// nothing about the card.
+    fn standing_openings(&mut self) {
+        let failures = self.generated.failures.len();
+        for opening in witness::standing::last_openings(self.def) {
             self.play_recipe(&opening);
         }
         self.generated.failures.truncate(failures);

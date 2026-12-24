@@ -20,10 +20,35 @@ fn generated_scenarios_show_who_a_static_ability_is_about() {
     ]);
 }
 
-/// The opening whose name contains `opening` alone kills the mutant in a way the oracles see.
+/// Each case's opening, the generated plays whose name contains it, alone kills every mutant
+/// of that kind whose name contains `neighbour`, in a way the oracles see.
+pub(super) fn assert_openings_kill(cases: &[(&str, Kind, &str, &str)]) {
+    for &(card, kind, neighbour, opening) in cases {
+        let def = CARDS.get(card).expect("the card has a definition");
+        let plays: Vec<_> = generated_for(card)
+            .filter(|play| play.name.contains(opening))
+            .collect();
+        assert!(!plays.is_empty(), "{card}: no opening {opening}");
+        let baseline = expected(plays.clone());
+        assert_eq!(baseline.len(), plays.len(), "{card} must replay");
+        let found: Vec<_> = mutants(def)
+            .into_iter()
+            .filter(|m| m.kind == kind && m.neighbour.contains(neighbour))
+            .collect();
+        assert!(!found.is_empty(), "{card}: no mutant {neighbour}");
+        for mutant in found {
+            assert!(
+                killed_as(mutant.def, &baseline, Seen::ByOracles),
+                "{card}: {opening} does not kill {}: {neighbour}",
+                mutant.node
+            );
+        }
+    }
+}
+
 #[test]
 fn the_last_openings_kill_the_mutants_they_are_for() {
-    for (card, kind, neighbour, opening) in [
+    assert_openings_kill(&[
         (
             "Blind Creeper",
             Kind::ModifyDuration,
@@ -48,27 +73,7 @@ fn the_last_openings_kill_the_mutants_they_are_for() {
             "all creatures",
             "and stop with the stack empty",
         ),
-    ] {
-        let def = CARDS.get(card).expect("the card has a definition");
-        let plays: Vec<_> = generated_for(card)
-            .filter(|play| play.name.contains(opening))
-            .collect();
-        assert!(!plays.is_empty(), "{card}: no opening {opening}");
-        let baseline = expected(plays.clone());
-        assert_eq!(baseline.len(), plays.len(), "{card} must replay");
-        let found: Vec<_> = mutants(def)
-            .into_iter()
-            .filter(|m| m.kind == kind && m.neighbour.contains(neighbour))
-            .collect();
-        assert!(!found.is_empty(), "{card}: no mutant {neighbour}");
-        for mutant in found {
-            assert!(
-                killed_as(mutant.def, &baseline, Seen::ByOracles),
-                "{card}: {opening} does not kill {}: {neighbour}",
-                mutant.node
-            );
-        }
-    }
+    ]);
 }
 
 /// A spell's own cost reduction, as affinity is, applies to its caster and to itself however

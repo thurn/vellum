@@ -508,7 +508,7 @@ fn second_spell_opening(
 /// The spell with the fewest abilities, then the cheapest, among the props first, that matches `filter` as `player` casts it, has at
 /// least `generic` generic mana in its cost, and asks for nothing that could stop it being cast:
 /// no X, cast condition, additional cost or Aura target.
-fn cost_partner(
+pub(in crate::derive) fn cost_partner(
     def: &CardDef,
     player: vellum_card::Seat,
     filter: Filter,

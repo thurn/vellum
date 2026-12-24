@@ -4248,6 +4248,12 @@ juggernaut/an-able-juggernaut-must-attack
 juggernaut/need-not-pay-to-attack
 juggernaut/only-the-bear-can-block-juggernaut
 juggernaut/only-the-bear-can-block-juggernaut-ask-1
+jund-hackblade/generated-1-cast-from-hand
+jund-hackblade/generated-2-cast-from-hand-with-a-two-color-creature-and-a-one-color-creature
+jund-hackblade/generated-3-cast-from-hand-with-filter-partners
+jund-hackblade/generated-4-observe-the-ability-on-the-battlefield-with-0-counted-permanents
+jund-hackblade/generated-5-observe-the-ability-on-the-battlefield-with-1-counted-permanents
+jund-hackblade/generated-6-observe-the-ability-on-the-battlefield-with-0-counted-permanents-and-geist-of-the-moors
 junkblade-bruiser/casting-junkblade-bruiser-for-5-mana-crosses-4-before-it-enters
 junkblade-bruiser/casting-junkblade-bruiser-for-5-mana-crosses-4-before-it-enters-0
 junkblade-bruiser/demonic-tutor-giant-growth-and-lightning-bolt-cross-expend-4-on-junkblade-bruiser

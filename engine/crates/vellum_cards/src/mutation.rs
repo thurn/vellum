@@ -39,6 +39,7 @@ mod witnesses;
 
 pub use exported::{witnesses, witnesses_among};
 
+pub(crate) use neighbours::battlefield_filters;
 use neighbours::mutants;
 
 /// The mutants no scenario can tell from their card, because the two definitions do the same
