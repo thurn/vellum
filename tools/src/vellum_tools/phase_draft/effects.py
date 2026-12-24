@@ -35,7 +35,6 @@ OBJECT_EFFECTS = {
     "Counter": "counter",
     "Regenerate": "regenerate",
     "PhaseOut": "phase_out",
-    "Explore": "explore",
 }
 
 
@@ -150,13 +149,15 @@ def player_count(kind: str) -> Reader:
     return read
 
 
-def object_effect(kind: str) -> Reader:
+def object_effect(kind: str, builder_name: str = "") -> Reader:
+    """The reader of a one-target action, built by `builder_name` or `OBJECT_EFFECTS`."""
+
     def read(code: Node, build: Build) -> str:
         is_self_ref = code.fields.get("target") == {"type": "SelfRef"}
         subject = affected(code, build, kind)
         if not subject.objects:
             raise unsupported(kind)
-        builder = OBJECT_EFFECTS[kind]
+        builder = builder_name or OBJECT_EFFECTS[kind]
         if kind == "Destroy":
             no_regeneration = code.take("cant_regenerate", False)
             if type(no_regeneration) is not bool:
