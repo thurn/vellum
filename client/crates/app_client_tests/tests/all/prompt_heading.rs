@@ -130,13 +130,58 @@ fn a_one_line_question_stands_between_the_creature_rows() {
 /// behind its letters. It wraps right of the row, and where a full row leaves it no room it has
 /// the heading's dark band. The interface check "bare words" holds this on every frame of a
 /// recording. No recording has a row that fills the table, so this plays rows of each length.
+///
+/// The question of an X stands over a stepper wider than the buttons. It was made narrow enough
+/// for the room beside the row, but at the dock's left edge, where it still lay on the row.
 #[test]
 fn a_question_in_the_dock_clears_the_back_row_or_has_a_band() {
+    let target = super::prompts::prompt(
+        Purpose::Target,
+        "Target a creature an opponent controls.",
+        vec![
+            prompt_button(ButtonId::Confirm, "Submit 0", true),
+            prompt_button(ButtonId::Cancel, "Cancel", false),
+        ],
+        ShapeBody::Pick {
+            tray: Vec::new(),
+            least: 1,
+            most: 1,
+            picked: Vec::new(),
+            warned: Vec::new(),
+            blocked: Vec::new(),
+            aim: None,
+        },
+    );
+    question_clears_the_back_row("Target a creature an opponent controls.", &target);
+    // The second is as long as a translation can be, so it is set in the compact type.
+    for asks in [
+        "Select a value for X.",
+        "Select a value for X, from zero to seven of your mana.",
+    ] {
+        let number = super::prompts::prompt(
+            Purpose::X,
+            asks,
+            vec![
+                prompt_button(ButtonId::Confirm, "Pay", true),
+                prompt_button(ButtonId::Cancel, "Cancel", false),
+            ],
+            ShapeBody::Number {
+                range_max: None,
+                values: (0..=7).collect(),
+                value: 2,
+                detail: None,
+                symbols: Vec::new(),
+            },
+        );
+        question_clears_the_back_row(asks, &number);
+    }
+}
+
+fn question_clears_the_back_row(asks: &str, question: &vellum_protocol::prompt::PromptView) {
     use kit_frame::frame::StateBits;
-    const ASKS: &str = "Target a creature an opponent controls.";
     let mut outcomes = [0; 2];
     for (width, height) in [(1600.0, 900.0), (1440.0, 900.0), (1024.0, 640.0)] {
-        for count in [0, 2, 3, 5, 8, 12] {
+        for count in 0..=12 {
             let mut builder = ViewBuilder::new();
             for index in 0..count {
                 let walker = builder.card(
@@ -146,33 +191,20 @@ fn a_question_in_the_dock_clears_the_back_row_or_has_a_band() {
                 );
                 walker.types = vec![CardType::Planeswalker];
             }
-            let question = super::prompts::prompt(
-                Purpose::Target,
-                ASKS,
-                vec![
-                    prompt_button(ButtonId::Confirm, "Submit 0", true),
-                    prompt_button(ButtonId::Cancel, "Cancel", false),
-                ],
-                ShapeBody::Pick {
-                    tray: Vec::new(),
-                    least: 1,
-                    most: 1,
-                    picked: Vec::new(),
-                    warned: Vec::new(),
-                    blocked: Vec::new(),
-                    aim: None,
-                },
-            );
             let mut client = client();
             client.handle(Input::Device(DeviceInput::Surface {
                 size: Size { width, height },
                 scale: 2.0,
                 safe_area: Insets::default(),
             }));
-            client.handle(super::prompts::deciding(&builder, question, Vec::new()));
+            client.handle(super::prompts::deciding(
+                &builder,
+                question.clone(),
+                Vec::new(),
+            ));
             client.frame(0);
             let frame = client.frame(5_000_000_000);
-            let words = find(frame, Role::Text, ASKS);
+            let words = find(frame, Role::Text, asks);
             let banded = frame.resolved[words].state.has(StateBits::PAINTED);
             let clear = frame
                 .lines
@@ -186,7 +218,7 @@ fn a_question_in_the_dock_clears_the_back_row_or_has_a_band() {
                 });
             assert!(
                 clear || banded,
-                "{width}x{height} with {count} planeswalkers: the question lies on a card with \
+                "{width}x{height} with {count} planeswalkers: {asks:?} lies on a card with \
                  no band"
             );
             assert!(
