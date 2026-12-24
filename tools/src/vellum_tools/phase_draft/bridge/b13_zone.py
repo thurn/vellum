@@ -235,19 +235,8 @@ def equips(previous: Reader) -> Reader:
     return read
 
 
-def reduction(value: object, build: Build, link: Link) -> None:
-    """Power-up's own reduction, which `.power_up()` says."""
-    node = activated_link("cost_reduction", link)
-    if node.get("ability_tag") != {"type": "PowerUp"} or value != POWER_UP_REDUCTION:
-        raise Unsupported(
-            "ability.cost_reduction: unsupported outside power-up",
-            "ability.cost_reduction",
-        )
-
-
 ABILITY_FIELDS.register("activation_zone", zone)
 ABILITY_FIELDS.register("ability_tag", keyword)
-ABILITY_FIELDS.register("cost_reduction", reduction)
 ABILITY_FIELDS.register("consumes_source", consumes)
 EFFECTS.readers["ChangeZone"] = graveyard_return(EFFECTS.reader("ChangeZone"))
 EFFECTS.readers["Attach"] = equips(EFFECTS.reader("Attach"))

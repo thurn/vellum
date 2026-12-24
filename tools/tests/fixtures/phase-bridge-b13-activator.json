@@ -1,0 +1,886 @@
+{
+ "seafloor stalker": {
+  "name": "seafloor stalker",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Rogue"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{4}{U}: This creature gets +1/+0 until end of turn and can't be blocked this turn. This ability costs {1} less to activate for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 0
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Blue"
+      ],
+      "generic": 4
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "CantBeBlocked",
+        "affected": {
+         "type": "SelfRef"
+        },
+        "modifications": [
+         {
+          "type": "AddStaticMode",
+          "mode": "CantBeBlocked"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "can't be blocked"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{4}{U}: ~ gets +1/+0 until end of turn and can't be blocked this turn. This ability costs {1} less to activate for each creature in your party.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "cost_reduction": {
+     "amount_per": 1,
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "PartySize",
+       "player": {
+        "type": "Controller"
+       }
+      }
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "d3ee7f5d-56b4-4d87-9642-dcd8449dfb45",
+  "metadata": {
+   "source_printing_ids": [
+    "985e9696-6c76-4241-97fc-f166fe2420ce"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ZNR"
+  ],
+  "rulings": [
+   {
+    "date": "2020-09-25",
+    "text": "An ability referring to the number of creatures in your party gets a number from zero to four. Such abilities never ask which creatures are in your party, and you never have to designate specific creatures as being in your party. You can't choose to exclude creatures from this count to lower the number."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "If a creature has more than one party creature type, and there are multiple ways to count that creature that could result in a different number of creatures in your party, the highest such number is used. For example, if you control a Cleric and a Cleric Wizard, the number of creatures in your party is two. You can't choose to have it be just one by counting the Cleric Wizard first as a Cleric."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "Once a creature has blocked Seafloor Stalker, activating its ability won't cause it to become unblocked or remove that blocking creature from combat."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "Once you declare that you're activating Seafloor Stalker's ability, no player can take actions to try and change the number of creatures in your party and change the activation cost."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "To determine \"the number of creatures in your party,\" check whether you control a Cleric, whether you control a Rogue, whether you control a Warrior, and whether you control a Wizard. The number is the total number of those checks to which you answered yes. Each creature you control can be counted for only one of those checks."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "You can activate Seafloor Stalker's ability more than once, even if it already can't be blocked this turn."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "esquire of the king": {
+  "name": "esquire of the king",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{4}{W}, {T}: Creatures you control get +1/+1 until end of turn. This ability costs {2} less to activate if you control a legendary creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PumpAll",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "White"
+        ],
+        "generic": 4
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{4}{W}, {T}: Creatures you control get +1/+1 until end of turn. This ability costs {2} less to activate if you control a legendary creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "cost_reduction": {
+     "amount_per": 2,
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "condition": {
+      "type": "QuantityComparison",
+      "lhs": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "HasSupertype",
+           "value": "Legendary"
+          },
+          {
+           "type": "InZone",
+           "zone": "Battlefield"
+          }
+         ]
+        }
+       }
+      },
+      "comparator": "GE",
+      "rhs": {
+       "type": "Fixed",
+       "value": 1
+      }
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "3ccaa78e-f3e5-4de4-b53c-cecd73a73b9c",
+  "metadata": {
+   "source_printing_ids": [
+    "739dbbfb-e234-43c4-9e69-ebb13a9fee30",
+    "caa6dded-ab08-43d0-b2fb-008854582cba"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "HOC",
+   "LTR"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "loreseeker's stone": {
+  "name": "loreseeker's stone",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 6
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{3}, {T}: Draw three cards. This ability costs {1} more to activate for each card in your hand.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 3
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{3}, {T}: Draw three cards. This ability costs {1} more to activate for each card in your hand.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "cost_reduction": {
+     "mode": "Raise",
+     "amount_per": 1,
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "ZoneCardCount",
+       "zone": "Hand",
+       "card_types": [],
+       "scope": "Controller"
+      }
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "28a21e56-b97f-487d-9a89-61c248192cec",
+  "metadata": {
+   "source_printing_ids": [
+    "0adf38d1-6eaa-49e8-a3fb-5c03b2150fd8",
+    "0ce4585e-c739-4dee-8ef9-ec4508564ea4",
+    "a3821f9b-4767-4bcf-8cd3-2ff42ccb2648",
+    "e95365a8-514a-4212-9d65-b0cdf2cd06e5"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C14",
+   "CM2",
+   "CMA",
+   "CMR"
+  ],
+  "rulings": [
+   {
+    "date": "2020-11-10",
+    "text": "Use the number of cards in your hand at the time you activate the ability (before drawing three cards) to determine how much mana to add to the activation cost."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "aether storm": {
+  "name": "aether storm",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Creature spells can't be cast.\nPay 4 life: Destroy this enchantment. It can't be regenerated. Any player may activate this ability.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "SelfRef"
+     },
+     "cant_regenerate": true
+    },
+    "cost": {
+     "type": "PayLife",
+     "amount": {
+      "type": "Fixed",
+      "value": 4
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Pay 4 life: Destroy ~. It can't be regenerated. Any player may activate this ability.",
+    "target_prompt": null,
+    "activator_filter": {
+     "type": "All"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": {
+     "CantBeCast": {
+      "who": "AllPlayers"
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Creature spells can't be cast."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "ff4297d3-3d96-4bd6-a606-1bdc20a6df2b",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "5ED",
+   "HML",
+   "ME2",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "This does not stop a creature card from being put directly onto the battlefield by a spell or ability."
+   },
+   {
+    "date": "2008-08-01",
+    "text": "Affects any spell with the type creature, including those with other types such as artifact or enchantment. This includes older cards with “summon” on their type line."
+   }
+  ]
+ },
+ "devoted druid": {
+  "name": "devoted druid",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Druid"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: Add {G}.\nPut a -1/-1 counter on this creature: Untap this creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "Fixed",
+      "colors": [
+       "Green"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: Add {G}.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SetTapState",
+     "target": {
+      "type": "SelfRef"
+     },
+     "scope": {
+      "type": "Single"
+     },
+     "state": {
+      "type": "Untap"
+     }
+    },
+    "cost": {
+     "type": "EffectCost",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "M1M1",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Put a -1/-1 counter on ~: Untap ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "cb814e16-acf7-41d5-a357-1323dcc369f3",
+  "metadata": {
+   "source_printing_ids": [
+    "1ab94f16-778d-4437-a1b9-2f67cd214cc0",
+    "22589a81-3ea8-4e78-98c9-c015e7539cf9",
+    "37d1a353-df3b-4c73-9561-44cf8243f773",
+    "56f7c91c-5075-43b7-890d-a49b4a87f9df",
+    "5c8a8dbb-cba7-4e1d-8888-73ab6f4aff07",
+    "820e2f07-f637-4144-b45a-0e1430dcf55e",
+    "e26ad2e9-fa74-4e96-b496-baa10772d814"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "banned",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2X2",
+   "ECC",
+   "NCC",
+   "PLST",
+   "SHM",
+   "SPG",
+   "UMA"
+  ],
+  "rulings": [
+   {
+    "date": "2018-12-07",
+    "text": "If you can't put -1/-1 counters on Devoted Druid (due to an effect such as that of Solemnity), you can't activate its second ability. If you can put counters on it, but that is modified by an effect (such as that of Vizier of Remedies), you can activate the ability even if paying the cost causes no counters to be put on Devoted Druid."
+   },
+   {
+    "date": "2018-12-07",
+    "text": "You put the -1/-1 counter on Devoted Druid as a cost to activate its ability, not when it resolves. If paying the cost causes Devoted Druid to have 0 toughness, it's put into your graveyard before you can untap it and before you can even pay the cost again."
+   }
+  ],
+  "rarities": [
+   "common",
+   "uncommon"
+  ]
+ },
+ "diary of dreams": {
+  "name": "diary of dreams",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Book"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever you cast an instant or sorcery spell, put a page counter on this artifact.\n{5}, {T}: Draw a card. This ability costs {1} less to activate for each page counter on this artifact.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 5
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{5}, {T}: Draw a card. This ability costs {1} less to activate for each page counter on ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "cost_reduction": {
+     "amount_per": 1,
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "CountersOn",
+       "scope": {
+        "type": "Source"
+       },
+       "counter_type": "page"
+      }
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "SpellCast",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "page",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Instant"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Sorcery"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cast an instant or sorcery spell, put a page counter on ~.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "98b43c61-4563-4a29-8cf0-fb8b34f337ce",
+  "metadata": {
+   "source_printing_ids": [
+    "ee1e0a96-af80-444e-a456-5b256cf60625"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "SOS"
+  ],
+  "rulings": [
+   {
+    "date": "2026-03-20",
+    "text": "Book is a new artifact type with no inherent rules meaning."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ }
+}
