@@ -170,8 +170,8 @@ recordings added and the code map. The Proven epic's body names the Playable epi
 leaves the study to it. The Playable epic's Design has:
 
 - `common`: what every ticket needs and no more, since each one is shown it: how a
-  card lands (above), the CPU rules, the UI rules, the IDs of the leftovers and
-  Wordings tickets, and that a contract is built as written, with a correction to
+  card lands (above), the CPU rules, the UI rules, the IDs of the Proven epic and of the
+  leftovers and Wordings tickets, and that a contract is built as written, with a correction to
   its section when it proves wrong. Copy the texts below.
 - `cards`: the batch loop and what to do with a failure, for the tickets that write
   cards (`design:cards`). Copy the texts below.
@@ -356,6 +356,8 @@ wreck the game, such as paying life to death.
 > the epic, because the leftovers ticket does not wait for this one. When you know that
 > your change leaves a rule wrong, fix it or file a ticket for it before you land. A
 > comment on another ticket is not enough: nobody works on it until that ticket starts.
+> An older engine fault that you find goes in a ticket too, with `--independent`. File it
+> under the Proven epic, unless it gives a wrong result in ordinary two-player play.
 
 **Engine review** (`common`).
 
@@ -439,11 +441,12 @@ Children of the Playable epic, directly under it, in the order they can start:
   its draft, usually one clause that renders differently. Its draft is the starting
   point. When the clause needs new vocabulary, the card goes with that clause group.
 - **Never put several clause groups in one ticket.** Bloomburrow tried it, with 13 and
-  17 clauses in its two kernel tickets. Writing without builds and reviewing first cut
-  the CPU before landing from 12.8 to 7.1 minutes a clause, so every group works that
-  way now (`drafting`). The size cost more than that saved: the larger change touched
-  about 280 files, lost landing after landing to conflicts and took 9.5 hours to land,
-  the other took 4.5, and the median clause ticket of the two sets before took under one.
+  17 clauses in its two kernel tickets. Writing without builds and reviewing first took
+  9.6 CPU minutes a clause before landing, where kernel groups of the two sets before took
+  15.3, so every group works that way now (`drafting`). The size cost that saving again:
+  the larger change touched 300 files, lost landing after landing to conflicts and took
+  9.5 hours to land, the other took 4.5, and the median clause ticket of the two sets
+  before took under one. With landing, a kernel clause cost 38 CPU minutes either way.
   Half of the clauses had landed after 12.7 hours, against 2.5 and 3.3.
 - **Clause groups are routine engine changes where they can be.** `sonnet` in the
   table means the labels `tier:sonnet`, `provider:claude` and `review:inline`. A

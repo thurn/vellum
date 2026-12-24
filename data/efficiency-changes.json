@@ -3755,5 +3755,10 @@
     "label": "An express landing that a failing test refuses runs that test at the tip and says when it fails there too, with the ticket that has the fix. On December 23, 2026 a landing that changed three lines of an Ignite guide took 60 minutes from start to push. Its worker first fixed a test that was already broken on `staging`, and lost its second landing to a conflict with another ticket's fix of the same test.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The set-epic skill files an older engine fault that a ticket finds under the set's Proven epic at once, unless it gives a wrong result in ordinary two-player play. Reviews of Bloomburrow found five such faults at 1:10 PM on December 23, 2026 and left them in a comment for 15.7 hours. The ticket that was then filed under the Playable epic held it open for 2.4 hours after its last card.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]
