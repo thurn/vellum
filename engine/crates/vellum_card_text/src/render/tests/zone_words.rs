@@ -1,0 +1,110 @@
+//! Where a card's zone and owner are said.
+
+use crate::effect::build::{
+    exile, return_to_battlefield, return_to_hand, sequence, skip_next_untap, target, this,
+};
+use crate::ids::Zone;
+use crate::prelude::{
+    Ability, Effect, Filter, Players, TargetKind, TargetSpec, discard, mana_value_is, nth_target,
+    that_card, you,
+};
+use crate::render::render_ability;
+use crate::trigger::{Subject, Trigger, TriggerEvent};
+use crate::{LibraryPosition, Objects, Types};
+
+const INSTANT: Filter = Filter::All(&[Filter::Types(Types::INSTANT), Filter::Whose(&Players::You)]);
+const SORCERY: Filter = Filter::All(&[Filter::Types(Types::SORCERY), Filter::Whose(&Players::You)]);
+
+#[test]
+fn the_graveyard_follows_the_mana_value() {
+    static BACK: Effect = return_to_battlefield(target());
+    static ONE: TargetSpec = TargetSpec::one(
+        TargetKind::GraveyardCard,
+        Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::You),
+            mana_value_is(1),
+        ]),
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().target(&ONE).effect(&BACK)),
+        "Return target creature card with mana value 1 from your graveyard to the battlefield."
+    );
+}
+
+#[test]
+fn alternatives_that_are_all_yours_return_to_your_hand() {
+    static BACK: Effect = return_to_hand(target());
+    static EITHER: TargetSpec = TargetSpec::one(
+        TargetKind::GraveyardCard,
+        Filter::AnyOf(&[INSTANT, SORCERY]),
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().target(&EITHER).effect(&BACK)),
+        "Return target instant or sorcery card from your graveyard to your hand."
+    );
+}
+
+#[test]
+fn two_targets_name_your_graveyard_once() {
+    static BOTH: Effect = sequence(&[
+        return_to_hand(Objects::And(&target(), &nth_target(1))),
+        discard(you(), 1),
+        exile(this()),
+    ]);
+    static TARGETS: [TargetSpec; 2] = [
+        TargetSpec::up_to_one(TargetKind::GraveyardCard, INSTANT),
+        TargetSpec::up_to_one(TargetKind::GraveyardCard, SORCERY),
+    ];
+    let said = render_ability(&Ability::spell().targeting(&TARGETS).effect(&BOTH));
+    assert!(
+        said.starts_with(
+            "Return up to one target instant card and up to one target sorcery card from your \
+             graveyard to your hand, then discard a card."
+        ),
+        "{said}"
+    );
+}
+
+#[test]
+fn cards_an_opponent_owns_are_in_their_graveyard() {
+    static EXILE: Effect = exile(target());
+    static TWO: TargetSpec = TargetSpec::exactly(
+        2,
+        TargetKind::GraveyardCard,
+        Filter::Owned(&Players::EachOpponent),
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().target(&TWO).effect(&EXILE)),
+        "Exile two target cards from an opponent's graveyard."
+    );
+}
+
+#[test]
+fn a_card_put_into_your_graveyard_goes_to_your_library() {
+    static DIES: Trigger = Trigger::of(
+        TriggerEvent::PutIntoGraveyard {
+            from: Some(Zone::Battlefield),
+        },
+        Subject::A(Filter::Types(Types::CREATURE)),
+    )
+    .whose(Players::You);
+    static TOP: Effect = Effect::PutIntoLibrary {
+        objects: that_card(),
+        position: LibraryPosition::Top,
+    };
+    let said = render_ability(&Ability::triggered(&DIES).effect(&TOP));
+    assert!(
+        said.ends_with("put that card on top of your library."),
+        "{said}"
+    );
+}
+
+#[test]
+fn a_permanents_own_ability_stops_your_next_untap() {
+    static SKIP: Effect = skip_next_untap(this());
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&SKIP)),
+        "This spell doesn't untap during your next untap step."
+    );
+}

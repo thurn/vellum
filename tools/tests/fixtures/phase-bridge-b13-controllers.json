@@ -921,5 +921,359 @@
   "rarities": [
    "rare"
   ]
+ },
+ "skullsnatcher": {
+  "name": "Skullsnatcher",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Rat",
+    "Ninja"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Ninjutsu {B} ({B}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nWhenever this creature deals combat damage to a player, exile up to two target cards from that player's graveyard.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Ninjutsu": {
+     "type": "Cost",
+     "shards": [
+      "Black"
+     ],
+     "generic": 0
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "RuntimeHandled",
+     "handler": "NinjutsuFamily"
+    },
+    "cost": {
+     "type": "NinjutsuFamily",
+     "variant": "Ninjutsu",
+     "mana_cost": {
+      "type": "Cost",
+      "shards": [
+       "Black"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Graveyard",
+      "destination": "Exile",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ]
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Fixed",
+       "value": 2
+      }
+     },
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "description": "Whenever ~ deals combat damage to a player, exile up to two target cards from that player's graveyard.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "5326381e-e5e7-4c3e-9565-4837b3ffaec0",
+  "metadata": {
+   "source_printing_ids": [
+    "07a48566-47cd-4214-879d-13bc76d2c1d2",
+    "27b11884-e73f-43e3-8a72-cbca21900559"
+   ],
+   "confirmed_misparse": "wrong_player"
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "BOK",
+   "J21",
+   "PC2",
+   "PCA",
+   "PHUK",
+   "PLST",
+   "PSAL"
+  ],
+  "rulings": [
+   {
+    "date": "2005-02-01",
+    "text": "Skullsnatcher’s ability can target zero, one, or two cards in that player’s graveyard."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "fire nation salvagers": {
+  "name": "Fire Nation Salvagers",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Menace\nWhen this creature enters, put a +1/+1 counter on target creature or Vehicle you control.\nWhenever one or more creatures you control with counters on them deal combat damage to a player, put target creature or Vehicle card from that player's graveyard onto the battlefield under your control.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Menace"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDoneOnceByController",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Graveyard",
+      "destination": "Battlefield",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": null,
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ]
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Vehicle"
+          }
+         ],
+         "controller": null,
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ]
+        }
+       ]
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enters_under": "You",
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Counters",
+       "counters": {
+        "type": "Any"
+       },
+       "comparator": "GE",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      }
+     ]
+    },
+    "description": "Whenever one or more creatures you control with counters on them deal combat damage to a player, put target creature or Vehicle card from that player's graveyard onto the battlefield under your control.",
+    "constraint": null,
+    "condition": null,
+    "batched": true
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "9e76d56a-67b6-4bd9-8f2d-3328d18a2880",
+  "metadata": {
+   "source_printing_ids": [
+    "c0688a03-05b6-472e-8559-f30169145bfa",
+    "fea1319c-7589-480d-a204-65ec68837e59"
+   ],
+   "confirmed_misparse": "wrong_player"
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "TLE"
+  ],
+  "rulings": [
+   {
+    "date": "2025-10-02",
+    "text": "The last ability will trigger once for each player dealt damage by creatures you control. If you deal damage to two opponents, you will be able to target a creature or Vehicle card from each of their graveyards."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
  }
 }

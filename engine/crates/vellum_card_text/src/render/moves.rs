@@ -316,7 +316,7 @@ impl Ctx {
         }
         // "Return target land card from your graveyard to your hand": the cards a target in
         // its controller's own graveyard names are theirs.
-        if self.own_graveyard_target(objects) {
+        if self.own_graveyard_target(objects) || self.put_into_your_graveyard(objects) {
             return vec![self.acts(("return", "returns"), objects, " to your hand")];
         }
         // "Return the exiled card to its owner's hand", as Ugin's Labyrinth says of the card its
@@ -355,7 +355,11 @@ impl Ctx {
                 "return those creatures to their owners' hands".to_owned(),
             ];
         }
-        let to = owners(self.is_plural(objects), "hand");
+        let to = if self.is_plural(objects) && self.all_you_control(objects) {
+            "their owner's hand".to_owned()
+        } else {
+            owners(self.is_plural(objects), "hand")
+        };
         vec![self.acts(("return", "returns"), objects, &format!(" to {to}"))]
     }
 
@@ -401,7 +405,11 @@ impl Ctx {
         // otherwise (CR 110.2), and a card from your own graveyard is yours.
         let implicit_owner = under.is_none() && self.own_graveyard_target(objects);
         let plural = self.is_plural(objects);
-        let clause = self.acts(("return", "returns"), objects, "");
+        let clause = self.acts(("return", "returns"), objects, "").replacen(
+            " in all graveyards",
+            " from all graveyards",
+            1,
+        );
         let control = match under {
             Some(player) => format!("{} control", self.possessive(player)),
             None if implicit_owner => return vec![format!("{clause} to the battlefield{how}")],

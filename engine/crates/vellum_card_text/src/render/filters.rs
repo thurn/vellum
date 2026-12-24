@@ -291,6 +291,9 @@ impl Ctx {
                 "that each share a color with it".to_owned(),
             ),
             Filter::Whose(players) => self.add_whose(noun, *players, kind),
+            Filter::Owned(players) if kind == Kind::Card(Some(Zone::Graveyard)) => {
+                self.add_whose(noun, *players, kind);
+            }
             Filter::Owned(players) => {
                 let owner = self.zone_owner(*players);
                 let verb = if owner == "your" {
@@ -523,6 +526,7 @@ impl Ctx {
                     .any(|&f| alternatives::leaves_out_this(f) || in_stack(f)))
         {
             noun.alternatives = filters.iter().map(|&f| self.alternative(f, kind)).collect();
+            noun.shared_graveyard();
         } else {
             let each: Vec<String> = filters
                 .iter()

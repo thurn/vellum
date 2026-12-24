@@ -121,6 +121,8 @@ impl Ctx {
         let noun = self.noun(filter, kind);
         let place = match (zone, mentions_owner(filter)) {
             (Zone::Battlefield | Zone::Stack, _) | (_, true) => String::new(),
+            // "Creature cards in your graveyard" says where they are.
+            (Zone::Graveyard, false) if names_owner_of_cards(filter) => String::new(),
             (zone, false) => format!(" in all {}", plural(zone_name(zone))),
         };
         format!("{}{place}", noun.every(kind, plural_objects))
@@ -373,7 +375,10 @@ impl Ctx {
         // "For each of those cards [in your hand], ... put the card on top of your library."
         let each_yours =
             objects == Objects::Each && self.each.as_ref().is_some_and(|each| each.yours);
-        let library = if self.own_graveyard_target(objects) || each_yours {
+        let library = if self.own_graveyard_target(objects)
+            || self.put_into_your_graveyard(objects)
+            || each_yours
+        {
             "your library".to_owned()
         } else {
             owners(plural, "library")
@@ -534,6 +539,16 @@ impl Ctx {
     }
 }
 
+/// Whether `filter` says whose the cards are ([`Filter::Owned`]), which in a graveyard names the
+/// graveyard.
+fn names_owner_of_cards(filter: Filter) -> bool {
+    if let Filter::All(parts) = filter {
+        parts.iter().any(|&part| names_owner_of_cards(part))
+    } else {
+        matches!(filter, Filter::Owned(_))
+    }
+}
+
 /// "Its owner's hand", or "their owners' hands" for several (CR 400.3).
 pub(super) fn owners(plural: bool, zone: &str) -> String {
     if plural {
@@ -551,24 +566,65 @@ pub(super) fn owners(plural: bool, zone: &str) -> String {
 impl Ctx {
     /// Whether `objects` is a target that must be a card in its chooser's own graveyard.
     pub(super) fn own_graveyard_target(&self, objects: Objects) -> bool {
+        if let Objects::And(first, then) = objects {
+            return self.own_graveyard_target(*first) && self.own_graveyard_target(*then);
+        }
         let Objects::Target(spec) = objects else {
             return false;
-        };
-        let yours = |filter: &Filter| {
-            matches!(
-                filter,
-                Filter::Whose(Players::You) | Filter::Owned(Players::You)
-            )
         };
         self.targets.get(spec.index()).is_some_and(|t| {
             matches!(
                 t.kind,
                 crate::TargetKind::GraveyardCard | crate::TargetKind::GraveyardOrExiledCard
-            ) && t
-                .filter
-                .conjunction()
-                .map_or_else(|| yours(&t.filter), |parts| parts.iter().any(yours))
+            ) && only_yours(t.filter)
         })
+    }
+
+    /// Whether `objects` is permanents you control, which Oracle text returns to "their
+    /// owner's hand": "all creatures you control", "two target lands you control".
+    pub(super) fn all_you_control(&self, objects: Objects) -> bool {
+        let yours = |filter: Filter| {
+            filter == Filter::Whose(&Players::You)
+                || matches!(filter, Filter::All(parts) if parts.contains(&Filter::Whose(&Players::You)))
+        };
+        if let Objects::And(first, then) = objects {
+            self.all_you_control(*first) && self.all_you_control(*then)
+        } else if let Objects::Target(spec) = objects {
+            (self.targets.get(spec.index()))
+                .is_some_and(|t| t.kind == crate::TargetKind::Permanent && yours(t.filter))
+        } else if let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+        {
+            yours(filter)
+        } else {
+            objects == Objects::This
+        }
+    }
+
+    /// Whether `objects` is the card a "put into your graveyard" trigger saw: a card in a
+    /// graveyard is in its owner's (CR 404.1), so its library and hand are "yours".
+    pub(super) fn put_into_your_graveyard(&self, objects: Objects) -> bool {
+        objects == Objects::TriggeredOn
+            && self.trigger.is_some_and(|trigger| {
+                matches!(trigger.event, crate::TriggerEvent::PutIntoGraveyard { .. })
+                    && trigger.whose == Players::You
+            })
+    }
+}
+
+/// Whether every card `filter` accepts is yours: it says so, or each of its alternatives does.
+fn only_yours(filter: Filter) -> bool {
+    if let Filter::All(parts) = filter {
+        parts.iter().any(|&part| only_yours(part))
+    } else if let Filter::AnyOf(each) = filter {
+        each.iter().all(|&one| only_yours(one))
+    } else {
+        matches!(
+            filter,
+            Filter::Whose(Players::You) | Filter::Owned(Players::You)
+        )
     }
 }
 

@@ -62,6 +62,9 @@ impl Ctx {
             ("", list(&each, "or"))
         } else {
             let mut noun = self.noun(spec.filter, kind);
+            if spec.kind == TargetKind::GraveyardCard {
+                noun.graveyard_last();
+            }
             self.together(&mut noun, spec);
             if spec.whose_carried && spec.kind == TargetKind::GraveyardCard {
                 noun.suffix("from that player's graveyard".to_owned());

@@ -469,19 +469,17 @@ impl Ctx {
             return false;
         }
         // Oracle text puts what was added first after "where X is": "2 plus the number of".
-        let said = if let Amount::Plus(n, of) = amount {
+        let mut said = if let Amount::Plus(n, of) = amount {
             format!("{n} plus {}", self.amount(*of))
         } else {
             // "The number of instant and sorcery cards" counts both kinds together.
             self.amount(amount)
                 .replace("instant or sorcery card", "instant and sorcery card")
                 .replace(", or ", ", and ")
-                + if counts_every_one(amount) {
-                    " on the battlefield"
-                } else {
-                    ""
-                }
         };
+        if counts_every_one(amount) && !said.contains(" on the battlefield") {
+            said.push_str(" on the battlefield");
+        }
         let said = self.said_after_its_cost(amount, said);
         // One sentence says what one X is.
         if self.x_is.as_ref().is_some_and(|known| *known != said) {

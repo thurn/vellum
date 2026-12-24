@@ -357,6 +357,26 @@ impl Ctx {
         ))
     }
 
+    /// `what`, the target card `objects` put onto the battlefield under a player's control,
+    /// with whose graveyard it comes from.
+    fn say_whose_graveyard(&self, objects: Objects, what: &str) -> String {
+        if let Objects::Target(spec) = objects
+            && (self.targets.get(spec.index()))
+                .is_some_and(|target| target.filter.reads_defending_player())
+        {
+            // The filter names the graveyard's owner.
+            let what = what
+                .replacen(" in defending player's graveyard", "", 1)
+                .replacen(" they own", "", 1)
+                .replacen(" from a graveyard", "", 1);
+            format!("{what} from defending player's graveyard")
+        } else if what.ends_with(" graveyard") {
+            what.replacen(" in ", " from ", 1)
+        } else {
+            format!("{what} from a graveyard")
+        }
+    }
+
     /// "Return enchanted creature card to the battlefield under your control", for a
     /// [`PutOnto`]. A card "returns" to the battlefield from a graveyard or from exile.
     pub(in crate::render) fn put_onto(&mut self, onto: &PutOnto) -> String {
@@ -417,25 +437,14 @@ impl Ctx {
             Some(Players::You) => "your control".to_owned(),
             Some(player) => format!("{} control", possessive(&self.player(player))),
         };
-        let mut what = self.moved_card(onto.objects);
+        let mut what =
+            self.moved_card(onto.objects)
+                .replacen(" in all graveyards", " from all graveyards", 1);
         let from_graveyard = matches!(onto.objects, Objects::Target(spec) if
             self.targets.get(spec.index()).is_some_and(|target|
                 target.kind == crate::TargetKind::GraveyardCard));
         let (verbs, destination) = if from_graveyard && onto.under.is_some() {
-            if let Objects::Target(spec) = onto.objects
-                && (self.targets.get(spec.index()))
-                    .is_some_and(|target| target.filter.reads_defending_player())
-            {
-                // The filter names the graveyard's owner.
-                what = what
-                    .replacen(" they own", "", 1)
-                    .replacen(" from a graveyard", "", 1);
-                what.push_str(" from defending player's graveyard");
-            } else if what.ends_with(" graveyard") {
-                what = what.replacen(" in ", " from ", 1);
-            } else {
-                what.push_str(" from a graveyard");
-            }
+            what = self.say_whose_graveyard(onto.objects, &what);
             (("put", "puts"), "onto")
         } else if let Some(each) = &each_exiled {
             what.clone_from(each);

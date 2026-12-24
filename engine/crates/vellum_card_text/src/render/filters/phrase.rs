@@ -8,6 +8,11 @@ use crate::ids::Zone;
 /// What several permanents of several opponents are followed by.
 pub(super) const OPPONENTS_CONTROL: &str = "your opponents control";
 
+/// Whether `suffix` says whose graveyard a card is in: "in your graveyard".
+fn names_a_graveyard(suffix: &str) -> bool {
+    suffix.starts_with("in ") && suffix.ends_with(" graveyard")
+}
+
 impl Noun {
     /// Its adjectives alone, when it says nothing else of what it describes: "untapped", as
     /// "as long as this artifact is untapped" says it.
@@ -26,6 +31,34 @@ impl Noun {
         let before = self.adjectives.len();
         self.adjectives.retain(|adjective| adjective != "nontoken");
         self.adjectives.len() < before
+    }
+
+    /// Says the graveyard once, after all its alternatives, when each of them names the same
+    /// one: "artifact card, enchantment card, or legendary card from your graveyard".
+    pub(super) fn shared_graveyard(&mut self) {
+        let graveyard = |noun: &Noun| {
+            let last = noun.suffixes.last()?.text(false);
+            names_a_graveyard(last).then(|| last.to_owned())
+        };
+        let Some(shared) = self.alternatives.first().and_then(graveyard) else {
+            return;
+        };
+        if (self.alternatives.iter()).all(|one| graveyard(one).as_ref() == Some(&shared)) {
+            for one in &mut self.alternatives {
+                one.suffixes.pop();
+            }
+            self.suffixes.push(super::Suffix::Fixed(shared));
+        }
+    }
+
+    /// Moves the graveyard after what else is said of a target card: "creature card with mana
+    /// value 3 or less from your graveyard".
+    pub(super) fn graveyard_last(&mut self) {
+        let at = (self.suffixes.iter()).position(|suffix| names_a_graveyard(suffix.text(false)));
+        if let Some(at) = at {
+            let graveyard = self.suffixes.remove(at);
+            self.suffixes.push(graveyard);
+        }
     }
 
     /// One of them: "nonland permanent an opponent controls".

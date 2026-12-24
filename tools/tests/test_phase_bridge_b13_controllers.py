@@ -104,3 +104,16 @@ def test_a_group_a_target_player_controls() -> None:
 def test_a_target_a_target_player_controls_is_refused() -> None:
     edit = ('"type": "PumpAll"', '"type": "Pump"')
     assert rejection("arms of hadar", edit) == "target.controller:TargetPlayer@target"
+
+
+@pytest.mark.parametrize("card", ["skullsnatcher", "fire nation salvagers"])
+def test_a_card_in_the_damaged_players_graveyard(card: str) -> None:
+    """Phase gives these targets no controller."""
+    [expression] = read(card)
+    assert "TargetKind::GraveyardCard" in expression
+    assert ".that_player_controls())" in expression
+
+
+def test_another_player_before_that_players_graveyard_is_refused() -> None:
+    edit = ("to a player, exile", "to a player, target player and you exile")
+    assert rejection("skullsnatcher", edit) == "target.controller:None@graveyard-player"

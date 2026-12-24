@@ -687,7 +687,14 @@ impl Ctx {
         } else {
             self.objects(objects)
         };
-        format!("{subject} {verb} untap during {their} controller's next untap step")
+        // A permanent's own cost or ability is its controller's to use, so of itself it says
+        // "your".
+        let whose = if objects == Objects::This && self.trigger.is_none() {
+            "your".to_owned()
+        } else {
+            format!("{their} controller's")
+        };
+        format!("{subject} {verb} untap during {whose} next untap step")
     }
 
     /// Renders goading ([`Effect::Goad`](crate::Effect::Goad)): "goad target creature".

@@ -42,6 +42,16 @@ OTHER_PLAYER: re.Pattern[str] = re.compile(
 )
 # The modes of the triggers on this permanent for which a defending player is recorded.
 DEFENDED_MODES = ("Attacks", "BecomesBlocked")
+# The words for a card in the graveyard of the player a trigger carries. Phase gives such a
+# target no controller at all.
+THEIR_GRAVEYARD = "that player's graveyard"
+# The openings after which "that player's graveyard" is the damaged player's too.
+GRAVEYARD_OPENINGS: dict[str, tuple[re.Pattern[str], ...]] = {
+    **OPENINGS,
+    "DamageDoneOnceByController": (
+        re.compile(r"Whenever one or more [^,.]* deals? combat damage to a player, "),
+    ),
+}
 PLAYER_TARGETS: tuple[tuple[str, str], ...] = (
     ("TargetSpec::player()", "target player"),
     ("TargetSpec::opponent()", "target opponent"),
@@ -84,6 +94,39 @@ def triggering_player(build: Build, targeted: bool) -> str:
     raise reject("TriggeringPlayer", "trigger")
 
 
+def of_that_players_graveyard(members: list[object], build: Build) -> bool:
+    """Whether the targets `members` are cards in the graveyard of the trigger's player: the
+    text says "that player's graveyard" and no member says whose. The words must mean the
+    player the trigger carries, or the target is refused."""
+    unowned = all(
+        isinstance(member, dict)
+        and member.get("controller") is None
+        and any(
+            isinstance(prop, dict)
+            and prop.get("type") == "InZone"
+            and prop.get("zone") == "Graveyard"
+            for prop in items(member.get("properties", []))
+        )
+        and not any(
+            isinstance(prop, dict) and prop.get("type") == "Owned"
+            for prop in items(member.get("properties", []))
+        )
+        for member in members
+    )
+    text = said(build)
+    if not unowned or THEIR_GRAVEYARD not in text:
+        return False
+    for opening in GRAVEYARD_OPENINGS.get(build.trigger_mode, ()):
+        found = opening.match(text)
+        if found is None:
+            continue
+        effect = text[found.end() :]
+        at = effect.find(THEIR_GRAVEYARD)
+        if at >= 0 and not OTHER_PLAYER.search(effect[:at]):
+            return True
+    raise reject("None", "graveyard-player")
+
+
 def target_player(build: Build, targeted: bool) -> str:
     if targeted:
         raise reject("TargetPlayer", "target")
@@ -121,8 +164,11 @@ def that_players(reader: TargetReader) -> TargetReader:
             member.get("controller") if isinstance(member, dict) else None
             for member in members
         ]
+        graveyard = of_that_players_graveyard(members, build)
         before = build.carried_targets
         result = reader(node, build, up_to)
+        if graveyard:
+            return replace(result, spec=f"{result.spec}.that_player_controls()")
         marked = build.carried_targets - before
         if not marked:
             return result

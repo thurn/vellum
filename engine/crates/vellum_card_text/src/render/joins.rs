@@ -424,6 +424,11 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             Effect::Draw { .. },
             Effect::Discard { .. } | Effect::PutBack { .. } | Effect::DiscardAtRandom { .. }
         ) | (
+            // "Return up to one target instant card and up to one target sorcery card from your
+            // graveyard to your hand, then discard a card."
+            Effect::ReturnToHand(Objects::And(..)),
+            Effect::Discard { .. }
+        ) | (
             // "Return this card to its owner's hand, then discard a card at random."
             Effect::ReturnToHand(_),
             Effect::DiscardAtRandom { .. }

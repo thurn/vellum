@@ -125,16 +125,27 @@ impl Ctx {
             && (self.targets.get(spec.index())).is_some_and(|t| t.filter.reads_defending_player())
         {
             said = said.replacen(" they own", "", 1);
-            said.push_str(" from defending player's graveyard");
+            if !said.contains("defending player's graveyard") {
+                said.push_str(" from defending player's graveyard");
+            }
         }
         if own {
-            return said.replacen(" in your graveyard", " from your graveyard", 1);
+            return from_your_graveyard(&said);
+        }
+        // "Exile target card from an opponent's graveyard", "return all land cards from all
+        // graveyards".
+        for owner in [
+            "an opponent's graveyard",
+            "defending player's graveyard",
+            "all graveyards",
+        ] {
+            said = said.replacen(&format!(" in {owner}"), &format!(" from {owner}"), 1);
         }
         if first_graveyard_target && !said.ends_with(" graveyard") {
             // "Exile up to X target cards from graveyards": X targets may come from several.
             let several = matches!(objects, Objects::Target(spec)
                 if self.targets.get(spec.index())
-                    .is_some_and(|t| t.up_to_x || t.exactly_x || t.up_to_carried));
+                    .is_some_and(|t| t.count > 1 || t.up_to_x || t.exactly_x || t.up_to_carried));
             said.push_str(if several {
                 " from graveyards"
             } else {
@@ -150,4 +161,15 @@ impl Ctx {
         }
         said
     }
+}
+
+/// The words of cards all in your graveyard, taken from it. Cards named one after another say
+/// the graveyard once, after the last: "up to one target instant card and up to one target
+/// sorcery card from your graveyard".
+fn from_your_graveyard(said: &str) -> String {
+    const IN: &str = " in your graveyard";
+    let Some((before, after)) = said.rsplit_once(IN) else {
+        return said.to_owned();
+    };
+    format!("{} from your graveyard{after}", before.replace(IN, ""))
 }
