@@ -10,7 +10,7 @@ from .. import card_store
 from .build import Build, Target
 from .node import COLORS, TYPES, Node, Unsupported, items, node_kind
 from .registry import CONTROLLERS, PROPERTIES, TARGETS
-from .subtypes import subtype_variants
+from .subtypes import drop_implied_type, subtype_variants
 from .target_counts import TargetCounts
 
 STACK = {"type": "InZone", "zone": "Stack"}
@@ -347,6 +347,7 @@ def typed_filters(
     """The target kind (`Spell`, `GraveyardCard` or `Permanent`) and the filters of a `Typed`
     node's `type_filters`, `controller` and `properties`. A targeted `InZone` property
     chooses the kind; an untargeted one is `Filter::InZone`."""
+    drop_implied_type(node, build.description)
     types = items(node.take("type_filters"))
     zone, properties = zone_of(items(node.take("properties", [])))
     controller = node.take("controller")

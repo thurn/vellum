@@ -34,6 +34,7 @@ from .registry import (
     duration_key,
 )
 from .rider import STILL_A
+from .subtypes import drop_implied_type
 from .targets import filter_of, objects_of, target
 from .triggers import triggered
 
@@ -226,6 +227,8 @@ def subtype_filter(value: object, kind: str) -> str:
 
 def permanent_filter(node: Node, build: Build, kind: str) -> str:
     """The `Filter` of a `Typed` node read as permanents, with its subtypes."""
+    if items(node.fields.get("type_filters", [])):
+        drop_implied_type(node, build.description)
     types = items(node.fields.get("type_filters", []))
     subtypes = [
         subtype_filter(t, kind) for t in types if isinstance(t, dict) and "Subtype" in t
@@ -233,7 +236,8 @@ def permanent_filter(node: Node, build: Build, kind: str) -> str:
     node.fields["type_filters"] = [
         t for t in types if not (isinstance(t, dict) and "Subtype" in t)
     ]
-    if not subtypes and not node.fields["type_filters"]:
+    commanders = {"type": "IsCommander"} in items(node.fields.get("properties", []))
+    if not subtypes and not node.fields["type_filters"] and not commanders:
         raise Unsupported(f"{kind}: no permanent type", f"{kind}.type_filters")
     if any(tag(p) == "InZone" for p in items(node.fields.get("properties", []))):
         raise Unsupported(f"{kind}: a zone", f"{kind}.InZone")
