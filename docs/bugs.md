@@ -6386,8 +6386,8 @@ was not found and fixed in the same session. Newest first.
   `test_an_amount_on_a_target_is_rejected` in
   `tools/tests/test_phase_bridge_b1_stat_filter.py`.
 
-- The Phase translator stopped reading "If this spell was kicked, instead
-  search ..." (Primal Growth) as one choice between two searches: the reader of a
+- The Phase translator stopped reading "If this spell was kicked, instead search
+  ..." (Primal Growth) as one choice between two searches: the reader of a
   search followed by more instructions took the first search and left the second
   on its own. `search_prefix` in
   `tools/src/vellum_tools/phase_draft/bridge/b13_search.py` now leaves such a
