@@ -680,7 +680,7 @@ vellum_card::bit_kinds! {
         ProtectsNextSpell = 167,
         /// An effect gives a card in a graveyard harmonize
         /// ([`vellum_card::GraveyardKeyword::Harmonize`]).
-        GivesHarmonize = 168,
+        GivesHarmonize = 170,
     }
     numbers below Capabilities::BITS;
 }
