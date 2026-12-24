@@ -263,6 +263,15 @@ fn payment_words_say_the_cost_and_the_life() {
     assert_eq!(english(&exiling.title), "Pay {2}{U} and exile three cards?");
     assert_eq!(english(&exiling.yes), "Pay");
     assert_eq!(english(&exiling.no), "Decline");
+    // Cards exiled as the whole cost.
+    let exiled = said(
+        Purpose::MayPay,
+        Holes {
+            cost: None,
+            ..holes
+        },
+    );
+    assert_eq!(english(&exiled.title), "Exile three cards?");
     let counters = said(
         Purpose::PayCounters,
         Holes {

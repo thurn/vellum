@@ -77,8 +77,8 @@ impl Ctx {
         }
     }
 
-    /// "{4}{U}{U}{B}{B} and exile eight cards from your graveyard", as the object of "pay".
-    pub(super) fn paid_and_exiled(&mut self, mana: crate::ManaCost, chosen: Chosen) -> String {
+    /// "Eight cards from your graveyard", as the object of "exile".
+    pub(super) fn exiled_cards(&mut self, chosen: Chosen) -> String {
         let kind = Kind::Card(Some(chosen.zone));
         let noun = self.noun(chosen.filter, kind);
         let cards = if let Measure::Count(n @ 2..) = chosen.measure {
@@ -87,7 +87,7 @@ impl Ctx {
             noun.indefinite(kind)
         };
         let zone = zone_name(chosen.zone);
-        format!("{} and exile {cards} from your {zone}", mana_text(mana))
+        format!("{cards} from your {zone}")
     }
 
     /// Timing, limits and cost changes printed after an activated ability's effect.

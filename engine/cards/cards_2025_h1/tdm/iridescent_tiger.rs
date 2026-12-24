@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, if you cast it, add {W}{U}{B}{R}{G}.
 // End of the generated card header.
-// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

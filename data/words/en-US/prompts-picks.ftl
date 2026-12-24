@@ -643,7 +643,13 @@ prompt-may-transform =
 
 # Composed: from `prompt-pay-cost` and `prompt-exile-cost`, mana paid and cards exiled from a
 # graveyard as one cost, over "Pay" and Decline. `$source` is the permanent it transforms.
+# `.alone` is a cost of the cards and no mana, over Take Action and Decline.
 prompt-may-pay-exile =
+    .alone =
+        { $most ->
+            [1] Exile a card?
+           *[other] Exile { prompt-number-word } cards?
+        }
     .title =
         { $most ->
             [1] Pay { $cost } and exile a card?

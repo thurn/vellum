@@ -47,6 +47,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsTriggeringController,
         Capability::ReadsPaid,
         Capability::ReadsSaddled,
+        Capability::RemembersCast,
         Capability::ReadsSourceStats,
         Capability::SharingTargets,
         Capability::ReadsDepartedHost,
@@ -91,8 +92,8 @@ pub(crate) fn match_look_back<L: Layout>(
         {
             keep_dying_creatures(s, leaving.clone().map(to))?;
         }
-        if t.can(Capability::ReadsSaddled) {
-            keep_saddled_sources(s, leaving.map(to))?;
+        if t.can_either(Capability::ReadsSaddled, Capability::RemembersCast) {
+            keep_marked_sources(s, leaving.map(to))?;
         }
     }
     Ok(())
@@ -488,14 +489,16 @@ fn keep_sharing_targets<L: Layout>(
     Ok(())
 }
 
-/// Keeps the last-known information of each departing saddled permanent that is the source of
-/// an ability waiting or on the stack, which asks whether it was saddled as it left. Caustic
+/// Keeps the last-known information of each departing permanent that was saddled or cast and is
+/// the source of an ability waiting or on the stack, which asks that of it once it has left:
+/// "When this creature enters, if you cast it, ..." still does what it says if the creature is
+/// destroyed in response (see CR 608.2h). Caustic
 /// Bronco's ruling: "If Caustic Bronco isn't on the battlefield as its triggered ability
 /// resolves, use whether it was saddled or not before it left the battlefield". A permanent
-/// that was not saddled needs no row: having none says so.
+/// that was neither needs no row: having none says so.
 #[cold]
 #[inline(never)]
-fn keep_saddled_sources<L: Layout>(
+fn keep_marked_sources<L: Layout>(
     s: &mut State<L>,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
@@ -503,9 +506,10 @@ fn keep_saddled_sources<L: Layout>(
         let Some(permanent) = s.permanent_at(slot) else {
             continue;
         };
-        if !s
-            .marks(slot)
-            .contains(vellum_kernel::memos::ObjectMarks::SADDLED)
+        if !s.was_cast(slot)
+            && !s
+                .marks(slot)
+                .contains(vellum_kernel::memos::ObjectMarks::SADDLED)
         {
             continue;
         }

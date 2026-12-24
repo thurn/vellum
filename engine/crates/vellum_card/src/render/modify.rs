@@ -397,7 +397,13 @@ impl Ctx {
                 power,
                 toughness,
             } => {
-                return Said::Clause(doubled::multiplied(factor, (power, toughness), who));
+                // "The power and toughness of each creature you control".
+                let of = if let Objects::All { .. } = objects {
+                    self.each_of(objects)
+                } else {
+                    who.to_owned()
+                };
+                return Said::Clause(doubled::multiplied(factor, (power, toughness), &of));
             }
             Modification::ModifyPtBy {
                 power,

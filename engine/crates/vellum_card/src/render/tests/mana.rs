@@ -16,6 +16,22 @@ fn added_mana_in_any_combination_precedes_the_draw_in_oracle_text() {
     );
 }
 
+/// Narset's Rebuke: mana of several kinds between two other instructions is one addition.
+#[test]
+fn mana_of_several_kinds_is_said_as_one_among_other_instructions() {
+    use crate::prelude::{ManaColor, add_mana_of_kind, gain_life};
+    static EFFECT: crate::Effect = sequence(&[
+        gain_life(you(), 5),
+        add_mana_of_kind(you(), ManaColor::Blue, Amount::Fixed(1)),
+        add_mana_of_kind(you(), ManaColor::Red, Amount::Fixed(1)),
+        draw(you(), 1),
+    ]);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&EFFECT)),
+        "You gain 5 life. Add {U}{R}. Draw a card."
+    );
+}
+
 #[test]
 fn mana_abilities_render_large_choices_as_any_combination() {
     use crate::prelude::{Cost, ManaColor, Term};

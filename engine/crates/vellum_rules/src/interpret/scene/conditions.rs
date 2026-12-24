@@ -70,6 +70,12 @@ impl<L: Layout> Scene<'_, L> {
             }
             // "If you cast it": a permanent remembers it was a spell its controller cast, in
             // a game with a card that asks (`vellum_kernel`'s `Capability::RemembersCast`).
+            // See CR 608.2h: "if it's no longer in that zone ... the effect uses the object's
+            // last known information." A source that has left is asked of the row kept as it
+            // left (`look_back::keep_marked_sources`), and one with no row was not cast.
+            Condition::Cast(Objects::This) if self.source().is_none() => (self.subject.of.source)
+                .and_then(|source| self.s.last_known(source))
+                .is_some_and(vellum_kernel::state::LastKnown::was_cast),
             Condition::Cast(names) => {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.was_cast(slot))
@@ -113,7 +119,7 @@ impl<L: Layout> Scene<'_, L> {
                 !objects.is_empty() && objects.all(|slot| self.s.paired_with(slot).is_some())
             }
             // See CR 608.2h: a source that has left the battlefield is asked whether it was
-            // saddled from the row kept as it left (`look_back::keep_saddled_sources`), and one
+            // saddled from the row kept as it left (`look_back::keep_marked_sources`), and one
             // with no row was not.
             Condition::Is(
                 Objects::This,

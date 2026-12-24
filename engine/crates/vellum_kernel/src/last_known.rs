@@ -56,7 +56,7 @@ pub struct LastKnown<L: Layout = Small> {
     pub(crate) references: KnownReferences<L>,
     pub derived: Derived<L>,
     pub counters: KnownCounters<L>,
-    /// Whether it was a token and was saddled.
+    /// Whether it was a token, was saddled, was cast, and the rest of [`KnownFlags`].
     pub flags: KnownFlags,
     pub copiable: Copiable<L>,
 }
@@ -515,19 +515,18 @@ impl<L: Layout> State<L> {
     }
 
     /// The statuses of the permanent in `slot` a row keeps: whether it is saddled, whether it
-    /// entered this turn, whether it was cast this turn too, and who put lore counters on it
-    /// this turn. With no marked permanent in the game, the first is one AND ([`State::marks`]),
-    /// and so is the last for each player.
+    /// was cast, whether it entered this turn, and who put lore counters on it this turn. With no
+    /// marked permanent in the game, the first is one AND ([`State::marks`]), and so is the last
+    /// for each player.
     #[inline]
     fn known_marks(&self, slot: L::Slot) -> KnownFlags {
         let saddled = self
             .marks(slot)
             .contains(crate::memos::ObjectMarks::SADDLED);
         let entered = self.tracked(Tracker::EnteredThisTurn, slot);
-        let cast = entered && self.was_cast(slot);
         let known = KnownFlags::when(saddled, KnownFlags::SADDLED)
             .union(KnownFlags::when(entered, KnownFlags::ENTERED_THIS_TURN))
-            .union(KnownFlags::when(cast, KnownFlags::CAST));
+            .union(KnownFlags::when(self.was_cast(slot), KnownFlags::CAST));
         (self.players().in_seat_order())
             .filter(|&player| self.lore_put_by(slot, player))
             .fold(known, |known, player| {

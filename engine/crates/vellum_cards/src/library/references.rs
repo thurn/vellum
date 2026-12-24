@@ -3,8 +3,8 @@
 //! ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)), an Aura's own card in
 //! the graveyard ([CR 400.7f](https://yawgatog.com/resources/magic-rules/#R4007f)), and the
 //! permanent whose effect gave an object the ability
-//! ([CR 201.5a](https://yawgatog.com/resources/magic-rules/#R2015a)), and the mana spent on a
-//! spell that has left the stack.
+//! ([CR 201.5a](https://yawgatog.com/resources/magic-rules/#R2015a)), the mana spent on a
+//! spell that has left the stack, and whether a source that has left the battlefield was cast.
 
 use vellum_card::Zone;
 use vellum_engine::DecisionKind;
@@ -27,6 +27,8 @@ const CONCENTRATE: &str = names::CONCENTRATE;
 const COUNTER: &str = names::COUNTERSPELL;
 const TREASURE: &str = "Treasure Token";
 const BIRDS: &str = names::BIRDS_OF_PARADISE;
+const ROADWATCHER: &str = names::YATHAN_ROADWATCHER;
+const MURDER: &str = names::MURDER;
 
 /// "If at least four mana was spent to cast it" is asked again as the ability resolves (see CR
 /// 603.4), of a spell countered in response: the mana spent is its last known information (see
@@ -252,6 +254,36 @@ const DESTROYED: &[Scenario] = &[
         ]),
 ];
 
+/// "When this creature enters, if you cast it, ..." is asked again as the trigger resolves. A
+/// creature destroyed in response was still cast ([CR 608.2h]): "if it's no longer in that zone
+/// ... the effect uses the object's last known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+const CAST_AND_GONE: &[Scenario] = &[Scenario::new(
+    "a cast creature destroyed with its enters trigger on the stack was still cast",
+)
+.interaction(&[MURDER])
+.battlefield(
+    P0,
+    &[names::PLAINS, names::SWAMP, names::FOREST, names::FOREST],
+)
+.battlefield(P1, &[names::SWAMP, names::SWAMP, names::SWAMP])
+.hand(P0, &[ROADWATCHER])
+.hand(P1, &[MURDER])
+.library(P0, &[BEARS, names::PLAINS, names::PLAINS, names::PLAINS])
+.actions(&[
+    ME.casts(ROADWATCHER),
+    Resolve,
+    ME.passes(),
+    THEM.casts(MURDER),
+    Resolve,
+    ME.has(Zone::Graveyard, ROADWATCHER, 1),
+    Resolve,
+    ME.has(Zone::Graveyard, names::PLAINS, 3),
+    // Nobody can respond to "when you do", so it has resolved too.
+    ME.controls(BEARS, 1),
+])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -260,4 +292,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BOOMERANG, GRANTER),
     (BALLAD, DESTROYED),
     (PROMPTO, SPELL_COUNTERED),
+    (ROADWATCHER, CAST_AND_GONE),
 ];

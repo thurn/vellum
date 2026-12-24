@@ -367,12 +367,29 @@ impl Ctx {
         let mut clauses: Vec<String> = Vec::new();
         clauses.extend(self.choose_before_first(effects));
         let mut previous: Option<&Effect> = None;
+        // The instruction whose outcome "those" still names: a change to those objects
+        // leaves them the outcome.
+        let mut made: Option<&Effect> = None;
         let mut remaining = effects;
         while let [effect, rest @ ..] = remaining {
+            // "~ deals 5 damage to target creature. Add {U}{R}{W}. ..."
+            let mana = remaining
+                .iter()
+                .take_while(|effect| matches!(effect, Effect::AddManaOfKind { .. }))
+                .count();
+            if let Some(clause) = self.add_each_kind(&remaining[..mana]) {
+                let (added, rest) = remaining.split_at(mana);
+                clauses.push(clause);
+                previous = added.last();
+                made = previous;
+                remaining = rest;
+                continue;
+            }
             if let Some((clause, count)) = self.join_player_instructions(previous, remaining) {
                 let (joined, rest) = remaining.split_at(count);
                 clauses.push(clause);
                 previous = joined.last();
+                made = previous;
                 remaining = rest;
                 continue;
             }
@@ -384,6 +401,7 @@ impl Ctx {
                 let then = previous.is_some_and(|before| joined_by_then(before, effect));
                 push_joined(&mut clauses, clause, then);
                 previous = None;
+                made = None;
                 continue;
             }
             let then = previous.is_some_and(|before| continues_with_then(before, effect));
@@ -408,7 +426,7 @@ impl Ctx {
             self.continued = ((then && !matches!(effect, Effect::GainLife { .. })) || joined_gain)
                 && previous.and_then(subject_of) == subject_of(effect);
             self.new_sentence(previous, then || and);
-            let mut more = self.sequence_step(previous, effect, clauses.is_empty());
+            let mut more = self.sequence_step(previous, made, effect, clauses.is_empty());
             self.continued = false;
             self.state_you = false;
             if then
@@ -434,15 +452,26 @@ impl Ctx {
             }
             clauses.extend(more);
             previous = Some(effect);
+            if !matches!(
+                effect,
+                Effect::Modify {
+                    objects: Objects::Those,
+                    ..
+                }
+            ) {
+                made = previous;
+            }
         }
         clauses
     }
 
-    /// Render an instruction whose wording can depend on the preceding instruction.
+    /// Render an instruction whose wording can depend on the preceding instruction, and on
+    /// `made`, the instruction whose outcome "those" names.
     #[allow(clippy::too_many_lines)] // One match, an arm per pair of instructions.
     fn sequence_step(
         &mut self,
         previous: Option<&Effect>,
+        made: Option<&Effect>,
         effect: &Effect,
         is_first_clause: bool,
     ) -> Vec<String> {
@@ -460,7 +489,7 @@ impl Ctx {
         {
             return vec![clause];
         }
-        if let Some(clauses) = self.delayed_for_made_tokens(previous, effect) {
+        if let Some(clauses) = self.delayed_for_made_tokens(made, effect) {
             return clauses;
         }
         match (previous, effect) {

@@ -5,10 +5,14 @@ use crate::effect::{Amount, Objects};
 use crate::render::words::possessive;
 
 /// "Double target creature's power and toughness" or "triple the power of target creature"
-/// ([`Modification::MultiplyPt`]), of the power, the toughness or both.
+/// ([`Modification::MultiplyPt`]), of the power, the toughness or both. A longer name follows
+/// them: "double the power and toughness of target creature you control".
 pub(super) fn multiplied(factor: u8, (power, toughness): (bool, bool), who: &str) -> String {
     let times = if factor == 2 { "double" } else { "triple" };
     match (power, toughness) {
+        (true, true) if who.split(' ').count() > 2 => {
+            format!("{times} the power and toughness of {who}")
+        }
         (true, true) => format!("{times} {} power and toughness", possessive(who)),
         (true, false) => format!("{times} the power of {who}"),
         (false, _) => format!("{times} the toughness of {who}"),

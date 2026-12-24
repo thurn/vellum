@@ -3,7 +3,7 @@
 //! part of casting the spell, activating the ability, or otherwise putting the spell or
 //! ability on the stack, the player announces these while applying the effect." The cases are
 //! a keyword among those offered, a color for each mana among those offered, and an optional
-//! sacrifice of several permanents.
+//! sacrifice of several permanents or exile of several cards.
 
 use vellum_engine::card::{Colors, ManaColor};
 use vellum_engine::{DecisionKind, TurnStep, Zone, state::CounterKind};
@@ -20,6 +20,7 @@ const HOLE: &str = props::ARTIFACT.card;
 const SCIMITAR: &str = props::EQUIPMENT.card;
 const JACE: &str = props::PLANESWALKER.card;
 const RACCOON: &str = names::RACCOON_RALLIER;
+const SCULPTOR: &str = names::AEGIS_SCULPTOR;
 const BOLT: &str = names::LIGHTNING_BOLT;
 
 /// The keyword is chosen as the effect is applied, so an ability whose only target is gone
@@ -209,10 +210,59 @@ const OPTIONAL_SACRIFICE: &[Scenario] = &[
         ]),
 ];
 
+const UPKEEP: Scenario = Scenario::setup()
+    .at(1, P0, TurnStep::PostcombatMain)
+    .battlefield(P0, &[SCULPTOR])
+    .library(P0, &[names::PLAINS; 5])
+    .library(P1, &[names::PLAINS; 5]);
+
+/// "You may exile two cards from your graveyard. If you do, ..." is a cost with no mana, paid
+/// whole or not at all ([CR 118.12]): "The action [do something] is a cost, paid when the spell
+/// or ability resolves."
+///
+/// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
+const OPTIONAL_EXILE: &[Scenario] = &[
+    UPKEEP
+        .titled("exiling two cards from a graveyard as an ability resolves")
+        .graveyard(P0, &[BEARS, HOLE, names::FOREST])
+        .actions(&[
+            advance_to(3, TurnStep::Upkeep),
+            Resolve,
+            ME.yes(),
+            ME.picks(BEARS),
+            ME.picks(names::FOREST),
+            ME.has(Zone::Exile, BEARS, 1),
+            ME.has(Zone::Exile, names::FOREST, 1),
+            ME.has(Zone::Graveyard, HOLE, 1),
+            ME.pt(SCULPTOR, 3, 4),
+        ]),
+    UPKEEP
+        .titled("declining to exile two cards from a graveyard exiles none")
+        .graveyard(P0, &[BEARS, BEARS])
+        .actions(&[
+            advance_to(3, TurnStep::Upkeep),
+            Resolve,
+            ME.no(),
+            ME.has(Zone::Graveyard, BEARS, 2),
+            ME.pt(SCULPTOR, 2, 3),
+        ]),
+    UPKEEP
+        .titled("one card is too few to exile two, so nothing is offered")
+        .graveyard(P0, &[BEARS])
+        .actions(&[
+            advance_to(3, TurnStep::Upkeep),
+            Resolve,
+            stack(0),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.pt(SCULPTOR, 2, 3),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (MOUSE, KEYWORD),
     (MUERRA, COMBINATION),
     (TALENT, OPTIONAL_SACRIFICE),
+    (SCULPTOR, OPTIONAL_EXILE),
 ];
