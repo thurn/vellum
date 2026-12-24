@@ -611,7 +611,9 @@ def publish(
         entry = history.from_manifest(m, download, key, len(image))
         public_host = have.get("public_host") if have.has("public_host") else None
         base = f"https://{public_host}/" if public_host else ""
-        r.step(f"installer at {base}{key}, also served as {base}{installers.DOWNLOADS[platform]}")
+        r.step(
+            f"installer at {base}{key}, also served as {base}{installers.DOWNLOADS[platform]}"
+        )
     try:
         manifest.write_channel(store, CHANNEL, platform, body, signature)
     except manifest.Refused as e:
