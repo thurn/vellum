@@ -283,6 +283,11 @@ def plain_cast(node: Node, build: Build) -> str:
 def spell_cast(node: Node, build: Build) -> list[Ability]:
     """`SpellCast`: "Whenever you cast a spell that targets [something]", or a plain
     "Whenever [whose] cast a [word] spell"."""
+    if node.fields.get("constraint") is not None:
+        # Imported here: `b13_trigopt` imports this module's spell readers.
+        from .b13_trigopt import limited_cast
+
+        return limited_cast(node, build)
     valid_card = node.fields.get("valid_card")
     targets_it = asks_what_it_targets(valid_card)
     if targets_it and node.fields.get("valid_target") != {"type": "Controller"}:

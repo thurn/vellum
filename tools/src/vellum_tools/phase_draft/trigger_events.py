@@ -262,7 +262,7 @@ def finish(node: Node, build: Build, head: str, *, after: str = "") -> list[Abil
     execute = node.take("execute")
     if not isinstance(execute, dict) or not isinstance(optional, bool):
         raise Unsupported("trigger.execute: expected an ability", "trigger.execute")
-    if execute.get("optional", False) != optional:
+    if optional and execute.get("optional") is not True:
         raise Unsupported(
             "trigger.optional: differs from its effect", "trigger.optional"
         )

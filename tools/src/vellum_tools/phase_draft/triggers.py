@@ -23,6 +23,11 @@ __all__ = ["TRIGGERS", "TriggerReader", "abilities", "triggered"]
 # Modes whose reader takes the constraint itself.
 READS_CONSTRAINT: frozenset[str] = frozenset({"Phase", "Drawn"})
 
+# Limits of a cast trigger that its wording holds, so its reader takes them.
+CAST_LIMITS: frozenset[str] = frozenset(
+    {"NthSpellThisTurn", "OnlyDuringYourTurn", "OnlyDuringOpponentsTurn"}
+)
+
 # The exact wording of each kind of `OncePerTurn` constraint, and its key.
 ONCE_PER_TURN = (
     ("This ability triggers only once each turn", "OncePerTurn:only-once"),
@@ -96,7 +101,10 @@ def read_trigger(
 ) -> list[Ability]:
     node.take("description")
     # A step trigger's constraint says whose step it is, so its reader takes it.
-    constraint = None if mode in READS_CONSTRAINT else node.take("constraint")
+    reads_it = mode in READS_CONSTRAINT or (
+        mode == "SpellCast" and tag(node.fields.get("constraint")) in CAST_LIMITS
+    )
+    constraint = None if reads_it else node.take("constraint")
     if constraint is not None:
         constraint_key(constraint, build.description)
     build.trigger_once = tag(constraint) == "OncePerTurn"

@@ -1,0 +1,1017 @@
+{
+ "brineborn cutthroat": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Pirate"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flash"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "0857765f-afd7-418a-a93b-c0bd1b1f037e",
+    "acf7aafb-931f-49e5-8691-eab8cb34b05e",
+    "c60cc298-8de7-4f32-8b0c-f0932e2faa77"
+   ]
+  },
+  "name": "Brineborn Cutthroat",
+  "non_ability_text": null,
+  "oracle_text": "Flash (You may cast this spell any time you could cast an instant.)\nWhenever you cast a spell during an opponent's turn, put a +1/+1 counter on this creature.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "FDN",
+   "GN3",
+   "J22",
+   "J25",
+   "M20",
+   "PIO"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-07-12",
+    "text": "Brineborn Cutthroat must be on the battlefield for its last ability to function. Notably, the ability won't trigger as you cast Brineborn Cutthroat during an opponent's turn."
+   },
+   {
+    "date": "2019-07-12",
+    "text": "Brineborn Cutthroat's ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+   }
+  ],
+  "scryfall_oracle_id": "916cb70f-3b06-48ed-972d-75f805aa0892",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringOpponentsTurn"
+    },
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell during an opponent's turn, put a +1/+1 counter on ~.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "chakram retriever": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental",
+    "Dog"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Partner": {
+     "data": "Chakram Slinger",
+     "type": "With"
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "887e812d-846e-4eb0-9f87-4183807e214f",
+    "b57d518c-21bb-4451-8248-9ee838460c09"
+   ]
+  },
+  "name": "Chakram Retriever",
+  "non_ability_text": null,
+  "oracle_text": "Partner with Chakram Slinger (When this creature enters, target player may put Chakram Slinger into their hand from their library, then shuffle.)\nWhenever you cast a spell during your turn, untap target creature.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "BBD",
+   "PBBD",
+   "PLST"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-06-08",
+    "text": "A nonlegendary creature can\u2019t be your commander, even if it has a \u201cpartner with\u201d ability."
+   },
+   {
+    "date": "2018-06-08",
+    "text": "Chakram Retriever\u2019s last ability resolves before the spell that caused it to trigger."
+   },
+   {
+    "date": "2018-06-08",
+    "text": "Note that the target player searches their library (which may be affected by effects such as that of Stranglehold) and that the card they find is revealed, even though these words aren\u2019t included in the ability\u2019s reminder text."
+   },
+   {
+    "date": "2018-06-08",
+    "text": "Players can cast spells and activate abilities after Chakram Retriever\u2019s last ability resolves but before the spell that caused it to trigger does."
+   },
+   {
+    "date": "2018-06-08",
+    "text": "\u201cPartner with [name]\u201d represents two abilities. The first is a triggered ability: \u201cWhen this permanent enters the battlefield, target player may search their library for a card named [name], reveal it, put it into their hand, then shuffle their library.\u201d"
+   }
+  ],
+  "scryfall_oracle_id": "8ad2ecd5-2d50-4a54-a672-335d7e636a5a",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell during your turn, untap target creature.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Untap"
+      },
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "SetTapState"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, target player may put Chakram Slinger into their hand from their library, then shuffle.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "filter": {
+       "name": "Chakram Slinger",
+       "type": "Named"
+      },
+      "reveal": true,
+      "target_player": {
+       "type": "Player"
+      },
+      "type": "SearchLibrary"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Hand",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": "Library",
+       "owner_library": false,
+       "target": {
+        "type": "Any"
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "target": {
+         "type": "Player"
+        },
+        "type": "Shuffle"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "champion of rhonas": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Jackal",
+    "Warrior"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "b185b24d-ae33-48ca-966a-511627fdac6d"
+   ]
+  },
+  "name": "Champion of Rhonas",
+  "non_ability_text": null,
+  "oracle_text": "You may exert this creature as it attacks. When you do, you may put a creature card from your hand onto the battlefield. (An exerted creature won't untap during your next untap step.)",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "AKH",
+   "AKR",
+   "PAKH"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2017-04-18",
+    "text": "All attackers are chosen at once. You can\u2019t attack with Champion of Rhonas, put a creature card onto the battlefield, and then attack with that creature."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "All cards in the Amonkhet set that let you exert a creature let you do so as you declare it as an attacking creature, as do some of the cards in the Hour of Devastation set. You can\u2019t do so later in combat, and creatures put onto the battlefield attacking can\u2019t be exerted. Any abilities that trigger on exerting an attacking creature will resolve before blockers are declared."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "If an exerted creature is already untapped during your next untap step (most likely because it had vigilance or an effect untapped it), exert\u2019s effect preventing it from untapping expires without having done anything."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "If the creature put onto the battlefield has any abilities that trigger when creatures attack or when you exert creatures, those abilities won\u2019t trigger."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "If you gain control of another player\u2019s creature until end of turn and exert it, it will untap during that player\u2019s untap step."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "You can\u2019t exert a creature unless an effect allows you to do so. Similar effects that \u201ctap and freeze\u201d a creature (such as that of Decision Paralysis) don\u2019t exert that creature."
+   }
+  ],
+  "scryfall_oracle_id": "517502e4-4588-4327-b2c0-451f4531fecc",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "You may exert ~ as it attacks. When you do, you may put a creature card from your hand onto the battlefield.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": "Hand",
+      "owner_library": false,
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Hand"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_choice_timing": "Resolution",
+     "target_prompt": null
+    },
+    "mode": "Exerted",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "dreamstalker manticore": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment",
+    "Creature"
+   ],
+   "subtypes": [
+    "Manticore"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "ee10eaa0-dbe0-45ee-9a7d-395ec5d27e08"
+   ]
+  },
+  "name": "Dreamstalker Manticore",
+  "non_ability_text": null,
+  "oracle_text": "Whenever you cast your first spell during each opponent's turn, this creature deals 1 damage to any target.",
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "printings": [
+   "THB"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2020-01-24",
+    "text": "An ability that triggers when you cast a spell resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+   },
+   {
+    "date": "2020-01-24",
+    "text": "If you have more than one opponent, this ability can trigger once during each of those opponents\u2019 turns."
+   },
+   {
+    "date": "2020-01-24",
+    "text": "In a Two-Headed Giant game, this ability triggers no more than once during each opposing team\u2019s turn."
+   },
+   {
+    "date": "2020-01-24",
+    "text": "This ability triggers only on your very first spell during an opponent\u2019s turn, not the first spell after the card is on the battlefield. If you cast a spell before it\u2019s on the battlefield (including if you cast this card somehow during an opponent\u2019s turn), the ability won\u2019t trigger."
+   }
+  ],
+  "scryfall_oracle_id": "1ecb3349-ccb8-4b54-bd81-8d649d6f96f0",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "player": {
+      "type": "Opponent"
+     },
+     "type": "DuringPlayersTurn"
+    },
+    "constraint": {
+     "n": 1,
+     "type": "NthSpellThisTurn"
+    },
+    "damage_kind": "Any",
+    "description": "Whenever you cast your first spell during each opponent's turn, ~ deals 1 damage to any target.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Any"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "kraum, ludevic's opus": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie",
+    "Horror"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Red",
+   "Blue"
+  ],
+  "color_override": [
+   "Red",
+   "Blue"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Flying",
+   "Haste",
+   {
+    "Partner": {
+     "type": "Generic"
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "20e13fc2-c4dd-4875-be32-e04d954e658d",
+    "557fcd17-6cb3-414a-b2b1-ea9ae32e5aec"
+   ]
+  },
+  "name": "Kraum, Ludevic's Opus",
+  "non_ability_text": null,
+  "oracle_text": "Flying, haste\nWhenever an opponent casts their second spell each turn, draw a card.\nPartner (You can have two commanders if both have partner.)",
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "printings": [
+   "C16",
+   "CMR",
+   "FCA",
+   "PRM",
+   "PZ2"
+  ],
+  "rarities": [
+   "rare",
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2020-11-10",
+    "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "Kraum's ability looks at the entire turn to determine which spell is a player's second spell. It doesn't matter whether Kraum was on the battlefield when the first spell was cast."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "Kraum's triggered ability can trigger only once each turn for each opponent."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "Kraum's triggered ability will resolve regardless of whether the first or second spell that a given opponent cast that turn has resolved, was countered, or is still on the stack. Notably, the ability will always resolve before the second spell resolves."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "One opponent must cast two spells for Kraum's triggered ability to trigger. Two spells from different opponents won't cause it to trigger."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+   }
+  ],
+  "scryfall_oracle_id": "5f694f2d-9349-4988-b2b4-788136d4293e",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "n": 2,
+     "type": "NthSpellThisTurn"
+    },
+    "damage_kind": "Any",
+    "description": "Whenever an opponent casts their second spell each turn, draw a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "controller": "Opponent",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "valeria richards, precocious": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Scientist",
+    "Hero"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "5e0c357b-c5e8-4082-b1ec-85d40d10524c",
+    "dbb15b9b-ffe8-4488-959d-169f975b4bda"
+   ]
+  },
+  "name": "Valeria Richards, Precocious",
+  "non_ability_text": null,
+  "oracle_text": "Noncreature spells you cast cost {1} less to cast.\nWhenever you cast your first noncreature spell each turn, draw a card.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "MSC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "89931cf0-f20b-49b5-88c6-2a92aee8c50c",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Noncreature spells you cast cost {1} less to cast.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 1,
+       "shards": [],
+       "type": "Cost"
+      },
+      "mode": "Reduce",
+      "spell_filter": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Non": "Creature"
+        }
+       ]
+      }
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "filter": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Non": "Creature"
+       }
+      ]
+     },
+     "n": 1,
+     "type": "NthSpellThisTurn"
+    },
+    "damage_kind": "Any",
+    "description": "Whenever you cast your first noncreature spell each turn, draw a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Non": "Creature"
+      }
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ }
+}

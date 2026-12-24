@@ -169,7 +169,7 @@ def test_face_down_subject_of_a_leaving_trigger_is_rejected() -> None:
 def test_optional_trigger_rejects_a_mismatch_with_its_effect() -> None:
     value = trigger("chambered nautilus#0")
     assert isinstance(value, dict)
-    value["optional"] = False
+    cast(dict[str, object], value["execute"])["optional"] = False
     assert rejected(value) == "trigger.optional"
 
 

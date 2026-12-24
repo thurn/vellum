@@ -196,7 +196,6 @@ def finish(
     if (
         type(optional) is not bool
         or type(effect_optional) is not bool
-        or (effect_optional and not optional)
         or (
             optional
             and (
@@ -205,6 +204,9 @@ def finish(
         )
     ):
         raise reject(node, "optional", "expected one optional effect")
+    if effect_optional and not optional:
+        # Only the instruction is optional: `compose.ability` reads who may.
+        effect.fields["optional"] = True
     check_effect_text(effect, build.description)
     drafted = ability(effect.fields, build, builder)
     # The PayCost fold already represents the optional payment inside the effect.
