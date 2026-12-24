@@ -161,6 +161,9 @@ def phase_candidates(
             reading.keyword(str(name), keyword)
         elif name is not None:
             unread.add(name)
+    for finish in phase_draft.registry.KEYWORD_FINISHERS:
+        for text, convert in finish(build):
+            reading.attempt(text, convert, keyword=True)
     abilities = phase_draft.items(entry.get("abilities", []))
     modes = modal_modes(entry.get("modal"), abilities)
     for field_name in phase_draft.card.FIELDS:

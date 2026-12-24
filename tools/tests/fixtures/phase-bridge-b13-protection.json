@@ -1,0 +1,788 @@
+{
+ "akroma, angel of fury": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 0,
+      "shards": [
+       "Red"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{R}: ~ gets +1/+0 until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 0
+     },
+     "type": "Pump"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Flying",
+   "Trample",
+   {
+    "Protection": {
+     "Color": "White"
+    }
+   },
+   {
+    "Protection": {
+     "Color": "Blue"
+    }
+   },
+   {
+    "Morph": {
+     "data": {
+      "generic": 3,
+      "shards": [
+       "Red",
+       "Red",
+       "Red"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Red",
+    "Red",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "2a81f0b5-5116-4946-89fc-18479bf85305",
+    "2b5ac7bd-3788-4c8b-b945-c1105986807a",
+    "311d471a-801e-4d79-8f5e-bc621868fa05",
+    "635ca686-c04e-47df-b1b5-687bb7c69d4c",
+    "8c21655e-fda4-4852-a801-c5593644044a",
+    "a290de9b-ee56-42bd-b7b1-e76bc53da7c7"
+   ]
+  },
+  "name": "Akroma, Angel of Fury",
+  "non_ability_text": null,
+  "oracle_text": "This spell can't be countered.\nFlying, trample, protection from white and from blue\n{R}: Akroma gets +1/+0 until end of turn.\nMorph {3}{R}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn her face up any time for her morph cost.)",
+  "power": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "rarities": [
+   "rare",
+   "mythic"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "2b80faaf-92fd-4fa0-a3f6-8bb263e7ff1d",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "This spell can't be countered.",
+    "effect_zone": null,
+    "mode": "CantBeCountered",
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "triggers": []
+ },
+ "baneslayer angel": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "FirstStrike",
+   "Flying",
+   "Lifelink",
+   {
+    "Protection": {
+     "CardType": "demons"
+    }
+   },
+   {
+    "Protection": {
+     "CardType": "dragons"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "White",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "0b0974b4-b306-4026-b0a8-22bd9da3e384",
+    "4bd3014b-94bb-4a9f-92cf-239a2dcc7e97",
+    "6764ea7b-ccb3-4f39-b8ba-654a186210b9",
+    "ff70c4ff-a241-4333-bd8f-9f0ed5a0333b"
+   ]
+  },
+  "name": "Baneslayer Angel",
+  "non_ability_text": null,
+  "oracle_text": "Flying, first strike, lifelink, protection from Demons and from Dragons",
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "0e11792b-7fe5-4208-aa0b-e5d09b2b65fe",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": []
+ },
+ "beloved chaplain": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Cleric"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Protection": {
+     "CardType": "creatures"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "5bb72237-05a7-489c-9b24-37b587eaf573"
+   ]
+  },
+  "name": "Beloved Chaplain",
+  "non_ability_text": null,
+  "oracle_text": "Protection from creatures",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "a07406b7-faa1-4ed3-ab84-314c40f3f7f1",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": []
+ },
+ "bloated toad": {
+  "abilities": [
+   {
+    "ability_tag": {
+     "type": "Cycling"
+    },
+    "activation_zone": "Hand",
+    "condition": null,
+    "consumes_source": true,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 2,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": true,
+       "type": "Discard"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     },
+     "type": "Draw"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Frog"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Protection": {
+     "Color": "Blue"
+    }
+   },
+   {
+    "Cycling": {
+     "data": {
+      "generic": 2,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Bloated Toad",
+  "non_ability_text": null,
+  "oracle_text": "Protection from blue\nCycling {2} ({2}, Discard this card: Draw a card.)",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "replacements": [],
+  "scryfall_oracle_id": "5ddcc7a5-c869-49fd-baa1-ab5f5f456f90",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": []
+ },
+ "foothill guide": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Cleric"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Protection": {
+     "CardType": "goblins"
+    }
+   },
+   {
+    "Morph": {
+     "data": {
+      "generic": 0,
+      "shards": [
+       "White"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Foothill Guide",
+  "non_ability_text": null,
+  "oracle_text": "Protection from Goblins\nMorph {W} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "replacements": [],
+  "scryfall_oracle_id": "d91c7e21-43af-40f9-b544-f39d1e77dee9",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": []
+ },
+ "iridescent angel": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue",
+   "White"
+  ],
+  "color_override": [
+   "Blue",
+   "White"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying",
+   {
+    "Protection": {
+     "Color": "White"
+    }
+   },
+   {
+    "Protection": {
+     "Color": "Blue"
+    }
+   },
+   {
+    "Protection": {
+     "Color": "Black"
+    }
+   },
+   {
+    "Protection": {
+     "Color": "Red"
+    }
+   },
+   {
+    "Protection": {
+     "Color": "Green"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "White",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Iridescent Angel",
+  "non_ability_text": null,
+  "oracle_text": "Flying, protection from each color",
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "replacements": [],
+  "scryfall_oracle_id": "28fa9211-96bb-4fef-81bf-8f58114a8df7",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": []
+ },
+ "kitsune riftwalker": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Fox",
+    "Wizard"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Protection": {
+     "CardType": "spirits"
+    }
+   },
+   {
+    "Protection": {
+     "CardType": "arcane"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "name": "Kitsune Riftwalker",
+  "non_ability_text": null,
+  "oracle_text": "Protection from Spirits and from Arcane",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "replacements": [],
+  "scryfall_oracle_id": "87e44296-6c79-4065-aa54-33e508293a79",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": []
+ },
+ "phyrexian crusader": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Zombie",
+    "Knight"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "FirstStrike",
+   "Infect",
+   {
+    "Protection": {
+     "Color": "Red"
+    }
+   },
+   {
+    "Protection": {
+     "Color": "White"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "0c35494d-411f-46b4-903d-773d37992e9e",
+    "32aaa8b9-987b-4809-8a54-aa29bdc18805",
+    "8d40ae44-df41-4a1e-b3c9-3b000335ac26",
+    "b8d837a9-9960-46ca-ab7d-c8eb1cd316f8"
+   ]
+  },
+  "name": "Phyrexian Crusader",
+  "non_ability_text": null,
+  "oracle_text": "First strike, protection from red and from white\nInfect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "91760bdf-a82a-4f3d-b925-3bc81ffbd41f",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": []
+ },
+ "ronom hulk": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Protection": {
+     "Filter": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "HasSupertype",
+        "value": "Snow"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": []
+     }
+    }
+   },
+   {
+    "CumulativeUpkeep": {
+     "cost": {
+      "generic": 1,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Ronom Hulk",
+  "non_ability_text": null,
+  "oracle_text": "Protection from snow\nCumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)",
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "replacements": [],
+  "scryfall_oracle_id": "d3fb83af-8fc4-4f26-b2df-be5dd3ac56b2",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "type": "SourceInZone",
+     "zone": "Battlefield"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "CR 702.24a: At the beginning of your upkeep, if this permanent is on the battlefield, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "age",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null,
+      "unless_pay": {
+       "cost": {
+        "base": {
+         "cost": {
+          "generic": 1,
+          "shards": [],
+          "type": "Cost"
+         },
+         "type": "Mana"
+        },
+        "counter": "age",
+        "target": {
+         "type": "SelfRef"
+        },
+        "type": "PerCounter"
+       },
+       "payer": {
+        "type": "Controller"
+       }
+      }
+     },
+     "target_prompt": null
+    },
+    "mode": "PayCumulativeUpkeep",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ }
+}
