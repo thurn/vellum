@@ -7,7 +7,7 @@ use crate::effect::build::{
 use crate::mana::Hybrid;
 use crate::{
     Ability, Amount, Assigns, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart,
-    CrewPower, Duration, Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost,
+    CounterKind, CrewPower, Duration, Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost,
     Modification, Objects, PlayerRules, Players, Prompt, Purpose, PutOnto, RuleChange, Span,
     SpecIx, Subtype, SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
 };
@@ -266,44 +266,45 @@ pub const fn tap_and_sacrifice() -> Cost {
     Cost::of_parts(&[CostPart::TAP, CostPart::SACRIFICE])
 }
 
-/// Backup N ([CR 702.165a]): "“Backup N” means “When this creature enters, put N +1/+1
-/// counters on target creature. If that's another creature, it also gains the non-backup
-/// abilities of this creature printed below this one until end of turn.”" `grants` are those
-/// abilities as modifications: keywords, and [`Modification::grant`] for an ability the face
-/// lists in [`crate::Face::grants`]. Only abilities printed on the card are granted ([CR
-/// 702.165c]), and which they are is fixed as the ability is put on the stack ([CR
-/// 702.165d]), which holds because `grants` are the face's printed definitions. When the
-/// target is the creature itself, [`Objects::Other`] leaves the grants out and only the
-/// counters are put. Guardian Scalelord, Death-Greeter's Champion and Boon-Bringer Valkyrie
-/// have it.
+/// Backup, from what it does: `backup(&sequence(&backup_effects(n, grants)))`. It triggers when
+/// this creature enters and targets a creature ([`backup_effects`] quotes the rule).
 ///
-/// This is a macro because a `const fn` cannot build the `&'static` sequence that holds its
-/// `grants` argument: a borrow of a value computed from a parameter does not live for
-/// `'static`, while the same borrow written at the call site does.
+/// The card file writes each `&`, because a `const fn` cannot return a `'static` borrow of a
+/// value it computes. Guardian Scalelord, Consuming Aetherborn and Fearless Skald have it.
+pub const fn backup(effect: &'static Effect) -> Ability {
+    const CREATURE: TargetSpec = TargetSpec::creature();
+    Ability::triggered(&Trigger::ENTERS)
+        .target(&CREATURE)
+        .effect(effect)
+}
+
+/// What backup N does, for [`backup`] ([CR 702.165a]): "“Backup N” means “When this creature
+/// enters, put N +1/+1 counters on target creature. If that's another creature, it also gains
+/// the non-backup abilities of this creature printed below this one until end of turn.”"
+/// `grants` are those abilities as modifications: keywords, and [`Modification::grant`] for an
+/// ability the face lists in [`crate::Face::grants`]. Only abilities printed on the card are
+/// granted ([CR 702.165c]), and which they are is fixed as the ability is put on the stack
+/// ([CR 702.165d]), which holds because `grants` are the face's printed definitions. When the
+/// target is the creature itself, [`Objects::Other`] leaves the grants out and only the
+/// counters are put.
 ///
 /// [CR 702.165a]: https://yawgatog.com/resources/magic-rules/#R702165a
 /// [CR 702.165c]: https://yawgatog.com/resources/magic-rules/#R702165c
 /// [CR 702.165d]: https://yawgatog.com/resources/magic-rules/#R702165d
-#[macro_export]
-macro_rules! backup {
-    ($n:expr, $grants:expr) => {
-        $crate::Ability::triggered(&$crate::Trigger::ENTERS)
-            .target(&$crate::TargetSpec::creature())
-            .effect(&$crate::Effect::Sequence(&[
-                $crate::Effect::AddCounters {
-                    objects: $crate::Objects::Target($crate::SpecIx::new(0)),
-                    kind: $crate::CounterKind::PlusOne,
-                    count: $crate::Amount::Fixed($n),
-                },
-                $crate::Effect::Modify {
-                    objects: $crate::Objects::Other(&$crate::Objects::Target($crate::SpecIx::new(
-                        0,
-                    ))),
-                    modifications: $grants,
-                    duration: $crate::Duration::EndOfTurn,
-                },
-            ]))
-    };
+pub const fn backup_effects(n: u8, grants: &'static [Modification]) -> [Effect; 2] {
+    const TARGET: Objects = Objects::Target(SpecIx::new(0));
+    [
+        Effect::AddCounters {
+            objects: TARGET,
+            kind: CounterKind::PlusOne,
+            count: Amount::Fixed(n),
+        },
+        Effect::Modify {
+            objects: Objects::Other(&TARGET),
+            modifications: grants,
+            duration: Duration::EndOfTurn,
+        },
+    ]
 }
 
 /// When this permanent enters, do `effect`.

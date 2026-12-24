@@ -11,10 +11,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FearlessSkald
     .keywords(Keywords::DOUBLE_STRIKE)
-    .abilities(&[backup!(
+    .abilities(&[backup(&sequence(&backup_effects(
         1,
-        &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)]
-    )])
+        &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+    )))])
     .card();
 
 #[cfg(feature = "scenarios")]

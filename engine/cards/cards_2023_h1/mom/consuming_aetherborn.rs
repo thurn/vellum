@@ -11,7 +11,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ConsumingAetherborn
     .keywords(Keywords::LIFELINK)
-    .abilities(&[backup!(1, &[Modification::AddKeywords(Keywords::LIFELINK)])])
+    .abilities(&[backup(&sequence(&backup_effects(
+        1,
+        &[Modification::AddKeywords(Keywords::LIFELINK)],
+    )))])
     .card();
 
 #[cfg(feature = "scenarios")]

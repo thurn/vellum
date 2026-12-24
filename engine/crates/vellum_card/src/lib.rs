@@ -128,7 +128,6 @@ pub mod prelude {
     pub use crate::CostKeyword;
     pub use crate::FaceDownWay;
     pub use crate::SourceBound;
-    pub use crate::backup;
     pub use crate::definition::{doors, halves, room};
     pub use crate::effect::build::*;
     pub use crate::effect::{row, row_up};
@@ -145,8 +144,8 @@ pub mod prelude {
     pub use crate::phrases::{
         PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER,
         a_player_cast_at_least_last_turn, amass, assigns_combat_damage, attack_despite_defender,
-        battalion, blocked_by, bolster, clash_with_an_opponent, connives, connives_n,
-        creature_you_control, crews_with, damage_at_least, damage_plus, damage_times,
+        backup, backup_effects, battalion, blocked_by, bolster, clash_with_an_opponent, connives,
+        connives_n, creature_you_control, crews_with, damage_at_least, damage_plus, damage_times,
         drain_each_opponent, earthbend_target, enters_tapped_with_counters, firebending,
         firebending_mana, instant_or_sorcery, learn, no_spells_last_turn, nonbasic_land,
         not_creature_below_devotion, partner_with_search, partner_with_trigger, populate, power_is,

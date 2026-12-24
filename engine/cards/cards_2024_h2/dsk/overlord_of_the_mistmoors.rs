@@ -50,20 +50,18 @@ pub mod scenarios {
 
     /// One of your turns from its beginning of combat: no attack, then the end step's countdown
     /// trigger resolves.
-    macro_rules! countdown_turn {
-        ($turn:expr) => {
-            [
-                advance_to($turn, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.done_attacking(),
-                advance_to($turn, TurnStep::End),
-                Resolve,
-            ]
-        };
+    const fn countdown_turn(turn: u16) -> [Action; 5] {
+        [
+            advance_to(turn, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(turn, TurnStep::End),
+            Resolve,
+        ]
     }
 
     const IMPENDING_TURNS: [[Action; 5]; 3] =
-        [countdown_turn!(3), countdown_turn!(5), countdown_turn!(7)];
+        [countdown_turn(3), countdown_turn(5), countdown_turn(7)];
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Time counters alone do not make Mistmoors impending")

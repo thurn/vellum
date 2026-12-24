@@ -13,7 +13,7 @@ use crate::{Behavior, Duration, SpecIx};
 impl Ctx {
     /// "Backup 1 (When this creature enters, put a +1/+1 counter on target creature. If that's
     /// another creature, it gains the following ability until end of turn.)", of the ability
-    /// the `backup!` phrase makes: an enters trigger with one creature target that puts N
+    /// the `backup` phrase makes: an enters trigger with one creature target that puts N
     /// +1/+1 counters on it and then modifies the other creatures it names until end of turn.
     /// The reminder says "ability" or "abilities" by how many the grants hold.
     pub(super) fn backup_line(&self, ability: &Ability, reminder: bool) -> Option<String> {

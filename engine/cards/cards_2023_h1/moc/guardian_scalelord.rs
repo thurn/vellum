@@ -20,19 +20,19 @@ const RETURNED: TargetSpec = TargetSpec::graveyard_card(Filter::All(&[
     yours(),
 ]));
 
-/// Printed below backup, so backup grants it ([`backup!`]'s grants index `Face::grants`).
+/// Printed below backup, so backup grants it ([`backup_effects`]'s grants index `Face::grants`).
 const ATTACK: Ability = whenever_attacks(&return_to_battlefield(target())).target(&RETURNED);
 
 pub static CARD: CardDef = Printed::GuardianScalelord
     .keywords(Keywords::FLYING)
     .abilities(&[
-        backup!(
+        backup(&sequence(&backup_effects(
             1,
             &[
                 Modification::AddKeywords(Keywords::FLYING),
-                Modification::grant(0)
-            ]
-        ),
+                Modification::grant(0),
+            ],
+        ))),
         ATTACK,
     ])
     .grants(&[ATTACK])

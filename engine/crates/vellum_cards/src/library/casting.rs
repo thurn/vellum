@@ -60,25 +60,23 @@ pub const AFFINITY: &[Scenario] =
 const MALCOLM: &str = names::MALCOLM_ALLURING_SCOUNDREL;
 
 /// The creature attacks alone in `turn` and its trigger resolves.
-macro_rules! hit {
-    ($turn:expr) => {
-        [
-            Action::AdvanceTo {
-                turn: $turn,
-                step: TurnStep::BeginningOfCombat,
-            },
-            Action::pass(P0),
-            Action::choose(P0, DecisionKind::Attacker, MALCOLM),
-            Action::AdvanceTo {
-                turn: $turn,
-                step: TurnStep::CombatDamage,
-            },
-            Action::Resolve,
-        ]
-    };
+const fn hit(turn: u16) -> [Action; 5] {
+    [
+        Action::AdvanceTo {
+            turn,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::pass(P0),
+        Action::choose(P0, DecisionKind::Attacker, MALCOLM),
+        Action::AdvanceTo {
+            turn,
+            step: TurnStep::CombatDamage,
+        },
+        Action::Resolve,
+    ]
 }
 
-const HITS: [[Action; 5]; 4] = [hit!(1), hit!(3), hit!(5), hit!(7)];
+const HITS: [[Action; 5]; 4] = [hit(1), hit(3), hit(5), hit(7)];
 
 /// A card an effect lets a player cast is one they may cast
 /// ([CR 608.2g](https://yawgatog.com/resources/magic-rules/#R6082g)): "If an effect

@@ -31,20 +31,18 @@ pub mod scenarios {
     const SPHINX: &str = Card::SphinxOfFalseConclusions;
 
     /// The Sphinx attacks in `turn`, loots, and a flier blocks it: both die.
-    macro_rules! traded {
-        ($turn:expr) => {
-            [
-                advance_to($turn, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(SPHINX),
-                Resolve,
-                ME.passes(),
-                THEM.chooses(DecisionKind::Blocker, Prop::Flier),
-            ]
-        };
+    const fn traded(turn: u16) -> [Action; 6] {
+        [
+            advance_to(turn, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SPHINX),
+            Resolve,
+            ME.passes(),
+            THEM.chooses(DecisionKind::Blocker, Prop::Flier),
+        ]
     }
 
-    const TRADES: [[Action; 6]; 2] = [traded!(1), traded!(3)];
+    const TRADES: [[Action; 6]; 2] = [traded(1), traded(3)];
 
     pub const SCENARIOS: &[Scenario] = &[
         // The card dies and leaves a token copy behind; the token dies and leaves nothing.

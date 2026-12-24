@@ -48,19 +48,17 @@ pub mod scenarios {
 
     /// Malcolm attacks alone in `turn` and his trigger resolves; the discard has one kind of card
     /// to choose from.
-    macro_rules! hit {
-        ($turn:expr) => {
-            [
-                advance_to($turn, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(MALCOLM),
-                advance_to($turn, TurnStep::CombatDamage),
-                Resolve,
-            ]
-        };
+    const fn hit(turn: u16) -> [Action; 5] {
+        [
+            advance_to(turn, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(MALCOLM),
+            advance_to(turn, TurnStep::CombatDamage),
+            Resolve,
+        ]
     }
 
-    const HITS: [[Action; 5]; 4] = [hit!(1), hit!(3), hit!(5), hit!(7)];
+    const HITS: [[Action; 5]; 4] = [hit(1), hit(3), hit(5), hit(7)];
 
     pub const SCENARIOS: &[Scenario] = &[
         // Four hits: each loots, and the fourth discards the flier it drew and casts it free
