@@ -141,18 +141,15 @@ def test_a_plain_cast_trigger_reads_its_words(
     assert drafted(phase[name]).startswith(f"Ability::triggered(&{trigger})")
 
 
-@pytest.mark.parametrize(
-    ("name", "kind"),
-    [
-        ("etherium_spinner", "trigger:SpellCast@mana value of a spell"),
-    ],
-)
 def test_a_cast_phrasing_without_a_filter_names_its_gap(
-    phase: dict[str, card_store.Json], name: str, kind: str
+    phase: dict[str, card_store.Json],
 ) -> None:
+    card = phase["etherium_spinner"]
+    trigger = cast(card_store.Json, card["trigger"])
+    trigger["description"] = "Whenever you cast a historic spell, draw a card."
     with pytest.raises(phase_draft.Unsupported) as raised:
-        drafted(phase[name])
-    assert raised.value.node_kind == kind
+        drafted(card)
+    assert raised.value.node_kind == "trigger:SpellCast@historic"
 
 
 def test_a_cast_trigger_whose_node_disagrees_with_its_words_is_rejected(

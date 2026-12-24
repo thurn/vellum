@@ -1,0 +1,1619 @@
+{
+ "april o'neil, human element": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Detective"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "01c5a18f-07e6-593c-bc90-0683505ea03f"
+   ],
+   "source_printing_ids": [
+    "cd6d7bba-2de4-49fe-8e07-a7c00c6bfc96"
+   ]
+  },
+  "name": "April O'Neil, Human Element",
+  "non_ability_text": null,
+  "oracle_text": "Whenever a player casts an artifact, instant, or sorcery spell, you create a Mutagen token. (It's an artifact with \"{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.\")",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "TMC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2026-01-27",
+    "text": "April's ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack."
+   },
+   {
+    "date": "2026-01-27",
+    "text": "Mutagen tokens are a kind of predefined token. Each one is a colorless artifact with the artifact subtype Mutagen and the ability \"{1}, {T}, Sacrifice this token: Put a +1/+1 counter on target creature. Activate only as a sorcery.\""
+   },
+   {
+    "date": "2026-01-27",
+    "text": "Some spells and abilities that create Mutagen tokens require targets. If each target chosen is an illegal target as that spell or ability tries to resolve, it won't resolve. The Mutagen token won't be created."
+   }
+  ],
+  "scryfall_oracle_id": "020963ef-24c0-48cc-8776-bc257df684bc",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a player casts an artifact, instant, or sorcery spell, you create a Mutagen token.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Mutagen",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Mutagen"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "filters": [
+      {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ]
+      },
+      {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Instant"
+       ]
+      },
+      {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Sorcery"
+       ]
+      }
+     ],
+     "type": "Or"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "cabal paladin": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Knight"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "2cff2cb9-f4e6-4fee-94ef-ad11e24525c1"
+   ]
+  },
+  "name": "Cabal Paladin",
+  "non_ability_text": null,
+  "oracle_text": "Whenever you cast a historic spell, this creature deals 2 damage to each opponent. (Artifacts, legendaries, and Sagas are historic.)",
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "printings": [
+   "DOM"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-04-27",
+    "text": "A card, spell, or permanent is historic if it has the legendary supertype, the artifact card type, or the Saga subtype. Having two of those qualities doesn\u2019t make an object more historic than another or provide an additional bonus\u2014an object either is historic or it isn\u2019t."
+   },
+   {
+    "date": "2018-04-27",
+    "text": "An ability that triggers \u201cwhenever you cast a historic spell\u201d doesn\u2019t trigger if a historic card is put onto the battlefield without being cast."
+   },
+   {
+    "date": "2018-04-27",
+    "text": "Lands are never cast, so abilities that trigger \u201cwhenever you cast a historic spell\u201d won\u2019t trigger if you play a legendary land. They also won\u2019t trigger if a card on the battlefield transforms into a legendary land, as the Ixalan and Rivals of Ixalan double-faced cards do."
+   },
+   {
+    "date": "2018-04-27",
+    "text": "Some abilities trigger \u201cwhenever you cast a historic spell.\u201d Such an ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+   }
+  ],
+  "scryfall_oracle_id": "1104a746-169c-450a-80ad-bea0493c0576",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a historic spell, ~ deals 2 damage to each opponent.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "player_filter": {
+       "type": "Opponent"
+      },
+      "type": "DamageEachPlayer"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "Historic"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "flaming tyrannosaurus": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dinosaur"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Menace"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "0bc8ecfd-7388-4725-8c58-bed2cc61400f",
+    "5ef18b36-7dad-4861-84bd-d6de7e192a7a",
+    "b0d476b1-1096-49ce-9acf-53b1c5e94df6",
+    "b21f29c1-545f-4ab5-bb8c-3ea7bf453188"
+   ]
+  },
+  "name": "Flaming Tyrannosaurus",
+  "non_ability_text": null,
+  "oracle_text": "Menace\nParadox \u2014 Whenever you cast a spell from anywhere other than your hand, this creature deals 3 damage to any target. Then put a +1/+1 counter on this creature.\nWhen this creature dies, it deals damage equal to its power to each opponent.",
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "printings": [
+   "WHO"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2023-10-13",
+    "text": "A triggered ability that triggers when a spell is cast from anywhere other than your hand, such as that of The Thirteenth Doctor, functions only on the battlefield, so it doesn't trigger when you cast that spell from a zone other than your hand."
+   },
+   {
+    "date": "2023-10-13",
+    "text": "An instant or sorcery that counts how many spells you've cast from anywhere other than your hand, such as Surge of Brilliance, counts itself if it was cast from a zone other than your hand."
+   },
+   {
+    "date": "2023-10-13",
+    "text": "If a spell or ability allows you to copy a spell on the stack but doesn't specify that the spell is cast, that spell wasn't cast and won't be counted by paradox abilities. However, if a spell or ability allows you to cast a copy of a spell, that spell will be counted for paradox abilities."
+   },
+   {
+    "date": "2023-10-13",
+    "text": "Paradox abilities count any spells cast from zones other than your hand. These are usually spells cast from exile, the graveyard, or the command zone. They also count spells cast from outside the game, such as spells cast with Wish or Garth One-Eye's ability."
+   }
+  ],
+  "scryfall_oracle_id": "89505f24-6c96-4062-8171-1851f7e7395b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell from anywhere other than your hand, ~ deals 3 damage to any target. Then put a +1/+1 counter on ~.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "target": {
+       "type": "Any"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "counter_type": "P1P1",
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "PutCounter"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "spell_cast_origin": {
+     "data": "Hand",
+     "type": "NotEquals"
+    },
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ dies, it deals damage equal to its power to each opponent.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "scope": {
+         "type": "Source"
+        },
+        "type": "Power"
+       },
+       "type": "Ref"
+      },
+      "player_filter": {
+       "type": "Opponent"
+      },
+      "type": "DamageEachPlayer"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "galvanic giant // storm reading": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Giant",
+    "Wizard"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "face_index": 0,
+  "flavor_name": null,
+  "keywords": [],
+  "layout": "adventure",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "60976109-30ad-4f12-99eb-c5ef560fcf1b"
+   ]
+  },
+  "name": "Galvanic Giant",
+  "non_ability_text": null,
+  "oracle_text": "Whenever you cast a spell with mana value 5 or greater, tap target creature an opponent controls and put a stun counter on it.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "WOE"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2023-09-01",
+    "text": "An adventurer card is a permanent card in every zone except the stack, as well as while on the stack if not cast as an Adventure. Ignore its alternative characteristics in those cases. For example, while it\u2019s in your graveyard, Questing Druid is a green creature card whose mana value is 2. It can\u2019t be the target of Tenacious Tomeseeker\u2019s triggered ability (\u201creturn target instant or sorcery card from your graveyard to your hand\u201d)."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "An effect may refer to a card, spell, or permanent that \u201chas an Adventure.\u201d This refers to a card, spell, or permanent that has an adventurer card\u2019s set of alternative characteristics, even if they\u2019re not being used and even if that card was never cast as an Adventure."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "Casting a card as an Adventure isn\u2019t casting it for an alternative cost. Effects that allow you to cast a spell for an alternative cost or without paying its mana cost may allow you to apply those to the Adventure."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If a spell is cast as an Adventure, its controller exiles it instead of putting it into its owner\u2019s graveyard as it resolves. For as long as it remains exiled, that player may cast it as a permanent spell. If an Adventure spell leaves the stack in any way other than resolving (most likely by being countered or by failing to resolve because its targets have all become illegal), that card won\u2019t be exiled and the spell\u2019s controller won\u2019t be able to cast it as a permanent later."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If an adventurer card ends up in exile for any other reason than by exiling itself while resolving, it won\u2019t give you permission to cast it as a permanent spell."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If an effect copies an Adventure spell, that copy is exiled as it resolves. It ceases to exist as a state-based action; it\u2019s not possible to cast the copy as a permanent."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If an effect instructs you to choose a card name, you may choose the alternative Adventure name. Consider only the alternative characteristics to determine whether that is an appropriate name to choose."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If an effect refers to a card, spell, or permanent that has an Adventure, it won\u2019t find an instant or sorcery spell on the stack that\u2019s been cast as an Adventure."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If an object becomes a copy of an object that has an Adventure, the copy also has an Adventure. If it changes zones, it will either cease to exist (if it\u2019s a token) or cease to be a copy (if it\u2019s a nontoken permanent), and so you won\u2019t be able to cast it as an Adventure."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If you cast an adventurer card as an Adventure, use only its alternative characteristics to determine whether it\u2019s legal to cast that spell. For example, if you control Johann, Apprentice Sorcerer (\u201cOnce each turn, you may cast an instant or sorcery spell from the top of your library.\u201d) and Questing Druid is on top of your library, you can cast Seek the Beast, but not Questing Druid."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "When casting a spell as an Adventure, use the alternative characteristics and ignore all of the card\u2019s normal characteristics. The spell\u2019s color, mana cost, mana value, and so on are determined by only those alternative characteristics. If the spell leaves the stack, it immediately resumes using its normal characteristics."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "You may choose a creature that's already tapped as the target of Galvanic Giant's ability. If the target creature is already tapped as it resolves, you will still put a stun counter on it."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "You must still follow any timing restrictions and permissions for the permanent spell you cast from exile. Normally, you\u2019ll be able to cast it only during your main phase while the stack is empty."
+   }
+  ],
+  "scryfall_oracle_id": "48ab8ba0-0e85-4656-a798-ceb961fb02ce",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell with mana value 5 or greater, tap target creature an opponent controls and put a stun counter on it.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      },
+      "target": {
+       "controller": "Opponent",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "SetTapState"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "counter_type": "stun",
+       "target": {
+        "type": "ParentTarget"
+       },
+       "type": "PutCounter"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "comparator": "GE",
+       "type": "Cmc",
+       "value": {
+        "type": "Fixed",
+        "value": 5
+       }
+      }
+     ],
+     "type": "Typed",
+     "type_filters": []
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "inkshape demonstrator": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elephant",
+    "Cleric"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Ward": {
+     "data": {
+      "generic": 2,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "bcfac992-9984-4529-b9ff-a42d58832b34"
+   ]
+  },
+  "name": "Inkshape Demonstrator",
+  "non_ability_text": null,
+  "oracle_text": "Ward {2} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {2}.)\nRepartee \u2014 Whenever you cast an instant or sorcery spell that targets a creature, this creature gets +1/+0 and gains lifelink until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "SOS"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2026-03-20",
+    "text": "A repartee ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "It doesn't matter if the creature or creatures targeted by the spell that caused the repartee ability to trigger leave the battlefield or stop being creatures before that spell resolves. As long as that spell targeted one or more creatures when it was cast, the repartee ability will trigger and later resolve."
+   }
+  ],
+  "scryfall_oracle_id": "4993651f-f161-4007-b485-a0c66a02f91b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast an instant or sorcery spell that targets a creature, ~ gets +1/+0 and gains lifelink until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "get +1/+0 and gains lifelink",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "type": "AddPower",
+          "value": 1
+         },
+         {
+          "type": "AddToughness",
+          "value": 0
+         },
+         {
+          "keyword": "Lifelink",
+          "type": "AddKeyword"
+         }
+        ]
+       }
+      ],
+      "target": null,
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "filters": [
+      {
+       "controller": null,
+       "properties": [
+        {
+         "filter": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "Targets"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Instant"
+       ]
+      },
+      {
+       "controller": null,
+       "properties": [
+        {
+         "filter": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "Targets"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Sorcery"
+       ]
+      }
+     ],
+     "type": "Or"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "kami of celebration": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "3f969b1f-5f39-4777-b41f-5f7604595672",
+    "bda67054-bbd8-4979-801a-a5e9ca335f49"
+   ]
+  },
+  "name": "Kami of Celebration",
+  "non_ability_text": null,
+  "oracle_text": "Whenever a modified creature you control attacks, exile the top card of your library. You may play that card this turn. (Equipment, Auras you control, and counters are modifications.)\nWhenever you cast a spell from exile, put a +1/+1 counter on target creature you control.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "NEC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-02-18",
+    "text": "A creature that is equipped is considered modified no matter who controls the Equipment that's attached to it."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "A creature with a counter on it is considered modified no matter what kind of counter it is or which player put it on that creature."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "An Aura controlled by an opponent does not cause a creature you control to be modified."
+   },
+   {
+    "date": "2022-02-18",
+    "text": "You must still pay all costs and follow all normal timing rules to play a card this way. For example, you may play a land this way only during your own main phase while the stack is empty, and only if you have not yet played a land this turn."
+   }
+  ],
+  "scryfall_oracle_id": "ecfabd06-c059-4f3d-9e5f-587364033cac",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a modified creature you control attacks, exile the top card of your library. You may play that card this turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "player": {
+       "type": "Controller"
+      },
+      "position": {
+       "type": "Top"
+      },
+      "type": "ExileTop"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "permission": {
+        "duration": "UntilEndOfTurn",
+        "granted_to": 0,
+        "type": "PlayFromExile"
+       },
+       "target": {
+        "id": 0,
+        "type": "TrackedSet"
+       },
+       "type": "GrantCastingPermission"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Modified"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell from exile, put a +1/+1 counter on target creature you control.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "spell_cast_origin": {
+     "data": "Exile",
+     "type": "Equals"
+    },
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "putrefaction": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Putrefaction",
+  "non_ability_text": null,
+  "oracle_text": "Whenever a player casts a green or white spell, that player discards a card.",
+  "power": null,
+  "printings": [
+   "MMQ"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "8c4545f8-10b6-4a62-9bce-8c9ffa8b8471",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a player casts a green or white spell, that player discards a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "TriggeringPlayer"
+      },
+      "type": "Discard"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "filters": [
+      {
+       "controller": null,
+       "properties": [
+        {
+         "color": "Green",
+         "type": "HasColor"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      },
+      {
+       "controller": null,
+       "properties": [
+        {
+         "color": "White",
+         "type": "HasColor"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      }
+     ],
+     "type": "Or"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "skybeast tracker": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Giant",
+    "Archer"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Reach"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "fb8bf330-86de-566c-ae38-09bbc290c33a"
+   ],
+   "source_printing_ids": [
+    "a08da5c6-ebe7-4166-99d5-2aca5b0b529f"
+   ]
+  },
+  "name": "Skybeast Tracker",
+  "non_ability_text": null,
+  "oracle_text": "Reach\nWhenever you cast a spell with mana value 5 or greater, create a Food token. (It's an artifact with \"{2}, {T}, Sacrifice this token: You gain 3 life.\")",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "WOE"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2023-09-01",
+    "text": "If a spell has {X} in its mana cost, use the value chosen for that X to determine the mana value of that spell."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "Food is an artifact type. Even though it appears on some creatures, it's never a creature type."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "Whatever you do, don't eat the delicious cards."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "You can't sacrifice a Food to pay multiple costs. For example, you can't sacrifice a Food token to activate its own ability and also to activate Maraleaf Rider's ability."
+   }
+  ],
+  "scryfall_oracle_id": "2c53a913-8a99-4a15-9c47-e79af026dc05",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell with mana value 5 or greater, create a Food token.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Food",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Food"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "comparator": "GE",
+       "type": "Cmc",
+       "value": {
+        "type": "Fixed",
+        "value": 5
+       }
+      }
+     ],
+     "type": "Typed",
+     "type_filters": []
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "thalia's geistcaller": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "count": 1,
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Spirit"
+       }
+      ]
+     },
+     "type": "Sacrifice"
+    },
+    "description": "Sacrifice a Spirit: ~ gains indestructible until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "SelfRef"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "gain indestructible",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "keyword": "Indestructible",
+         "type": "AddKeyword"
+        }
+       ]
+      }
+     ],
+     "target": null,
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Cleric"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Lifelink"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "a701f095-a434-5605-83b7-b5865f074343"
+   ],
+   "source_printing_ids": [
+    "4531482d-9238-40de-957e-61beb5700330"
+   ]
+  },
+  "name": "Thalia's Geistcaller",
+  "non_ability_text": null,
+  "oracle_text": "Lifelink\nWhenever you cast a spell from your graveyard, create a 1/1 white Spirit creature token with flying.\nSacrifice a Spirit: This creature gains indestructible until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "C19"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-08-23",
+    "text": "The triggered ability of Thalia's Geistcaller will resolve before the spell that caused it to trigger but after targets have been chosen for that spell. It resolves even if that spell is countered."
+   },
+   {
+    "date": "2019-08-23",
+    "text": "You can sacrifice any Spirit you control to activate the last ability of Thalia's Geistcaller, not just a Spirit token it created."
+   }
+  ],
+  "scryfall_oracle_id": "ee8cf4b4-2e23-4f01-a9fc-7b47ddda31b7",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell from your graveyard, create a 1/1 white Spirit creature token with flying.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "White"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [
+       "Flying"
+      ],
+      "name": "Spirit",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Spirit"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "spell_cast_origin": {
+     "data": "Graveyard",
+     "type": "Equals"
+    },
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ }
+}

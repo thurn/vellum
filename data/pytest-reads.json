@@ -1386,6 +1386,10 @@
     "tools/tests/test_phase_bridge_b13_blocktrig.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-blocktrig.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_casts.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-casts.json"
     ]
   }
 }
