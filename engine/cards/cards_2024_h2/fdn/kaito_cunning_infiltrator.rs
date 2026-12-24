@@ -29,7 +29,8 @@ pub static EMBLEM: CardDef = card(
         Filter::Any,
     ))
     .effect(&create_tokens(you(), &NINJA, 1))])],
-);
+)
+.creating(&[&NINJA]);
 
 pub static CARD: CardDef = Printed::KaitoCunningInfiltrator
     .abilities(&[

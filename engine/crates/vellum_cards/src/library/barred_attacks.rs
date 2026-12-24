@@ -19,6 +19,7 @@ const STRENGTH: &str = names::HOLY_STRENGTH;
 
 /// Player 0 has Eriette, tapped so that she doesn't ask to attack, and is about to enchant a creature of player 1's.
 const ENCHANTING: Scenario = Scenario::setup()
+    .interaction(&[STRENGTH])
     .hand(P0, &[STRENGTH])
     .permanents(P0, &[Permanent::new(ERIETTE).tapped()])
     .battlefield(P0, &[names::PLAINS])
@@ -77,7 +78,7 @@ pub const YOUR_AURA_BARS: &[Scenario] = &[
 pub const WALKERS_AND_BATTLES: &[Scenario] = &[
     ENCHANTING
         .titled("a creature Eriette bars can't attack her controller's planeswalker")
-        .interaction(&[WALKER])
+        .interaction(&[STRENGTH])
         .battlefield(P0, &[names::PLAINS, WALKER])
         .actions(&[
             ENCHANT[0],
@@ -95,7 +96,7 @@ pub const WALKERS_AND_BATTLES: &[Scenario] = &[
         ]),
     ENCHANTING
         .titled("a creature Eriette bars attacks a battle her controller protects")
-        .interaction(&[SIEGE])
+        .interaction(&[STRENGTH, SIEGE])
         .battlefield(P1, &[GROUND, SIEGE])
         .actions(&[
             ENCHANT[0],
@@ -116,6 +117,7 @@ pub const WALKERS_AND_BATTLES: &[Scenario] = &[
 pub const ANOTHER_PLAYER: &[Scenario] =
     &[
         Scenario::new("a creature Eriette bars attacks another player")
+            .interaction(&[STRENGTH])
             .seats(3)
             .format(GameFormat::Commander)
             .at(1, P0, TurnStep::PrecombatMain)
@@ -152,7 +154,7 @@ pub const ANOTHER_PLAYER: &[Scenario] =
 /// count, and an opponent's Aura does not.
 pub const EVERY_AURA_DRAINS: &[Scenario] = &[ENCHANTING
     .titled("Eriette drains for each Aura you control, whatever it enchants")
-    .interaction(&[names::WILD_GROWTH])
+    .interaction(&[STRENGTH, names::WILD_GROWTH])
     .hand(P0, &[STRENGTH, names::WILD_GROWTH])
     .battlefield(P0, &[names::PLAINS, names::FOREST])
     .actions(&[
