@@ -19,8 +19,8 @@ build, packaging and smoke, `phone_launch.py` for phone build and launch, and
   registry of `registry.py`, and each module of `bridge/` registers its readers
   when imported, so a new reader is a new module and edits no other.
   `just card phase-coverage` (`phase_coverage.py`) reports how far the
-  translator gets on every card, by node kind and tier, and `--compare` diffs
-  two reports.
+  translator gets on every card, by blocker and tier, `--cards <kind>` lists the
+  cards one blocker alone stops, and `--compare` diffs two reports.
 - `tools/worker/intake/` receives telemetry replays and bug reports for R2.
   `src/vellum_tools/intake/` files reports and Sentry crashes in Ignite.
 

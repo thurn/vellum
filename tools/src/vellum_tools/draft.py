@@ -100,6 +100,8 @@ class PhaseCandidates:
     note: str = ""
     build: Build = field(default_factory=Build)
     keyword_clauses: frozenset[str] = frozenset()
+    # The keywords Phase lists that nothing reads, by Phase's names.
+    unread_keywords: frozenset[str] = frozenset()
 
 
 def phase_candidates(
@@ -141,6 +143,7 @@ def phase_candidates(
         reading.rejected.append(Clause("", str(error), error.node_kind))
     known = store_cards.keywords()
     keywords: set[str] = set()
+    unread: set[str] = set()
     for keyword in phase_draft.items(entry.get("keywords", [])):
         if isinstance(keyword, str) and keyword in phase_draft.registry.KEYWORDS:
             reading.keyword(keyword, keyword)
@@ -150,10 +153,14 @@ def phase_candidates(
                 keywords.add(text)
             elif keyword.lower() in known:
                 keywords.add(keyword.lower())
+            else:
+                unread.add(keyword)
         elif (
             name := phase_draft.keywords.name(keyword)
         ) in phase_draft.registry.KEYWORDS:
             reading.keyword(str(name), keyword)
+        elif name is not None:
+            unread.add(name)
     abilities = phase_draft.items(entry.get("abilities", []))
     modes = modal_modes(entry.get("modal"), abilities)
     for field_name in phase_draft.card.FIELDS:
@@ -227,7 +234,17 @@ def phase_candidates(
         tuple(reading.rejected),
         build=build,
         keyword_clauses=frozenset(reading.keyword_clauses | set(build.face_lines)),
+        unread_keywords=frozenset(unread),
     )
+
+
+def unread_keyword(sentence: str, unread: frozenset[str]) -> str | None:
+    """The keyword of `unread` that the clause, such as "flying, cycling {2}", writes."""
+    for name in sorted(unread):
+        spelled = KEYWORDS.get(name, re.sub(r"(?<!^)(?=[A-Z])", " ", name).lower())
+        if re.search(rf"(?:^|[,;] ){re.escape(spelled)}\b", sentence, re.IGNORECASE):
+            return name
+    return None
 
 
 def modal_modes(modal: object, abilities: list[object]) -> set[int]:
@@ -445,6 +462,10 @@ def compose_face(
         part for line in phase.keyword_clauses for part in clauses(line, context)
     }
     keyword_abilities: list[Ability] = []
+    # Where in `unresolved` each clause with neither a candidate nor a rejection is, and
+    # the candidates some clause used: together they say why the clause has no match.
+    unexplained: list[int] = []
+    used: list[Candidate] = []
     # Each ability taken from Phase whose clauses an audited candidate also matches, with
     # that candidate's card and the clauses. A spell's clauses, which merge into one
     # ability, are kept in `spell_clauses` and compared whole below.
@@ -490,14 +511,17 @@ def compose_face(
                 ),
                 None,
             )
-            unresolved.append(
-                Clause(sentence, rejection.reason, rejection.node_kind)
-                if rejection
-                else Clause(sentence, "No matching translated or rendered ability")
-            )
+            if rejection is None:
+                unexplained.append(len(unresolved))
+                unresolved.append(Clause(sentence, ""))
+            else:
+                unresolved.append(
+                    Clause(sentence, rejection.reason, rejection.node_kind)
+                )
             index += 1
         else:
             size, candidate = match
+            used.append(candidate)
             abilities = (candidate.ability, *candidate.following)
             covered.extend(abilities)
             if candidate.keyword:
@@ -505,6 +529,24 @@ def compose_face(
             else:
                 spell_clauses.extend(text[index : index + size])
             index += size
+    mode_lines = {
+        part
+        for line in oracle.text.splitlines()
+        if line.startswith("•")
+        for part in clauses(line, context)
+    }
+    unused = any(candidate not in used for candidate in phase.abilities)
+    for at in unexplained:
+        sentence = unresolved[at].text
+        if sentence in mode_lines:
+            reason = "Mode line with no matching ability"
+        elif keyword := unread_keyword(sentence, phase.unread_keywords):
+            reason = f"keyword:{keyword}"
+        elif unused:
+            reason = "Translated ability text differs"
+        else:
+            reason = "No translated ability"
+        unresolved[at] = Clause(sentence, reason)
     for rejection in phase.rejected:
         if not rejection.text:
             unresolved.append(

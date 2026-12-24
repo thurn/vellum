@@ -3,14 +3,19 @@
 Every card record is classified with `set_plan.classify` and a `draft.Drafter` that has no
 renderer, so the report measures what the translator alone can draft. It prints the tier
 counts, the cards with a complete draft, the Phase status counts, and the most common
-blockers, and writes `$VELLUM_CACHE/phase/coverage-report.json`. `--compare <report>` shows
-the change since an earlier report, and `--crate <name>` limits the run to one card crate.
+blockers, and writes `$VELLUM_CACHE/phase/coverage-report.json`. A card's blockers come
+from its own draft, one for each unresolved clause: the clause's node kind, or its reason.
+`set_plan`'s vocabulary groups are not used, because they drop a blocker that some written
+card also has. `--compare <report>` shows the change since an earlier report,
+`--cards <kind>` lists the cards that one blocker alone stops, and `--crate <name>` limits
+the run to one card crate.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import tempfile
 from collections import Counter
@@ -25,13 +30,18 @@ from . import (
     draft,
     paths,
     phase_data,
+    render_diff,
     set_groups,
     set_plan,
 )
 
 Json = card_store.Json
-TOP = 40
+TOP = 60
 MOVERS = 10
+# How a report's blockers were counted. A report without it counted them another way.
+BLOCKERS_FROM = "draft"
+# Reasons group only without the numbers that name one card's thing.
+LONG_NUMBER = re.compile(r"\d{7,}")
 
 
 def report_path() -> Path:
@@ -41,6 +51,41 @@ def report_path() -> Path:
 def no_render(names: list[str]) -> str:
     """The coverage run drafts from Phase alone, so no card is ever rendered."""
     return "no render"
+
+
+class CoverageDrafter(draft.Drafter):
+    """A drafter that keeps each draft, so that the blockers are read from the draft that
+    `set_plan.classify` made."""
+
+    def __init__(self, sources: card.Sources) -> None:
+        super().__init__(sources, no_render, audit=False)
+        self.drafts: dict[tuple[str, bool], draft.Draft] = {}
+
+    def draft(self, record: Json, *, phase_gap: bool = False) -> draft.Draft:
+        key = (str(record["name"]), phase_gap)
+        if key not in self.drafts:
+            self.drafts[key] = super().draft(record, phase_gap=phase_gap)
+        return self.drafts[key]
+
+
+def draft_blockers(proposal: draft.Draft) -> list[str]:
+    """What blocks an incomplete draft."""
+    kinds = {
+        LONG_NUMBER.sub("#", clause.node_kind or clause.reason)
+        for clause in proposal.unresolved
+    }
+    return sorted(kinds or {proposal.source_note or "no draft"})
+
+
+def phase_cannot_supply(record: Json, data: dict[str, Json], gaps: set[str]) -> bool:
+    """Whether Phase reports a gap for the card or has no entry for it, or for a face of
+    a card whose faces are drafted one by one."""
+    names = [str(record["name"])]
+    if record.get("layout") in draft.FACE_LAYOUTS:
+        names = [face.name for face in render_diff.oracle_faces(record)]
+    return str(record["name"]).casefold() in gaps or any(
+        name.lower() not in data for name in names
+    )
 
 
 def flagged(value: object) -> bool:
@@ -83,6 +128,7 @@ class Report:
     def packet(self) -> Json:
         return {
             "phase_release": self.release,
+            "blockers_from": BLOCKERS_FROM,
             "counts": self.counts,
             "cards": self.cards,
         }
@@ -121,27 +167,30 @@ def measure(
     sources: card.Sources,
     drafter: draft.Drafter | None = None,
 ) -> Report:
-    drafter = drafter or draft.Drafter(sources, no_render)
+    drafter = drafter or CoverageDrafter(sources)
     gaps = phase_data.read_gaps()
     data = drafter.phase
+    gap_names = set() if isinstance(gaps, str) else gaps
+    entries = {} if isinstance(data, str) else data
     escalations = cast(dict[str, Json], set_plan.read_object(sources.escalations))
-    plan = set_plan.classify(
-        records, drafter, escalations, set(), set() if isinstance(gaps, str) else gaps
-    )
+    plan = set_plan.classify(records, drafter, escalations, set(), gap_names)
     tier_of: dict[str, str] = {name: "implemented" for name in plan.implemented}
     for tier, names in plan.tiers.items():
         tier_of.update({name: tier for name in names})
-    blockers: dict[str, list[str]] = {}
-    for group, cards in plan.vocabulary.items():
-        if group.kind == "phase":
-            for name in cards:
-                blockers.setdefault(name, []).append(group.label)
     report = Report(release=release_of())
     status: Counter[str] = Counter()
     for record in records:
         name = str(record["name"])
         tier = tier_of[name]
-        report.cards[name] = {"tier": tier, "blockers": sorted(blockers.get(name, []))}
+        row: Json = {"tier": tier, "blockers": []}
+        if tier != "implemented":
+            gap = name.casefold() in gap_names
+            proposal = drafter.draft(record, phase_gap=gap)
+            if not proposal.complete:
+                row["blockers"] = draft_blockers(proposal)
+                if phase_cannot_supply(record, entries, gap_names):
+                    row["phase_cannot_supply"] = True
+        report.cards[name] = row
         status.update(phase_status(name, data, gaps))
     report.counts = {
         "cards": len(records),
@@ -150,6 +199,12 @@ def measure(
             for tier, names in {"implemented": plan.implemented, **plan.tiers}.items()
         },
         "complete_drafts": len(plan.tiers["drafted"]),
+        "incomplete_drafts": sum(
+            bool(row["blockers"]) for row in report.cards.values()
+        ),
+        "phase_cannot_supply": sum(
+            "phase_cannot_supply" in row for row in report.cards.values()
+        ),
         **{
             f"phase:{key}": status[key]
             for key in (
@@ -164,17 +219,28 @@ def measure(
 
 
 def blocker_table(cards: dict[str, Json]) -> list[tuple[str, int, int]]:
-    """Each node kind with the cards it blocks and the cards it alone blocks, most first."""
+    """Each blocker with the cards it blocks and the cards it alone blocks, most first. A
+    card that Phase cannot supply is never counted as alone: no reader would draft it.
+    """
     blocked: Counter[str] = Counter()
     alone: Counter[str] = Counter()
     for row in cards.values():
         kinds = cast(list[str], row["blockers"])
         blocked.update(kinds)
-        if len(kinds) == 1:
+        if len(kinds) == 1 and not row.get("phase_cannot_supply"):
             alone[kinds[0]] += 1
     return sorted(
         ((kind, count, alone[kind]) for kind, count in blocked.items()),
         key=lambda row: (-row[1], row[0]),
+    )
+
+
+def stopped_alone(cards: dict[str, Json], kind: str) -> list[str]:
+    """The cards that the blocker `kind` alone stops."""
+    return sorted(
+        name
+        for name, row in cards.items()
+        if row["blockers"] == [kind] and not row.get("phase_cannot_supply")
     )
 
 
@@ -186,11 +252,13 @@ def render(report: Report) -> Iterable[str]:
         if key.startswith("tier:"):
             yield f"{key[5:]:20}{value:6}"
     yield f"\n{'Complete drafts':20}{counts['complete_drafts']:6}"
+    yield f"{'Incomplete drafts':20}{counts['incomplete_drafts']:6}"
+    yield f"{'  Phase cannot supply':20}{counts['phase_cannot_supply']:6}"
     yield "\nPhase status         Cards"
     for key, value in counts.items():
         if key.startswith("phase:"):
             yield f"{key[6:]:25}{value:6}"
-    yield f"\nTop {TOP} blockers by node kind\n{'Blocked':>8}{'Alone':>8}  Node kind"
+    yield f"\nTop {TOP} blockers\n{'Blocked':>8}{'Alone':>8}  Node kind or reason"
     for kind, count, alone in blocker_table(report.cards)[:TOP]:
         yield f"{count:8}{alone:8}  {kind}"
 
@@ -201,6 +269,12 @@ def compare(report: Report, earlier: Json) -> Iterable[str]:
     for key, value in report.counts.items():
         old = before.get(key, 0)
         yield f"{key:28}{old:7} -> {value:7}  ({value - old:+d})"
+    if earlier.get("blockers_from") != BLOCKERS_FROM:
+        yield (
+            "\nThe counts of blockers are not comparable with this report, which counted "
+            "them from the set plan's vocabulary groups."
+        )
+        return
     old_table = {
         kind: count
         for kind, count, _ in blocker_table(
@@ -253,7 +327,7 @@ def run(
         except (OSError, ValueError) as error:
             print(f"Cannot read {args.compare}: {error}", file=sys.stderr)
             return 1
-    drafter = draft.Drafter(sources, no_render)
+    drafter = CoverageDrafter(sources)
     if isinstance(drafter.phase, str):
         print(drafter.phase, file=sys.stderr)
         return 1
@@ -262,8 +336,14 @@ def run(
         print(f"No cards for crate {args.crate!r}", file=sys.stderr)
         return 1
     report = measure(records, sources, drafter)
-    for line in render(report):
-        print(line)
+    if args.cards:
+        names = stopped_alone(report.cards, args.cards)
+        print(f"{len(names)} cards that {args.cards} alone stops")
+        for name in names:
+            print(name)
+    else:
+        for line in render(report):
+            print(line)
     if earlier is not None:
         for line in compare(report, earlier):
             print(line)
@@ -283,5 +363,8 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     )
     parser.add_argument(
         "--crate", help="only the cards first printed in this card crate"
+    )
+    parser.add_argument(
+        "--cards", metavar="KIND", help="list the cards that this blocker alone stops"
     )
     parser.set_defaults(func=run)
