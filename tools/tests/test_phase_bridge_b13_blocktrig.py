@@ -95,3 +95,15 @@ def test_that_creature_is_the_other_one() -> None:
         "&Filter::Types(Types::CREATURE)) }).effect(&Effect::DealDamage { to: "
         "Recipients::Permanents(Objects::TriggeredOn), amount: Amount::Fixed(1) })"
     ]
+
+
+def test_a_borrowed_subtype_filter_has_its_own_const_block() -> None:
+    other = {
+        "type": "Typed",
+        "type_filters": [{"Subtype": "Vampire"}],
+        "controller": None,
+        "properties": [],
+    }
+    said = "Whenever ~ blocks or becomes blocked by a Vampire, ~ deals 1 damage to that creature."
+    changed = read("ornery goblin", description=said, valid_target=other)[0][0]
+    assert "const { Filter::Subtype(Subtype::Vampire) }" in changed

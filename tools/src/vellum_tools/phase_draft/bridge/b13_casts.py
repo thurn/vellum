@@ -27,7 +27,6 @@ from ..registry import PROPERTIES, TRIGGER_WRAPPERS, TriggerReader
 from ..subtypes import subtype_variants
 from ..targets import filter_of
 from ..trigger_events import BATTLEFIELD
-from .b13_trigsubj import lasting
 from .b2_targets_filter import (
     CAST_PHRASE,
     LISTED_SPELL,
@@ -491,7 +490,9 @@ def qualified_cast(node: Node, build: Build) -> list[Ability]:
             "trigger.optional: differs from its effect", "trigger.optional"
         )
     spell = filter_code(branches, build)
-    spell = lasting(spell)
+    if "&" in spell:
+        # Its own const block, so that a filter built by a const fn lives long enough.
+        spell = f"const {{ {spell} }}"
     subject = "Another" if other else "A"
     if origin is None:
         if other:

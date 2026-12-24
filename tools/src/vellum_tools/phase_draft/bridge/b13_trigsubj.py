@@ -137,10 +137,17 @@ def triggered(trigger: str) -> str:
     return f"Ability::triggered(&const {{ {trigger} }})"
 
 
+# A filter expression that borrows, or that calls a const fn: `Filter::Subtype(..)`,
+# `Filter::Colors(..)`, `Filter::stat(..)` or a prelude function. A borrow of what a const fn
+# returns does not live past its statement unless a const block holds it.
+CONSTRUCTED: re.Pattern[str] = re.compile(
+    r"&|::(?:Subtype|Colors|stat)\(|(?<![\w:])[a-z_]\w*\("
+)
+
+
 def lasting(code: str) -> str:
-    """`code` in its own const block if it borrows something, so that what a const fn
-    builds inside it lives long enough."""
-    return f"const {{ {code} }}" if "&" in code else code
+    """`code`, which the caller borrows, in its own const block where that needs one."""
+    return f"const {{ {code} }}" if CONSTRUCTED.search(code) else code
 
 
 def object_filter(value: object, event: str, build: Build) -> str:
