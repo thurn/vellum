@@ -26,7 +26,7 @@ from .draft_borrow import portable_ability as portable_ability
 from .draft_borrow import rendered_candidates as rendered_candidates
 from .draft_reading import Candidate as Candidate
 from .phase_draft import shapes
-from .phase_draft.bridge import b13_keywords
+from .phase_draft.bridge import b13_duals, b13_keywords
 from .phase_draft.build import token_face
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
@@ -175,11 +175,8 @@ def phase_candidates(
             if field_name == "modal" and modes:
                 value = {**cast(Json, value), "modes": [abilities[i] for i in modes]}
             reading.card_field(field_name, value)
-    intrinsic = {
-        f"Ability::tap_for_mana(ManaSet::one(ManaColor::{color}))"
-        for subtype, color in phase_draft.BASIC_LAND_COLORS.items()
-        if subtype in land_types
-    }
+    intrinsic = b13_duals.builders(land_types)
+    listed_intrinsic: list[Ability] = []
     triggers = phase_draft.items(entry.get("triggers", []))
     lists = phase_draft.registry
     consumed = {
@@ -220,13 +217,11 @@ def phase_candidates(
             if isinstance(description, str):
                 description = clause_text.description(raw, description)
             try:
-                if (
-                    description is None
-                    and field_name == "abilities"
-                    and intrinsic
-                    and phase_draft.ability(raw).builder in intrinsic
-                ):
-                    continue
+                if description is None and field_name == "abilities" and intrinsic:
+                    drafted = phase_draft.ability(raw)
+                    if drafted.builder in intrinsic:
+                        listed_intrinsic.append(drafted)
+                        continue
             except Unsupported as error:
                 reading.rejected.append(Clause("", str(error), error.node_kind))
                 continue
@@ -236,6 +231,13 @@ def phase_candidates(
                 None if isinstance(description, str) and description else field_name,
                 another=clause_text.excludes_self(field_name, raw),
             )
+    if listed_intrinsic:
+        try:
+            said, mana_abilities = b13_duals.line(land_types, listed_intrinsic)
+        except Unsupported as error:
+            reading.rejected.append(Clause("", str(error), error.node_kind))
+        else:
+            reading.attempt(said, lambda: mana_abilities)
     reading.unmatched_drops()
     return PhaseCandidates(
         tuple(reading.abilities),

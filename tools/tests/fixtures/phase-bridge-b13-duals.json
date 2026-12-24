@@ -1,0 +1,429 @@
+{
+ "Alpine Meadow": {
+  "record": {
+   "name": "Alpine Meadow",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Alpine Meadow",
+     "type_line": "Snow Land — Mountain Plains",
+     "oracle_text": "({T}: Add {R} or {W}.)\nThis land enters tapped."
+    }
+   ]
+  },
+  "phase": {
+   "name": "Alpine Meadow",
+   "mana_cost": {
+    "type": "NoCost"
+   },
+   "card_type": {
+    "supertypes": [
+     "Snow"
+    ],
+    "core_types": [
+     "Land"
+    ],
+    "subtypes": [
+     "Mountain",
+     "Plains"
+    ]
+   },
+   "power": null,
+   "toughness": null,
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "({T}: Add {R} or {W}.)\nThis land enters tapped.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [
+    {
+     "kind": "Activated",
+     "effect": {
+      "type": "Mana",
+      "produced": {
+       "type": "Fixed",
+       "colors": [
+        "White"
+       ]
+      }
+     },
+     "cost": {
+      "type": "Tap"
+     },
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "is_mana_ability": true
+    },
+    {
+     "kind": "Activated",
+     "effect": {
+      "type": "Mana",
+      "produced": {
+       "type": "Fixed",
+       "colors": [
+        "Red"
+       ]
+      }
+     },
+     "cost": {
+      "type": "Tap"
+     },
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "is_mana_ability": true
+    }
+   ],
+   "triggers": [],
+   "static_abilities": [],
+   "replacements": [
+    {
+     "event": "Moved",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "SetTapState",
+       "target": {
+        "type": "SelfRef"
+       },
+       "scope": {
+        "type": "Single"
+       },
+       "state": {
+        "type": "Tap"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "mode": {
+      "type": "Mandatory"
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "description": "~ enters tapped.",
+     "condition": null,
+     "destination_zone": "Battlefield"
+    }
+   ],
+   "color_override": null,
+   "color_identity": [
+    "Red",
+    "White"
+   ],
+   "scryfall_oracle_id": "8c281ebe-d9a1-48af-b58b-19c55aa4625b",
+   "metadata": {
+    "source_printing_ids": [
+     "8702d6b9-bb01-4841-a76d-4a576066c772"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "KHM"
+   ],
+   "rulings": [
+    {
+     "date": "2021-02-05",
+     "text": "Snow is a supertype, not a card type. It has no rules meaning or function by itself, but spells and abilities may refer to it."
+    },
+    {
+     "date": "2021-02-05",
+     "text": "Snow isn't a type of mana. If an effect says you may spend mana as though it were any type, you can't pay for {S} using mana that wasn't produced by a snow source."
+    },
+    {
+     "date": "2021-02-05",
+     "text": "Some cards have additional effects for each {S} spent to cast them. You can cast these spells even if you don't spend any snow mana to cast them; their additional effects simply won't do anything."
+    },
+    {
+     "date": "2021-02-05",
+     "text": "The Kaldheim set doesn't have any cards with mana costs that include {S}, but some previous sets do. If an effect says such a spell costs {1} less to cast, that reduction doesn't apply to any {S} costs. This is also true for activated abilities that include {S} in their activation costs and effects that reduce those costs."
+    },
+    {
+     "date": "2021-02-05",
+     "text": "The {S} symbol is a generic mana symbol. It represents a cost that can be paid by one mana that was produced by a snow source. That mana can be any color or colorless."
+    }
+   ],
+   "rarities": [
+    "common"
+   ]
+  }
+ },
+ "Raugrin Triome": {
+  "record": {
+   "name": "Raugrin Triome",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Raugrin Triome",
+     "type_line": "Land — Island Mountain Plains",
+     "oracle_text": "({T}: Add {U}, {R}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Raugrin Triome",
+   "mana_cost": {
+    "type": "NoCost"
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Land"
+    ],
+    "subtypes": [
+     "Island",
+     "Mountain",
+     "Plains"
+    ]
+   },
+   "power": null,
+   "toughness": null,
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "({T}: Add {U}, {R}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    {
+     "Cycling": {
+      "type": "Mana",
+      "data": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 3
+      }
+     }
+    }
+   ],
+   "abilities": [
+    {
+     "kind": "Activated",
+     "effect": {
+      "type": "Mana",
+      "produced": {
+       "type": "Fixed",
+       "colors": [
+        "White"
+       ]
+      }
+     },
+     "cost": {
+      "type": "Tap"
+     },
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "is_mana_ability": true
+    },
+    {
+     "kind": "Activated",
+     "effect": {
+      "type": "Mana",
+      "produced": {
+       "type": "Fixed",
+       "colors": [
+        "Blue"
+       ]
+      }
+     },
+     "cost": {
+      "type": "Tap"
+     },
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "is_mana_ability": true
+    },
+    {
+     "kind": "Activated",
+     "effect": {
+      "type": "Mana",
+      "produced": {
+       "type": "Fixed",
+       "colors": [
+        "Red"
+       ]
+      }
+     },
+     "cost": {
+      "type": "Tap"
+     },
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "is_mana_ability": true
+    },
+    {
+     "kind": "Activated",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": {
+      "type": "Composite",
+      "costs": [
+       {
+        "type": "Mana",
+        "cost": {
+         "type": "Cost",
+         "shards": [],
+         "generic": 3
+        }
+       },
+       {
+        "type": "Discard",
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "filter": null,
+        "random": false,
+        "self_ref": true
+       }
+      ]
+     },
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "activation_zone": "Hand",
+     "ability_tag": {
+      "type": "Cycling"
+     },
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "consumes_source": true
+    }
+   ],
+   "triggers": [],
+   "static_abilities": [],
+   "replacements": [
+    {
+     "event": "Moved",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "SetTapState",
+       "target": {
+        "type": "SelfRef"
+       },
+       "scope": {
+        "type": "Single"
+       },
+       "state": {
+        "type": "Tap"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "mode": {
+      "type": "Mandatory"
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "description": "~ enters tapped.",
+     "condition": null,
+     "destination_zone": "Battlefield"
+    }
+   ],
+   "color_override": null,
+   "color_identity": [
+    "Red",
+    "Blue",
+    "White"
+   ],
+   "scryfall_oracle_id": "c7fa1dda-9312-4ec8-82cd-a1ba7bc33497",
+   "metadata": {
+    "source_printing_ids": [
+     "02138fbb-3962-4348-8d31-faaefba0b8b2",
+     "c303a627-cce3-4045-81f8-fe7427e0a941"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "IKO",
+    "PIKO",
+    "PRM"
+   ],
+   "rarities": [
+    "rare"
+   ]
+  }
+ }
+}
