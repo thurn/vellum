@@ -1436,6 +1436,10 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b14-turncounts.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_counters.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b14-counters.json"
     ]
   }
 }

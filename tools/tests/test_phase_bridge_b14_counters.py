@@ -30,8 +30,7 @@ def read(card: str, list_name: str, index: int = 0) -> str:
     build = Build(oracle_lines=lines.splitlines(), card_name=name)
     build.card_type = entry.get("card_type")
     if list_name == "triggers":
-        [drafted] = abilities(raw, build)
-        return drafted.expression()
+        return "\n".join(drafted.expression() for drafted in abilities(raw, build))
     return ability(raw, build).expression()
 
 
@@ -111,9 +110,7 @@ def test_a_filter_names_a_counter_kind() -> None:
 
 
 def test_an_unknown_counter_cost_count_is_refused() -> None:
-    raw = cast(Json, CARDS["hexavus"])
-    assert raw
-    entry = copy.deepcopy(raw)
+    entry = copy.deepcopy(CARDS["hexavus"])
     costs = cast(Json, cast(list[Json], entry["abilities"])[0]["cost"])
     removal = next(
         part
