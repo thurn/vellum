@@ -1,10 +1,16 @@
-//! The mark of a permanent that has dealt damage, for "as long as it hasn't dealt damage yet".
+//! The mark of a permanent that has dealt damage, for "as long as it hasn't dealt damage yet", and
+//! the record of what dealt damage this turn, for "three or more sources you controlled dealt
+//! damage this turn" and "a creature that dealt damage this turn".
 //!
 //! Implements: none. The damage module declares CR 120.
 
+use crate::combat::stacks;
 use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{ObjectRef, State};
+use crate::state::{Count, ObjectRef, State};
+use vellum_kernel::Number as _;
 use vellum_kernel::memos::ObjectMarks;
 
 /// Marks the permanent `source` as having dealt damage
@@ -21,4 +27,31 @@ pub(super) fn mark<L: Layout>(s: &mut State<L>, source: ObjectRef<L>) -> Result<
         s.mark(source.slot, ObjectMarks::DEALT_DAMAGE)?;
     }
     Ok(())
+}
+
+/// Records that `source` dealt damage this turn while `player` controlled it, and counts it for
+/// them the first time ([`vellum_card::Tally::DamageSources`]). The source may be a spell, or a
+/// permanent that has left by the time its ability deals the damage ([CR 120.1]): "An object that
+/// deals damage is the source of that damage." Each token of a stack is a source of its own. Only
+/// damage that is dealt comes here, after prevention. Out of line: only a game with a card that
+/// asks comes here.
+///
+/// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+#[cold]
+#[inline(never)]
+pub(super) fn record<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    player: Seat,
+) -> Result<(), Full> {
+    let s = &mut *game.state;
+    if !s.note_damage_source(player, source)? {
+        return Ok(());
+    }
+    let sources = if s.is_current(source) {
+        stacks::attacker_count(s, source.slot)?
+    } else {
+        L::Count::ONE
+    };
+    s.count_by(game.table, Count::DamageSources, player, sources)
 }

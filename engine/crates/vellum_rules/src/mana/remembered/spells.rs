@@ -43,6 +43,7 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token
@@ -131,6 +132,7 @@ pub(super) fn spell_has_chosen(
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

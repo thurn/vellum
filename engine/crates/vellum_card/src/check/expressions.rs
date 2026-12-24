@@ -252,11 +252,14 @@ impl Scope<'_> {
             Amount::Tally(_, crate::Tally::NoncombatDamage(crate::ManaColor::Colorless), _) => {
                 Err(Malformed::Tally)
             }
-            // Each permanent is judged as it enters, and each spell as it becomes cast, when
-            // nothing resolves and no permanent reads the filter.
+            // Each permanent is judged as it enters, each spell as it becomes cast, and each card
+            // as it is put into a graveyard, when nothing resolves and no permanent reads the
+            // filter.
             Amount::Tally(
                 _,
-                crate::Tally::EnteredMatching(filter) | crate::Tally::SpellsCastMatching(filter),
+                crate::Tally::EnteredMatching(filter)
+                | crate::Tally::SpellsCastMatching(filter)
+                | crate::Tally::PutIntoGraveyard { filter, .. },
                 _,
             ) if filter.needs_a_resolution() || filter.reads_source_power() => {
                 Err(Malformed::Tally)

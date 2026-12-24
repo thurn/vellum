@@ -14,6 +14,7 @@ pub(in crate::table) use facts::{counted_casts, entered_filters, history_filters
 mod game;
 mod given_costs;
 mod keywords;
+mod rule_facts;
 use game::mana_change_capabilities;
 pub(in crate::table) use game::{
     before_state_actions, granted_trigger, life_gain_rules, merged_listen_away, target_prices,
@@ -687,6 +688,10 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Filter::HasDealtDamage`]), so a permanent's source of damage is marked
         /// ([`crate::memos::ObjectMarks::DEALT_DAMAGE`]).
         DealtDamageMark = 175,
+        /// A card asks what dealt damage this turn (`vellum_card`'s `Tally::DamageSources` and
+        /// `Filter::DealtDamageAsSourceThisTurn`), so each source of damage is recorded for the
+        /// turn ([`crate::State::note_damage_source`]).
+        RecordsDamageSources = 196,
         /// A card reads [`vellum_card::Objects::WasAttachedToThis`], so what is attached to a
         /// permanent is remembered as it leaves the battlefield.
         ReadsFormerAttachments = 161,

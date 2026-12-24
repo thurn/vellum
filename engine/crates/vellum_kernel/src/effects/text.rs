@@ -133,6 +133,7 @@ impl<L: Layout> State<L> {
                 | Payload::Damage(_)
                 | Payload::EntersWith(..)
                 | Payload::Replacing(_)
+                | Payload::DamageSource(_)
                 | Payload::Mana(_) => continue,
             };
             self.push_effect(e.source, effect, e.duration, e.timestamp)?;

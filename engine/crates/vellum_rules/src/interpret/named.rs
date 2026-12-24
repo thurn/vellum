@@ -208,6 +208,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
+            | Filter::DealtDamageAsSourceThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token

@@ -1531,5 +1531,26 @@
     "scenario": "The Bats arrive although Bat Colony was destroyed in response",
     "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
     "reason": "XMage's watcher drops its count of the mana from Caves as Bat Colony leaves the battlefield, so the enters ability creates no Bat. What was spent to cast it is its last known information, and two of that mana came from Caves (Forge and Vellum agree)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Case of the Gorgon's Kiss",
+    "scenario": "A token and an animated land are no creature cards",
+    "cr": "CR 109.2a (https://yawgatog.com/resources/magic-rules/#R1092a): \"If a spell or ability uses a description of an object that includes the word “card” and the name of a zone, it means a card matching that description in the stated zone.\"",
+    "reason": "Forge judges each card as it last was on the battlefield, so it counts the animated Mutavault and solves the Case. The card's ruling says that a noncreature card that has become a creature on the battlefield will not count when it's put into a graveyard."
+  },
+  {
+    "oracle": "forge",
+    "card": "Case of the Gorgon's Kiss",
+    "scenario": "A creature card that was a copy of an artifact is a creature card",
+    "cr": "CR 109.2a (https://yawgatog.com/resources/magic-rules/#R1092a): \"If a spell or ability uses a description of an object that includes the word “card” and the name of a zone, it means a card matching that description in the stated zone.\"",
+    "reason": "Forge judges each card as it last was on the battlefield, so it leaves out the Clever Impersonator that was a copy of Tormod's Crypt. The card's ruling says that a creature card that has become a noncreature permanent will count when it's put into a graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Case of the Gorgon's Kiss",
+    "scenario": "The cards of a merged creature are two creature cards",
+    "cr": "CR 731.3 (https://yawgatog.com/resources/magic-rules/#R7313): \"If a merged permanent leaves the battlefield, one permanent leaves the battlefield and each of the individual components are put into the appropriate zone.\"",
+    "reason": "XMage counts the merged creature as one card, where two creature cards were put into the graveyard."
   }
 ]

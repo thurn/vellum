@@ -11,7 +11,9 @@ use vellum_card::{
 };
 
 use super::body::{body_capabilities, restriction_capabilities};
-use super::facts::{facts_read_by, facts_read_by_condition, is_counter_payment};
+use super::facts::{
+    facts_read_by, facts_read_by_condition, facts_read_by_cost_filters, is_counter_payment,
+};
 use super::keywords::{counter_capabilities, keyword_capabilities, keyword_grants};
 use super::{Capabilities, Capability, granted_trigger};
 use crate::rule_changes::RuleKind;
@@ -595,6 +597,10 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         .any(is_counter_payment)
     {
         found |= Capability::PlayerCounters.bit();
+    }
+    // What a filter of the cost asks, as "sacrifice a creature that dealt damage this turn" does.
+    for part in face.additional_cost {
+        found |= facts_read_by_cost_filters(part);
     }
     found |= timing_capabilities(face);
     found |= cost_choice_capabilities(face);

@@ -2,7 +2,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, CANT_BE_COUNTERED, CardDef, Filter, Governed, Objects, RuleChange,
-    SpellCost,
+    SpellCost, ZoneSet,
 };
 
 use crate::event::Replaces;
@@ -114,6 +114,15 @@ fn number_for(
                 && (ability.condition()).is_some_and(crate::static_ability::reads_as_asked) =>
         {
             rules.keep_condition(id, ability.condition(), first);
+            Ok(Replaces::PLAYER_RULE_CHANGE)
+        }
+        // "This spell costs {3} less to cast if you've sacrificed an artifact this turn.": only the
+        // spell with it reads it, as its cost is determined, and asks whatever condition a
+        // resolving ability may (the rules' `continuous::spell_cost`). No layer reads it.
+        (true, true)
+            if matches!(rule.what, Governed::SpellCosts { .. })
+                && ability.zones() == ZoneSet::STACK =>
+        {
             Ok(Replaces::PLAYER_RULE_CHANGE)
         }
         (true, true)

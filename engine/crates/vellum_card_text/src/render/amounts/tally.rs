@@ -4,6 +4,7 @@
 use crate::effect::{Players, Span, Tally};
 
 use super::super::Ctx;
+use super::super::conditions::from_where;
 use super::super::filters::Kind;
 use super::super::words::mana_color;
 
@@ -12,6 +13,43 @@ impl Ctx {
     fn entered_amount(&mut self, what: &str, players: Players, when: &str) -> String {
         let whose = self.possessive(players);
         format!("the number of {what} that entered the battlefield under {whose} control {when}")
+    }
+
+    /// "The number of [creatures] that left the battlefield under [players'] control [when]".
+    fn left_amount(&mut self, what: &str, players: Players, when: &str) -> String {
+        let whose = self.possessive(players);
+        format!("the number of {what} that left the battlefield under {whose} control {when}")
+    }
+
+    /// "The number of artifacts that were put into graveyards from the battlefield this turn",
+    /// "the number of creatures that attacked this turn", "the number of sources you controlled
+    /// that dealt damage this turn".
+    fn remembered_amount(
+        &mut self,
+        players: Players,
+        tally: Tally,
+        who: &str,
+        when: &str,
+    ) -> String {
+        if let Tally::PutIntoGraveyard { filter, from } = tally {
+            let (noun, kind) = self.buried(*filter);
+            let what = noun.some_of_each(kind);
+            let graveyards = self.graveyards_of(players);
+            let from = from_where(from);
+            return format!(
+                "the number of {what} that were put into {graveyards} from {from} {when}"
+            );
+        }
+        let (what, did) = if tally == Tally::DamageSources {
+            ("sources", "dealt damage")
+        } else {
+            ("creatures", "attacked")
+        };
+        if players == Players::EachPlayer {
+            format!("the number of {what} that {did} {when}")
+        } else {
+            format!("the number of {what} {who} controlled that {did} {when}")
+        }
     }
 
     /// "The number of [tally] [players] [span]", the sum over the players: the life they
@@ -62,6 +100,9 @@ impl Ctx {
                 "the amount of noncombat damage {} sources {who} controlled dealt {when}",
                 mana_color(color)
             ),
+            Tally::DamageSources | Tally::CreaturesAttacked | Tally::PutIntoGraveyard { .. } => {
+                self.remembered_amount(players, tally, &who, when)
+            }
             Tally::CreaturesDied if every => format!("the number of creatures that died {when}"),
             Tally::CreaturesDied => {
                 format!("the number of creatures {who} controlled that died {when}")
@@ -70,14 +111,8 @@ impl Ctx {
             Tally::Crimes => format!("the number of crimes {who} committed {when}"),
             // A flag kind is a number only in a comparison with 0 or 1, which `check` keeps to
             // conditions (`render::conditions::tally`).
-            Tally::PermanentsLeft => format!(
-                "the number of permanents that left the battlefield under {} control {when}",
-                self.possessive(players)
-            ),
-            Tally::NonlandsLeft => format!(
-                "the number of nonland permanents that left the battlefield under {} control {when}",
-                self.possessive(players)
-            ),
+            Tally::PermanentsLeft => self.left_amount("permanents", players, when),
+            Tally::NonlandsLeft => self.left_amount("nonland permanents", players, when),
             Tally::SpellsWarped => format!("the number of spells {who} warped {when}"),
             Tally::DealtDamage => format!("the number of times {who} was dealt damage {when}"),
             Tally::PlayedFromElsewhere => format!(
@@ -106,10 +141,7 @@ impl Ctx {
                 };
                 format!("the number of creatures that were exiled under {whose} control {when}")
             }
-            Tally::CreaturesLeft => format!(
-                "the number of creatures that left the battlefield under {} control {when}",
-                self.possessive(players)
-            ),
+            Tally::CreaturesLeft => self.left_amount("creatures", players, when),
             Tally::CardsDiscarded => format!("the number of cards {who} discarded {when}"),
             Tally::ExhaustActivations => {
                 format!("the number of exhaust abilities {who} activated {when}")

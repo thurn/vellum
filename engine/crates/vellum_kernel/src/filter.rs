@@ -131,6 +131,7 @@ impl Evaluate for Filter {
         }
     }
 
+    #[allow(clippy::too_many_lines, reason = "one arm per filter")]
     fn matches_x<L: Layout>(
         &self,
         s: &State<L>,
@@ -261,6 +262,7 @@ impl Evaluate for Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasDealtDamage
+            | Filter::DealtDamageAsSourceThisTurn
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
@@ -452,6 +454,7 @@ fn matches_printed(
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped
@@ -669,6 +672,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

@@ -248,6 +248,9 @@ fn apply<L: Layout, const GAIN: bool>(
         None
     };
     let excess = excess::before(game, source, to, combat);
+    // Whose source of damage this is, read before the damage as well.
+    let source_of = (game.table.can(Capability::RecordsDamageSources))
+        .then(|| as_counters::source_controller(game.state, source));
     let mut counters_on = None;
     // The player who lost life to noncombat damage, and how much, in a game with a trigger on it.
     let mut lost_life = None;
@@ -307,6 +310,9 @@ fn apply<L: Layout, const GAIN: bool>(
     // triggers on this damage sees a source that has dealt damage.
     if game.table.can(Capability::DealtDamageMark) {
         dealer::mark(game.state, source)?;
+    }
+    if let Some(player) = source_of {
+        dealer::record(game, source, player)?;
     }
     game.settle(e)?;
     if battle {

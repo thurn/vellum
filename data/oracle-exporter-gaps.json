@@ -2924,5 +2924,11 @@
     "card": "Officious Interrogation",
     "scenario": "generated 19: create Clue Token and activate its ability 0 from hand",
     "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Case of the Burning Masks",
+    "scenario": "A creature and two spells are three sources that solve Burning Masks",
+    "gap": "Forge offers no castable spell for the card chosen among the three its search exiled, so the harness cannot cast it. XMage plays the scenario."
   }
 ]

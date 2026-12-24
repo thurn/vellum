@@ -2,26 +2,57 @@
 //!
 //! Implements: none. Names the bit of each kind of [`super::Payload`].
 
+use crate::layout::Layout;
+
+use super::Payload;
+
 /// The kinds of payload among a store's entries: its index by kind, so that a reader of a
 /// kind with nothing live stops at one AND.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(super) struct Kinds(pub(super) u16);
+pub(super) struct Kinds(pub(super) u32);
 
 impl Kinds {
-    pub(super) const LAYER: u16 = 1 << 0;
-    pub(super) const MOVE: u16 = 1 << 1;
-    pub(super) const RULE: u16 = 1 << 2;
-    pub(super) const CAST: u16 = 1 << 3;
-    pub(super) const COST: u16 = 1 << 4;
-    pub(super) const REGENERATION: u16 = 1 << 5;
-    pub(super) const PREVENTION: u16 = 1 << 6;
-    pub(super) const COPY: u16 = 1 << 7;
-    pub(super) const TEXT: u16 = 1 << 8;
-    pub(super) const CONTROL: u16 = 1 << 9;
-    pub(super) const EXTRA_TURN: u16 = 1 << 10;
-    pub(super) const MANA: u16 = 1 << 11;
-    pub(super) const IN_PHASE: u16 = 1 << 12;
-    pub(super) const DAMAGE: u16 = 1 << 13;
-    pub(super) const ENTERS_WITH: u16 = 1 << 14;
-    pub(super) const REPLACING: u16 = 1 << 15;
+    pub(super) const LAYER: u32 = 1 << 0;
+    pub(super) const MOVE: u32 = 1 << 1;
+    pub(super) const RULE: u32 = 1 << 2;
+    pub(super) const CAST: u32 = 1 << 3;
+    pub(super) const COST: u32 = 1 << 4;
+    pub(super) const REGENERATION: u32 = 1 << 5;
+    pub(super) const PREVENTION: u32 = 1 << 6;
+    pub(super) const COPY: u32 = 1 << 7;
+    pub(super) const TEXT: u32 = 1 << 8;
+    pub(super) const CONTROL: u32 = 1 << 9;
+    pub(super) const EXTRA_TURN: u32 = 1 << 10;
+    pub(super) const MANA: u32 = 1 << 11;
+    pub(super) const IN_PHASE: u32 = 1 << 12;
+    pub(super) const DAMAGE: u32 = 1 << 13;
+    pub(super) const ENTERS_WITH: u32 = 1 << 14;
+    pub(super) const REPLACING: u32 = 1 << 15;
+    pub(super) const DAMAGE_SOURCE: u32 = 1 << 16;
+}
+
+impl<L: Layout> Payload<L> {
+    /// The bit of its kind in a store's [`Kinds`].
+    #[inline]
+    pub(super) fn kind(self) -> u32 {
+        match self {
+            Payload::Layer(_) => Kinds::LAYER,
+            Payload::Move(_) => Kinds::MOVE,
+            Payload::Rule(_) | Payload::RuleWith(..) => Kinds::RULE,
+            Payload::Cast(_) => Kinds::CAST,
+            Payload::Cost(_) => Kinds::COST,
+            Payload::Regeneration => Kinds::REGENERATION,
+            Payload::Prevent(_) => Kinds::PREVENTION,
+            Payload::Copy(_) => Kinds::COPY,
+            Payload::Text(_) => Kinds::TEXT,
+            Payload::Control(..) => Kinds::CONTROL,
+            Payload::ExtraTurn(_) => Kinds::EXTRA_TURN,
+            Payload::Mana(_) => Kinds::MANA,
+            Payload::InPhase(..) => Kinds::IN_PHASE,
+            Payload::Damage(_) => Kinds::DAMAGE,
+            Payload::EntersWith(..) => Kinds::ENTERS_WITH,
+            Payload::Replacing(_) => Kinds::REPLACING,
+            Payload::DamageSource(_) => Kinds::DAMAGE_SOURCE,
+        }
+    }
 }

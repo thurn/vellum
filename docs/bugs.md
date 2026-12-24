@@ -134,6 +134,26 @@ was not found and fixed in the same session. Newest first.
   mana with either ability" in
   `engine/crates/vellum_cards/src/library/exiled_and_returned.rs`.
 
+- A permanent card that was a copy of another card, and each card under a merged
+  or melded permanent, was counted wrongly by descend: "you descended this turn"
+  read the card that a copy had copied, and never saw the cards under a merged
+  permanent, which the kernel moves after it. `cards_of` in
+  `vellum_rules/src/replacement/event/left.rs` now lists every card that goes to
+  a graveyard as the card it really is, for descend and for "creature cards were
+  put into graveyards" alike. Guard: the scenarios "The cards of a merged
+  creature are two creature cards" and "A creature card that was a copy of an
+  artifact is a creature card" in `vellum_cards/src/library/turn_records.rs`.
+
+- Damage from a creature that had left the battlefield, such as one sacrificed
+  to pay for its own ability, was credited to the active player by "red sources
+  you controlled dealt 4 or more noncombat damage this turn", whoever had
+  controlled the creature. Only sources with deathtouch, lifelink, infect or
+  wither kept who controlled them as they left. `record_waiting_source` in
+  `vellum_kernel/src/last_known/departing.rs` now keeps it of every source of a
+  waiting ability in a game that asks. Guard: the scenario "A creature
+  sacrificed for its own ability is a source its controller had" in
+  `vellum_cards/src/library/turn_records.rs`.
+
 - **Seven crashes and hangs that fuzzed games reached.** A player who left
   before the game started could still be asked to choose play or draw, and a
   mulligan that only they still had to answer stayed open. An Aura or Equipment
@@ -6820,6 +6840,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/game/life.rs`). Guard:
   `every_trigger_of_a_batch_is_a_life_gain_event` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/events_apart.rs`.
+
 - An activated ability could cost no mana although the reduction says "This
   effect can't reduce the mana in that cost to less than one mana." (Power
   Artifact, Agatha of the Vile Cauldron). The reduction was fixed as the

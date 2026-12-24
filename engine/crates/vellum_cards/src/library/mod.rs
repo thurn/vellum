@@ -155,6 +155,7 @@ pub mod triggers;
 pub mod turn;
 pub mod turn_facts;
 pub mod turn_history;
+pub mod turn_records;
 pub mod turn_totals;
 pub mod watched_player;
 pub mod x_costs;
@@ -322,6 +323,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     lose_hold_choose::BY_CARD,
     punisher::BY_CARD,
     turn_history::BY_CARD,
+    turn_records::BY_CARD,
     odd_costs::BY_CARD,
     remembered_turn::BY_CARD,
     cast_memory::BY_CARD,

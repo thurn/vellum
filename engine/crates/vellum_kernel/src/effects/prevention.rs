@@ -168,6 +168,10 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Damage(effect) => Payload::Damage(effect),
             Payload::Replacing(effect) => Payload::Replacing(effect),
             Payload::EntersWith(kind, count) => Payload::EntersWith(kind, number(count)),
+            Payload::DamageSource(source) => Payload::DamageSource(ObjectRef {
+                slot: slot(source.slot),
+                incarnation: source.incarnation,
+            }),
             Payload::Prevent(Shield {
                 limit,
                 scope,
@@ -309,6 +313,7 @@ impl<L: Layout> State<L> {
                 | Payload::Damage(_)
                 | Payload::EntersWith(..)
                 | Payload::Replacing(_)
+                | Payload::DamageSource(_)
                 | Payload::Mana(_) => None,
             })
     }

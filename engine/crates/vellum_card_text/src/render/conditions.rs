@@ -10,6 +10,7 @@ use crate::{TurnPhase, TurnPoint};
 use designations::holding;
 pub(super) use designations::{taking, time_of_day};
 use turn_history::cast_zone;
+pub(super) use turn_history::from_where;
 
 /// Echo's intervening "if" (CR 702.30a).
 const ECHO_DUE: &str =

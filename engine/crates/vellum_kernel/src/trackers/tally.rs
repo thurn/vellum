@@ -16,7 +16,7 @@ use crate::table::GameTable;
 impl Count {
     /// The count that keeps `tally`, or `None` for a tally kept as a flag
     /// ([`TurnFlag::of_tally`]) or by its filter ([`State::entered_matching`],
-    /// [`State::casts_matching`]).
+    /// [`State::casts_matching`], [`State::buried_matching`]).
     #[inline]
     pub const fn of_tally(tally: Tally) -> Option<Count> {
         match tally {
@@ -41,12 +41,15 @@ impl Count {
             Tally::CreaturesLeft => Some(Count::CreaturesLeft),
             Tally::SpellsCastFromHand => Some(Count::SpellsCastFromHand),
             Tally::NoncombatDamage(color) => Count::noncombat_damage(color),
+            Tally::DamageSources => Some(Count::DamageSources),
+            Tally::CreaturesAttacked => Some(Count::CreaturesAttacked),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
             | Tally::DealtDamage
             | Tally::PlayedFromElsewhere
             | Tally::EnteredMatching(_)
+            | Tally::PutIntoGraveyard { .. }
             | Tally::SpellsCastMatching(_) => None,
         }
     }
@@ -104,6 +107,9 @@ impl TurnFlag {
             | Tally::CreaturesEntered
             | Tally::SpellsCastFromHand
             | Tally::EnteredMatching(_)
+            | Tally::DamageSources
+            | Tally::CreaturesAttacked
+            | Tally::PutIntoGraveyard { .. }
             | Tally::SpellsCastMatching(_) => None,
         }
     }
@@ -120,6 +126,13 @@ impl<L: Layout> State<L> {
                 self.casts_matching(t, filter, player).to_i64()
             } else {
                 self.entered_matching(t, filter, player).to_i64()
+            };
+        }
+        if let Tally::PutIntoGraveyard { filter, from } = tally {
+            return if span == Span::ThisTurn {
+                self.buried_matching(t, (filter, from), player).to_i64()
+            } else {
+                0
             };
         }
         match Count::of_tally(tally) {

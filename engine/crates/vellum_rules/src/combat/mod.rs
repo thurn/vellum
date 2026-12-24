@@ -20,6 +20,7 @@ use crate::replacement::event::{EventKind, Sink};
 use crate::replacement::protection;
 use crate::state::{AttackTarget, CombatRole, Count, Pending, State, Tracker, TurnStep};
 use crate::table::{Capability, GameTable};
+use vellum_card::Span;
 use vellum_kernel::reference::Permanent;
 
 mod assignment;
@@ -410,10 +411,18 @@ fn declare_attacker<L: Layout>(
     s.declare_attacker(attacker, player);
     // See CR 508.4: creatures put onto the battlefield attacking never "attacked"
     // for effects. Only a declaration pick records the turn's attack history.
+    let counts_creatures = t
+        .tally_place(Count::CreaturesAttacked, Span::ThisTurn)
+        .is_some();
+    let first = counts_creatures && !s.tracked(Tracker::AttackedThisTurn, attacker.slot());
     s.track(t, Tracker::AttackedThisTurn, attacker);
     let active = s.turn().active();
     s.note_attacker_kinds(t, active, attacker.slot())?;
     let count = stacks::attacker_count(s, attacker.slot())?;
+    // A creature that attacks again in a later combat phase is still one creature.
+    if first {
+        s.count_by(t, Count::CreaturesAttacked, active, count)?;
+    }
     s.count_by(t, Count::AttackersDeclared, active, count)
 }
 

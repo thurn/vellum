@@ -4,13 +4,13 @@
 
 use vellum_card::{
     Ability, AbilityKind, Act, Amount, CardDef, CastingOption, Condition, CostPart, DamageTaker,
-    Draws, FaceIx, Filter, Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span,
-    StatValue, Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
+    Draws, FaceIx, Filter, Governed, Limit, Node, Objects, Players, Span, StatValue, Subject,
+    Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 use super::super::TableError;
-use super::body::exile_facts;
 use super::keywords::counter_capabilities;
+use super::rule_facts::facts_read_by_rule;
 use super::{Capabilities, Capability};
 use crate::rule_changes::Unchecked;
 use crate::trackers::{AS_CAST_CONDITIONS, AsCast, Count, HistoryFilters, TurnFlag};
@@ -206,6 +206,18 @@ pub(super) fn facts_read_by_condition(condition: &Condition) -> Capabilities {
     found
 }
 
+/// The facts the filters of a cost read, as "sacrifice a creature that dealt damage this turn"
+/// does.
+pub(super) fn facts_read_by_cost_filters(part: &CostPart) -> Capabilities {
+    let mut found = Capabilities::NONE;
+    part.walk(&mut |node| {
+        if matches!(node, Node::Filter(_)) {
+            found |= facts_read_by_node(node, false);
+        }
+    });
+    found
+}
+
 #[allow(clippy::too_many_lines, reason = "one arm per entry")]
 fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
     match node {
@@ -277,6 +289,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::DrewInDrawStep(_)) => Capability::DrewInDrawStep.bit(),
         Node::Filter(Filter::DealtDamageThisTurn) => Capability::PermanentDamaged.bit(),
         Node::Filter(Filter::HasDealtDamage) => Capability::DealtDamageMark.bit(),
+        Node::Filter(Filter::DealtDamageAsSourceThisTurn) => Capability::RecordsDamageSources.bit(),
         Node::Amount(Amount::TimesResolvedThisTurn) => Capability::CountsResolutions.bit(),
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
@@ -397,6 +410,13 @@ fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     if matches!(tally, Tally::NoncombatDamage(_)) {
         return Capability::NoncombatDamageByColor.bit();
     }
+    if tally == Tally::DamageSources {
+        return Capability::RecordsDamageSources.bit();
+    }
+    // A creature that attacked earlier in the turn is told by its tracker.
+    if tally == Tally::CreaturesAttacked {
+        return Capability::AttackedThisTurn.bit();
+    }
     Count::of_tally(tally)
         .and_then(Count::capability)
         .map_or(Capabilities::NONE, Capability::bit)
@@ -468,7 +488,9 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`]), of the sources that dealt a player combat
 /// damage ([`Condition::DealtCombatDamageBy`]), of the permanents that entered
 /// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
-/// ([`Condition::SacrificedThisTurn`]), each once, in the order the cards name them. What each
+/// ([`Condition::SacrificedThisTurn`]), and of the objects put into graveyards
+/// ([`Tally::PutIntoGraveyard`]), each once, in the order the cards name them. No game is played
+/// with more of the last than there are places for ([`crate::trackers::BURIED_FILTER_PLACES`]). What each
 /// face asks as its spell becomes cast ([`Condition::AsCast`]) is found with them.
 pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
     fn add(filters: &mut Vec<&'static Filter>, filter: &'static Filter) {
@@ -506,6 +528,11 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             Node::Condition(&Condition::CreatureDiedThisTurn(filter)) => {
                 add(&mut found.death, filter);
             }
+            Node::Amount(&Amount::Tally(_, Tally::PutIntoGraveyard { filter, from }, _))
+                if !found.buried.contains(&(filter, from)) =>
+            {
+                found.buried.push((filter, from));
+            }
             Node::Condition(&Condition::FirstCastThisTurn {
                 filters,
                 besides_this,
@@ -523,6 +550,12 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             | Node::Players(_)
             | Node::PlacedCounter(_) => {}
         });
+        if found.buried.len() > crate::trackers::BURIED_FILTER_PLACES {
+            return Err(TableError::Rule {
+                card: def.name,
+                unchecked: Unchecked::Rules,
+            });
+        }
     }
     Ok(found)
 }
@@ -691,88 +724,6 @@ fn tally_reader<'a>(
             }
         }
     }
-}
-
-/// The facts a rule change reads: a limit of one card drawn each turn reads how many cards each
-/// player it applies to drew this turn.
-pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
-    let mut found = Capabilities::when(rule.limits_cast_mana_value(), Capability::DynamicCastLimit);
-    if let Governed::SpellCap { spells, .. } = rule.what {
-        found |= if spells == Filter::Any {
-            Capability::SpellsCast.bit()
-        } else {
-            Capability::NoncreatureSpellsCast.bit()
-        };
-    }
-    // "Spells you cast from your graveyard cost {2} less": the spell remembers its zone, as it
-    // is on the stack when its cost is determined.
-    found |= Capabilities::when(
-        matches!(rule.what, Governed::SpellCosts { spells, .. } if spells.cast_zone().is_some()),
-        Capability::RemembersCastZone,
-    );
-    found |= Capabilities::when(
-        rule.what.ability_cost().is_some(),
-        Capability::AbilityCostReduction,
-    );
-    // A mana ability whose cost is raised has a price, whatever its card says.
-    if matches!(rule.what, Governed::AbilityCosts(cost) if cost.more > 0) {
-        found |= Capability::ActivationTax.bit() | Capability::PricedMana.bit();
-    }
-    found |= Capabilities::when(
-        matches!(
-            rule.what,
-            Governed::AlternativeCost { cost: None, .. }
-                | Governed::CastFromLibraryTop { pay_life: true, .. }
-                | Governed::CastExiledWithThis { pay_life: true, .. }
-        ),
-        Capability::AlternativeCostRule,
-    ) | Capabilities::when(
-        crate::rule_changes::RuleKind::of(rule)
-            == Ok(crate::rule_changes::RuleKind::CantActivateMana),
-        Capability::ManaLocks,
-    );
-    found |= Capabilities::when(
-        matches!(
-            rule.what,
-            Governed::PlayLandsFrom(vellum_card::Zone::Library)
-                | Governed::CastFromLibraryTop { .. }
-        ) || matches!(rule.what, Governed::Player(changes)
-        if changes.intersects(
-            PlayerRules::LOOK_AT_TOP_OF_LIBRARY.union(PlayerRules::TOP_CARD_REVEALED)
-        )),
-        Capability::LibraryTop,
-    );
-    found |= Capabilities::when(
-        matches!(rule.what, Governed::CastFromGraveyard { .. }),
-        Capability::CastsFromGraveyard,
-    );
-    found |= exile_facts(rule)
-        | Capabilities::when(
-            matches!(
-                rule.what,
-                Governed::SpellCosts { nth: Some(_), .. }
-                    | Governed::AlternativeCost { nth: Some(_), .. }
-            ),
-            Capability::TracksSpellCasts,
-        );
-    // A rule may give any spell a keyword that pays with objects.
-    found |= Capabilities::when(
-        matches!(rule.what, Governed::GrantPayment { .. }),
-        Capability::PaysWithObjects,
-    );
-    found |= super::given_costs::facts(rule);
-    if let Governed::Player(changes) = rule.what {
-        found |=
-            Capabilities::when(
-                changes.contains(PlayerRules::ONE_DRAW_EACH_TURN),
-                Capability::CardsDrawn,
-            ) | Capabilities::when(!changes.hexproof_colors().is_empty(), Capability::Hexproof)
-                | Capabilities::when(
-                    !changes.unspent_mana().is_empty(),
-                    Capability::KeepsUnspentMana,
-                );
-    }
-    found
 }
 
 pub(super) fn is_counter_payment(part: &CostPart) -> bool {

@@ -35,6 +35,8 @@ pub(crate) fn departed_matches<L: Layout>(
         Filter::Not(filter) => !each(filter),
         Filter::EnteredThisTurn => row.entered_this_turn(),
         Filter::Token => row.is_token(),
+        // The record names the source as it was when it dealt the damage.
+        Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(row.object()),
         Filter::Whose(players) => crate::filter::is_for(players, known.controller, you),
         Filter::OwnedByController => {
             (s.object(slot).owner()).is_none_or(|owner| owner == known.controller)

@@ -14,7 +14,7 @@
 //!
 //! Implements: none. Numbers the places of the per-turn counts that card abilities query.
 
-use vellum_card::{Filter, Span, Words};
+use vellum_card::{Filter, Span, Words, Zone};
 
 use super::{AsCast, Count};
 use crate::filter::Evaluate as _;
@@ -42,11 +42,23 @@ pub const CAST_FILTER_PLACES: usize = 8;
 /// battlefield by ([`Tally::EnteredMatching`]), each with a place for its count.
 pub const ENTERED_FILTER_PLACES: usize = 8;
 
+/// How many different pairs of a filter and a zone the cards of a game may count the objects put
+/// into graveyards by ([`Tally::PutIntoGraveyard`]), each with a place for its count.
+pub const BURIED_FILTER_PLACES: usize = 8;
+
+/// What a [`Tally::PutIntoGraveyard`] counts: the objects the filter accepts, from the zone given or
+/// from anywhere.
+pub type Buried = (&'static Filter, Option<Zone>);
+
 /// How many places [`crate::Large`] keeps for each player: [`TALLY_PLACES`], and a place for the
-/// matching spells of each rule change and of each trigger's filter that counts them, and for the
-/// matching permanents of each filter that counts those that entered.
-pub const LARGE_PLACES: usize =
-    TALLY_PLACES + MATCHING_PLACES + CAST_FILTER_PLACES + ENTERED_FILTER_PLACES;
+/// matching spells of each rule change and of each trigger's filter that counts them, for the
+/// matching permanents of each filter that counts those that entered, and for the matching objects
+/// of each filter that counts those put into graveyards.
+pub const LARGE_PLACES: usize = TALLY_PLACES
+    + MATCHING_PLACES
+    + CAST_FILTER_PLACES
+    + ENTERED_FILTER_PLACES
+    + BURIED_FILTER_PLACES;
 
 /// Every place fits a byte.
 const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
@@ -86,6 +98,9 @@ pub struct Tallies {
     /// Each filter whose matching permanents a card counts as they enter the battlefield
     /// ([`Tally::EnteredMatching`]), with the place of their count.
     entered_matching: Vec<(&'static Filter, u8)>,
+    /// Each filter and zone whose matching objects a card counts as they are put into a graveyard
+    /// ([`Tally::PutIntoGraveyard`]), with the place of their count.
+    buried: Vec<(Buried, u8)>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -142,6 +157,8 @@ pub(crate) struct HistoryFilters {
     pub(crate) sacrifice: Vec<&'static Filter>,
     /// The kinds of creature that died.
     pub(crate) death: Vec<&'static Filter>,
+    /// What tallies of the objects put into graveyards count, at most [`BURIED_FILTER_PLACES`].
+    pub(crate) buried: Vec<Buried>,
     /// Whether some card asks whether another permanent entered.
     pub(crate) ranks_entries: bool,
     /// Whether some card asks whether a spell was the first of a kind.
@@ -171,6 +188,7 @@ impl Tallies {
         matching: Vec::new(),
         counted_casts: Vec::new(),
         entered_matching: Vec::new(),
+        buried: Vec::new(),
         layers: false,
         entered: false,
         cast_filters: Vec::new(),
@@ -246,6 +264,13 @@ impl Tallies {
             tallies.entered_matching.push((filter, free));
             tallies.entered = true;
         }
+        for counted in history.buried {
+            let free = tallies
+                .free()
+                .expect("a place for each filter that counts objects put into graveyards");
+            tallies.buried.push((counted, free));
+            tallies.departures = true;
+        }
         tallies
     }
 
@@ -264,11 +289,12 @@ impl Tallies {
     }
 
     /// Whether `place` counts the spells some rule change's or trigger's filter accepts, or the
-    /// permanents a tally's filter does.
+    /// permanents or the objects put into graveyards that a tally's filter does.
     pub fn counts_matching(&self, place: usize) -> bool {
         (self.matching.iter().map(|&(_, at)| at))
             .chain(self.counted_casts.iter().map(|&(_, at)| at))
             .chain(self.entered_matching.iter().map(|&(_, at)| at))
+            .chain(self.buried.iter().map(|&(_, at)| at))
             .any(|at| usize::from(at) == place)
     }
 
@@ -299,6 +325,7 @@ impl Tallies {
         ];
         self.departures = !self.sacrifice_filters.is_empty()
             || !self.death_filters.is_empty()
+            || !self.buried.is_empty()
             || (counted.iter()).any(|&count| self.place(count, Span::ThisTurn).is_some());
         self.last_turn.clear();
         for count in Count::ALL {
@@ -367,10 +394,17 @@ impl Tallies {
 
     /// Each filter whose matching permanents a card counts as they enter the battlefield
     /// ([`Tally::EnteredMatching`]), with the place of their count
-    /// ([`State::count_entered_matching`]).
+    /// ([`State::count_at`]).
     #[inline]
     pub fn entered_matching(&self) -> &[(&'static Filter, u8)] {
         &self.entered_matching
+    }
+
+    /// Each filter and zone whose matching objects a card counts as they are put into a graveyard
+    /// ([`Tally::PutIntoGraveyard`]), with the place of their count ([`State::count_at`]).
+    #[inline]
+    pub fn buried(&self) -> &[(Buried, u8)] {
+        &self.buried
     }
 
     /// The filters of the spells the cards of the game ask whether a player cast this turn
@@ -414,7 +448,8 @@ impl Tallies {
     }
 
     /// Whether a card of the game reads the creatures that died, were exiled or left, the permanents
-    /// sacrificed or the times a player descended this turn, so that a move notes them.
+    /// sacrificed, the objects put into graveyards or the times a player descended this turn, so
+    /// that a move notes them.
     #[inline]
     pub const fn notes_departures(&self) -> bool {
         self.departures
@@ -531,9 +566,10 @@ impl<L: Layout> State<L> {
     }
 
     /// Adds `by` to `player`'s count at `place`, that of the permanents a filter accepts which
-    /// entered the battlefield this turn ([`Tallies::entered_matching`]). [`Full`] as
+    /// entered the battlefield this turn ([`Tallies::entered_matching`]) or of the objects one
+    /// accepts which were put into a graveyard ([`Tallies::buried`]). [`Full`] as
     /// [`State::count_by`] is.
-    pub fn count_entered_matching(
+    pub fn count_at(
         &mut self,
         t: &GameTable,
         place: u8,
@@ -548,10 +584,27 @@ impl<L: Layout> State<L> {
     }
 
     /// How many permanents `filter` accepts entered the battlefield under `player`'s control this
-    /// turn, each judged as it entered ([`State::count_entered_matching`]).
+    /// turn, each judged as it entered ([`State::count_at`]).
     pub fn entered_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {
         (t.tallies().entered_matching.iter())
             .find(|(counted, _)| *counted == filter)
+            .and_then(|&(_, place)| {
+                let row = self.trackers.counts[player.index()].as_ref();
+                row.get(usize::from(place)).copied()
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
+
+    /// How many objects `filter` accepts were put into `player`'s graveyard this turn, from the
+    /// zone given or from anywhere, each judged as it moved ([`State::count_at`]).
+    pub fn buried_matching(
+        &self,
+        t: &GameTable,
+        (filter, from): (&Filter, Option<Zone>),
+        player: Seat,
+    ) -> L::Count {
+        (t.tallies().buried.iter())
+            .find(|((counted, zone), _)| *counted == filter && *zone == from)
             .and_then(|&(_, place)| {
                 let row = self.trackers.counts[player.index()].as_ref();
                 row.get(usize::from(place)).copied()

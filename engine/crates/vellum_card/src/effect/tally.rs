@@ -3,6 +3,7 @@
 
 use super::Comparison;
 use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::mana::ManaColor;
 
 /// What a turn tally counts, for each player it is kept for: "the life you gained this turn"
@@ -138,6 +139,39 @@ pub enum Tally {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     SpellsCastMatching(&'static Filter),
+    /// The sources the player controlled that dealt damage, each once however often it did: Case
+    /// of the Burning Masks's "three or more sources you controlled dealt damage this turn"
+    /// ([CR 120.1]): "An object that deals damage is the source of that damage." Each is counted
+    /// for the player who controlled it as it dealt the damage, wherever it is now, and a spell is
+    /// one too. Damage that was prevented was not dealt (see CR 615.6). A permanent that left and
+    /// returned is another source (see CR 400.7).
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    DamageSources,
+    /// The creatures the player attacked with, each once however many combats it attacked in:
+    /// Case of the Gateway Express's "three or more creatures attacked this turn", summed over
+    /// every player. Only a declared attacker attacked ([CR 508.3a]): "triggers if that creature is
+    /// declared as an attacker". One that has died or changed controller since still counts, and
+    /// one that left, returned and attacked again counts again (see CR 400.7).
+    /// [`Tally::AttackersDeclared`] counts a creature once for each time it is declared.
+    ///
+    /// [CR 508.3a]: https://yawgatog.com/resources/magic-rules/#R5083a
+    CreaturesAttacked,
+    /// The objects the filter accepts that were put into the player's graveyard this turn, from
+    /// the zone `from` or from anywhere: Case of the Gorgon's Kiss's "three or more creature cards
+    /// were put into graveyards from anywhere this turn" and Anzrag's Rampage's "the number of
+    /// artifacts that were put into graveyards from the battlefield this turn", each summed over
+    /// every player. From anywhere, a card is judged as the card it is in the graveyard, and from
+    /// the battlefield a permanent is judged as it last existed there. A filter of cards says
+    /// `Filter::Not(&Filter::Token)` ([CR 111.6]): "A token isn't a card". A copy of a spell never
+    /// counts, and a card that has left the graveyard since still does. Kept for
+    /// [`Span::ThisTurn`] only.
+    ///
+    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    PutIntoGraveyard {
+        filter: &'static Filter,
+        from: Option<Zone>,
+    },
 }
 
 /// When a [`Tally`] is counted over.
@@ -207,6 +241,7 @@ impl Tally {
                         Tally::ManaSpentOnSpells
                             | Tally::EnteredMatching(_)
                             | Tally::SpellsCastMatching(_)
+                            | Tally::PutIntoGraveyard { .. }
                     )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),

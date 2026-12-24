@@ -491,6 +491,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::FaceDown
         | Filter::HasWarp
@@ -725,6 +726,7 @@ fn not_parts(
                 | Filter::PutIntoGraveyardThisTurn
                 | Filter::DealtDamageThisTurn
                 | Filter::HasDealtDamage
+                | Filter::DealtDamageAsSourceThisTurn
                 | Filter::AttackedThisTurn
                 | Filter::FaceDown
                 | Filter::HasWarp

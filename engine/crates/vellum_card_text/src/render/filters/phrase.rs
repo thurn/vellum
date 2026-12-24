@@ -20,6 +20,14 @@ impl Noun {
         .then(|| self.adjectives.join(" "))
     }
 
+    /// Drops "nontoken" and says whether it was there: a filter of cards leaves out tokens, and
+    /// text about cards doesn't say so.
+    pub(in crate::render) fn take_nontoken(&mut self) -> bool {
+        let before = self.adjectives.len();
+        self.adjectives.retain(|adjective| adjective != "nontoken");
+        self.adjectives.len() < before
+    }
+
     /// One of them: "nonland permanent an opponent controls".
     pub(in crate::render) fn singular(&self, kind: Kind) -> String {
         self.phrase(kind, false)

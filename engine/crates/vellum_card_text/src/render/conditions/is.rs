@@ -99,11 +99,23 @@ impl Ctx {
         None
     }
 
+    /// The damage an object dealt or was dealt: "that creature was dealt damage this turn", "this
+    /// creature has dealt damage", "it dealt damage this turn".
+    fn said_of_damage(&mut self, objects: Objects, filter: Filter) -> Option<String> {
+        let said = match filter {
+            Filter::DealtDamageThisTurn => "was dealt damage this turn",
+            Filter::HasDealtDamage => "has dealt damage",
+            Filter::DealtDamageAsSourceThisTurn => "dealt damage this turn",
+            _ => return None,
+        };
+        Some(format!("{} {said}", self.objects(objects)))
+    }
+
     /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
     /// before is "that [kind]", and a card is "it".
     pub(in crate::render) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
-        if filter == Filter::DealtDamageThisTurn {
-            return format!("{} was dealt damage this turn", self.objects(objects));
+        if let Some(said) = self.said_of_damage(objects, filter) {
+            return said;
         }
         if let Some(said) = self.said_of_what_left(objects, filter) {
             return said;
@@ -114,9 +126,6 @@ impl Ctx {
                 .is_some_and(|trigger| trigger.event == crate::trigger::TriggerEvent::Dies)
         {
             return format!("it was {}", crate::render::words::a_types(set));
-        }
-        if filter == Filter::HasDealtDamage {
-            return format!("{} has dealt damage", self.objects(objects));
         }
         if let Filter::WithCounter(kind) = filter
             && let Some(said) = self.has_counter(objects, kind)
@@ -256,6 +265,9 @@ impl Ctx {
         }
         if filter == Filter::HasDealtDamage {
             return format!("{what} hasn't dealt damage yet");
+        }
+        if filter == Filter::DealtDamageAsSourceThisTurn {
+            return format!("{what} didn't deal damage this turn");
         }
         // "When this creature dies, if it had no counters on it": what the object that left
         // was.

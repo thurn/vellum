@@ -320,6 +320,7 @@ impl<L: Layout> State<L> {
             p.lands_played = 0;
         }
         self.trackers = trackers;
+        self.effects.forget_damage_sources();
         self.forget_used_this_turn();
         if t.can(Capability::FirstCounters) {
             self.forget_counters_put();
