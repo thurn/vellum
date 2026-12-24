@@ -523,7 +523,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
                     unless_defender_controls: None,
                 },
             )];
-            out.extend(combat::self_or_attached(o, G::Block));
+            out.extend(combat::banned_blocker(o, is_static));
             out
         }
         G::AttackOrBlock(o) => combat::either_ban(o),

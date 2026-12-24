@@ -11,6 +11,7 @@ use super::{Seen, expected, killed, killed_as, mutants, neighbours::Kind};
 use crate::{CARDS, derive, tests::fixtures};
 
 mod boundaries;
+mod combat_bans;
 mod conditions;
 mod costs;
 mod mana;
