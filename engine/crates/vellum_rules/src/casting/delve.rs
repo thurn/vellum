@@ -268,6 +268,7 @@ pub(super) fn delve_most<S: SlotId>(
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
+            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)

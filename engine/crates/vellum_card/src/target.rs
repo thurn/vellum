@@ -467,21 +467,24 @@ impl TargetSpec {
         }
     }
 
-    /// The characteristic compared with X if this target must be chosen.
+    /// The characteristic compared with X if this target must be chosen, and how much more than
+    /// X it is compared with ([`crate::StatValue::XPlus`]), 0 for X itself.
     /// A target filter can compare at most one characteristic with X.
-    pub fn required_x_stat(&self) -> Option<crate::Stat> {
+    pub fn required_x_stat(&self) -> Option<(crate::Stat, u8)> {
         if self.required() == 0 {
             return None;
         }
         let mut found = None;
         self.filter.walk(&mut |node| {
-            if let crate::Node::Filter(Filter::Stat {
-                stat,
-                value: crate::StatValue::X,
-                ..
-            }) = node
-            {
-                found = Some(*stat);
+            if let crate::Node::Filter(Filter::Stat { stat, value, .. }) = node {
+                match value {
+                    crate::StatValue::X => found = Some((*stat, 0)),
+                    crate::StatValue::XPlus(n) => found = Some((*stat, *n)),
+                    crate::StatValue::Number(_)
+                    | crate::StatValue::SourcePower
+                    | crate::StatValue::OwnPower
+                    | crate::StatValue::Amount(_) => {}
+                }
             }
         });
         found

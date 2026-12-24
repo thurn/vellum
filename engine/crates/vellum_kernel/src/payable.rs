@@ -115,9 +115,12 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         ) => true,
-        // An activation's {Q} (see CR 107.6) and its mill (see CR 701.17b): a spell's cost
-        // has neither.
-        CostPart::This(CostAction::Untap) | CostPart::Mill(_) => context == CostContext::Activation,
+        // An activation's {Q} (see CR 107.6), its mill (see CR 701.17b), "Pay X life" and
+        // "Discard your hand": a spell's cost has none of them.
+        CostPart::This(CostAction::Untap)
+        | CostPart::Mill(_)
+        | CostPart::LifeX
+        | CostPart::DiscardHand => context == CostContext::Activation,
         CostPart::This(
             CostAction::Tap
             | CostAction::Sacrifice
@@ -187,7 +190,6 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         // Only ward takes a discard at random, which its own effect pays.
         CostPart::This(_)
         | CostPart::Chosen(..)
-        | CostPart::DiscardHand
         | CostPart::LifeFor(_)
         | CostPart::GenericFor(_)
         | CostPart::Materials(_)
@@ -207,10 +209,12 @@ fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
                 && match cost.parts() {
                     [] => true,
                     // A counter of any kind asks which as it is paid, which an alternative's
-                    // payment never does.
+                    // payment never does. No X is announced for an alternative.
                     [
                         CostPart::OneOf(_)
                         | CostPart::Choose(_)
+                        | CostPart::LifeX
+                        | CostPart::DiscardHand
                         | CostPart::This(
                             CostAction::RemoveCounter(None) | CostAction::RemoveCounters(None, _),
                         ),
@@ -339,6 +343,15 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     if let Some(part) = a.cost().parts().iter().filter(substitutes).nth(1) {
         return Err(Unpayable::Part(*part));
     }
+    // The most X life may be is found before the Phyrexian symbols paid with life are chosen.
+    if cost.pays_x_life() && cost.mana.phyrexian() > 0 {
+        return Err(Unpayable::Part(CostPart::LifeX));
+    }
+    // One field of the stack entry keeps the permanent that granted the ability, or the one that
+    // settles its X.
+    if a.takes_x_from_cost() && (a.names_granter() || cost.exiles_granter()) {
+        return Err(Unpayable::Named);
+    }
     if a.names_paid() && !keeps_paid_object(a) {
         return Err(Unpayable::Named);
     }
@@ -370,6 +383,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
+        | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)

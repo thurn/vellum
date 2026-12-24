@@ -32,7 +32,7 @@ pub(super) fn keyword_purpose<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -
 /// returned to its owner's hand, since the permanent it becomes may enter as a copy of a card
 /// that reads it. It keeps what its cost chose too ([`CostAction::Choose`]).
 #[inline]
-pub(super) fn keeps_paid<L: Layout>(
+pub(in crate::casting) fn keeps_paid<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
     action: CostAction,
@@ -59,7 +59,7 @@ pub(super) fn keeps_paid<L: Layout>(
 /// [CR 608.2k]: https://yawgatog.com/resources/magic-rules/#R6082k
 #[cold]
 #[inline(never)]
-pub(super) fn record_paid<L: Layout>(
+pub(in crate::casting) fn record_paid<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

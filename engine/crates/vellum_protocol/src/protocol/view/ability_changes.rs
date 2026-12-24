@@ -17,7 +17,7 @@ pub enum MarkedAbility {
     Menace,
     Lifelink,
     Deathtouch,
-    /// Hexproof, or hexproof from a color.
+    /// Hexproof, or hexproof from a color or from monocolored.
     Hexproof,
     Shroud,
     Indestructible,

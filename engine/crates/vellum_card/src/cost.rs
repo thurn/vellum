@@ -77,6 +77,17 @@ pub enum CostPart {
     /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
     LifeFor(&'static Amount),
+    /// "Pay X life", for the one X of the activated ability it is in, which an {X} in its mana
+    /// announces too ([CR 107.3a]): "If a spell or activated ability has a mana cost, alternative
+    /// cost, additional cost, and/or activation cost with an {X}, [-X], or X in it, and the value
+    /// of X isn't defined by the text of that spell or ability, the controller of that spell or
+    /// ability chooses and announces the value of X as part of casting the spell or activating
+    /// the ability." X is at most the player's life ([CR 118.3]): "a player with only 1 life
+    /// can’t pay a cost of 2 life". Krumar Initiate.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    LifeX,
     /// "Pay {1} for each [counted object]": as much generic mana as the amount says when the
     /// cost is asked for, as Swallowed by Leviathan's "unless its controller pays {1} for each
     /// card in your graveyard" counts after its surveil. Only an effect asks for it, as it
@@ -342,6 +353,7 @@ impl Cost {
                 }
                 CostPart::Life(_)
                 | CostPart::LifeFor(_)
+                | CostPart::LifeX
                 | CostPart::GenericFor(_)
                 | CostPart::PayCounters(..)
                 | CostPart::OneOf(_)
@@ -415,11 +427,30 @@ impl Cost {
         Cost::of_parts(&STATION)
     }
 
-    /// Whether an ability with this cost has its controller announce X: an {X} in its mana, or
-    /// a part paid with exactly X objects ([`Measure::ExactlyX`]).
+    /// Whether an ability with this cost has its controller announce X: an {X} in its mana,
+    /// "Pay X life" ([`CostPart::LifeX`]), or a part paid with exactly X objects
+    /// ([`Measure::ExactlyX`]). An X that a chosen object settles is the ability's to say
+    /// ([`crate::Ability::x_from_cost`]).
     #[inline]
     pub fn announces_x(&self) -> bool {
-        self.mana.x > 0 || self.exactly_x().is_some()
+        self.mana.x > 0 || self.pays_x_life() || self.exactly_x().is_some()
+    }
+
+    /// Whether a part is "Pay X life" ([`CostPart::LifeX`]).
+    #[inline]
+    pub const fn pays_x_life(&self) -> bool {
+        self.kinds & kinds::OTHER != 0 && self.has_life_x()
+    }
+
+    const fn has_life_x(&self) -> bool {
+        let mut i = 0;
+        while i < self.parts.len() {
+            if matches!(self.parts[i], CostPart::LifeX) {
+                return true;
+            }
+            i += 1;
+        }
+        false
     }
 
     /// The part paid with exactly X objects ([`Measure::ExactlyX`]), if it has one.
@@ -437,6 +468,7 @@ impl Cost {
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
+            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
@@ -594,6 +626,7 @@ impl Cost {
                 | CostPart::DiscardHand
                 | CostPart::Mill(_)
                 | CostPart::LifeFor(_)
+                | CostPart::LifeX
                 | CostPart::GenericFor(_)
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::ExileGranter
@@ -639,6 +672,7 @@ impl Cost {
             | CostPart::Chosen(..)
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
+            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
@@ -666,6 +700,7 @@ impl Cost {
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
+            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
@@ -692,6 +727,7 @@ impl Cost {
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
+            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)

@@ -338,9 +338,12 @@ impl RolloutPolicy {
                 }
                 pick.choose(d, |_| Some(0))
             }
-            // The most X, or as many as more colors could count for a spell reading colors spent.
+            // The most X, as many as more colors could count for a spell reading colors spent, or
+            // what an ability that takes X life is worth paying.
             DecisionKind::X => {
-                let target = converge_x(t, obs, d).map(i32::from);
+                let target = converge_x(t, obs, d)
+                    .map(i32::from)
+                    .or_else(|| life_for_x(t, obs, d.player));
                 pick.choose_fixed(d, |c| match c.option() {
                     Some(Opt::Number(n)) => {
                         let v = n.quantity();
@@ -355,6 +358,17 @@ impl RolloutPolicy {
             }
         }
     }
+}
+
+/// The X a rollout aims for where the ability being activated costs X life
+/// ([`vellum_engine::card::CostPart::LifeX`]): at most half of what its player can lose and
+/// live, since paying all of it loses the game. None for any other X.
+fn life_for_x<L: Layout>(t: &GameTable, obs: Observation<'_, L>, player: Seat) -> Option<i32> {
+    let ability = obs.stack().last()?.ability_in(t)?;
+    ability
+        .cost()
+        .pays_x_life()
+        .then(|| (obs.player(player).life().quantity() - 1).max(0) / 2)
 }
 
 /// Whether `slot` is a token that is no creature, or has power 1 or less: what a rollout gives

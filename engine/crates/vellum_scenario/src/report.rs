@@ -372,4 +372,8 @@ pub struct StackItem {
     pub spell: bool,
     #[serde(serialize_with = "json::seat")]
     pub controller: Seat,
+    /// The X of an ability whose cost settles it ([`vellum_card::Ability::x_from_cost`]), which
+    /// `XMage` asks for as a number, once it is settled.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub settled_x: Option<u64>,
 }

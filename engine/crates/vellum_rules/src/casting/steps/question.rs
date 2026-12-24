@@ -21,7 +21,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue, UnsignedNumber as _, index};
 use crate::mana;
 use crate::replacement::event::Sink;
-use crate::state::{CastStep, Casting, State, Target};
+use crate::state::{CastKind, CastStep, Casting, State, Target};
 use crate::table::GameTable;
 
 /// Records on `target`, the permanent at `slot`, the opponent it is chosen for, where its
@@ -70,6 +70,9 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Phyrexian => phyrexian::decision(s, t, c)?,
         CastStep::Replicate { most } => replicate::decision(t, top(s), c.player, most)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
+        CastStep::Reduced if c.kind == CastKind::Activation => {
+            super::super::x_from_cost::decision(s, t, c)
+        }
         CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
         CastStep::Modes(picks) => super::super::modal::decision(s, t, c, picks)?,
@@ -173,6 +176,11 @@ pub(crate) fn perform<L: Layout>(
                 c.step = announcing(s, t, c.free());
                 settle_optional_payment(s, t, &mut c)?;
             }
+        }
+        CastStep::Reduced if c.kind == CastKind::Activation => {
+            super::super::x_from_cost::choose(s, t, sink, option, object)?;
+            c.step = phyrexian::after_x(s, t, top(s), false);
+            settle_optional_payment(s, t, &mut c)?;
         }
         CastStep::Reduced => {
             super::super::reduced::choose(s, t, &mut c, option, object)?;

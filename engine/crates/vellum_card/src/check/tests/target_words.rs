@@ -1,17 +1,17 @@
 //! "X target artifacts" ([`TargetSpec::exactly_x`]) is for a spell's own targets, and "with
 //! different names" ([`TargetSpec::different`]) for a choice of several objects that may be
 //! none. "This card's other abilities" ([`Modification::GrantOthers`]) needs a face that
-//! lists them.
+//! lists them. A cost that settles X ([`Ability::x_from_cost`]) says which object does.
 
 use super::checked;
 use crate::ability::Ability;
 use crate::check::Malformed;
 use crate::continuous::{Duration, Modification};
-use crate::cost::{CastingKind, CastingOption, Cost};
+use crate::cost::{CastingKind, CastingOption, Cost, CostPart};
 use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{modify, target};
 use crate::effect::{Effect, Quality};
-use crate::filter::Filter;
+use crate::filter::{Filter, stat::mana_value_is_x};
 use crate::mana::ManaCost;
 use crate::target::{TargetKind, TargetSpec};
 use crate::trigger::Trigger;
@@ -99,4 +99,24 @@ fn several_objects_can_differ_in_a_quality_with_one_value() {
 #[test]
 fn a_face_lists_the_other_abilities_it_grants() {
     assert_eq!(checked(&OTHERS), Err(Malformed::GrantOthers));
+}
+
+/// "Sacrifice a creature with mana value X" needs the ability that says its cost settles X, and
+/// that ability a cost that does.
+#[test]
+fn a_cost_that_settles_x_and_its_ability_go_together() {
+    const SETTLES: Cost = Cost::of_parts(&[CostPart::sacrifice(mana_value_is_x())]);
+    const PLAIN: Cost = Cost::of_parts(&[CostPart::sacrifice(Filter::Any)]);
+    const PRICED: Cost = Cost::of(
+        ManaCost::generic(1),
+        &[CostPart::sacrifice(mana_value_is_x())],
+    );
+    static BOTH: [Ability; 1] = [Ability::activated(SETTLES).x_from_cost()];
+    static UNSAID: [Ability; 1] = [Ability::activated(SETTLES)];
+    static UNSETTLED: [Ability; 1] = [Ability::activated(PLAIN).x_from_cost()];
+    static WITH_MANA: [Ability; 1] = [Ability::activated(PRICED).x_from_cost()];
+    assert_eq!(checked(&BOTH), Ok(()));
+    assert_eq!(checked(&UNSAID), Err(Malformed::XFromCost));
+    assert_eq!(checked(&UNSETTLED), Err(Malformed::XFromCost));
+    assert_eq!(checked(&WITH_MANA), Err(Malformed::XFromCost));
 }

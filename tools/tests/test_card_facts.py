@@ -497,6 +497,25 @@ def test_non_mana_cycling_uses_the_keyword_selector() -> None:
         assert gadget(cycling).ability_text("Gadget", "Own", 0) == "Cycling"
 
 
+@pytest.mark.parametrize(
+    ("part", "words"),
+    [("LifeX", "Pay X life"), ("DiscardHand", "Discard your hand")],
+)
+def test_an_ability_is_named_by_a_cost_of_life_or_the_hand(
+    part: str, words: str
+) -> None:
+    draws = ability(
+        0,
+        "Activated",
+        does("Draw", count=1),
+        cost={"mana": "{X}{B}", "parts": [TAP, {"action": part}]},
+    )
+    oracle = f"{{X}}{{B}}, {{T}}, {words}: Draw a card."
+    cards = Cards({"Gadget": card(draws)}, {"Gadget": oracle})
+    text = cards.ability_text("Gadget", "Own", 0)
+    assert text is not None and text.startswith(f"{{X}}{{B}}, {{T}}, {words}:")
+
+
 def test_priced_mana_ability_uses_its_cost_and_production() -> None:
     white = mana(1, "White")
     blue = mana(2, "Blue")

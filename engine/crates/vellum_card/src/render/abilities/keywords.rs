@@ -135,7 +135,7 @@ impl Ctx {
             && cost.parts().is_empty()
         {
             let mana = mana_text(cost.mana);
-            return Some(match quality {
+            let mut line = match quality {
                 Some(Filter::SubtypeWord(word)) => {
                     format!("Equip {} {mana}", word.read(&self.words).name())
                 }
@@ -143,7 +143,13 @@ impl Ctx {
                     format!("Equip {} creature {mana}", supertypes(set).join(" "))
                 }
                 _ => format!("Equip {mana}"),
-            });
+            };
+            // "Equip {4}. This ability costs {1} less to activate for each ...".
+            if ability.cost_reduction().is_some() {
+                line.push('.');
+                self.reduction_sentence(ability, &mut line);
+            }
+            return Some(line);
         }
         // "Equip—Pay 3 life." (CR 702.6a), a cost that is not mana alone.
         if ability.equip_quality_filter() == Some(None) {

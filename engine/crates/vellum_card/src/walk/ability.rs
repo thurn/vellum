@@ -261,6 +261,7 @@ impl CostPart {
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
+            | CostPart::LifeX
             | CostPart::PayCounters(..)
             | CostPart::Mill(_)
             | CostPart::DiscardHand

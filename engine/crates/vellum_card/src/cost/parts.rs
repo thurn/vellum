@@ -59,6 +59,7 @@ impl CostPart {
             | Self::Loyalty(_)
             | Self::Life(_)
             | Self::LifeFor(_)
+            | Self::LifeX
             | Self::GenericFor(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
@@ -111,6 +112,7 @@ impl CostPart {
             | Self::Loyalty(_)
             | Self::Life(_)
             | Self::LifeFor(_)
+            | Self::LifeX
             | Self::GenericFor(_)
             | Self::OneOf(_)
             | Self::DiscardHand
@@ -535,6 +537,7 @@ impl CostPart {
             | Self::Loyalty(_)
             | Self::Life(_)
             | Self::LifeFor(_)
+            | Self::LifeX
             | Self::GenericFor(_)
             | Self::DiscardHand
             | Self::PayCounters(..)

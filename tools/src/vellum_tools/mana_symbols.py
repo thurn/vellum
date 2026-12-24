@@ -428,6 +428,13 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             # CR 119.4: paying life is a cost of its own, written "Pay N life".
             words.append(f"Pay {part['amount']} life")
             continue
+        if part["action"] == "LifeX":
+            # CR 107.3a: the X that the ability's {X} announces, "Pay X life".
+            words.append("Pay X life")
+            continue
+        if part["action"] == "DiscardHand":
+            words.append("Discard your hand")
+            continue
         if part["action"] == "ReturnToHand" and part.get("of") == "Chosen":
             return ", ".join([*words, "Return "])
         if part["action"] == "RemoveCounter" and part.get("of") == "Chosen":

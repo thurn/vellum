@@ -14,8 +14,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::{
-    CastStep, Casting, ObjectRef, OutletPayment, Pending, RuleKind, StackEntry, StackItem, State,
-    Zone,
+    CastKind, CastStep, Casting, ObjectRef, OutletPayment, Pending, RuleKind, StackEntry,
+    StackItem, State, Zone,
 };
 use crate::table::{Capability, GameTable};
 use vellum_card::PermitStatus;
@@ -385,6 +385,10 @@ fn activation_reduction<L: Layout>(
     slot: L::Slot,
     ability: &Ability,
 ) -> Result<u32, Full> {
+    // What the target decides is added once it is chosen ([`lock_aimed_reduction`]).
+    if ability.aimed_cost_reduction().is_some() {
+        return Ok(0);
+    }
     match ability.cost_reduction() {
         Some(amount) => crate::interpret::amount_for(s, t, slot, player, *amount),
         None => Ok(0),
@@ -414,8 +418,8 @@ pub(super) fn locked_activation_reduction<L: Layout>(
 }
 
 /// The most that reductions read from the targets
-/// ([`ability_cost::aimed_reduction`]) take off the equip ability `ability` of the object in
-/// `slot`, over the creatures it may target.
+/// ([`ability_cost::aimed_reduction`]) take off `ability` of the object in `slot`, an equip
+/// ability or one that reads its own target, over the objects it may target.
 #[cold]
 #[inline(never)]
 fn best_aimed_reduction<L: Layout>(
@@ -425,7 +429,7 @@ fn best_aimed_reduction<L: Layout>(
     slot: L::Slot,
     ability: &Ability,
 ) -> u32 {
-    let targets = super::targets::equip_targets(s, t, player, slot, ability);
+    let targets = super::targets::sole_targets(s, t, player, slot, ability);
     targets
         .sorted(|slot| slot)
         .into_iter()
@@ -492,7 +496,7 @@ pub fn activation_mana<L: Layout>(
     let rules = ability_cost::reductions(s, t, player, slot, ability);
     let mut reduction = ability_cost::fixed_reduction(cost, own, rules);
     // Before a target is chosen, the cost is the least that some legal target leaves.
-    if ability_cost::any_aimed(t) && ability.is_equip() {
+    if ability_cost::may_be_aimed(t, ability) {
         reduction = reduction.saturating_add(best_aimed_reduction(s, t, player, slot, ability));
     }
     Ok(cost.map_generic(|n| n.saturating_sub(u8::try_from(reduction).unwrap_or(u8::MAX))))
@@ -605,10 +609,14 @@ pub fn chosen_cost_being_paid<L: Layout>(
     let Pending::Casting(c) = s.pending() else {
         return None;
     };
+    let entry = top(s);
+    if matches!(c.step, CastStep::Reduced) {
+        let (action, chosen) = super::x_from_cost::part(entry.ability_in(t)?)?;
+        return Some((action, chosen, s.entry_words(entry)));
+    }
     if !matches!(c.step, CastStep::Objects(_)) {
         return None;
     }
-    let entry = top(s);
     if !super::parts::pays_with_objects(t, entry, c) {
         return None;
     }
@@ -636,12 +644,13 @@ pub fn objects_being_chosen<L: Layout>(
     ))
 }
 
-/// Whether the caster is choosing the permanent for the spell's emerge cost, or the creature
+/// Whether the caster is choosing the permanent for a spell's emerge cost, or the creature
 /// for its harmonize cost (see CR 702.180b). See CR 702.119c, "You choose which
 /// permanent to sacrifice as you choose to pay a spell's emerge cost (see rule 601.2b), and you
 /// sacrifice that permanent as you pay the total cost (see rule 601.2h)."
 pub fn choosing_emerge_sacrifice<L: Layout>(s: &State<L>) -> bool {
-    matches!(s.pending(), Pending::Casting(c) if matches!(c.step, CastStep::Reduced))
+    matches!(s.pending(), Pending::Casting(c)
+        if matches!(c.step, CastStep::Reduced) && c.kind != CastKind::Activation)
 }
 
 /// The total mana cost of the spell or ability being cast were its X announced as `x`; none

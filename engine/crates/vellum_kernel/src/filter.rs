@@ -291,6 +291,7 @@ pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i
     match value {
         StatValue::Number(n) => i64::from(n),
         StatValue::OwnPower => own_power(),
+        StatValue::XPlus(n) => i64::from(x) + i64::from(n),
         StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => i64::from(x),
     }
 }

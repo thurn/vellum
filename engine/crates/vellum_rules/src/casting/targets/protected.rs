@@ -21,7 +21,7 @@ use super::{Itself, SpellPreview, player_matches};
 /// permanent's controller ([CR 702.11b]): "“Hexproof” on a permanent means “This permanent
 /// can’t be the target of spells or abilities your opponents control.”"
 ///
-/// For a color variant ([CR 702.11d]), "This permanent can’t be the target of [quality]
+/// For a variant that names a quality, a color or "monocolored" ([CR 702.11d]), "This permanent can’t be the target of [quality]
 /// spells your opponents control or abilities your opponents control from [quality] sources."
 /// Shroud and ordinary hexproof apply even when the source is unavailable.
 ///
@@ -62,7 +62,7 @@ pub(super) fn targetable_objects<L: Layout>(
         let keywords = s.derived(slot).keywords;
         if !keywords.contains(Keywords::SHROUD)
             && !keywords.contains(Keywords::HEXPROOF)
-            && keywords.hexproof_colors().is_empty()
+            && !keywords.hexproof_from_quality()
         {
             return true;
         }
@@ -72,9 +72,9 @@ pub(super) fn targetable_objects<L: Layout>(
         if !hexproof || !s.opponents_of(s.controller(slot)).contains(you) {
             return true;
         }
-        let colors = keywords.hexproof_colors();
-        !keywords.contains(Keywords::HEXPROOF)
-            && (colors.is_empty() || !colors.intersects(source_colors(s, t, source, itself)))
+        !(keywords.contains(Keywords::HEXPROOF)
+            || keywords.hexproof_from_quality()
+                && keywords.hexproof_from_source(source_colors(s, t, source, itself)))
     })
 }
 

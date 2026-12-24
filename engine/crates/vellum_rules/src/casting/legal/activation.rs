@@ -25,6 +25,7 @@ use super::super::owed;
 use super::super::parts;
 use super::super::targets::{Itself, targetable_through};
 use super::super::timing::{activated, sorcery_timing};
+use super::super::x_from_cost;
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
 use super::{Failure, Situation, split_second};
 use crate::card::Measure;
@@ -138,20 +139,19 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     }
     // CR 118.3: "A player can't pay a cost without having the necessary resources to pay it
     // fully."
-    if a.cost().chooses()
-        && !ability_payable(
-            s,
-            t,
-            player,
-            slot,
-            a.cost().parts(),
-            s.ability_words(slot, ability),
-        )
-    {
-        return Some(Failure::Cost);
+    if a.cost().chooses() {
+        let words = s.ability_words(slot, ability);
+        if a.takes_x_from_cost() {
+            let aimed = TARGETS && a.modes().is_none();
+            if let Some(reason) = x_from_cost::failure(s, t, player, slot, a, words, aimed) {
+                return Some(reason);
+            }
+        } else if !ability_payable(s, t, player, slot, a.cost().parts(), words) {
+            return Some(Failure::Cost);
+        }
     }
     if a.cost().pays_player_resources_or_chooses()
-        && !player_resources_payable(s, t, player, a.cost().parts())
+        && !player_resources_payable(s, t, player, a.cost().parts(), a.least_x())
     {
         return Some(Failure::Cost);
     }
@@ -213,16 +213,18 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         && if let Some(modal) = a.modes() {
             !super::costed::modes_targetable(s, t, modal, player, s.object_ref(slot))
         } else {
-            !targetable_through(
-                s,
-                t,
-                Some(a),
-                player,
-                Itself::default(),
-                0,
-                Some(s.object_ref(slot)),
-                || s.ability_words(slot, ability),
-            )
+            // The targets of an X that the cost settles were found with that cost.
+            !a.takes_x_from_cost()
+                && !targetable_through(
+                    s,
+                    t,
+                    Some(a),
+                    player,
+                    Itself::default(),
+                    0,
+                    Some(s.object_ref(slot)),
+                    || s.ability_words(slot, ability),
+                )
         })
     .then_some(Failure::Target)
 }
@@ -301,7 +303,8 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let spent = spent_by_cost(slot, a);
     // Only mana that a card remembers asks whether it pays for an equip ability.
     let equip = t.can(Capability::RemembersMana) && a.is_equip();
-    let paying = mana::Paying::activating(s, t, slot, equip).owing(owed::of_cost(t, a.cost()));
+    let life = owed::of_cost(t, a.cost(), a.least_x().into());
+    let paying = mana::Paying::activating(s, t, slot, equip).owing(life);
     let substitute = if a.cost().chooses() {
         parts::substitute(a.cost().parts(), a.least_x().into())
     } else {
@@ -409,8 +412,9 @@ fn phyrexian_symbols<L: Layout>(
             player,
             cost.paying_life(life),
             spent,
-            mana::Paying::NOTHING
-                .owing(owed::of_cost(t, a.cost()).saturating_add(2 * u16::from(life))),
+            mana::Paying::NOTHING.owing(
+                owed::of_cost(t, a.cost(), a.least_x().into()).saturating_add(2 * u16::from(life)),
+            ),
         )
         .unwrap_or(false)
     })
@@ -711,6 +715,7 @@ fn ability_payable<L: Layout>(
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
+        | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
@@ -732,12 +737,15 @@ fn player_resources_payable<L: Layout>(
     t: &GameTable,
     player: Seat,
     parts: &[CostPart],
+    least_x: u8,
 ) -> bool {
     parts.iter().all(|part| match part {
         CostPart::LifeFor(_) | CostPart::GenericFor(_) => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
         CostPart::Life(n) => life::can_pay(s, t, player, *n),
+        // The least X may be; the X offered then stops at the player's life.
+        CostPart::LifeX => life::can_pay(s, t, player, least_x),
         CostPart::PayCounters(kind, _) => {
             parts::counter_parts_fit(s, t, player, *kind, || parts.iter())
         }

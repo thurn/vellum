@@ -54,6 +54,7 @@ mod targeted;
 mod targets;
 mod timing;
 mod waterbend;
+mod x_from_cost;
 mod x_options;
 
 pub use convoke::card_pays as pays_with_objects;

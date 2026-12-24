@@ -255,9 +255,19 @@ const CONDITION_AT_TRIGGER_ONLY: u8 = 1 << 1;
 const ENLIST: u8 = 1 << 2;
 const X_NOT_ZERO: u8 = 1 << 3;
 const CANT_BE_COPIED: u8 = 1 << 4;
+const X_FROM_COST: u8 = 1 << 5;
+const AIMED_REDUCTION: u8 = 1 << 6;
 
 /// The builders: one for each kind of ability.
 impl Ability {
+    /// The ability with the bit `flag` of its flags set where `on`, and clear otherwise.
+    const fn flagged(self, flag: u8, on: bool) -> Ability {
+        Ability {
+            flags: self.flags & !flag | if on { flag } else { 0 },
+            ..self
+        }
+    }
+
     /// An ability of `kind` with nothing else said of it.
     const fn of(kind: AbilityKind) -> Ability {
         Ability {
@@ -618,6 +628,31 @@ impl Ability {
         );
         Ability {
             flags: self.flags | X_NOT_ZERO,
+            ..self
+        }
+    }
+
+    /// The creature its cost sacrifices settles the ability's X: "Sacrifice a creature you control
+    /// with mana value X other than Sidisi: Return target creature card with mana value X plus 1
+    /// from your graveyard to the battlefield." (Sidisi, Regent of the Mire). No {X} asks for a
+    /// number, so the player announces X by choosing the creature ([CR 107.3a]): "the controller
+    /// of that spell or ability chooses and announces the value of X as part of casting the
+    /// spell or activating the ability." That is before the targets, and the creature is
+    /// sacrificed after them, as the cost is paid ([CR 602.2b]): "The remainder of the process
+    /// for activating an ability is identical to the process for casting a spell listed in rules
+    /// 601.2b–i." The cost has one part that sacrifices one permanent, whose filter says "with
+    /// [characteristic] X" ([`crate::Filter::equal_to_x`]), and no mana.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+    #[must_use]
+    pub const fn x_from_cost(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated),
+            "only an activated ability has an X that its cost settles"
+        );
+        Ability {
+            flags: self.flags | X_FROM_COST,
             ..self
         }
     }

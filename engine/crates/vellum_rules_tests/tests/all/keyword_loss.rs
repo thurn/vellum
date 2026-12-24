@@ -123,7 +123,7 @@ static WARDED: CardDef = CardDef {
     tokens: &[],
 };
 
-/// A 2/2 with hexproof from blue.
+/// A 2/2 with hexproof from blue and from monocolored.
 static FROM_BLUE: CardDef = CardDef {
     name: "Test From Blue",
     shape: vellum_card::definition::Shape::Single,
@@ -131,7 +131,7 @@ static FROM_BLUE: CardDef = CardDef {
         Types::CREATURE,
         2,
         2,
-        Keywords::hexproof_from(Colors::BLUE),
+        Keywords::hexproof_from(Colors::BLUE).union(Keywords::HEXPROOF_FROM_MONOCOLORED),
     )],
     tokens: &[],
 };
@@ -281,21 +281,22 @@ fn hexproof_granted_after_the_loss_is_kept() {
     assert!(has(&s, warded, Keywords::HEXPROOF));
 }
 
-/// Losing hexproof loses "hexproof from blue" too (see [CR 702.11e]): "Any effect that causes
+/// Losing hexproof loses "hexproof from blue" and "hexproof from monocolored" too (see [CR 702.11e]): "Any effect that causes
 /// an object to lose hexproof will cause an object to lose all 'hexproof from [quality]'
 /// abilities."
 ///
 /// [CR 702.11e]: https://yawgatog.com/resources/magic-rules/#R70211e
 #[test]
-fn losing_hexproof_loses_hexproof_from_a_color() {
+fn losing_hexproof_loses_hexproof_from_a_quality() {
     let (t, mut s) = game();
     let from_blue = enters(&t, &mut s, Seat::P1, "Test From Blue");
     assert_eq!(
         s.derived(from_blue).keywords.hexproof_colors(),
         Colors::BLUE
     );
+    assert!(has(&s, from_blue, Keywords::HEXPROOF_FROM_MONOCOLORED));
     resolves(&t, &mut s, &SPEAR, None);
-    assert!(s.derived(from_blue).keywords.hexproof_colors().is_empty());
+    assert!(!s.derived(from_blue).keywords.hexproof_from_quality());
 }
 
 /// A creature with lethal damage marked survives while it is indestructible, and dies at the

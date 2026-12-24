@@ -1268,5 +1268,30 @@
       "most",
       "x"
     ]
+  },
+  "Reverberating Summons": {
+    "reason": "wording",
+    "note": "The renderer says each change the enchantment gets until end of turn on its own, where the card says them as one phrase: a 3/3 Monk creature with haste.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Sidisi, Regent of the Mire": {
+    "reason": "wording",
+    "note": "\"Sacrifice another creature\" and \"sacrifice a creature you control other than Sidisi\" are the same cost, since a player sacrifices only permanents they control.",
+    "missing": [
+      "control",
+      "other",
+      "you"
+    ],
+    "extra": [
+      "another"
+    ]
   }
 }

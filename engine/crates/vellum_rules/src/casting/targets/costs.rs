@@ -70,7 +70,7 @@ pub(super) fn affordable<L: Layout>(
     set: &mut TargetSet<L>,
 ) -> Result<(), Full> {
     let StackItem::Spell { .. } = entry.item else {
-        return affordable_equip(s, t, c, entry, set);
+        return affordable_activation(s, t, c, entry, set);
     };
     if !priced(t) {
         return Ok(());
@@ -150,11 +150,11 @@ pub(super) fn affordable<L: Layout>(
     Ok(())
 }
 
-/// [`affordable`] for an equip ability whose cost some target lowers: a creature whose
+/// [`affordable`] for an activated ability whose cost some target lowers: an object whose
 /// choice leaves the cost unpayable is not offered.
 #[cold]
 #[inline(never)]
-fn affordable_equip<L: Layout>(
+fn affordable_activation<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
@@ -164,7 +164,7 @@ fn affordable_equip<L: Layout>(
     let (Some(ability), Some(source)) = (entry.ability_in(t), entry.source()) else {
         return Ok(());
     };
-    if !ability.is_equip() || !s.is_current(source) {
+    if !crate::continuous::ability_cost::may_be_aimed(t, ability) || !s.is_current(source) {
         return Ok(());
     }
     let less = |target: L::Slot| {
