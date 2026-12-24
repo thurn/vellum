@@ -106,6 +106,7 @@ was not found and fixed in the same session. Newest first.
   Clever Impersonator. The two stale reads have none yet: they show only in fuzz
   seeds, and two hand-written positions passed without the fix. The layer
   results' debug assertion stops their class in fuzzed games.
+
 - A card with "whenever this attacks an opponent" could not be put in a game:
   building the card table refused its trigger. The listener classifier in
   `vellum_kernel/src/listener.rs` admits a player relation on an attack trigger
