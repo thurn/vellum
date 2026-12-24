@@ -1,0 +1,502 @@
+{
+ "akoum firebird": {
+  "name": "Akoum Firebird",
+  "oracle_text": "Flying, haste\nThis creature attacks each combat if able.\nLandfall — Whenever a land you control enters, you may pay {4}{R}{R}. If you do, return this card from your graveyard to the battlefield.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phoenix"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Red",
+         "Red"
+        ],
+        "generic": 4
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": "Graveyard",
+       "destination": "Battlefield",
+       "target": {
+        "type": "SelfRef"
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "target_choice_timing": "Resolution",
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a land you control enters, you may pay {4}{R}{R}. If you do, return this card from your graveyard to the battlefield.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "aurora eidolon": {
+  "name": "Aurora Eidolon",
+  "oracle_text": "{W}, Sacrifice this creature: Prevent the next 3 damage that would be dealt to any target this turn.\nWhenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "SpellCast",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Graveyard",
+      "destination": "Hand",
+      "target": {
+       "type": "SelfRef"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "target_choice_timing": "Resolution",
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "ColorCount",
+       "comparator": "GE",
+       "count": 2
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cast a multicolored spell, you may return this card from your graveyard to your hand.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "avian oddity": {
+  "name": "Avian Oddity",
+  "oracle_text": "Flying\nCycling {2}{U} ({2}{U}, Discard this card: Draw a card.)\nWhen you cycle this card, put a flying counter on target creature you control.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Bird"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "Cycled",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "flying",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Graveyard",
+     "Exile"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When you cycle this card, put a flying counter on target creature you control.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "bearer of silence": {
+  "name": "Bearer of Silence",
+  "oracle_text": "Devoid (This card has no color.)\nWhen you cast this spell, you may pay {1}{C}. If you do, target opponent sacrifices a creature. ({C} represents colorless mana.)\nFlying\nThis creature can't block.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Eldrazi"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "SpellCast",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Colorless"
+        ],
+        "generic": 1
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "TargetOpponent",
+        "properties": []
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Stack"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": null,
+    "description": "When you cast this spell, you may pay {1}{C}. If you do, target opponent sacrifices a creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ },
+ "council's deliberation": {
+  "name": "Council's Deliberation",
+  "oracle_text": "Draw a card.\nWhenever you scry, if you control an Island, you may exile this card from your graveyard. If you do, draw a card.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "triggers": [
+   {
+    "mode": "Scry",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Graveyard",
+      "destination": "Exile",
+      "target": {
+       "type": "SelfRef"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Draw",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "target_choice_timing": "Resolution",
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you scry, if you control an Island, you may exile this card from your graveyard. If you do, draw a card.",
+    "constraint": null,
+    "condition": {
+     "type": "ControlsType",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Island"
+       }
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Battlefield"
+       }
+      ]
+     }
+    },
+    "batched": false
+   }
+  ]
+ },
+ "death pulse": {
+  "name": "Death Pulse",
+  "oracle_text": "Target creature gets -4/-4 until end of turn.\nCycling {1}{B}{B} ({1}{B}{B}, Discard this card: Draw a card.)\nWhen you cycle this card, you may have target creature get -1/-1 until end of turn.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "triggers": [
+   {
+    "mode": "Cycled",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Pump",
+      "power": {
+       "type": "Fixed",
+       "value": -1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": -1
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Graveyard",
+     "Exile"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When you cycle this card, you may have target creature get -1/-1 until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ]
+ }
+}

@@ -15,6 +15,7 @@ from .registry import (
     CONSTRAINTS,
     GATES,
     TRIGGER_QUALIFIERS,
+    TRIGGER_WRAPPERS,
     TRIGGERS,
     TriggerReader,
 )
@@ -119,7 +120,10 @@ def read(value: object, build: Build) -> list[Ability]:
     build.trigger_mode = mode if isinstance(mode, str) else ""
     build.trigger_card = node.fields.get("valid_card")
     try:
-        return read_trigger(node, build, TRIGGERS.reader(mode), mode)
+        reader = TRIGGERS.reader(mode)
+        for around in TRIGGER_WRAPPERS:
+            reader = around(reader)
+        return read_trigger(node, build, reader, mode)
     finally:
         build.trigger_mode, build.trigger_card = outer
         build.trigger_once = False

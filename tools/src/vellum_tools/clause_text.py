@@ -105,11 +105,21 @@ def same(oracle: str, phase: str, name: str, another: bool) -> bool:
     )
 
 
+OUTSIDE_SPELL = (".on_the_stack()", ".in_graveyard()", "Trigger::CYCLED")
+
+
 def spell_static(expression: str) -> bool:
     """Whether the ability is a rule about the spell itself, which sits beside an instant's
     or sorcery's spell ability and is no part of it: "This spell can't be countered."
-    or "This spell costs {1} less to cast if ...".
+    or "This spell costs {1} less to cast if ...", or a trigger of the card from another
+    zone, as "When you cycle this card".
     """
+    if expression.startswith("Ability::when_cycled(") or (
+        # A triggered ability that works elsewhere than the battlefield.
+        expression.startswith("Ability::triggered(")
+        and any(zone in expression for zone in OUTSIDE_SPELL)
+    ):
+        return True
     return expression.startswith("Ability::rule_change(") and (
         "what: Governed::Counter(Objects::This), when: When::Never" in expression
         or ".on_the_stack()" in expression
