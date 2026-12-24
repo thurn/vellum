@@ -249,18 +249,28 @@ impl Card {
             width / 2.0 + space::S
         };
         let available = room - if help.is_some() { target } else { 0.0 };
+        // The information button starts no higher than the last line of a wrapped caption, and
+        // is taller than that line. The space under the caption keeps the button's target from
+        // reaching past the row and into the next one, and the space above keeps the caption
+        // centered.
+        let line = type_style::CAPTION.size * type_style::CAPTION.line_height;
+        let least = space::L - space::S;
+        let gap = if help.is_some() {
+            least.max(target - line)
+        } else {
+            least
+        };
         let mut toggle = Element::new(Role::Toggle)
             .name(name)
             .selected(checked)
             .min_height(size::ROW - size::HAIRLINE)
             .align_items(Align::Center)
             .justify_content(Justify::SpaceBetween)
-            .child(caption(name).width(available).margin([
-                space::L - space::S,
-                0.0,
-                space::L - space::S,
-                0.0,
-            ]))
+            .child(
+                caption(name)
+                    .width(available)
+                    .margin([gap, 0.0, gap, 0.0]),
+            )
             .child(square(checked).margin([0.0, space::S, 0.0, 0.0]))
             .children(help.map(|h| annotation(name, h, width)));
         toggle.press = Some(action);

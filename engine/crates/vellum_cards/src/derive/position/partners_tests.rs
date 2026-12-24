@@ -22,6 +22,19 @@ fn chooses_a_tapped_creature_within_the_bound_and_an_untapped_contrast() {
     assert!(!contrasting.unwrap().tapped);
 }
 
+/// Whether `parts` together ask for a Vehicle that is a creature. No Vehicle is printed as a
+/// creature: crewing or another effect makes it one during the game, so none starts as one.
+fn becomes_a_creature_in_play(parts: &[Filter]) -> bool {
+    let creature = parts
+        .iter()
+        .any(|part| matches!(part, Filter::Types(types) if *types == Types::CREATURE));
+    creature
+        && parts.iter().any(|part| {
+            matches!(part, Filter::SubtypeWord(word)
+                if word.read(&Words::NONE) == Subtype::Vehicle)
+        })
+}
+
 /// Whether `matches` with `printed` can evaluate `filter` to `Some(true)` and `Some(false)`
 /// on a starting battlefield permanent. Exhaustive over `Filter` and `Players` so a new
 /// runtime, attachment or chosen-value predicate cannot silently drift out of sync with
@@ -99,7 +112,8 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             (f, t)
         }
         Filter::All(parts) => (
-            parts.iter().all(|&part| printed_outcomes(part).0),
+            !becomes_a_creature_in_play(parts)
+                && parts.iter().all(|&part| printed_outcomes(part).0),
             parts.iter().any(|&part| printed_outcomes(part).1),
         ),
         Filter::AnyOf(parts) => (
