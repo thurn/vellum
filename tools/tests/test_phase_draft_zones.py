@@ -512,3 +512,42 @@ def test_a_shuffle_that_does_more_is_not_folded() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.ability(ability)
     assert raised.value.node_kind == "effect.library_shuffle"
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        ("dies_to_hand", "return_to_hand(that_card_from_your_graveyard())"),
+        (
+            "dies_to_library",
+            "may(you(), &put_into_library(that_card_from_your_graveyard(), "
+            "LibraryPosition::Top))",
+        ),
+    ],
+)
+def test_a_card_that_moves_itself_after_dying_is_the_one_in_the_graveyard(
+    key: str, expected: str
+) -> None:
+    assert phase_draft.triggered(node(key)).expression() == (
+        f"Ability::triggered(&Trigger::DIES).effect(&{expected})"
+    )
+
+
+def test_a_card_named_by_its_first_word_is_the_one_in_the_graveyard() -> None:
+    trigger = node("dies_to_hand")
+    trigger["description"] = "When Gandalf dies, return it to its owner's hand."
+    assert phase_draft.triggered(trigger).expression() == (
+        "Ability::triggered(&Trigger::DIES).effect("
+        "&return_to_hand(that_card_from_your_graveyard()))"
+    )
+
+
+def test_a_card_that_returns_itself_as_it_enters_is_the_permanent() -> None:
+    trigger = node("dies_to_hand")
+    trigger["origin"] = None
+    trigger["destination"] = "Battlefield"
+    trigger["trigger_zones"] = ["Battlefield"]
+    trigger["description"] = "When ~ enters, return it to its owner's hand."
+    assert phase_draft.triggered(trigger).expression() == (
+        "when_enters(&return_to_hand(this()))"
+    )

@@ -380,8 +380,14 @@ def test_a_forest_stays_a_treefolk_while_its_source_remains() -> None:
         "modify(target(), &[Modification::SetBasePt(&Amount::Fixed(4), "
         "&Amount::Fixed(5)), Modification::SetColors(Colors::GREEN), "
         "Modification::AddTypes(Types::CREATURE), "
-        f"Modification::SetSubtype(Subtype::Treefolk)], {until}), "
+        f"Modification::AddSubtype(Subtype::Treefolk)], {until}), "
         f"modify(target(), &[Modification::AddTypes(Types::LAND)], {until})]))"
+    )
+
+
+def test_an_artifact_creature_land_replaces_its_creature_types() -> None:
+    assert "Modification::SetSubtype(Subtype::AssemblyWorker)" in drafted(
+        "Mishra's Factory"
     )
 
 

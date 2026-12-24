@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::CrawlingBarrens
                     &[
                         Modification::AddTypes(Types::CREATURE),
                         Modification::SetBasePt(&Amount::Fixed(0), &Amount::Fixed(0)),
-                        Modification::SetSubtype(Subtype::Elemental),
+                        Modification::AddSubtype(Subtype::Elemental),
                     ],
                     Duration::EndOfTurn,
                 ),

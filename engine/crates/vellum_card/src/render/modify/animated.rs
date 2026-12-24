@@ -58,8 +58,12 @@ impl Ctx {
     /// allow the object to retain all of its prior card types and subtypes"), and a set
     /// creature type replaces its creature types
     /// ([CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a): "the new subtype(s)
-    /// replaces any existing subtypes from the appropriate set"). Without a set creature type,
-    /// only this land is said this way. The flag asks the caller to add "It's still a land".
+    /// replaces any existing subtypes from the appropriate set"). "This land becomes a 4/4
+    /// Elemental creature. It's still a land" keeps every subtype it had, because CR 205.1b
+    /// covers effects that say "that something is 'still a [type, supertype, or subtype]'", so
+    /// there the creature type is added, and a set one has no such sentence. Without a creature
+    /// type, only this land is said this way. The flag asks the caller to add "It's still a
+    /// land".
     /// `None` for any other effect.
     pub(in crate::render) fn animate(
         &mut self,
@@ -74,6 +78,7 @@ impl Ctx {
         let mut base = None;
         let mut colors = None;
         let mut subtypes = Vec::new();
+        let mut replaces = false;
         let mut gained = None;
         let mut all_types = false;
         for &modification in modifications {
@@ -86,9 +91,10 @@ impl Ctx {
                     colors = Some(color_words(set.read(&self.words)));
                 }
                 Modification::SetSubtypeWord(word) if subtypes.is_empty() => {
+                    replaces = true;
                     subtypes.push(word.read(&self.words).name());
                 }
-                Modification::AddSubtypeWord(word) if !subtypes.is_empty() => {
+                Modification::AddSubtypeWord(word) if is_land || !subtypes.is_empty() => {
                     subtypes.push(word.read(&self.words).name());
                 }
                 Modification::AddKeywords(set) if gained.is_none() => gained = Some(set),
@@ -140,6 +146,7 @@ impl Ctx {
         if !creature.contains(Types::CREATURE)
             || (subtypes.is_empty() && !(is_land && (plain || only_has)))
             || self.is_plural(objects)
+            || replaces && is_land && !creature.contains(Types::ARTIFACT)
         {
             return None;
         }

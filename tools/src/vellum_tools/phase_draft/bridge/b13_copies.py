@@ -112,6 +112,8 @@ def exception(value: object, build: Build) -> str | None:
     changes = changes_of(value)
     if not changes:
         return None
+    if any("ColorWords::" in change for change in changes):
+        build.uses.add("use vellum_card::ColorWords;")
     build.excepts.append(f"CopyException(&[{', '.join(changes)}])")
     return f"ExceptIx::new({len(build.excepts) - 1})"
 
