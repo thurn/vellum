@@ -165,7 +165,7 @@ fn fit_label(slots: &PromptSlots, mut button: Element, width: f32) -> Element {
             .as_deref()
             .is_some_and(|label| lines(slots, label, size * slots.font_scale, room) > 2)
         {
-            button.style.text.size = size.min(slots.dock.height / (3.75 * slots.font_scale)); // scene-literals: three lines and their leading.
+            button.style.text.size = size.min(slots.dock.height / (3.75 * slots.font_scale)); // scene-literals: 3.75 fits three lines and their leading.
             button = button.line_clamp(3);
         } else {
             button = button.line_clamp(2);
