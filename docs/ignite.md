@@ -2505,9 +2505,10 @@ The fields:
   for a deleted one. `ignite test`, the rounds of a release train and a landing
   with `--retire-check` for one of the family's checks still list the whole
   family on a fleet machine. A sweep of `master` lists it whole once in 6 hours
-  (see [Deferred checks after promotion](#deferred-checks-after-promotion)). On December 24, 2026 the gates of one landing spent 10, 20,
-  12 and 32 minutes listing every card of `script`, and it lost five landings to
-  conflicts that arrived meanwhile.
+  (see [Deferred checks after promotion](#deferred-checks-after-promotion)). On
+  December 24, 2026 the gates of one landing spent 10, 20, 12 and 32 minutes
+  listing every card of `script`, and it lost five landings to conflicts that
+  arrived meanwhile.
 - `list_without_resources = true` lets `list` run without the family's shared
   resources when it does not use them. The benchmark families use it to list
   checks while the virtual machine is busy, and the `oracle` families to list
@@ -5935,19 +5936,19 @@ generation it has passed.
   still counted `master` as swept, so it did not sweep that `master` again after
   the hub was fixed, and `client-interface` stayed without a verdict until
   `master` moved.
-- A family that declares `list_cpu_seconds` and `gate_list_paths` is listed whole
-  once in 6 hours by each verifier's sweeps. In between, a sweep lists only the
-  files edited since the commit of that whole listing, and nothing when there are
-  none. A listing kept for the exact inputs of `master`, such as the one the
-  train made that shipped it, costs nothing and is always used whole. A check
-  that a partial listing leaves out keeps its last verdict, and nothing takes it
-  for passed, missing or deleted. The sweep does not count `master` as swept for
-  the family. It is due again at the same `master` once the whole listing is 6
-  hours old, and a failure is searched for from the last `master` swept whole for
-  the family. The verifier keeps the commit and time of each whole listing in its
-  saved state. In the 24 hours to 2:40 PM Pacific on December 24, 2026, tip
-  verification played every card about once an hour to list `script`, which took
-  22.5 CPU-hours.
+- A family that declares `list_cpu_seconds` and `gate_list_paths` is listed
+  whole once in 6 hours by each verifier's sweeps. In between, a sweep lists
+  only the files edited since the commit of that whole listing, and nothing when
+  there are none. A listing kept for the exact inputs of `master`, such as the
+  one the train made that shipped it, costs nothing and is always used whole. A
+  check that a partial listing leaves out keeps its last verdict, and nothing
+  takes it for passed, missing or deleted. The sweep does not count `master` as
+  swept for the family. It is due again at the same `master` once the whole
+  listing is 6 hours old, and a failure is searched for from the last `master`
+  swept whole for the family. The verifier keeps the commit and time of each
+  whole listing in its saved state. In the 24 hours to 2:40 PM Pacific on
+  December 24, 2026, tip verification played every card about once an hour to
+  list `script`, which took 22.5 CPU-hours.
 - The scheduled native families, nightly matrices, fuzzing and audits keep their
   own schedules.
 
