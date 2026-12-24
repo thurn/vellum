@@ -828,7 +828,7 @@ def test_lima_starts_outside_the_worktree(
     monkeypatch.setattr(bench.vm_host, "join", lambda _vm: None)
     monkeypatch.setattr(bench.vm_host, "status", lambda _vm: status)
     monkeypatch.setattr(bench.vm_host, "prioritize", lambda _vm: None)
-    monkeypatch.setattr(bench.vm_host, "size", lambda _vm: (4, 4))
+    monkeypatch.setattr(bench.vm_host, "size", lambda _vm: (4, 6))
     starts: list[list[str]] = []
 
     def start(
