@@ -123,6 +123,14 @@
       "long"
     ]
   },
+  "Inspiring Call": {
+    "reason": "wording",
+    "note": "The renderer repeats the counted set in place of \"those creatures\", and both name your creatures with +1/+1 counters when the spell resolves.",
+    "missing": [],
+    "extra": [
+      "+1/+1"
+    ]
+  },
   "Kaito, Bane of Nightmares": {
     "reason": "wording",
     "note": "\"He's a 3/4 Ninja creature\" replaces his types and sets his base power and toughness, which the renderer lists one by one under the same condition.",
