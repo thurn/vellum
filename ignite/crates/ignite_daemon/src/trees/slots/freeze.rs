@@ -127,7 +127,7 @@ impl Trees {
                 && self.tree_processes_clear(&id, path)?
             {
                 locked.build_space.reclaiming = true;
-                locked.build_space.measuring.remove(&id);
+                locked.build_space.sizes.remove(&id);
                 return Ok(Some(FrozenEviction {
                     directories: self.directories(locked, row),
                     row: row.clone(),

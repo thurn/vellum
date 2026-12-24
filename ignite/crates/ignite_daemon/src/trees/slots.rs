@@ -4,8 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Seek as _, SeekFrom, Write as _};
 use std::path::{Path, PathBuf};
-use std::sync::{Weak, mpsc};
-use std::thread;
+use std::sync::{Arc, Weak};
 
 use ignite_core::capacity::BYTES_PER_GB;
 use ignite_core::fleet::{FleetNotice, TreeSettings, TreeSpace};
@@ -26,6 +25,7 @@ mod evict;
 mod freeze;
 mod occupancy;
 mod reclaim;
+mod sizing;
 
 pub(super) use cleanup::CLOUD_HEADROOM_BYTES;
 pub(super) use cleanup::CleanupLock;
@@ -52,7 +52,9 @@ pub(super) struct BuildSpace {
     /// Output directories declared in a tree's own manifest can differ from the daemon's.
     outputs: BTreeMap<TreeId, BTreeSet<String>>,
     active: BTreeMap<TreeId, usize>,
-    measuring: BTreeMap<TreeId, mpsc::Receiver<disk::Measurement>>,
+    /// The last measurement of each tree's outputs. A finished build replaces it and a cleanup
+    /// removes it.
+    sizes: BTreeMap<TreeId, Arc<sizing::Sizing>>,
     reclaiming: bool,
     /// When a build first put off cleaning an over-ceiling tree because the tree was busy.
     deferred: BTreeMap<TreeId, Timestamp>,
@@ -529,24 +531,16 @@ impl Trees {
         }
     }
 
-    /// The measurement runs after the command, and only a later build in this tree waits for it.
+    /// Measures the tree's outputs again after a command wrote them. Only a later build in this
+    /// tree waits for the measurement.
     pub(crate) fn measure_build(&self, tree: &TreeId, output: Option<PathBuf>) {
         let mut locked = self.lock();
         let Ok(Some(row)) = store::get(&locked.db, tree.as_str()) else {
             return;
         };
         let dirs = self.directories(&locked, &row);
-        let (send, receive) = mpsc::channel();
-        if thread::Builder::new()
-            .name(format!("measure-{tree}"))
-            .spawn(move || {
-                let _ = send.send(disk::Measurement::read(&dirs, output.as_deref()));
-            })
-            .is_ok()
-        {
-            locked.build_space.measuring.insert(tree.clone(), receive);
-        } else {
-            locked.build_space.measuring.remove(tree);
+        if let Err(error) = sizing::start(&mut locked, tree, dirs, output) {
+            eprintln!("ignite: cannot measure the build outputs of {tree} yet: {error}");
         }
     }
 }

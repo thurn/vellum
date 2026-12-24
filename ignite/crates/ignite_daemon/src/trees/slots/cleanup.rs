@@ -2,7 +2,6 @@
 
 use std::fs::{File, TryLockError};
 use std::path::Path;
-use std::sync::mpsc;
 use std::thread;
 
 use ignite_core::capacity::BYTES_PER_GB;
@@ -132,43 +131,33 @@ impl Trees {
         room: Option<CheckoutRoom>,
         stopped: &dyn Fn() -> bool,
     ) -> Result<()> {
-        let (row, dirs, measured) = {
-            let mut locked = self.lock();
+        let (row, dirs) = {
+            let locked = self.lock();
             let row = store::get(&locked.db, tree.as_str())
                 .map_err(|error| store_error(&error))?
                 .ok_or_else(|| Error::NotFound(format!("build tree {tree}")))?;
             let dirs = self.directories(&locked, &row);
-            (row, dirs, locked.build_space.measuring.remove(tree))
+            (row, dirs)
         };
-        let measured = if let Some(receiver) = measured {
-            loop {
-                match receiver.recv_timeout(std::time::Duration::from_millis(250)) {
-                    Ok(measurement) if measurement.bytes.is_ok() => break measurement,
-                    Ok(_) | Err(mpsc::RecvTimeoutError::Disconnected) => {
-                        break disk::Measurement::read(&dirs, None);
-                    }
-                    Err(mpsc::RecvTimeoutError::Timeout) if stopped() => {
-                        self.lock()
-                            .build_space
-                            .measuring
-                            .entry(tree.clone())
-                            .or_insert(receiver);
-                        return Err(Error::Conflict(format!(
-                            "stopped waiting for the size of {tree}'s build outputs"
-                        )));
-                    }
-                    Err(mpsc::RecvTimeoutError::Timeout) => (),
+        let sizing = self.sizing(tree, dirs.clone())?;
+        let measured = loop {
+            match sizing.wait(std::time::Duration::from_millis(250)) {
+                Some(Ok(measured)) => break measured,
+                Some(Err(_)) => {
+                    self.forget_sizing(tree, &sizing);
+                    break std::sync::Arc::new(disk::Measurement::read(&dirs, None)?);
                 }
+                None if stopped() => {
+                    return Err(Error::Conflict(format!(
+                        "stopped waiting for the size of {tree}'s build outputs"
+                    )));
+                }
+                None => (),
             }
-        } else {
-            disk::Measurement::read(&dirs, None)
         };
         // Shared blocks can still fill the volume. Keep the logical ceiling as the
         // fallback when available space says the machine is under disk pressure.
-        let bytes = match size {
-            disk::Size::Private => measured.bytes?,
-            disk::Size::Logical => size.measure(&dirs)?,
-        };
+        let bytes = measured.bytes(size);
         let limit = room.map_or(ceiling, |room| bytes.saturating_sub(room.deficit()));
         if bytes <= limit {
             self.lock().build_space.deferred.remove(tree);
@@ -188,6 +177,8 @@ impl Trees {
         let Some(mut guard) = self.guard_for_cleanup(tree, &row, may_defer, room, stopped)? else {
             return Ok(());
         };
+        // The cleanup changes what the tree holds, so the next build measures it again.
+        self.forget_sizing(tree, &sizing);
         let dirs = self.directories(&self.lock(), &row);
         self.lock().build_space.deferred.remove(tree);
         // Another build may have cleaned while this one waited for the lock.
@@ -300,7 +291,7 @@ impl Trees {
         invalidate_artifacts(guard)?;
         self.inner.builds.forget(tree);
         let mut locked = self.lock();
-        locked.build_space.measuring.remove(tree);
+        locked.build_space.sizes.remove(tree);
         if let Some(mut current) =
             store::get(&locked.db, tree.as_str()).map_err(|error| store_error(&error))?
         {

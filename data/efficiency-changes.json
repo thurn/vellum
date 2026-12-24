@@ -3470,5 +3470,10 @@
     "label": "A landing by verdict no longer holds the `staging` lease for a recheck that cannot finish or land in its turn. A cloud landing asks the fleet to verify a check that fails on `staging` without waiting for a still tip, a turn's length counts the check's runs on `staging` and on the replay, and a landing that needs over 15 minutes takes no turn. From 3:39 to 4:16 PM Pacific on December 23, three such turns held the lease for 777, 494 and 916 seconds and landed nothing, and three other landings waited 2,459 to 2,539 seconds each for it. In a simulation of that queue without the three turns, none waits over 2 minutes.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Builds in one tree share the size measured when the last build there ended, instead of each walking every output again before it starts, and one walk counts both the private and the file sizes. On jarvis on December 23 one walk of a landing tree took 5 to 8 seconds, and the build of a landing's recheck started a median of 9.6 seconds after the last check before it (19 builds from 11:30 AM to 3 PM Pacific).",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

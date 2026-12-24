@@ -14,16 +14,37 @@ use super::{
 };
 
 pub(in crate::trees) struct Measurement {
-    pub bytes: io::Result<u64>,
+    /// The bytes that deleting the outputs would free ([`Size::Private`]).
+    pub private: u64,
+    /// The outputs' file sizes ([`Size::Logical`]), counted in the same walk.
+    pub logical: u64,
     /// Fingerprint folders used by the last successful Cargo command, including fresh units.
     pub fingerprints: BTreeSet<PathBuf>,
 }
 
 impl Measurement {
-    pub(in crate::trees) fn read(dirs: &[PathBuf], log: Option<&Path>) -> Self {
-        Self {
-            bytes: size(dirs),
+    pub(in crate::trees) fn read(dirs: &[PathBuf], log: Option<&Path>) -> io::Result<Self> {
+        let mut logical = 0_u64;
+        let mut private_bytes = private_file_bytes();
+        let mut first_link = first_link();
+        let private = measure(dirs, |path, meta| {
+            if !first_link(meta) {
+                return 0;
+            }
+            logical = logical.saturating_add(meta.len());
+            private_bytes(path, meta)
+        })?;
+        Ok(Self {
+            private,
+            logical,
             fingerprints: log.map_or_else(BTreeSet::new, fingerprints),
+        })
+    }
+
+    pub(in crate::trees) fn bytes(&self, size: Size) -> u64 {
+        match size {
+            Size::Private => self.private,
+            Size::Logical => self.logical,
         }
     }
 }
