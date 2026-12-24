@@ -6,26 +6,12 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use ignite_core::ids::{Commit, Handle, TicketId, TreeId};
-use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Result};
 use ignite_git::{changed, worktree};
-use ignite_store::local::{builds, handle_stops, handles as handle_store, trees as store};
+use ignite_store::local::{builds, handles as handle_store, trees as store};
 use rusqlite::Connection;
 
 use super::{Kind, Locked, TreeLease, Trees, choice, head, park_branch, store_error};
-
-/// How long a replay waiter keeps its claim without polling again before the allocator considers
-/// it gone. Replays poll every 15 seconds, so four intervals cover transient daemon pauses
-/// without letting a wedged caller block verification indefinitely.
-pub(crate) const LANDING_WAITER_TTL_S: f64 = 60.0;
-
-/// A live replay waiting for the next free landing tree.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct LandingWaiter {
-    holder: String,
-    owner: Option<Handle>,
-    last_seen: Timestamp,
-}
 
 /// Whether the verb that leased a landing tree under the handle `owner` will still use it: its
 /// handle is `running` in the local database, and, for a verb that runs in a verb process (see
@@ -113,7 +99,8 @@ impl Trees {
         self.lease_landing_preferring(holder, owner, tip, keep_free, products, false)
     }
 
-    /// Leases a landing tree at `tip` for a waiting replay, preferring `products` nearest `tip`.
+    /// Leases a landing tree at `tip` for a waiting replay. Of the free trees that hold as many of
+    /// `products`, it gets the one it had before, else the one whose builds are nearest `tip`.
     /// When every landing tree is busy, records `(holder, owner)` as a live waiting replay so
     /// fresh background work yields the next released tree.
     pub fn lease_landing_for_replay(
@@ -124,28 +111,6 @@ impl Trees {
         products: &[String],
     ) -> Result<Option<TreeLease>> {
         self.lease_landing_preferring(holder, owner, tip, 0, products, true)
-    }
-
-    /// Withdraws a pending replay wait for `(holder, owner)` on stop, timeout or cancellation.
-    pub fn cancel_landing_wait(&self, holder: &str, owner: Option<&Handle>) {
-        let mut locked = self.lock();
-        Self::remove_landing_waiter(&mut locked, holder, owner);
-    }
-
-    /// Whether a live replay waits for a landing tree, so that a sweep holding one gives it up
-    /// (see [`crate::tip`]).
-    pub fn replay_waits(&self) -> bool {
-        let mut locked = self.lock();
-        self.prune_landing_waiters(&mut locked);
-        !locked.landing_waiters.is_empty()
-    }
-
-    /// Clears all pending replay waits owned by `owner`, such as when its verb finishes or dies.
-    pub fn clear_landing_waiters_for_owner(&self, owner: &Handle) {
-        let mut locked = self.lock();
-        locked
-            .landing_waiters
-            .retain(|waiter| waiter.owner.as_ref() != Some(owner));
     }
 
     /// The landing trees that are currently busy and who holds them, for diagnostics when a
@@ -379,82 +344,16 @@ impl Trees {
             .transpose()
     }
 
-    fn waiter_alive(&self, locked: &Locked, waiter: &LandingWaiter, now: Timestamp) -> bool {
-        if now.seconds_since(waiter.last_seen) > LANDING_WAITER_TTL_S {
-            return false;
-        }
-        let Some(owner) = &waiter.owner else {
-            return true;
-        };
-        if self
-            .inner
-            .steps
-            .by_handle(owner)
-            .is_some_and(|activity| activity.stop_requested())
-        {
-            return false;
-        }
-        if handle_stops::get(&locked.db, owner.as_str())
-            .ok()
-            .flatten()
-            .is_some_and(|stop| stop.asked)
-        {
-            return false;
-        }
-        let Ok(Some(row)) = handle_store::get(&locked.db, owner.as_str()) else {
-            return false;
-        };
-        if row.state != "running" {
-            return false;
-        }
-        if row.pid.is_some()
-            && !crate::verbproc::alive(&crate::update::Home::from_env().root, owner)
-        {
-            return false;
-        }
-        true
-    }
-
-    fn prune_landing_waiters(&self, locked: &mut Locked) {
-        let now = self.inner.clock.now();
-        let waiters = std::mem::take(&mut locked.landing_waiters);
-        locked.landing_waiters = waiters
-            .into_iter()
-            .filter(|waiter| self.waiter_alive(locked, waiter, now))
-            .collect();
-    }
-
-    fn note_landing_waiter(&self, locked: &mut Locked, holder: &str, owner: Option<&Handle>) {
-        let now = self.inner.clock.now();
-        if let Some(existing) = locked
-            .landing_waiters
-            .iter_mut()
-            .find(|w| w.holder == holder && w.owner.as_ref() == owner)
-        {
-            existing.last_seen = now;
-        } else {
-            locked.landing_waiters.push(LandingWaiter {
-                holder: holder.to_owned(),
-                owner: owner.cloned(),
-                last_seen: now,
-            });
-        }
-    }
-
-    fn remove_landing_waiter(locked: &mut Locked, holder: &str, owner: Option<&Handle>) {
-        locked
-            .landing_waiters
-            .retain(|w| !(w.holder == holder && w.owner.as_ref() == owner));
-    }
-
-    /// Orders `free` landing trees by how many of `products` they hold, then how near those
-    /// builds lie to `tip`, then how near the tree itself was built to `tip`.
+    /// Orders `free` landing trees by how many of `products` they hold, then the tree `had` before
+    /// the others, then how near those builds lie to `tip`, then how near the tree itself was
+    /// built to `tip`.
     fn sort_free_landings(
         &self,
         locked: &Locked,
         free: &mut [&ignite_store::local::rows::Tree],
         tip: &Commit,
         products: &[String],
+        had: Option<&str>,
     ) -> Result<()> {
         let held = if products.is_empty() {
             Vec::new()
@@ -497,7 +396,7 @@ impl Trees {
                     None => missing += 1,
                 }
             }
-            (missing, behind, tree)
+            (missing, had != Some(row.id.as_str()), behind, tree)
         });
         Ok(())
     }
@@ -537,7 +436,10 @@ impl Trees {
             }
             return Ok(None);
         }
-        self.sort_free_landings(&locked, &mut free, tip, products)?;
+        let had = owner
+            .filter(|_| priority)
+            .and_then(|owner| Self::had_landing(&locked, holder, owner));
+        self.sort_free_landings(&locked, &mut free, tip, products, had)?;
         let idle_can_take_slot =
             !super::slots::idle_needs_ordinary_slot(Some(holder), owner.is_some())
                 || self.idle_can_take_slot(&locked, &rows);
@@ -759,13 +661,15 @@ impl Trees {
                 row.state
             )));
         }
+        let mut locked = self.lock();
         store::release(
-            &self.lock().db,
+            &locked.db,
             tree.as_str(),
             built_at.map(Commit::as_str),
             &self.now(),
         )
         .map_err(|e| store_error(&e))?;
+        Self::note_had_landing(&mut locked, &row);
         Ok(())
     }
 }

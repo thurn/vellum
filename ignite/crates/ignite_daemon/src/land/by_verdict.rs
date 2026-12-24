@@ -593,7 +593,10 @@ impl Landing {
                     }
                 }
             }
-            let Some(lease) = self.push_lease(ctx, &holder, &ticket, &turns).map_err(io)? else {
+            let Some(lease) = self
+                .push_lease(ctx, &holder, &ticket, &mut turns)
+                .map_err(io)?
+            else {
                 last_cause = format!("the {staging} lease was lost to another landing");
                 continue;
             };
@@ -687,7 +690,7 @@ impl Landing {
                 Err(error) => return Err(io(error)),
             }
             drop(lease);
-            turns.kept = None;
+            turns.kept.free();
             let settled = self.settle_parked(ctx, req, held, &record, &at.head);
             let mut lines = judged_lines(&judged, &gated_on);
             lines.push(line(

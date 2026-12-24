@@ -143,6 +143,8 @@ fn a_queued_replay_gets_a_released_tree_ahead_of_background_requests() {
             .is_none()
     );
 
+    assert!(f.trees.replay_waits());
+
     // One tree frees: fresh background requests (even with keep_free = 0) yield it.
     f.trees.release_landing(&second.tree, Some(&tip)).unwrap();
     assert!(
@@ -157,6 +159,10 @@ fn a_queued_replay_gets_a_released_tree_ahead_of_background_requests() {
             .unwrap()
             .is_none()
     );
+    // The tree is there for the replay's next poll, so no other holder has to give one up.
+    assert!(!f.trees.replay_waits());
+    // One that the replay has not taken by then is kept from it by something else.
+    f.clock.advance(31.0);
     assert!(f.trees.replay_waits());
 
     // The waiting replay claims the released tree and clears its waiter on grant.
@@ -253,7 +259,7 @@ fn a_stopped_dead_or_stale_replay_waiter_does_not_block_verification() {
     f.trees.release_landing(&bg.tree, Some(&tip)).unwrap();
     assert!(f.trees.lease_landing("tip 5", &tip).unwrap().is_none());
     f.clock
-        .advance(crate::trees::landing::LANDING_WAITER_TTL_S + 1.0);
+        .advance(crate::trees::landing_waiters::LANDING_WAITER_TTL_S + 1.0);
     assert!(
         f.trees.lease_landing("tip 5", &tip).unwrap().is_some(),
         "stale replay waiter expires on fake clock"
@@ -285,4 +291,32 @@ fn landing_holders_reports_busy_trees_and_owners() {
             "landing-2: someone-else".to_owned(),
         ]
     );
+}
+
+/// A landing by verdict that gave its tree to another landing gets it back when it is free,
+/// although another free tree was built nearer the tip.
+#[test]
+fn a_replay_gets_the_tree_it_had_before_one_built_nearer_the_tip() {
+    let f = Fixture::with_landing(0, 2, 2);
+    let (old, tip) = (f.commits[0].clone(), f.tip());
+    let replay = Handle::new("L-30").unwrap();
+    f.record_handle("L-30", "running");
+    let holder = "local:T1:replay";
+    let lease = |holder: &str| {
+        let leased = f
+            .trees
+            .lease_landing_for_replay(holder, Some(&replay), &tip, &[]);
+        leased.unwrap().expect("a free tree").tree
+    };
+    let had = lease(holder);
+    let other = lease("local:T1:other");
+    f.trees.release_landing(&had, Some(&old)).unwrap();
+    f.trees.release_landing(&other, Some(&tip)).unwrap();
+
+    assert_eq!(lease(holder), had);
+
+    // A verb that has ended had no tree.
+    f.trees.release_landing(&had, Some(&old)).unwrap();
+    f.trees.clear_landing_waiters_for_owner(&replay);
+    assert_eq!(lease(holder), other);
 }

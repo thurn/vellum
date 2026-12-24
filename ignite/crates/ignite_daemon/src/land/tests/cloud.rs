@@ -80,6 +80,8 @@ impl Container {
             comparison_db: Mutex::default(),
             leases: Mutex::new(HashMap::new()),
             acquired: Mutex::default(),
+            position: Mutex::default(),
+            left: Mutex::default(),
             released: Mutex::default(),
             acquire_hook: Mutex::default(),
             unanswered: Mutex::default(),

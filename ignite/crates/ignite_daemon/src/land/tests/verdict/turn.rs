@@ -18,7 +18,7 @@ use crate::land::env::GateTree;
 use crate::steps;
 
 /// A ticket with a passed gate, and a commit on staging since that its replay must recheck.
-fn gated() -> World {
+pub(super) fn gated() -> World {
     let mut world = in_verdict_mode(world());
     world.ctx.config.land.recheck_builds = true;
     world.gate.builds.lock().unwrap().push("unit");
@@ -29,7 +29,7 @@ fn gated() -> World {
 }
 
 /// Another machine tries once to land an edit of `b.txt`. Returns whether it got the lease.
-fn other_lands(hub: &LeaseHub, git: &TestGit, n: u32) -> bool {
+pub(super) fn other_lands(hub: &LeaseHub, git: &TestGit, n: u32) -> bool {
     hub.other_takes("staging", || {
         git.land_other(&[("b.txt", &format!("other {n}"))]);
     })

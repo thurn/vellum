@@ -3559,6 +3559,21 @@ about every two minutes.
   landing tree leased from that pass on, and a landing gated on the exact tip
   gates every pass in one tree, so it builds only what the commits since
   changed.
+- A landing by verdict that waits for the lease gives its tree up when it is not
+  next in the queue and another landing on the machine waits for a tree. It
+  keeps its place in the queue. When it is next, or gets the lease sooner, it
+  leaves the queue, so that the next landing goes first, and rechecks without
+  the lease in a tree it waits for, the one it had if that is free. If it loses
+  that pass as well, it keeps the tree and asks for its turn again. It gives a
+  tree up once at most between two turns, so two landings cannot pass one back
+  and forth. One whose recheck is too long for a turn may do so after each pass,
+  when only its push is left. On December 23, 2026 at 6:33 PM Pacific, three of
+  the 19 landings in the queue held all three landing trees of one machine, and
+  landings waited 591 minutes for trees that day.
+- A turn never holds the lease for a cold build. When it has checks to run and
+  the landing keeps no tree, the turn ends before a tree is leased, and the pass
+  goes on without the lease. The next pass is then the landing's turn, in the
+  tree of this one.
 - A cloud container has one tree, its checkout, and no other landing waits for
   it. So a landing by verdict there keeps the checkout at the replayed commit
   after every pass, not only the one before its turn. It used to put the branch

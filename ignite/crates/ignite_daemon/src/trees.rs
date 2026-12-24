@@ -33,6 +33,7 @@ mod events;
 pub mod head;
 mod kind;
 mod landing;
+mod landing_waiters;
 mod leftovers;
 pub use kind::Kind;
 pub use landing::{owner_alive, owner_alive_in};
@@ -298,7 +299,9 @@ struct Locked {
     db: Connection,
     waiters: VecDeque<Arc<Slot>>,
     /// Live replays waiting for the next free landing tree.
-    landing_waiters: Vec<landing::LandingWaiter>,
+    landing_waiters: Vec<landing_waiters::LandingWaiter>,
+    /// The landing tree each running verb freed last.
+    landing_had: Vec<landing_waiters::HadTree>,
     /// Leased trees being checked out or swept. Neither operation may overlap the other or
     /// let the tree become free while it still accesses the checkout.
     ticket_tree_work: BTreeSet<TreeId>,
@@ -384,6 +387,7 @@ impl Trees {
                     db,
                     waiters: VecDeque::new(),
                     landing_waiters: Vec::new(),
+                    landing_had: Vec::new(),
                     ticket_tree_work: BTreeSet::new(),
                     build_space: slots::BuildSpace::default(),
                     vanished: BTreeSet::new(),

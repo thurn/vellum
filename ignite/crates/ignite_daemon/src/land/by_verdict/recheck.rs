@@ -15,9 +15,10 @@ use super::super::base::{ConfirmError, file_confirmed_failures};
 use super::super::both_sides::Sides;
 use super::super::comparison::fails_by_regression;
 use super::super::env::{CheckVerdict, GateTree, LandTrees};
+use super::super::kept_tree::KeptTree;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::on_staging::OnStaging;
-use super::turn::{self, KeptTree, Turns};
+use super::turn::{self, Turns};
 use super::{Landing, Rebased, Stop, line, short, stopped};
 use crate::checks::verbs::render;
 use crate::checks::{Excused, RunOptions, UnfiledRegression};
@@ -135,7 +136,8 @@ impl Drop for WaitGuard<'_> {
 
 impl Landing {
     /// Runs `recheck` at `commit`, the replayed commit or the `staging` commit under it, in a
-    /// landing tree: the tree kept from the pass before, or one it waits for. Returns the tree
+    /// landing tree: the tree kept from the pass before, or one it waits for. A turn without a
+    /// kept tree ends first, so that the lease is not held for a cold build. Returns the tree
     /// and the seconds the checks ran. `Ok(Err)` says why the landing's turn ended first.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn verdicts_at(
@@ -149,6 +151,10 @@ impl Landing {
         turns: &mut Turns,
     ) -> Result<Result<Ran, String>, Stop> {
         let holder = format!("{holder}:replay");
+        // A cloud container's one tree is warm from the gate, whether or not a pass kept it.
+        if !self.trees.lends_only_tree() {
+            turns.needs_kept_tree();
+        }
         let kept = turns.kept.take();
         let limit_s = if turns.has_turn() {
             turn::TREE_WAIT_S
@@ -215,7 +221,7 @@ impl Landing {
             turns.note_recheck(seconds);
             let keep = turns.keeps_tree() || self.trees.lends_only_tree();
             if keep && all_passed(&recheck.judged(&verdicts), &verdicts) {
-                turns.kept = Some(tree);
+                turns.kept.set(tree);
             }
             verdicts
         }))
@@ -284,7 +290,7 @@ impl Landing {
     }
 
     /// Runs the checks that failed on a replay at `commit`, the staging commit it was replayed
-    /// onto, in a tree from [`Landing::wait_for_tree`]. Returns the seconds they ran as well.
+    /// onto, in a tree from [`Landing::wait_for_tree`]. Returns the seconds they ran and the tree.
     fn run_at_base(
         &self,
         ctx: &Context,
@@ -292,13 +298,17 @@ impl Landing {
         commit: &Commit,
         checks: &[CheckName],
         options: &RunOptions,
-    ) -> Result<(Vec<CheckVerdict>, f64), Error> {
+    ) -> Result<Ran, Error> {
         let tree = self
             .wait_for_tree(ctx, holder, commit, &[], TREE_WAIT_S)?
             .ok_or_else(|| Error::Conflict(self.tree_wait_timeout(TREE_WAIT_S)))?;
         let started = ctx.clock.now();
-        let verdicts = self.run_in_landing_tree(ctx, &tree, commit, checks, &[], None, options);
-        Ok((verdicts, ctx.clock.now().seconds_since(started)))
+        let verdicts = self
+            .gate
+            .run_checks_and_families(ctx, &tree, checks, &[], None, options);
+        let seconds = ctx.clock.now().seconds_since(started);
+        let tree = KeptTree::new(self.trees.clone(), tree, commit.clone());
+        Ok((verdicts, seconds, tree))
     }
 
     /// Runs `recheck` on the replayed commit. A confirmed failure, or a build that fails, is
@@ -359,7 +369,7 @@ impl Landing {
         if recheck.is_empty() {
             turns.note_recheck(0.0);
             if !turns.keeps_tree() && !self.trees.lends_only_tree() {
-                turns.kept = None;
+                turns.kept.free();
             }
             return Ok(Checked::Ready(lines));
         }
@@ -394,6 +404,7 @@ impl Landing {
             .filter(|check| !first.iter().any(|verdict| verdict.check == **check))
             .cloned()
             .collect();
+        let mut compared_in = None;
         let baseline = if uncompared.is_empty() {
             Ok(Vec::new())
         } else {
@@ -407,9 +418,12 @@ impl Landing {
                 &|check| build_failed(&replay, check),
                 true,
                 |left| {
-                    let holder = format!("{holder}:base");
-                    let (ran, seconds) =
+                    let holder = format!("{holder}:replay");
+                    let (ran, seconds, tree) =
                         self.run_at_base(ctx, &holder, &candidate.onto, left, options)?;
+                    // With checks left over, the landing may wait for the one that compares them,
+                    // which may itself wait for a tree. So this one is freed now.
+                    compared_in = (left.len() == uncompared.len()).then_some(tree);
                     turns.note_on_staging(seconds);
                     Ok(ran)
                 },
@@ -448,13 +462,17 @@ impl Landing {
             })
             .cloned()
             .collect();
-        // Keeps the failures that `staging` shares for the next pass, which runs them there first.
+        // Keeps the failures that `staging` shares for the next pass, which runs them there first,
+        // and the tree they ran in, if that pass is the landing's turn.
         let mut lose = |tip: Commit| {
             for key in replay.iter().filter_map(|v| v.failed_key.as_ref()) {
                 if confirmed.iter().any(|v| v.check == key.check) {
                     turns.fails_on_staging.retain(|k| k.check != key.check);
                     turns.fails_on_staging.push(key.clone());
                 }
+            }
+            if let Some(tree) = compared_in.take().filter(|_| turns.keeps_tree()) {
+                turns.kept.set(tree);
             }
             Ok(Checked::Moved(tip))
         };

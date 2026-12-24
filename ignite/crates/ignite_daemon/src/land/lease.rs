@@ -10,6 +10,7 @@ use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Hub, Result};
 
+use super::kept_tree::Kept;
 use crate::server::Context;
 
 /// How long the hub keeps the integration branch's lease without a renewal.
@@ -326,6 +327,14 @@ impl Drop for Queued<'_> {
     }
 }
 
+/// What a landing asks for the lease for, with the landing tree it keeps meanwhile.
+pub(super) enum Want<'a> {
+    /// Only its push, which needs no tree.
+    Push(&'a mut Kept),
+    /// Its turn: it means to hold the lease through its checks (see `super::turn`).
+    Turn(&'a mut Kept),
+}
+
 /// What a landing says of itself when it asks for the lease.
 fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
     serde_json::json!({ "ticket": ticket, "machine": ctx.machine, "turn": turn })
@@ -365,9 +374,12 @@ impl super::Landing {
 
     /// Takes the integration branch's lease, waiting while another landing holds it. The hub
     /// gives a free lease to the waiting landing that has lost the most passes; this one has
-    /// lost `lost`. With `turn`, the landing means to hold the lease through its checks (see
-    /// `super::turn`), which the hub tells the landings that wait. A holder that died is
-    /// waited out: its lease expires within [`LEASE_TTL_S`] seconds.
+    /// lost `lost`. The hub tells the landings that wait whether it is held for a turn. A holder
+    /// that died is waited out: its lease expires within [`LEASE_TTL_S`] seconds.
+    ///
+    /// While it waits, the landing may give its tree to another one (see [`Kept::give_way`]).
+    /// `None` when it did, wants its turn, and is next: it has left the queue, so that the
+    /// landing behind it goes first.
     ///
     /// No usable answer from the hub says nothing about who has the lease. A cloud session's
     /// landing then asks again with a growing pause, and goes on without the lease only after
@@ -381,8 +393,12 @@ impl super::Landing {
         holder: &str,
         ticket: &TicketId,
         lost: u32,
-        turn: bool,
-    ) -> Result<HeldLease> {
+        want: Want<'_>,
+    ) -> Result<Option<HeldLease>> {
+        let (kept, turn) = match want {
+            Want::Push(kept) => (kept, false),
+            Want::Turn(kept) => (kept, true),
+        };
         let name = &ctx.config.repository.staging;
         crate::steps::step(if turn {
             format!("taking the {name} lease for this landing's turn, after {lost} lost passes")
@@ -416,7 +432,7 @@ impl super::Landing {
                         let mut held = HeldLease::start(ctx.hub.clone(), name, holder.to_owned());
                         held.assumed = true;
                         held.waited_for = waited_for;
-                        return Ok(held);
+                        return Ok(Some(held));
                     }
                     unanswered = Some((since, (pause * 2.0).min(UNANSWERED_PAUSE_S)));
                     // The hub may have queued or granted this try before its answer was lost.
@@ -429,12 +445,19 @@ impl super::Landing {
                 Err(error) => return Err(error),
                 Ok(Ok(mut held)) => {
                     queued.waiting = false;
+                    if turn && kept.gave_up() {
+                        return Ok(None);
+                    }
                     held.waited_for = waited_for;
-                    return Ok(held);
+                    return Ok(Some(held));
                 }
                 Ok(Err(busy)) => {
                     unanswered = None;
                     queued.waiting = true;
+                    kept.give_way(&busy);
+                    if turn && kept.gave_up() && busy.position == Some(1) {
+                        return Ok(None);
+                    }
                     let whose = turn_of(&busy);
                     let _waiting = crate::steps::waiting(match &whose {
                         Some(whose) => format!("the {name} lease: it is the turn of {whose}"),
@@ -445,11 +468,11 @@ impl super::Landing {
                     {
                         waited_for.push(whose);
                     }
-                    let wait = busy_wait(ctx, &busy);
+                    let pause_s = busy_wait(ctx, &busy);
                     (self.pause)(if busy.position == Some(1) {
-                        wait.min(HEAD_WAIT_S)
+                        pause_s.min(HEAD_WAIT_S)
                     } else {
-                        wait
+                        pause_s
                     });
                 }
             }

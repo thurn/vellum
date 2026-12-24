@@ -67,6 +67,7 @@ pub mod env;
 pub mod express;
 pub mod format;
 mod frozen;
+mod kept_tree;
 pub(crate) mod lease;
 mod message;
 mod moving;
@@ -534,7 +535,10 @@ impl Landing {
 
             // A lease that expired while the gate ran, or that another landing took over, is not
             // this landing's any more: pushing now could race the new holder.
-            let Some(lease) = self.push_lease(ctx, &holder, &ticket, &turns).map_err(io)? else {
+            let Some(lease) = self
+                .push_lease(ctx, &holder, &ticket, &mut turns)
+                .map_err(io)?
+            else {
                 last_cause = format!("the {staging} lease was lost to another landing");
                 continue;
             };

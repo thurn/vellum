@@ -22,9 +22,9 @@
 //! nearly every recheck: in a simulation of the landings of 2026-12-23 that made the others wait
 //! up to 45% longer for the lease and landed nothing sooner.
 //!
-//! A turn's recheck builds only what the commits since its last one changed, in the landing tree of that pass, which it keeps ([`KeptTree`]). Landings
-//! that wait each keep one tree at most, and the one whose turn it is already has its own, so
-//! they cannot block each other.
+//! A turn's recheck builds only what the commits since its last one changed, in the landing tree
+//! of that pass, which it keeps ([`Kept`]). Landings that wait each keep one tree at most, and
+//! the one whose turn it is already has its own, so they cannot block each other.
 //!
 //! A change to Ignite's own source is gated on the exact tip instead (`Landing::land_at`), and in
 //! a cloud container, which has no express lane, each pass runs that gate. On 2026-12-23 such a
@@ -66,9 +66,12 @@
 //! A cloud landing needs no turn to have such a check answered for (see
 //! `Landing::judge_on_staging`).
 //!
-//! The landing tree kept for a turn stays leased while the landing waits for the lease. Given
-//! back, it would have to be found again within [`TREE_WAIT_S`], and another landing would have
-//! built in it meanwhile, so the turn would hold the lease for a cold build.
+//! The landing tree kept for a turn stays leased while the landing waits for the lease, unless
+//! the landing is not next in the queue and another one on the machine waits for a tree (see
+//! `super::kept_tree`). A landing that gave its tree up takes no turn before it has rechecked in
+//! a tree again, because the turn would hold the lease for a cold build. For the same reason a
+//! turn that has checks to run and no kept tree ends before they begin, and the pass goes on
+//! without the lease ([`Turns::needs_kept_tree`]).
 //!
 //! The turn ends, and the lease is free again, at its limit, when a check fails, when
 //! no landing tree is free within [`TREE_WAIT_S`], and whenever the landing ends. A landing whose
@@ -77,19 +80,19 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use ignite_core::ids::{CheckName, Commit, TicketId};
+use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 use ignite_store::local::land_lost_passes;
 
-use super::env::{GateTree, LandTrees};
-use super::lease::HeldLease;
+use super::kept_tree::Kept;
+use super::lease::{HeldLease, Want};
 use super::timeline::Timeline;
 use super::turn_cores::{self, Marked};
 use super::{Landing, Stop, line, stop};
@@ -140,43 +143,6 @@ struct Turn {
     lease: HeldLease,
     began: Timestamp,
     _cores: Option<Marked>,
-}
-
-/// A landing tree kept leased between two passes. It is freed when this is dropped.
-///
-/// A cloud container's checkout is kept so after every pass (see [`LandTrees::lends_only_tree`]).
-pub(super) struct KeptTree {
-    trees: Arc<dyn LandTrees>,
-    tree: Option<GateTree>,
-    built: Commit,
-}
-
-impl KeptTree {
-    pub(super) fn new(trees: Arc<dyn LandTrees>, tree: GateTree, built: Commit) -> KeptTree {
-        KeptTree {
-            trees,
-            tree: Some(tree),
-            built,
-        }
-    }
-
-    /// Gives up the guard because the landing leased `tree` again. A tree other than the kept
-    /// one frees the kept one.
-    pub(super) fn leased_again(mut self, tree: &GateTree) {
-        if self.tree.as_ref() == Some(tree) {
-            self.tree = None;
-        }
-    }
-}
-
-impl Drop for KeptTree {
-    fn drop(&mut self) {
-        if let Some(tree) = self.tree.take()
-            && let Err(error) = self.trees.release_landing(&tree.tree, Some(&self.built))
-        {
-            eprintln!("ignite: landing tree {} not freed: {error}", tree.tree);
-        }
-    }
 }
 
 /// Whether a pass may be the landing's turn.
@@ -241,7 +207,7 @@ pub(super) struct Turns {
     turn: Mutex<Option<Turn>>,
     /// The lease that this pass took for its push, kept for the next one, which is a turn.
     kept_lease: Option<HeldLease>,
-    pub(super) kept: Option<KeptTree>,
+    pub(super) kept: Kept,
 }
 
 impl Turns {
@@ -369,13 +335,22 @@ impl Turns {
         !self.has_turn() && self.since_turn >= self.lost_passes()
     }
 
+    /// Ends the turn if the landing keeps no tree for the checks it is about to run. The next
+    /// pass that may be a turn is one, in the tree of this pass.
+    pub(super) fn needs_kept_tree(&mut self) {
+        if self.has_turn() && !self.kept.is_some() {
+            self.end();
+            self.since_turn = LOST_PASSES;
+        }
+    }
+
     /// Keeps `lease`, taken for the push of a pass that found the tip moved, so that the next
     /// pass is this landing's turn. Frees it after a long recheck, which takes its turn by the
-    /// rule of [`LOST_PASSES`], and after a pass that was a turn, whose lease did not keep the
-    /// tip still.
+    /// rule of [`LOST_PASSES`], after a pass that was a turn, whose lease did not keep the tip
+    /// still, and when the landing gave its tree up while it waited.
     pub(super) fn keep_lease(&mut self, lease: HeldLease) {
         let was_turn = self.since_turn == 0;
-        if self.short_recheck() && !was_turn {
+        if self.short_recheck() && !was_turn && !self.kept.gave_up() {
             self.kept_lease = Some(lease);
         }
     }
@@ -536,7 +511,8 @@ impl Landing {
     /// which `timeline` notes. After a short recheck it already has the lease if it took it for
     /// the lost pass's push ([`Turns::keep_lease`]). Otherwise, with fewer than [`LOST_PASSES`]
     /// lost passes, it takes its turn only if the lease is free.
-    /// When `limit` says that this pass may not be a turn, the next one that may be is.
+    /// When `limit` says that this pass may not be a turn, the next one that may be is. So it is
+    /// when the landing gave its tree up while it waited for the lease.
     pub(super) fn begin_pass(
         &self,
         ctx: &Context,
@@ -547,6 +523,7 @@ impl Landing {
         limit: Limit,
     ) -> Result<()> {
         turns.end();
+        let rechecks_first = turns.kept.begins_recheck();
         let kept = turns.kept_lease.take();
         if turns.began.is_some() {
             self.remember_lost_passes(ctx, ticket, turns);
@@ -563,12 +540,18 @@ impl Landing {
             Limit::TooLong(seconds) => {
                 timeline.forgoes_turn(Some(seconds), TURN_LIMIT_S);
                 turns.forgone += u32::from(seconds > LONG_RECHECK_S);
+                turns.kept.may_give_again();
                 return Ok(());
             }
             Limit::CutOff => {
                 timeline.forgoes_turn(None, TURN_LIMIT_S);
+                turns.kept.may_give_again();
                 return Ok(());
             }
+        }
+        if rechecks_first {
+            turns.since_turn += 1;
+            return Ok(());
         }
         let lost = turns.passes - 1;
         // A kept lease that is no longer this landing's is dropped before it asks for another.
@@ -582,8 +565,15 @@ impl Landing {
             };
             lease
         } else {
-            self.acquire(ctx, holder, ticket, lost, true)?
+            let want = Want::Turn(&mut turns.kept);
+            let Some(lease) = self.acquire(ctx, holder, ticket, lost, want)? else {
+                turns.kept.begins_recheck();
+                turns.since_turn += 1;
+                return Ok(());
+            };
+            lease
         };
+        turns.kept.may_give_again();
         turns.since_turn = 0;
         turns.forgone = 0;
         let began = ctx.clock.now();
@@ -611,21 +601,29 @@ impl Landing {
         ctx: &Context,
         holder: &str,
         ticket: &TicketId,
-        turns: &Turns,
+        turns: &mut Turns,
     ) -> Result<Option<HeldLease>> {
         let turn = turns.turn().take();
-        let mut lease = match turn {
-            Some(turn) => turn.lease,
-            None => self.acquire(ctx, holder, ticket, turns.passes - 1, false)?,
-        };
-        while !lease.still_held() {
+        if let Some(turn) = turn {
+            if turn.lease.still_held() {
+                return Ok(Some(turn.lease));
+            }
+            if !turn.lease.assumed() {
+                return Ok(None);
+            }
+        }
+        loop {
+            let want = Want::Push(&mut turns.kept);
+            let Some(lease) = self.acquire(ctx, holder, ticket, turns.passes - 1, want)? else {
+                return Ok(None);
+            };
+            if lease.still_held() {
+                return Ok(Some(lease));
+            }
             if !lease.assumed() {
                 return Ok(None);
             }
-            drop(lease);
-            lease = self.acquire(ctx, holder, ticket, turns.passes - 1, false)?;
         }
-        Ok(Some(lease))
     }
 }
 
