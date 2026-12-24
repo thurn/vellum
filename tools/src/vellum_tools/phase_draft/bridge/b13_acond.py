@@ -13,8 +13,8 @@ import re
 
 from ..amounts import condition as read_condition
 from ..build import Build
-from ..node import Node, Unsupported, items
-from ..registry import CONDITIONS, INTERVENING_IFS, LATE_CONDITIONS
+from ..node import Unsupported
+from ..registry import INTERVENING_IFS, LATE_CONDITIONS
 
 # "When this enters, if ..." is an intervening "if" (CR 603.4), checked when the ability
 # triggers as well as when it resolves.
@@ -48,14 +48,5 @@ def late_condition(value: object, build: Build, earlier: list[str]) -> str:
     return test
 
 
-def every(node: Node, build: Build) -> str:
-    """`condition:And`, "if {W}{U} was spent": every one of them holds."""
-    parts = [read_condition(value, build) for value in items(node.take("conditions"))]
-    if len(parts) < 2:
-        raise Unsupported("And: expected two or more conditions", "condition:And")
-    return f"Condition::All(&[{', '.join(parts)}])"
-
-
-CONDITIONS.register("And", every)
 LATE_CONDITIONS.register("ability", late_condition)
 INTERVENING_IFS.register("ability", intervening)
