@@ -7,6 +7,7 @@
 //! Saddle 5 (Tap any number of other creatures you control with total power 5 or more: This Mount
 //! becomes saddled until end of turn. Saddle only as a sorcery.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static ELEPHANT: CardDef = Token::ElephantTokenG33.card();

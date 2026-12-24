@@ -7,6 +7,7 @@
 //! mana value is 4 or less. Otherwise, it enters with three additional +1/+1 counters on it.
 //! Crew 3
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
