@@ -32,7 +32,6 @@ pub const SCENARIOS: &[Scenario] = &[
             ME.has(Zone::Graveyard, DRAGON, 0),
         ]),
     OMEN.titled("An Omen that is countered goes to its owner's graveyard")
-        .interaction(&[COUNTER])
         .battlefield(P1, &[props::VANILLA.card, names::ISLAND, names::ISLAND])
         .hand(P1, &[COUNTER])
         .actions(&[

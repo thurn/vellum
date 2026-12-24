@@ -24,8 +24,15 @@ enum Variant {
 }
 
 /// The abilities that correctly differ, because they change their source before they read it,
-/// which only a source that is still there allows. Each must still differ.
+/// which only a source that is still there allows. Each must still differ. Graft's trigger does
+/// so on every card that has it, so [`takes`] leaves it out and no card needs an entry.
 const CHANGES_ITS_SOURCE: &[(&str, AbilityKind, Variant, &str)] = &[
+    (
+        "Rottenmouth Viper",
+        AbilityKind::Triggered,
+        Variant::Reads,
+        "puts a blight counter on itself, then repeats a loss of life for each",
+    ),
     (
         "The One Ring",
         AbilityKind::Activated,
@@ -37,24 +44,6 @@ const CHANGES_ITS_SOURCE: &[(&str, AbilityKind, Variant, &str)] = &[
         AbilityKind::Activated,
         Variant::Reads,
         "puts a +1/+1 counter on itself, then deals damage equal to its power",
-    ),
-    (
-        "Aquastrand Spider",
-        AbilityKind::Triggered,
-        Variant::Reads,
-        "graft moves a +1/+1 counter off itself, which a permanent that has left can't give",
-    ),
-    (
-        "Cytospawn Shambler",
-        AbilityKind::Triggered,
-        Variant::Reads,
-        "graft moves a +1/+1 counter off itself, which a permanent that has left can't give",
-    ),
-    (
-        "Rottenmouth Viper",
-        AbilityKind::Triggered,
-        Variant::Reads,
-        "puts a blight counter on itself, then costs each opponent life for each one on it",
     ),
 ];
 
@@ -125,15 +114,18 @@ fn deals_damage(ability: &Ability) -> bool {
 }
 
 fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
-    matches!(
-        ability.kind(),
-        AbilityKind::Activated | AbilityKind::Triggered
-    ) && match variant {
-        Variant::Reads => reads_source(ability),
-        Variant::Lifelink => {
-            def.front().types.contains(vellum_card::Types::CREATURE) && deals_damage(ability)
+    // Graft moves a counter off its source, so it correctly does nothing once that has left.
+    !ability.is_graft_move()
+        && matches!(
+            ability.kind(),
+            AbilityKind::Activated | AbilityKind::Triggered
+        )
+        && match variant {
+            Variant::Reads => reads_source(ability),
+            Variant::Lifelink => {
+                def.front().types.contains(vellum_card::Types::CREATURE) && deals_damage(ability)
+            }
         }
-    }
 }
 
 /// `scenario` with what the two branches need, or `None` if it can't take `variant`.

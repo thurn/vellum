@@ -229,9 +229,11 @@ const SIEGE_ENTERS: Scenario = Scenario::setup()
 const ANCHORS: &[Scenario] = &[
     SIEGE_ENTERS
         .titled("Hollowmurk Siege asks for one of its two words as it enters")
+        .interaction(&[REGIMEN])
         .actions(&[ME.casts(SIEGE), Resolve, ME.deciding(DecisionKind::Mode, 2)]),
     SIEGE_ENTERS
         .titled("Hollowmurk Siege with Sultai chosen draws a card and gives no counter")
+        .interaction(&[REGIMEN])
         .actions(&[
             ME.casts(SIEGE),
             Resolve,

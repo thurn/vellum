@@ -20,6 +20,7 @@ const BEARS: &str = names::GRIZZLY_BEARS;
 pub const SCENARIOS: &[Scenario] =
     &[
         Scenario::new("Portent of Calamity for 3 exiles three card types and returns them all")
+            .interaction(&[BOLT])
             .battlefield(P0, &[names::ISLAND; 4])
             .hand(P0, &[PORTENT])
             .library(P0, &[BOLT, BEARS, names::ISLAND, names::PLAINS])

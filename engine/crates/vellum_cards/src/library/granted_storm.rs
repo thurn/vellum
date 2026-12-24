@@ -19,6 +19,7 @@ const MOUNTAIN: &str = names::MOUNTAIN;
 /// once, and the third, copied twice: a copy is not cast, so it is not counted.
 pub const SCENARIOS: &[Scenario] = &[
     Scenario::new("An emblem's storm counts every player's spells and no copies")
+        .interaction(&[STRIKE])
         .permanents(
             P0,
             &[
@@ -65,7 +66,7 @@ pub const SCENARIOS: &[Scenario] = &[
     // The second spell of the turn is countered under the emblem's trigger, which uses the
     // spell's last known information (see CR 608.2h).
     Scenario::new("A countered spell is still copied by granted storm")
-        .interaction(&[COUNTER])
+        .interaction(&[STRIKE])
         .permanents(
             P0,
             &[

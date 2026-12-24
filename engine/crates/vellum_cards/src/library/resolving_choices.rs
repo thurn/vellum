@@ -118,6 +118,7 @@ const OPTIONAL_SACRIFICE: &[Scenario] = &[
             ME.has(Zone::Graveyard, BEARS, 1),
         ]),
     Scenario::new("Scavenger's Talent sacrifices three others and returns a creature card")
+        .interaction(&[MANALITH])
         .battlefield(
             P0,
             &[

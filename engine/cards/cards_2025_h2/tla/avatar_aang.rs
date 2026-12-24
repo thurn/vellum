@@ -64,6 +64,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Avatar Aang sees the earthbend that animates a land")
+                .interaction(&[Card::BadgermoleCub])
                 .battlefield(P0, &[Card::AvatarAang, Card::Forest, Card::Forest])
                 .hand(P0, &[Card::BadgermoleCub])
                 .library(P0, &[Card::Island; 2])
