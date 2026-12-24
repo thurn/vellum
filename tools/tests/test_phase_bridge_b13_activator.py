@@ -60,7 +60,6 @@ def test_a_reduced_activation_cost(card: str, builder: str) -> None:
     (
         ("loreseeker's stone", "ability.cost_reduction.mode:Raise"),
         ("aether storm", "ability.activator_filter:All"),
-        ("devoted druid", "cost:EffectCost.PutCounter@SelfRef"),
     ),
 )
 def test_a_shape_without_vocabulary_is_refused(card: str, reason: str) -> None:

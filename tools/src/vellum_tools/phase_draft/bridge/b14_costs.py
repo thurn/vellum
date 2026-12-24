@@ -502,7 +502,7 @@ def put_counter(node: Node, build: Build) -> tuple[str, list[str]] | None:
     ):
         raise Unsupported("cost: counter wording", "EffectCost.PutCounter@wording")
     build.uses.add(costs.CHOSEN_USE)
-    return NONE, [f"CostPart::This(CostAction::PutCounters(CounterKind::{kind}, 1))"]
+    return NONE, [f"CostPart::This(CostAction::PutCounters({kind}, 1))"]
 
 
 def two_sacrifices(parts: list[str]) -> bool:
