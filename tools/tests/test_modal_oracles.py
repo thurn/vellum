@@ -313,6 +313,24 @@ def test_xmage_stops_asking_once_a_budget_of_pawprints_is_spent(
     ]
 
 
+def test_a_forced_mode_belongs_to_the_spell_of_the_one_before_it() -> None:
+    entry = fixture("single")
+    actions = cast(list[Json], entry["actions"])
+    trace = cast(list[Json], entry["trace"])
+    spell: Json = {"name": EDICT, "spell": True, "controller": 0}
+    entry["actions"] = [actions[0], mode(2), *actions[2:]]
+    entry["trace"] = [
+        trace[0],
+        dict(position("Mode", [spell]), purpose="modes", mode_max=2),
+        dict(trace[2], stack=[spell], forced=[dict(mode(0), purpose="modes")]),
+        *trace[3:],
+    ]
+    (scenario,), skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    steps = cast(list[Json], scenario["steps"])
+    assert [s["mode_depth"] for s in steps if s.get("kind") == "Mode"] == [1, 1]
+
+
 def test_a_trigger_on_a_modal_spell_chooses_modes_of_its_own() -> None:
     entry = fixture("single")
     actions = cast(list[Json], entry["actions"])

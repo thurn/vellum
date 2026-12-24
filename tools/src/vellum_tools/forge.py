@@ -494,7 +494,9 @@ def export(
                         in ("legend-rule", "delve", "convoke", "improvise", "surveil")
                     ):
                         forced_step = cast(JsonObject, step(answer, described, purpose))
-                        add_position_details(forced_step, forced)
+                        add_position_details(
+                            forced_step, {"stack": position.get("stack", []), **forced}
+                        )
                         add_mode_mana(forced_step, answer, forced)
                         steps.append(forced_step)
                 previous = actions[i - 1].get("kind") if 0 < i < len(trace) else None

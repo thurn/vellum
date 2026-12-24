@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, cast
 from . import xmage_classes
 from .card_facts import Cards, Json, Unsupported
 from .xmage_automatic import AutomaticTake
+from .payment_trace import TAPPED_AS_COST
 from .xmage_java import java_string
 from .xmage_trace import Position
 
@@ -133,6 +134,9 @@ def choice_command(
     exporter: Exporter, source: str | None, kind: str, purpose: object = None
 ) -> str:
     """The queue XMage takes a choice of a card from."""
+    if purpose in TAPPED_AS_COST:
+        # A cost of the ability, whatever `source` searches for or chooses as it resolves.
+        return "setChoice"
     if purpose == "choose" and not choose_as_targets(exporter.cards, source or ""):
         return "setChoice"
     targets = kind in ("ChooseObject", "ChooseUpTo") and (

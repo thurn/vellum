@@ -4075,6 +4075,10 @@ def test_a_search_of_only_your_library_takes_targets(text: str, targets: bool) -
     described: card_facts.Json = {"Searcher": {"shape": "Single", "faces": faces}}
     cards = card_facts.Cards(described, {"Searcher": text})
     assert cards.choices_as_targets("Searcher") is targets
+    # A creature tapped for station is a cost, not something the search finds.
+    exporter = cast(Any, SimpleNamespace(cards=cards))
+    station = xmage_take.choice_command(exporter, "Searcher", "ChooseObject", "station")
+    assert station == "setChoice"
 
 
 @pytest.mark.parametrize(
