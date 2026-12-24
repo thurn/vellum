@@ -54,6 +54,7 @@
       "top": 118,
       "pad": 8,
       "artist": 30,
+      "mark": [0.062, 0.19],
       "least_width": 230,
       "narrow_step": 10,
       "edge": 24,

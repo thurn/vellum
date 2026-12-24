@@ -17,7 +17,7 @@ use vellum_session::preview::add_previews;
 use vellum_session::prompt::add_opening_state;
 use vellum_session::protocol::{
     DecisionView, GameEvent, LossReason, Moment, OutcomeView, Side, StackItem,
-    hold_back_activation_being_paid, player_view,
+    hold_back_activation_being_paid, keep_exhaust_unused, player_view,
 };
 use vellum_session::{
     CandidateIndex, DecisionId, Game, PlayerView, ReplayFile, Resumed, SessionError, SessionId,
@@ -865,7 +865,8 @@ fn views_agree<L: Layout>(
         );
         // An opponent's activation still being paid by taps is held back, as a game
         // holds it back.
-        hold_back_activation_being_paid(&mut theirs, &det);
+        let exhausting = hold_back_activation_being_paid(&mut theirs, t, &det);
+        keep_exhaust_unused(&mut theirs, exhausting);
         // What a cast taps and whom a blocker may block, played out on the redealt state.
         if let Some(d) = &d
             && d.player == Seat::P0

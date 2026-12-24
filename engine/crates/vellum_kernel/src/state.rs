@@ -15,7 +15,7 @@ pub use crate::effects::{
     ShieldAt, ShieldFilter, ShieldLimit, ShieldScope, Subject, read_layer,
 };
 pub use crate::last_known::{DEPARTED_SPELLS, DepartedSpell, KnownFlags, LAST_KNOWN, LastKnown};
-pub use crate::memos::{Link, LinkKind, MEMOS, Memo, Memos, MemosOf, ObjectMarks};
+pub use crate::memos::{AbilityKey, Link, LinkKind, MEMOS, Memo, Memos, MemosOf, ObjectMarks};
 pub use crate::object::{
     AbilityMask, Attachment, AttackTarget, CombatRole, Derived, Flag, GrantRef, GrantRow,
     GrantSource, Object, ObjectFlags, ObjectRef, SlotSet,

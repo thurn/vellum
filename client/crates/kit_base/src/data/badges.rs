@@ -207,6 +207,9 @@ pub struct AbilityTile {
     pub radius: f32,
     #[serde(deserialize_with = "nonnegative")]
     pub border: f32,
+    /// The height of the number of exhaust abilities left, beside the exhaust tile's battery.
+    #[serde(deserialize_with = "positive")]
+    pub numerals: f32,
 }
 
 /// How many identical permanents a pile holds, at the card's top right.

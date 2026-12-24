@@ -1,6 +1,6 @@
 //! Which attacking permanents share a pile.
 
-use vellum_protocol::protocol::{Combat, ObjectId, ObjectView, Side, ZoneName};
+use vellum_protocol::protocol::{Combat, DesignationView, ObjectId, ObjectView, Side, ZoneName};
 
 use super::{Beneath, grouped};
 
@@ -69,4 +69,14 @@ fn attackers_and_blockers_do_not_pile_with_their_idle_twins() {
     // The attacker of the player, the two idle knights together, the attacker of the
     // planeswalker, and each blocker alone.
     assert_eq!(pile_sizes(&knights), [1, 2, 1, 1, 1]);
+}
+
+/// Two copies with different numbers of unused exhaust abilities wear different badges.
+#[test]
+fn copies_with_different_exhaust_abilities_left_do_not_pile() {
+    let mut knights: Vec<_> = (1..=4).map(knight).collect();
+    for (knight, left) in knights.iter_mut().zip([3, 2, 3]) {
+        knight.designations = vec![DesignationView::Exhaust { left }];
+    }
+    assert_eq!(pile_sizes(&knights), [2, 1, 1]);
 }

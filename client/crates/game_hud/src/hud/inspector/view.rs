@@ -455,7 +455,11 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
     let (inspected, name, place, data) = (input.inspected, input.name, input.place, input.data);
     let pad = data.pad / (data.stage_height / input.area.height);
     let inner = place.panel_width - 2.0 * pad;
-    let face = face_box(inspected.face, "face", inner, input.card);
+    let face = face_box(inspected.face, "face", inner, input.card).children(super::exhaust::badge(
+        input.object,
+        inner,
+        data,
+    ));
     let progress = input.object.condition_progress.iter().map(|fact| {
         column()
             .gap(space::S)

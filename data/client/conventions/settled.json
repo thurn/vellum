@@ -103,6 +103,11 @@
       "at": "end",
       "shows": "button \"Exert\""
     },
+    "Exhaust": {
+      "recording": "exhaust-unused",
+      "at": "end",
+      "shows": "card \"Loot, the Pathfinder\" battlefield.yours.creatures"
+    },
     "A saddled Mount": {
       "recording": "caustic-bronco/saddled-makes-each-opponent-lose-life-0",
       "at": "end",
