@@ -270,6 +270,9 @@ pub struct Plate {
     pub choice: bool,
     /// Whether the picture is the scroll of a Saga with the source's art, which says no ability.
     pub scroll: bool,
+    /// The size its words start at before they shrink to fit, in hundredths of an em, a twelfth of
+    /// the face's width.
+    pub rules_size: u8,
     /// The paragraph of rules text that says the ability.
     pub rules: String,
     /// The title drawn over the scan's printed name, where the ability has one of its own.
@@ -345,6 +348,11 @@ fn key_suffix(
         }
         if plate.choice {
             suffix.push_str("-choice-cutout");
+        }
+        if plate.rules_size != 74 {
+            // Left out at the size every plate had before it could differ, so that the pictures
+            // cached then are still found.
+            let _ = write!(suffix, "-size{}", plate.rules_size);
         }
     }
     suffix

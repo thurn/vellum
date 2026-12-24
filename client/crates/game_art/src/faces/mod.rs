@@ -124,6 +124,13 @@ pub struct PrintedText {
     pub token: bool,
 }
 
+/// The [`Plate::rules_size`] of an ability on the stack, whose words are often long.
+pub(crate) const STACK_RULES_SIZE: u8 = 74;
+
+/// The [`Plate::rules_size`] of an answer in a chooser. It is one short sentence, on a face as
+/// narrow as 102 points on a phone, where the stack's size is too small to read.
+pub(crate) const ANSWER_RULES_SIZE: u8 = 105;
+
 /// One ability of a face, said on a plate over the face's lower half, as an ability on the
 /// stack shows it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -137,6 +144,9 @@ pub struct Plate {
     /// Whether the picture is the scroll that shows a Saga while one of its chapter abilities is
     /// on the stack: its art on parchment, with no plate.
     pub scroll: bool,
+    /// The size its words start at before they shrink to fit, in hundredths of an em, a twelfth of
+    /// the face's width.
+    pub rules_size: u8,
     /// The paragraph of the source's rules text that says the ability.
     pub rules: String,
     /// The ability's own title, drawn in place of the source's name.
