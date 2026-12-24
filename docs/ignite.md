@@ -8396,12 +8396,16 @@ proved too short for that. A session whose code is refused, because its ticket
 was given back while it waited, is told to end at once. The launcher sends a new
 `ignite tell` on the ticket to the session, after the fixed paragraph
 `Message from Ignite:`. A session that posts nothing for 30 minutes gets one
-wake message, and its ticket is taken back after 30 more silent minutes. When
-the session sent its committed work to the ticket's saved-work ref before it
-went silent (see below), the give-back records that ref as the ticket's saved
-work and its note names it, so the next `ignite start` resumes from it. The
-sessions it follows are kept in `cloud-launches.json` in the Ignite home, so a
-restarted daemon goes on following them.
+wake message, and its ticket is taken back after 30 more silent minutes. A
+session that has made contact but whose `ignite start` has recorded no tree has
+not started its ticket, so its transcript does not count: it is woken 30 minutes
+after contact and its ticket is taken back 30 minutes later, whatever it
+answers, unless a running `ignite start` reports progress. When the session sent
+its committed work to the ticket's saved-work ref before it went silent (see
+below), the give-back records that ref as the ticket's saved work and its note
+names it, so the next `ignite start` resumes from it. The sessions it follows
+are kept in `cloud-launches.json` in the Ignite home, so a restarted daemon goes
+on following them.
 
 The account runs only so many containers at once. No documentation or reply
 names the number. A session past it accepts its prompt and then runs nothing

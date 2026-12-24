@@ -737,6 +737,33 @@ fn cloud_launch_e2e_a_stalled_session_is_woken_once_then_its_ticket_taken_back()
 }
 
 #[test]
+fn cloud_launch_e2e_a_session_with_no_tree_is_given_back_though_it_answers() {
+    let rig = Rig::launched("no-tree");
+    let contacted = Timestamp::from_millis(START).plus_seconds(30.0);
+    // The hub names no session until `ignite start` records its tree.
+    let answer = |seconds: f64| {
+        rig.open(None, Some(seconds));
+        lock(&rig.hub.status).sessions[0].contacted_at = Some(contacted);
+    };
+    answer(60.0);
+    rig.clock.advance(30.0 + 1800.0);
+    rig.launcher.round().unwrap();
+    assert_eq!(rig.stdin(3), wake_text(TICKET));
+    answer(1890.0);
+    rig.clock.advance(1800.0);
+    rig.launcher.round().unwrap();
+    let released = rig.released();
+    assert_eq!(released.len(), 1);
+    assert_eq!(released[0].session, Some(Rig::session()));
+    assert!(
+        released[0].reason.contains("never leased"),
+        "{}",
+        released[0].reason
+    );
+    assert!(rig.launcher.followed().is_empty());
+}
+
+#[test]
 fn cloud_launch_e2e_a_session_that_never_posts_is_given_back_after_thirty_minutes() {
     let rig = Rig::launched("silent");
     rig.open(None, None);

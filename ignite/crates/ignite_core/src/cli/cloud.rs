@@ -413,6 +413,8 @@ pub struct Watched {
     pub last_progress: Option<Timestamp>,
     /// When the wake message was sent, if it was.
     pub woken_at: Option<Timestamp>,
+    /// Whether the session's `ignite start` has recorded its tree at the hub.
+    pub started: bool,
     /// When the session's current turn started, for a Codex thread whose latest turn is
     /// running: the provider's start, or when the launcher first saw the turn running when the
     /// provider reports none. `None` for a Claude session, a turn that is not running, or a
@@ -440,6 +442,11 @@ pub enum Watch {
 /// - Trading the code to claim the ticket counts as a post. A session that claimed its ticket
 ///   holds work in its container that only it can save (with `ignite release`), so it is woken
 ///   before its ticket is taken back, even when its digest never reaches the hub.
+/// - A claimed session with no tree has not started its ticket, so its transcript is not
+///   progress: its silence is counted from the claim or its last progress report, whatever it
+///   posts. It is woken 30 minutes after contact and given back 30 minutes after that, even
+///   when it answers. A running `ignite start` reports progress, so a slow one keeps the
+///   ticket.
 /// - A session posts no transcript while its shell waits on an attached command. An attached
 ///   `ignite` verb reports progress every few minutes instead, and after the claim each report
 ///   counts as a post, until [`SESSION_S`] after the claim, when the work token ends anyway. A
@@ -482,7 +489,9 @@ fn progress(session: &Watched) -> Option<Timestamp> {
 
 /// The silence rules of [`watch`], for a session with no running turn to count as activity.
 fn silence(session: &Watched, now: Timestamp) -> Watch {
-    let last_post = match (session.last_post, session.claimed_at) {
+    let unstarted = session.claimed_at.is_some() && !session.started;
+    let post = session.last_post.filter(|_| !unstarted);
+    let last_post = match (post, session.claimed_at) {
         (Some(post), Some(claim)) => Some(post.max(claim)),
         (post, claim) => post.or(claim),
     };
@@ -502,9 +511,14 @@ fn silence(session: &Watched, now: Timestamp) -> Watch {
     match session.woken_at.filter(|woken| *woken >= last_post) {
         None if now.seconds_since(last_post) >= STALL_S => Watch::Wake,
         Some(woken) if now.seconds_since(woken) >= STALL_S => Watch::Release(
-            "the cloud session posted nothing for 30 minutes, nor for 30 minutes after a wake \
-             message"
-                .to_owned(),
+            if unstarted {
+                "`ignite start` never leased a tree for the cloud session: it reported no \
+                 progress for 30 minutes, nor for 30 minutes after a wake message"
+            } else {
+                "the cloud session posted nothing for 30 minutes, nor for 30 minutes after a \
+                 wake message"
+            }
+            .to_owned(),
         ),
         _ => Watch::Wait,
     }

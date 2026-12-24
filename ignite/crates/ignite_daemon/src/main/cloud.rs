@@ -119,11 +119,9 @@ impl Daemon {
             base.open()?,
         )?;
         let mut registry = Registry::default();
-        registry.register(Box::new(CloudStartVerb::for_trees(
-            claims.clone(),
-            base.live.clone(),
-            trees.clone(),
-        )));
+        // A slow start reports progress, so that the launcher does not take its ticket back.
+        let start = CloudStartVerb::for_trees(claims.clone(), base.live.clone(), trees.clone());
+        registry.register(ProgressVerb::wrap(Box::new(start), cloud.clone()));
         registry.register(Box::new(BriefVerb(claims.clone())));
         registry.register(Box::new(ReleaseVerb(claims.clone())));
         registry.register(Box::new(CloseVerb(claims.clone())));

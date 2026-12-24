@@ -12,7 +12,10 @@
 //!    ticket given back; one silent for 30 minutes is sent one wake message, and one silent
 //!    for 30 more minutes after it has its ticket given back. A progress report from an
 //!    attached `ignite` verb of a claimed session counts as a post, since its shell stays
-//!    attached to a long check or landing and posts no transcript meanwhile. A Codex thread that
+//!    attached to a long check or landing and posts no transcript meanwhile. A claimed session
+//!    whose `ignite start` has not recorded a tree is judged by its progress reports alone:
+//!    its transcript does not count, so answering the wake message does not keep the ticket.
+//!    A Codex thread that
 //!    claimed its ticket and whose turn the native client reports running also counts as active
 //!    for two hours from that turn's start, or from when the launcher first saw it running when
 //!    the client reports no start. A new `ignite tell` on a claimed ticket is sent to the
@@ -672,6 +675,7 @@ impl CloudLauncher {
             last_post: open.last_post,
             last_progress: open.last_progress,
             woken_at: session.woken_at,
+            started: open.session.is_some(),
             running_since: None,
         };
         if session.session.is_codex_thread() {
