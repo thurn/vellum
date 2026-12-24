@@ -314,6 +314,14 @@ fn wake_notice_warns_cloud_sessions_before_long_verbs_block() {
             assert!(codex.contains(phrase), "missing {phrase}: {codex}");
         }
         assert!(!codex.contains("end your turn now"), "{codex}");
+        // Only a landing goes on without its command, and the next `ignite land` joins it.
+        for notice in [&notice, &codex] {
+            assert_eq!(
+                notice.contains("joins that landing"),
+                verb == "land",
+                "{notice}"
+            );
+        }
     }
     assert!(super::wake_notice("status", CloudProvider::Claude).is_none());
     assert!(super::wake_notice("start", CloudProvider::Codex).is_none());

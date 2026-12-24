@@ -1,5 +1,5 @@
 //! Cloud sessions end to end: the real `ignite` executable in a container's checkout, with the
-//! daemon running inside each command, against a real hub whose cloud listener is all the
+//! daemon that its commands start, against a real hub whose cloud listener is all the
 //! session reaches.
 //!
 //! The repository's `ignite.toml` names a hub address where a listener only counts
@@ -299,7 +299,7 @@ impl Container {
     }
 }
 
-/// A session claims its ticket, checks and lands it through the daemon inside each command,
+/// A session claims its ticket, checks and lands it through the daemon its commands start,
 /// sends the records of its checks to the cloud listener, and never reaches the hub's private
 /// API. `native`, which the cloud does not run, is left to tip verification, and the only ref
 /// the session pushes is `staging`.

@@ -327,8 +327,14 @@ fn answer(starting: &Starting, mut stream: Box<dyn Stream>, cloud: bool) {
                 && write_line(&mut **stream.borrow_mut(), &Progress { progress: text }).is_ok();
             open
         };
+        let client = caller.clone().filter(|_| cloud);
         let mut named = |handle: &Handle| {
-            let _ = write_line(&mut **stream.borrow_mut(), &HandleLine { handle });
+            if wants.reattach {
+                let _ = write_line(&mut **stream.borrow_mut(), &HandleLine { handle });
+            }
+            if let Some(client) = &client {
+                cloud::follow_client(&server, &req.verb, handle, client.clone());
+            }
         };
         server.handle_answering(
             &req,
@@ -336,9 +342,7 @@ fn answer(starting: &Starting, mut stream: Box<dyn Stream>, cloud: bool) {
             wants
                 .progress
                 .then_some(&mut pass as &mut dyn FnMut(&str) -> bool),
-            wants
-                .reattach
-                .then_some(&mut named as &mut dyn FnMut(&Handle)),
+            (wants.reattach || cloud).then_some(&mut named as &mut dyn FnMut(&Handle)),
         )
     };
     // The client may have gone away, as when its tool call was interrupted; nothing is lost,

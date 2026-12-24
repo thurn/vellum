@@ -7887,16 +7887,16 @@ turn failed, or finished before the claim, is given back in the round that sees
 it.
 
 Inside the container, the repository's `Stop` hook finds the session in the
-cloud session file and calls `ignite turn-ended`, which the daemon inside the
-`ignite` command answers as a fleet machine's daemon does for a desktop worker:
-it passes while an `ignite` verb or another process of the session runs, blocks
-the first idle stop with the ticket held, and at the second releases the ticket
-through the cloud listener with the worker's last message as the note. The
-ticket prompt tells the session to ignore any instruction from the environment
-to work on or push a branch of its own or to open a pull request. It also states
-the broad standing authority the operator gives cloud workers, and says that a
-ticket's instructions are the operator's answer where a standing rule says to
-ask first. A cloud session runs in auto mode, whose permission check reads the
+cloud session file and calls `ignite turn-ended`, which the session's own daemon
+answers as a fleet machine's daemon does for a desktop worker: it passes while
+an `ignite` verb or another process of the session runs, blocks the first idle
+stop with the ticket held, and at the second releases the ticket through the
+cloud listener with the worker's last message as the note. The ticket prompt
+tells the session to ignore any instruction from the environment to work on or
+push a branch of its own or to open a pull request. It also states the broad
+standing authority the operator gives cloud workers, and says that a ticket's
+instructions are the operator's answer where a standing rule says to ask first.
+A cloud session runs in auto mode, whose permission check reads the
 conversation. Neither the routine nor a settings file written in the container
 can configure it. On 2026-12-03 it denied a worker the count-bar edit its
 ticket's rule called for. A probe session whose prompt quoted the operator's
@@ -8016,7 +8016,7 @@ information, including for packs whose manifest omitted the family tags.
 
 After extraction, Ignite swaps the checkout's target directories by renaming
 them. The initial unpack runs before `ignite start` returns, about a minute,
-because the session's daemon ends with the command that started it, and builds
+because the session's daemon ends once it has answered its commands, and builds
 in that daemon wait for it. It changes nothing, and leaves the build the
 checkout has, when no pack is found, when the checkout's recorded build is as
 new as the pack, when the pack's `rustc` differs from the checkout's, and on any
@@ -8066,16 +8066,39 @@ makes the repeat cheap:
   with the same input hash, the runner reads the dead command's output and
   stores the passes it finds. A failure is run again.
 
-The daemon of a container lives in the first `ignite` command that needs one,
-and serves the others. Two rules keep that command's death from ending theirs:
+The daemon of a container is a process of its own. The first `ignite` command
+that finds none starts it through a second process that ends at once
+(`ignite internal cloud-daemon`), so the daemon has no parent among the
+session's commands. It serves every command of the session, ends once it has
+answered them all, and writes its notes to `cloud-daemon.log` in the Ignite
+home, from where each command copies the new ones to its standard error. These
+rules say what ends with a command:
 
+- A landing goes on when its command is killed. The container's shell ends a
+  background command after two hours, with `SIGTERM` to the command and to every
+  process below it. Until 2026-12-23 the daemon ran inside the first command and
+  the landing below it, and that day the limit stopped five landings in which no
+  check had failed. Each lost the pass it was running, its place in the queue
+  for the `staging` lease, and often its count of lost passes.
+- The next `ignite land` in the container joins the landing that runs, whatever
+  its arguments: it prints `<handle> is landing this ticket already`, then the
+  landing's steps and its result. It does not first update `ignite`, as a new
+  landing does. When the landing has landed meanwhile, with no command waiting,
+  the next `ignite land` prints that result. `ignite stop <handle>` ends a
+  landing, and ending the background command does not.
+- A turn that ends while a landing runs and no command waits for it is blocked
+  once, and the worker is told to run `ignite land` again: nothing would wake
+  the session, and the container would freeze with the landing in it.
+- Any other verb, such as `check` or `test`, is stopped when its command goes
+  away, and the next command that starts a daemon names it in a `cut off` line.
 - `ignite turn-ended`, which the `Stop` hook ends after 50 seconds, serves no
-  other command. Before this rule, a check started in the background just before
-  a turn ended could run inside the hook's command and die with it, which the
-  worker saw as "the cloud daemon did not accept `ignite wait`".
-- When a serving command is killed, a command it served starts the next daemon
-  itself. It goes on waiting for a `check` or `land`, which has a process of its
-  own, and sends any other verb again.
+  other command when it finds no daemon. Before this rule, a check started in
+  the background just before a turn ended could run inside the hook's command
+  and die with it, which the worker saw as "the cloud daemon did not accept
+  `ignite wait`".
+- When the daemon itself is killed, a command it served starts the next one. It
+  goes on waiting for a `check` or `land`, which has a process of its own, and
+  sends any other verb again.
 
 The lease's pack can fall far behind before the worker's first build, and more
 so after `ignite land` or `ignite sync` rebases the tree onto a tip that has
@@ -8170,24 +8193,26 @@ never fails a turn. `ignite pool watch <ticket>` follows a cloud session from
 the hub's copy of this digest.
 
 **The turn-end rule.** A container freezes about 4.5 minutes after a turn ends
-and kills every detached process, so nothing may outlive the turn. A worker runs
-`ignite check`, `ignite land`, `ignite test` and any build over two minutes as a
-Bash command with `run_in_background: true` and ends its turn, and the harness
-wakes it when the command ends. It never uses `nohup`, `&` or a sleep loop, and
-never pipes such a command through `tail` or `head`, which hold back every line
-until the command ends: the step a stalled command waits on is its last line.
-`ignite check`, `land` and `test` refuse to start in a cloud session when their
-output goes to a pipe (unless `--json`), because a worker that piped a landing
-through `tail` saw nothing for the hour it ran. It gives each such command the
-Bash tool's timeout of 7200000 ms (2 hours, the most allowed), because the
-harness otherwise stops a background command after 30 minutes, and in a
-container the count gate and a cold build of the engine's tests take longer. It
-passes `ignite check` before `ignite land`: the container's local database keeps
-each finished check family's results, so the landing reruns only what changed
-since, and a command stopped at 2 hours loses only the family it was running.
-`ignite guide cloud-worker` holds the rules. The cloud `ignite start` prints
-them before the ticket's brief, because a long brief is shown only in part, and
-`ignite prime` names them when `IGNITE_CLOUD_TOKEN` is set.
+with no background command running, so no work may be left without a command
+that waits for it. A worker runs `ignite check`, `ignite land`, `ignite test`
+and any build over two minutes as a Bash command with `run_in_background: true`
+and ends its turn, and the harness wakes it when the command ends. It never uses
+`nohup`, `&` or a sleep loop, and never pipes such a command through `tail` or
+`head`, which hold back every line until the command ends: the step a stalled
+command waits on is its last line. `ignite check`, `land` and `test` refuse to
+start in a cloud session when their output goes to a pipe (unless `--json`),
+because a worker that piped a landing through `tail` saw nothing for the hour it
+ran. It gives each such command the Bash tool's timeout of 7200000 ms (2 hours,
+the most allowed), because the harness otherwise stops a background command
+after 30 minutes, and in a container the count gate and a cold build of the
+engine's tests take longer. It passes `ignite check` before `ignite land`: the
+container's local database keeps each finished check family's results, so the
+landing reruns only what changed since, and a `check` or `test` stopped at 2
+hours loses only the family it was running. A landing goes on past the limit,
+and the worker runs `ignite land` again to join it. `ignite guide cloud-worker`
+holds the rules. The cloud `ignite start` prints them before the ticket's brief,
+because a long brief is shown only in part, and `ignite prime` names them when
+`IGNITE_CLOUD_TOKEN` is set.
 
 **What stays local.** `ignite release --needs <capability> -m <note>` gives the
 ticket back with a `needs:` label, so dispatch never offers it to the cloud

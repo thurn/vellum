@@ -182,10 +182,16 @@ fn a_cloud_socket_owner_keeps_another_clients_gate_connected_in_either_reply_ord
         serving.stop_when_idle(&socket);
 
         let listener = ignite_os::Native.listen(&socket).unwrap();
-        let retried = serve_cloud(server, &socket, listener, || {
-            exchange_cloud(&socket, &owner_request, None).unwrap()
+        let (ready, listens) = mpsc::channel();
+        let address = socket.clone();
+        let daemon = std::thread::spawn(move || {
+            serve_cloud(server, &address, listener, || ready.send(()).unwrap())
         });
+        listens.recv().unwrap();
+        let retried = exchange_cloud(&socket, &owner_request, None).unwrap();
         assert_eq!(retried, owner_verdict);
+        // The daemon ends once it has answered its last client.
+        daemon.join().unwrap().unwrap();
     }
 }
 

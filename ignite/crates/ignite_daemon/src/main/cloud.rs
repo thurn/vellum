@@ -1,6 +1,6 @@
-//! The daemon of a cloud session, which each `ignite` command in the container starts inside
-//! its own process when there is no listener yet (see [`Daemon::start_cloud`]). The owning
-//! command waits for other admitted clients before it stops serving the socket.
+//! The daemon of a cloud session (see [`Daemon::start_cloud`]). An `ignite` command in the
+//! container that finds no listener starts it as a process that outlives the command, and it ends
+//! once it has answered every admitted client (`crate::server::serve_cloud`).
 //!
 //! A container has no login service and keeps nothing between sessions, so this daemon
 //! registers no machine and starts no background loop. It is the ephemeral machine
@@ -485,7 +485,7 @@ fn read(mut options: DaemonOptions, session: &CloudSessionFile) -> Result<(Base,
     Ok((base, cloud))
 }
 
-/// The options of the daemon a cloud session's command starts in its process, for the checkout
+/// The options of the daemon that a cloud session's command starts, for the checkout
 /// `repo`, running the executable `ignite`.
 pub fn cloud_options(repo: PathBuf, ignite: PathBuf, version: String) -> DaemonOptions {
     DaemonOptions {

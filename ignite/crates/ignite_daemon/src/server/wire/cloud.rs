@@ -1,17 +1,22 @@
-//! The cloud socket belongs to an attached CLI command. Keep its process alive until every
-//! admitted connection has answered, including the gate clients whose verb processes still call
-//! the host between requests. Admission and the decision to close share the same lock.
+//! A cloud session's daemon runs only while commands need it. It ends once every admitted
+//! connection has answered, including the gate clients whose verb processes still call the host
+//! between requests. Admission and the decision to close share the same lock.
+//!
+//! The daemon outlives the commands it serves, and so does a landing ([`OUTLIVES_ITS_CLIENT`]).
+//! Any other verb is stopped when its client goes away ([`follow_client`]), as it was when it
+//! ran in the client's own process: a worker that ends an `ignite check` wants the cores back.
 
 use std::io::{self, BufRead as _, BufReader};
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::JoinHandle;
+use std::time::Duration;
 
 use ignite_core::ids::Handle;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_os::ipc::{Ipc as _, Listener, Stream};
 
-use super::{Cut, REQUEST_TIMEOUT, Server, Starting, exchange_on, serve_connections};
-use crate::handles::lock;
+use super::{CallerProbe, Cut, REQUEST_TIMEOUT, Server, Starting, exchange_on, serve_connections};
+use crate::handles::{Waited, lock};
 
 /// Asked before sending a command, so a caller racing socket shutdown knows it can retry even
 /// if its connection closes before the listener reads it. Host calls keep their existing wire
@@ -45,26 +50,79 @@ pub fn serve_alone(server: &Server, listener: Box<dyn Listener>, request: &Reque
     reply
 }
 
-/// Runs the owning command and keeps serving until all admitted connections have replied.
+/// Serves `listener`, calls `ready` once it does, and returns when every admitted connection has
+/// been answered. A daemon that no client reaches within [`FIRST_CLIENT`] ends too.
 pub fn serve_cloud(
     server: Arc<Server>,
     socket: &str,
     listener: Box<dyn Listener>,
-    command: impl FnOnce() -> Reply,
-) -> Reply {
-    let serving = match CloudListener::start(server, listener) {
-        Ok(serving) => serving,
-        Err(error) => {
-            return Reply::text(
-                Exit::Usage,
-                format!("failed   cannot start the cloud daemon's listener: {error}"),
-            );
-        }
-    };
-    let reply = command();
+    ready: impl FnOnce(),
+) -> io::Result<()> {
+    let serving = CloudListener::start(server, listener)?;
+    ready();
+    serving.wait_for_a_client(FIRST_CLIENT);
     serving.owner_finished();
     serving.stop_when_idle(socket);
-    reply
+    Ok(())
+}
+
+/// How long a new daemon waits for the command that started it to connect.
+const FIRST_CLIENT: Duration = Duration::from_secs(30);
+
+/// The verb that goes on when its client has gone. The shell of a container ends every command
+/// after two hours, and a landing can wait longer than that for the integration branch's lease.
+/// The session's next `ignite land` joins it.
+const OUTLIVES_ITS_CLIENT: &str = "land";
+
+/// How often a verb's client is looked at.
+const CLIENT_POLL: Duration = if cfg!(test) {
+    Duration::from_millis(5)
+} else {
+    Duration::from_secs(1)
+};
+
+/// Stops the verb `verb` of `handle` once its client has `gone`, unless it finishes first or
+/// outlives its client. The next command of the session says that it was cut off.
+pub(super) fn follow_client(server: &Arc<Server>, verb: &str, handle: &Handle, gone: CallerProbe) {
+    if verb == OUTLIVES_ITS_CLIENT {
+        return;
+    }
+    let (server, followed) = (Arc::downgrade(server), handle.clone());
+    let spawned = std::thread::Builder::new()
+        .name(format!("ignite-client-{handle}"))
+        .spawn(move || {
+            while let Some(server) = server.upgrade() {
+                if !matches!(
+                    server.handles().wait_for(&followed, CLIENT_POLL, None),
+                    Waited::Running(_)
+                ) {
+                    return;
+                }
+                if gone() {
+                    server.cut_off(&followed);
+                    return;
+                }
+            }
+        });
+    if let Err(error) = spawned {
+        eprintln!("ignite: cannot follow the client of {handle}: {error}");
+    }
+}
+
+impl Server {
+    /// Stops the verb of `handle`, whose client in a cloud session has gone, and notes it for
+    /// the session's next command (see [`crate::cloud_interrupted`]).
+    fn cut_off(&self, handle: &Handle) {
+        let shared = self.shared();
+        if let Some(db) = &shared.db {
+            let conn = lock(db);
+            if let Ok(Some((verb, request))) = crate::handles::running_request(&conn, handle) {
+                crate::cloud_interrupted::note(&shared.home, &conn, handle, &verb, &request.args);
+            }
+        }
+        eprintln!("ignite: {handle} is stopped, because the command that asked for it has ended");
+        self.stop_internal(handle);
+    }
 }
 
 /// Sends a cloud command after the listener admits it, with the same reply and reattachment
@@ -120,10 +178,14 @@ impl CloudListener {
         server: Arc<Server>,
         listener: Box<dyn Listener>,
     ) -> io::Result<Self> {
-        // The owner keeps admission open even before its own request reaches the listener.
+        // The daemon itself counts as one connection until it calls `owner_finished`, so that
+        // admission stays open before the first request.
         let requests = Arc::new(CloudRequests {
-            active: Mutex::new(1),
-            idle: Condvar::new(),
+            active: Mutex::new(Active {
+                count: 1,
+                admitted: false,
+            }),
+            changed: Condvar::new(),
         });
         let accepting = requests.clone();
         let thread = std::thread::Builder::new()
@@ -139,11 +201,21 @@ impl CloudListener {
         self.requests.finished();
     }
 
+    /// Returns once a client has been admitted, or after `limit`.
+    fn wait_for_a_client(&self, limit: Duration) {
+        let admitted = self.requests.changed.wait_timeout_while(
+            lock(&self.requests.active),
+            limit,
+            |active| !active.admitted,
+        );
+        drop(admitted.unwrap_or_else(PoisonError::into_inner));
+    }
+
     pub(in crate::server) fn wait_for_idle(&self) {
         let idle = self
             .requests
-            .idle
-            .wait_while(lock(&self.requests.active), |active| *active != 0);
+            .changed
+            .wait_while(lock(&self.requests.active), |active| active.count != 0);
         drop(idle.unwrap_or_else(PoisonError::into_inner));
     }
 
@@ -156,30 +228,38 @@ impl CloudListener {
 }
 
 pub(super) struct CloudRequests {
+    active: Mutex<Active>,
+    changed: Condvar,
+}
+
+struct Active {
     /// Zero closes admission permanently for this listener.
-    active: Mutex<usize>,
-    idle: Condvar,
+    count: usize,
+    /// Whether a client has ever been admitted.
+    admitted: bool,
 }
 
 impl CloudRequests {
     pub(super) fn closed(&self) -> bool {
-        *lock(&self.active) == 0
+        lock(&self.active).count == 0
     }
 
     pub(super) fn admit(self: &Arc<Self>) -> Option<ActiveRequest> {
         let mut active = lock(&self.active);
-        if *active == 0 {
+        if active.count == 0 {
             return None;
         }
-        *active += 1;
+        active.count += 1;
+        active.admitted = true;
+        self.changed.notify_all();
         Some(ActiveRequest(self.clone()))
     }
 
     fn finished(&self) {
         let mut active = lock(&self.active);
-        *active -= 1;
-        if *active == 0 {
-            self.idle.notify_all();
+        active.count -= 1;
+        if active.count == 0 {
+            self.changed.notify_all();
         }
     }
 }

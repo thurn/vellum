@@ -11,8 +11,8 @@
 //! A lease for a compiling ticket first replaces the checkout's Cargo target directories with
 //! the mirror's packed build of a `staging` commit near the leased one (`crate::trees::seed_pack`).
 //! It does so before the lease returns, not on a thread of its own as a tree seed does, because
-//! the session's daemon ends with the command that started it: a thread still unpacking when
-//! `ignite start` exited would be killed with it.
+//! the session's daemon ends once it has answered its commands: a thread still unpacking when
+//! `ignite start` was answered would be killed with it.
 //!
 //! After that, before each build that compiles, the tree takes a nearer pack if the mirror holds
 //! one ([`Repack`]), so a gate after `ignite land` or `ignite sync` rebases the tree does not

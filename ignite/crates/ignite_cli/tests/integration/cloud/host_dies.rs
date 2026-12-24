@@ -1,8 +1,11 @@
-//! The first `ignite` command in a container serves the session's daemon to the others. When it
-//! is killed, as by its shell's time limit, the others finish their work without it. Real
-//! processes: a host whose check waits on a file, a second command it serves, and `kill -9`.
+//! What outlives what in a container, with real processes whose checks wait on a file. The daemon
+//! outlives the commands it serves, so the end of one never reaches another. A landing goes on
+//! when its command is killed, as by the shell's time limit, and any other verb is stopped. When
+//! the daemon itself is killed, the commands it served go on without it.
 
 use std::process::{Child, Stdio};
+
+use ignite_os::occupants::Occupants as _;
 
 use super::*;
 use crate::fixture::until;
@@ -19,6 +22,7 @@ inputs = ["src/b.txt"]
 "#;
 
 struct Waiting {
+    id: TicketId,
     session: Container,
     gate: PathBuf,
     runs: PathBuf,
@@ -58,6 +62,7 @@ impl Waiting {
         Waiting {
             gate: cloud.root.join("gate"),
             runs: cloud.root.join("runs.log"),
+            id,
             session,
         }
     }
@@ -92,38 +97,144 @@ impl Waiting {
             .count()
     }
 
-    /// Starts `args` while another command serves the daemon, kills that command once both
-    /// wait on their checks, and returns what `args` printed once it has passed.
-    fn outlives_its_host(&self, args: &[&str]) -> String {
-        let mut host = self.spawn("host", &["test", "slow:one"]);
+    /// The process of the daemon that listens last, from the note it writes.
+    fn daemon(&self) -> String {
+        let notes = std::fs::read_to_string(self.session.home.join("cloud-daemon.log")).unwrap();
+        let line = notes.lines().rfind(|line| line.ends_with(" listens"));
+        line.unwrap().split(' ').nth_back(1).unwrap().to_owned()
+    }
+
+    /// Starts `args` beside a test of another command, calls `ends` with that one once both wait
+    /// on their checks, and returns what `args` printed once it has passed.
+    fn goes_on_after(&self, args: &[&str], ends: impl FnOnce(&mut Child)) -> String {
+        let mut first = self.spawn("first", &["test", "slow:one"]);
         until(|| self.ran("slow:one") == 1);
         let mut served = self.spawn("served", args);
         until(|| self.ran("slow:two") == 1);
-        host.kill().unwrap();
-        host.wait().unwrap();
+        ends(&mut first);
         std::fs::write(&self.gate, "").unwrap();
-        until(|| served.try_wait().unwrap().is_some());
-        let text = std::fs::read_to_string(self.output("served")).unwrap();
-        assert_eq!(served.wait().unwrap().code(), Some(0), "{text}");
+        let text = self.ended(&mut served, "served");
+        first.wait().unwrap();
         text
+    }
+
+    /// What `child`, spawned as `name`, printed, once it has succeeded.
+    fn ended(&self, child: &mut Child, name: &str) -> String {
+        until(|| child.try_wait().unwrap().is_some());
+        let text = std::fs::read_to_string(self.output(name)).unwrap();
+        assert_eq!(child.wait().unwrap().code(), Some(0), "{text}");
+        text
+    }
+
+    /// Starts `ignite land`, and ends it once its first check waits, as the shell of a container
+    /// ends a command after two hours: `SIGTERM` to the command and to every process below it.
+    fn land_until_the_limit(&self) {
+        let mut land = self.spawn("land", &["land", "-m", "The gate opens."]);
+        until(|| self.ran("slow:one") == 1);
+        let below = ignite_os::Native.live_descendants(land.id(), None).unwrap();
+        for pid in std::iter::once(land.id()).chain(below) {
+            signal("-TERM", &pid.to_string());
+        }
+        land.wait().unwrap();
+    }
+
+    fn landings(&self) -> Vec<ignite_store::local::rows::Handle> {
+        let db = ignite_store::local::open(&self.session.home.join("daemon.db")).unwrap();
+        let mut landings = ignite_store::local::handles::running(&db).unwrap();
+        landings.extend(ignite_store::local::handles::ended(&db, "land", 9).unwrap());
+        landings.retain(|row| row.verb == "land");
+        landings
+    }
+
+    fn landed(&self) -> bool {
+        self.landings().iter().all(|row| row.state == "done")
     }
 }
 
+fn signal(signal: &str, pid: &str) {
+    let sent = Command::new("kill").args([signal, pid]).status().unwrap();
+    assert!(sent.success(), "kill {signal} {pid}");
+}
+
+/// The landing keeps its process, and with it the passes it has lost and its place in the queue
+/// for the lease. The next `ignite land` waits for it and starts no other.
 #[test]
-fn a_test_whose_host_is_killed_is_run_again_by_its_own_command() {
+fn a_landing_outlives_its_command_and_the_next_one_joins_it() {
+    let cloud = Cloud::new("land-limit");
+    let waiting = Waiting::new(&cloud);
+    waiting.land_until_the_limit();
+    let before = waiting.landings();
+    assert_eq!(before.len(), 1, "{before:?}");
+    assert_eq!(before[0].state, "running", "{before:?}");
+    assert!(before[0].pid.is_some(), "{before:?}");
+
+    // A turn that ended now would let the container freeze around the landing.
+    let parent = std::process::id().to_string();
+    let end_turn = ["turn-ended", "--session", SESSION, "--parent", &parent];
+    let (_, text) = waiting.session.ignite(&end_turn);
+    assert!(text.starts_with("block"), "{text}");
+    assert!(text.contains("ignite land again"), "{text}");
+
+    let mut again = waiting.spawn("again", &["land", "-m", "The gate opens."]);
+    let said = || std::fs::read_to_string(waiting.output("again")).unwrap();
+    until(|| said().contains("starts no second landing"));
+    let (_, text) = waiting.session.ignite(&end_turn);
+    assert!(text.starts_with("pass"), "a command waits for it: {text}");
+
+    std::fs::write(&waiting.gate, "").unwrap();
+    let text = waiting.ended(&mut again, "again");
+    assert_eq!(waiting.ran("slow:one"), 1, "{text}");
+    let after = waiting.landings();
+    assert_eq!(after.len(), 1, "{after:?}");
+    assert_eq!((&after[0].id, after[0].pid), (&before[0].id, before[0].pid));
+    assert_eq!(cloud.ticket(&waiting.id)["status"], "closed", "{text}");
+}
+
+#[test]
+fn the_next_command_prints_the_result_of_a_landing_that_ended_unseen() {
+    let cloud = Cloud::new("land-unseen");
+    let waiting = Waiting::new(&cloud);
+    waiting.land_until_the_limit();
+    std::fs::write(&waiting.gate, "").unwrap();
+    until(|| waiting.landed());
+    let (status, text) = waiting.session.ignite(&["land", "-m", "The gate opens."]);
+    assert_eq!(status, Some(0), "{text}");
+    assert!(text.contains("finished while no command waited"), "{text}");
+    assert!(text.contains("landed"), "{text}");
+    assert_eq!(waiting.landings().len(), 1, "{text}");
+}
+
+#[test]
+fn a_test_is_stopped_with_its_command_and_ends_no_other() {
     let cloud = Cloud::new("host-test");
     let waiting = Waiting::new(&cloud);
-    let text = waiting.outlives_its_host(&["test", "slow:two"]);
-    // The host's own command is named too: nobody else will say that it died.
+    let text = waiting.goes_on_after(&["test", "slow:two"], |first| {
+        first.kill().unwrap();
+        let notes =
+            || std::fs::read_to_string(waiting.session.home.join("cloud-daemon.log")).unwrap();
+        until(|| notes().contains("the command that asked for it has ended"));
+    });
+    assert_eq!(waiting.ran("slow:two"), 1, "run once: {text}");
+    // The next command that starts a daemon names the one that was cut off.
+    let (_, text) = waiting.session.ignite(&["why", "slow:two"]);
     assert!(text.contains("cut off  `ignite test slow:one`"), "{text}");
+}
+
+#[test]
+fn a_test_whose_daemon_is_killed_is_run_again_by_its_own_command() {
+    let cloud = Cloud::new("daemon-test");
+    let waiting = Waiting::new(&cloud);
+    let text = waiting.goes_on_after(&["test", "slow:two"], |_| {
+        signal("-KILL", &waiting.daemon());
+    });
     assert!(text.contains("cut off  `ignite test slow:two`"), "{text}");
 }
 
 #[test]
-fn a_check_whose_host_is_killed_goes_on_in_its_own_process() {
-    let cloud = Cloud::new("host-check");
+fn a_check_whose_daemon_is_killed_goes_on_in_its_own_process() {
+    let cloud = Cloud::new("daemon-check");
     let waiting = Waiting::new(&cloud);
-    let text = waiting.outlives_its_host(&["check"]);
+    let text = waiting.goes_on_after(&["check"], |_| signal("-KILL", &waiting.daemon()));
     assert_eq!(waiting.ran("slow:two"), 1, "run once: {text}");
     assert!(!text.contains("cut off  `ignite check`"), "{text}");
 }

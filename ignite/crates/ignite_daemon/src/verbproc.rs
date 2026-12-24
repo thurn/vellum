@@ -348,7 +348,7 @@ impl Process {
             }
         }
         // The cloud daemon can deliver the saved reply and exit before reading this call.
-        // A cloud child makes one attempt so it releases the caller's stderr when that happens.
+        // A cloud child makes one attempt, so that it ends with the daemon.
         if let Err(error) = link.finished(!self.cloud_gate)
             && !self.cloud_gate
         {

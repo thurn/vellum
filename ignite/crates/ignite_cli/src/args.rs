@@ -510,6 +510,13 @@ pub enum InternalCommand {
         #[arg(long)]
         cloud: bool,
     },
+    /// Start the daemon of this container's cloud session apart from the command that needs it,
+    /// and return once it listens.
+    CloudDaemon {
+        /// Be that daemon, until it has answered every request.
+        #[arg(long)]
+        serve: bool,
+    },
     /// Take the turn lock of the CLI session `IGNITE_CLI_TURN` names, then become the CLI
     /// program given after `--`: one turn of a worker in CLI mode, run by its supervisor.
     CliTurn {

@@ -171,6 +171,8 @@ fn cloud_worker_says_how_to_run_long_verbs_and_how_to_release_for_a_need() {
         "Monitor",
         "timeout 7200000",
         "Pass ignite check before ignite land",
+        "If ignite land is stopped at 2 hours, run it again in the background: it joins that landing",
+        "Only ignite stop ends it",
         "Never pipe them through tail or head",
         "Never use nohup, setsid",
         "sleep loop",
@@ -213,6 +215,7 @@ fn a_codex_thread_reads_attached_command_rules_in_the_cloud_worker_topic() {
         "Other commands have a two-hour allowance from the start of your turn",
         "Release with a note before starting one that would exceed it",
         "The work token expires 24 hours after claim, even with progress",
+        "If ignite land is stopped, run it again at once: it joins that landing",
         "A stalled command's last line names what it waits for",
         "release with --hold-until freeze, not ignite wait emergency",
     ] {
