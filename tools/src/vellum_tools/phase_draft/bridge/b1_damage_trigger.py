@@ -239,7 +239,7 @@ def parent_target(node: Node, build: Build, up_to: TargetCounts | None) -> Targe
     once it has, the object is a new one (CR 400.7), so the effect reads the player behind
     it by last known information (CR 608.2h) or, after an exile, the card by `those()`.
     Every other use is rejected as `target:ParentTarget@<what is missing>`."""
-    if build.links and build.links[-1][0] == "RevealTop":
+    if build.links and build.links[-1][0] in ("RevealTop", "SearchLibrary"):
         # "Reveal the top card of your library and put that card into your hand": "that
         # card" is what the reveal showed, whether or not the ability has a target (the
         # target of "target player reveals" is the player, never the card).

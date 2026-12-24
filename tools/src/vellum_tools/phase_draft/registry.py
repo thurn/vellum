@@ -91,6 +91,11 @@ TargetReader = Callable[[Node, Build, TargetCounts | None], Target]
 Fold = Callable[[list[Node], Build], str | None]
 # The modification expressions of one continuous effect and its ability's Oracle text, folded.
 ModificationFold = Callable[[list[str], str], list[str]]
+# The first links of a chain as one effect, and the chain left after them: the body, its
+# duration, the raw chain after it, and whether the body is a later link.
+PrefixFold = Callable[
+    [Node, object, object, Build, bool], tuple[str, object] | None
+]
 # A raw duration tag.
 DurationReader = Callable[[object, Build], str]
 # A trigger node; one trigger can become several abilities in one paragraph.
@@ -264,6 +269,8 @@ QUANTITIES: Registry[Reader] = Registry("qty")
 CONDITIONS: Registry[Reader] = Registry("condition", bridge_only=True)
 EFFECTS: Registry[Reader] = Registry("effect")
 FOLDS: Ordered[Fold] = Ordered("sub_ability", bridge_only=True)
+# Reads the first links of a chain as one effect and hands back the rest of the chain.
+PREFIX_FOLDS: Ordered[PrefixFold] = Ordered("sub_ability", bridge_only=True)
 TARGET_HEADS: Ordered[TargetHead] = Ordered("effect", bridge_only=True)
 ABILITY_FIELDS = AbilityFieldRegistry()
 # The reader of an ability's `multi_target`, keyed by that field's name: its counts.
@@ -393,6 +400,7 @@ ALL: dict[str, Listed] = {
     "CONDITIONS": CONDITIONS,
     "EFFECTS": EFFECTS,
     "FOLDS": FOLDS,
+    "PREFIX_FOLDS": PREFIX_FOLDS,
     "TARGET_HEADS": TARGET_HEADS,
     "ABILITY_FIELDS": ABILITY_FIELDS,
     "TARGET_COUNTS": TARGET_COUNTS,

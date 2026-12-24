@@ -17,7 +17,7 @@ from .ability_conditions import (
 from .ability_fields import read_fields
 from .amounts import cost_facts
 from .build import Ability, Build, Link
-from .chains import fold, without_if_you_do
+from .chains import fold, prefix_fold, without_if_you_do
 from .costs import cost, restrictions
 from .effects import effect
 from .heads import read_head
@@ -228,12 +228,14 @@ def ability(
     searches = conditions.follows == "IfYouDo" and effect_type == "SearchLibrary"
     if searches:
         child = without_if_you_do(child)
+    elif conditions.follows == "WhenYouDo" and effect_type == "SearchLibrary":
+        child = without_if_you_do(child, "WhenYouDo")
     # A fold reads the whole chain as the controller's, so it never takes a scoped one.
-    folded = (
-        fold(body, duration, child, build)
-        if players is None and (not parent or searches)
-        else None
-    )
+    read = folded = None
+    if players is None:
+        read = prefix_fold(body, duration, child, build, parent)
+        if read is None and (not parent or searches):
+            folded = fold(body, duration, child, build)
     if folded is not None:
         reader, expression = folded
         wrappers.refuse("chain")
@@ -257,7 +259,17 @@ def ability(
     else:
         targets_before = len(build.targets)
         build.optional, build.chose_itself = optional, False
-        expression = effect(body, build, duration, counts, keyword, all_players=players)
+        if read is None:
+            expression = effect(
+                body, build, duration, counts, keyword, all_players=players
+            )
+        else:
+            if counts is not None:
+                raise Unsupported(
+                    "ability.multi_target on a folded chain",
+                    "ability.multi_target@chain",
+                )
+            expression, child = read
         if counts is not None and counts.distribute is None and counts.most == 1:
             takes_up_to(build.targets[targets_before:])
         if parent and targets_before and len(build.targets) > targets_before:
