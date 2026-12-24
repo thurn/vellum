@@ -1,0 +1,327 @@
+{
+ "silklash spider": {
+  "name": "Silklash Spider",
+  "oracle_text": "Reach\n{X}{G}{G}: This creature deals X damage to each creature with flying.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "DamageAll",
+     "amount": {
+      "type": "Ref",
+      "qty": {
+       "type": "Variable",
+       "name": "X"
+      }
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "WithKeyword",
+        "value": "Flying"
+       }
+      ]
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "X",
+       "Green",
+       "Green"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{X}{G}{G}: ~ deals X damage to each creature with flying.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "keywords": [
+   "Reach"
+  ]
+ },
+ "fiend artisan": {
+  "name": "Fiend Artisan",
+  "oracle_text": "This creature gets +1/+1 for each creature card in your graveyard.\n{X}{B/G}, {T}, Sacrifice another creature: Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle. Activate only as a sorcery.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SearchLibrary",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Cmc",
+        "comparator": "LE",
+        "value": {
+         "type": "Ref",
+         "qty": {
+          "type": "Variable",
+          "name": "X"
+         }
+        }
+       }
+      ]
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "reveal": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "X",
+         "BlackGreen"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Another"
+         }
+        ]
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Library",
+      "destination": "Battlefield",
+      "target": {
+       "type": "Any"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Shuffle",
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "{X}{B/G}, {T}, Sacrifice another creature: Search your library for a creature card with mana value X or less, put it onto the battlefield, then shuffle. Activate only as a sorcery.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "keywords": []
+ },
+ "frostpeak yeti": {
+  "name": "Frostpeak Yeti",
+  "oracle_text": "{1}{S}: This creature can't be blocked this turn. ({S} can be paid with one mana from a snow source.)",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "CantBeBlocked",
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": "CantBeBlocked"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "can't be blocked"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Snow"
+      ],
+      "generic": 1
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{1}{S}: ~ can't be blocked this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "keywords": []
+ },
+ "flameblast dragon": {
+  "name": "Flameblast Dragon",
+  "oracle_text": "Flying\nWhenever this creature attacks, you may pay {X}{R}. If you do, it deals X damage to any target.",
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "X",
+         "Red"
+        ],
+        "generic": 0
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "DealDamage",
+       "amount": {
+        "type": "Ref",
+        "qty": {
+         "type": "Variable",
+         "name": "X"
+        }
+       },
+       "target": {
+        "type": "Any"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ attacks, you may pay {X}{R}. If you do, it deals X damage to any target.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "keywords": [
+   "Flying"
+  ]
+ }
+}
