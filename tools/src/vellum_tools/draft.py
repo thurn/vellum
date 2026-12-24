@@ -399,7 +399,7 @@ def compose_face(
     does not translate."""
     faces = render_diff.oracle_faces(record)
     oracle = faces[index]
-    name = str(record["name"])
+    name: str = str(record["name"])
     context: render_diff.Context = render_diff.context_of(
         name, [f.name for f in faces], oracle.spell
     )
