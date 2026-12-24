@@ -555,6 +555,58 @@ pub(super) fn file_confirmed_failures<'a>(
     Ok(unfiled)
 }
 
+/// Asks the fleet to verify `confirmed`, which fail at `onto`, a `staging` commit that is no
+/// longer the tip. Only a cloud session asks: its landing cannot leave out a check until the
+/// fleet has run it, wherever the tip is. `None` on a fleet machine, and when the hub needs the
+/// failure at the tip to answer for one of them.
+pub(super) fn verify_superseded<'a>(
+    ctx: &Context,
+    onto: &Commit,
+    confirmed: &[&CheckVerdict],
+    candidate_keys: impl Iterator<Item = &'a ResultKey>,
+) -> Option<BTreeMap<CheckName, UnfiledRegression>> {
+    let candidate_keys: BTreeMap<_, _> = candidate_keys.map(|key| (&key.check, key)).collect();
+    confirmed
+        .iter()
+        .map(|verdict| {
+            let candidate = candidate_keys.get(&verdict.check).copied();
+            let evidence = evidence(onto, verdict, candidate, true)?;
+            let problem = match ctx.hub.resolve_cloud_baseline(Some(&evidence)) {
+                Ok(Some(BaselineResolution::Verification { ticket })) => {
+                    UnfiledRegression::Verification(ticket)
+                }
+                Ok(Some(BaselineResolution::Passed)) => UnfiledRegression::Passed,
+                Ok(_) => return None,
+                Err(error) => {
+                    eprintln!(
+                        "ignite: no verification of {} was asked for: {error}",
+                        verdict.check
+                    );
+                    return None;
+                }
+            };
+            Some((verdict.check.clone(), problem))
+        })
+        .collect()
+}
+
+/// What a cloud session reports of `verdict`, a failure at the `staging` commit `baseline`, when
+/// `candidate` is the key of the same check's failure with the change.
+fn evidence(
+    baseline: &Commit,
+    verdict: &CheckVerdict,
+    candidate: Option<&ResultKey>,
+    superseded: bool,
+) -> Option<BaselineFailure> {
+    let (key, candidate) = verdict.failed_key.as_ref().zip(candidate)?;
+    (key.check == candidate.check && key.platform == candidate.platform).then(|| BaselineFailure {
+        baseline: baseline.clone(),
+        key: key.clone(),
+        candidate_hash: candidate.hash.clone(),
+        superseded,
+    })
+}
+
 /// Whether the commits landed between `onto` and `current` could have fixed any check in
 /// `confirmed`. Returns `true` conservatively if the diff fails or any failing check has no
 /// recorded input paths.
@@ -690,19 +742,7 @@ fn file(
         found_by: FoundBy::Landing,
         detected_at: Some(tip.clone()),
     };
-    let evidence = verdict
-        .failed_key
-        .as_ref()
-        .zip(candidate)
-        .and_then(|(key, candidate)| {
-            (key.check == candidate.check && key.platform == candidate.platform).then(|| {
-                BaselineFailure {
-                    baseline: tip.clone(),
-                    key: key.clone(),
-                    candidate_hash: candidate.hash.clone(),
-                }
-            })
-        });
+    let evidence = evidence(tip, verdict, candidate, false);
     if let Some(resolved) = ctx.hub.resolve_cloud_baseline(evidence.as_ref())? {
         return Ok(resolved);
     }

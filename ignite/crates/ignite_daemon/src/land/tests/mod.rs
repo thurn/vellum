@@ -116,6 +116,7 @@ fn world_with(
         landing_regression_down: AtomicBool::new(false),
         cloud_baselines: Mutex::new(None),
         baseline_reports: Mutex::default(),
+        verifies_superseded: AtomicBool::new(false),
         attribution_status_down: AtomicBool::new(false),
         steal_after_acquire: AtomicBool::new(false),
         moves_to: Mutex::new(None),

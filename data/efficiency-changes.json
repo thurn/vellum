@@ -3455,5 +3455,10 @@
     "label": "A cloud tree that looks for a nearer build pack asks the mirror for its list of recent packs, one request, instead of asking for each of 31 commits in turn, and a landing that finds the tip moved when it takes the `staging` lease keeps it for its next pass after a short recheck. The first build of a cloud recheck started a median of 22 seconds after the last check before it, and later builds at the same commit after 2. From 11:30 AM to 2:40 PM Pacific on December 23, 35 passes of 25 cloud landings, 14,342 seconds, were lost to a moved tip: 23 before a turn was allowed, 10 while another landing held the lease and 2 in the landing's own turn.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing by verdict no longer holds the `staging` lease for a recheck that cannot finish or land in its turn. A cloud landing asks the fleet to verify a check that fails on `staging` without waiting for a still tip, a turn's length counts the check's runs on `staging` and on the replay, and a landing that needs over 15 minutes takes no turn. From 3:39 to 4:16 PM Pacific on December 23, three such turns held the lease for 777, 494 and 916 seconds and landed nothing, and three other landings waited 2,459 to 2,539 seconds each for it. In a simulation of that queue without the three turns, none waits over 2 minutes.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

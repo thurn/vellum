@@ -150,6 +150,7 @@ fn file_confirmed(
                 ..check.key.clone()
             },
             candidate_hash: check.candidate_hash.clone(),
+            superseded: false,
         };
         if let Some(repair) = file_repair(conn, repo.into(), &failure, Some(&run.machine), now)? {
             report.tickets_filed.push(repair.to_string());

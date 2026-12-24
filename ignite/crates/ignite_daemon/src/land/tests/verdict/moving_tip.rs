@@ -3,6 +3,7 @@
 //! test on each new tip for up to 95 minutes, in a pass that no comment mentioned.
 
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::BaselineResolution;
@@ -32,6 +33,11 @@ const BROKEN: [&str; 12] = [
 /// replay or on `staging`, unless this landing holds the lease. The first `broken` edits leave
 /// the check failing, and the later ones fix it.
 fn moving(mine: &str, broken: usize) -> World {
+    moving_slowly(mine, broken, 300.0)
+}
+
+/// As [`moving`], when each run of the checks takes `seconds`.
+fn moving_slowly(mine: &str, broken: usize, seconds: f64) -> World {
     let mut world = in_verdict_mode(world());
     world.ctx.machine = "cloud-cse_test".parse().unwrap();
     let ticket = ticket_titled("t.1", "Edit a.txt");
@@ -58,7 +64,7 @@ fn moving(mine: &str, broken: usize) -> World {
         // The lease of a turn is renewed by a thread that sleeps in real time, so the clock
         // stands still during one.
         if won {
-            clock.advance(300.0);
+            clock.advance(seconds);
         }
     });
     world
@@ -182,4 +188,145 @@ fn the_hub_gets_the_replays_key_with_a_failure_that_ran_on_staging_first() {
         reply.text
     );
     assert!(passed.git.pushes().is_empty());
+}
+
+/// Whose the `staging` lease is during each run of checks on a replay or on `staging`, noted
+/// before what [`moving`] does then.
+fn holders(world: &World) -> Arc<Mutex<Vec<Option<String>>>> {
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (slot, hub) = (seen.clone(), world.hub.clone());
+    let then = world.gate.on_recheck.lock().unwrap().take().unwrap();
+    world.gate.during_recheck(move || {
+        slot.lock().unwrap().push(hub.holder("staging"));
+        then();
+    });
+    seen
+}
+
+fn verification() -> BaselineResolution {
+    BaselineResolution::Verification {
+        ticket: "Tverify".parse().unwrap(),
+    }
+}
+
+/// The run on `staging` and the run on the replay take 16 minutes together, more than a turn may
+/// last. The landing never holds the lease through one, so another landing lands during each,
+/// and it ends all the same.
+#[test]
+fn a_landing_whose_recheck_outlasts_a_turn_takes_none_and_gives_up() {
+    let world = moving_slowly("mine", BROKEN.len(), 480.0);
+    let holders = holders(&world);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    for said in [
+        "gave up after 5 passes",
+        "longer than the 15 minutes",
+        "unit:both fails on staging too",
+        "run ignite land again",
+    ] {
+        assert!(reply.text.contains(said), "{said}: {}", reply.text);
+    }
+    assert_eq!(world.hub.turns_taken(), 0);
+    assert!(holders.lock().unwrap().iter().all(Option::is_none));
+    assert!(world.git.pushes().is_empty());
+    let comments = comments(&world);
+    assert!(
+        comments.last().unwrap().contains(
+            "without a turn, because the checks of the last recheck took 960 s and a turn lasts \
+             at most 900 s"
+        ),
+        "{comments:?}"
+    );
+}
+
+/// A landing that takes no turn still lands in a pass that `staging` stands still for.
+#[test]
+fn a_landing_whose_recheck_outlasts_a_turn_lands_when_the_tip_stands_still() {
+    let world = moving_slowly("mine", BROKEN.len(), 480.0);
+    let then = world.gate.on_recheck.lock().unwrap().take().unwrap();
+    let runs = AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        if runs.fetch_add(1, Ordering::SeqCst) < 4 {
+            then();
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 0);
+    assert_eq!(world.hub.hub.regressions().len(), 1);
+}
+
+/// Only the fleet can answer for the failure in a cloud container, and it does so at any newer
+/// tip. The second pass asks it although the tip has moved again, so the landing is refused with
+/// the request's ticket and never holds the lease.
+#[test]
+fn a_cloud_landing_asks_the_fleet_about_a_failure_on_staging_without_a_turn() {
+    let world = moving("mine", BROKEN.len());
+    *world.hub.cloud_baselines.lock().unwrap() = Some([verification()].into());
+    world.hub.verifies_superseded.store(true, Ordering::SeqCst);
+    let holders = holders(&world);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(
+        reply
+            .text
+            .contains("fleet verification is tracked in Tverify"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(world.hub.turns_taken(), 0);
+    assert!(holders.lock().unwrap().iter().all(Option::is_none));
+    assert_eq!(comments(&world).len(), 1);
+    let reports = world.hub.baseline_reports.lock().unwrap();
+    assert_eq!(reports.len(), 1);
+    assert!(reports[0].superseded);
+    assert!(world.git.pushes().is_empty());
+}
+
+/// The change repairs the check that fails on `staging`. The answer about `staging` does not
+/// stand in for the check's run on the replay, which passes, so the change lands.
+#[test]
+fn a_change_that_repairs_the_check_lands_although_the_fleet_has_yet_to_verify_it() {
+    let world = moving("mine", BROKEN.len());
+    *world.hub.cloud_baselines.lock().unwrap() = Some([verification()].into());
+    world.hub.verifies_superseded.store(true, Ordering::SeqCst);
+    // From the second pass's replay on, the change makes the check pass.
+    let (gate, runs) = (world.gate.clone(), AtomicU32::new(0));
+    let then = world.gate.on_recheck.lock().unwrap().take().unwrap();
+    world.gate.during_recheck(move || {
+        if runs.fetch_add(1, Ordering::SeqCst) == 4 {
+            gate.broken_by.lock().unwrap().clear();
+        } else {
+            then();
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
+/// When the tip stands still for the answer because the landing has its turn, the turn ends with
+/// an answer that can only refuse the landing. The replay then runs without the lease.
+#[test]
+fn a_turn_ends_once_only_the_fleet_can_answer_for_the_failure() {
+    let world = moving("mine", BROKEN.len());
+    *world.hub.cloud_baselines.lock().unwrap() = Some([verification()].into());
+    let holders = holders(&world);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(reply.text.contains("Tverify"), "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 1);
+    let own = Some("cloud-cse_test:t.1".to_owned());
+    let seen = holders.lock().unwrap().clone();
+    assert_eq!(seen[seen.len() - 2..], [own, None], "{seen:?}");
 }

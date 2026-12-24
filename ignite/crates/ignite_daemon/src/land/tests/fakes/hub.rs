@@ -48,6 +48,9 @@ pub struct LeaseHub {
     /// When set, resolve baseline failures like a cloud hub and retain the evidence it received.
     pub cloud_baselines: Mutex<Option<VecDeque<BaselineResolution>>>,
     pub baseline_reports: Mutex<Vec<BaselineFailure>>,
+    /// Makes the hub ask for a verification at a commit `staging` has moved past, which a hub
+    /// older than `BaselineFailure::superseded` answers as moved.
+    pub verifies_superseded: AtomicBool,
     /// Makes only the read-only attribution status lookup time out.
     pub attribution_status_down: AtomicBool,
     /// Makes the next acquisition succeed and then, at once, hands the lease to another holder,
@@ -377,6 +380,15 @@ impl Hub for LeaseHub {
         evidence: Option<&BaselineFailure>,
     ) -> Result<Option<BaselineResolution>> {
         if let Some(replies) = self.cloud_baselines.lock().unwrap().as_mut() {
+            // As the hub does, which files no repair at a commit that `staging` has moved past.
+            let asks = matches!(
+                replies.front(),
+                Some(BaselineResolution::Verification { .. })
+            ) && self.verifies_superseded.load(Ordering::SeqCst);
+            if evidence.is_some_and(|sent| sent.superseded) && !asks {
+                let tip = evidence.unwrap().baseline.clone();
+                return Ok(Some(BaselineResolution::Moved { tip }));
+            }
             self.baseline_reports
                 .lock()
                 .unwrap()

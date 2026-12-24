@@ -23,6 +23,7 @@ fn setup(name: &str) -> (Hubs, Tokens, BaselineFailure) {
             hash: "a".repeat(64).parse().unwrap(),
         },
         candidate_hash: "b".repeat(64).parse().unwrap(),
+        superseded: false,
     };
     let ticket = hubs.create("Cloud landing", None);
     let tokens = hubs.session(&ticket);
@@ -376,4 +377,41 @@ fn a_pass_at_an_older_tip_with_the_same_inputs_blocks_the_landing() {
         send_report(&hubs, &tokens, &report),
         BaselineResolution::Passed
     );
+}
+
+/// A landing whose failure the fleet has yet to verify gets its request although `staging` has
+/// moved. A failure the fleet verified at the older commit files no repair there, because the
+/// commits since may have fixed it.
+#[test]
+fn a_superseded_baseline_asks_for_a_verification_and_never_files_a_repair() {
+    let (hubs, tokens, mut report) = setup("baseline-superseded");
+    let tip = advance_staging(&hubs);
+    let moved = BaselineResolution::Moved { tip };
+    assert_eq!(send_report(&hubs, &tokens, &report), moved);
+
+    report.superseded = true;
+    let requested = send_report(&hubs, &tokens, &report);
+    let BaselineResolution::Verification { ticket } = &requested else {
+        panic!("expected a verification ticket, got {requested:?}");
+    };
+    assert_eq!(send_report(&hubs, &tokens, &report), requested);
+
+    let mut conn = hubs.db();
+    let baseline = report.baseline.to_string();
+    store_result(
+        &mut conn,
+        &report,
+        ticket.as_str(),
+        &baseline,
+        Outcome::Fail,
+    );
+    assert_eq!(send_report(&hubs, &tokens, &report), moved);
+    assert!(tips::open_regressions(&conn).unwrap().is_empty());
+
+    // A commit that is not on `staging` is refused as before.
+    report.baseline = "e".repeat(40).parse().unwrap();
+    assert!(matches!(
+        send_report(&hubs, &tokens, &report),
+        BaselineResolution::Moved { .. }
+    ));
 }

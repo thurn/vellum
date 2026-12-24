@@ -115,12 +115,16 @@ impl Timeline {
         ", in this landing's turn".clone_into(&mut self.turn);
     }
 
-    /// The pass running now would be the landing's turn, but a pass over the same families took
-    /// `seconds`, and a turn lasts `longest_s` at most.
+    /// The pass running now would be the landing's turn, but the checks of one took `seconds`
+    /// the last time, and a turn lasts `longest_s` at most.
     pub(super) fn forgoes_turn(&mut self, seconds: f64, longest_s: f64) {
+        let last = match self.mode {
+            Mode::ExactTip => "the last pass over the same families",
+            Mode::ByVerdict => "the checks of the last recheck",
+        };
         self.turn = format!(
-            ", without a turn, because the last pass over the same families took {seconds:.0} s \
-             and a turn lasts at most {longest_s:.0} s"
+            ", without a turn, because {last} took {seconds:.0} s and a turn lasts at most \
+             {longest_s:.0} s"
         );
     }
 

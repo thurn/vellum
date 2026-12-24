@@ -24,6 +24,10 @@ pub struct BaselineFailure {
     pub baseline: Commit,
     pub key: ResultKey,
     pub candidate_hash: InputHash,
+    /// Whether `staging` may have moved past `baseline` since. The hub then answers only by
+    /// asking the fleet to run the check, or with the result of such a run that passed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub superseded: bool,
 }
 
 /// The hub's resolution of a landing's baseline failure.

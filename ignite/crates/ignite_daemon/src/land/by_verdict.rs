@@ -81,14 +81,10 @@ mod recheck;
 pub(crate) use mixed::refuse_mixed;
 use mixed::touches_ignite;
 
-/// The passes after which a landing by verdict gives up. Most passes reuse the gate, so a
-/// verdict landing can retry more often than a strict landing before giving up.
-const MAX_PASSES: u32 = 20;
-
 /// The times a landing by verdict rebases and runs its whole gate again, because its failures
 /// fail at an older base too or `staging` moved while they were compared, before it gives up.
 /// Each such pass runs the whole gate, which took 40 to 70 minutes in a cloud container, so
-/// [`MAX_PASSES`] of them once let a landing run for 6 hours without landing.
+/// 20 of them once let a landing run for 6 hours without landing.
 const MAX_GATE_REBASES: u32 = 6;
 
 /// Where the change stands before the landing touches anything: the tip, the tree's `HEAD`,
@@ -485,20 +481,8 @@ impl Landing {
         let mut turns = turn::Turns::default();
         loop {
             timeline.next_pass(ctx, &last_cause);
-            if passes >= MAX_PASSES {
-                return Err(stop(
-                    Exit::Conflict,
-                    &[
-                        line(
-                            "failed",
-                            format!(
-                                "gave up after {MAX_PASSES} passes: {staging} moved or refused the \
-                                 push every time (last: {last_cause})"
-                            ),
-                        ),
-                        line("next", "wait a minute, then run ignite land again"),
-                    ],
-                ));
+            if let Some(gave_up) = turns.gives_up(passes, &staging, &last_cause) {
+                return Err(gave_up);
             }
             passes += 1;
             let limit = turns.recheck_limit();

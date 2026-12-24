@@ -4,6 +4,7 @@
 use ignite_core::ids::CheckName;
 use ignite_core::protocol::Outcome;
 
+use super::super::base::verify_superseded;
 use super::super::both_sides::Sides;
 use super::super::env::CheckVerdict;
 use super::recheck::{
@@ -12,7 +13,7 @@ use super::recheck::{
 };
 use super::turn::Turns;
 use super::{Landing, Rebased, Stop, short};
-use crate::checks::RunOptions;
+use crate::checks::{Excused, RunOptions};
 use crate::server::Context;
 use crate::steps;
 
@@ -35,6 +36,13 @@ impl Landing {
     /// replay, when the landing's turn had already ended. While `staging` moved during every
     /// comparison, no pass could file the regression, and the landing ran the same checks again
     /// on each new tip.
+    ///
+    /// In a cloud container the fleet has to verify such a failure before the landing can leave
+    /// the check out, and the fleet does so at any newer tip. So the landing asks for that even
+    /// when `staging` has moved, and needs no turn for it. On 2026-12-23 three cloud landings in
+    /// a row held the lease for 36 minutes to file such a failure, and each could then only be
+    /// refused. For the same reason a turn ends here when the failure has no repair ticket: only
+    /// a pass of the check on the replay could still land the change.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn judge_on_staging(
         &self,
@@ -88,9 +96,21 @@ impl Landing {
         } else {
             match file_regressions(ctx, onto, &failing, turns.fails_on_staging.iter())? {
                 Ok(filed) => filed,
-                Err(tip) => return Ok(Err(Checked::Moved(tip))),
+                Err(tip) => {
+                    let keys = turns.fails_on_staging.iter();
+                    match verify_superseded(ctx, onto, &failing, keys) {
+                        Some(unfiled) => ReplayRegressions {
+                            excused: Excused::new(),
+                            unfiled,
+                        },
+                        None => return Ok(Err(Checked::Moved(tip))),
+                    }
+                }
             }
         };
+        if !regressions.unfiled.is_empty() {
+            turns.end();
+        }
         let mut known = Vec::new();
         let mut lines = Vec::new();
         for check in checks {
