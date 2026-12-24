@@ -11,6 +11,7 @@ mod lobby_discovery;
 mod mobile_telemetry;
 mod relay_play;
 mod relay_refusals;
+mod slow_call;
 mod startup;
 mod text_entry;
 

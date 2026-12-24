@@ -371,7 +371,7 @@ impl Hooks {
         let clock = Arc::new(SystemClock::default());
         let mut hooks = Self::start_with(data.clone(), settings, urls(), clock, channel, claim);
         hooks.hangs = HangWatch::start(hooks.reporter.as_ref(), move |call| {
-            crate::recovery::frame_hang(&data, call, relaunch);
+            crate::recovery::frame_hang(&data, call, relaunch)
         });
         if let Some((data_dir, version)) = monitor_version {
             let args = [data_dir.as_os_str(), version.as_os_str()];

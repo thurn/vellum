@@ -163,15 +163,16 @@ impl Reporter {
     }
 }
 
-type Recover = Box<dyn Fn(&str) + Send>;
+type Recover = Box<dyn Fn(&str) -> bool + Send>;
 
 impl HangWatch {
-    /// Watches live host calls even without a Sentry destination. Before exiting, gives
-    /// `recover` the frozen call's file and line to save for the next launch.
+    /// Watches live host calls even without a Sentry destination. When a call runs past its
+    /// restart limit, gives `recover` the call's file and line to save for the next launch, and
+    /// exits if it returns true. A call that `recover` spares is not given to it again.
     #[must_use]
     pub fn start(
         reporter: Option<&Reporter>,
-        recover: impl Fn(&str) + Send + 'static,
+        recover: impl Fn(&str) -> bool + Send + 'static,
     ) -> Option<Self> {
         Self::spawn(reporter, HANG_AFTER, Some(Box::new(recover)))
     }
@@ -272,11 +273,13 @@ fn watch(
     stop: &(Mutex<bool>, Condvar),
     after: Duration,
     reports: Option<&Reports>,
-    recover: Option<&(dyn Fn(&str) + Send)>,
+    recover: Option<&(dyn Fn(&str) -> bool + Send)>,
 ) {
     let (stopped, wake) = stop;
     let poll = POLL.min(after / 4);
     let mut timer = Timer::new(Duration::from_millis(now_ms()));
+    // The generation of the last call `recover` let run on.
+    let mut spared = None;
     loop {
         let held = lock(stopped);
         if *held {
@@ -331,9 +334,13 @@ fn watch(
                 }
             }
             Action::Restart => {
-                if let Some(recover) = recover {
-                    recover(&call);
-                    std::process::exit(1);
+                if let Some(recover) = recover
+                    && spared != Some(generation)
+                {
+                    if recover(&call) {
+                        std::process::exit(1);
+                    }
+                    spared = Some(generation);
                 }
             }
             Action::Wait => {}
