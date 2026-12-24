@@ -829,7 +829,9 @@ fn an_optional_battlefield_look_counts_from_zero_and_names_the_filter() {
 
 #[test]
 fn a_battlefield_look_for_any_number_says_so() {
-    let look = Prompt::new(Purpose::Look).places(Place::Battlefield, Place::None);
+    let look = Prompt::new(Purpose::Look)
+        .places(Place::Battlefield, Place::None)
+        .most(u8::MAX.into());
     let holes = Holes {
         most: u8::MAX.into(),
         optional: true,
