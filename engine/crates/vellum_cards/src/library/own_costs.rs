@@ -88,6 +88,7 @@ pub const TAPS_ITS_GRANTER: &[Scenario] = &[
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 pub const RETURNS_ITSELF: &[Scenario] = &[
     Scenario::new("Maze's End returns to hand as a cost and finds a Gate")
+        .interaction(&[names::IZZET_GUILDGATE])
         .battlefield(P0, &[MAZE, ISLAND, ISLAND, ISLAND])
         .library(P0, &[names::IZZET_GUILDGATE, ISLAND])
         .actions(&[

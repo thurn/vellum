@@ -149,7 +149,7 @@ pub const DAMAGE_RAISED: &[Scenario] = &[
             THEM.life(16),
         ]),
     Scenario::new("the controller's own damage and combat damage are untouched")
-        .interaction(&[BOLT, BEARS, names::HILL_GIANT])
+        .interaction(&[BOLT, names::HILL_GIANT])
         .battlefield(P0, &[AXONIL, MOUNTAIN, names::HILL_GIANT])
         .hand(P0, &[BOLT])
         .actions(&[
@@ -222,7 +222,7 @@ pub const DAMAGE_COUNTED: &[Scenario] =
     ];
 
 const PAKPATIQ_BOLTS: Scenario = Scenario::setup()
-    .interaction(&[BOLT, names::COUNTERSPELL])
+    .interaction(&[BOLT])
     .permanents(
         P0,
         &[
@@ -355,7 +355,7 @@ pub const ONE_OF_EACH_KIND: &[Scenario] = &[
 ];
 
 const KASLEM_HITS: Scenario = Scenario::setup()
-    .interaction(&[BEARS, BOLT])
+    .interaction(&[BOLT])
     .battlefield(P0, &[KASLEM])
     .library(P0, &[BOLT, BEARS, BOLT, names::FOREST, BOLT, BOLT, BOLT]);
 
@@ -368,6 +368,7 @@ const ACLAZOTZ_ATTACKS: Scenario = Scenario::setup()
 pub const DISCARD_OR_DRAW: &[Scenario] = &[
     ACLAZOTZ_ATTACKS
         .titled("an opponent with no card in hand has you draw one")
+        .interaction(&[])
         .actions(&[
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),

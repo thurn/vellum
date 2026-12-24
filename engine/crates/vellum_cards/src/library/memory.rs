@@ -30,7 +30,7 @@ const MOUNTAIN: &str = names::MOUNTAIN;
 /// and the second activation exiles the token the first one made.
 pub const PUT_THERE_THIS_TURN: &[Scenario] = &[
     Scenario::new("Abyssal Harvester copies the creature card put into a graveyard this turn")
-        .interaction(&[BOLT, ELK])
+        .interaction(&[BOLT])
         .hand(P0, &[BOLT])
         .battlefield(P0, &[HARVESTER, MOUNTAIN])
         .battlefield(P1, &[ELK])
@@ -50,7 +50,7 @@ pub const PUT_THERE_THIS_TURN: &[Scenario] = &[
             ME.has_subtype(ELK, Subtype::Elk, true),
         ]),
     Scenario::new("a second Abyssal Harvester exiles the first one's Nightmare token")
-        .interaction(&[BOLT, ELK])
+        .interaction(&[BOLT])
         .hand(P0, &[BOLT, BOLT])
         .battlefield(P0, &[HARVESTER, HARVESTER, MOUNTAIN, MOUNTAIN])
         .battlefield(P1, &[ELK, BEAR])
@@ -70,7 +70,7 @@ pub const PUT_THERE_THIS_TURN: &[Scenario] = &[
             ME.controls(BEAR, 1),
         ]),
     Scenario::new("a creature card put into a graveyard on an earlier turn is no target")
-        .interaction(&[BOLT, ELK])
+        .interaction(&[BOLT])
         .hand(P0, &[BOLT])
         .battlefield(P0, &[HARVESTER, MOUNTAIN])
         .battlefield(P1, &[ELK])
@@ -262,6 +262,7 @@ pub const DAMAGED_BY_THIS: &[Scenario] =
 /// controller's alone, also once the Hellkite has left.
 pub const DAMAGED_PLAYERS: &[Scenario] = &[
     Scenario::new("Steel Hellkite destroys the damaged player's permanents with mana value X")
+        .interaction(&[names::LLANOWAR_ELVES])
         .battlefield(P0, &[HELLKITE, ELK, MOUNTAIN, MOUNTAIN])
         .battlefield(P1, &[ELK, BEAR, names::LLANOWAR_ELVES])
         .actions(&[

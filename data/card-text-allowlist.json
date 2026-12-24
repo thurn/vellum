@@ -307,7 +307,6 @@
       "until"
     ],
     "extra": [
-      "battlefield",
       "owner"
     ]
   },
@@ -389,8 +388,9 @@
   },
   "Uro, Titan of Nature's Wrath": {
     "reason": "wording",
-    "note": "\"If it didn't escape\" is \"unless it escaped\", and a card in your hand is yours, so it enters under your control.",
+    "note": "\"If it didn't escape\" is \"unless it escaped\", and a card returned or put onto the battlefield from your hand is yours, under your control.",
     "missing": [
+      "battlefield",
       "escaped",
       "unless"
     ],

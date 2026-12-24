@@ -40,7 +40,6 @@ const OPPOSING_GRAVEYARDS: &[Scenario] = &[
         names::ADELINE_RESPLENDENT_CATHAR,
         names::URZA_LORD_HIGH_ARTIFICER,
         names::REKI_THE_HISTORY_OF_KAMIGAWA,
-        THOPTER,
     ])
     .seats(3)
     .format(GameFormat::Commander)
@@ -163,7 +162,7 @@ const STARTING_LIFE: &[Scenario] = &[
 
 const FROM_INSTANTS: &[Scenario] = &[
     Scenario::new("Hexproof from instants refuses an opponent's instant and not their sorcery")
-        .interaction(&[names::MURDER, names::OUST])
+        .interaction(&[names::MURDER])
         .battlefield(
             P0,
             &[names::SWAMP, names::SWAMP, names::SWAMP, names::PLAINS],
@@ -217,7 +216,7 @@ const FROM_INSTANTS: &[Scenario] = &[
 
 const FROM_EVERYTHING: &[Scenario] = &[
     Scenario::new("Protection from everything refuses its own controller's spell")
-        .interaction(&[names::UNSUMMON, THOPTER])
+        .interaction(&[names::UNSUMMON])
         .battlefield(P0, &[PROGENITUS, names::ISLAND])
         // The Thopter in hand keeps P0's priority a decision.
         .hand(P0, &[names::UNSUMMON, THOPTER])
@@ -249,7 +248,6 @@ const FROM_EVERYTHING: &[Scenario] = &[
             THEM.has(Zone::Graveyard, BEARS, 1),
         ]),
     Scenario::new("Colorless creatures can't block a creature with protection from everything")
-        .interaction(&[THOPTER])
         .battlefield(P0, &[PROGENITUS])
         .battlefield(P1, &[THOPTER, VANILLA])
         .library(P0, &[names::FOREST; 3])
