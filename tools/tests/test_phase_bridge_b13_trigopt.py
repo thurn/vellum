@@ -73,8 +73,11 @@ def test_an_unread_limit_is_refused() -> None:
     )
 
 
-def test_a_first_spell_during_an_opponents_turn_is_refused() -> None:
-    assert rejection("dreamstalker manticore") == "condition:DuringPlayersTurn"
+def test_a_first_spell_in_an_unknown_players_turns_is_refused() -> None:
+    condition = {"type": "DuringPlayersTurn", "player": {"type": "NoSuchKind"}}
+    assert rejection("dreamstalker manticore", condition=condition) == (
+        "condition:DuringPlayersTurn:NoSuchKind"
+    )
 
 
 def test_an_ordinal_that_differs_is_refused() -> None:
