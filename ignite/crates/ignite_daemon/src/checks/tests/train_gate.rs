@@ -51,6 +51,17 @@ platforms = "any"
 list = "lister --{stage}"
 run = "runner {checks}"
 inputs = ["src"]
+
+[family.bench]
+stage = "nightly"
+legacy_stage = "after-master"
+cpu_minutes = 1.0
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "lister --bench"
+run = "runner {checks}"
+inputs = ["src"]
 "#;
 
 const LISTING: &str = r#"{"check":"lint:style"}
@@ -59,7 +70,8 @@ const LISTING: &str = r#"{"check":"lint:style"}
 {"check":"unit:broken"}
 {"check":"unit:displaced"}
 {"check":"unit:reader","inputs":["data/core.json"]}
-{"check":"unit:other"}"#;
+{"check":"unit:other"}
+{"check":"bench:startup"}"#;
 
 const TICKET: &str = "tk.7";
 
@@ -169,6 +181,23 @@ fn a_repair_whose_failed_check_still_fails_does_not_pass() {
     let gated = land(&world);
     assert!(!gated.run.passed(), "{gated:?}");
     assert_eq!(outcome(&gated.run, "unit:broken"), Outcome::Fail);
+}
+
+/// The repair of train 33 ran a 35-minute benchmark that no generation of the train would run,
+/// because a landing in the train had named it as a displaced catch. A repair of the benchmark
+/// itself still proves it.
+#[test]
+fn a_repairs_gate_leaves_a_displaced_nightly_check_to_the_sweep_unless_it_failed() {
+    let mut gate = repair();
+    gate.witnesses.push(name("bench:startup"));
+    let gated = land(&fixture(Some(gate.clone())));
+    assert!(gated.run.passed(), "{gated:?}");
+    assert!(!ran(&gated).contains(&"bench:startup"), "{gated:?}");
+    assert!(ran(&gated).contains(&"unit:displaced"), "{gated:?}");
+
+    gate.failed.push(name("bench:startup"));
+    let gated = land(&fixture(Some(gate)));
+    assert!(ran(&gated).contains(&"bench:startup"), "{gated:?}");
 }
 
 /// Train 31's second generation ran seven checks that its repair should have proved.

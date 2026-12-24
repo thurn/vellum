@@ -39,6 +39,14 @@ impl Family {
             && self.native_tier != NativeTier::Scheduled
     }
 
+    /// Whether the family's `stage` leaves its checks to the sweep after `master` moves. True
+    /// both for a manifest as written and for one [`Manifest::select_stage`] resolved.
+    ///
+    /// [`Manifest::select_stage`]: super::Manifest::select_stage
+    pub fn after_master(&self) -> bool {
+        self.stage.legacy() == Stage::AfterMaster
+    }
+
     pub fn scheduled(&self, config: &Config) -> bool {
         config.gate.zero_extra_builds
             && config.effective_candidate().is_some()

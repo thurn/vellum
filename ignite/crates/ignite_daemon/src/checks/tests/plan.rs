@@ -201,7 +201,16 @@ fn recent_catch_world() -> World {
     recent_catch_world_with(CheckState::On, FakeHistory::default())
 }
 
-fn recent_catch_world_with(recent_state: CheckState, mut history: FakeHistory) -> World {
+fn recent_catch_world_with(recent_state: CheckState, history: FakeHistory) -> World {
+    recent_catch_world_declaring("", recent_state, history)
+}
+
+/// `declared` is added to the family's declaration.
+fn recent_catch_world_declaring(
+    declared: &str,
+    recent_state: CheckState,
+    mut history: FakeHistory,
+) -> World {
     let area = "game_rules/tests/";
     let culprit: Commit = "abc1111".parse().unwrap();
     let unrelated: Commit = "abc2222".parse().unwrap();
@@ -273,8 +282,7 @@ fn recent_catch_world_with(recent_state: CheckState, mut history: FakeHistory) -
             startup_cpu_s: None,
         },
     );
-    let world = world(
-        r#"
+    let manifest = r#"
 [product.deps]
 build = "make deps"
 inputs = ["src"]
@@ -288,7 +296,9 @@ needs = ["deps"]
 list = "lister"
 run = "runner {checks}"
 inputs = ["src", "game_rules/**"]
-"#,
+"#;
+    let world = world(
+        &format!("{manifest}{declared}"),
         &["game_rules/tests/one.rs"],
         history,
     );

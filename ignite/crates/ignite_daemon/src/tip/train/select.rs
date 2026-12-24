@@ -7,7 +7,7 @@
 //! holds the train, the hub records it, and it runs after `master` moves.
 //!
 //! A check of a family whose `stage` leaves it to the sweep after `master` moves is never taken
-//! by value or as a displaced catch or witness. It is required only when it is protected by name,
+//! by value or as a displaced catch or witness (see `TipVerifier::leave_to_sweep`). It is required only when it is protected by name,
 //! failed earlier in the train, or a landing in the train edits it or fixes its regression. On
 //! December 23 a displaced catch made train 31 run one such benchmark, which held every core of
 //! the tip reserve for 16 minutes while eight families waited.
@@ -170,9 +170,6 @@ pub(super) fn family_costs(scores: &Scores) -> HashMap<&str, FamilyCosts> {
 pub(super) struct Selected {
     checks: Vec<TipCheck>,
     deferred: Vec<ResultKey>,
-    /// The deferred witnesses and displaced catches of families that run after `master` moves.
-    /// The hub asks for every witness it named until the evidence accounts for it.
-    witnesses: Vec<CheckName>,
     estimates: HashMap<CheckName, f64>,
 }
 
@@ -182,13 +179,11 @@ impl Selected {
     pub(super) fn new(
         checks: Vec<TipCheck>,
         keep: &[bool],
-        witnesses: Vec<CheckName>,
         estimates: HashMap<CheckName, f64>,
     ) -> Self {
         let mut selected = Self {
             checks: Vec::new(),
             deferred: Vec::new(),
-            witnesses,
             estimates,
         };
         for (check, &keep) in checks.into_iter().zip(keep) {
@@ -241,9 +236,6 @@ impl TipVerifier {
     ) -> Vec<TipCheck> {
         let selected = self.split_train(ctx, base, evidence, checks);
         evidence.deferred = selected.deferred;
-        evidence.dropped_witnesses.extend(selected.witnesses);
-        evidence.dropped_witnesses.sort();
-        evidence.dropped_witnesses.dedup();
         if let Some(attempt) = self.train.as_mut() {
             attempt.estimates = selected.estimates;
         }
@@ -260,7 +252,6 @@ impl TipVerifier {
         let all = |checks| Selected {
             checks,
             deferred: Vec::new(),
-            witnesses: Vec::new(),
             estimates: HashMap::new(),
         };
         let minutes = ctx.config.train.verify_minutes;
@@ -277,7 +268,7 @@ impl TipVerifier {
             return all(checks);
         };
         if past_deadline(attempt.deadline, ctx.clock.now()) {
-            return self.split_late(ctx, attempt, evidence, &edited, checks);
+            return Self::split_late(ctx, attempt, evidence, &edited, checks);
         }
         let refs: Vec<&TipCheck> = checks.iter().collect();
         let Some(scores) = self.score(ctx, base, tip, &refs) else {
@@ -290,7 +281,7 @@ impl TipVerifier {
         // The hub's records can take minutes to read, and the deadline can pass meanwhile.
         let now = ctx.clock.now();
         if past_deadline(attempt.deadline, now) {
-            return self.split_late(ctx, attempt, evidence, &edited, checks);
+            return Self::split_late(ctx, attempt, evidence, &edited, checks);
         }
         let earlier = self.earlier_rounds(&evidence.pin, evidence.platform);
         let failed = attempt.forced_failures(evidence);
@@ -349,8 +340,7 @@ impl TipVerifier {
         let forced: usize = reasons.values().sum();
         let kept_count = candidates.iter().filter(|c| c.kept && !c.forced).count();
         drop(candidates);
-        let witnesses = self.nightly_witnesses(&checks, &keep, |c| scores.after_master(c));
-        let selected = Selected::new(checks, &keep, witnesses, estimates);
+        let selected = Selected::new(checks, &keep, estimates);
         selected.log(
             evidence,
             &format!(
@@ -359,22 +349,6 @@ impl TipVerifier {
             ),
         );
         selected
-    }
-
-    /// The checks not kept that are witnesses or displaced catches of families that run after
-    /// `master` moves, as `after_master` says.
-    pub(super) fn nightly_witnesses(
-        &self,
-        checks: &[TipCheck],
-        keep: &[bool],
-        after_master: impl Fn(&TipCheck) -> bool,
-    ) -> Vec<CheckName> {
-        let named = |c: &TipCheck| c.witness() || self.displaced_catches.contains(&c.check);
-        let deferred = checks.iter().zip(keep).filter(|(_, keep)| !**keep);
-        deferred
-            .filter(|(check, _)| named(check) && after_master(check))
-            .map(|(check, _)| check.check.clone())
-            .collect()
     }
 
     /// Why `check` is required whatever the budget before the deadline, the first reason that
@@ -398,7 +372,7 @@ impl TipVerifier {
             Some("witnesses")
         } else if ctx.config.rules.protects_by_name(check.check.as_str()) {
             Some("protected")
-        } else if self.displaced_catches.contains(&check.check) && !after_master {
+        } else if self.displaced_catches.contains(&check.check) {
             Some("displaced catches")
         } else if edited.contains(&check.check) {
             Some("edited")

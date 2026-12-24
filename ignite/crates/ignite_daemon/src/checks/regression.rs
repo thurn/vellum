@@ -140,6 +140,18 @@ impl Checks {
         Ok(set)
     }
 
+    /// The families whose `stage` leaves them to the sweep after `master` moves, by name,
+    /// including those another machine runs.
+    pub(crate) fn after_master_families(&self) -> std::collections::BTreeSet<String> {
+        self.settings
+            .manifest
+            .families
+            .iter()
+            .filter(|(_, declared)| declared.family.after_master())
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
     /// The families the manifest declares of kind exploration, by name.
     pub(crate) fn exploration_families(&self) -> std::collections::BTreeSet<String> {
         self.settings

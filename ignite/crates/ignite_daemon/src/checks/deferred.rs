@@ -79,7 +79,12 @@ impl Checks {
         for declared in settings.manifest.families.values_mut() {
             if declared.family.scheduled(&ctx.config) {
                 declared.family.always = false;
-                declared.family.stage = ignite_core::manifest::Stage::Tip;
+                // A family that runs after `master` moves keeps that stage. As `tip`, it looked
+                // to a train's selection like a family the train may require, and train 33 spent
+                // 14 minutes on a benchmark a landing had named as a displaced catch.
+                if !declared.family.after_master() {
+                    declared.family.stage = ignite_core::manifest::Stage::Tip;
+                }
             }
         }
         if settings.hostname.starts_with(CLOUD_MACHINE_PREFIX) {

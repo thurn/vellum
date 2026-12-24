@@ -5218,10 +5218,11 @@ minutes left before the deadline and the factor the estimates were scaled by. A
 check that is not forced and has an open regression ticket whose fix the train
 does not carry is never selected by score, so a failure already filed cannot
 hold the train. Neither is a check of a family whose `stage` is `nightly` or
-`after-master`, even as a displaced catch or witness: the sweep after `master`
-moves runs it. Such a check is required only when it is protected by name,
-failed earlier in the train, or a landing in the train edits it or fixes its
-regression. A round runs a family that compiles inside a
+`after-master`: the sweep after `master` moves runs it. A gate never records
+such a check as a displaced catch, because no gate would have run it, and a
+round drops the ones that older receipts still name. Such a check is required
+only when it is protected by name, failed earlier in the train, or a landing in
+the train edits it or fixes its regression. A round runs a family that compiles inside a
 `[checks] compile_inside` resource after all its other families, because the one
 command holds every core it is granted. On release train 31 a benchmark that was
 required as a displaced catch kept eight other families waiting for 16 minutes.
@@ -5549,7 +5550,8 @@ the ticket of a repair:
 - By name, once those pass: the checks that failed on the train and belong to
   this ticket or to a closed one, and what the next generation forces, which is
   its displaced catches (until the train's deadline), its protected checks and
-  its other build checks.
+  its other build checks. A displaced catch of a family that runs after `master`
+  moves is left out, because no generation runs it either.
 
 The named checks are listed with the commands and inputs that a train uses, so
 the next generation finds their results under the same keys and does not run

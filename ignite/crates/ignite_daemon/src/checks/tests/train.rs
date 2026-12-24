@@ -598,3 +598,39 @@ fn records_read_during_the_listing_are_the_ones_the_scoring_uses() {
     assert_eq!(scoring.checks.len(), 1);
     assert_eq!(*asked.lock().unwrap(), Vec::<String>::new());
 }
+
+/// The selection of a train leaves out a check whose record says that its family runs after
+/// `master` moves. The records of such a family said it ran at the tip, because every scheduled
+/// family was given that stage, so train 33 ran a benchmark it should have left to the sweep.
+#[test]
+fn a_trains_records_say_which_families_run_after_master_moves() {
+    let nightly = MANIFEST.to_owned()
+        + "\n[family.bench]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
+           stage = \"nightly\"\nlegacy_stage = \"after-master\"\ncpu_minutes = 1.0\n\
+           list = \"lister\"\nrun = \"runner {checks}\"\ninputs = [\"src\"]\n";
+    let mut world = world(&nightly, &["src/a.py"], FakeHistory::default());
+    world.ctx.config.candidate.enabled = true;
+    world.ctx.config.train.enabled = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.family_shares = true;
+    let checks = [
+        (name("bench:startup"), "bench".into(), None),
+        (name("unit:a"), "unit".into(), None),
+    ];
+    let scoring = world
+        .checks
+        .scoring(
+            &world.ctx,
+            &TreeId::new("tree-01").unwrap(),
+            &["src/a.py".into()],
+            &checks,
+        )
+        .unwrap();
+    let held: Vec<_> = scoring
+        .checks
+        .iter()
+        .map(|record| (record.check.as_str(), record.held))
+        .collect();
+    assert_eq!(held, [("bench:startup", true), ("unit:a", false)]);
+    assert!(world.checks.after_master_families().contains("bench"));
+}

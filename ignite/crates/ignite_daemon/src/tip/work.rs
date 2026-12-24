@@ -7,7 +7,6 @@ use std::time::Duration;
 
 use ignite_core::ids::{CheckName, Commit, TreeId};
 use ignite_core::inputs::ChangedPaths;
-use ignite_core::manifest::Stage;
 use ignite_core::protocol::hub::{IncompleteReason, LandedCommit};
 use ignite_core::protocol::{Class, Outcome};
 use ignite_core::traits::{Clock, Error, Reserve, Result};
@@ -586,11 +585,7 @@ impl TipWork for CheckTipWork {
     }
 
     fn after_master_families(&self) -> std::collections::BTreeSet<String> {
-        self.checks
-            .families()
-            .filter(|(_, family)| family.stage == Stage::AfterMaster)
-            .map(|(name, _)| name.to_owned())
-            .collect()
+        self.checks.after_master_families()
     }
 
     /// The paths the commits after `from` changed, read with git, and the hub's record of each

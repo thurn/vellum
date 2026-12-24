@@ -59,7 +59,11 @@ fn a_train_leaves_a_nightly_family_to_the_sweep_even_as_a_displaced_catch() {
         assert_eq!(verify(&fleet), Exit::Success);
         assert_eq!(fleet.active().phase, Phase::Promoting);
         assert_eq!(ran(&fleet, 0), [cheap.check]);
-        assert_eq!(evidence(&fleet).deferred, [nightly.key]);
+        let evidence = evidence(&fleet);
+        assert_eq!(evidence.deferred, [nightly.key]);
+        // The round never asks its listing for the check, and tells the hub so.
+        let dropped = displaced.then(|| nightly.check.clone());
+        assert_eq!(evidence.dropped_witnesses, Vec::from_iter(dropped));
 
         let mut verifier = fleet.local();
         let mut round = || verifier.round(&fleet.linux, 0).unwrap().unwrap().1;

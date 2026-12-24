@@ -57,3 +57,27 @@ fn use_listing_without_recent_catch(world: &mut World) -> TreeId {
     *world.launcher.listing.lock().unwrap() = r#"{"check":"unit:other"}"#.to_owned();
     tree
 }
+
+/// Every landing in the area of a benchmark's last catch named the benchmark as displaced, so
+/// each release train ran it, though its family runs only after `master` moves.
+#[test]
+fn displacement_excludes_catches_of_a_family_that_runs_after_master_moves() {
+    let mut world = recent_catch_world_declaring(
+        "stage = \"nightly\"\nlegacy_stage = \"after-master\"\ncpu_minutes = 1.0\n\
+         compiles_in_adapter = true\n",
+        CheckState::On,
+        FakeHistory::default(),
+    );
+    world.ctx.config.gate.zero_extra_builds = true;
+    let tree = TreeId::new("tree-01").unwrap();
+    // With family shares on, the stage is resolved from `stage`, and otherwise from
+    // `legacy_stage`.
+    for shares in [false, true] {
+        world.ctx.config.candidate.enabled = shares;
+        world.ctx.config.gate.family_shares = shares;
+        let gated = world.checks.gate(&world.ctx, &tree, &options(false));
+        assert!(gated.run.passed(), "{gated:?}");
+        assert!(gated.displaced_catches.is_empty(), "{shares}: {gated:?}");
+        assert!(world.launcher.commands("runner").is_empty());
+    }
+}
