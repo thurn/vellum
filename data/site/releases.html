@@ -6,6 +6,7 @@
   <title>All releases — Vellum</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="releases.js"></script>
+  <script defer src="windows-notice.js"></script>
 </head>
 <body>
   <main class="container wide">
@@ -45,5 +46,14 @@
       </noscript>
     </section>
   </main>
+  <dialog class="download-notice" id="windows-notice" aria-labelledby="windows-notice-text">
+    <p id="windows-notice-text">
+      Downloading now. Note that Microsoft has not approved Vellum for SmartScreen, so you will
+      likely get a blocking Microsoft Defender popup when trying to run the installer.
+    </p>
+    <form method="dialog">
+      <button autofocus>OK</button>
+    </form>
+  </dialog>
 </body>
 </html>

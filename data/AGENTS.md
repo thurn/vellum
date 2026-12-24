@@ -181,7 +181,8 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `ui-conventions.json`: the UI design rules, which `just conventions` turns
   into `docs/ui-conventions.md`. Edit the JSON, never the generated page.
 - `site/`: the static download page (`index.html`, `style.css`, `page.js`,
-  `licenses.html`), uploaded to the bucket root by `just publish page`.
+  `windows-notice.js`, `licenses.html`), uploaded to the bucket root by
+  `just publish page`.
 - `words/en-US/*.ftl`: the English text of every message a player reads, in
   Fluent files, one per area (`prompts`, `table`, `log`, `hud`, `screens`,
   `errors`) or per part of an area that one change moved. The header comment of

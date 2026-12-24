@@ -101,6 +101,16 @@ def test_ios_button_adds_the_altstore_source() -> None:
     assert 'ipa: "IPA"' in texts["releases.js"]
 
 
+def test_pages_with_windows_installers_carry_the_smartscreen_notice() -> None:
+    texts = _site_texts()
+    for name in ("index.html", "releases.html"):
+        html = texts[name]
+        assert '<script defer src="windows-notice.js"></script>' in html
+        dialog = re.search(r'<dialog [^>]*id="windows-notice".*?</dialog>', html, re.S)
+        assert dialog, f"{name} has no Windows download notice"
+        assert "Microsoft has not approved Vellum for SmartScreen" in " ".join(dialog[0].split())
+
+
 def test_publish_page_uploads_expected_headers() -> None:
     store = MemoryStore()
     lines: list[str] = []
@@ -113,6 +123,7 @@ def test_publish_page_uploads_expected_headers() -> None:
         "releases.html",
         "releases.js",
         "style.css",
+        "windows-notice.js",
     ]
     expected_types = {
         "index.html": "text/html; charset=utf-8",
@@ -121,6 +132,7 @@ def test_publish_page_uploads_expected_headers() -> None:
         "releases.html": "text/html; charset=utf-8",
         "releases.js": "application/javascript; charset=utf-8",
         "style.css": "text/css; charset=utf-8",
+        "windows-notice.js": "application/javascript; charset=utf-8",
     }
     for key, expected_type in expected_types.items():
         data, _, content_type, cache_control = store.objects[key]
@@ -133,7 +145,7 @@ def test_publish_page_dry_run_does_not_write() -> None:
     store = MemoryStore()
     lines: list[str] = []
     listed = publish_page(store, dry_run=True, out=lines.append)
-    assert len(listed) == 6
+    assert len(listed) == 7
     assert store.objects == {}
-    assert len(lines) == 6
+    assert len(lines) == 7
     assert any(line.startswith("index.html (") for line in lines)
