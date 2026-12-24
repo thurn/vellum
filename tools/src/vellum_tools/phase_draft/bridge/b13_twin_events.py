@@ -18,6 +18,7 @@ from ..build import Ability, Build
 from ..node import Node, Unsupported, tag
 from ..registry import TRIGGER_LISTS
 from .b13_words import PRINTED
+from . import b14_words
 
 # The fields that say when a trigger happens; every other field must be equal.
 EVENT: frozenset[str] = frozenset(
@@ -28,6 +29,7 @@ EVENT: frozenset[str] = frozenset(
         "damage_kind",
         "description",
         "destination",
+        "limit_leader_offset",
         "mode",
         "origin",
         "phase",
@@ -132,19 +134,6 @@ def ungated(node: Node) -> None:
         )
 
 
-def event(node: Node, build: Build) -> Ability | None:
-    """The one ability of a trigger, leaving nothing of it in `build`."""
-    mark, uses = build.mark(), set(build.uses)
-    try:
-        drafted = triggers.abilities(dict(node.fields), build)
-    except Unsupported:
-        # The trigger is then read alone, which reports why.
-        return None
-    finally:
-        build.rollback(mark, uses)
-    return drafted[0] if len(drafted) == 1 else None
-
-
 def joined(nodes: list[Node], build: Build) -> tuple[set[int], list[Ability]] | None:
     """The first printed trigger of the face that names two or more of its triggers."""
     for group in groups(nodes):
@@ -154,9 +143,12 @@ def joined(nodes: list[Node], build: Build) -> tuple[set[int], list[Ability]] | 
                 said = printed_as([str(n.fields["description"]) for n in found], build)
                 if said is None:
                     continue
-                for node in found:
-                    ungated(node)
-                abilities = together(found, build)
+                if b14_words.shares_limit(found):
+                    abilities = b14_words.once_events(found, build)
+                else:
+                    for node in found:
+                        ungated(node)
+                    abilities = together(found, build)
                 if abilities is None:
                     return None
                 # `Reading.lists` takes the candidate's text from the consumed nodes.
@@ -168,25 +160,32 @@ def joined(nodes: list[Node], build: Build) -> tuple[set[int], list[Ability]] | 
 
 def together(found: list[Node], build: Build) -> list[Ability] | None:
     """One ability for each trigger of `found`, sharing the first one's effect."""
-    events: list[Ability] = []
+    events: list[tuple[Ability, str]] = []
     for node in found:
-        one = event(node, build)
+        # A trigger with none is read alone, which reports why.
+        one = b14_words.event_head(node, build)
         if one is None:
             return None
         events.append(one)
-    first = events[0]
+    first = events[0][0]
     if (
         not first.effects
-        or any(e.relative_index is not None for e in events)
-        or any((e.effects, e.targets) != (first.effects, first.targets) for e in events)
-        or len({e.builder for e in events}) != len(events)
+        or any(e.relative_index is not None for e, _ in events)
+        or any((e.effects, e.targets) != (first.effects, first.targets) for e, _ in events)
+        or len({head for _, head in events}) != len(events)
     ):
         return None
     # Draft the effect once more to keep the statics and tokens it needs.
-    triggers.abilities(dict(found[0].fields), build)
+    first = triggers.abilities(dict(found[0].fields), build)[0]
     shared = f"JOINED_EFFECT_{len(build.statics)}"
     build.statics.append(f"static {shared}: Effect = {first.effect_expression()};")
-    halves = [replace(e, effects=(shared,)) for e in events]
+    halves = [replace(first, effects=(shared,))]
+    for _, head in events[1:]:
+        # A hoisted const would repeat the name of the first trigger's.
+        if head.startswith(b14_words.HEAD) and "&[" in head:
+            name = b14_words.shared_trigger(build, head.removeprefix(b14_words.HEAD)[:-1])
+            head = f"{b14_words.HEAD}{name})"
+        halves.append(replace(first, builder=head, effects=(shared,)))
     return [
         halves[0],
         *(Ability(f"{h.expression()}.in_paragraph_before()") for h in halves[1:]),

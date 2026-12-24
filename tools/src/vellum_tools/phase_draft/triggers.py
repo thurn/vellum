@@ -85,8 +85,14 @@ def modal(value: object, build: Build) -> list[Ability]:
     words = trigger.get("description")
     if isinstance(listed, list) and isinstance(words, str):
         texts = [str(text) for text in cast(list[object], listed)]
-        if found := header(build.oracle_lines, texts, words):
-            build.said = paragraph(found[0], texts)
+        # Imported here: the bridge modules import this one.
+        from .bridge import b14_words
+
+        if found := header(build.oracle_lines, texts, words) or b14_words.mode_header(
+            build.oracle_lines, texts, words, build.card_name
+        ):
+            said = b14_words.mode_texts(build.oracle_lines, found[0], texts)
+            build.said = paragraph(found[0], said)
     result = read(value, build)
     if any(a.effects or ".choosing(&" not in a.builder for a in result):
         raise Unsupported("trigger: modes this event does not take", "modal.trigger")

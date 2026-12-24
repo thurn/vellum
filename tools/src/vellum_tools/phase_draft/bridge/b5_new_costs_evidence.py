@@ -33,6 +33,7 @@ from ..node import Json, Node, Unsupported, number
 from ..registry import CARD_FIELDS, COSTS, EFFECTS, FOLDS, STATIC_MODES, TRIGGER_LISTS
 from ..triggers import abilities
 from .b5_may_pay import body, says
+from . import b14_words
 
 EVIDENCE = "CollectEvidence"
 CAST_WITH_EVIDENCE = "CastingOption::Evidence("
@@ -170,13 +171,6 @@ def evidence_collected(build: Build) -> str:
     return "Condition::Paid(CastingKind::Evidence)"
 
 
-def strive_cost(value: object, build: Build) -> list[tuple[str, Ability]]:
-    """Phase's copy of the strive increase that the `RaiseCost` static reads: checked to
-    be a mana cost, and read there."""
-    mana_cost(value)
-    return []
-
-
 def strive(node: Node, build: Build) -> Ability:
     """ "Strive — This spell costs {cost} more to cast for each target beyond the first." """
     mode = Node(cast(Json, node.take("mode")).get("RaiseCost"), "static.RaiseCost")
@@ -228,5 +222,5 @@ EFFECTS.register(EVIDENCE, alone)
 FOLDS.add(may_collect)
 TRIGGER_LISTS.add(evidence_triggers)
 CARD_FIELDS.register("additional_cost:Optional:CollectEvidence", additional_cost)
-CARD_FIELDS.register("strive_cost", strive_cost)
+CARD_FIELDS.register("strive_cost", b14_words.strive)
 STATIC_MODES.register("RaiseCost", strive)

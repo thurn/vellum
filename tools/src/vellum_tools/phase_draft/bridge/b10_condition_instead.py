@@ -32,6 +32,7 @@ from ..effects import effect
 from ..node import Json, Node, Unsupported, tag
 from ..registry import FOLDS
 from ..subtypes import subtype_variants
+from . import b14_words
 from .b13_chain import one_instruction, sentences_of
 from .b1_cost_slots import drop_repeated_targets, instruction_fields
 
@@ -178,6 +179,8 @@ def condition_instead(chain: list[Node], build: Build) -> str | None:
     if covered:
         second = sequence([second, *following[:covered]])
     result = f"if_else({test}, &{second}, &{first})"
+    if not (before or after):
+        build.said = b14_words.said_with_instead(description, text) or build.said
     return sequence([*prefix, result, *following[covered:]])
 
 

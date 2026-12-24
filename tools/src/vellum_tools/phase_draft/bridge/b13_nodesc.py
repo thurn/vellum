@@ -12,6 +12,7 @@ from ..build import Drop
 from ..keywords_params import SPELL, activated, only
 from ..node import Json
 from ..registry import KEYWORD_EXPANSIONS
+from . import b14_words
 
 SELF: Json = {"type": "SelfRef"}
 
@@ -150,7 +151,8 @@ def suspend(value: object) -> list[Drop]:
                 activation_restrictions=[{"type": "MatchesCardCastTiming"}],
                 activation_zone="Hand",
             )
-        )
+        ),
+        b14_words.suspend_triggers,
     ]
 
 

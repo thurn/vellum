@@ -9,6 +9,7 @@ that the face's lines name exactly the held qualities and writes one ability per
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from functools import partial
 
@@ -51,8 +52,6 @@ def modification(qualities: list[str]) -> str:
         colors = [f"Colors::{q.upper()}" for q in qualities]
         union = colors[0] + "".join(f".union({color})" for color in colors[1:])
         return f"Protection::Colors({union})"
-    if len(qualities) != 1:
-        raise reject("several", "no one `Protection` says these qualities")
     [word] = qualities
     if word in CLASSES:
         return f"Protection::From(SourceClass::{CLASSES[word]})"
@@ -63,11 +62,15 @@ def modification(qualities: list[str]) -> str:
 
 
 def ability(qualities: list[str]) -> list[Ability]:
+    # Colors are one `Protection`; each other quality is one of its own.
+    groups = [qualities] if all(q in ORDER for q in qualities) else [[q] for q in qualities]
+    said = ", ".join(
+        f"Modification::AddProtection({modification(group)})" for group in groups
+    )
     return [
         Ability(
             "Ability::static_ability(&LayerSpec { affected: this(), condition: None, "
-            "modifications: &[Modification::AddProtection("
-            f"{modification(qualities)})] }})"
+            f"modifications: &[{said}] }})"
         )
     ]
 
@@ -81,8 +84,21 @@ def lines(build: Build) -> list[tuple[str, Callable[[], list[Ability]]]]:
     and Phase's values disagree."""
     if not build.protections:
         return []
-    found = [part for part in parts(build) if part.lower().startswith(PREFIX)]
-    printed = [part.lower()[len(PREFIX) :].split(" and from ") for part in found]
+    found: list[str] = []
+    listing = False
+    for part in parts(build):
+        if part.lower().startswith(PREFIX):
+            found.append(part)
+            listing = True
+        elif listing and re.match(r"(?:and )?from ", part):
+            # "from Vampires, from Werewolves, and from Zombies" is one line.
+            found[-1] += f", {part}"
+        else:
+            listing = False
+    printed = [
+        re.split(r" and from |, (?:and )?from ", part[len(PREFIX) :].lower())
+        for part in found
+    ]
     text = found[0] if found else ""
     try:
         values = sorted(quality(value) for value in build.protections)

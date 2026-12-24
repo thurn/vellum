@@ -106,7 +106,7 @@ SELF = "~"
 # name: "this creature", "this spell" and so on, by its card type.
 SELF_WORDS: str = (
     r"this (?:artifact|battle|creature|enchantment|land|permanent|planeswalker|spell"
-    r"|card|Equipment|Aura|Vehicle|Spacecraft|Saga|Siege)"
+    r"|card|Equipment|Aura|Vehicle|Spacecraft|Saga|Siege|Room)"
 )
 
 
@@ -272,8 +272,18 @@ def lower_sentence_starts(text: str, context: Context) -> str:
 # “keyword”", some with a cost or number after it.
 # Each word can match in one way only. Where two repeats could match the same words, a line that is
 # no keyword line took time exponential in its length: a condition of 25 clauses never finished.
-KEYWORD_PART = r"[a-z][a-z']*(?: +[a-z']+)*(?: +[{}0-9A-Z/]+(?: +[a-z]+)*)*"
-KEYWORD_LINE: re.Pattern[str] = re.compile(rf"^{KEYWORD_PART}(?:, {KEYWORD_PART})*$")
+KEYWORD_PART = (
+    r"[a-z][a-z']*(?: +[a-z']+)*(?: +[{}0-9A-Z/]+(?: +[a-z]+)*)*"
+    # "protection from Demons and from Dragons"
+    r"(?: +(?:and +)?from +[A-Z][a-z']+)*"
+)
+# "Flying; first strike; banding": a semicolon separates keywords as a comma does.
+KEYWORD_LINE: re.Pattern[str] = re.compile(
+    # A list that ends in "or" is no keyword line: "Enchant artifact, creature, or land".
+    rf"^{KEYWORD_PART}(?:[,;] (?!or ){KEYWORD_PART})*$"
+)
+# "Suspend 4—{U}", a keyword line that no full stop ends.
+SUSPEND_LINE: re.Pattern[str] = re.compile(r"^suspend (?:\d+|x)—\{[^}]+\}(?: ?\{[^}]+\})*$")
 
 
 def sort_keyword_lines(text: str, context: Context) -> str:
@@ -285,7 +295,7 @@ def sort_keyword_lines(text: str, context: Context) -> str:
     run: list[str] = []
     for line in [*text.split("\n"), ""]:
         if line and KEYWORD_LINE.match(line):
-            run += line.split(", ")
+            run += re.split(r"[,;] ", line)
             continue
         out += sorted(run)
         run = []
@@ -302,7 +312,10 @@ def join_spell_paragraphs(text: str, context: Context) -> str:
         return text
     out: list[str] = []
     for line in text.split("\n"):
-        joins = out and not KEYWORD_LINE.match(line) and not KEYWORD_LINE.match(out[-1])
+        joins = out and not any(
+            KEYWORD_LINE.match(each) or SUSPEND_LINE.match(each)
+            for each in (line, out[-1])
+        )
         if joins:
             out[-1] += " " + line
         else:

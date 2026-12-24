@@ -27,7 +27,7 @@ from .draft_borrow import portable_ability as portable_ability
 from .draft_borrow import rendered_candidates as rendered_candidates
 from .draft_reading import Candidate as Candidate
 from .phase_draft import shapes
-from .phase_draft.bridge import b13_duals, b13_keywords, b13_words, b13_zoneall
+from .phase_draft.bridge import b13_duals, b13_keywords, b13_words, b13_zoneall, b14_words
 from .phase_draft.modal_words import missing_description
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
@@ -441,7 +441,10 @@ def compose_face(
     # ability, are kept in `spell_clauses` and compared whole below.
     audited: list[tuple[Ability, str, str]] = []
     spell_clauses: list[str] = []
-    words = b13_words.printed(oracle.text)
+    words = b14_words.printed_words(b13_words.printed(oracle.text), name)
+    text = b14_words.split_lines(
+        text, (candidate.text for candidate in phase.abilities), context
+    )
     while index < len(text):
         if restriction and text[index : index + len(restriction)] == restriction:
             index += len(restriction)
@@ -520,7 +523,11 @@ def compose_face(
                 abilities = worded_apart(abilities, lines)
             covered.extend(abilities)
             # A keyword, or a rule about the spell itself, is no part of the spell body.
-            if candidate.keyword or clause_text.spell_static(ability.expression(0)):
+            if (
+                candidate.keyword
+                or clause_text.spell_static(ability.expression(0))
+                or (oracle.spell and b14_words.beside_spell(ability.expression(0)))
+            ):
                 keyword_abilities.extend(abilities)
             else:
                 spell_clauses.extend(text[index : index + size])
@@ -534,7 +541,9 @@ def compose_face(
     unused = any(candidate not in used for candidate in phase.abilities)
     for at in unexplained:
         sentence = unresolved[at].text
-        if sentence in mode_lines:
+        if word_reason := b14_words.unmatched_reason(sentence, words):
+            reason = word_reason
+        elif sentence in mode_lines:
             reason = "Mode line with no matching ability"
         elif keyword := unread_keyword(sentence, phase.unread_keywords):
             reason = f"keyword:{keyword}"
@@ -684,6 +693,7 @@ def match_clause(
                 candidate.keyword
                 or (builder == SPELL or builder.startswith(MODAL)) == context.spell
                 or clause_text.spell_static(candidate.ability.expression(0))
+                or (context.spell and b14_words.beside_spell(builder))
             ):
                 return len(parts), candidate
     return None
