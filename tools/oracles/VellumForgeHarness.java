@@ -95,6 +95,7 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -438,6 +439,38 @@ public final class VellumForgeHarness {
             }
         }
 
+        /**
+         * GameState checks state-based actions before it registers the triggers of the cards it
+         * loads, so an unattached Aura goes to its owner's graveyard (CR 704.5m) without its
+         * "put into a graveyard from the battlefield" trigger. Puts each one back, for Forge's
+         * next state-based actions to move with that trigger registered.
+         */
+        void returnUnattachedAuras() {
+            for (String line : scenario.get("state").getAsString().split("\n")) {
+                if (!line.matches("p\\dbattlefield=.+")) {
+                    continue;
+                }
+                Player owner = game.getPlayers().get(line.charAt(1) - '0');
+                Map<String, Integer> listed = new HashMap<>();
+                for (String entry : line.substring(line.indexOf('=') + 1).split(";")) {
+                    if (!entry.contains("|Attach")) {
+                        listed.merge(entry.split("\\|")[0], 1, Integer::sum);
+                    }
+                }
+                for (Card card : new ArrayList<>(owner.getCardsIn(ZoneType.Graveyard))) {
+                    int left = listed.getOrDefault(card.getName(), 0);
+                    boolean missing = left > owner.getCardsIn(ZoneType.Battlefield).stream()
+                            .filter(other -> other.getName().equals(card.getName()) && !other.isAttachedToEntity())
+                            .count();
+                    if (card.isAura() && missing) {
+                        owner.getZone(ZoneType.Graveyard).remove(card);
+                        owner.getZone(ZoneType.Battlefield).add(card);
+                        game.getTriggerHandler().resetActiveTriggers();
+                    }
+                }
+            }
+        }
+
         /** Marks setup permanents with `"sick": true` as summoning-sick (CR 302.6). */
         void applySickSetup() {
             if (!scenario.has("sick")) {
@@ -541,6 +574,7 @@ public final class VellumForgeHarness {
                 Setup setup = new Setup();
                 setup.parse(state);
                 setup.apply(game);
+                returnUnattachedAuras();
                 refuseReplacedSetupDeath();
                 forgetSetupArrivals();
                 applySickSetup();

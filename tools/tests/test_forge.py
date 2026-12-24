@@ -2467,6 +2467,55 @@ def test_a_three_color_lands_tap_names_the_color_vellum_made() -> None:
     ]
 
 
+def test_a_painlands_tap_names_the_color_vellum_made() -> None:
+    # The damage sentence follows the colors, and without the color Forge taps Brushland
+    # for {C}, which deals no damage.
+    brushland = "Brushland"
+    tap_cost = {"parts": [{"action": "Tap", "of": "This"}]}
+    cards = Cards(
+        {
+            brushland: {
+                "faces": [
+                    {
+                        "name": brushland,
+                        "abilities": [
+                            {
+                                "kind": "Mana",
+                                "cost": tap_cost,
+                                "produces": {"colors": colors, "amount": 1},
+                            }
+                            for colors in (["Colorless"], ["White", "Green"])
+                        ],
+                    }
+                ]
+            }
+        },
+        {
+            brushland: "{T}: Add {C}.\n{T}: Add {G} or {W}. This land deals 1 damage "
+            "to you."
+        },
+    )
+    action: Json = {"action": "Cast", "player": 0, "card": "Wetland Sambar"}
+    trace: list[Json] = [
+        {},
+        {
+            "taps": [brushland],
+            "mana": [
+                {
+                    "source": brushland,
+                    "color": "White",
+                    "amount": 1,
+                    "restricted": False,
+                }
+            ],
+        },
+    ]
+
+    assert taps(action, [action], trace, 0, cards, {brushland}) == [
+        {"card": brushland, "color": "W", "restricted": False}
+    ]
+
+
 def test_a_crewing_creature_is_not_also_tapped_for_mana() -> None:
     # The trace's taps list the creature that crewed, and Dawnhart Rejuvenator has a mana
     # ability, so the harness would tap it for mana and have nothing left to crew with.
