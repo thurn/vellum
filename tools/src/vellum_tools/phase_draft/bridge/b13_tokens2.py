@@ -3,7 +3,8 @@
 - "Create a 0/0 Fractal. Put three +1/+1 counters on it": Phase's `LastCreated` target is
   the outcome of the creating instruction, `those()`. It is read only right after the link
   that created the tokens, since `those()` is the outcome of the instruction before. A
-  delayed ability would have to carry the tokens to a later time, so it is refused.
+  delayed ability would have to carry the tokens to a later time: this module refuses it,
+  and `b13_delayed` reads the instructions it knows.
 - "Its controller creates ...": see `b13_token_owner`.
 - Eldrazi Spawn and Scion tokens: the shared static has the mana ability that Phase
   spells out in `static_abilities`.

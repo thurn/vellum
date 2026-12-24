@@ -154,7 +154,7 @@ def spell_filter(value: object, build: Build) -> str | None:
     ]
     if len(members) != 2 or members[0] is None or members[1] is None:
         return None
-    first, second = members[0], members[1]
+    first, second = cast(Json, members[0]), cast(Json, members[1])
     types = (first.get("type_filters"), second.get("type_filters"))
     if types != ([SPELL_TYPES[0]], [SPELL_TYPES[1]]):
         return None
@@ -217,6 +217,8 @@ def copy_spell(code: Node, build: Build) -> str:
     if retarget != {"type": "MayChooseNewTargets" if choose else "KeepOriginalTargets"}:
         raise refuse("CopySpell", "retarget")
     except_ix = exception(code.take("additional_modifications"), build)
+    if (except_ix is None) == ("except" in build.description.lower()):
+        raise refuse("CopySpell", "except")
     keeping = "" if choose else "_keeping_targets"
     if except_ix is None:
         return f"copy_spell{keeping}({spells})"
@@ -326,7 +328,9 @@ def become_copy(code: Node, build: Build) -> str:
         until != "Duration::Indefinite" and until not in DURATION_WORDS
     ):
         return become_before(code, build)
-    if known is None:
+    # Phase drops some "except" clauses altogether.
+    excepted = bool(fields.get("additional_modifications"))
+    if known is None or excepted != ("except" in text.lower()):
         return become_before(code, build)
     if build.scope.duration not in (None, held):
         raise refuse("BecomeCopy", "scope")
