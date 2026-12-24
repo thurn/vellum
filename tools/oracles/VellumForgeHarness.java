@@ -5017,11 +5017,21 @@ public final class VellumForgeHarness {
             return wanted;
         }
 
+        /**
+         * Consumes Vellum's choice of zones for a search, and no other `Mode` answer: Forge also
+         * asks for a zone change where Vellum's next choice is something else, such as Learn's.
+         */
+        private void takeSearchZone() {
+            if (run.isAnswerFor(run.peekPastAsserts(), player, "search-zone")) {
+                run.take(player, Set.of("Mode"), "search-zone");
+            }
+        }
+
         @Override
         public Card chooseSingleCardForZoneChange(ZoneType destination, List<ZoneType> origin, SpellAbility sa, CardCollection fetchList, DelayedReveal delayedReveal, String selectPrompt, boolean isOptional, Player decider) {
             // Vellum asks which zones of a "library and/or graveyard" search first; Forge
             // searches them all.
-            run.take(player, Set.of("Mode"), "search-zone");
+            takeSearchZone();
             // Learn: Forge asks for one card, a Lesson from the sideboard or a card of the hand to
             // discard, or none. Vellum asks for the mode first (0 a Lesson, 1 a discard, 2 nothing)
             // and then for the card, so the mode picks which answer is the card.
@@ -5040,7 +5050,7 @@ public final class VellumForgeHarness {
 
         @Override
         public List<Card> chooseCardsForZoneChange(ZoneType destination, List<ZoneType> origin, SpellAbility sa, CardCollection fetchList, int min, int max, DelayedReveal delayedReveal, String selectPrompt, Player decider) {
-            run.take(player, Set.of("Mode"), "search-zone");
+            takeSearchZone();
             List<Card> picked = pickMany(List.copyOf(fetchList), min, max, "move " + selectPrompt);
             return picked != null ? picked : super.chooseCardsForZoneChange(destination, origin, sa, fetchList, min, max, delayedReveal, selectPrompt, decider);
         }
