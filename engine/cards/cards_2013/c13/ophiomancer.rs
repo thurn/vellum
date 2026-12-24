@@ -5,6 +5,7 @@
 //! At the beginning of each upkeep, if you control no Snakes, create a 1/1 black Snake creature
 //! token with deathtouch.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Ophiomancer
