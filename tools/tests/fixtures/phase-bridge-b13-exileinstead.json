@@ -1,0 +1,366 @@
+{
+ "Magma Spray": {
+  "oracle_text": "Magma Spray deals 2 damage to target creature. If that creature would die this turn, exile it instead.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "AddTargetReplacement",
+      "replacement": {
+       "event": "Moved",
+       "execute": {
+        "kind": "Spell",
+        "effect": {
+         "type": "ChangeZone",
+         "origin": "Battlefield",
+         "destination": "Exile",
+         "target": {
+          "type": "SelfRef"
+         },
+         "owner_library": false,
+         "enter_transformed": false,
+         "enter_tapped": false,
+         "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "mode": {
+        "type": "Mandatory"
+       },
+       "valid_card": {
+        "type": "SelfRef"
+       },
+       "description": null,
+       "condition": null,
+       "destination_zone": "Graveyard",
+       "consume_on_apply": true,
+       "expiry": {
+        "type": "EndOfTurn"
+       }
+      },
+      "target": {
+       "type": "Any"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "~ deals 2 damage to target creature. If that creature would die this turn, exile it instead.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  }
+ },
+ "Necrotic Wound": {
+  "oracle_text": "Undergrowth — Target creature gets -X/-X until end of turn, where X is the number of creature cards in your graveyard. If that creature would die this turn, exile it instead.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Quantity",
+      "value": {
+       "type": "Multiply",
+       "factor": -1,
+       "inner": {
+        "type": "ClampMin",
+        "inner": {
+         "type": "Ref",
+         "qty": {
+          "type": "ZoneCardCount",
+          "zone": "Graveyard",
+          "card_types": [
+           "Creature"
+          ],
+          "scope": "Controller"
+         }
+        },
+        "minimum": 0
+       }
+      }
+     },
+     "toughness": {
+      "type": "Quantity",
+      "value": {
+       "type": "Multiply",
+       "factor": -1,
+       "inner": {
+        "type": "ClampMin",
+        "inner": {
+         "type": "Ref",
+         "qty": {
+          "type": "ZoneCardCount",
+          "zone": "Graveyard",
+          "card_types": [
+           "Creature"
+          ],
+          "scope": "Controller"
+         }
+        },
+        "minimum": 0
+       }
+      }
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "AddTargetReplacement",
+      "replacement": {
+       "event": "Moved",
+       "execute": {
+        "kind": "Spell",
+        "effect": {
+         "type": "ChangeZone",
+         "origin": "Battlefield",
+         "destination": "Exile",
+         "target": {
+          "type": "SelfRef"
+         },
+         "owner_library": false,
+         "enter_transformed": false,
+         "enter_tapped": false,
+         "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "mode": {
+        "type": "Mandatory"
+       },
+       "valid_card": {
+        "type": "SelfRef"
+       },
+       "description": null,
+       "condition": null,
+       "destination_zone": "Graveyard",
+       "consume_on_apply": true,
+       "expiry": {
+        "type": "EndOfTurn"
+       }
+      },
+      "target": {
+       "type": "Any"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "Undergrowth — Target creature gets -X/-X until end of turn, where X is the number of creature cards in your graveyard. If that creature would die this turn, exile it instead.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  }
+ },
+ "Anger of the Gods": {
+  "oracle_text": "Anger of the Gods deals 3 damage to each creature. If a creature dealt damage this way would die this turn, exile it instead.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DamageAll",
+     "amount": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "AddTargetReplacement",
+      "replacement": {
+       "event": "Moved",
+       "execute": {
+        "kind": "Spell",
+        "effect": {
+         "type": "ChangeZone",
+         "origin": "Battlefield",
+         "destination": "Exile",
+         "target": {
+          "type": "SelfRef"
+         },
+         "owner_library": false,
+         "enter_transformed": false,
+         "enter_tapped": false,
+         "enters_attacking": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "mode": {
+        "type": "Mandatory"
+       },
+       "valid_card": {
+        "type": "And",
+        "filters": [
+         {
+          "type": "SelfRef"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": null,
+          "properties": []
+         }
+        ]
+       },
+       "description": null,
+       "condition": null,
+       "destination_zone": "Graveyard",
+       "consume_on_apply": true,
+       "expiry": {
+        "type": "EndOfTurn"
+       }
+      },
+      "target": {
+       "type": "TrackedSet",
+       "id": 0
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "~ deals 3 damage to each creature. If a creature dealt damage this way would die this turn, exile it instead.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  }
+ }
+}
