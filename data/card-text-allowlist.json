@@ -80,6 +80,14 @@
       "owner"
     ]
   },
+  "Dragonstorm Globe": {
+    "reason": "wording",
+    "note": "The Globe is not a Dragon, so \"each other Dragon you control\" is every Dragon you control.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
+  },
   "Elite Spellbinder": {
     "reason": "wording",
     "note": "The definition chooses a nonland card in the hand it looked at and exiles it, which is what \"you may exile a nonland card from it\" does; the renderer writes the choice and the exile as two sentences.",
@@ -205,6 +213,18 @@
     ],
     "extra": []
   },
+  "Revival of the Ancestors": {
+    "reason": "wording",
+    "note": "The one to three targets each get at least one of the three counters, so \"any number of\" them is one, two, or three.",
+    "missing": [
+      "1",
+      "2",
+      "3"
+    ],
+    "extra": [
+      "any"
+    ]
+  },
   "Rite of the Moth": {
     "reason": "wording",
     "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",
@@ -221,6 +241,14 @@
     ],
     "extra": [
       "otherwise"
+    ]
+  },
+  "Static Snare": {
+    "reason": "wording",
+    "note": "An attacking creature is always on the battlefield.",
+    "missing": [],
+    "extra": [
+      "battlefield"
     ]
   },
   "Suki, Courageous Rescuer": {

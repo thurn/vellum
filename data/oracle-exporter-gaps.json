@@ -2315,5 +2315,11 @@
     "card": "Stillness in Motion",
     "scenario": "generated 10: wait for a step twice on the battlefield",
     "gap": "Forge orders the five cards put on top of the library in its own prompt, which the script does not answer as Vellum's arrange picks do, so the game ends before the script does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rediscover the Way",
+    "scenario": "generated 13: reach chapter 1 on the battlefield",
+    "gap": "XMage asks for a target when the chapter looks at the top three cards, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
   }
 ]
