@@ -197,6 +197,11 @@ class Build:
     # The Oracle lines an ability's reader found it to say, where they are more than Phase's
     # description of it: a modal ability's header and "•" lines. Set for one attempt.
     said: str = ""
+    # Whether the link being read chooses its objects as it resolves, and at random; and
+    # the links after it.
+    at_resolution: bool = False
+    random_choice: bool = False
+    chain_after: object = None
     # The face's "Cast this spell only …" line and its Condition expression.
     cast_condition: tuple[str, str] | None = None
     # `CastingOption` expressions for the face's `.casting(&[..])`.
@@ -344,6 +349,7 @@ class Build:
         self.forwarded = 0
         self.non_graveyard_cost = False
         self.subject = None
+        self.at_resolution = self.random_choice = False
 
     def graveyard_zone(self, builder: str, kind: object, trigger: str) -> str:
         """Attach `.in_graveyard()` to a confirmed graveyard ability, or reject conflicts."""

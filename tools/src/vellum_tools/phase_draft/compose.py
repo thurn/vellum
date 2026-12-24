@@ -282,6 +282,7 @@ def ability(
         targets_before = len(build.targets)
         earlier = list(build.chain)
         build.optional, build.chose_itself = optional, False
+        build.chain_after = child
         if read is None:
             expression = effect(
                 body, build, duration, counts, keyword, all_players=players
@@ -292,7 +293,11 @@ def ability(
                     "ability.multi_target on a folded chain",
                     "ability.multi_target@chain",
                 )
+            # No effect reader runs, so nothing would read the link's own marks.
+            if build.at_resolution or build.random_choice or build.repeat_for:
+                wrappers.refuse("chain")
             expression, child = read
+            build.chain_after = child
         if counts is not None and counts.distribute is None and counts.most == 1:
             takes_up_to(build.targets[targets_before:])
         if parent and targets_before and len(build.targets) > targets_before:

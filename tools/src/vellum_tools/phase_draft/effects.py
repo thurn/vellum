@@ -10,6 +10,7 @@ from .costs import mana_cost
 from .node import Node, Unsupported, fixed, node_kind, tag
 from .registry import (
     DURATIONS,
+    EFFECT_CHOICES,
     EFFECTS,
     PLAYER_SCOPES,
     TARGET_SETS,
@@ -68,6 +69,8 @@ def effect(
     before = len(build.targets)
     build.scope = Scope(duration, up_to, keyword, all_players, several is not None)
     build.consumer = kind
+    for choose in EFFECT_CHOICES:
+        reader = choose(kind, code, build) or reader
     target_tag = tag(code.fields.get("target")) or ""
     destination = code.fields.get("destination")
     if all_players:

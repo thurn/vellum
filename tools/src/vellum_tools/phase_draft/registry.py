@@ -271,6 +271,11 @@ FOLDS: Ordered[Fold] = Ordered("sub_ability", bridge_only=True)
 PREFIX_FOLDS: Ordered[PrefixFold] = Ordered("sub_ability", bridge_only=True)
 TARGET_HEADS: Ordered[TargetHead] = Ordered("effect", bridge_only=True)
 ABILITY_FIELDS = AbilityFieldRegistry()
+# Given an effect's type, its node and the build: the reader to use in place of the
+# `EFFECTS` one, for objects chosen as the ability resolves, or None.
+EFFECT_CHOICES: Ordered[Callable[[str, Node, Build], Reader | None]] = Ordered(
+    "effect", bridge_only=True
+)
 # The reader of an ability's `multi_target`, keyed by that field's name: its counts.
 TARGET_COUNTS: Registry[Callable[[object, bool], TargetCounts]] = Registry(
     "multi_target", bridge_only=True
@@ -427,6 +432,7 @@ ALL: dict[str, Listed] = {
     "PREFIX_FOLDS": PREFIX_FOLDS,
     "TARGET_HEADS": TARGET_HEADS,
     "ABILITY_FIELDS": ABILITY_FIELDS,
+    "EFFECT_CHOICES": EFFECT_CHOICES,
     "TARGET_COUNTS": TARGET_COUNTS,
     "TARGET_SETS": TARGET_SETS,
     "DURATIONS": DURATIONS,
