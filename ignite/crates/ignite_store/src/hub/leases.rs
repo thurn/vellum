@@ -100,14 +100,7 @@ fn update(
         }
     }
 
-    // A landing that finds the tip moved when it has the lease for its push may keep the lease as
-    // its turn. It may have gone ahead of landings that wait for theirs, so it does not when one
-    // of those has lost more passes: the lease is freed for that one.
-    if held
-        && wants_turn(op)
-        && current.as_ref().is_some_and(|c| c.payload["turn"] != true)
-        && waiters.iter().any(|w| !caller(w) && w.lost > lost)
-    {
+    if held && refuses_turn(op, current.as_ref(), &waiters, lost, &caller) {
         let release = LeaseOp::Release {
             holder: holder.clone(),
             if_revision: None,
@@ -242,6 +235,21 @@ fn rank(conn: &Connection, op: &LeaseOp) -> Result<u32> {
 /// Whether `op` is a landing's that wants the lease for its turn.
 fn wants_turn(op: &LeaseOp) -> bool {
     matches!(op, LeaseOp::Acquire { payload: Some(said), lost: Some(_), .. } if said["turn"] == true)
+}
+
+/// Whether the holder of a lease taken for a push may not keep it as its turn, as it asks in `op`
+/// when it finds the tip moved. It may have gone ahead of landings that wait for theirs, so the
+/// lease is freed when one of those has lost more passes than its `lost`.
+fn refuses_turn(
+    op: &LeaseOp,
+    current: Option<&Lease>,
+    waiters: &[LeaseWaiter],
+    lost: u32,
+    caller: &impl Fn(&LeaseWaiter) -> bool,
+) -> bool {
+    wants_turn(op)
+        && current.is_some_and(|lease| lease.payload["turn"] != true)
+        && waiters.iter().any(|w| !caller(w) && w.lost > lost)
 }
 
 /// Whether `op` is a landing's that has passed its checks and wants the lease only to push.
