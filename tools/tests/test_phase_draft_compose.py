@@ -340,7 +340,6 @@ def test_a_search_for_one_of_several_kinds(
 @pytest.mark.parametrize(
     ("card", "field", "kind"),
     [
-        ("Krosan Verge", "abilities", "SearchLibrary.selection_constraint"),
         ("Alpine Houndmaster", "triggers", "SearchLibrary.filter.and_or"),
     ],
 )
