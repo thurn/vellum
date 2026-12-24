@@ -56,7 +56,7 @@ def plurals(name: str) -> set[str]:
 def says_bare(name: str, noun: str, description: str) -> bool:
     """Whether the text names `name` and never says it of a `noun`: "Elves you control" and
     not "Elf creatures" or "Elf or Goblin creature"."""
-    word = rf"\b(?:{'|'.join(map(re.escape, sorted(plurals(name))))})\b"
+    word = rf"\b(?:{'|'.join(re.escape(word) for word in sorted(plurals(name)))})\b"
     of_noun = rf"(?:(?:,| and/or| or| and|, or|, and) [A-Z][\w-]*)*,? {noun}"
     # "Each creature you control that's a Wolf or a Werewolf".
     qualified = rf"\b{noun}s?\b[^.]*\bthat(?:'s| is| are)\b[^.]*{word}"
