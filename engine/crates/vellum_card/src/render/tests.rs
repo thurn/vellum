@@ -21,6 +21,7 @@ mod dies_keywords;
 mod draws;
 mod dungeons;
 mod graveyards;
+mod investigates;
 mod keywords;
 mod land_plays;
 mod large_changes;

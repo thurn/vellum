@@ -2,7 +2,7 @@
 //! ([`KeywordEffect`]), reached from the interpreter's one arm for
 //! [`vellum_card::Effect::Keyword`]. Each has its own module here.
 //!
-//! Implements: CR 701.30, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
+//! Implements: CR 701.16, CR 701.30, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
 
 mod attached;
 mod blight;
@@ -15,6 +15,7 @@ mod fabricate;
 mod gain_suspend;
 mod harness;
 mod incubate;
+mod investigate;
 mod learn;
 mod next_spell;
 mod pair;
@@ -52,6 +53,11 @@ pub(crate) fn keyword<L: Layout>(
             count,
             token,
         } => incubate::instruction(run, player, count, token),
+        KeywordEffect::Investigate {
+            player,
+            count,
+            token,
+        } => investigate::instruction(run, player, count, token),
         KeywordEffect::CreateAttached { player, token, to } => {
             attached::instruction(run, player, token, to)
         }

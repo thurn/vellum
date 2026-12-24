@@ -334,7 +334,8 @@ impl Ctx {
 }
 
 /// [`joined_by_then`], or "Create a 2/1 green Spider creature token with reach, then you gain 1
-/// life for each Spider you control", whose count includes the token just created.
+/// life for each Spider you control", or "Investigate, then target creature gets +1/+1 until end
+/// of turn for each Clue you control", whose count includes the token just created.
 pub(super) fn continues_with_then(before: &Effect, after: &Effect) -> bool {
     let counts_the_token = matches!(
         (before, after),
@@ -347,6 +348,18 @@ pub(super) fn continues_with_then(before: &Effect, after: &Effect) -> bool {
             Effect::GainLife {
                 player: Players::You,
                 amount: Amount::Count(_),
+            }
+        ) | (
+            Effect::Keyword(KeywordEffect::Investigate {
+                player: Players::You,
+                ..
+            }),
+            Effect::Modify {
+                modifications: [Modification::ModifyPtBy {
+                    power: Amount::Count(_),
+                    ..
+                }],
+                ..
             }
         )
     );

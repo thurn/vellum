@@ -85,6 +85,11 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             },
             add,
         ),
+        KeywordEffect::Investigate {
+            player,
+            count,
+            token,
+        } => investigate(player, count, token, add),
         KeywordEffect::CreateAttached { player, token, to } => {
             for (name, player) in players(player) {
                 let changed = KeywordEffect::CreateAttached { player, token, to };
@@ -113,6 +118,27 @@ fn other_players(
     for (name, player) in players(player) {
         let changed = Effect::Keyword(leak(instruction(player)));
         add(Kind::EffectPlayers, name, changed);
+    }
+}
+
+/// Investigate's neighbours are other players and one time fewer or more.
+fn investigate(
+    player: Players,
+    count: u8,
+    token: &'static CardDef,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let investigate = |player, count| KeywordEffect::Investigate {
+        player,
+        count,
+        token,
+    };
+    other_players(player, |player| investigate(player, count), add);
+    for count in [count.wrapping_sub(1), count.saturating_add(1)] {
+        if count <= 5 {
+            let effect = Effect::Keyword(leak(investigate(player, count)));
+            add(Kind::Amount, format!("investigate {count} times"), effect);
+        }
     }
 }
 

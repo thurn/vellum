@@ -4,7 +4,9 @@
 //! effect asks, so the question is worded only where the ability has a single "may".
 
 use vellum_card::render::{render_counters, render_created_tokens};
-use vellum_card::{Ability, Amount, Behavior, Effect, Objects, TriggerEvent};
+use vellum_card::{
+    Ability, Amount, Arrival, Behavior, Effect, KeywordEffect, Objects, TriggerEvent,
+};
 use vellum_engine::state::StackEntry;
 use vellum_engine::{GameTable, Layout, Observation};
 
@@ -29,6 +31,14 @@ pub(super) fn words<L: Layout>(
             arrival,
             &obs.shown().entry_words(entry),
         )),
+        Effect::Keyword(&KeywordEffect::Investigate { count, token, .. }) => {
+            Some(render_created_tokens(
+                token,
+                Amount::Fixed(count),
+                Arrival::NONE,
+                &obs.shown().entry_words(entry),
+            ))
+        }
         Effect::AddCounters {
             objects: Objects::This,
             kind,

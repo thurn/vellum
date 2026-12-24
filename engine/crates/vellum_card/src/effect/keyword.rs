@@ -10,7 +10,7 @@ use crate::effect::{Amount, Effect, Objects, Operands, Players};
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
-/// populate, incubate, endure, creating a token attached to an object, face-down exile, becoming
+/// populate, incubate, investigate, endure, creating a token attached to an object, face-down exile, becoming
 /// renowned, pairing, suspecting, harnessing and gaining suspend. And one that few cards say,
 /// kept here so that [`Effect`] has no arm for it: protecting a player's next spell.
 #[derive(Clone, Copy, Debug)]
@@ -92,6 +92,18 @@ pub enum KeywordEffect {
     Incubate {
         player: Players,
         count: Amount,
+        token: &'static CardDef,
+    },
+    /// "[Player] investigates[ twice]" ([CR 701.16a]): "“Investigate” means “Create a Clue
+    /// token.”" The player creates `token`, the predefined Clue, `count` times, one after another.
+    /// It is apart from [`Effect::CreateTokens`] because some Oracle texts say "create a Clue
+    /// token" (Callous Inspector) and others "investigate": Tamiyo, Inquisitive Student,
+    /// Thraben Inspector, Confront the Unknown.
+    ///
+    /// [CR 701.16a]: https://yawgatog.com/resources/magic-rules/#R70116a
+    Investigate {
+        player: Players,
+        count: u8,
         token: &'static CardDef,
     },
     /// "[Player] creates a [token] attached to [object]": the token, an Aura, enters
@@ -201,6 +213,7 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::Pair { .. } => true,
             KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::Investigate { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Suspect(_)
@@ -216,6 +229,7 @@ impl KeywordEffect {
         match self {
             KeywordEffect::Learn(player)
             | KeywordEffect::NextSpellCantBeCountered(player)
+            | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Populate { player } => Operands {
                 players: Some(player),
                 ..Operands::NONE
@@ -271,6 +285,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::Investigate { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -296,6 +311,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::Investigate { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -334,6 +350,7 @@ impl KeywordEffect {
             | KeywordEffect::Blight { player, .. }
             | KeywordEffect::Learn(player)
             | KeywordEffect::Populate { player }
+            | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Incubate { player, .. }
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
             KeywordEffect::Clash { .. } => Some(Players::You),
@@ -355,7 +372,7 @@ impl KeywordEffect {
 
     /// What the definition check asks of the entry alone, apart from its operands
     /// ([`crate::Malformed`]). Bolster, face-down exile, connive, learn, clash, populate,
-    /// incubate and attached creation ask nothing more.
+    /// incubate, investigate and attached creation ask nothing more.
     pub const fn check(&self) -> Result<(), crate::Malformed> {
         match self {
             KeywordEffect::Bolster { .. }
@@ -368,6 +385,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::Investigate { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -394,6 +412,7 @@ impl KeywordEffect {
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Exploit
+            | KeywordEffect::Investigate { .. }
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -412,6 +431,7 @@ impl KeywordEffect {
     pub const fn token(&self) -> Option<&'static CardDef> {
         match *self {
             KeywordEffect::Incubate { token, .. }
+            | KeywordEffect::Investigate { token, .. }
             | KeywordEffect::CreateAttached { token, .. }
             | KeywordEffect::Fabricate { token, .. }
             | KeywordEffect::Endure { token, .. } => Some(token),
@@ -431,6 +451,31 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_) => None,
+        }
+    }
+}
+
+impl Effect {
+    /// Who creates which token and how many, when the instruction creates tokens of one
+    /// definition: "create a Clue token" and "investigate" alike.
+    pub const fn created_tokens(&self) -> Option<(Players, &'static CardDef, Amount)> {
+        if let Effect::CreateTokens {
+            player,
+            token,
+            count,
+            ..
+        } = *self
+        {
+            Some((player, token, count))
+        } else if let Effect::Keyword(&KeywordEffect::Investigate {
+            player,
+            count,
+            token,
+        }) = *self
+        {
+            Some((player, token, Amount::Fixed(count)))
+        } else {
+            None
         }
     }
 }

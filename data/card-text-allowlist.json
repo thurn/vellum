@@ -234,19 +234,6 @@
       "owner"
     ]
   },
-  "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar": {
-    "reason": "wording",
-    "note": "To investigate is to create a Clue token, which the renderer says instead.",
-    "missing": [
-      "investigate"
-    ],
-    "extra": [
-      "clue",
-      "create",
-      "token"
-    ],
-    "order": "investigate, draw, exile, add, draw -> create, draw, exile, add, draw"
-  },
   "The One Ring": {
     "reason": "wording",
     "note": "\"Life equal to the number of burden counters\" is 1 life for each of them.",

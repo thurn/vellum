@@ -60,11 +60,19 @@ pub static CLUE: CardDef = card(
     .effect(&draw(you(), 1))])],
 );
 
-/// Investigate ([CR 701.16a](https://yawgatog.com/resources/magic-rules/#R70116a)):
-/// "“Investigate” means “Create a Clue token.”" It lives here, not in `vellum_card`'s `phrases`,
-/// because it names [`CLUE`], which `vellum_card` cannot see.
+static INVESTIGATE: KeywordEffect = KeywordEffect::Investigate {
+    player: Players::You,
+    count: 1,
+    token: &CLUE,
+};
+
+/// "Investigate" ([`KeywordEffect::Investigate`],
+/// [CR 701.16a](https://yawgatog.com/resources/magic-rules/#R70116a)): "“Investigate” means
+/// “Create a Clue token.”" A card whose Oracle text says "create a Clue token" instead, as
+/// Callous Inspector's does, writes `create_tokens(you(), &CLUE, 1)`. It lives here, not in
+/// `vellum_card`'s `phrases`, because it names [`CLUE`], which `vellum_card` cannot see.
 pub const fn investigate() -> Effect {
-    create_tokens(you(), &CLUE, 1)
+    Effect::Keyword(&INVESTIGATE)
 }
 
 /// The Treasure token's name: its subtype plus the word "Token"
