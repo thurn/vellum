@@ -11,7 +11,6 @@ pub(super) fn waits_for_button(purpose: Purpose) -> bool {
             | Purpose::Behold
             | Purpose::ExileCost
             | Purpose::ExileOtherCost
-            | Purpose::ForageCost
             | Purpose::Delve
             | Purpose::KeepByType
     )
@@ -27,7 +26,6 @@ pub(super) fn may_cancel(purpose: Purpose) -> bool {
             | Purpose::ExileCost
             | Purpose::ExileOtherCost
             | Purpose::Delve
-            | Purpose::ForageCost
             | Purpose::Sacrifice
             | Purpose::Station
     )

@@ -54,7 +54,8 @@
 //! prompt whose state the session does not hold is refused too.
 //!
 //! One module holds each shape's state (`pick.rs`, `order.rs`, `split.rs`, `yes_no.rs`,
-//! `number.rs`, `mode.rs`, `catalog.rs`, `divide.rs`, `pay.rs`, `declare.rs`): what it opens
+//! `number.rs`, `mode.rs`, `catalog.rs`, `divide.rs`, `pay.rs`, `declare.rs`), and `forage.rs` the question of forage, which is a mode
+//! and then a pick: what it opens
 //! as, what each click does to it, the marks and buttons it shows, and the picks it answers
 //! with. What a prompt opens with that only the engine can say is found by playing answers
 //! ahead on a copy of the game (`ahead.rs`); a payment asks the game again after each click,
@@ -69,6 +70,7 @@ mod ahead;
 mod catalog;
 mod declare;
 mod divide;
+mod forage;
 mod held;
 mod mode;
 mod number;

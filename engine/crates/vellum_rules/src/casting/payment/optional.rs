@@ -23,6 +23,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana;
 
 mod forage;
+pub use forage::forage_objects;
 
 /// The cost an [`vellum_card::Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction is
 /// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone as

@@ -53,6 +53,7 @@ mod extra_turn_button;
 mod face_down;
 mod fair;
 mod fair_mulligans;
+mod foraging;
 mod free_casts;
 mod full_control;
 mod fuzz;

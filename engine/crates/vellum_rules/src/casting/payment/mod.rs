@@ -38,6 +38,7 @@ use super::waterbend;
 mod either;
 mod optional;
 pub(crate) use either::lose_life_unless_each;
+pub use optional::forage_objects;
 pub(crate) use optional::{may_pay_any_counters, may_pay_instruction};
 
 /// Whether `player` has left the game, so that a cost they would pay is not paid (see

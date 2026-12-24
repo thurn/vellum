@@ -1,7 +1,7 @@
 //! Routes prompt clicks and delivers released table cards to the prompt or inspector.
 
 use glam::Vec2;
-use vellum_protocol::prompt::{ButtonId, Click, Purpose, ShapeBody};
+use vellum_protocol::prompt::{ButtonId, Click, PromptView, Purpose, ShapeBody};
 use vellum_protocol::protocol::{Candidate, CandidateIndex, DecisionId, ObjectId, Side, ZoneName};
 use vellum_protocol::script::{OwnStep, Subject};
 
@@ -294,16 +294,28 @@ impl Client {
     /// nothing: the pile viewer would open under the browser's cards, with its close button
     /// covered and the prompt's title and Done hidden, and nothing could close it. "View
     /// Battlefield" puts the browser aside, and then piles open the viewer as usual.
+    ///
+    /// A prompt with no browser up can offer one pile to browse (`prompts::offered_pile`): a
+    /// click on that pile presses its button, and any other pile opens the viewer.
     fn browser_pile_clicked(&mut self, pile: Viewed) -> bool {
         let prompts = &self.features.prompts;
-        let Some(prompt) = (prompts.current())
-            .filter(|prompt| !prompts.browser_hidden() && prompts::has_browser(prompt))
-        else {
+        let offered = |prompt: &PromptView| {
+            prompts::offered_pile(prompt).is_some_and(|(player, zone)| {
+                matches!(pile, Viewed::Pile(side, of) if of == zone && side.is_none_or(|side| side == player))
+            })
+        };
+        let Some(prompt) = (prompts.current()).filter(|prompt| {
+            offered(prompt) || (!prompts.browser_hidden() && prompts::has_browser(prompt))
+        }) else {
             return false;
         };
         let tab = match pile {
-            Viewed::Pile(Some(player), zone) => (prompt.buttons.iter())
-                .find(|button| button.enabled && button.id == ButtonId::ShowZone { player, zone })
+            // A shared pile is the viewer's in the prompt's buttons.
+            Viewed::Pile(player, zone) => (prompt.buttons.iter())
+                .find(|button| {
+                    let player = player.unwrap_or(Side::YOU);
+                    button.enabled && button.id == ButtonId::ShowZone { player, zone }
+                })
                 .map(|button| button.id),
             _ => None,
         };

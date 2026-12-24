@@ -296,7 +296,7 @@ impl Holes<'_> {
             )),
             Purpose::Blight => Said::picks(Msg::prompt_blight_title(i64::from(self.count))),
             // Arena: `yL8aHeztXdY` 55:40 and `fsCskc9PJC4` 25:55. The button that ends the
-            // chooser declines.
+            // question declines.
             Purpose::Forage => Said {
                 title: Msg::prompt_forage_title(),
                 confirm: Msg::prompt_decline(),

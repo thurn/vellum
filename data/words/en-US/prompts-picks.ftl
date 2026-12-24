@@ -179,6 +179,16 @@ prompt-forage =
 # Arena: yL8aHeztXdY 27:09, fsCskc9PJC4 33:15 (the pick that pays a forage cost).
 prompt-forage-cost =
     .title = Forage: Exile three cards from your graveyard or sacrifice a Food.
+# Arena: yL8aHeztXdY 27:10.3 ("Submit Food", the button once a Food is picked).
+prompt-forage-submit = Submit Food
+# Arena: fsCskc9PJC4 25:56.5, 33:16.5 (under "Choose 3", the browser of the graveyard that forage
+# opens).
+prompt-forage-browser = Exile three cards or sacrifice a Food
+# Composed: no recording shows "forage or pay {B}", the additional cost of Feed the Cycle.
+prompt-forage-or-pay =
+    .title = Choose an additional cost.
+    .forage = Forage
+    .pay = Pay { $cost }
 
 # Composed: no recording shows a blight. The title is the keyword and its number, as Arena
 # titles a fabricate choice (`HZqIS7wFshc` 9:03.5); the pick is the existing single-creature pick.

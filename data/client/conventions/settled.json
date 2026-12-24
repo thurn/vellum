@@ -259,6 +259,14 @@
       "at": "end",
       "shows": "text \"Omen\""
     },
+    "Forage": {
+      "recording": "forage-either",
+      "at": "end+600ms",
+      "do": [
+        "press card \"Golden Egg\""
+      ],
+      "shows": "button \"Submit Food\""
+    },
     "An expend trigger": {
       "recording": "bark-knuckle-boxer/gains-indestructible-until-end-of-turn-on-expend-4",
       "at": "1750ms",

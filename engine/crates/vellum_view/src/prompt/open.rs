@@ -166,7 +166,6 @@ fn show_answers<L: Layout>(
         | Purpose::Learn
         | Purpose::SearchZone
         | Purpose::CostChoice
-        | Purpose::Forage
         | Purpose::RemoveCounterKind
         | Purpose::ChooseKeyword
         | Purpose::Anchor => show_choices(view, t, obs, d),
@@ -428,8 +427,6 @@ fn show_choices<L: Layout>(
                 Msg::prompt_choose_keyword_option(vellum_card::render::render_keyword(keyword))
             } else if d.prompt.purpose == Purpose::CostChoice {
                 Msg::prompt_cost_choice_option(crate::protocol::cost_choice_label(t, obs, number)?)
-            } else if d.prompt.purpose == Purpose::Forage {
-                Msg::prompt_cost_choice_option(crate::protocol::forage_label(number)?)
             } else if d.prompt.purpose == Purpose::Dungeon {
                 let def = t.dungeon::<L::Card>(number)?.1;
                 match dungeon_path_rooms(def) {

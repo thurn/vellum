@@ -161,9 +161,14 @@ pub(super) fn payment(prompt: &PromptView, asks: &str, input: &HudIn) -> Option<
 /// Whether `prompt`'s words go in the heading centred across the table rather than in the dock:
 /// a pick from the viewer's hand, or the legend rule. Arena writes the legend rule's question
 /// over the table's dark band (`krskVfn2v5Q 27:53.0`), though the permanents it picks lie on the
-/// battlefield; in the dock its lines stood over the hand with nothing behind them.
+/// battlefield; in the dock its lines stood over the hand with nothing behind them. It writes
+/// the question of forage there too (`yL8aHeztXdY 27:08.7`), and a choice of costs that has no
+/// chooser of cards stands in the same place.
 pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool {
-    matches!(prompt.purpose, Purpose::LegendRule | Purpose::ChoosePlayer)
+    matches!(
+        prompt.purpose,
+        Purpose::LegendRule | Purpose::ChoosePlayer | Purpose::Forage | Purpose::ForageCost
+    ) || (prompt.is(Purpose::CostChoice) && crate::prompts::modal_selection(prompt).is_none())
         || view.is_some_and(|view| picks_in_hand(prompt, view))
 }
 
@@ -221,6 +226,9 @@ pub(super) fn bar(
             turn_action(face(foot), None, &caption)
         }));
     dock.anchor = Some(Anchor::Point(dock_corner(input), Vec2::ONE));
+    // On a short window the buttons at full size covered the permanents at the right of the
+    // viewer's back row, such as the Food that the question of forage takes.
+    let dock = super::question::scale_short_dock(dock, input.profile);
     holder()
         .name(super::NAME)
         .children((!asks.is_empty()).then(|| line(asks, prompt, input, heading, None)))

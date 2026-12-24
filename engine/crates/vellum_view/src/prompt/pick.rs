@@ -30,6 +30,7 @@ use self::damage::Damage;
 use self::offered::{offered_targets, with_stand_ins};
 use self::priority::Priority;
 use self::tabs::Tabs;
+pub(super) use self::zone::Pile;
 use self::zone::target_tray;
 use super::held::{Clicked, Run, Step, Table, Want, labelled, offered};
 use super::{ButtonId, Click, Lies, Marked, PartName, PromptButton, PromptView, ShapeBody};
@@ -110,12 +111,6 @@ impl Pick {
                 Some(Pick::Objects(Box::new(Objects::on_table(
                     table, purpose, decision,
                 ))))
-            }
-            // Forage's first pick takes graveyard cards and Foods together.
-            (Purpose::ForageCost, PartName::Pick)
-                if prompt.from.map(|lies| lies.zone) == Some(ZoneName::Graveyard) =>
-            {
-                from_zone()
             }
             // A yes or no before the picks, and cards of a hand or a library: looked over
             // and confirmed (`zone.rs`). A cost's cards are too, whose graveyard the engine
