@@ -19,7 +19,10 @@ pub static CARD: CardDef = Printed::EncroachingDragonstorm
     .abilities(&[
         when_enters(&Effect::Search {
             player: Players::You,
-            filter: Filter::All(&[Filter::Types(Types::LAND), Filter::Supertypes(Supertypes::BASIC)]),
+            filter: Filter::All(&[
+                Filter::Types(Types::LAND),
+                Filter::Supertypes(Supertypes::BASIC),
+            ]),
             count: Amount::Fixed(2),
             found: Found::OntoBattlefieldTapped,
         }),

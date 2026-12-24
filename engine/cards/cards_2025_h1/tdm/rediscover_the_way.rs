@@ -16,14 +16,12 @@ pub static CARD: CardDef = Printed::RediscoverTheWay
     .abilities(&[
         Ability::chapters::<1, 2>().effect(&dig(you(), 3, taken_into_hand(1), LibraryOrder::Any)),
         Ability::chapter(3).effect(&grant_trigger(2)),
-        Ability::triggered(
-            &Trigger::casts(Players::You, noncreature()).until(Duration::EndOfTurn),
-        )
-        .target(&TargetSpec::permanent(creature_you_control()))
-        .effect(&modify(
-            target(),
-            &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
-            Duration::EndOfTurn,
-        )),
+        Ability::triggered(&Trigger::casts(Players::You, noncreature()).until(Duration::EndOfTurn))
+            .target(&TargetSpec::permanent(creature_you_control()))
+            .effect(&modify(
+                target(),
+                &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+                Duration::EndOfTurn,
+            )),
     ])
     .card();

@@ -11,9 +11,11 @@
 
 use crate::prelude::*;
 
-static LESS_PER_ATTACKER: RuleChange = RuleChange::costs_less_for_each(&Amount::Count(
-    &permanents(Filter::All(&[creature(), Filter::Attacking])),
-));
+static LESS_PER_ATTACKER: RuleChange =
+    RuleChange::costs_less_for_each(&Amount::Count(&permanents(Filter::All(&[
+        creature(),
+        Filter::Attacking,
+    ]))));
 
 pub static CARD: CardDef = Printed::StaticSnare
     .keywords(Keywords::FLASH)
