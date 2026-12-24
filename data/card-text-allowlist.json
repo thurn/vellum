@@ -1422,5 +1422,14 @@
       "you"
     ],
     "extra": []
+  },
+  "Dovin, Grand Arbiter": {
+    "reason": "wording",
+    "note": "\"Whenever ... this turn\" and \"Until end of turn, whenever ...\" give the triggered ability the same duration.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
   }
 }
