@@ -302,7 +302,9 @@ class Borrowing:
         ) -> subprocess.CompletedProcess[str]:
             self.commands.append([str(part) for part in command])
             if tuple(command) == card_recall.ENGINE_BINS:
-                return subprocess.CompletedProcess[str](command, self.build_status, "no", "")
+                return subprocess.CompletedProcess[str](
+                    command, self.build_status, "no", ""
+                )
             if command[0] == str(self.binary):
                 face = {"name": "Lender", "text": self.rendered}
                 line = json.dumps({"name": "Lender", "faces": [face]})
