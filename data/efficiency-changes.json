@@ -3675,5 +3675,10 @@
     "label": "A landing that changes the translator of Phase's card data runs all of the translator's tests in its first gate, whatever the budget, and runs them again on the replay when another translator change landed meanwhile. The 2,141 tests take 9 CPU seconds in one process. Before, the gate chose among them by their record, which new tests lack, and a replay ran none. From midnight to 3:32 AM Pacific on December 24, 2026, four requests to verify a failure on `staging` named such tests, and each held up a finished landing for up to two hours.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Tickets of a set epic that add card vocabulary write all of their clauses and cards without building, with subagents on Sonnet, and have them reviewed before the first full build. In the Bloomburrow trial this took 7.1 CPU-minutes a clause before landing, against 12.8 in Edge of Eternities and Final Fantasy. The trial's very large tickets are not kept, because the two that changed the kernel took 4.5 and 9.5 hours to land.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

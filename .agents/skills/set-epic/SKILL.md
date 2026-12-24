@@ -182,6 +182,9 @@ leaves the study to it. The Playable epic's Design has:
   contract below. Read each rule you cite in the pinned text
   (`$VELLUM_CACHE/rules/`) first: two of 29 written from memory were wrong.
 - one section per clause group, in the same form but shorter.
+- `drafting`: how a ticket that adds vocabulary writes, reviews and builds, for the
+  foundation, the mechanics' engine tickets, the clause groups and the leftovers
+  (`design:drafting`). Copy the text below. Wordings, card and UI tickets don't get it.
 - `wordings`: each phrase that the renderer must say in the words of Oracle text.
 
 The Proven epic has a `common` section of its own, because a label does not
@@ -365,6 +368,41 @@ wreck the game, such as paying life to death.
 > check was skipped or loosened. Each real gap becomes a scenario with its fix. The
 > landing note says what the review found.
 
+**Drafting** (`drafting`, a section of its own, for `design:drafting`).
+
+> A ticket that adds vocabulary writes everything first, has it reviewed, and only
+> then builds. A failure that reading finds costs no build.
+>
+> 1. *Settle the shapes.* Read the design sections and the files they name, and write
+>    down the exact Rust shape of each new entry. Name all of the ticket's cards in
+>    one `just card new` and one `just card brief`, before any engine file changes,
+>    because half-written engine code stops both. A file has 800 lines at most: if one
+>    that you must edit is nearly full, put the new code in a new file beside it.
+> 2. *Write without building.* With four cards or more, or clauses in separate
+>    modules, start two to six subagents on Sonnet at once, each with a group of
+>    clauses and their cards. Give each one the Oracle text, the rulings, the design
+>    sections, the shapes and the full paths of the files it may write. No two write
+>    the same file. A subagent does not edit a file that two groups need: it reports
+>    each such edit as the exact old and new text, and you make it. No subagent runs a
+>    build, a test, a formatter, or any `just` or `ignite` command. With fewer cards,
+>    write them yourself.
+> 3. *Review before the first build of the whole.* Start fresh subagents on Sonnet
+>    that may only read. One, or one for every 12 cards, gets only the Oracle text,
+>    the rulings and the definitions, and says clause by clause what each card would
+>    do and where that differs from its text. Another gets the engine diff, the rules
+>    it cites and the design section, and tries the cases listed under "Engine review"
+>    in the section `common`. Settle every finding: a fix, or the reason why it is
+>    none. This is the review that the label `review:inline` asks for. Repeat it only
+>    for engine code that changed in substance afterwards.
+> 4. *Then build.* Run `just set check --fast` until each card compiles, renders and
+>    plays, then the tests of what you changed, then `just set check --mark`. Fix
+>    everything one run reports before the next run. Run `just count-gate` once, at
+>    the end.
+> 5. *Land this ticket alone, at once.* Never hold it to land with another ticket's
+>    clauses, and never add clauses to it that its body does not name. A clause that
+>    still fails after two rounds of repair gets a ticket of its own with its cards,
+>    and the rest lands.
+
 **UI** (`common`, and `sweep` in the Proven epic).
 
 > Fixing the interface of an older card is in scope when this work shows a problem
@@ -402,6 +440,13 @@ Children of the Playable epic, directly under it, in the order they can start:
 - **A `rework` card** goes in a routine ticket with what the plan says is wrong with
   its draft, usually one clause that renders differently. Its draft is the starting
   point. When the clause needs new vocabulary, the card goes with that clause group.
+- **Never put several clause groups in one ticket.** Bloomburrow tried it, with 13 and
+  17 clauses in its two kernel tickets. Writing without builds and reviewing first cut
+  the CPU before landing from 12.8 to 7.1 minutes a clause, so every group works that
+  way now (`drafting`). The size cost more than that saved: the larger change touched
+  about 280 files, lost landing after landing to conflicts and took 9.5 hours to land,
+  the other took 4.5, and the median clause ticket of the two sets before took under one.
+  Half of the clauses had landed after 12.7 hours, against 2.5 and 3.3.
 - **Clause groups are routine engine changes where they can be.** `sonnet` in the
   table means the labels `tier:sonnet`, `provider:claude` and `review:inline`. A
   group gets them when each clause extends vocabulary that exists in the exact form
