@@ -447,7 +447,7 @@ fn read(mut options: DaemonOptions, session: &CloudSessionFile) -> Result<(Base,
     options.home.create()?;
     machine.as_str().clone_into(&mut options.hostname);
     let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-    let cloud = Arc::new(CloudHub::new(session.clone(), clock.clone()));
+    let cloud = Arc::new(CloudHub::new(session.clone()));
     // Nothing may reach the hub's private API. A part of the daemon that still asks it through
     // this client asks a path the cloud listener does not serve, which answers 404 at once.
     let mut client = HubClient::with_base(

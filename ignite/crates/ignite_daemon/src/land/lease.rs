@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
+use ignite_core::time::Timestamp;
 use ignite_core::traits::{Hub, Result};
 
 use crate::server::Context;
@@ -15,6 +16,15 @@ use crate::server::Context;
 pub(crate) const LEASE_TTL_S: u64 = 180;
 /// The longest wait between two tries for a lease another holder has.
 pub(crate) const BUSY_WAIT_S: f64 = 10.0;
+
+/// How long a landing asks again, with no usable answer from the hub, before it goes on without
+/// the lease where it may ([`Hub::lands_without_lease`]). A restart of the hub takes seconds and
+/// its slowest waits for its database 20 seconds, so this outlasts both.
+const UNANSWERED_LIMIT_S: f64 = 180.0;
+
+/// The longest pause between two of those tries. The hub keeps a waiter's place in the queue for
+/// 60 seconds after its last try, and a try may itself take 30.
+const UNANSWERED_PAUSE_S: f64 = 15.0;
 
 /// Asks the hub once for the integration branch's lease for `holder`, with `payload` saying
 /// who holds it. Returns the guard, or the hub's answer when another holder has it.
@@ -135,11 +145,17 @@ const RENEW_EVERY: Duration = Duration::from_secs(60);
 /// A renewal the hub answers as busy means another landing holds the branch now (this one's
 /// lease expired, for example while the machine slept). The guard remembers that, and
 /// [`HeldLease::still_held`] tells the landing before it pushes without the lease.
+///
+/// A landing in a cloud session also goes on when the hub gives no usable answer for
+/// [`UNANSWERED_LIMIT_S`]. Its guard is then `assumed`: nobody granted the lease, so when the hub
+/// says that another landing has it, this one never lost it and goes back to the queue.
 pub(crate) struct HeldLease {
     hub: Arc<dyn Hub>,
     name: String,
     holder: String,
     lost: Arc<AtomicBool>,
+    /// Whether the hub never granted this lease.
+    assumed: bool,
     stop: Arc<(Mutex<bool>, Condvar)>,
     renewer: Option<JoinHandle<()>>,
     /// The landings whose turn this one waited for before it got the lease.
@@ -213,10 +229,16 @@ impl HeldLease {
             name,
             holder,
             lost,
+            assumed: false,
             stop,
             renewer: Some(renewer),
             waited_for: Vec::new(),
         }
+    }
+
+    /// Whether the landing took this lease for granted because the hub gave no usable answer.
+    pub(super) fn assumed(&self) -> bool {
+        self.assumed
     }
 
     /// Why a pass ended that found `staging` at `now` instead of `tip` once it had the lease. It
@@ -312,7 +334,7 @@ fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
 impl super::Landing {
     /// Takes the integration branch's lease for this landing's turn if it is free now. `None`,
     /// without a place in the queue, when another holder has it or a landing that has lost as
-    /// many passes waits for it.
+    /// many passes waits for it, or when the hub of a cloud session gives no usable answer.
     pub(super) fn acquire_free_turn(
         ctx: &Context,
         holder: &str,
@@ -324,7 +346,21 @@ impl super::Landing {
             "asking for the {name} lease for this landing's turn, after {lost} lost pass"
         ));
         let payload = said(ctx, ticket, true);
-        Ok(ask(ctx, holder, payload, Some(lost), false)?.ok())
+        match ask(ctx, holder, payload, Some(lost), false) {
+            Err(error) if ctx.hub.lands_without_lease() => {
+                eprintln!(
+                    "ignite: no turn, as the hub did not answer for the {name} lease: {error}"
+                );
+                // The hub may have granted the lease before its answer was lost.
+                drop(Queued {
+                    ctx,
+                    holder,
+                    waiting: true,
+                });
+                Ok(None)
+            }
+            asked => Ok(asked?.ok()),
+        }
     }
 
     /// Takes the integration branch's lease, waiting while another landing holds it. The hub
@@ -332,6 +368,13 @@ impl super::Landing {
     /// lost `lost`. With `turn`, the landing means to hold the lease through its checks (see
     /// `super::turn`), which the hub tells the landings that wait. A holder that died is
     /// waited out: its lease expires within [`LEASE_TTL_S`] seconds.
+    ///
+    /// No usable answer from the hub says nothing about who has the lease. A cloud session's
+    /// landing then asks again with a growing pause, and goes on without the lease only after
+    /// [`UNANSWERED_LIMIT_S`], so that a hub that is down does not stop it. It once took the first
+    /// such answer for a grant: at 4:30:52 PM Pacific on 2026-12-23 nine landings that waited for
+    /// the lease left the queue together, found that another landing had it, and threw away
+    /// rechecks of 872 to 2,725 seconds.
     pub(super) fn acquire(
         &self,
         ctx: &Context,
@@ -352,19 +395,45 @@ impl super::Landing {
             holder,
             waiting: false,
         };
+        // When the hub's first unusable answer in a row came, and the pause before the next try.
+        let mut unanswered: Option<(Timestamp, f64)> = None;
         loop {
             if crate::steps::stop_requested() {
                 return Err(ignite_core::traits::Error::Conflict(
                     "the landing was stopped".to_owned(),
                 ));
             }
-            match ask(ctx, holder, said(ctx, ticket, turn), Some(lost), true)? {
-                Ok(mut held) => {
+            match ask(ctx, holder, said(ctx, ticket, turn), Some(lost), true) {
+                Err(error) if ctx.hub.lands_without_lease() => {
+                    let now = ctx.clock.now();
+                    let (since, pause) = unanswered.unwrap_or((now, 1.0));
+                    if now.seconds_since(since) >= UNANSWERED_LIMIT_S {
+                        crate::steps::step(format!(
+                            "going on without the {name} lease, as the hub did not answer: {error}"
+                        ));
+                        queued.waiting = false;
+                        let name = ignite_core::refname::local_branch(name);
+                        let mut held = HeldLease::start(ctx.hub.clone(), name, holder.to_owned());
+                        held.assumed = true;
+                        held.waited_for = waited_for;
+                        return Ok(held);
+                    }
+                    unanswered = Some((since, (pause * 2.0).min(UNANSWERED_PAUSE_S)));
+                    // The hub may have queued or granted this try before its answer was lost.
+                    queued.waiting = true;
+                    let _waiting = crate::steps::waiting(format!(
+                        "the hub's answer about the {name} lease: {error}"
+                    ));
+                    (self.pause)(pause);
+                }
+                Err(error) => return Err(error),
+                Ok(Ok(mut held)) => {
                     queued.waiting = false;
                     held.waited_for = waited_for;
                     return Ok(held);
                 }
-                Err(busy) => {
+                Ok(Err(busy)) => {
+                    unanswered = None;
                     queued.waiting = true;
                     let whose = turn_of(&busy);
                     let _waiting = crate::steps::waiting(match &whose {
@@ -391,7 +460,6 @@ impl super::Landing {
 #[cfg(test)]
 mod tests {
     use ignite_core::protocol::tickets::{Lease, LeaseBusy};
-    use ignite_core::time::Timestamp;
     use ignite_core::traits::Error;
 
     use super::*;

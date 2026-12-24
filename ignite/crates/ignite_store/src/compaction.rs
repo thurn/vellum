@@ -11,10 +11,12 @@
 //!   [`compact_at_start`], which also rewrites a file still in `auto_vacuum = NONE` mode once
 //!   its free pages pass [`STUCK_FREE_BYTES`], however large the file.
 //! - Each upkeep pass then runs [`release_free_pages`], which gives up to 16 MiB of free pages
-//!   back to the filesystem in one short write, and [`checkpoint_truncate`] to keep the
+//!   back to the filesystem in writes of about [`RELEASE_HOLD`] each, and [`checkpoint_truncate`] to keep the
 //!   write-ahead log bounded.
 //! - `hub::open` and `local::open` set `journal_size_limit`, so the write-ahead log shrinks back
 //!   after a checkpoint instead of staying at the largest size it ever reached.
+
+use std::time::{Duration, Instant};
 
 use rusqlite::Connection;
 
@@ -28,9 +30,20 @@ pub const INCREMENTAL: i64 = 2;
 /// Below it the startup pause is not worth the space.
 pub const MIN_FREE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 
-/// The most free pages one [`release_free_pages`] gives back: 16 MiB at 4 KiB pages, so the
-/// write lock is held for milliseconds.
+/// The most free pages one [`release_free_pages`] gives back: 16 MiB at 4 KiB pages.
 pub const RELEASE_PAGES: u32 = 4096;
+
+/// How long one transaction of [`release_free_pages`] holds the write lock before it commits.
+/// The bound is a time and not a number of pages because the time a page takes depends on
+/// the free list: to free the last page of the file, SQLite searches the list for that page or for a
+/// place to move it to. On 2026-12-23 one transaction of [`RELEASE_PAGES`] took 10.8 to 22.6
+/// seconds on the hub, and every other writer waited for it, such as the landings that asked for
+/// the `staging` lease.
+pub const RELEASE_HOLD: Duration = Duration::from_millis(100);
+
+/// The pause after each of those transactions. A writer that waits for the lock tries again
+/// every few milliseconds (`hub::write_queue`), so it gets the lock before the next one.
+const RELEASE_PAUSE: Duration = Duration::from_millis(20);
 
 /// The free space, in bytes, above which [`compact_at_start`] rewrites a file that cannot give
 /// free pages back (`auto_vacuum` is not incremental), whatever fraction of the file it is. On
@@ -130,20 +143,56 @@ fn vacuum_incremental(conn: &Connection, before: u64) -> Result<Compaction> {
     Ok(Compaction { before, after })
 }
 
-/// Gives up to [`RELEASE_PAGES`] free pages back to the filesystem. Does nothing on a database
+/// Gives up to [`RELEASE_PAGES`] free pages back to the filesystem, in transactions of about
+/// [`RELEASE_HOLD`] with a pause after each for the other writers. Does nothing on a database
 /// that is not in incremental auto-vacuum mode, such as one [`compact_if_sparse`] has not yet
 /// rewritten.
 pub fn release_free_pages(conn: &Connection) -> Result<()> {
-    // `PRAGMA incremental_vacuum(N)` frees one page per stepped row; `execute_batch` only steps
-    // once, so drain every row to release up to `RELEASE_PAGES`.
-    let mut statement = conn.prepare(&format!("PRAGMA incremental_vacuum({RELEASE_PAGES})"))?;
-    let mut rows = statement.query([])?;
-    while rows.next()?.is_some() {}
+    let start = Instant::now();
+    release_in_short_writes(
+        conn,
+        || start.elapsed(),
+        || std::thread::sleep(RELEASE_PAUSE),
+    )
+}
+
+/// [`release_free_pages`] that reads the time from `elapsed` and calls `pause` after each
+/// transaction.
+fn release_in_short_writes(
+    conn: &Connection,
+    mut elapsed: impl FnMut() -> Duration,
+    mut pause: impl FnMut(),
+) -> Result<()> {
+    let mut left = RELEASE_PAGES;
+    while left > 0 {
+        // `PRAGMA incremental_vacuum(N)` frees one page per stepped row, and all of its rows are
+        // one transaction, which commits when the statement ends or is dropped before its end.
+        let mut statement = conn.prepare(&format!("PRAGMA incremental_vacuum({left})"))?;
+        let mut rows = statement.query([])?;
+        // The first row comes after the wait for the write lock, which does not count.
+        let mut locked_at = None;
+        let mut done = true;
+        while rows.next()?.is_some() {
+            left = left.saturating_sub(1);
+            let now = elapsed();
+            if now.saturating_sub(*locked_at.get_or_insert(now)) >= RELEASE_HOLD {
+                done = false;
+                break;
+            }
+        }
+        drop(rows);
+        drop(statement);
+        if locked_at.is_some() {
+            pause();
+        }
+        if done {
+            break;
+        }
+    }
     Ok(())
 }
 
-/// Calls [`release_free_pages`] up to `batches` times, each its own short write, stopping once
-/// the free list is empty. Returns the bytes the file gave back. Upkeep calls it when the volume
+/// Calls [`release_free_pages`] up to `batches` times, stopping once the free list is empty. Returns the bytes the file gave back. Upkeep calls it when the volume
 /// is short of space, to return the free list faster than one batch a pass.
 pub fn release_many_free_pages(conn: &Connection, batches: u32) -> Result<u64> {
     let (start, _) = sizes(conn)?;
@@ -224,6 +273,41 @@ mod tests {
         release_free_pages(&conn).unwrap();
         assert_eq!(pragma(&conn, "freelist_count").unwrap(), 0);
         drop(conn);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// One transaction once released all the pages, and held the write lock for up to 22.6 s.
+    /// Here each page takes 40 ms on a fake clock, so a transaction ends at its fourth page, and
+    /// another connection that does not wait for the lock writes after each one.
+    #[test]
+    fn free_pages_are_released_in_short_transactions_with_other_writers_let_in_between() {
+        let (dir, conn) = file_database("short");
+        fill(&conn, 100);
+        vacuum_incremental(&conn, 0).unwrap();
+        conn.execute("DELETE FROM filler", []).unwrap();
+        let other = Connection::open(dir.join("hub.db")).unwrap();
+        other.busy_timeout(Duration::ZERO).unwrap();
+        let mut now = Duration::ZERO;
+        let mut free = vec![pragma(&conn, "freelist_count").unwrap()];
+
+        release_in_short_writes(
+            &conn,
+            || {
+                now += Duration::from_millis(40);
+                now
+            },
+            || {
+                other.execute("INSERT INTO early VALUES (1)", []).unwrap();
+                free.push(pragma(&other, "freelist_count").unwrap());
+            },
+        )
+        .unwrap();
+
+        assert!(free[0] > 40, "{free:?}");
+        assert_eq!(free.last(), Some(&0));
+        let released: Vec<u64> = free.windows(2).map(|w| w[0].saturating_sub(w[1])).collect();
+        assert!(released.iter().all(|pages| *pages <= 4), "{released:?}");
+        drop((conn, other));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

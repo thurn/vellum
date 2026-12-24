@@ -3501,9 +3501,16 @@ about every two minutes.
   landing. A landing that waits for a turn names that landing's ticket in what
   `ignite wait` prints, in its reply's `pass` line and in a cloud session's pass
   comment.
-- A cloud session takes the lease through `POST /cloud/v1/staging-lease`. If the
-  hub cannot answer, it pushes without the lease, and the remote refuses a push
-  that lost the race.
+- A cloud session takes the lease through `POST /cloud/v1/staging-lease`. An
+  error or no answer from the hub is not a grant: the landing keeps its pass and
+  asks again, after 1 second at first and every 15 seconds at most. After 3
+  minutes without a usable answer it pushes without the lease, so that a hub
+  that is down stops no landing, and the remote refuses a push that lost the
+  race. If the hub answers before the push that another landing has the lease,
+  the landing waits for it again. Its pass is lost only if `staging` has moved
+  by the time it gets the lease. At 4:30:52 PM Pacific on 2026-12-23 nine
+  landings took such an answer for a grant and lost passes of 872 to 2,725
+  seconds.
 
 The hub keeps each landing's hold of the lease in the `lease_holds` table: the
 ticket, when the hold began and ended, how many passes the landing had lost, and

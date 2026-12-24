@@ -531,13 +531,12 @@ impl Landing {
                 last_passed = Some(Passed::new(commit, files, gated.clone()));
             }
 
-            let lease = self.push_lease(ctx, &holder, &ticket, &turns).map_err(io)?;
             // A lease that expired while the gate ran, or that another landing took over, is not
             // this landing's any more: pushing now could race the new holder.
-            if !lease.still_held() {
+            let Some(lease) = self.push_lease(ctx, &holder, &ticket, &turns).map_err(io)? else {
                 last_cause = format!("the {staging} lease was lost to another landing");
                 continue;
-            }
+            };
             let now = ctx.git.tip(&staging).map_err(io)?;
             if now != tip {
                 last_cause = lease.tip_moved(&tip, &now);

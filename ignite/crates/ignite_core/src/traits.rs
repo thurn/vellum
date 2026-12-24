@@ -237,6 +237,11 @@ pub trait Hub: Send + Sync {
         Ok(())
     }
     fn lease(&self, name: &str, op: LeaseOp) -> Result<LeaseReply>;
+    /// Whether a landing may push without the integration branch's lease once this hub has
+    /// given no usable answer for a few minutes. The remote refuses a push that lost the race.
+    fn lands_without_lease(&self) -> bool {
+        false
+    }
     fn feed(&self, since: Seq, wait_s: u32) -> Result<FeedBatch>;
     fn records(&self, batch: &[Record]) -> Result<()>;
     /// Sends records as [`Hub::records`] does and returns the IDs the hub gave them, in order,

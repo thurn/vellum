@@ -25,6 +25,7 @@ use crate::server::Verb;
 mod builds;
 mod fixed;
 mod held;
+mod lease_outage;
 mod moving_tip;
 mod older_base;
 mod rebased;

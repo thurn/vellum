@@ -12,8 +12,9 @@
 //! The daemon reports an interrupted gate on its own ticket. It is offered no
 //! other work and takes no part in tip verification. It asks
 //! the hub for the `staging` lease as a fleet landing does, so that it waits while another
-//! landing has its turn. When the hub cannot answer, the lease counts as granted: a push that
-//! loses a race for `staging` is refused by the remote anyway.
+//! landing has its turn. When the hub gives no usable answer for a few minutes, the landing goes
+//! on without the lease (`Hub::lands_without_lease`): a push that loses a race for `staging` is
+//! refused by the remote anyway.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -37,10 +38,10 @@ use ignite_core::protocol::hub::{
 };
 use ignite_core::protocol::tell::{CloudTell, CloudTold};
 use ignite_core::protocol::tickets::{
-    BatchReply, BatchRequest, FeedBatch, Lease, LeaseOp, LeaseReply, Operation, TicketDetail,
+    BatchReply, BatchRequest, FeedBatch, LeaseOp, LeaseReply, Operation, TicketDetail,
 };
 use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
-use ignite_core::traits::{Clock, Error, Hub, Result};
+use ignite_core::traits::{Error, Hub, Result};
 
 use crate::claim::{ClaimRequest, ReleaseRequest, Target, TicketDesk};
 use crate::server::{Context, Verb};
@@ -48,6 +49,10 @@ use crate::server::{Context, Verb};
 /// How long one request to the cloud listener may take. A bundle of saved work is the largest
 /// body, at most a few hundred megabytes.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
+
+/// How long one request about the `staging` lease may take. The hub gives up on its write lock
+/// after 20 seconds, and a longer wait here would outlast the renewals of a held lease.
+const LEASE_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// How many times a claim is sent before its failure is the answer. A claim by the session that
 /// already holds the ticket answers its brief again, so sending it again is safe whatever
@@ -66,7 +71,8 @@ fn executable_commit() -> Option<ignite_core::ids::Commit> {
 pub struct CloudHub {
     session: CloudSessionFile,
     agent: ureq::Agent,
-    clock: std::sync::Arc<dyn Clock>,
+    /// For requests about the `staging` lease, which end after [`LEASE_TIMEOUT`].
+    lease_agent: ureq::Agent,
     /// The pause before the first retry of a claim or a bundle; each later retry waits one
     /// pause longer.
     pub retry_pause: Duration,
@@ -141,11 +147,11 @@ pub enum BundleFailure {
 }
 
 impl CloudHub {
-    pub fn new(session: CloudSessionFile, clock: std::sync::Arc<dyn Clock>) -> CloudHub {
+    pub fn new(session: CloudSessionFile) -> CloudHub {
         CloudHub {
             agent: crate::cloud::agent(&session.listener, Some(REQUEST_TIMEOUT)),
+            lease_agent: crate::cloud::agent(&session.listener, Some(LEASE_TIMEOUT)),
             session,
-            clock,
             retry_pause: Duration::from_millis(500),
         }
     }
@@ -451,53 +457,29 @@ impl Hub for CloudHub {
         }
     }
 
-    fn lease(&self, name: &str, op: LeaseOp) -> Result<LeaseReply> {
+    /// The hub's answer about the `staging` lease (`POST /cloud/v1/staging-lease`). Any answer
+    /// but a lease or its present holder is an error, such as an older hub's 404 for the route:
+    /// it says nothing about who has the lease, so the landing asks again (see `land::lease`).
+    fn lease(&self, _name: &str, op: LeaseOp) -> Result<LeaseReply> {
+        let path = "/staging-lease";
         let body = serde_json::to_vec(&op).map_err(|error| Error::Invalid(error.to_string()))?;
-        let body = Some(("application/json", &body[..]));
-        // Any other answer, such as an older hub's 404 for the route, grants the lease below.
-        if let Sent::Answered { status, text } = self.send("POST", "/staging-lease", body) {
-            let reply = match status {
-                200 => serde_json::from_str(&text).ok().map(LeaseReply::Held),
-                409 => serde_json::from_str(&text).ok().map(LeaseReply::Busy),
-                _ => None,
-            };
-            if let Some(reply) = reply {
-                return Ok(reply);
-            }
+        let sent = self.send_with(
+            &self.lease_agent,
+            &self.session.tokens.work_token,
+            "POST",
+            path,
+            Some(("application/json", &body)),
+        );
+        match sent {
+            Sent::Answered { status: 409, text } => serde_json::from_str(&text)
+                .map(LeaseReply::Busy)
+                .map_err(|error| Error::Invalid(format!("POST {path}: {error}"))),
+            sent => sent.decode("POST", path).map(LeaseReply::Held),
         }
-        let (holder, ttl_s, payload) = match op {
-            LeaseOp::Acquire {
-                holder,
-                ttl_s,
-                payload,
-                ..
-            }
-            | LeaseOp::Renew {
-                holder,
-                ttl_s,
-                payload,
-                ..
-            } => (holder, ttl_s, payload),
-            other @ LeaseOp::Release { .. } => {
-                return Ok(LeaseReply::Held(Lease {
-                    name: name.to_owned(),
-                    holder: format!("{other:?}"),
-                    machine: self.session.tokens.machine.clone(),
-                    expires_at: self.clock.now(),
-                    payload: serde_json::Value::Null,
-                    waiters: Vec::new(),
-                }));
-            }
-        };
-        let ttl = f64::from(u32::try_from(ttl_s).unwrap_or(u32::MAX));
-        Ok(LeaseReply::Held(Lease {
-            name: name.to_owned(),
-            holder,
-            machine: self.session.tokens.machine.clone(),
-            expires_at: self.clock.now().plus_seconds(ttl),
-            payload: payload.unwrap_or(serde_json::Value::Null),
-            waiters: Vec::new(),
-        }))
+    }
+
+    fn lands_without_lease(&self) -> bool {
+        true
     }
 
     fn feed(&self, since: ignite_core::ids::Seq, _wait_s: u32) -> Result<FeedBatch> {

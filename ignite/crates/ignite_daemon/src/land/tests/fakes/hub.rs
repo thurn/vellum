@@ -21,6 +21,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
 use ignite_core::traits::{Clock, Error, Hub, Result};
 
+pub type Unanswered = Box<dyn FnMut(&LeaseOp) -> bool + Send>;
 pub type AcquireHook = Box<dyn Fn(&serde_json::Value) + Send>;
 
 /// The fake hub, with leases that expire by the clock. `landed_down` makes only `POST /landed`
@@ -38,6 +39,9 @@ pub struct LeaseHub {
     pub released: Mutex<Vec<String>>,
     /// Called with what the holder said of itself after each lease it acquires.
     pub acquire_hook: Mutex<Option<AcquireHook>>,
+    /// Makes this the hub of a cloud session, which gives no usable answer to each lease
+    /// operation for which this returns true.
+    pub unanswered: Mutex<Option<Unanswered>>,
     pub landed_down: AtomicBool,
     /// When set, `POST /landed` answers with `Error::Conflict` carrying this message.
     pub landed_conflict: Mutex<Option<String>>,
@@ -263,7 +267,15 @@ impl Hub for LeaseHub {
         }
         self.hub.landed(landed)
     }
+    fn lands_without_lease(&self) -> bool {
+        self.unanswered.lock().unwrap().is_some()
+    }
     fn lease(&self, name: &str, op: LeaseOp) -> Result<LeaseReply> {
+        if let Some(unanswered) = self.unanswered.lock().unwrap().as_mut()
+            && unanswered(&op)
+        {
+            return Err(Error::Unreachable("the hub answered 503".to_owned()));
+        }
         let now = self.clock.now();
         let mut leases = self.leases.lock().unwrap();
         let live = leases

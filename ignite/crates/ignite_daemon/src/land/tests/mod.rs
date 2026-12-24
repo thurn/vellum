@@ -110,6 +110,7 @@ fn world_with(
         acquired: Mutex::default(),
         released: Mutex::default(),
         acquire_hook: Mutex::default(),
+        unanswered: Mutex::default(),
         landed_down: AtomicBool::new(false),
         landed_conflict: Mutex::new(None),
         landed_attempts: Mutex::default(),

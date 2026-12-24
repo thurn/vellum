@@ -32,7 +32,7 @@ use ignite_store::{Result, StoreError};
 pub const MARKER: &str = "space-shortfall";
 
 /// How many batches of free pages one pass gives back while short of space: 1 GiB at
-/// 16 MiB a batch, each its own short write.
+/// 16 MiB a batch.
 const RELEASE_BATCHES: u32 = 64;
 
 /// Artifacts older than this, other than the newest of each kind, are deleted while short of

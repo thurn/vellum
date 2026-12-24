@@ -3460,5 +3460,10 @@
     "label": "A landing gate no longer records a check whose family runs after `master` moves as a displaced catch, and neither a release train's round nor the gate of a train's repair runs one that an older receipt names. On December 23 `client-startup-counts` took 14 minutes of train 33's first round on jarvis and 43 minutes of its repair's landing on cygnus.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A cloud landing that waits for the `staging` lease keeps its place and its pass when the hub answers with an error or not at all, and the hub's upkeep releases free database pages in transactions of about 0.1 seconds. At 4:30:52 PM Pacific on December 23 nine landings took such an answer for a grant and lost passes of 872 to 2,725 seconds, 4.6 hours in all. In the last part of the hub's log, 101 of 264 slow lease requests waited 10 seconds or more, and releasing pages took 10.8 to 22.6 seconds in each of the last four upkeep rounds.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
