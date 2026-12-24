@@ -16,7 +16,7 @@ Reveler from its nodes, so those abilities stay rejected by their own readers.
 from __future__ import annotations
 
 from ..build import Build
-from ..costs import mana_cost
+from ..keywords_params import MANA, checked_cost, printed
 from ..node import Node, Unsupported
 from ..registry import CONDITIONS, KEYWORDS, KeywordReader
 
@@ -49,8 +49,7 @@ def keyed(name: str) -> KeywordReader:
             raise Unsupported(
                 f"keyword {name}: a cost of more than mana", f"keyword:{name}.cost"
             )
-        mana = mana_cost(value)
-        build.description = oracle
+        mana = checked_cost(name, value, printed(oracle, build, rf"{oracle} ({MANA})")[1])
         build.casting.append(f"CastingOption::keyed(CostKeyword::{keyword}, {mana})")
         return None
 

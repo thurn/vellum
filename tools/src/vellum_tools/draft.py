@@ -397,12 +397,20 @@ def compose(
             (Clause(f"Layout {record.get('layout')}", "requires a manual definition"),),
         )
     part = compose_face(record, 0, entry, fallback, source_note, audit)
-    code = part.expression + ".card()" + creating(part.build) if part.expression else ""
+    above = preamble(part.build)
+    code = part.expression
+    # A bestow card also holds its face's bestowed form, so the face is named first.
+    if any(o.startswith("CastingOption::Bestow(") for o in part.build.casting) and code:
+        above += f"const FACE: Face = {code};\n"
+        code = f"card(Card::{set_groups.camel(faces[0].name)}, &[FACE, FACE.bestowed()])"
+    elif code:
+        code += ".card()"
+    code += creating(part.build) if code else ""
     return Draft(
         code,
         part.unresolved,
         part.note,
-        preamble(part.build) if code else "",
+        above if code else "",
         part.audits if code else (),
     )
 
