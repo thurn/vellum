@@ -67,9 +67,10 @@ fn resolving<T>(
     let mut resolution = Resolution::new(entry, &ASKS, TargetPlaces::default(), None);
     x.events.asking.begin(answers, false).unwrap();
     let result = act(&mut Game::new(s, t, &mut x.events), &mut resolution);
+    let question = resolution.question.take();
     x.events.asking.end();
     crate::facade::continuous::layers::refresh(s, t, &mut x.events).unwrap();
-    (result, resolution.question.take())
+    (result, question)
 }
 
 /// The answer that picks `option` of `d`.
