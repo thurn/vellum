@@ -260,8 +260,13 @@ def static_objects(value: object, build: Build) -> str:
     `SelfRef` is the permanent itself, a `Typed` filter the permanents it accepts (less
     this one for `Another`), and an enchanted or equipped creature what this is attached
     to."""
-    node = Node(value, "static affected")
+    # Imported here: the bridge module imports this one.
+    from .bridge.b14_casting import lords, on_battlefield
+
+    node = Node(on_battlefield(value), "static affected")
     kind = node.take("type")
+    if kind == "And":
+        return lords(value, build)
     if kind == "SelfRef":
         node.finish()
         return "Objects::This"

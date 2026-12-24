@@ -31,6 +31,7 @@ NOTHING: Json = {
     "target": None,
 }
 UNCHOSEN = [{"type": "NoRepeatThisGame"}]
+UNCHOSEN_THIS_TURN = [{"type": "NoRepeatThisTurn"}]
 
 
 def modal_ability(value: Json, build: Build, trigger: str) -> Ability:
@@ -108,6 +109,9 @@ def mode_count(
     is empty for one."""
     if constraints == UNCHOSEN and number(least, 1) == 1 and most == 1:
         return "Choose one that hasn't been chosen —", "ModeCount::ONE_UNCHOSEN"
+    if constraints == UNCHOSEN_THIS_TURN and number(least, 1) == 1 and most == 1:
+        words = "Choose one that hasn't been chosen this turn —"
+        return words, "ModeCount::ONE_UNCHOSEN_THIS_TURN"
     if constraints not in (None, []):
         raise Unsupported("modal: unsupported constraints", "modal.constraints")
     if not isinstance(least, int) or not isinstance(most, int):
