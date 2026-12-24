@@ -459,8 +459,7 @@ impl Ctx {
             .or_else(|| self.grant_hexproof_together(effect, next))
             .or_else(|| self.shuffle_then_mill(effect, next))
             .or_else(|| self.counter_on_one_of_targets(effect, next))
-            .or_else(|| self.any_opponent_may(effect, next))
-            .or_else(|| self.opponent_gains_control(effect, next))
+            .or_else(|| self.this_way_pair(effect, next))
     }
 
     /// Render an instruction whose wording can depend on the preceding instruction.

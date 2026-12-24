@@ -5,12 +5,63 @@ use super::Ctx;
 use super::filters::Kind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
-use crate::{Arrival, CardDef, Zone};
+use crate::{AbilityIx, Arrival, CardDef, Condition, Zone};
 
 impl Ctx {
+    /// Life gained, after what the instruction before did where the amount counts that.
+    pub(super) fn gain_life(&mut self, player: Players, amount: Amount) -> String {
+        if amount == Amount::ThatMany {
+            if let Some(cards) = self.shuffled_this_way.take() {
+                return self.stated(player, ("gain", "gains"), |_| {
+                    format!("life equal to {cards}")
+                });
+            }
+            if let Some(cause) = self.life_cause() {
+                return self.stated(player, ("gain", "gains"), |_| cause);
+            }
+        }
+        self.stated(player, ("gain", "gains"), |c| c.quantity(amount, "life"))
+    }
+
+    /// Life lost, noted for a gain of that much after it.
+    pub(super) fn lose_life(&mut self, player: Players, amount: Amount) -> String {
+        self.lost_this_way = true;
+        self.destroyed_this_way = None;
+        self.stated(player, ("lose", "loses"), |c| {
+            if matches!(amount, Amount::Count(_)) {
+                format!("life equal to {}", c.amount(amount))
+            } else {
+                c.quantity(amount, "life")
+            }
+        })
+    }
+
+    /// A reflexive ability, which calls what it carries "X" after a cost with {X} in it.
+    pub(super) fn reflexive_with(
+        &mut self,
+        condition: Option<Condition>,
+        ability: AbilityIx,
+        carrying: Option<&Amount>,
+    ) -> Vec<String> {
+        self.carried_x = self.paid_x && carrying == Some(&Amount::ThatMany);
+        let clauses = self.reflexive(condition, ability);
+        self.carried_x = false;
+        clauses
+    }
+
+    /// Two instructions that are one sentence.
+    pub(super) fn this_way_pair(
+        &mut self,
+        first: &crate::effect::Effect,
+        second: &crate::effect::Effect,
+    ) -> Option<String> {
+        self.any_opponent_may(first, second)
+            .or_else(|| self.opponent_gains_control(first, second))
+    }
+
     /// What a [`Amount::ThatMany`] of life gained is for, after a loss of life or a destruction
     /// of every permanent of a kind.
-    pub(super) fn life_cause(&mut self) -> Option<String> {
+    fn life_cause(&mut self) -> Option<String> {
         if let Some(noun) = self.destroyed_this_way.take() {
             return Some(format!("1 life for each {noun} destroyed this way"));
         }
@@ -60,12 +111,8 @@ impl Ctx {
 
     /// "Any opponent may sacrifice a creature of their choice. If a player does, ...": each
     /// opponent may in turn, and what follows happens once if any did.
-    pub(super) fn any_opponent_may(
-        &mut self,
-        each: &crate::Effect,
-        then: &crate::Effect,
-    ) -> Option<String> {
-        use crate::effect::{Comparison, Condition, Effect};
+    fn any_opponent_may(&mut self, each: &crate::Effect, then: &crate::Effect) -> Option<String> {
+        use crate::effect::{Comparison, Effect};
         let (
             &Effect::ForEachPlayer {
                 players: Players::EachOpponent,
@@ -101,7 +148,7 @@ impl Ctx {
 
     /// "An opponent gains control of this artifact": the choice of the opponent and the change
     /// of control are one sentence.
-    pub(super) fn opponent_gains_control(
+    fn opponent_gains_control(
         &mut self,
         choose: &crate::Effect,
         modify: &crate::Effect,
