@@ -119,6 +119,12 @@ struct Candidate {
     cause: Option<&'static str>,
 }
 
+/// The name of each face of the card. A question names the face that is up, so a back face's
+/// question doesn't name `def.name`.
+fn face_names(def: &'static CardDef) -> impl Iterator<Item = &'static str> {
+    def.face_ixs().map(|face| def.face_name(face))
+}
+
 /// What a recorded seat's decision is: its kind, what it asks, what asks it.
 fn question_of(recorded: &[String]) -> Vec<&str> {
     // Before the first turn, how many cards an opening hand offers to act with is part of the
@@ -366,11 +372,11 @@ fn select(
                 .iter()
                 .any(|c| c.starts_with("prompt mulligan") || c.starts_with("prompt put-on-bottom"))
     };
-    let mine = [
-        format!("resolving {}", def.name),
-        format!("casting {}", def.name),
-        format!("asking about {}", def.name),
-    ];
+    let mine: Vec<String> = face_names(def)
+        .flat_map(|name| {
+            ["resolving", "casting", "asking about"].map(|what| format!("{what} {name}"))
+        })
+        .collect();
     let asks = |r: &Recorded| {
         r.step_choices.is_some()
             || r.conditions.iter().flatten().any(|c| mine.contains(c))
