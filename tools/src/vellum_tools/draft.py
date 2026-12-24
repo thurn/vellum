@@ -316,6 +316,7 @@ def face_expression(
     listed = phase_draft.delayed.placed(
         [ability.expression(index) for index, ability in enumerate(abilities)],
         build.delayed,
+        build.statics,
     )
     # Flanking is a keyword bit and a triggered ability, and the definition check refuses the
     # bit without the ability (`KEYWORD_ABILITIES` in `vellum_card_build`).
@@ -341,9 +342,13 @@ def face_expression(
     return expression
 
 
-def preamble(build: Build) -> str:
-    """The `use` lines and card-local statics a draft needs above `pub static CARD`."""
-    return "".join(f"{line}\n" for line in [*sorted(build.uses), *build.statics])
+def preamble(build: Build, expression: str | None = None) -> str:
+    """The `use` lines and card-local statics a draft needs above `pub static CARD`, whose
+    abilities `expression` holds."""
+    statics = build.statics
+    if expression is not None:
+        statics = phase_draft.hoist.referenced(statics, expression)
+    return "".join(f"{line}\n" for line in [*sorted(build.uses), *statics])
 
 
 def compose(
@@ -363,7 +368,8 @@ def compose(
     part = compose_face(record, 0, entry, fallback, source_note, audit)
     name = set_groups.camel(faces[0].name)
     above, code = b13_keywords.card_of(part.expression, name, part.build)
-    above, code = preamble(part.build) + above, code and code + creating(part.build)
+    above = preamble(part.build, f"{above}\n{code}") + above
+    code = code and code + creating(part.build)
     return Draft(
         code,
         part.unresolved,

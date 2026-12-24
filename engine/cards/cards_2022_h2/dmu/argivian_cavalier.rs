@@ -9,7 +9,7 @@
 
 use crate::prelude::*;
 
-static SOLDIER: CardDef = Token::SoldierToken.card();
+static SOLDIER: CardDef = Token::SoldierTokenW.card();
 
 pub static CARD: CardDef = Printed::ArgivianCavalier
     .abilities(&[

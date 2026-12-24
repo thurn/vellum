@@ -195,6 +195,28 @@ def target_spec(kind: str, filters: list[str], up_to: TargetCounts | None) -> st
     return f"TargetSpec::one(TargetKind::{kind}, {filter_code})"
 
 
+def all_of(filters: list[str]) -> str:
+    if len(filters) > 1:
+        return f"Filter::All(&[{', '.join(filters)}])"
+    return filters[0] if filters else "Filter::Any"
+
+
+def any_of(options: list[list[str]]) -> str:
+    """The filter that accepts what any one of `options` accepts, each a list of filters
+    that must all hold. A term that reads a number or a target as the game runs ("with mana
+    value X", "that targets a permanent you control") and that every option holds is written
+    once, around the alternatives, since a definition may hold only one such term."""
+    shared = [
+        term
+        for term in options[0]
+        if ("_x()" in term or term.startswith("Filter::Targets"))
+        and all(term in other for other in options[1:])
+    ]
+    rest = [all_of([t for t in option if t not in shared]) for option in options]
+    joined = f"Filter::AnyOf(&[{', '.join(rest)}])"
+    return all_of([joined, *shared])
+
+
 def read_typed(node: Node, build: Build, targeted: bool) -> tuple[str, list[str], bool]:
     """The target kind, the filters, and whether a card type narrowed them, of a `Typed`
     node's `type_filters`, `controller` and `properties`."""
@@ -461,15 +483,11 @@ def or_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
         if not typed and kind != "Spell":
             raise Unsupported("target:Or member with no type", "target:Or.filters")
         kinds.add(kind)
-        options.append(
-            f"Filter::All(&[{', '.join(filters)}])"
-            if len(filters) > 1
-            else (filters or ["Filter::Any"])[0]
-        )
+        options.append(filters)
     if len(kinds) != 1 or len(options) < 2:
         raise Unsupported("target:Or of different kinds", "target:Or.kinds")
     (kind,) = kinds
-    filter_code = f"Filter::AnyOf(&[{', '.join(options)}])"
+    filter_code = any_of(options)
     spec = f"TargetSpec::one(TargetKind::{kind}, {filter_code})"
     return Target(spec + ".other()" if other else spec, "target()", kind=kind)
 

@@ -179,8 +179,8 @@ def dig(code: Node, build: Build) -> str:
         return f"dig(you(), {look}, {taken}, {order})"
     if taken:
         return (
-            f"Effect::Dig {{ player: you(), library: None, look: {look_amount}, take: {taken}, "
-            f"top: 0, top_optional: false, rest: LibraryRest::Bottom({order}) }}"
+            f"dig_looking(you(), {look_amount}, {taken}, "
+            f"LibraryRest::Bottom({order}))"
         )
     choose = (
         f"&Choose {{ count: {count}, up_to: {str(up_to).lower()}, filter: {card}, "
@@ -188,8 +188,7 @@ def dig(code: Node, build: Build) -> str:
     )
     if look is None:
         return (
-            f"Effect::Dig {{ player: you(), library: None, look: {look_amount}, "
-            f"take: Taken::Choose({choose}), top: 0, top_optional: false, rest: {rest} }}"
+            f"dig_looking(you(), {look_amount}, Taken::Choose({choose}), {rest})"
         )
     return f"dig_choose(you(), {look}, {choose}, {rest})"
 

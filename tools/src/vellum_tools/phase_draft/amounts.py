@@ -263,6 +263,7 @@ def source_object(name: str, build: Build) -> str:
         if targets:
             raise reject(kind, "a target and a trigger object both apply")
     elif len(targets) == 1:
+        build.uses.add("use vellum_card::SpecIx;")
         candidates.append(f"Objects::Target(SpecIx::new({targets[0]}))")
     elif len(targets) > 1:
         raise reject(kind, "several targets apply")

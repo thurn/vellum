@@ -423,6 +423,32 @@ class Build:
         self.uses = set(uses)
 
 
+def put_onto(
+    build: Build,
+    objects: str,
+    player: str = "",
+    tapped: bool = False,
+    attacking: str = "",
+) -> str:
+    """The `put_onto_battlefield(..)` of `objects`, under `player`'s control when one is
+    given. It writes a `PutOnto` literal only for what the helper leaves at its default, so
+    a new field of the struct keeps the helper's value."""
+    base = (
+        f"onto_battlefield_under({objects}, {player})"
+        if player
+        else f"onto_battlefield({objects})"
+    )
+    changes: list[str] = []
+    if tapped:
+        changes.append("tapped: true")
+    if attacking:
+        changes.append(f"attacking: {attacking}")
+    if not changes:
+        return f"put_onto_battlefield(&{base})"
+    build.uses.add("use vellum_card::PutOnto;")
+    return f"put_onto_battlefield(&PutOnto {{ {', '.join(changes)}, ..{base} }})"
+
+
 @dataclass(frozen=True)
 class Ability:
     """One ability's builder and effects, which can be combined for a spell."""

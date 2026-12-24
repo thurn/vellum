@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 from .amounts import amount
-from .build import Build, Target
+from .build import Build, Target, put_onto
 from .effects import affected, targeted
 from .node import Node, Unsupported, fixed, items, node_kind, number
 from .registry import (
@@ -212,17 +212,17 @@ def from_hand(code: Node, build: Build) -> str:
         if len(filters) > 1
         else (filters[0] if filters else "Filter::Any")
     )
-    entering = (
-        "Some(Attacking::Players(Defenders::EachOpponent))" if attacking else "None"
-    )
+    entering = ""
+    if attacking:
+        build.uses.add("use vellum_card::Defenders;")
+        entering = "Some(Attacking::Players(Defenders::EachOpponent))"
     build.chose_itself = True
+    put = put_onto(build, "those()", tapped=tapped, attacking=entering)
     return (
         "sequence(&[may_choose_hidden(you(), "
         f"cards_in(Zone::Hand, &you(), {filter_}), "
         "Prompt::new(Purpose::Look).most(1).places(Place::Battlefield, Place::None)), "
-        "put_onto_battlefield(&PutOnto { objects: those(), under: None, "
-        f"tapped: {str(tapped).lower()}, linked: false, attacking: {entering}, "
-        "counters: &[], changed: &[], attacking_if: None })])"
+        f"{put}])"
     )
 
 

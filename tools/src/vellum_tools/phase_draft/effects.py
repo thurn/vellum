@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from .amounts import amount
-from .build import Build, Scope, Target
+from .build import Build, Scope, Target, put_onto
 from .costs import mana_cost
 from .node import Node, Unsupported, fixed, node_kind, tag
 from .registry import (
@@ -343,12 +343,7 @@ def return_exiled(under_yours: object, build: Build) -> str:
         )
     # The hand-written flicker uses `put_onto_battlefield`: only that effect renders as
     # one sentence, "Exile target creature, then return it to the battlefield".
-    build.uses.add("use vellum_card::PutOnto;")
-    under = "Some(you())" if under_yours else "None"
-    return (
-        f"put_onto_battlefield(&PutOnto {{ objects: those(), under: {under}, "
-        "tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None })"
-    )
+    return put_onto(build, "those()", "you()" if under_yours else "")
 
 
 def end_of_turn(value: object, build: Build) -> str:

@@ -214,6 +214,21 @@ pub const fn onto_battlefield_under(objects: Objects, player: Players) -> PutOnt
     }
 }
 
+/// "Put [objects] onto the battlefield", each under its owner's control, untapped and not
+/// linked: the [`PutOnto`] for [`put_onto_battlefield`] that names no new controller.
+pub const fn onto_battlefield(objects: Objects) -> PutOnto {
+    PutOnto {
+        objects,
+        under: None,
+        tapped: false,
+        linked: false,
+        attacking: None,
+        counters: &[],
+        changed: &[],
+        attacking_if: None,
+    }
+}
+
 /// [`Effect::PutIntoLibrary`]: "put [objects] into their owners' libraries [position]".
 pub const fn put_into_library(objects: Objects, position: LibraryPosition) -> Effect {
     Effect::PutIntoLibrary { objects, position }
@@ -294,6 +309,20 @@ pub const fn dig_choose(
     }
 }
 
+/// [`Effect::Dig`] of a number worked out as it resolves: "look at the top [look] cards of
+/// your library", take some into your hand and put the rest where `rest` names.
+pub const fn dig_looking(player: Players, look: Amount, take: Taken, rest: LibraryRest) -> Effect {
+    Effect::Dig {
+        player,
+        library: None,
+        look,
+        take,
+        top: 0,
+        top_optional: false,
+        rest,
+    }
+}
+
 /// [`Effect::Dig`]: "[player] looks at the top [look] cards of their library", takes some
 /// into their hand, puts `top` on top of their library in any order, and puts the rest on
 /// the bottom.
@@ -312,6 +341,20 @@ pub const fn dig_with_top(
         top,
         top_optional: false,
         rest: LibraryRest::Bottom(rest),
+    }
+}
+
+/// [`Effect::Dig`] of a number worked out as it resolves: "look at the top [look] cards of
+/// your library", take some into your hand and put the rest where `rest` names.
+pub const fn dig_looking(player: Players, look: Amount, take: Taken, rest: LibraryRest) -> Effect {
+    Effect::Dig {
+        player,
+        library: None,
+        look,
+        take,
+        top: 0,
+        top_optional: false,
+        rest,
     }
 }
 

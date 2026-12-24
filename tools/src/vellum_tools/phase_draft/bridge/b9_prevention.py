@@ -63,9 +63,9 @@ def scoped(build: Build) -> None:
 
 def shield(to: str, prevention: str, side: str, combat: bool, source: str = "") -> str:
     return (
-        f"Effect::PreventDamage {{ to: {to}, prevention: Prevention::{prevention}, "
-        f"from: {f'Some(&{source})' if source else 'None'}, side: PreventSide::{side}, "
-        f"combat_only: {'true' if combat else 'false'} }}"
+        f"prevent_damage({to}, Prevention::{prevention}, "
+        f"{f'Some(&{source})' if source else 'None'}, PreventSide::{side}, "
+        f"{'true' if combat else 'false'})"
     )
 
 

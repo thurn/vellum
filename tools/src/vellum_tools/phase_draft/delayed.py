@@ -214,9 +214,30 @@ FIRST_INDEX: re.Pattern[str] = re.compile(
 LAST_INDEX: re.Pattern[str] = re.compile(r"\breflexive\((?:[^;]*?), (\d+)\)")
 
 
-def placed(own: list[str], delayed: list[str]) -> list[str]:
+REFLEXIVE_ABILITY = "Ability::triggered(&Trigger::REFLEXIVE)"
+
+
+def paired(listed: list[str]) -> list[str]:
+    """Each `reflexive(..)` naming the reflexive ability listed right after its own. A
+    reader counts that index in the order it reads Phase's lists, which the face's order
+    can differ from."""
+    for position, text in enumerate(listed):
+        found = LAST_INDEX.search(text)
+        after = position + 1
+        if found is None or after >= len(listed):
+            continue
+        if not listed[after].startswith(REFLEXIVE_ABILITY):
+            continue
+        listed[position] = f"{text[: found.start(1)]}{after}{text[found.end(1) :]}"
+    return listed
+
+
+def placed(
+    own: list[str], delayed: list[str], statics: list[str] | None = None
+) -> list[str]:
     """The face's abilities: `own`, then the abilities of `delayed` in order, with every
-    placeholder replaced by the index its ability gets. Raises `Unsupported` when an
+    placeholder, there and in the card-local `statics` that abilities share, replaced by the
+    index its ability gets. Raises `Unsupported` when an
     ability refers to an index the face does not have: the generated file would panic when
     the definition is evaluated at compile time."""
 
@@ -230,8 +251,17 @@ def placed(own: list[str], delayed: list[str]) -> list[str]:
 
         return PLACED.sub(index, text)
 
-    listed = [resolved(text) for text in [*own, *delayed]]
+    listed = paired([resolved(text) for text in [*own, *delayed]])
+    if statics is not None:
+        statics[:] = [resolved(text) for text in statics]
     for text in listed:
+        # CR 702.16: the color a resolving effect's controller chooses; a static ability
+        # makes no such choice, and the engine refuses the definition.
+        if "static_ability(" in text and "Protection::ChosenColor" in text:
+            raise Unsupported(
+                "protection from the chosen color in a static ability",
+                "static:Protection.ChosenColor",
+            )
         for pattern in (FIRST_INDEX, LAST_INDEX):
             for found in pattern.finditer(text):
                 if int(found[1]) >= len(listed):

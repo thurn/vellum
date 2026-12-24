@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
+from dataclasses import replace
 from typing import cast
 
 from . import card_store, render_diff, set_groups
 from .draft import Audit, Candidate, Clause, Draft, FaceDraft, compose_face
+from .phase_draft.hoist import TRIGGER_CONST, referenced
 
 Json = card_store.Json
 
@@ -58,6 +60,7 @@ def compose(
     if unresolved or not all(part.expression for part in parts):
         note = next((part.note for part in parts if part.note), source_note)
         return Draft("", tuple(unresolved), note)
+    parts = distinct_triggers(parts)
     statics, clash = merged_statics(parts)
     if clash:
         reason = "Two faces define different card-local statics of this name"
@@ -78,7 +81,9 @@ def compose(
         expression,
         (),
         next((part.note for part in parts if part.note), source_note),
-        "".join(f"{line}\n" for line in [*uses, *statics]),
+        "".join(
+            f"{line}\n" for line in [*uses, *referenced(statics, expression)]
+        ),
         front_audits(parts),
     )
 
@@ -107,6 +112,28 @@ def unsupported_shape(record: Json) -> list[Clause]:
             )
         ]
     return []
+
+
+def distinct_triggers(parts: list[FaceDraft]) -> list[FaceDraft]:
+    """`parts` with a later face's hoisted triggers renamed where an earlier face has a
+    const of the same name: each face numbers its own, and the card's file holds them
+    all."""
+    taken: set[str] = set()
+    renamed: list[FaceDraft] = []
+    for part in parts:
+        expression = part.expression
+        statics = part.build.statics
+        for name in [m[1] for s in statics if (m := TRIGGER_CONST.match(s))]:
+            new = name
+            while new in taken:
+                new = f"TRIGGER_{int(new.removeprefix('TRIGGER_')) + 100}"
+            if new != name:
+                pattern = rf"\b{name}\b"
+                expression = re.sub(pattern, new, expression)
+                statics[:] = [re.sub(pattern, new, s) for s in statics]
+            taken.add(new)
+        renamed.append(replace(part, expression=expression))
+    return renamed
 
 
 def merged_statics(parts: list[FaceDraft]) -> tuple[list[str], str]:
