@@ -19,7 +19,8 @@
 //! A landing by verdict gates on its base, which may be older than the tip. A check that fails
 //! there too is not this change's fault, but it may be fixed at the tip, so nothing is filed.
 //! The gate runs again without it, and the landing runs it on the replayed commit before the
-//! push (see [`Landing::leave_to_replay`]). When the hub records every failure as a regression
+//! push (see [`Landing::leave_to_replay`]). A check that is incomplete there goes the same way
+//! (see [`Landing::leave_incomplete`]). When the hub records every failure as a regression
 //! whose fix landed between that base and the tip, the landing skips the comparison at the
 //! base, which would build the base in a landing tree only to find the failures there (see
 //! [`Landing::fixed_since_base`]). The same applies when the base was the tip and `staging` moved
@@ -100,12 +101,14 @@ impl Landing {
     /// `excused` and runs the gate again. If staging advances during the gate or baseline check
     /// and touches an input of a confirmed failing check, returns the new tip and the partial
     /// passing families for the caller to rebase and carry over before filing any regression.
+    #[allow(clippy::too_many_lines)] // One gate and every way its faults can be settled.
     pub(super) fn gate_pass(
         &self,
         ctx: &Context,
         pass: &Pass<'_>,
         excused: &mut Excused,
     ) -> Result<GateRun, MovedTip> {
+        let mut left_incomplete = 0;
         loop {
             let gated = self
                 .gate
@@ -123,6 +126,12 @@ impl Landing {
                 .confirmed_failures()
                 .filter(|failed| !failed.iter().any(|c| excused.contains_key(c)))
             else {
+                if left_incomplete < INCOMPLETE_ROUNDS
+                    && Self::leave_incomplete(pass, &gated, excused)
+                {
+                    left_incomplete += 1;
+                    continue;
+                }
                 note_older_base(pass, &mut gated, excused);
                 return Ok(gated);
             };
@@ -425,6 +434,10 @@ fn families_of(checks: &[CheckName], families: &[String]) -> Vec<String> {
 /// [`Landing::file_at_tip`]). Each comparison runs only the failing checks, which costs minutes;
 /// a rebase runs the whole gate, which cost 40 to 70 minutes in a cloud container.
 const TIP_CHASES: u32 = 5;
+
+/// How many times one pass runs its gate again without the checks that were incomplete. A gate
+/// without them may choose others, so a fault of the machine could go on finding new ones.
+const INCOMPLETE_ROUNDS: u32 = 3;
 
 /// Why a landing that needed a landing tree at once found none.
 pub(super) const NO_FREE_TREE: &str = "no landing tree is free";

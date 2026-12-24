@@ -3795,5 +3795,10 @@
     "label": "In a release train's round, listings start after the round's builds of the directories they read, and `cargo tree` no longer waits for a core. On December 24, 2026 the first round of train 37 took 54 minutes and recorded 1,053 seconds of `tip-round:build-outputs`, all behind its own commands. Judge it by both figures on the next two trains, and by the median and ninth in ten of all landings.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A cloud landing whose gate leaves a check incomplete on a base older than `staging` runs that check on the replayed commit and keeps the rest of its first pass, and a file that a check changes and restores makes only the checks that read it incomplete. In the 6 hours to 10:35 AM Pacific on December 24, 2026, 17 passes of 11 tickets were thrown away for this after 194 minutes. Judge it after 10 cloud landings by the passes lost to an incomplete base and by the median and ninth in ten of all landings.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

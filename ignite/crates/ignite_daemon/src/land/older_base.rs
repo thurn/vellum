@@ -71,25 +71,63 @@ impl Landing {
         failed: &[CheckName],
         excused: &mut Excused,
     ) -> bool {
+        Self::leave_as(pass, failed, excused, "failing at the base too")
+    }
+
+    /// Leaves the incomplete checks of `gated` to the replay as well, so that the rest of the
+    /// gate counts, when that gate is on a base older than the tip. A check that could not run
+    /// on the old base may run on the tip, and one that is incomplete on the replay too refuses
+    /// the landing. `false` when only a whole gate on the tip can judge the change: a family
+    /// could not be listed, a build failed, or the check is one of the ticket's own regressions,
+    /// which the gate itself must see pass.
+    ///
+    /// In the six hours to 10:35 AM Pacific on 2026-12-24, 17 passes of cloud landings ended
+    /// with an incomplete gate at an older base, and the landings ran their whole gate again.
+    /// The lost passes had taken 194 minutes.
+    pub(super) fn leave_incomplete(
+        pass: &Pass<'_>,
+        gated: &GateRun,
+        excused: &mut Excused,
+    ) -> bool {
+        if !pass.replays || pass.repair.is_some() || !on_older_base(pass, excused) {
+            return false;
+        }
+        let Some(checks) = gated.incomplete_checks() else {
+            return false;
+        };
+        let judged_here = |c: &CheckName| excused.contains_key(c) || pass.own.contains(c);
+        !checks.iter().any(judged_here)
+            && Self::leave_as(pass, &checks, excused, "incomplete at the base")
+    }
+
+    /// Leaves `checks` to the replay, and says `why` in the landing's steps.
+    fn leave_as(pass: &Pass<'_>, checks: &[CheckName], excused: &mut Excused, why: &str) -> bool {
         let Some(ticket) = &pass.options.ticket else {
             return false;
         };
         steps::step(format!(
-            "leaving {} to the replay: failing at the base {} too",
-            failed
+            "leaving {} to the replay: {why} ({})",
+            checks
                 .iter()
                 .map(CheckName::as_str)
                 .collect::<Vec<_>>()
                 .join(", "),
             short(&pass.rebased.onto)
         ));
-        excused.extend(failed.iter().map(|check| (check.clone(), ticket.clone())));
+        excused.extend(checks.iter().map(|check| (check.clone(), ticket.clone())));
         true
     }
 }
 
-/// The checks a gate on a base older than the tip left out because they fail there too, which
-/// the landing runs on the replayed commit instead: those that `excused` lists under the landing
+/// Whether the gate of `pass` judges the change on a base that is not the tip: the base is
+/// older, or it left checks to the replay because the tip moved. A stopped landing asks nothing.
+fn on_older_base(pass: &Pass<'_>, excused: &Excused) -> bool {
+    let left = left_to_replay(excused, pass.options.ticket.as_ref(), pass.own);
+    (!pass.onto_tip || !left.is_empty()) && !steps::stop_requested()
+}
+
+/// The checks a gate on a base older than the tip left out because they fail or are incomplete
+/// there, which the landing runs on the replayed commit instead: those that `excused` lists under the landing
 /// ticket (see [`Landing::leave_to_replay`]) and that ticket does not hold as its own
 /// regressions (`own`). A check excused under another ticket has its regression filed at the tip.
 pub(super) fn left_to_replay(
@@ -105,11 +143,10 @@ pub(super) fn left_to_replay(
 }
 
 /// Marks `gated`, a gate whose failures cannot be compared, when only a gate on the tip can say
-/// whether the change is at fault: it hit incomplete checks, and either its base is older than
-/// the tip or it left checks to the replay because the tip moved.
+/// whether the change is at fault: it is incomplete in a way that [`Landing::leave_incomplete`]
+/// cannot leave to the replay, on a base older than the tip.
 pub(super) fn note_older_base(pass: &Pass<'_>, gated: &mut GateRun, excused: &Excused) {
-    let left = left_to_replay(excused, pass.options.ticket.as_ref(), pass.own);
-    if (!pass.onto_tip || !left.is_empty()) && !steps::stop_requested() {
+    if on_older_base(pass, excused) {
         gated.fails_at_older_base |= gated.has_incomplete();
     }
 }

@@ -682,6 +682,60 @@ fn restoring_files_after_an_edit_during_drain_cannot_resurrect_its_pass_or_failu
     assert_eq!(repaired.run.ran, 2);
 }
 
+/// A check whose manifest entry is invalid here stops the gate. Once the landing leaves it to
+/// its replay, the gate goes on without it, and the rest of the family runs.
+#[test]
+fn a_check_that_cannot_be_keyed_does_not_stop_a_gate_that_leaves_it_out() {
+    let mut world = world(&family("unit", ""), &["src/a.py"], FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.stream_fail_fast = true;
+    world.git.set_tree_id(&world.dir, "original");
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\":\"unit:a\"}\n{\"check\":\"unit:b\",\"inputs\":[\"gone.py\"]}".into();
+    let refused = world.checks.gate(&world.ctx, &tree(), &landing());
+    assert_eq!(refused.incomplete_checks().unwrap()[0].as_str(), "unit:b");
+
+    let ticket = landing().ticket.unwrap();
+    let excused = [(name("unit:b"), ticket)].into();
+    let gated = (world.checks).gate_carrying(&world.ctx, &tree(), &landing(), None, &excused);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    assert_eq!(outcome(&gated.run, "unit:a"), Outcome::Pass);
+}
+
+/// Another check writes over a file while `unit:a` reads it, and puts it back. Only `unit:a`
+/// loses its answer: the files are again what the gate judged, so the other check's pass counts.
+#[test]
+fn a_file_changed_and_restored_during_the_gate_costs_only_the_checks_that_read_it() {
+    let unit = family("unit", "").replace("[\"src\"]", "[\"src/a.py\"]");
+    let other = family("other", "").replace("[\"src\"]", "[\"data/core.json\"]");
+    let files = ["src/a.py", "data/core.json"];
+    let mut world = world(&[unit, other].concat(), &files, FakeHistory::default());
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.config.gate.stream_fail_fast = true;
+    world.git.set_tree_id(&world.dir, "original");
+    let (git, launcher) = (world.git.clone(), world.launcher.clone());
+    let (kept, drafted) = ("a".repeat(40), "b".repeat(40));
+    git.set_object("src/a.py", Oid::new(kept).unwrap());
+    git.set_object("data/core.json", Oid::new("c".repeat(40)).unwrap());
+    *launcher.listing.lock().unwrap() = "{\"check\":\"unit:a\"}\n{\"check\":\"other:b\"}".into();
+    *launcher.on_run.lock().unwrap() = Some(Box::new(move || {
+        git.set_object("src/a.py", Oid::new(drafted.clone()).unwrap());
+    }));
+
+    let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+
+    assert!(!gated.run.passed());
+    assert!(gated.run.incomplete_families.is_empty(), "{gated:?}");
+    assert_eq!(outcome(&gated.run, "unit:a"), Outcome::Incomplete);
+    assert_eq!(outcome(&gated.run, "other:b"), Outcome::Pass);
+    assert_eq!(gated.incomplete_checks().unwrap().len(), 1);
+    assert!(gated.incomplete_text().contains("src/a.py"), "{gated:?}");
+    assert!(!gated.finished.contains("unit"), "{gated:?}");
+    assert!(gated.finished.contains("other"), "{gated:?}");
+    assert_eq!(gated.run.passed_keys.len(), 1);
+}
+
 #[test]
 fn either_rollback_switch_restores_the_check_verbs_full_report() {
     for (limited, stream) in [(false, false), (true, false), (false, true)] {

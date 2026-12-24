@@ -249,3 +249,61 @@ fn left_a_check_and_found_no_tree() -> (World, Vec<Vec<String>>) {
     let gates = judged(&world);
     (world, gates)
 }
+
+/// A world whose `unit:both` cannot run on the landing's base, where `b.txt` holds
+/// "no-calibration", with `later` landed since.
+fn incomplete_at_base(later: &[(&str, &str)]) -> World {
+    let world = in_verdict_mode(world_with_checks(vec![
+        ("unit:both", vec!["a.txt", "b.txt"]),
+        ("other:ok", vec!["d.txt"]),
+    ]));
+    let incomplete = ("unit:both", "b.txt", "no-calibration");
+    world.gate.incomplete_by.lock().unwrap().push(incomplete);
+    world.git.land_other(&[("b.txt", "no-calibration")]);
+    let mine = [("a.txt", "mine"), ("d.txt", "mine")];
+    world.hold("tree-01", "t.1", "local_a", &mine);
+    world.git.land_other(later);
+    world
+}
+
+/// The commits landed since the base let the check run. The landing keeps its base and what its
+/// gate passed, and runs only that check, on the replayed commit.
+#[test]
+fn a_check_incomplete_at_the_base_runs_on_the_replay_and_the_gate_is_kept() {
+    let world = incomplete_at_base(&[("b.txt", "fixed")]);
+    let base = base_of(&world);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(base_of(&world), base, "the ticket tree was not rebased");
+    let passes = world.gate.passes.lock().unwrap().clone();
+    assert_eq!(passes.len(), 2, "{passes:?}");
+    assert!(passes[1].is_empty(), "nothing ran twice: {passes:?}");
+    let runs = world.gate.checks_runs.lock().unwrap().clone();
+    let ran: Vec<_> = runs.iter().map(|(_, ran)| ran.clone()).collect();
+    assert_eq!(ran, vec![vec!["unit:both".to_owned()]], "only the replay");
+    assert_eq!(world.git.pushes().len(), 1);
+    assert!(world.hub.hub.regressions().is_empty());
+    assert!(world.hub.hub.stored_verdicts().is_empty());
+}
+
+/// The check cannot run on the replayed commit either, so nothing says that the change is right
+/// and nothing is pushed.
+#[test]
+fn a_check_still_incomplete_on_the_replay_refuses_the_landing() {
+    let world = incomplete_at_base(&[("c.txt", "unrelated")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(
+        reply
+            .text
+            .contains("unit:both: the replay check did not complete"),
+        "{}",
+        reply.text
+    );
+    assert!(world.git.pushes().is_empty());
+    assert!(world.hub.hub.regressions().is_empty());
+}

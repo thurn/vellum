@@ -1,12 +1,13 @@
 //! Stream the first confirmed diagnostic, finish the current result batch,
 //! and keep the other failures for the next gate of exactly these files.
-use super::{CheckRun, Checks, Context, Item, OpenTree, Outcome, RunOptions};
+use super::{CheckRun, Checks, Context, Excused, Item, OpenTree, Outcome, RunOptions};
 use crate::checks::rule_sample::Forced;
 use crate::checks::{Failure, Final};
-use ignite_core::protocol::hub::{FlakyReport, NewResult};
+use ignite_core::ids::{CheckName, Commit};
+use ignite_core::protocol::hub::{FlakyReport, NewResult, VerdictKey};
 use ignite_core::traits::{CommandSpec, Launcher, RunResult};
 use ignite_store::local::gate_memory;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, PoisonError};
 
 /// Do not release a result from one family before all the other families
@@ -14,24 +15,109 @@ use std::sync::{Mutex, PoisonError};
 #[derive(Default)]
 pub(in crate::checks) struct Pending {
     results: Mutex<(Vec<NewResult>, Vec<FlakyReport>)>,
-    moved: AtomicBool,
+    /// The checks whose inputs changed while they ran, each with those inputs.
+    moved: Mutex<BTreeMap<CheckName, Vec<String>>>,
     pub(super) forced: Option<Forced>,
+    /// The checks the landing left to its replay or knows to fail (see `super::Excused`).
+    excused: BTreeSet<CheckName>,
 }
 
 impl Pending {
-    pub(in crate::checks) fn hold(
-        &self,
-        results: Vec<NewResult>,
-        flaky: Vec<FlakyReport>,
-        moved: bool,
-    ) {
+    pub(in crate::checks) fn hold(&self, results: Vec<NewResult>, flaky: Vec<FlakyReport>) {
         let mut kept = self.results.lock().unwrap_or_else(PoisonError::into_inner);
-        if moved {
-            self.moved.store(true, Ordering::SeqCst);
-        }
         kept.0.extend(results);
         kept.1.extend(flaky);
     }
+
+    /// Drops from `broken`, listed checks that cannot be keyed, those this gate leaves out
+    /// anyway: a check whose manifest entry is invalid on an old base is run on the replay.
+    pub(in crate::checks) fn drop_excused(&self, broken: &mut Vec<Failure>) {
+        broken.retain(|failure| !self.excused.contains(&failure.check));
+    }
+
+    /// Notes each check of `finals` that has an input in `moved`, the paths that changed while
+    /// the checks ran.
+    pub(in crate::checks) fn note_moved(&self, finals: &[Final], moved: &BTreeSet<String>) {
+        if moved.is_empty() {
+            return;
+        }
+        let mut noted = self.moved.lock().unwrap_or_else(PoisonError::into_inner);
+        for (keyed, ..) in finals {
+            let inputs = keyed.inputs.iter().map(|(path, _)| path);
+            let paths: Vec<String> = inputs.filter(|p| moved.contains(*p)).cloned().collect();
+            if !paths.is_empty() {
+                noted.insert(keyed.listed.check.clone(), paths);
+            }
+        }
+    }
+}
+
+/// Up to three of `paths`, and how many more there are.
+fn some_of(paths: &[String]) -> String {
+    let shown = paths.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
+    match paths.len().saturating_sub(3) {
+        0 => shown,
+        more => format!("{shown} and {more} more"),
+    }
+}
+
+/// Makes each check of `moved` incomplete in `run`, whatever it answered: its inputs changed
+/// while it ran, so its answer may be about other files than the gate judges.
+///
+/// Until 2026-12-24 one such check made the gate distrust every check, also when the files were
+/// back as they were at the gate's end. A check that wrote drafts over card files and restored
+/// them did that to landings all morning, after every check of theirs had passed.
+fn distrust(run: &mut CheckRun, moved: &BTreeMap<CheckName, Vec<String>>) {
+    for (check, paths) in moved {
+        let Some((_, outcome)) = run.outcomes.iter_mut().find(|(c, _)| c == check) else {
+            continue;
+        };
+        *outcome = Outcome::Incomplete;
+        let said = run.failures.iter().find(|f| f.check == *check);
+        let output = said.and_then(|f| f.output.clone());
+        run.failures.retain(|f| f.check != *check);
+        run.failures.push(Failure {
+            check: check.clone(),
+            outcome: Outcome::Incomplete,
+            at: None,
+            message: Some(format!(
+                "inputs changed during the run ({}); run the check again",
+                some_of(paths)
+            )),
+            output,
+            reason: None,
+        });
+        run.input_hashes.remove(check);
+        run.passed_keys.retain(|key| key.check != *check);
+        run.failed_keys.retain(|key| key.check != *check);
+    }
+}
+
+/// Why a gate that began at `before` and ended at `after` cannot vouch for the files it judged,
+/// naming the files that differ.
+fn changed_source(
+    ctx: &Context,
+    before: Option<&VerdictKey>,
+    after: Option<&VerdictKey>,
+) -> String {
+    let (Some(before), Some(after)) = (before, after) else {
+        return "the files of the tree could not be read to compare them, run the gate again"
+            .into();
+    };
+    let trees = Commit::new(before.tree.clone())
+        .ok()
+        .zip(Commit::new(after.tree.clone()).ok());
+    // Git compares two trees as it compares two commits.
+    let paths = trees
+        .and_then(|(from, to)| ctx.git.changed(&from, &to).ok())
+        .unwrap_or_default();
+    if paths.is_empty() {
+        return "the source changed during verification, run the gate again".into();
+    }
+    format!(
+        "the source changed during verification ({}), run the gate again",
+        some_of(&paths)
+    )
 }
 
 use std::sync::{
@@ -47,18 +133,32 @@ fn emit(text: &str) {
 
 /// Only the live command is entitled to a new failure line. The previous
 /// run's summary must never enter the activity's list of current failures.
-fn snapshot(checks: &Checks, ctx: &Context, tree: &OpenTree) -> Option<String> {
-    let key = crate::checks::verdict::snapshot(ctx, checks, tree).ok()?;
-    serde_json::to_string(&key).ok()
+fn snapshot(checks: &Checks, ctx: &Context, tree: &OpenTree) -> Option<VerdictKey> {
+    crate::checks::verdict::snapshot(ctx, checks, tree)
+        .inspect_err(|error| eprintln!("ignite: the gate could not read its tree: {error}"))
+        .ok()
 }
 
-pub(super) fn begin(checks: &Checks, ctx: &Context, tree: &mut OpenTree) -> Option<String> {
+/// The name under which the failures of a gate on the files of `key` are remembered.
+fn memory_key(key: &VerdictKey) -> Option<String> {
+    serde_json::to_string(key).ok()
+}
+
+pub(super) fn begin(
+    checks: &Checks,
+    ctx: &Context,
+    tree: &mut OpenTree,
+    excused: &Excused,
+) -> Option<VerdictKey> {
     if !ctx.config.gate.streaming() {
         return None;
     }
-    tree.pending = Some(Pending::default());
+    tree.pending = Some(Pending {
+        excused: excused.keys().cloned().collect(),
+        ..Pending::default()
+    });
     let key = snapshot(checks, ctx, tree)?;
-    if let Ok(Some(text)) = gate_memory::failures(&checks.cache.conn(), &key) {
+    if let Ok(Some(text)) = gate_memory::failures(&checks.cache.conn(), &memory_key(&key)?) {
         emit(&format!("Previous gate on these files · {text}"));
     }
     Some(key)
@@ -85,11 +185,18 @@ pub(super) fn finish(
     ctx: &Context,
     tree: &mut OpenTree,
     options: &RunOptions,
-    before: Option<String>,
+    before: Option<&VerdictKey>,
     run: &mut CheckRun,
 ) {
     if !ctx.config.gate.streaming() {
         return;
+    }
+    let pending = tree.pending.take();
+    let after = snapshot(checks, ctx, tree);
+    let unchanged = before.is_some() && after.as_ref() == before;
+    if let Some(pending) = pending.as_ref().filter(|_| unchanged) {
+        let moved = pending.moved.lock().unwrap_or_else(PoisonError::into_inner);
+        distrust(run, &moved);
     }
     let mut groups = BTreeMap::new();
     for failure in run.failures.iter().filter(|f| f.outcome == Outcome::Fail) {
@@ -113,23 +220,22 @@ pub(super) fn finish(
     if let Some(text) = &summary {
         emit(&format!("Gate summary · {text}"));
     }
-    let Some(pending) = tree.pending.take() else {
+    let Some(pending) = pending else {
         return;
     };
-    if before.is_none()
-        || pending.moved.load(Ordering::SeqCst)
-        || snapshot(checks, ctx, tree) != before
-    {
+    if !unchanged {
         run.input_hashes.clear();
         run.passed_keys.clear();
         run.failed_keys.clear();
         run.incomplete_families.push((
-            "the source changed during verification, run the gate again".into(),
+            changed_source(ctx, before, after.as_ref()),
             tree.path.clone(),
         ));
         return;
     }
-    let Some(before) = before else { return };
+    let Some(before) = before.and_then(memory_key) else {
+        return;
+    };
     let (results, flaky) = pending
         .results
         .into_inner()

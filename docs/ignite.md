@@ -3438,8 +3438,17 @@ The steps, in order:
    only to find the failures there. The landing used to rebase the ticket tree
    onto the tip and run the whole gate there. In the two hours to 5:50 AM
    Pacific on 2026-12-23 that ended the first pass of five cloud landings, and
-   each then compiled again whatever had landed since its base. It still does so
-   when the gate leaves checks incomplete at an older base. A failing check
+   each then compiled again whatever had landed since its base. A check that is
+   incomplete at an older base is left to the replay in the same way, up to 3
+   times in one pass, and one that is incomplete on the replay too refuses the
+   landing. The landing still rebases and runs its whole gate again when a
+   family could not be listed, a build failed or the source changed during the
+   gate, and the comment of that pass names what was incomplete. When a check's
+   inputs change while it runs and are back as they were at the gate's end, only
+   that check is incomplete. Until 2026-12-24 the gate then trusted none of its
+   results: a check that wrote drafts over card files and restored them cost
+   cloud landings most of the 17 passes, 194 minutes in all, that they lost to
+   incomplete gates in 6 hours that morning. A failing check
    whose own file the change edits is left to the replay like any other, because
    the replayed commit holds the edit. Until later that day the gate still ran
    every check it had left to the replay when the check was in the always set or

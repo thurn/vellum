@@ -146,6 +146,9 @@ impl Checks {
             .flat_map(|paths| paths.iter())
             .chain(&sources)
             .collect();
+        if let Some(pending) = &tree.pending {
+            pending.drop_excused(&mut broken);
+        }
         let every: Vec<String> = every.into_iter().cloned().collect();
         let ids = match inputs::object_ids(ctx.git.as_ref(), &tree.path, &every) {
             Ok(ids) => ids,
@@ -407,7 +410,8 @@ fn refusal(check: &CheckName, why: &str) -> Failure {
 }
 
 /// Inputs deleted or edited since their check hashes were computed. If Git cannot read the
-/// current object IDs, every input counts as changed.
+/// current object IDs, every input counts as changed. A landing gate remembers which of `finals`
+/// read them (see `super::gate::drain`).
 pub(super) fn moved_inputs(ctx: &Context, tree: &OpenTree, finals: &[Final]) -> BTreeSet<String> {
     let mut before: BTreeMap<&str, &str> = finals
         .iter()
@@ -422,5 +426,9 @@ pub(super) fn moved_inputs(ctx: &Context, tree: &OpenTree, finals: &[Final]) -> 
             }
         }
     }
-    before.into_keys().map(str::to_owned).collect()
+    let moved = before.into_keys().map(str::to_owned).collect();
+    if let Some(pending) = &tree.pending {
+        pending.note_moved(finals, &moved);
+    }
+    moved
 }

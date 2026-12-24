@@ -638,7 +638,10 @@ impl LandGate for CacheGate {
                 continue;
             }
             let hits = ctx.hub.lookup(std::slice::from_ref(&key)).unwrap();
-            let outcome = if let Some(hit) = &hits[0] {
+            let outcome = if self.incomplete(ctx, &tree.path, name) {
+                ran.push((*name).to_owned());
+                Outcome::Incomplete
+            } else if let Some(hit) = &hits[0] {
                 hit.outcome
             } else {
                 ran.push((*name).to_owned());

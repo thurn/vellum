@@ -13,8 +13,8 @@
 //!    tree as it is, comparing a failure with the base (see [`super::base`]). It stores the verdict
 //!    when the gate passes. When `staging` comes to hold the whole change while the gate runs,
 //!    the gate ends and the landing answers that there is nothing to land (see [`held`]). If
-//!    every failure also occurs at a base older than the tip, the gate runs again without those
-//!    checks, and step 4 runs them on the replayed commit.
+//!    every failure also occurs at a base older than the tip, or a check is incomplete there, the
+//!    gate runs again without those checks, and step 4 runs them on the replayed commit.
 //!    A ticket that holds checks the hub has switched off skips the lookup, so its gate runs
 //!    them (see [`crate::claim::off_checks`]).
 //! 4. Uses the earlier replay if the tip and ticket head still match, otherwise rebases the
@@ -268,7 +268,7 @@ impl Landing {
         };
 
         // Step 3: the verdict for the tree as it is now, or the gate run in it. When the gate
-        // hits incomplete checks or incomplete families at a base older than the tip, the ticket
+        // hits incomplete families or failed builds at a base older than the tip, the ticket
         // tree is rebased onto the tip for real and the gate runs there once more (see
         // `GateRun::fails_at_older_base`).
         let mut gate_rebases = 0;
@@ -415,8 +415,9 @@ impl Landing {
                             let why = gated.base.clone().unwrap_or_else(|| {
                                 format!(
                                     "checks were incomplete at the base {}, which is older than \
-                                     the tip",
-                                    short(&at.onto)
+                                     the tip: {}",
+                                    short(&at.onto),
+                                    gated.incomplete_text()
                                 )
                             });
                             // `staging` may have moved while the failures were compared.
@@ -489,8 +490,8 @@ impl Landing {
                 let ran = (&gated, true);
                 self.note_unstored(ctx, &ticket, &key, &at.head, ran, left, oldest_base);
                 format!(
-                    "kept for this ticket on this machine: {} of its checks fail at the base too \
-                     and run on the replay",
+                    "kept for this ticket on this machine: {} of its checks could not be \
+                     judged at the base and run on the replay",
                     left_to_replay.len()
                 )
             };

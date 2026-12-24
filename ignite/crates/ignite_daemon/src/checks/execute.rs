@@ -522,7 +522,7 @@ impl Checks {
             }
         }
         if let Some(pending) = &tree.pending {
-            pending.hold(stored, flaky, !moved.is_empty());
+            pending.hold(stored, flaky);
         } else {
             self.cache.flaky(&flaky);
             self.cache.store(&stored);

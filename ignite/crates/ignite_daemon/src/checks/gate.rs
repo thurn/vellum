@@ -30,6 +30,7 @@ use crate::server::Context;
 mod carried;
 pub(super) mod drain;
 mod economic_shadow;
+mod incomplete;
 pub(super) mod notes;
 pub(super) mod pricing;
 pub(super) mod train;
@@ -197,13 +198,19 @@ impl Checks {
     ) -> GateRun {
         let started = Stopwatch::start(ctx);
         let measurement = crate::steps::timing::measure();
-        let snapshot = drain::begin(self, ctx, tree);
+        let snapshot = drain::begin(self, ctx, tree, excused);
         let mut gated = self.gate_stages(ctx, tree, options, carried, excused);
         gated
             .run
             .declared_families
             .clone_from(&self.settings.declared);
-        drain::finish(self, ctx, tree, options, snapshot, &mut gated.run);
+        drain::finish(self, ctx, tree, options, snapshot.as_ref(), &mut gated.run);
+        // `finish` may have made a check incomplete that had passed.
+        let unsure: BTreeSet<&str> = (gated.run.outcomes.iter())
+            .filter(|(_, outcome)| *outcome == Outcome::Incomplete)
+            .map(|(check, _)| check.family())
+            .collect();
+        gated.finished.retain(|f| !unsure.contains(f.as_str()));
         tree.gate_paths.clear();
         gated.deferred = self.deferred_families(ctx, tree);
         gated.over_budget = self.over_budget(&gated.run.spent, Place::Landing);
@@ -544,21 +551,6 @@ impl GateRun {
             && run.failures.iter().all(|f| f.outcome == Outcome::Fail);
         (!run.passed() && only_failures)
             .then(|| run.failures.iter().map(|f| f.check.clone()).collect())
-    }
-
-    /// Whether the gate did not pass and recorded incomplete checks or incomplete families.
-    pub(crate) fn has_incomplete(&self) -> bool {
-        let run = &self.run;
-        !run.passed()
-            && (!run.incomplete_families.is_empty()
-                || run
-                    .outcomes
-                    .iter()
-                    .any(|(_, outcome)| *outcome == Outcome::Incomplete)
-                || run
-                    .failures
-                    .iter()
-                    .any(|failure| failure.outcome == Outcome::Incomplete))
     }
 
     /// Counts the seconds since `opening`, when the gate began opening its tree, as the gate's
