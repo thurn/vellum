@@ -91,6 +91,8 @@ pub(crate) fn step_actions<L: Layout>(
         | Pending::Exert { .. }
         | Pending::Enlist { .. }
         | Pending::KeepTapped { .. }
+        | Pending::LimitUntap { .. }
+        | Pending::ReplaceDestruction { .. }
         | Pending::ChooseProtector { .. } => Default::default(),
     };
     let inline = a.inline();

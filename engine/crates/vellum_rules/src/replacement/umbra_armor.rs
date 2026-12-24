@@ -1,0 +1,215 @@
+//! Umbra armor (see [CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be
+//! destroyed, instead remove all damage marked on it and destroy this Aura.”"
+//!
+//! A game with a card that has it comes here for every destruction, by an effect or for damage,
+//! because the Auras compete with the permanent's shield counters and regeneration shields (see
+//! [CR 616.1]): "the affected object's controller (or its owner if it has no controller) or the
+//! affected player chooses one to apply". Umbra armor is no regeneration, so an effect that says
+//! a permanent can't be regenerated does not stop it, and nothing is tapped or leaves combat.
+//!
+//! Implements: CR 702.89
+//!
+//! [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
+//! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+
+use vellum_card::prompt::Purpose;
+use vellum_card::{Keywords, Prompt, Regeneration};
+use vellum_kernel::Number as _;
+use vellum_kernel::reference::{Permanent, Permanents};
+
+use super::destruction::{regenerate, remove_shield_counter};
+use crate::bitboard::Bitboard;
+use crate::continuous::rule_change;
+use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::layout::{Layout, Queue};
+use crate::replacement::event::Sink;
+use crate::state::{CounterKind, State};
+use crate::table::{Capability, GameTable};
+
+/// A destruction: whether its permanents can be regenerated, and whether it is the result of an
+/// effect rather than a state-based action, which a shield counter replaces (see CR 122.1c).
+#[derive(Clone, Copy)]
+pub(super) struct Cause {
+    pub(super) regeneration: Regeneration,
+    pub(super) by_effect: bool,
+}
+
+impl Cause {
+    /// Umbra armor's own destruction of its Aura.
+    const UMBRA_ARMOR: Cause = Cause {
+        regeneration: Regeneration::Allowed,
+        by_effect: true,
+    };
+    /// The state-based destruction of a creature for its damage (see CR 704.5g).
+    const DAMAGE: Cause = Cause {
+        regeneration: Regeneration::Allowed,
+        by_effect: false,
+    };
+}
+
+/// Of `permanents`, which `cause` would destroy together, those still destroyed after the
+/// effects that replace their destruction, with the Auras whose umbra armor is one of those
+/// ([CR 702.89a]): "instead remove all damage marked on it and destroy this Aura."
+/// An Aura already among `permanents` is destroyed once with the rest, and an indestructible
+/// one saves its permanent and stays. The destruction of the other Auras may be replaced in
+/// turn. `chosen` holds what the controllers chose already for a state-based action
+/// ([`Pending::ReplaceDestruction`](crate::state::Pending::ReplaceDestruction)); any other
+/// choice is asked here.
+///
+/// [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
+#[cold]
+#[inline(never)]
+pub(super) fn destroyed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanents: Permanents<L>,
+    cause: Cause,
+    chosen: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let proposed = permanents.slots();
+    let (mut saved, mut auras) = (Bitboard::EMPTY, Bitboard::EMPTY);
+    // In battlefield order, never slot order: the events are seen in this order.
+    let mut left = permanents;
+    while let Some(permanent) = s.next_permanent(&mut left) {
+        let slot = permanent.slot();
+        let options = replacements(s, t, permanent, cause)?;
+        let applied = match *options.as_slice() {
+            [] => continue,
+            [only] => only,
+            [first, ..] => {
+                let chosen =
+                    (options.iter().copied()).find(|&option| chosen.contains(named(option, slot)));
+                if let Some(option) = chosen {
+                    option
+                } else {
+                    let d = question(s, slot, options);
+                    let c = super::answer(s, sink, &d)?;
+                    d.candidates.option(c).unwrap_or(first)
+                }
+            }
+        };
+        saved.insert(slot);
+        if applied == Opt::Done {
+            regenerate(s, t, sink, permanent)?;
+        } else if applied == Opt::Object(slot) {
+            remove_shield_counter(s, t, sink, permanent)?;
+        } else {
+            s.remove_damage(permanent);
+            auras.insert(named(applied, slot));
+        }
+    }
+    let auras = (auras & !proposed)
+        .filter(|aura| !(s.derived(aura).keywords).contains(Keywords::INDESTRUCTIBLE));
+    let mut destroyed_now = proposed & !saved;
+    if !auras.is_empty() {
+        let auras = s.permanents_in(auras);
+        destroyed_now |= destroyed(s, t, sink, auras, Cause::UMBRA_ARMOR, Bitboard::EMPTY)?;
+    }
+    Ok(destroyed_now)
+}
+
+/// Of `lethal`, which a state-based action would destroy for their damage, those still destroyed
+/// once the effects `chosen` ([`unresolved_destruction`]) have replaced the others'
+/// destruction, with the Auras destroyed instead ([`destroyed`]).
+pub(crate) fn destroyed_for_damage<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    lethal: Bitboard<L::Slot>,
+    chosen: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let lethal = s.permanents_in(lethal);
+    destroyed(s, t, sink, lethal, Cause::DAMAGE, chosen)
+}
+
+/// The effects that would replace the destruction of `permanent` by `cause`: each Aura with
+/// umbra armor on it, one of each group of interchangeable ones, as that Aura; its shield
+/// counters, as the permanent itself; and a regeneration shield, as [`Opt::Done`].
+fn replacements<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    permanent: Permanent<L>,
+    cause: Cause,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let slot = permanent.slot();
+    let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+    let auras = crate::engine::collapse(s, rule_change::umbra_armors(s, t, slot));
+    Candidates::<L>::extend_options(&mut options, auras, |out, aura| out.push(Opt::Object(aura)))?;
+    if cause.by_effect
+        && t.can(Capability::CounterReplacements)
+        && !s.counters_of(slot, CounterKind::Shield).is_zero()
+    {
+        options.push(Opt::Object(slot))?;
+    }
+    if cause.regeneration == Regeneration::Allowed
+        && s.has_regeneration_shields()
+        && s.is_shielded(permanent)
+    {
+        options.push(Opt::Done)?;
+    }
+    Ok(options)
+}
+
+/// The object by which `option` of the permanent in `slot` is remembered: an Aura, or the
+/// permanent itself for its shield counters or its regeneration shield, which a state-based
+/// action never offers together.
+pub(crate) fn named<L: Layout>(option: Opt<L>, slot: L::Slot) -> L::Slot {
+    if let Opt::Object(object) = option {
+        object
+    } else {
+        slot
+    }
+}
+
+/// The choice among `options` of the controller of the permanent in `slot`
+/// ([`Purpose::Replace`]).
+fn question<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    options: L::Queue<Opt<L>, OPTIONS>,
+) -> Decision<L> {
+    Decision::options(
+        s.controller(slot),
+        DecisionKind::ChooseObject,
+        options,
+        Prompt::new(Purpose::Replace),
+    )
+}
+
+/// A permanent whose destruction several effects would replace, and the choice among them.
+pub(crate) struct Unresolved<L: Layout> {
+    pub(crate) slot: L::Slot,
+    pub(crate) decision: Decision<L>,
+}
+
+/// The next choice among several effects that would replace the state-based destruction of one
+/// of `lethal`, in turn order of their controllers and then in battlefield order. None once `chosen` answers each.
+#[cold]
+#[inline(never)]
+pub(crate) fn unresolved_destruction<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    lethal: Bitboard<L::Slot>,
+    chosen: Bitboard<L::Slot>,
+) -> Result<Option<Unresolved<L>>, Full> {
+    for player in s.players_in_turn_order(s.players()) {
+        for &slot in s.battlefield() {
+            if !lethal.contains(slot) || s.controller(slot) != player || chosen.contains(slot) {
+                continue;
+            }
+            let Some(permanent) = s.permanent_at(slot) else {
+                continue;
+            };
+            let options = replacements(s, t, permanent, Cause::DAMAGE)?;
+            let answered = (options.iter())
+                .any(|&option| matches!(option, Opt::Object(aura) if chosen.contains(aura)));
+            if options.len() > 1 && !answered {
+                let decision = question(s, slot, options);
+                return Ok(Some(Unresolved { slot, decision }));
+            }
+        }
+    }
+    Ok(None)
+}

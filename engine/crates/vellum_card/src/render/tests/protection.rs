@@ -3,7 +3,8 @@ use crate::render::render_ability;
 
 /// Protection from a class of source ([`Protection::From`]), as each card that has one prints
 /// it: Emrakul, the Aeons Torn's colored spells, Beloved Chaplain's creatures, Emrakul, the
-/// Promised End's instants and Tel-Jilad Chosen's artifacts.
+/// Promised End's instants, Tel-Jilad Chosen's artifacts, and Emrakul, the World Anew's spells
+/// and permanents that were cast this turn.
 #[test]
 fn protection_from_a_class_renders_as_its_oracle_words() {
     macro_rules! protection {
@@ -17,10 +18,15 @@ fn protection_from_a_class_renders_as_its_oracle_words() {
             })
         };
     }
-    static CASES: [(Ability, &str); 4] = [
+    static CASES: [(Ability, &str); 6] = [
         (
             protection!(ColoredSpells),
             "Protection from spells that are one or more colors",
+        ),
+        (protection!(Spells), "Protection from spells"),
+        (
+            protection!(PermanentsCastThisTurn),
+            "Protection from permanents that were cast this turn",
         ),
         (protection!(Creatures), "Protection from creatures"),
         (protection!(Instants), "Protection from instants"),

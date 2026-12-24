@@ -11,6 +11,7 @@ mod duration;
 mod lent;
 mod mana_change;
 mod player_rules;
+mod protection;
 mod pt_signs;
 mod rule_change;
 
@@ -19,6 +20,7 @@ pub use duration::{Duration, SourceBound};
 pub use lent::{Lends, Lent, LentFrom};
 pub use mana_change::{Added, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
+pub use protection::{Protection, SourceClass};
 pub use pt_signs::PtSigns;
 pub(crate) use rule_change::payment_keyword;
 pub use rule_change::{
@@ -581,60 +583,6 @@ impl Modification {
     }
 }
 
-/// What a permanent has protection from: the quality of [CR 702.16a], "usually a color (as in
-/// “protection from black”) but can be any characteristic value or information." Colors and
-/// a few classes of source ([`SourceClass`]) are the qualities the engine has; a player or
-/// everything would each be a variant here.
-///
-/// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Protection {
-    /// From each of these colors, as "protection from red" ([CR 702.16g]): "“Protection from
-    /// [quality A] and from [quality B]” is shorthand for “protection from [quality A]” and
-    /// “protection from [quality B]”".
-    ///
-    /// [CR 702.16g]: https://yawgatog.com/resources/magic-rules/#R70216g
-    ColorWords(ColorWords),
-    /// From the color the controller of the resolving spell or ability chooses as the effect
-    /// begins, "protection from the color of your choice" ([CR 105.4]): "If a player is asked
-    /// to choose a color, they must choose one of the five colors." In a static ability it is
-    /// "protection from the chosen color", the color chosen as its permanent entered
-    /// ([`Modification::Chosen`] reads the same color).
-    ///
-    /// [CR 105.4]: https://yawgatog.com/resources/magic-rules/#R1054
-    ChosenColor,
-    /// From each source of a class, as "protection from creatures" or "protection from spells
-    /// that are one or more colors". The engine reads it only on the face of the permanent
-    /// that prints it: the card table refuses an effect that gives it to anything else.
-    From(SourceClass),
-}
-
-/// A class of source a permanent can have protection from ([`Protection::From`]). A card type
-/// applies to permanents of that type and to sources of that type elsewhere ([CR 702.16a]):
-/// "If the quality is a card type, subtype, or supertype, the ability applies to sources that
-/// are permanents with that card type, subtype, or supertype and to any sources not on the
-/// battlefield that are of that card type, subtype, or supertype."
-///
-/// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum SourceClass {
-    /// "Spells that are one or more colors": a spell on the stack with a color, as Emrakul,
-    /// the Aeons Torn says. A colored permanent, and its abilities, are no such source.
-    ColoredSpells,
-    /// "Creatures", as Beloved Chaplain says.
-    Creatures,
-    /// "Instants", as Emrakul, the Promised End says.
-    Instants,
-    /// "Artifacts", as Tel-Jilad Chosen says.
-    Artifacts,
-    /// A subtype, written in the plural: "protection from Goblins" (Warren-Scourge Elf),
-    /// "protection from Humans" (Yawgmoth, Thran Physician), "protection from Vampires"
-    /// (Midnight Duelist), and "protection from Demons and from Dragons" (Baneslayer Angel).
-    /// Only permanents and cards can have a creature type. A player has none, and a source
-    /// with changeling has every creature type.
-    Subtype(Subtype),
-}
-
 /// The parts of one resolving continuous effect ([`crate::Effect::Modify`]) the engine begins
 /// at once: as many as a card says ("loses all abilities and becomes a green Elk creature with
 /// base power and toughness 3/3" is five) with room to spare.
@@ -728,14 +676,6 @@ impl Modification {
     #[allow(non_snake_case)]
     pub const fn AddColors(colors: Colors) -> Modification {
         Modification::AddColorWords(ColorWords::new(colors))
-    }
-}
-
-impl Protection {
-    /// [`Protection::ColorWords`], as a card file writes it.
-    #[allow(non_snake_case)]
-    pub const fn Colors(colors: Colors) -> Protection {
-        Protection::ColorWords(ColorWords::new(colors))
     }
 }
 

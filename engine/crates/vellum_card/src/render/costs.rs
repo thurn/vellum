@@ -408,7 +408,8 @@ impl Ctx {
             CostPart::LifeX => "pay X life".to_owned(),
             CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),
             CostPart::GenericFor(&amount) => format!("pay {}", self.generic_for(amount)),
-            CostPart::PayCounters(kind, n) => counter_payment(kind, n),
+            // "Pay {E}{E}: Put an exalted counter on target creature you control."
+            CostPart::PayCounters(kind, n) => format!("pay {}", counter_payment(kind, n)),
             CostPart::DiscardHand => "discard your hand".to_owned(),
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),

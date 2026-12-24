@@ -724,6 +724,8 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::Exert { .. }
         | Pending::Enlist { .. }
         | Pending::KeepTapped { .. }
+        | Pending::LimitUntap { .. }
+        | Pending::ReplaceDestruction { .. }
         | Pending::ChooseProtector { .. } => None,
     }
 }

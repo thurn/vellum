@@ -30,7 +30,7 @@ mod special_actions;
 pub use special_actions::{SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP};
 
 use crate::characteristics::{Keywords, Types};
-use crate::continuous::{Duration, Governed, LayerSpec, Modification, RuleChange, SpellCost};
+use crate::continuous::{Duration, Governed, LayerSpec, Modification, RuleChange, SpellCost, When};
 use crate::cost::{CastingKind, Cost, CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
@@ -133,6 +133,13 @@ const BECOME_ARTIFACT_CREATURE: Effect = Effect::Modify {
     duration: Duration::EndOfTurn,
 };
 const ARTIFACT_CREATURE: Types = Types::ARTIFACT.union(Types::CREATURE);
+
+/// Umbra armor's rule change (CR 702.89a), of the Aura itself.
+static UMBRA_ARMOR: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::UmbraArmor(Objects::This),
+    when: When::AsUsual,
+};
 
 /// Prowess's trigger: "Whenever you cast a noncreature spell" (CR 702.108a).
 const PROWESS_TRIGGER: Trigger = Trigger::casts(Players::You, noncreature());
@@ -675,6 +682,17 @@ impl Ability {
     /// Whether this is split second ([`Ability::split_second`]).
     pub const fn is_split_second(&self) -> bool {
         matches!(self.of_kind, OfKind::SplitSecond)
+    }
+
+    /// Umbra armor ([CR 702.89a]): "Umbra armor is a static ability that appears on some Auras.
+    /// “Umbra armor” means “If enchanted permanent would be destroyed, instead remove all
+    /// damage marked on it and destroy this Aura.”" It is a rule change
+    /// ([`Governed::UmbraArmor`]), so [`Ability::only_if`] gives it a condition, as Dog Umbra's
+    /// "Otherwise, this Aura has umbra armor" does. Lion Umbra has it always.
+    ///
+    /// [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
+    pub const fn umbra_armor() -> Ability {
+        Ability::rule_change(&UMBRA_ARMOR)
     }
 
     /// Evoke's triggered ability

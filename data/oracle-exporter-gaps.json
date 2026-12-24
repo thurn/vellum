@@ -2453,5 +2453,23 @@
     "scenario": "generated 29: target the source with exactly the ward cost of ability 0 on the battlefield",
     "failure": "(Choices of PlayerB) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
     "gap": "The exporter queues a choice for the opponent paying ward that XMage never asks for. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dog Umbra",
+    "scenario": "A creature with umbra armor and a regeneration shield may regenerate instead",
+    "gap": "XMage asks which of the two replacement effects applies, and the exporter answers such a choice only with a permanent's name, so XMage applies umbra armor where Vellum's answer is the regeneration shield."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dog Umbra",
+    "scenario": "A creature with umbra armor and a shield counter may lose the counter instead",
+    "gap": "XMage throws a NullPointerException as it lists the two replacement effects, because the shield counter's effect has no source object to name."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Winter Moon",
+    "scenario": "Of two alike nonbasic lands one untaps with no question",
+    "gap": "XMage asks which of the two alike lands untaps. Vellum leaves the choice out because no answer changes anything, so the exporter has no answer to it."
   }
 ]

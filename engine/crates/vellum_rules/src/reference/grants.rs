@@ -81,15 +81,12 @@ type LentKey = (usize, u8, usize);
 /// Identical grants can have different text when their sources have different wording.
 type Grants<L> = Vec<(GrantRef<L>, Words)>;
 
-/// The ability a counter whose keyword is also a triggered ability grants the object in `slot`,
-/// once however many of them it has (see CR 122.1b).
+/// The abilities that counters whose keyword is a triggered ability grant the object in `slot`,
+/// one for each kind however many of them it has (see CR 122.1b).
 fn granted_by_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Grants<L> {
-    let has = (s.counters(slot).iter())
-        .any(|(kind, n)| kind.grants_ability() && !vellum_kernel::Number::is_zero(n));
-    let decayed = has.then(|| t.decayed_grant()).flatten();
-    decayed
-        .map(|grant| (grant, Words::NONE))
-        .into_iter()
+    (s.counters(slot).iter())
+        .filter(|&(kind, n)| kind.grants_ability() && !vellum_kernel::Number::is_zero(n))
+        .filter_map(|(kind, _)| Some((t.counter_grant(kind)?, Words::NONE)))
         .collect()
 }
 

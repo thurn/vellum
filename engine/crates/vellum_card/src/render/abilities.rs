@@ -374,13 +374,24 @@ impl Ctx {
         let Some(LayerSpec {
             affected: Objects::This,
             condition: None,
-            modifications: [Modification::AddProtection(from)],
+            modifications,
         }) = ability.layer()
         else {
             return None;
         };
-        (ability.kind() == AbilityKind::Static)
-            .then(|| capitalized(&protection(*from, &self.words)))
+        if ability.kind() != AbilityKind::Static || modifications.is_empty() {
+            return None;
+        }
+        // Each is "protection from [quality]", and the word is said once.
+        let mut from = Vec::with_capacity(modifications.len());
+        for modification in *modifications {
+            let Modification::AddProtection(quality) = modification else {
+                return None;
+            };
+            let said = protection(*quality, &self.words);
+            from.push(said.strip_prefix("protection ").unwrap_or(&said).to_owned());
+        }
+        Some(format!("Protection {}", list(&from, "and")))
     }
 
     /// A companion's condition: "each permanent card in your starting deck has mana value 2

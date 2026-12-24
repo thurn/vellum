@@ -437,6 +437,10 @@ pub(super) fn protection(protection: Protection, words: &Words) -> String {
             "protection from {}",
             match class {
                 SourceClass::ColoredSpells => format!("spells that are {ONE_OR_MORE_COLORS}"),
+                SourceClass::Spells => "spells".to_owned(),
+                SourceClass::PermanentsCastThisTurn => {
+                    "permanents that were cast this turn".to_owned()
+                }
                 SourceClass::Creatures => "creatures".to_owned(),
                 SourceClass::Instants => "instants".to_owned(),
                 SourceClass::Artifacts => "artifacts".to_owned(),

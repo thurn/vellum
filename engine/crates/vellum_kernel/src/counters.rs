@@ -20,7 +20,7 @@
 //!
 //! Implements: CR 122.2
 
-use vellum_card::{CounterKind, Keywords, counter_kinds};
+use vellum_card::{CounterKind, counter_kinds};
 
 use crate::bitboard::Bitboard;
 use crate::event::{CounterAction, Event};
@@ -549,12 +549,12 @@ impl<L: Layout> CountersHeld<L> {
 impl<L: Layout> State<L> {
     /// The keyword counters to apply in layer 6, each with the timestamp of its kind
     /// on its object (see CR 613.7c).
-    pub fn keyword_counters(&self) -> impl Iterator<Item = (L::Slot, Keywords, u16)> + '_ {
+    pub fn keyword_counters(&self) -> impl Iterator<Item = (L::Slot, CounterKind, u16)> + '_ {
         self.counters
             .rows
             .iter()
             .filter(|row| row.timestamp != NO_TIMESTAMP)
-            .map(|row| (row.slot, row.kind.keywords(), row.timestamp))
+            .map(|row| (row.slot, row.kind, row.timestamp))
     }
 
     /// How many counters of a kind are on the object in `slot`
@@ -740,7 +740,7 @@ impl<L: Layout> State<L> {
         // See CR 613.7c: "If that object or player already has a counter of that kind on it,
         // each counter of that kind receives a new timestamp identical to that of the new counter."
         if let Some(i) = added
-            && kind.keywords() != Keywords::NONE
+            && kind.is_keyword()
         {
             let timestamp = self.take_timestamp();
             self.counters.rows.as_mut_slice()[i].timestamp = timestamp;

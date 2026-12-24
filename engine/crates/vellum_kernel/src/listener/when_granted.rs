@@ -73,14 +73,14 @@ pub fn read_when_granted(ability: &Ability) -> bool {
 
 /// Whether `ability` is a static ability that only changes a combat rule for the creature with
 /// it, as "This creature attacks each combat if able." does, or keeps its permanent from being
-/// sacrificed. The declarations of attackers and blockers, and whatever sacrifices a permanent,
-/// read such a rule from the abilities the permanent has, granted ones among them (the rules'
+/// sacrificed, or gives its Aura umbra armor. The declarations of attackers and blockers, and whatever sacrifices or destroys a
+/// permanent, read such a rule from the abilities the permanent has, granted ones among them (the rules'
 /// `object_rules`).
 fn rule_of_its_own(ability: &Ability) -> bool {
     let of_this = ability.rule().is_some_and(|rule| {
         rule.what.about() == Some(Objects::This)
             && RuleKind::of(rule).is_ok_and(|kind| {
-                kind == RuleKind::CantBeSacrificed
+                matches!(kind, RuleKind::CantBeSacrificed | RuleKind::UmbraArmor)
                     || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)
             })
     });

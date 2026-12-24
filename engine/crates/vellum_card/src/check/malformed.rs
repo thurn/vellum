@@ -313,6 +313,10 @@ pub enum Malformed {
     /// [`Face::grants`] list no [`Ability::decayed`]: the counter gives the creature that
     /// triggered ability, which layer 6 grants from there.
     DecayedCounter,
+    /// An instruction that puts an exalted counter on a permanent, on a face whose
+    /// [`Face::grants`] list no [`Ability::exalted`]: the counter gives the permanent that
+    /// triggered ability, which layer 6 grants from there.
+    ExaltedCounter,
     /// A permanent that enters with more kinds of counter than
     /// [`crate::effect::MOST_ARRIVAL_COUNTERS`], or with one kind listed twice.
     ArrivalCounters,
@@ -438,6 +442,9 @@ impl Malformed {
             }
             Malformed::DecayedCounter => {
                 "a decayed counter gives its creature the whole keyword: list `Ability::decayed(n)` in the face's `.grants(...)`, where `n` is the index of an `Ability::decayed_sacrifice()` in its `.abilities(...)`"
+            }
+            Malformed::ExaltedCounter => {
+                "an exalted counter gives its permanent the ability: list `Ability::exalted()` in the face's `.grants(...)`"
             }
             Malformed::ArrivalCounters => {
                 "`counters` of a `PutOnto` or an `Arrival` lists each kind once, and at most `MOST_ARRIVAL_COUNTERS` kinds"

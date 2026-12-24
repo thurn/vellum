@@ -18,7 +18,8 @@ use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
 use crate::replacement::event::{EventKind, Reason};
 use crate::state::{
-    AbilityController, AbilityMask, AbilityRef, Flag, ObjectRef, State, TriggeredAbility, Zone,
+    AbilityController, AbilityMask, AbilityRef, CounterKind, Flag, GrantRow, GrantSource,
+    ObjectRef, State, TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
 use vellum_card::PlayerDesignation;
@@ -146,10 +147,27 @@ pub(super) fn match_granted<L: Layout>(
             let (face, index) = row.grant_ref().printed(t);
             let ability = TriggeredAbility::of(FaceAbility::Grant(index));
             let of = of_permanent(s, slot, row.card, face, ability);
-            visit(s, l.trigger, of, Some(s.grant_words(row)))?;
+            for _ in 0..instances(s, t, slot, row) {
+                visit(s, l.trigger, of, Some(s.grant_words(row)))?;
+            }
         }
     }
     match_lent(s, t, k, visit)
+}
+
+/// How many instances of the ability `row` grants the permanent in `slot` has: one, or, of the
+/// row that exalted counters share, one for each of its exalted counters. Each counter "causes
+/// that object to gain that keyword" (see CR 122.1b), and "each instance functions
+/// independently" (see CR 113.2c), so exalted triggers once for each.
+fn instances<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, row: GrantRow<L>) -> u64 {
+    use vellum_kernel::UnsignedNumber as _;
+    let exalted = row.source == GrantSource::Counter
+        && t.counter_grant(CounterKind::Exalted) == Some(row.grant_ref());
+    if exalted {
+        s.counters_of(slot, CounterKind::Exalted).to_u64()
+    } else {
+        1
+    }
 }
 
 /// A triggered ability a permanent is lent, and its trigger ([`lent`]).

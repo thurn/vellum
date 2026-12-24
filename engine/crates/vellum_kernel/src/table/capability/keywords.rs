@@ -1,0 +1,113 @@
+//! The capabilities that keywords, keyword counters and protection give a game.
+//!
+//! Implements: none. Finds the mechanics a game's keywords can use.
+
+use vellum_card::{CounterKind, Keywords, Modification, Protection, SourceClass};
+
+use super::{Capabilities, Capability};
+
+/// A counter can add a keyword that itself switches on a rules path, such as menace, and a
+/// stun counter changes how its permanent untaps.
+pub(super) fn counter_capabilities(kind: CounterKind) -> Capabilities {
+    let stun = Capabilities::when(kind == CounterKind::Stun, Capability::Stun)
+        | Capabilities::when(
+            matches!(kind, CounterKind::Shield | CounterKind::Finality),
+            Capability::CounterReplacements,
+        )
+        | Capabilities::when(
+            kind == CounterKind::MinusOne,
+            Capability::CounterAnnihilation,
+        );
+    if !kind.is_keyword() {
+        return stun;
+    }
+    stun | Capability::KeywordCounters.bit()
+        | Capability::LayerInputs.bit()
+        | keyword_capabilities(kind.keywords())
+}
+
+/// The capabilities that come from a face's keyword abilities.
+pub(super) fn keyword_capabilities(keywords: Keywords) -> Capabilities {
+    let mut found = Capabilities::NONE;
+    if keywords.intersects(
+        Keywords::DELVE
+            .union(Keywords::CONVOKE)
+            .union(Keywords::IMPROVISE),
+    ) {
+        found |= Capability::PaysWithObjects.bit();
+    }
+    if keywords.contains(Keywords::BANDING) {
+        found |= Capability::Banding.bit();
+    }
+    if keywords.color_definition().is_some() {
+        found |= Capability::DefinesColor.bit();
+    }
+    found | granted_keyword_capabilities(keywords)
+}
+
+fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
+    let mut found = Capabilities::NONE;
+    if keywords.contains(Keywords::ASCEND) {
+        found |= Capability::Ascend.bit() | Capability::PlayerMarks.bit();
+    }
+    if keywords.contains(Keywords::SHADOW) {
+        found |= Capability::Shadow.bit();
+    }
+    // Defender, fear, intimidate, skulk and horsemanship are checked as attackers and blockers
+    // are declared, which this capability already sends through `combat/requirements`.
+    if keywords.contains(Keywords::MENACE) || keywords.intersects(Keywords::DECLARATION_RULES) {
+        found |= Capability::CombatRequirements.bit();
+    }
+    if keywords.contains(Keywords::DEATHTOUCH) {
+        found |= Capability::Deathtouch.bit();
+    }
+    if keywords.contains(Keywords::LIFELINK) {
+        found |= Capability::Lifelink.bit();
+    }
+    // Damage from a source with infect or wither puts -1/-1 counters on creatures, so the
+    // pairs with +1/+1 counters are removed too; infect also gives players poison counters.
+    if keywords.intersects(Keywords::DAMAGE_AS_COUNTERS) {
+        found |= Capability::DamageKeywords.bit() | Capability::CounterAnnihilation.bit();
+    }
+    if keywords.contains(Keywords::INFECT) {
+        found |= Capability::PlayerCounters.bit();
+    }
+    if keywords.contains(Keywords::SHROUD) {
+        found |= Capability::Shroud.bit();
+    }
+    if keywords.contains(Keywords::HEXPROOF) || keywords.hexproof_from_quality() {
+        found |= Capability::Hexproof.bit();
+    }
+    found
+}
+
+/// The capabilities for keyword grants, prohibitions and protection in a continuous effect.
+pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
+    modifications
+        .iter()
+        .fold(Capabilities::NONE, |found, modification| {
+            if let Modification::AddKeywords(keywords) = modification {
+                found | granted_keyword_capabilities(*keywords)
+            } else if let Modification::CantHaveKeywords(_) = modification {
+                found | Capability::ForbidKeywords.bit()
+            } else if let Modification::AddProtection(Protection::From(class)) = modification {
+                found | Capability::ClassProtection.bit() | class_capabilities(*class)
+            } else if let Modification::GrantMayhem = modification {
+                found | Capability::Mayhem.bit()
+            } else {
+                found
+            }
+        })
+}
+
+/// What a protection from `class` reads of its source: whether a permanent was cast this turn
+/// is that it was a spell its controller cast, and that it entered the battlefield this turn.
+fn class_capabilities(class: SourceClass) -> Capabilities {
+    Capabilities::when(
+        class == SourceClass::PermanentsCastThisTurn,
+        Capability::RemembersCast,
+    ) | Capabilities::when(
+        class == SourceClass::PermanentsCastThisTurn,
+        Capability::EnteredThisTurn,
+    )
+}

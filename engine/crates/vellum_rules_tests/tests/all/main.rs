@@ -267,6 +267,7 @@ mod self_shuffle;
 mod shadow;
 mod shared_zones;
 mod shield_counters;
+mod shields;
 mod shroud;
 mod signed_pt;
 mod skip_untap;

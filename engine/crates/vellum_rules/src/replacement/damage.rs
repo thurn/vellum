@@ -387,7 +387,7 @@ fn candidates<L: Layout>(
     }
     if preventable {
         let protected = match p.to {
-            Recipient::Permanent(r) => protection::protected(s, t, r.slot, p.source.slot),
+            Recipient::Permanent(r) => protection::protected_from_damage(s, t, r.slot, p.source),
             Recipient::Player(_) => player_protected(s, t, p),
         };
         if protected {

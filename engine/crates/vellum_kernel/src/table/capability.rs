@@ -12,6 +12,7 @@ mod face;
 mod facts;
 pub(in crate::table) use facts::{counted_casts, entered_filters, history_filters, tallies_read};
 mod game;
+mod keywords;
 use game::mana_change_capabilities;
 pub(in crate::table) use game::{
     before_state_actions, granted_trigger, life_gain_rules, merged_listen_away, target_prices,

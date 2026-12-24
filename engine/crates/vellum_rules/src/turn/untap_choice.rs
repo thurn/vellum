@@ -3,7 +3,8 @@
 //! ability says "You may choose not to untap this artifact during your untap step."
 //! ([`RuleKind::MayStayTapped`]) is the one such choice a card gives, and the active player
 //! makes it for every such permanent before any of their permanents untaps
-//! ([`Pending::KeepTapped`]). No player receives priority while it is asked ([CR 502.4]):
+//! ([`Pending::KeepTapped`]). A limit on how many permanents a player untaps is asked about after
+//! it ([`super::untap_limit`]). No player receives priority while it is asked ([CR 502.4]):
 //! "No player receives priority during the untap step".
 //!
 //! Implements: none. Asks the choice of CR 502.3, which the `untap` module declares.
@@ -38,12 +39,18 @@ pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable) -> bool {
     true
 }
 
-/// The permanents the active player may keep tapped: those they control that are tapped, have
-/// their own "You may choose not to untap" rule, and would untap otherwise. A permanent that
-/// stays tapped anyway, by its own "doesn't untap" rule, an effect's lock, a "doesn't untap
-/// during its controller's next untap step" mark or exert, is not offered: there is nothing
-/// to choose about it.
+/// The permanents the active player may keep tapped: those that would untap ([`untapping`]) and
+/// have their own "You may choose not to untap" rule.
 pub(crate) fn candidates<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
+    untapping(s, t).filter(|slot| rule_change::own_rule_holds(s, t, slot, RuleKind::MayStayTapped))
+}
+
+/// The tapped permanents the active player controls that would untap in this untap step. One
+/// that stays tapped anyway, by its own "doesn't untap" rule, an effect's lock, a "doesn't untap
+/// during its controller's next untap step" mark or exert, is not among them: there is nothing
+/// to choose about it. One with a stun counter is, because its untapping is what the counter
+/// replaces.
+pub(super) fn untapping<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
     let active = s.turn().active();
     let locks = t.rules_of(RuleKind::StaysTapped);
     let (skips, exerted) = if t.can(Capability::SkipsUntap) {
@@ -52,12 +59,11 @@ pub(crate) fn candidates<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::
     } else {
         (Bitboard::EMPTY, Bitboard::EMPTY)
     };
-    let mut offered = Bitboard::EMPTY;
+    let mut untapping = Bitboard::EMPTY;
     for &slot in s.battlefield() {
         if s.controller(slot) != active
             || !s.object(slot).is_tapped()
             || s.permanent_at(slot).is_none()
-            || !rule_change::own_rule_holds(s, t, slot, RuleKind::MayStayTapped)
         {
             continue;
         }
@@ -70,10 +76,10 @@ pub(crate) fn candidates<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::
         let skipped = skips.contains(slot)
             || exerted.contains(slot) && s.marks(slot).exerter() == Some(active);
         if !locked && !skipped {
-            offered.insert(slot);
+            untapping.insert(slot);
         }
     }
-    offered
+    untapping
 }
 
 /// The question of [`Pending::KeepTapped`]: the active player picks one more permanent to
@@ -119,6 +125,22 @@ pub(crate) fn answer<L: Layout>(
             return Ok(());
         }
     }
+    // A limit on untapping is asked about next, of the permanents not kept tapped here.
+    if let Some(kept) = super::untap_limit::settle(s, t, &mut x.events, kept)? {
+        finish(s, t, x, a, kept)?;
+    }
+    Ok(())
+}
+
+/// Untaps the active player's permanents together but those in `kept`, once the untap step's
+/// questions are answered, and ends the step without priority (see CR 502.4).
+pub(super) fn finish<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+    kept: Bitboard<L::Slot>,
+) -> Result<(), Full> {
     s.settle_question();
     super::untap::untap_permanents(s, t, &mut x.events, kept)?;
     if crate::replacement::may_ask::<L>(t) {

@@ -203,6 +203,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::UmbraArmor(_)
+        | Governed::UntapAtMost { .. }
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
     }
@@ -336,6 +338,10 @@ impl RuleChange {
                 "with permanents that the legend rule doesn't apply to".to_owned()
             }
             (Governed::BeSacrificed(_), _) => "with permanents that can't be sacrificed".to_owned(),
+            (Governed::UmbraArmor(_), _) => "with Auras that have umbra armor".to_owned(),
+            (Governed::UntapAtMost { limit, .. }, _) => {
+                format!("untapping at most {limit} of some permanents during their untap step")
+            }
             (Governed::RemoveDamageInCleanup(_), _) => {
                 "with permanents that keep their damage in cleanup steps".to_owned()
             }

@@ -6,8 +6,8 @@ use core::cell::Cell;
 
 use vellum_card::{Behavior, Effect, ManaRestriction, Objects};
 
-use super::face::keyword_grants;
 use super::facts::facts_read_by_rule;
+use super::keywords::keyword_grants;
 use super::{Capabilities, Capability};
 use crate::rule_changes::RuleKind;
 

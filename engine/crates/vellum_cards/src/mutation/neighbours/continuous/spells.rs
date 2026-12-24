@@ -1,4 +1,4 @@
-//! Mutations of per-turn casting limits, spell costs and activation costs.
+//! Mutations of per-turn casting limits, limits on untapping, spell costs and activation costs.
 
 use vellum_card::{
     AbilityCost, AbilitySources, CostedAbilities, Filter, Governed, ManaCost, SpellCost, Zone,
@@ -14,6 +14,26 @@ pub(super) fn spell_cap_neighbours(spells: Filter, limit: u8) -> Neighbours<Gove
         filters(spells)
             .into_iter()
             .map(|(name, spells)| (name, Governed::SpellCap { spells, limit })),
+    );
+    out
+}
+
+/// The neighbours of a limit on untapping: one more or one fewer permanent, but never none, which
+/// the definition check refuses, and the filter's.
+pub(super) fn untap_limit_neighbours(permanents: Filter, limit: u8) -> Neighbours<Governed> {
+    let mut out: Neighbours<_> = costs::unsigned(limit)
+        .filter(|&limit| limit > 0)
+        .map(|limit| {
+            (
+                limit.to_string(),
+                Governed::UntapAtMost { permanents, limit },
+            )
+        })
+        .collect();
+    out.extend(
+        filters(permanents)
+            .into_iter()
+            .map(|(name, permanents)| (name, Governed::UntapAtMost { permanents, limit })),
     );
     out
 }

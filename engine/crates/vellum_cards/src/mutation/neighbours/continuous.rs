@@ -30,7 +30,7 @@ use small::{
 };
 use spells::{
     ability_cost_neighbours, alternative_cost_neighbours, spell_cap_neighbours,
-    spell_cost_neighbours,
+    spell_cost_neighbours, untap_limit_neighbours,
 };
 
 pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, Ability)> {
@@ -532,6 +532,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::LegendRule(o) => objects_of(o, G::LegendRule),
         G::RemoveDamageInCleanup(o) => objects_of(o, G::RemoveDamageInCleanup),
         G::BeSacrificed(o) => objects_of(o, G::BeSacrificed),
+        G::UntapAtMost { permanents, limit } => untap_limit_neighbours(permanents, limit),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),
         G::CrewsWith { creatures, by } => assigns::crewing_neighbours(creatures, by),
         G::UntapDuringUntapStepOf { objects, players } => objects_of(objects, |objects| {
@@ -656,8 +657,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::GrantWarp { cards, cost } => grant_warp_neighbours(cards, cost),
         G::GrantPayment { spells, keyword } => granted_payment_neighbours(spells, keyword),
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
-        // own neighbours change what it goads.
-        G::Goaded => Vec::new(),
+        // own neighbours change what it goads. Umbra armor: the rules read it only of the Aura
+        // itself, and its condition has its own neighbours.
+        G::Goaded | G::UmbraArmor(_) => Vec::new(),
         G::PreventDamage { combat_only } => vec![(
             format!("combat damage only {}", !combat_only),
             G::PreventDamage {

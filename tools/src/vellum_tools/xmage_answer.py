@@ -42,7 +42,7 @@ from .xmage_optional import (
 )
 from .xmage_order import order_by_card
 from .xmage_retarget import ability_target, retargets, unchanged_targets
-from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
+from .xmage_untap import untap_step_answer
 from .xmage_costs import (
     puts_hand_card_by_choice,
     puts_hand_card_without_asking,
@@ -137,8 +137,9 @@ def queue_answer(
     if action.get("purpose", p.purpose) == xmage_commander.COMMAND_ZONE:
         exporter.emit(xmage_commander.command_zone_answer(who, pick))
         return
-    if action.get("purpose", p.purpose) == KEEP_TAPPED:
-        for line in keep_tapped_answer(who, card, p):
+    asked_untapping = untap_step_answer(who, card, p, action.get("purpose", p.purpose))
+    if asked_untapping is not None:
+        for line in asked_untapping:
             exporter.emit(line)
         return
     if action.get("purpose", p.purpose) == "phyrexian-cost":

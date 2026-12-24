@@ -322,6 +322,15 @@ pub enum RuleKind {
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantBeSacrificed,
+    /// The Aura with the ability has umbra armor (see [CR 702.89a]): it is destroyed in place of
+    /// the permanent it enchants. Asked of each Aura attached to a permanent about to be
+    /// destroyed.
+    ///
+    /// [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
+    UmbraArmor,
+    /// Some players untap no more than a number of the permanents a filter accepts during their
+    /// untap steps (see CR 502.3). Asked of the permanents that say it as an untap step begins.
+    UntapLimit,
 }
 
 impl RuleKind {
@@ -329,7 +338,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantBeSacrificed as usize + 1;
+    pub(super) const COUNT: usize = Self::UntapLimit as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -434,6 +443,19 @@ impl RuleKind {
             // offered or taken for a sacrifice, and is for "you" or for nobody.
             (Governed::BeSacrificed(Objects::This), When::Never) => {
                 for_controller(RuleKind::CantBeSacrificed)
+            }
+            // "Umbra armor": asked of the Aura itself as what it enchants would be destroyed.
+            (Governed::UmbraArmor(Objects::This), When::AsUsual) => {
+                for_controller(RuleKind::UmbraArmor)
+            }
+            // "Players can't untap more than one nonbasic land during their untap steps": the
+            // filter is of permanents on the battlefield, read for the controller of the one
+            // that says it.
+            (Governed::UntapAtMost { permanents, limit }, When::Never) if limit > 0 => {
+                if !of_a_permanent(permanents) {
+                    return Err(Unchecked::Filter);
+                }
+                for_players(RuleKind::UntapLimit)
             }
             // "The legend rule doesn't apply to Spiders you control": of the permanents a filter
             // accepts on the battlefield, read for the controller of the one that says it.
@@ -705,6 +727,8 @@ impl RuleKind {
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
                 | Governed::BeSacrificed(_)
+                | Governed::UmbraArmor(_)
+                | Governed::UntapAtMost { .. }
                 | Governed::StationsWith { .. }
                 | Governed::CrewsWith { .. },
                 _,

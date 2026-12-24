@@ -532,8 +532,7 @@ impl<L: Layout> State<L> {
             || !self.object(slot).on_battlefield()
             || self.layer_inputs.contains(Inputs::ANY_COUNTERS)
             || (self.layer_inputs.contains(Inputs::COUNTERS)
-                && ((t.can(crate::table::Capability::KeywordCounters)
-                    && kind.keywords() != vellum_card::Keywords::NONE)
+                && ((t.can(crate::table::Capability::KeywordCounters) && kind.is_keyword())
                     || self.definition(slot).face(t).abilities.iter().any(|a| {
                         a.layer()
                             .and_then(|spec| spec.condition.as_ref())

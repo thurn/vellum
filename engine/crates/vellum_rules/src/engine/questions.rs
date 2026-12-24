@@ -141,6 +141,8 @@ fn decision_of<L: Layout>(
         Pending::Exert { attacker } => combat::attack_choices::decision(s, attacker),
         Pending::Enlist { attacker, .. } => combat::attack_choices::enlist_decision(s, attacker),
         Pending::KeepTapped { kept } => turn::untap_choice::decision(s, t, kept),
+        Pending::LimitUntap { kept, picked } => turn::untap_limit::decision(s, t, kept, picked),
+        Pending::ReplaceDestruction { chosen } => sba::replaced::decision(s, t, chosen),
         // The active player plays the land (see CR 305.3). A shared graveyard card
         // has no owner until the move, and a card played from exile may belong to someone else.
         Pending::EnterPayingLife { slot, life, .. } => Ok(options(
@@ -561,6 +563,15 @@ pub(super) fn perform_machine<L: Layout>(
                 _ => None,
             };
             turn::untap_choice::answer(s, t, x, a, kept, picked)
+        }
+        Pending::LimitUntap { kept, picked } => {
+            let Some(Opt::Object(slot)) = d.candidates.option(c) else {
+                unreachable!("a permanent to untap");
+            };
+            turn::untap_limit::answer(s, t, x, a, kept, picked, slot)
+        }
+        Pending::ReplaceDestruction { chosen } => {
+            sba::replaced::answer(s, t, &mut x.events, chosen, d.candidates.option(c))
         }
         Pending::CommandZone { chosen } => {
             let slot = d.about.sole().expect("the commander asked about");

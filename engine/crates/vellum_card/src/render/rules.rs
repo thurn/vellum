@@ -119,6 +119,26 @@ impl Ctx {
             Governed::BeSacrificed(objects) => {
                 return format!("{} can't be sacrificed", self.objects(objects));
             }
+            // Umbra armor alone is the keyword, which `static_clauses` words with a condition.
+            Governed::UmbraArmor(_) => return "umbra armor".to_owned(),
+            // "Players can't untap more than one nonbasic land during their untap steps."
+            Governed::UntapAtMost { permanents, limit } => {
+                let noun = self.noun(permanents, Kind::Permanent);
+                let name = if limit == 1 {
+                    noun.singular(Kind::Permanent)
+                } else {
+                    noun.plural(Kind::Permanent)
+                };
+                let who = if rule.players == Players::EachPlayer {
+                    "players".to_owned()
+                } else {
+                    who
+                };
+                return format!(
+                    "{who} can't untap more than {} {name} during their untap steps",
+                    number(limit)
+                );
+            }
             Governed::LegendRule(objects) => {
                 let objects = self.objects(objects);
                 let objects = objects.strip_prefix("all ").unwrap_or(&objects);
@@ -483,6 +503,8 @@ impl Ctx {
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)
             | Governed::BeSacrificed(_)
+            | Governed::UmbraArmor(_)
+            | Governed::UntapAtMost { .. }
             | Governed::StationsWith { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
         }

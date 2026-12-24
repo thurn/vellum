@@ -4,7 +4,7 @@
 //!
 //! Implements: none. Indexes each game's triggered abilities by event kind and zone.
 
-use vellum_card::{Ability, AbilityIx, AbilityKind, CardDef, Face, FaceIx, GrantIx, ZoneSet};
+use vellum_card::{AbilityIx, AbilityKind, CardDef, CounterKind, Face, FaceIx, GrantIx, ZoneSet};
 
 use super::{GameTable, TableError};
 use crate::event::{EventKind, Listens};
@@ -22,24 +22,30 @@ pub(super) struct Indexed {
     pub(super) zones: Vec<ZoneSet>,
     /// Every card's kinds together, once the lists are finished.
     pub(super) all: Listens,
-    /// The place of the first granted ability that is decayed's ([`GameTable::decayed_grant`]).
-    decayed: Option<(usize, FaceIx, GrantIx)>,
+    /// The place of the first granted ability that a counter of each kind of [`GRANTING`] gives
+    /// ([`GameTable::counter_grant`]).
+    counters: [Option<(usize, FaceIx, GrantIx)>; GRANTING.len()],
 }
+
+/// The kinds of counter whose keyword is an ability ([`CounterKind::grants_ability`]).
+const GRANTING: [CounterKind; 2] = [CounterKind::Decayed, CounterKind::Exalted];
 
 impl Indexed {
     /// The next card's granted abilities that trigger.
     pub(super) fn push_granted(&mut self, def: &CardDef) {
         let card = self.kinds.len();
-        self.decayed = self.decayed.or_else(|| {
-            def.face_ixs().find_map(|face| {
-                let i = (def.face(face).grants.iter()).position(Ability::is_decayed_trigger)?;
-                Some((
-                    card,
-                    face,
-                    GrantIx::new(u8::try_from(i).expect("a grant index")),
-                ))
-            })
-        });
+        for (kind, found) in GRANTING.into_iter().zip(&mut self.counters) {
+            *found = found.or_else(|| {
+                def.face_ixs().find_map(|face| {
+                    let i = (def.face(face).grants.iter()).position(|a| kind.is_ability(a))?;
+                    Some((
+                        card,
+                        face,
+                        GrantIx::new(u8::try_from(i).expect("a grant index")),
+                    ))
+                })
+            });
+        }
         self.push(granted(def).iter());
     }
 
@@ -172,12 +178,16 @@ impl GameTable {
         self.granted.all
     }
 
-    /// Decayed's triggered ability as a card of the game grants it, which a decayed counter
-    /// gives its creature ([`vellum_card::CounterKind::grants_ability`]). Every card that puts
-    /// one lists it, so a game with such a counter has one, and which card's it is changes
-    /// nothing: the ability is the same.
-    pub fn decayed_grant<L: crate::Layout>(&self) -> Option<crate::state::GrantRef<L>> {
-        let (card, face, grant) = self.granted.decayed?;
+    /// The triggered ability that a counter of `kind`, decayed or exalted, gives its permanent
+    /// ([`CounterKind::grants_ability`]), as a card of the game grants it. Every card that puts
+    /// such a counter lists it, so a game with one has the ability, and which card's it is
+    /// changes nothing: the ability is the same.
+    pub fn counter_grant<L: crate::Layout>(
+        &self,
+        kind: CounterKind,
+    ) -> Option<crate::state::GrantRef<L>> {
+        let i = GRANTING.iter().position(|&granting| granting == kind)?;
+        let (card, face, grant) = self.granted.counters[i]?;
         let card = CardId::from_index(card);
         Some(crate::state::GrantRef::on_face(self, card, face, grant))
     }

@@ -8,7 +8,7 @@ use crate::definition::Face;
 use crate::effect::{Effect, MOST_ARRIVAL_COUNTERS};
 
 /// The counters `effect`, an instruction of `face`, puts on permanents
-/// ([`Malformed::DecayedCounter`], [`Malformed::ArrivalCounters`]).
+/// ([`Malformed::DecayedCounter`], [`Malformed::ExaltedCounter`], [`Malformed::ArrivalCounters`]).
 #[allow(
     clippy::wildcard_enum_match_arm,
     reason = "every other instruction puts no counter or one whose keyword has no ability"
@@ -55,10 +55,17 @@ const fn placed(face: &Face, kind: CounterKind) -> Checked {
     }
     let mut i = 0;
     while i < face.grants.len() {
-        if face.grants[i].says_decayed() {
+        let ability = &face.grants[i];
+        if matches!(kind, CounterKind::Decayed) && ability.says_decayed()
+            || matches!(kind, CounterKind::Exalted) && ability.says_exalted()
+        {
             return Ok(());
         }
         i += 1;
     }
-    Err(Malformed::DecayedCounter)
+    Err(if matches!(kind, CounterKind::Exalted) {
+        Malformed::ExaltedCounter
+    } else {
+        Malformed::DecayedCounter
+    })
 }

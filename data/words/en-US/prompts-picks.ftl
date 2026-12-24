@@ -468,9 +468,13 @@ prompt-search-exile =
     .title = Exile
 
 # Arena: gIhJjyoJ0_M 20:07.0, iRr-GeSF0lI 25:17.5, yvNZVakbnrQ 21:53.5 ("Untap up to two
-# lands."). The one asker untaps lands.
+# lands."). The askers untap lands. The singular is composed.
 prompt-untap =
-    .title = Untap up to { prompt-number-word } lands.
+    .title =
+        { $most ->
+            [1] Untap up to one land.
+           *[other] Untap up to { prompt-number-word } lands.
+        }
 
 # Composed: from "Untap up to two lands." (gIhJjyoJ0_M 20:07.0), over the tapped permanents
 # the active player may choose not to untap in their untap step, answered by "Submit" and the
