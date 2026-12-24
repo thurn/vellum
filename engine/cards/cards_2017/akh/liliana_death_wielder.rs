@@ -56,7 +56,6 @@ pub mod scenarios {
             .hand(P1, &[Prop::Regeneration])
             .actions(&[
                 ME.activates(LILIANA, 1),
-                ME.passes(),
                 THEM.casts(Prop::Regeneration),
                 Resolve,
                 Resolve,
