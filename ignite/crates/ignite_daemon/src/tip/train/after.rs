@@ -61,7 +61,9 @@ use ignite_core::protocol::hub::{FoundBy, RegressionReport, ResultKey};
 use ignite_core::time::{Timestamp, next_pacific_boundary};
 use ignite_core::tipround::CulpritSearch;
 use ignite_core::tipround::shared::Reply;
-use ignite_core::tipround::shared::train::{Action, Phase, Pin, Response, VERDICT_BOUND_HOURS};
+use ignite_core::tipround::shared::train::{
+    Action, Operation, Phase, Pin, Response, VERDICT_BOUND_HOURS,
+};
 use ignite_core::traits::{Error, Result};
 
 use super::super::coverage::{Required, Scope};
@@ -172,12 +174,16 @@ impl TipVerifier {
         if self.canonical_platform(ctx).is_none() {
             return self.portable_candidate(ctx).map(|selected| selected.commit);
         }
-        self.train_needs(ctx, true)
+        self.train_needs(ctx, |_| true)
     }
 
-    /// The head of a train that this canonical platform must cut or verify now, or, with
-    /// `recovery`, that waits for any recovery the hub offers this machine.
-    pub(super) fn train_needs(&self, ctx: &Context, recovery: bool) -> Option<Commit> {
+    /// The head of a train that this canonical platform must cut or verify now, or that waits for
+    /// a recovery operation the hub offers this machine and `recovery` accepts.
+    pub(super) fn train_needs(
+        &self,
+        ctx: &Context,
+        recovery: impl Fn(&Operation) -> bool,
+    ) -> Option<Commit> {
         let platform = self.canonical_platform(ctx)?;
         let poll = || -> Result<Option<Commit>> {
             let repository = &ctx.config.repository;
@@ -206,7 +212,7 @@ impl TipVerifier {
                 return Ok(None);
             };
             let head = record.pin.head.clone();
-            let wanted = (recovery && response.recovery.is_some())
+            let wanted = response.recovery.as_ref().is_some_and(&recovery)
                 || record.phase == Phase::Preparing
                 || self.verification_wanted(ctx, &reply, &response, true);
             Ok(wanted.then_some(head))
@@ -285,9 +291,13 @@ impl TipVerifier {
         let own_stopped = AtomicBool::new(false);
         let yielded: Mutex<Option<Commit>> = Mutex::new(None);
         let nap = self.renew_every.min(Duration::from_millis(100));
+        // Made before the listing starts. Made by the watcher's thread, it did not see a train
+        // boundary that passed before that thread first ran.
+        let mut schedule = TrainPollSchedule::new(ctx, canonical, TRAIN_POLL);
         let listing = thread::scope(|scope| {
-            let watcher = scope.spawn(|| {
-                let mut schedule = TrainPollSchedule::new(ctx, canonical, TRAIN_POLL);
+            let (done, own_stopped) = (&done, &own_stopped);
+            let (yielded, activity) = (&yielded, &activity);
+            let watcher = scope.spawn(move || {
                 while !done.load(Ordering::SeqCst) {
                     // Unparked when the listing ends, so a short listing does not wait here.
                     thread::park_timeout(nap);
@@ -305,11 +315,14 @@ impl TipVerifier {
                     }
                 }
             });
-            let result = self.candidate_checks(ctx, master, ListingPhase::All);
+            // A panic must end the watcher too, or the scope would wait for it forever.
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                self.candidate_checks(ctx, master, ListingPhase::All)
+            }));
             done.store(true, Ordering::SeqCst);
             watcher.thread().unpark();
             let _ = watcher.join();
-            result
+            result.unwrap_or_else(|panic| std::panic::resume_unwind(panic))
         });
         if own_stopped.load(Ordering::SeqCst)
             && let Some(activity) = activity.as_ref()

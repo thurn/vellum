@@ -54,7 +54,7 @@ use lease::VerifyNotice;
 pub(crate) use lease::verifying;
 pub(super) use lease::{Claim, train_moved};
 pub(super) use propagate::CopyOverruns;
-use propagate::copy_waits;
+use propagate::staging_write_waits;
 pub(super) use relist::distinct_keys;
 use relist::relist;
 pub(super) use spent::Spent;
@@ -319,9 +319,10 @@ impl TipVerifier {
             }
             return Ok(None);
         }
-        // The staging copy of a repair does not change the train, so it waits until this
-        // platform has nothing to verify at the head (see `propagate`).
-        if !(copy_waits(&response)
+        // The staging copy of a repair, or the staging revert of a landing the train already
+        // undid, does not change the train, so it waits until this platform has nothing to
+        // verify at the head (see `propagate`).
+        if !(staging_write_waits(&response)
             && self.verification_wanted(ctx, &reply, &response, respect_idle))
             && let Some(operation) = response.recovery
         {

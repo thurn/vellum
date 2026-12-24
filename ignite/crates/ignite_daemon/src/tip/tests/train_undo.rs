@@ -2,6 +2,7 @@
 //! verifier processes. Only the remote, the clock and the check runs are fake.
 
 use super::*;
+use crate::tip::candidate::Selected;
 use ignite_core::tipround::shared::train::{BranchDisposition, Disposition};
 use ignite_core::traits::RevertOutcome;
 
@@ -28,6 +29,20 @@ impl Fleet {
 
     pub(super) fn recover(&self) -> TipOutcome {
         self.local().round(&self.linux, 0).unwrap().unwrap().1
+    }
+
+    /// The staging revert of the culprit [`CUT`], which a machine takes once it has nothing to
+    /// verify.
+    pub(super) fn staging_undo(&self) -> Selected {
+        let operation = Operation::RevertStaging(commit(CUT));
+        Selected::train(self.active().pin, Some(operation))
+    }
+
+    /// Runs the staging revert on Linux as a machine with nothing to verify would.
+    pub(super) fn undo_on_staging(&self) -> TipOutcome {
+        self.local()
+            .verify_selected(&self.linux, &self.staging_undo())
+            .unwrap()
     }
 
     pub(super) fn clean(&self, target: &str) {
@@ -82,7 +97,7 @@ fn a_broken_build_defers_immediately_and_staging_conflict_does_not_hold_reverifi
     fleet.world.git.script_revert(RevertOutcome::Conflict {
         files: vec!["src/a".into()],
     });
-    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.undo_on_staging(), TipOutcome::Recovered);
     assert_eq!(fleet.world.git.tip("staging").unwrap(), later);
     let decisions = fleet.decisions();
     assert_eq!(decisions.len(), 1);
@@ -132,7 +147,7 @@ fn attribution_and_retries_keep_the_first_deadline_and_stage_only_a_gated_undo()
         assert_eq!(fleet.active().defer_at, Some(deadline));
         *work.gate_fails.lock().unwrap() = reject;
         fleet.clean(STAGED);
-        assert_eq!(fleet.recover(), TipOutcome::Recovered);
+        assert_eq!(fleet.undo_on_staging(), TipOutcome::Recovered);
         assert_eq!(*work.gated.lock().unwrap(), [commit(STAGED)]);
         let decision = fleet.decisions().remove(0);
         if reject {
@@ -484,7 +499,7 @@ fn a_rejected_staging_push_does_not_leave_an_open_intent() {
     assert_eq!(fleet.recover(), TipOutcome::Recovered);
     fleet.clean(STAGED);
     fleet.world.git.reject_pushes(Some("stale lease"));
-    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.undo_on_staging(), TipOutcome::Recovered);
     assert_eq!(fleet.decisions()[0].staging, BranchDisposition::Retained);
     let id = fleet.active().pin.train;
     assert!(
@@ -585,7 +600,7 @@ impl Fleet {
         } else {
             self.clean(STAGED);
         }
-        assert_eq!(self.recover(), TipOutcome::Recovered);
+        assert_eq!(self.undo_on_staging(), TipOutcome::Recovered);
         if !retained {
             self.world.work.add_landing("undo", &[STAGED], &["src/a"]);
         }

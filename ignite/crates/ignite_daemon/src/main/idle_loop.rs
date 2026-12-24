@@ -1,6 +1,7 @@
 //! Idle work normally waits for a quiet machine. A funded audit can request one
 //! preemptible core even when ordinary work is using the rest of the pool. While a release
-//! train verifies on the machine, no prebuild and no other idle work starts.
+//! train verifies on the machine, no prebuild and no other idle work starts, a funded audit
+//! included, and the tip loop stops idle work that was already running.
 
 use super::{Arc, IDLE_EVERY, IDLE_STALLS_AFTER, Parts, Result, Server, thread};
 use ignite_core::ids::Commit;
@@ -61,6 +62,7 @@ impl Parts {
                     let mut current = ctx.clone();
                     crate::manifests::refresh_tip_policy(&mut current);
                     if current.config.audits.enabled()
+                        && !TipRoundVerb::verifies_train(&jobs.server)
                         && trees.build_disk_has_room()
                         && idle
                             .drive_scheduled(&current, &jobs, status.cores)

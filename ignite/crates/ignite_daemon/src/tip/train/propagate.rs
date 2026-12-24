@@ -4,7 +4,7 @@
 //! The copy never delays a verdict on the repaired train. On December 23 train 32 took a repair
 //! at 10:11 AM Pacific, and its only verifier gated two copies for `staging` until about 10:35 AM
 //! before it verified the repaired head. Nothing in a copy changes what the train contains, so a
-//! platform verifies the head first ([`copy_waits`]). A machine runs one round at a time, so a copy
+//! platform verifies the head first ([`staging_write_waits`]). A machine runs one round at a time, so a copy
 //! only uses cores that no round of the train wants: once the train needs the machine, the copy
 //! ends its gate, stops waiting for the `staging` lease, and gives the lease back if it holds it
 //! ([`TipVerifier::train_takes`]). The hub still promotes nothing until every repair's copy is
@@ -35,10 +35,14 @@ const WAIT_S: f64 = 15.0 * 60.0;
 /// Every this many reads, the watcher asks the hub whether the train needs this machine.
 const TRAIN_EVERY: u32 = if cfg!(test) { 1 } else { 3 };
 
-/// Whether the recovery the hub offers is the staging copy of a repair, with its push not yet
-/// begun. An unfinished push must be observed first, because its outcome is unknown.
-pub(super) fn copy_waits(response: &Response) -> bool {
-    matches!(response.recovery, Some(Operation::Propagate(_))) && response.effect.is_none()
+/// Whether the recovery the hub offers changes only `staging`, with its push not yet begun: the
+/// copy of a repair, or the revert of a landing the train already undid. An unfinished push must
+/// be observed first, because its outcome is unknown.
+pub(super) fn staging_write_waits(response: &Response) -> bool {
+    matches!(
+        response.recovery,
+        Some(Operation::Propagate(_) | Operation::RevertStaging(_))
+    ) && response.effect.is_none()
 }
 
 /// How many rounds in a row the copy of one repair ran out of time: it waited for the `staging`
@@ -140,9 +144,7 @@ impl TipVerifier {
             let turn = StagingTurn {
                 ctx,
                 what: "the gate of a repair's staging copy",
-                unwanted: |asked: u32| {
-                    self.train_takes(ctx, &claim, asked.is_multiple_of(TRAIN_EVERY))
-                },
+                unwanted: |asked: u32| self.train_takes(ctx, &claim, asked, |_| false),
             };
             let gate = |base: &Commit| {
                 require_history(base)?;
@@ -324,19 +326,25 @@ impl TipVerifier {
 
 impl TipVerifier {
     /// The head of the train at which this machine is needed, or to which the train moved when it
-    /// took the copy's train lease. A remote or hub that cannot answer proves nothing, so the
-    /// copy goes on.
-    fn train_takes(
+    /// took the train lease of a write to `staging`. The train also needs the machine for a
+    /// recovery that `recovery` accepts. A watcher that has asked `asked` times calls it, and the
+    /// hub is polled every [`TRAIN_EVERY`] of them. A remote or hub that cannot answer proves
+    /// nothing, so the write goes on.
+    pub(super) fn train_takes(
         &self,
         ctx: &Context,
         claim: &Claim,
-        ask_hub: bool,
+        asked: u32,
+        recovery: impl Fn(&Operation) -> bool,
     ) -> Option<(Commit, &'static str)> {
         if claim.is_lost() {
             let head = remote(ctx).ok().flatten()?;
             return Some((head, "the train moved on"));
         }
-        let head = ask_hub.then(|| self.train_needs(ctx, false)).flatten()?;
+        if !asked.is_multiple_of(TRAIN_EVERY) {
+            return None;
+        }
+        let head = self.train_needs(ctx, recovery)?;
         Some((head, "the train needs this machine"))
     }
 }

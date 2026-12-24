@@ -3595,5 +3595,10 @@
     "label": "A daemon that restarts into a release that changes the landing code no longer stops the landings that run, and no longer waits up to an hour for them: each finishes under the build that started it. A landing whose process dies goes on from the last gate it finished. On December 23 nine landings lost 8.1 hours to such restarts, and seven restarts waited 3,390 to 3,580 seconds.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train whose culprit was reverted is verified again at once. The revert of the same landing on `staging` waits until the machine has nothing to verify, and ends when the train needs the machine. On December 23 the only verifier of train 34 spent 30 minutes on that revert, from 10:39 to 11:09 PM Pacific, before the train's second generation got its first round. Idle jobs and idle platform sweeps already running stop when a train's round starts.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

@@ -292,7 +292,7 @@ pub(crate) fn append(
         if super::unfinished(tx, pin.train)?.is_some() {
             return Err(reject("an earlier write needs observation"));
         }
-        if !super::restoration::plan(tx, pin.train)?.ready() {
+        if !super::restoration::plan(tx, pin.train)?.verifiable() {
             return Err(reject(
                 "resolve the train exclusions before appending a repair",
             ));

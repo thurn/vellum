@@ -226,7 +226,9 @@ pub(super) fn try_settle(
         Phase::Promoting
     };
     if train::unfinished(tx, record.pin.train)?.is_some()
-        || (phase == Phase::Promoting && train::propagation::next(tx, record)?.is_some())
+        || (phase == Phase::Promoting
+            && (train::propagation::next(tx, record)?.is_some()
+                || train::restoration::plan(tx, record.pin.train)?.pending_staging))
     {
         return Ok(false);
     }

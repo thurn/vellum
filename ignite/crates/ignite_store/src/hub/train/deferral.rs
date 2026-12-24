@@ -51,29 +51,8 @@ pub(crate) fn next(
         return Ok(Some(Operation::Propagate(d.source)));
     }
     if record.phase == Phase::Verifying {
-        for d in dispositions(conn, pin.train)? {
-            if d.staging == Pending
-                && matches!(d.train, Removed(_))
-                && evidence(conn, &d.pin)?
-                    .iter()
-                    .any(|e| e.platform == os && d.evidence.iter().any(|k| e.failed.contains(k)))
-            {
-                // A dependent receipt may sort before the original culprit.
-                // The train intent names the source of the entire closure.
-                let source = repairs::owners(conn, pin.train)?
-                    .into_iter()
-                    .find_map(|(id, r)| {
-                        if id == d.owner
-                            && let repairs::Cause::Landing(source) = r.cause
-                        {
-                            Some(source)
-                        } else {
-                            None
-                        }
-                    })
-                    .ok_or_else(|| reject("the deferred group lost its owner"))?;
-                return Ok(Some(Operation::RevertStaging(source)));
-            }
+        if let Some(revert) = staging_revert(conn, pin, os)? {
+            return Ok(Some(revert));
         }
         let plan = super::restoration::plan(conn, pin.train)?;
         if !plan.pending_staging {
@@ -102,6 +81,39 @@ pub(crate) fn next(
             }) {
                 return Ok(Some(Operation::Attribute(os)));
             }
+        }
+        // The generation failed before this platform undid an earlier culprit on staging. The
+        // search for the new culprits comes first, because the train waits for it.
+        return staging_revert(conn, pin, os);
+    }
+    Ok(None)
+}
+
+/// The revert on `staging` of a landing that the train already undid, while `staging` has no
+/// decision about it. Only a platform on which the landing failed can confirm the failure there.
+fn staging_revert(conn: &Connection, pin: &Pin, os: Os) -> Result<Option<Operation>> {
+    for d in dispositions(conn, pin.train)? {
+        if d.staging == Pending
+            && matches!(d.train, Removed(_))
+            && evidence(conn, &d.pin)?
+                .iter()
+                .any(|e| e.platform == os && d.evidence.iter().any(|k| e.failed.contains(k)))
+        {
+            // A dependent receipt may sort before the original culprit.
+            // The train intent names the source of the entire closure.
+            let source = repairs::owners(conn, pin.train)?
+                .into_iter()
+                .find_map(|(id, r)| {
+                    if id == d.owner
+                        && let repairs::Cause::Landing(source) = r.cause
+                    {
+                        Some(source)
+                    } else {
+                        None
+                    }
+                })
+                .ok_or_else(|| reject("the deferred group lost its owner"))?;
+            return Ok(Some(Operation::RevertStaging(source)));
         }
     }
     Ok(None)

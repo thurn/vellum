@@ -274,8 +274,15 @@ impl Plan {
             .collect()
     }
 
+    /// Whether the train's own tree is final, so its head can be verified and repaired. A revert
+    /// that `staging` still waits for changes nothing in the train.
+    pub fn verifiable(&self) -> bool {
+        self.undo.is_empty()
+    }
+
+    /// Whether the train can ship: `staging` has its own decision for each removed landing too.
     pub fn ready(&self) -> bool {
-        self.undo.is_empty() && !self.pending_staging
+        self.verifiable() && !self.pending_staging
     }
 }
 

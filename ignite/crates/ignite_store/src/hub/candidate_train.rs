@@ -247,7 +247,7 @@ fn require_claim(
     if matches!(operation, Operation::Verify(_) | Operation::Exclude(_)) {
         let plan = train::restoration::plan(tx, record.pin.train)?;
         if matches!(operation, Operation::Verify(_)) {
-            if !plan.ready() {
+            if !plan.verifiable() {
                 return Err(reject("resolve the train exclusions before verification"));
             }
             response.rechecks = plan.rechecks();
@@ -514,13 +514,18 @@ fn apply_operation(
             }
             _ => None,
         };
-        // Replaying a repair onto staging leaves the train ref alone, so a platform that has not
-        // finished the head is offered its verification as well as the replay, and verifies
-        // first. On 2026-12-17 a repair generation got no macos round for over half an hour
+        // Replaying a repair onto staging, or undoing there a landing that the train already
+        // undid, leaves the train ref alone, so a platform that has not finished the head is
+        // offered its verification as well, and verifies first. On 2026-12-17 a repair generation got no macos round for over half an hour
         // while a Linux host gated the replay, and on 2026-12-23 train 32 got no verdict for 24
-        // minutes because its only verifier gated the replay itself. A replay whose push has
-        // begun leaves an unfinished effect, which is observed before anything is verified.
-        let may_verify = matches!(pending, None | Some(Operation::Propagate(_)));
+        // minutes because its only verifier gated the replay itself. The same evening
+        // train 34 waited 30 minutes while its only verifier listed every check on staging to
+        // undo a culprit there. A write whose push has begun leaves an unfinished effect, which
+        // is observed before anything is verified.
+        let may_verify = matches!(
+            pending,
+            None | Some(Operation::Propagate(_) | Operation::RevertStaging(_))
+        );
         if let Some(op) = pending {
             response.recovery = offer_recovery(tx, record, op, machine, now)?;
         }
@@ -535,10 +540,6 @@ fn apply_operation(
             && state.status.policy.train_verifiers().contains_key(platform)
             && train::verification_due(record, *platform, now)
             && response.effect.is_none()
-            && !response.dispositions.iter().any(|d| {
-                matches!(d.train, BranchDisposition::Removed(_))
-                    && d.staging == BranchDisposition::Pending
-            })
         {
             reply.selected = Some(record.pin.head.clone());
         }
@@ -561,7 +562,10 @@ fn refresh_status(
     if !draining
         && matches!(
             action,
-            Action::Forward { .. } | Action::ForwardFailed { .. } | Action::Observed { .. }
+            Action::Forward { .. }
+                | Action::ForwardFailed { .. }
+                | Action::Observed { .. }
+                | Action::Retain { .. }
         )
         && let Some(record) = response.status.active.as_ref()
         && verifier::try_settle(tx, state, record, now)?

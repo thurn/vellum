@@ -190,7 +190,7 @@ impl TipVerifier {
     }
 
     fn must_give_way(&self, ctx: &Context, pin: &Pin) -> Option<GaveWay> {
-        if train_moved(ctx, pin).is_some() || self.train_needs(ctx, true).is_some() {
+        if train_moved(ctx, pin).is_some() || self.train_needs(ctx, |_| true).is_some() {
             return Some(GaveWay::Train);
         }
         matches!(take(ctx, &self.host), Ok(Some(_))).then_some(GaveWay::Batch)

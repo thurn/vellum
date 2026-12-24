@@ -538,6 +538,8 @@ fn a_running_daemon_refreshes_the_train_ref_and_fences_the_previous_policy() {
 #[path = "train_slices.rs"]
 mod slices;
 
+#[path = "train_gives_way.rs"]
+mod gives_way;
 #[path = "train_relanded.rs"]
 mod relanded;
 #[path = "train_search.rs"]

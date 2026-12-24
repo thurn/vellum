@@ -61,7 +61,7 @@ pub(crate) fn audit_options() -> RunOptions {
 }
 
 impl Idle {
-    /// The caller checked operator stops and disk pressure. Only scheduled work bypasses
+    /// The caller checked operator stops, disk pressure and that no train verifies here. Only scheduled work bypasses
     /// the quiet-machine condition. The scheduler can still stop it to admit a repair.
     pub(crate) fn drive_scheduled(
         &self,

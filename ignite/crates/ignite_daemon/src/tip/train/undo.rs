@@ -12,6 +12,7 @@ use ignite_core::tipround::shared::train::{
 };
 use ignite_core::traits::{Error, Result, RevertOutcome};
 
+use super::watch::unless_ended;
 use super::{Claim, Selected, claim, reference, remote, send};
 use crate::server::Context;
 use crate::tip::dependents::PreflightFailure;
@@ -422,6 +423,15 @@ impl TipVerifier {
         self.push_undo(ctx, record, &mutation, action)
     }
 
+    /// Undoes on `staging` a landing that the train already undid, if it fails there as well and
+    /// the undo passes the gate. Otherwise `staging` retains the landing, and its owner repairs it
+    /// in place.
+    ///
+    /// The train does not wait for this. On December 23 the only verifier of train 34 listed 35
+    /// families at `staging` for it, and the train's new generation waited 30 minutes for its
+    /// first round. The hub now offers a platform the verification first, and the undo ends once
+    /// the train needs this machine ([`Self::staging_undo_unless`]). It is then still pending and
+    /// is tried again later, with the listings and results it already has in the cache.
     fn stage_undo(
         &mut self,
         ctx: &Context,
@@ -451,6 +461,8 @@ impl TipVerifier {
             .cloned()
             .collect();
         let retain = || {
+            // A cancelled check or gate proves nothing about the undo.
+            require_running()?;
             claim.with_lease(ctx, |lease| {
                 send(
                     ctx,
@@ -470,47 +482,79 @@ impl TipVerifier {
         {
             return retain();
         }
-        let listing = self.candidate_checks(ctx, &base, ListingPhase::All)?;
-        self.record_preflight(ctx, &listing);
-        let Some(check) = listing.checks.iter().find(|c| {
-            c.runnable
-                && decision
-                    .evidence
-                    .iter()
-                    .any(|k| k.check == c.check && k.platform == c.key.platform)
-        }) else {
-            return retain();
-        };
-        let failed = self.try_probe(ctx, &base, std::slice::from_ref(&check.check), true)?;
-        if !failed.iter().any(|r| {
-            r.check == check.check
-                && r.outcome == Outcome::Fail
-                && r.input_hash.as_ref() == Some(&check.key.hash)
+        let listing = match self.staging_undo_unless(ctx, claim, || {
+            self.candidate_checks(ctx, &base, ListingPhase::All)
         }) {
-            return retain();
-        }
-        let Ok(Some(target)) = self.test_undo(ctx, &base, &[check], &undone) else {
-            return retain();
+            Ok(listing) => listing?,
+            Err(by) => return Ok(TipOutcome::Superseded { by }),
         };
-        if !matches!(self.work.staging_gate(ctx, &target), Ok(Some(_))) {
-            return retain();
-        }
-        let holder = format!("{}:train-revert:{}", ctx.machine, record.pin.train.0);
-        let held = self
-            .take_lease(ctx, &holder, &undone[0], &base)
-            .map_err(Error::Conflict)?;
-        if ctx.git.tip(staging)? != base || !held.confirmed() {
-            return retain();
-        }
-        claim.with_lease(ctx, |lease| {
-            let mutation = Mutation {
-                lease,
-                operation: Operation::RevertStaging(source.clone()),
-                expected_ref: Some(base),
-                target,
+        self.record_preflight(ctx, &listing);
+        let this = &*self;
+        let undo = || {
+            let Some(check) = listing.checks.iter().find(|c| {
+                c.runnable
+                    && decision
+                        .evidence
+                        .iter()
+                        .any(|k| k.check == c.check && k.platform == c.key.platform)
+            }) else {
+                return retain();
             };
-            self.push_undo(ctx, record, &mutation, Action::Intent(mutation.clone()))
-        })
+            let failed = this.try_probe(ctx, &base, std::slice::from_ref(&check.check), true)?;
+            if !failed.iter().any(|r| {
+                r.check == check.check
+                    && r.outcome == Outcome::Fail
+                    && r.input_hash.as_ref() == Some(&check.key.hash)
+            }) {
+                return retain();
+            }
+            let Ok(Some(target)) = this.test_undo(ctx, &base, &[check], &undone) else {
+                return retain();
+            };
+            if !matches!(this.work.staging_gate(ctx, &target), Ok(Some(_))) {
+                return retain();
+            }
+            let holder = format!("{}:train-revert:{}", ctx.machine, record.pin.train.0);
+            let held = this
+                .take_lease(ctx, &holder, &undone[0], &base)
+                .map_err(Error::Conflict)?;
+            if ctx.git.tip(staging)? != base || !held.confirmed() {
+                return retain();
+            }
+            claim.with_lease(ctx, |lease| {
+                let mutation = Mutation {
+                    lease,
+                    operation: Operation::RevertStaging(source.clone()),
+                    expected_ref: Some(base.clone()),
+                    target,
+                };
+                this.push_undo(ctx, record, &mutation, Action::Intent(mutation.clone()))
+            })
+        };
+        match this.staging_undo_unless(ctx, claim, undo) {
+            Ok(outcome) => outcome,
+            Err(by) => Ok(TipOutcome::Superseded { by }),
+        }
+    }
+
+    /// Runs `work`, a part of an undo on `staging`, and ends its commands once the train needs
+    /// this machine: to verify its head, or to search for the culprits of a new failure. The
+    /// error is the train's head then.
+    fn staging_undo_unless<T>(
+        &self,
+        ctx: &Context,
+        claim: &Claim,
+        work: impl FnOnce() -> T,
+    ) -> std::result::Result<T, Commit> {
+        unless_ended(
+            "the revert of a landing on staging",
+            |asked| {
+                self.train_takes(ctx, claim, asked, |op| {
+                    matches!(op, Operation::Attribute(_))
+                })
+            },
+            work,
+        )
     }
 
     fn push_undo(

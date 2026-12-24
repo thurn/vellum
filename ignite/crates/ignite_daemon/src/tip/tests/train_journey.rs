@@ -72,7 +72,7 @@ fn a_failed_first_train_ships_alone_and_only_its_repair_returns() {
     fleet.world.clock.advance(HOUR / 2.);
     fleet.clean(UNDO);
     assert_eq!(fleet.recover(), TipOutcome::Recovered);
-    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert_eq!(fleet.undo_on_staging(), TipOutcome::Recovered);
     assert_eq!(fleet.world.git.tip("staging").unwrap(), commit("dddd003"));
     assert_eq!(fleet.world.git.tip(REF).unwrap(), commit(UNDO));
     let decision = fleet.decisions().remove(0);

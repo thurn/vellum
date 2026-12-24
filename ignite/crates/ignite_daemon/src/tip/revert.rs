@@ -585,6 +585,7 @@ impl TipVerifier {
             "machine": ctx.machine,
         });
         for _ in 0..LEASE_WAITS {
+            super::round::require_running().map_err(|e| e.to_string())?;
             match lease::try_acquire(ctx, holder, payload.clone()).map_err(|e| e.to_string())? {
                 Ok(held) => return Ok(held),
                 Err(busy) => (self.pause)(lease::busy_wait(ctx, &busy)),
