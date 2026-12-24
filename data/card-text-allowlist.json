@@ -78,6 +78,26 @@
       "player"
     ]
   },
+  "Demonic Counsel": {
+    "reason": "wording",
+    "note": "The renderer says the Delirium search first and the Demon search after \"otherwise\". Each casting does exactly one of the two searches under the same condition as \"instead\".",
+    "missing": [
+      "any",
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "reveal, shuffle, shuffle -> shuffle, reveal, shuffle"
+  },
+  "Don't Make a Sound": {
+    "reason": "wording",
+    "note": "\"If they do, surveil 2\" tells the spell's controller to surveil; the renderer names that player as \"you\".",
+    "missing": [],
+    "extra": [
+      "you"
+    ]
+  },
   "Doomsday": {
     "reason": "wording",
     "note": "The cards put on top first are the chosen ones, so exiling the library and graveyard \"other than those\" exiles the rest. The cards' owner is the caster.",
@@ -90,12 +110,30 @@
       "owner"
     ]
   },
+  "Drag to the Roots": {
+    "reason": "wording",
+    "note": "A cost reduction that applies \"as long as\" a condition holds applies \"if\" it holds as the cost is determined.",
+    "missing": [
+      "long"
+    ],
+    "extra": []
+  },
   "Elite Spellbinder": {
     "reason": "wording",
     "note": "The definition chooses a nonland card in the hand it looked at and exiles it, which is what \"you may exile a nonland card from it\" does; the renderer writes the choice and the exile as two sentences.",
     "missing": [],
     "extra": [
       "player"
+    ]
+  },
+  "Get Out": {
+    "reason": "wording",
+    "note": "Every target is a permanent you own, so returning each to its owner's hand returns it to your hand.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
     ]
   },
   "Goblin Negotiation": {
@@ -165,6 +203,18 @@
       "up"
     ],
     "extra": []
+  },
+  "Let's Play a Game": {
+    "reason": "wording",
+    "note": "There are three modes, so \"one or more\" is one and optionally up to three, and modes are chosen as the spell is cast.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "3",
+      "cast",
+      "may"
+    ]
   },
   "Life and Limb": {
     "reason": "wording",
