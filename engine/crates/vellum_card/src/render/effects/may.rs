@@ -68,8 +68,11 @@ impl Ctx {
             let who = self.player(player);
             prefix(&mut clauses, &format!("{who} may have "));
             // "You may have it become a 0/0 Elemental creature".
+            // Only the main verb: a quoted ability keeps its own.
             if matches!(effect, Effect::Modify { .. })
                 && let Some(first) = clauses.first_mut()
+                && let Some(verb) = first.find(" becomes ")
+                && first.find('"').is_none_or(|quote| verb < quote)
             {
                 *first = first.replacen(" becomes ", " become ", 1);
             }

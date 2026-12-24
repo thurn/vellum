@@ -285,7 +285,9 @@ impl Ctx {
         let mut after_grant = false;
         let mut said = 0;
         // "It becomes a 3/2 Human Faerie Rogue and gains double strike".
-        let joined = self.joined_creature_types(modifications);
+        let joined = self
+            .joined_creature_types(modifications)
+            .filter(|_| !plural);
         for (at, &modification) in modifications.iter().enumerate() {
             if at < said || self.said_by_keyword_grant(modification, modifications) {
                 continue;
@@ -302,7 +304,7 @@ impl Ctx {
                     said = *count;
                     continue;
                 }
-                if let Modification::SetBasePt(..) = modification {
+                if let Modification::SetBasePt(Amount::Fixed(_), Amount::Fixed(_)) = modification {
                     continue;
                 }
             }

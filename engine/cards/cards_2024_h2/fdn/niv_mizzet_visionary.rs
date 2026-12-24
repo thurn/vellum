@@ -6,7 +6,7 @@
 //! You have no maximum hand size.
 //! Whenever a source you control deals noncombat damage to an opponent, you draw that many cards.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
@@ -38,5 +38,27 @@ pub static CARD: CardDef = Printed::NivMizzetVisionary
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const NIV: &str = Card::NivMizzetVisionary;
+    const BOLT: &str = Card::LightningBolt;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // A spell is a source of damage that is no permanent, and "a source you control"
+        // includes it.
+        Scenario::new("Niv-Mizzet draws for the damage of its controller's Lightning Bolt")
+            .interaction(&[BOLT])
+            .battlefield(P0, &[NIV, Card::Mountain])
+            .hand(P0, &[BOLT])
+            .library(
+                P0,
+                &[Card::Island, Card::Island, Card::Island, Card::Island],
+            )
+            .actions(&[
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                Resolve,
+                Resolve,
+                THEM.life(17),
+                ME.has(Zone::Hand, Card::Island, 3),
+            ]),
+    ];
 }
