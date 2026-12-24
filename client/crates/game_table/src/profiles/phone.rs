@@ -315,8 +315,7 @@ fn back_left(window: Window, data: &Banded) -> f32 {
 /// inside the safe area too.
 fn opponent_hand(window: Window, bands: &TableBands, data: &Banded, card: Card) -> HandData {
     let theirs = data.opponent_hand.width;
-    let fan = theirs * (data.opponent_hand.room + 1.0);
-    let right = window.size.width - window.safe_area.right - data.opponent_hand.right;
+    let (left, fan) = (data.opponent_hand).fan(window.size.width, window.safe_area.right);
     let foot = bands.opponent_strip.top - data.opponent_hand.rise + theirs / ratio(card);
     HandData {
         depth: data.opponent_hand.depth,
@@ -325,9 +324,9 @@ fn opponent_hand(window: Window, bands: &TableBands, data: &Banded, card: Card) 
         edge: window.size.ndc(0.0, foot).y,
         fan_radius: data.opponent_hand.fan_radius,
         spacing: data.opponent_hand.step / theirs,
-        room: data.opponent_hand.room,
+        room: fan / theirs - 1.0,
         bias_degrees: 0.0,
-        across: window.size.ndc(right - fan / 2.0, 0.0).x,
+        across: window.size.ndc(left + fan / 2.0, 0.0).x,
         clear_right: None,
         slide_below: None,
         ceiling: f32::INFINITY,

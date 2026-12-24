@@ -36,9 +36,21 @@ pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> 
 /// The slot of the chooser's toggle, the top of the toggle in it and the toggle's height: at
 /// least the touch target tall, above the desktop's card tray where the tray reaches into the
 /// slot, and under the phone pager's strip of opponent badges. The phone's slot stands under the
-/// backs of the opponent's hand, so that they can be counted while the toggle is up.
+/// backs of the opponent's hand, or beside them on a phone held sideways, so that they can be
+/// counted while the toggle is up.
 pub(super) fn place(input: &HudIn<'_>) -> Option<(Rect, f32, f32)> {
-    let slot = input.profile.slot(SlotName::PromptBrowser)?.rect;
+    let mut slot = input.profile.slot(SlotName::PromptBrowser)?.rect;
+    // A phone held sideways has no room under the opponent's hand, so the toggle stands left
+    // of its cards, between them and the life total.
+    if let Some(banded) = input.profile.data().table.banded
+        && let Some(room) = banded.opponent_hand.toggle
+    {
+        let window = input.window;
+        let (hand, _) = (banded.opponent_hand).fan(window.size.width, window.safe_area.right);
+        let right = slot.right().min(hand - space::S);
+        slot.x = (right - slot.width).max(window.size.width / 2.0 + room.past_middle);
+        slot.width = right - slot.x;
+    }
     let height = slot.height.max(input.profile.data().checks.target_points);
     // On the shortest desktop windows the scaled card tray reaches into the slot's fixed
     // upper-right inset. Lift the toggle above the tray so it clears the tray cards without

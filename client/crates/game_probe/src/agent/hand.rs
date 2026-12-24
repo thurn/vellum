@@ -14,12 +14,11 @@ const FOOT: f32 = 0.25;
 /// No control of the open prompt covers the backs of the opponent's hand, which show how many
 /// cards they hold. The generic check "covers nothing" (`kit_probe::agent::covers`) lets a
 /// control lie over a card that the prompt does not mark, so it passed while the phone's
-/// "Lands" and "View Battlefield" buttons hid the whole hand. Only a phone held upright is
-/// judged. Held sideways, it has no room in the opponent's strip for the buttons beside the
-/// hand.
+/// "Lands" and "View Battlefield" buttons hid the whole hand. Only the phone's layouts are
+/// judged.
 #[must_use]
 pub fn hand_covered(frame: &Frame, context: &Context) -> Vec<Fault> {
-    if context.size_class != SizeClass::Compact || context.size.width > context.size.height {
+    if context.size_class != SizeClass::Compact {
         return Vec::new();
     }
     let cards: Vec<_> = (0..frame.resolved.len() as u32)

@@ -133,7 +133,8 @@
         "room": 4,
         "depth": 320,
         "step_depth": 1.5,
-        "fan_radius": 36.217
+        "fan_radius": 36.217,
+        "toggle": { "past_middle": 28, "least_width": 116 }
       },
       "tray": {
         "inset": 6,

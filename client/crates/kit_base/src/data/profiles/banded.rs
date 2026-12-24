@@ -4,6 +4,7 @@ use glam::Vec3;
 use serde::{Deserialize, Deserializer};
 
 use super::super::tuning::{finite, nonnegative, positive, positive_fraction, vector};
+use crate::tokens::space;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -202,6 +203,37 @@ pub struct OpponentHand {
     pub step_depth: f32,
     #[serde(deserialize_with = "positive")]
     pub fan_radius: f32,
+    /// Set where the chooser toggle (`prompt.browser`) stands in the hand's own strip, left of
+    /// the cards: the hand then closes up to leave it room on a narrow window.
+    #[serde(default)]
+    pub toggle: Option<ToggleRoom>,
+}
+
+impl OpponentHand {
+    /// The left edge and width of the hand's fan in a window `window` wide whose right safe
+    /// inset is `safe_right`, in logical points.
+    #[must_use]
+    pub fn fan(&self, window: f32, safe_right: f32) -> (f32, f32) {
+        let right = window - safe_right - self.right;
+        let mut width = self.width * (self.room + 1.0);
+        if let Some(toggle) = self.toggle {
+            let least_left = window / 2.0 + toggle.past_middle + toggle.least_width + space::S;
+            width = width.min(right - least_left).max(self.width);
+        }
+        (right - width, width)
+    }
+}
+
+/// The room the hand leaves the chooser toggle.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ToggleRoom {
+    /// How far right of the window's middle the toggle may start, clear of the life total.
+    #[serde(deserialize_with = "nonnegative")]
+    pub past_middle: f32,
+    /// The narrowest the toggle may be: two lands buttons whose words still fit.
+    #[serde(deserialize_with = "positive")]
+    pub least_width: f32,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
