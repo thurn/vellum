@@ -24,7 +24,7 @@ use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
 use crate::keywords::madness;
 use crate::layout::{Layout, Queue, Small};
-use crate::replacement::{self, discarded};
+use crate::replacement::{self, discarded, entry_choice::Tribute};
 use crate::stack::trigger;
 use crate::state::{AttackTarget, CounterKind, Memo, State, Tracker, Zone};
 use crate::table::{Capability, GameTable};
@@ -92,6 +92,9 @@ pub struct Entry<L: Layout = Small> {
     /// see CR 702.157a), which the permanent remembers ([`Memo::Kicked`]) before any of its enters
     /// abilities checks an intervening "if" that counts them.
     pub kicked: L::Count,
+    /// The permanent this card was as craft exiled it, whose exiled cards are then exiled with
+    /// this permanent (see CR 702.167c) before anything reads them.
+    pub crafted: Option<vellum_kernel::memos::Link<L>>,
     /// The mana value of the permanent its spell's cost returned to its owner's hand, for "X
     /// +1/+1 counters on him, where X is the mana value of the returned creature". Zero for a
     /// permanent whose spell returned none, or that was not cast.
@@ -130,14 +133,6 @@ impl<L: Layout> Entry<L> {
             ..Entry::default()
         }
     }
-}
-
-/// Whether tribute was paid for an arriving permanent ([`Entry::tribute`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum Tribute {
-    #[default]
-    NotPaid,
-    Paid,
 }
 
 /// The preparation designation an entry replacement can give an arriving permanent.
@@ -196,6 +191,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if !vellum_kernel::Number::is_zero(entry.kicked) {
         s.remember(slot, Memo::Kicked(entry.kicked))?;
+    }
+    if let Some(from) = entry.crafted {
+        s.relink_exiled(from, s.object_ref(slot));
     }
     if !entry.otherwise.is_empty() {
         super::entry_choice::gain_otherwise(s, t, permanent, entry.otherwise)?;

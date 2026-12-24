@@ -393,39 +393,39 @@ fn apply_layers<L: Layout>(
         rules_for_all,
         face_down,
     };
-    match &mut list {
-        Some(list) => {
-            list.as_mut_slice().sort_unstable_by_key(Apply::key);
-            // The counters of layer 7c apply after its effects and before those of 7d.
-            let split = (list.as_slice()).partition_point(|a| a.layer <= Layer::PtModifying);
-            let (to_7c, after) = list.as_slice().split_at(split);
-            let mut begun = None;
-            let first = apply_in_order(s, t, to_7c, &mut begun, trials, trace);
-            let counters_res = apply::counters(s);
-            trace.record(s, Stage::Counters);
-            let second = apply_in_order(s, t, after, &mut begun, trials, trace);
-            listed = listed.and(first).and(counters_res).and(second);
-            for a in list.iter() {
-                let removes_abilities = a.change.removes_abilities();
-                applied.removed |= removes_abilities;
-                applied.printed_mana_changed |= removes_abilities
-                    || matches!(
-                        a.change,
-                        LayerChange::AddSubtype(_)
-                            | LayerChange::AddEveryBasicLandType
-                            | LayerChange::LoseLandTypes
-                    );
-                applied.protection |= matches!(a.change, LayerChange::AddProtection(_));
-            }
+    if let Some(list) = &mut list {
+        list.as_mut_slice().sort_unstable_by_key(Apply::key);
+        // Before any applies: a power counted from cards in exile (layer 7a) reads their
+        // colors as the effects that reach there leave them (layer 5).
+        listed = listed.and(other_zones::reach(s, t, list.as_slice()));
+        // The counters of layer 7c apply after its effects and before those of 7d.
+        let split = (list.as_slice()).partition_point(|a| a.layer <= Layer::PtModifying);
+        let (to_7c, after) = list.as_slice().split_at(split);
+        let mut begun = None;
+        let first = apply_in_order(s, t, to_7c, &mut begun, trials, trace);
+        let counters_res = apply::counters(s);
+        trace.record(s, Stage::Counters);
+        let second = apply_in_order(s, t, after, &mut begun, trials, trace);
+        listed = listed.and(first).and(counters_res).and(second);
+        for a in list.iter() {
+            let removes_abilities = a.change.removes_abilities();
+            applied.removed |= removes_abilities;
+            applied.printed_mana_changed |= removes_abilities
+                || matches!(
+                    a.change,
+                    LayerChange::AddSubtype(_)
+                        | LayerChange::AddEveryBasicLandType
+                        | LayerChange::LoseLandTypes
+                );
+            applied.protection |= matches!(a.change, LayerChange::AddProtection(_));
         }
-        None if has_pt_counters => {
+    } else {
+        listed = listed.and(other_zones::reach(s, t, &[]));
+        if has_pt_counters {
             listed = listed.and(apply::counters(s));
             trace.record(s, Stage::Counters);
         }
-        None => {}
     }
-    let applying = list.as_ref().map_or(&[][..], |l| l.as_slice());
-    listed = listed.and(other_zones::reach(s, t, applying));
     (listed, applied)
 }
 

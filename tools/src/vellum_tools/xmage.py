@@ -163,6 +163,8 @@ class Exporter:
         self.pile_opponent_named = False
         # The cards Vellum has picked so far to collect evidence as an ability resolves.
         self.evidence_picks = 0
+        # The materials picked so far for a craft ability's cost.
+        self.materials: list[str] = []
         # The counters an activation takes from among permanents, and the picks so far.
         self.counters_among: tuple[int, list[str]] | None = None
         self.clashing = False  # the last answer was a clash's top-or-bottom choice

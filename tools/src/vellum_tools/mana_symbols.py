@@ -115,6 +115,16 @@ def has_variable_mana_tap(abilities: list[Json]) -> bool:
     )
 
 
+def variable_tap_text(abilities: list[Json], paragraphs: list[str]) -> str | None:
+    """How the text begins of the one tap ability whose product depends on the game: "{T}: Add",
+    or "{T}: For each color among" the exiled cards."""
+    if not has_variable_mana_tap(abilities):
+        return None
+    starts = ("{T}: Add", "{T}: For each color among")
+    found = [s for p in paragraphs for s in starts if p.startswith(f"{s} ")]
+    return found[0] if len(found) == 1 else None
+
+
 def priced_mana_text(abilities: list[Json], paragraphs: list[str]) -> str | None:
     """The Oracle text prefix of a card's single priced or multi-term mana ability, for XMage's `tapSource`."""
     mana = [a for a in abilities if a["kind"] == "Mana"]

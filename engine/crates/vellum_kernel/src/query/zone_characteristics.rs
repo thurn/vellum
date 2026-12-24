@@ -217,7 +217,7 @@ impl<L: Layout> State<L> {
             ) {
                 continue;
             }
-            let you = self.controller(reach.source);
+            let you = self.reach_controller(reach);
             // The filter is the source's text, read through the source's words.
             let words = self.words_of(reach.source);
             if crate::filter::passes_so_far(&filter, self, t, at, you, &words, &so_far) {
@@ -474,6 +474,17 @@ impl<L: Layout> State<L> {
         spec
     }
 
+    /// The controller of the effect `reach` names, that of its source. The layers read it too,
+    /// for the colors of a card in exile that a power counts in layer 7a: their results are not
+    /// complete then, but layer 2 has settled every controller. So this reads the rows as they
+    /// are, without [`State::derived`]'s test that they are complete.
+    fn reach_controller(&self, reach: Reach<L>) -> Seat {
+        (self.battlefield_position(reach.source)).map_or_else(
+            || self.object(reach.source).base_controller,
+            |at| self.derived[at].controller,
+        )
+    }
+
     /// The filter of the effect `reach` names and the change its part makes: the part as the
     /// layers resolve it for the source's controller, the chosen value read from the source.
     /// `None` if the part refers to a chosen value the source does not have.
@@ -483,7 +494,7 @@ impl<L: Layout> State<L> {
             unreachable!("the layers list only abilities that reach every zone");
         };
         let modification = spec.modifications[usize::from(reach.part)];
-        let you = self.controller(reach.source);
+        let you = self.reach_controller(reach);
         let words = self.words_of(reach.source);
         let resolved = LayerChange::resolve(modification, t, you, &words, || {
             self.chosen(reach.source).map(ChosenValue::relayout)

@@ -22,6 +22,24 @@ was not found and fixed in the same session. Newest first.
   `TriggeredOn` in a `PutOnto` under a dies trigger would guard the class, and
   was not added with these cards, whose change was limited to the renderer and
   card files.
+- **Painter's Servant did not color the cards that a permanent's power counts in
+  exile.** With blue chosen, a Sunbird Effigy crafted with a colorless artifact
+  could tap for {U} but was still 0/0. The layers stored the list of effects
+  that reach other zones only after they had applied every effect, so an amount
+  read in layer 7a could not see a color given in layer 5, and read the printed
+  colors instead. The list is now stored before the first effect applies, and
+  the count reads `State::colors`, as the mana ability does. Guard: "Painter's
+  Servant gives Sunbird Effigy's colorless material a color" in
+  `engine/crates/vellum_cards/src/library/craft.rs`.
+
+- **A card in exile whose own power counts the cards exiled with it stopped the
+  game** when another permanent added up the power of that card. The layers took
+  the counting object from the battlefield position of the ability's source,
+  which a card in exile does not have. `exiling` in
+  `engine/crates/vellum_rules/src/continuous/layers/apply/amounts.rs` now takes
+  the card in exile itself then. Guard:
+  `a_material_that_counts_its_own_exiled_cards_has_none` in
+  `engine/crates/vellum_rules_tests/tests/all/craft_materials.rs`.
 
 - A look at the top cards of a library for a card "of the chosen type" never
   found one: Icon of Ancestry with Bear chosen offered nothing with Grizzly

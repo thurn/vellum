@@ -434,7 +434,12 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
             zone: Zone::Hand,
             players: vellum_card::Players::You | vellum_card::Players::Chosen,
             filter: Filter::Any,
-        }) => Ok(()),
+        })
+        // "The total power of the exiled cards used to craft it" and "the number of colors among"
+        // them: a change to which cards those are marks the results stale while a permanent
+        // reads them ([`Inputs::LINKED`]).
+        | Amount::Power(Objects::ExiledWithThis)
+        | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => Ok(()),
         // Cards in graveyards have no layer results: their type lines are their cards'.
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).

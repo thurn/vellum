@@ -23,6 +23,7 @@ from . import (
     xmage_classes,
     xmage_commander,
     xmage_counters,
+    xmage_craft,
     xmage_evidence,
     xmage_exile,
     xmage_guards,
@@ -481,13 +482,11 @@ def queue_answer(
         elif not asks:
             skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
             exporter.emit(f"{command}({who}, TestPlayer.{skip});")
-    elif (
-        action.get("purpose", p.purpose) == "exile-cost"
-        and card is not None
-        and exporter.cards.crafts(source or "")
+    elif action.get("purpose", p.purpose) == "exile-cost" and exporter.cards.crafts(
+        source or ""
     ):
-        # XMage's `CraftCost` targets its materials among permanents and graveyard.
-        exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+        name = None if card is None else p.object_name(card)
+        xmage_craft.material(exporter, who, name)
     elif purpose_of(action, p) == "tap-cost" and exporter.cards.unless(
         resolving, "Tap"
     ):

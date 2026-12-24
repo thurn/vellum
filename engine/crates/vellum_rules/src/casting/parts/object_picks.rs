@@ -144,7 +144,8 @@ pub(super) fn pay_with_object<L: Layout>(
     Ok(())
 }
 
-/// Applies an answer to a part paid with one or more permanents, as many as its player likes
+/// Applies an answer to a part paid with one or more objects, as many as its player likes, as
+/// "sacrifice one or more artifacts" and craft's "one or more Dinosaurs" are
 /// ([`Measure::AtLeast`]): `picked` joins those chosen, and with no pick, or nothing left to
 /// pick, all of them pay the part at once ([CR 601.2h]): "The player pays the total cost." An
 /// effect that counts them reads the number as the X of the ability's entry, which has no other
@@ -163,7 +164,12 @@ fn pay_at_least<L: Layout>(
     let (action, chosen) = part_being_paid(t, top(s), &c);
     let mut paying = step(&c);
     if let Some(slot) = picked {
-        let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+        // A graveyard card, which craft's materials may be, is one object already.
+        let slot = if s.object(slot).on_battlefield() {
+            crate::zones::tokens::stack::split_one(s, sink, slot)?
+        } else {
+            slot
+        };
         paying.chosen.insert(slot);
         paying.left = paying.left.saturating_sub(1);
         c.step = CastStep::Objects(paying);
@@ -173,6 +179,11 @@ fn pay_at_least<L: Layout>(
         }
     }
     let part = part_at(t, top(s), paying.part);
+    if materials::is_materials(part) {
+        let source = top(s).object().expect("a craft ability's source");
+        materials::pay(s, t, sink, c.player, source, paying.chosen)?;
+        return pay(s, t, sink, c, paying.part + 1);
+    }
     if keeps_paid(t, top(s), action, part) {
         let count = L::Count::try_from_u64(paying.chosen.count().into()).ok_or(Full::here())?;
         s.announce_x(count);

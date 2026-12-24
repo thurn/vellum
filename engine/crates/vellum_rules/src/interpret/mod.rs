@@ -318,6 +318,15 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 | vellum_card::Kinds::CouldProduce(_)
                 | vellum_card::Kinds::ColorsOfExiledWithThis
                 | vellum_card::Kinds::CommanderIdentity => color,
+                vellum_card::Kinds::IfExiledWithThis(color) => {
+                    let linked = source.map_or(0, |source| {
+                        crate::objects::linked::exiled_colors(s, t, source)
+                    });
+                    if linked & (1 << color.index()) == 0 {
+                        continue;
+                    }
+                    color
+                }
                 vellum_card::Kinds::Chosen => {
                     let Some(chosen) = slot.and_then(|sl| crate::mana::chosen_color(s, sl)) else {
                         continue;

@@ -1,10 +1,13 @@
 //! Craft ([`Ability::craft`]): its ability has the shape the rules give it, and its materials
-//! ([`CostPart::Materials`]) are paid in no other cost.
+//! ([`CostPart::Materials`]) are paid in no other cost. Also the mana ability that reads the
+//! colors of the materials one by one ([`Kinds::IfExiledWithThis`]).
 
 use super::{Checked, Malformed};
 use crate::ability::Ability;
 use crate::cost::CostPart;
 use crate::definition::Face;
+use crate::effect::Amount;
+use crate::mana::Kinds;
 
 /// Whether every craft ability of `face` has its shape, and no other ability's cost exiles
 /// materials ([`Malformed::Craft`]).
@@ -21,9 +24,30 @@ pub(super) const fn face(face: &Face) -> Checked {
         if !fits {
             return Err(Malformed::Craft);
         }
+        if !names_every_color(ability) {
+            return Err(Malformed::EachExiledColor);
+        }
         i += 1;
     }
     Ok(())
+}
+
+/// Whether the product of `ability` has no [`Kinds::IfExiledWithThis`], or is one mana of each
+/// of the five colors in order, the one sentence that says such terms.
+const fn names_every_color(ability: &Ability) -> bool {
+    let terms = ability.product();
+    let mut said = 0;
+    let mut in_order = terms.len() == 5;
+    let mut i = 0;
+    while i < terms.len() {
+        if let Kinds::IfExiledWithThis(color) = terms[i].kinds {
+            said += 1;
+            in_order =
+                in_order && color.index() == i && matches!(terms[i].amount, Amount::Fixed(1));
+        }
+        i += 1;
+    }
+    said == 0 || (in_order && said == 5)
 }
 
 /// Whether the cost of `ability` has a [`CostPart::Materials`].

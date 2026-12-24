@@ -38,6 +38,15 @@ use vellum_card::{ChosenKind, EntryAction, Filter};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 
+/// Whether tribute was paid for an arriving permanent
+/// ([`Entry::tribute`](super::event::Entry::tribute)).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Tribute {
+    #[default]
+    NotPaid,
+    Paid,
+}
+
 /// The first replacement of the object in `slot`'s own entering that `pick` accepts, read on
 /// the face it enters with as `m` says with the copy it chose, if it has one it would keep on
 /// the battlefield ([`layers::lost_entering`], see CR 614.12). A permanent that enters as a
@@ -367,7 +376,7 @@ pub(crate) fn tribute<L: Layout>(
     }
     let count = L::Count::try_from_u64(u64::from(n)).ok_or(Full::here())?;
     add_entering(s, t, sink, &mut m, player, CounterKind::PlusOne, count)?;
-    m.entry.tribute = super::event::Tribute::Paid;
+    m.entry.tribute = Tribute::Paid;
     Ok(m)
 }
 

@@ -55,6 +55,9 @@ pub(super) fn reference_could_produce<L: Layout>(
                 mask |= match term.kinds {
                     Kinds::Fixed(bits) => bits,
                     Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
+                    Kinds::IfExiledWithThis(color) => {
+                        reference_exiled_colors(s, t, slot) & (1 << color.index())
+                    }
                     Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
                     Kinds::Chosen => {
                         crate::mana::chosen_color(s, slot).map_or(0, |c| 1 << c.index())

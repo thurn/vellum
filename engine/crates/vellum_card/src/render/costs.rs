@@ -682,7 +682,12 @@ impl Ctx {
             other: false,
             ..chosen
         };
-        let permanents = self.chosen_things(chosen, Kind::Permanent)?;
+        let mut permanents = self.chosen_things(chosen, Kind::Permanent)?;
+        // With no type to tell them from the permanent itself, the reminder text says "one or
+        // more other permanents you control".
+        if let (Measure::AtLeast(n), Filter::Any) = (chosen.measure, chosen.filter) {
+            permanents = format!("{} or more other permanents", number(n));
+        }
         let card = Kind::Card(None);
         let noun = self.noun(chosen.filter, card);
         Some(if chosen.measure == Measure::Count(1) {

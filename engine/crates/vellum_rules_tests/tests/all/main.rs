@@ -90,6 +90,7 @@ mod counter_removed;
 mod counter_replacements;
 mod counters_put;
 mod craft;
+mod craft_materials;
 mod crew_triggers;
 mod crimes;
 mod cycling_triggers;

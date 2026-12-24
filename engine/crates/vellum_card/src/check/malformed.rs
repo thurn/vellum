@@ -377,6 +377,9 @@ pub enum Malformed {
     /// A craft ability ([`Ability::craft`]) of another shape than the rules give it, or
     /// [`crate::CostPart::Materials`] in the cost of any other ability.
     Craft,
+    /// A mana ability with a [`crate::mana::Kinds::IfExiledWithThis`] term whose product is not
+    /// [`crate::Term::EACH_EXILED_COLOR`].
+    EachExiledColor,
     /// An [`Effect::RollDie`] whose die has no sides, or whose results table has rows that
     /// overlap, leave a result between 1 and the die's sides out, or name a result outside it.
     /// An empty table is allowed: a roll whose result only a later instruction reads.
@@ -729,6 +732,9 @@ impl Malformed {
             }
             Malformed::Craft => {
                 "craft is `Ability::craft(Cost::of(mana, &CostPart::craft(Chosen::materials(filter, measure))))` as written, and `CostPart::Materials` belongs only in it"
+            }
+            Malformed::EachExiledColor => {
+                "\"for each color among the exiled cards, add one mana of that color\" is `Ability::mana_of(cost, &Term::EACH_EXILED_COLOR)` as written"
             }
             Malformed::DieTable => {
                 "`Effect::RollDie` rolls a die of at least one side, and its rows (`row(low, high, ...)`), in order, cover 1 to the die's sides once each, with \"N+\" written last as `row_up(N, ...)`: fix the row bounds"

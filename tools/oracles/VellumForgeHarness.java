@@ -1744,6 +1744,10 @@ public final class VellumForgeHarness {
             if (hasExile) {
                 // "Exile a creature you control": the AI would choose the creature.
                 ArrayDeque<JsonObject> picks = costPicks(step, "exile-cost");
+                // "Craft with one or more Dinosaurs" exiles X of them, and the picks say how many.
+                if (payment.getCostParts().stream().anyMatch(part -> part instanceof CostExile exile && "X".equals(exile.getAmount()))) {
+                    ability.setXManaCostPaid(picks.size());
+                }
                 payment.getCostParts().replaceAll(part -> part instanceof CostForage ? new ScriptedForage(picks)
                         : part instanceof CostExile exile && !exile.payCostFromSource()
                         ? new ScriptedExile(exile, picks) : part);

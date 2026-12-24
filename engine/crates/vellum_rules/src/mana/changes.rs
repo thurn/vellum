@@ -611,6 +611,9 @@ pub(super) fn dynamic_kinds<L: Layout>(
     match term.kinds {
         Kinds::CouldProduce(filter) => could_produce(s, t, s.controller(slot), filter, words),
         Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
+        Kinds::IfExiledWithThis(color) => {
+            exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
+        }
         Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
         Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
         Kinds::Fixed(_) => 0,
@@ -658,19 +661,19 @@ pub(super) fn could_produce<L: Layout>(
                 if amount == 0 {
                     continue;
                 }
-                match term.kinds {
-                    Kinds::Fixed(bits) => kinds |= bits,
-                    Kinds::ColorsOfExiledWithThis => {
-                        kinds |= exiled_colors(s, t, s.object_ref(slot));
+                kinds |= match term.kinds {
+                    Kinds::Fixed(bits) => bits,
+                    Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
+                    Kinds::IfExiledWithThis(color) => {
+                        exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
                     }
-                    Kinds::CommanderIdentity => {
-                        kinds |= t.commander_identity(s.controller(slot));
+                    Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
+                    Kinds::Chosen => super::chosen_color(s, slot).map_or(0, |c| 1 << c.index()),
+                    Kinds::CouldProduce(_) => {
+                        has_dynamic = true;
+                        0
                     }
-                    Kinds::Chosen => {
-                        kinds |= super::chosen_color(s, slot).map_or(0, |c| 1 << c.index());
-                    }
-                    Kinds::CouldProduce(_) => has_dynamic = true,
-                }
+                };
             }
         }
         known[i] = kinds;

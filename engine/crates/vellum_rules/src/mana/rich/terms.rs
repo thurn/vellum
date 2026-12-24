@@ -525,6 +525,9 @@ fn eval_activation<L: Layout>(
                 changes::could_produce(s, t, s.controller(slot), filter, &words())
             }
             vellum_card::Kinds::ColorsOfExiledWithThis => exiled_colors(s, t, s.object_ref(slot)),
+            vellum_card::Kinds::IfExiledWithThis(color) => {
+                exiled_colors(s, t, s.object_ref(slot)) & (1 << color.index())
+            }
             vellum_card::Kinds::CommanderIdentity => t.commander_identity(s.controller(slot)),
             vellum_card::Kinds::Chosen => {
                 super::super::chosen_color(s, slot).map_or(0, |c| 1 << c.index())

@@ -13,6 +13,7 @@ use super::filtering::{count_permanents, devotion, greatest_mana_value, passes};
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
 use crate::layout::Layout;
+use crate::state::ObjectRef;
 use crate::table::GameTable;
 
 /// An amount from the perspective of `by` reads the types and controllers left by layers 2 to 6.
@@ -37,6 +38,26 @@ pub(super) fn defined<L: Layout>(
             .ok_or(Full::here())?,
         Amount::ManaValue(Objects::Those) => {
             usize::try_from(s.mana_value(t, read_member(member))).map_err(|_| Full::here())?
+        }
+        // "The total power of the exiled cards used to craft it" (see CR 702.167c). A card there
+        // whose own ability defines its power counts what the layers so far have left.
+        Amount::Power(Objects::ExiledWithThis) => {
+            let full = std::cell::Cell::new(None);
+            let power = s.exiled_power_by(t, exiling(s, by, member), |card, amount, you, words| {
+                let owner = Reader {
+                    you: you.expect("a card in exile has an owner"),
+                    words: *words,
+                    at: None,
+                };
+                defined(s, t, amount, owner, Some(card)).unwrap_or_else(|error| {
+                    full.set(Some(error));
+                    0
+                })
+            });
+            full.get().map_or(Ok(power), Err)?
+        }
+        Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => {
+            s.exiled_colors_count(t, exiling(s, by, member))
         }
         // "Its creature types", as layer 4 left the permanent (see CR 205.3m).
         Amount::CreatureTypesOf(Objects::Those) => {
@@ -228,6 +249,13 @@ pub(super) fn defined<L: Layout>(
             unreachable!("the card table refuses an amount the layers cannot read")
         }
     })
+}
+
+/// The object whose exiled cards an amount reads: the permanent whose ability `by` reads, or the
+/// card in exile, `member`, whose own ability defines a power that is being totaled.
+fn exiling<L: Layout>(s: &Rederive<'_, L>, by: Reader, member: Option<L::Slot>) -> ObjectRef<L> {
+    let slot = by.at.map(|at| s.battlefield()[at]).or(member);
+    s.object_ref(slot.expect("the card table refuses an emblem that defines a power"))
 }
 
 /// The permanent an amount that reads each permanent its part changes is read of

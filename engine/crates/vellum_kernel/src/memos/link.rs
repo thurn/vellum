@@ -446,6 +446,10 @@ impl<L: Layout> crate::state::State<L> {
                 e.memo = to;
             }
         }
+        // The permanent's own abilities may read the cards as the layers apply.
+        if self.layers_read_linked() {
+            self.flags.derived_dirty = true;
+        }
     }
 
     /// The permanent chosen to be sacrificed for the emerge cost, or tapped for the harmonize

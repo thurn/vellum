@@ -21,14 +21,14 @@ pub(super) fn ends<L: Layout>(
     decision: &DecisionView,
 ) -> (Option<u16>, bool) {
     let ended = (decision.candidates.iter()).any(|c| c.option == Candidate::Done);
-    let at_least = sacrifices_at_least(table, purpose).filter(|_| !ended);
+    let at_least = takes_at_least(table, purpose).filter(|_| !ended);
     (at_least, ended || at_least.is_some())
 }
 
-/// The least that "sacrifice one or more artifacts" takes, where the prompt pays such a part of
-/// a cost ([`Measure::AtLeast`]).
-fn sacrifices_at_least<L: Layout>(table: &Table<'_, L>, purpose: Purpose) -> Option<u16> {
-    if purpose != Purpose::Sacrifice {
+/// The least that "sacrifice one or more artifacts" or craft's "exile one or more Dinosaurs"
+/// takes, where the prompt pays such a part of a cost ([`Measure::AtLeast`]).
+fn takes_at_least<L: Layout>(table: &Table<'_, L>, purpose: Purpose) -> Option<u16> {
+    if !matches!(purpose, Purpose::Sacrifice | Purpose::ExileCost) {
         return None;
     }
     let (_, chosen, _) = vellum_engine::chosen_cost_being_paid(table.shown, table.t)?;

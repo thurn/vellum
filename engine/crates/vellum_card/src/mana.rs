@@ -438,6 +438,10 @@ pub enum Kinds {
     CouldProduce(&'static Filter),
     /// The colors of the cards exiled with the source by a linked ability.
     ColorsOfExiledWithThis,
+    /// This color if a card exiled with the source by a linked ability has it, and otherwise no
+    /// mana: one of the five terms of "For each color among the exiled cards used to craft this
+    /// creature, add one mana of that color." ([`Term::if_exiled`]).
+    IfExiledWithThis(ManaColor),
     /// The colors of the controller's commander's identity (`GameTable::commander_identity`).
     CommanderIdentity,
     /// The color the source permanent chose as it entered ([`crate::ChosenKind::Color`]), as
@@ -507,6 +511,26 @@ impl Term {
             uniform: false,
         }
     }
+
+    /// One mana of `color` if a card exiled with this permanent has it
+    /// ([`Kinds::IfExiledWithThis`]).
+    const fn if_exiled(color: ManaColor) -> Term {
+        Term {
+            kinds: Kinds::IfExiledWithThis(color),
+            amount: Amount::Fixed(1),
+            uniform: false,
+        }
+    }
+
+    /// "For each color among the exiled cards used to craft this creature, add one mana of that
+    /// color.", as Sunbird Effigy says: the product of its [`crate::Ability::mana_of`].
+    pub const EACH_EXILED_COLOR: [Term; 5] = [
+        Term::if_exiled(ManaColor::White),
+        Term::if_exiled(ManaColor::Blue),
+        Term::if_exiled(ManaColor::Black),
+        Term::if_exiled(ManaColor::Red),
+        Term::if_exiled(ManaColor::Green),
+    ];
 
     /// `amount` mana of colors in the commander's identity ([`Kinds::CommanderIdentity`]).
     pub const fn commander_identity(amount: u8) -> Term {
