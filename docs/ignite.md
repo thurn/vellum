@@ -3448,13 +3448,13 @@ The steps, in order:
    that check is incomplete. Until 2026-12-24 the gate then trusted none of its
    results: a check that wrote drafts over card files and restored them cost
    cloud landings most of the 17 passes, 194 minutes in all, that they lost to
-   incomplete gates in 6 hours that morning. A failing check
-   whose own file the change edits is left to the replay like any other, because
-   the replayed commit holds the edit. Until later that day the gate still ran
-   every check it had left to the replay when the check was in the always set or
-   edited, so the landing threw the pass away: the plan took a check listed
-   under the landing's own ticket for one the landing fixes. While the gate
-   runs, the landing watches the `staging` tip (see
+   incomplete gates in 6 hours that morning. A failing check whose own file the
+   change edits is left to the replay like any other, because the replayed
+   commit holds the edit. Until later that day the gate still ran every check it
+   had left to the replay when the check was in the always set or edited, so the
+   landing threw the pass away: the plan took a check listed under the landing's
+   own ticket for one the landing fixes. While the gate runs, the landing
+   watches the `staging` tip (see
    [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
    verdict matches the key, the landing looks for the last verdict that this
    machine stored for the ticket. It reuses that verdict, as earned on its own
