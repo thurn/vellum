@@ -3358,8 +3358,8 @@ The steps, in order:
    `staging` lease. It used to refuse the landing at once with "run ignite land
    again when a landing tree is free", and in the three days to 2026-12-11 on
    one machine 81 of the 190 `ignite land` commands that landed nothing ended
-   that way, one session's 36 in a row. The refusal names each busy tree
-   with its holder, or with the command, PID and age of the process that keeps an
+   that way, one session's 36 in a row. The refusal names each busy tree with
+   its holder, or with the command, PID and age of the process that keeps an
    unleased tree from being used. The gate's verdict is kept, so the next
    `ignite land` starts at the recheck. A landing by verdict holds no landing
    tree while it rechecks, because its gate runs in the ticket tree, so two
