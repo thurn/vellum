@@ -9,7 +9,7 @@
 //! Implements: CR 107.1a, CR 107.1b, CR 400.7e, CR 400.7f, CR 608.2h
 
 mod amounts;
-pub(crate) use amounts::returned_mana_value;
+pub(crate) use amounts::{known_mana_value, returned_mana_value};
 mod carried;
 mod conditions;
 mod outcome;

@@ -105,7 +105,7 @@ impl Scope {
 
 /// `spec` without each thing it says of its targets together, or without the cost it needs, each
 /// dropped alone.
-fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 8] {
+fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 9] {
     [
         (spec.sharing.is_some()).then_some((
             "sharing nothing",
@@ -139,6 +139,13 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 8] {
             "whatever was paid",
             TargetSpec {
                 unless_paid: None,
+                ..*spec
+            },
+        )),
+        spec.other_than_that.then_some((
+            "that one too",
+            TargetSpec {
+                other_than_that: false,
                 ..*spec
             },
         )),

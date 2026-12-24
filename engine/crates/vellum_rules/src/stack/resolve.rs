@@ -651,7 +651,8 @@ pub(super) fn enter_battlefield<L: Layout>(
     };
     if !entry.costs().is_empty() {
         how.paid = entry.costs().kinds(face, t.keyed_grants());
-        cast_for::counters(entry, face, &mut how)?;
+        let copied = s.object(spell.slot).is_token();
+        cast_for::counters(entry, face, t.keyed_grants(), copied, &mut how)?;
     }
     if entry.paid().is_some() {
         how.returned = crate::interpret::returned_mana_value(s, t, entry)?;

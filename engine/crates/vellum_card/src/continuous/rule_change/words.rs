@@ -13,7 +13,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         SpellCost::Less(n) => format!("paying {n} less for {spells}"),
         SpellCost::MoreBy(_) => format!("paying more for {spells} by a count"),
         SpellCost::LessBy(_) => format!("paying less for {spells} by a count"),
-        SpellCost::LessMana(_) => format!("paying less mana for {spells}"),
+        SpellCost::LessMana(_) | SpellCost::LessManaForEach(_) => {
+            format!("paying less mana for {spells}")
+        }
         SpellCost::AtLeast(n) => format!("paying at least {n} for {spells}"),
         SpellCost::PerExtraTarget(_) => format!("paying more for {spells} for each extra target"),
     }

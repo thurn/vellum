@@ -543,6 +543,23 @@ pub const ONE_LOW_OPPONENT: &[Scenario] = &[
         ]),
 ];
 
+/// Each of three players is dealt damage by their own nonbasic lands at once.
+const LYNX_IN_A_POD: &[Scenario] = &[POD
+    .titled("Sunspine Lynx deals each of three players damage for their own nonbasic lands")
+    .interaction(&[ADELINE, URZA, REKI])
+    .hand(P0, &[names::SUNSPINE_LYNX])
+    .battlefield(P0, &[names::MOUNTAIN; 4])
+    .battlefield(P1, &[crate::props::NONBASIC_LAND.card; 2])
+    .battlefield(P2, &[crate::props::NONBASIC_LAND.card; 3])
+    .actions(&[
+        Player(P0).casts(names::SUNSPINE_LYNX),
+        Resolve,
+        Resolve,
+        Player(P0).life(40),
+        Player(P1).life(38),
+        Player(P2).life(37),
+    ])];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -551,6 +568,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::BLOODGHAST, ONE_LOW_OPPONENT),
     (names::CONTROL_MAGIC, LEAVE),
     (names::GRIZZLY_BEARS, ATTACK_TWO_PLAYERS),
+    (names::SUNSPINE_LYNX, LYNX_IN_A_POD),
     (names::COMMAND_TOWER, COMMANDER_TAX),
     (names::ARCANE_SIGNET, BOUNCED_COMMANDER),
     (names::REKI_THE_HISTORY_OF_KAMIGAWA, DEAD_COMMANDER),

@@ -4,8 +4,8 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 use vellum_card::{
-    AbilitySources, Assigns, CostPart, Filter, Governed, Named, Objects, Players, RuleChange,
-    TriggerCause, When,
+    AbilitySources, Assigns, CostPart, Filter, Governed, GraveyardGrant, Named, Objects, Players,
+    RuleChange, TriggerCause, When,
 };
 use vellum_card::{TurnStep, Zone};
 
@@ -678,12 +678,14 @@ impl RuleKind {
                 }
                 for_players(RuleKind::CastFromLibraryTop)
             }
-            // The life is paid beside the spell's own cost, and no other part is.
+            // Life is paid as the spell becomes cast, and forage with the spell's other parts.
             (Governed::CastFromGraveyard { spells, parts, .. }, When::AsUsual) => {
                 if !of_a_spells_characteristics(spells) {
                     return Err(Unchecked::Filter);
                 }
-                if !matches!(parts, [] | [CostPart::Life(_)]) {
+                let forage = matches!(parts, [part] if part.is_forage()
+                    && part.alternatives().len() == usize::from(GraveyardGrant::MOST_WAYS));
+                if !matches!(parts, [] | [CostPart::Life(_)]) && !forage {
                     return Err(Unchecked::Rule);
                 }
                 for_players(RuleKind::CastFromGraveyard)

@@ -95,24 +95,24 @@ impl Scope<'_> {
             {
                 return Err(malformed);
             }
+            if targets[i].other_than_that
+                && let Err(malformed) = self.objects(&Objects::TriggeredOn)
+            {
+                return Err(malformed);
+            }
             let filter = if matches!(
                 targets[i].kind,
                 TargetKind::Spell | TargetKind::SpellOrAbility
             ) {
                 self.spell_filter(&targets[i].filter)
             } else {
-                self.filter(&targets[i].filter)
+                self.target_filter(&targets[i].filter)
             };
             if let Err(malformed) = filter {
                 return Err(malformed);
             }
-            // A target bounded by the mana spent to cast the permanent: "with mana value X or
-            // less ..., where X is the amount of mana spent to cast this creature". The
-            // trigger carries the amount as it is put on the stack, for only an ability that
-            // triggers as its source enters.
             if let Some(amount) = targets[i].filter.reads_amount()
-                && !(matches!(amount, crate::Amount::ManaSpent(Objects::This))
-                    && self.ability.triggers_as_this_enters())
+                && !self.bounds_targets(amount)
             {
                 return Err(Malformed::StatValue(StatValue::Amount(amount)));
             }

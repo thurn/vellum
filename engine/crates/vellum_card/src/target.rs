@@ -150,7 +150,7 @@ pub enum TargetTone {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "each flag is a separate word of Oracle text: up to, other, another of the targets, put with this, up to X, up to that many, with a single target, from a single graveyard, for each opponent"
+    reason = "each flag is a separate word of Oracle text: up to, other, other than that, another of the targets, put with this, up to X, up to that many, with a single target, from a single graveyard, for each opponent"
 )]
 pub struct TargetSpec {
     pub kind: TargetKind,
@@ -165,6 +165,9 @@ pub struct TargetSpec {
     pub minimum: u8,
     /// "Other target": not the object whose ability this is.
     pub other: bool,
+    /// "Other than that creature": not the object the ability triggered on
+    /// ([`TargetSpec::other_than_that`]).
+    pub other_than_that: bool,
     /// "Another target [kind]" in an ability with several target words: not an object or
     /// player chosen for an earlier spec of the same ability, or of the same mode of a modal
     /// spell (see [CR 115.3]): "If the spell or ability uses the word "target" in multiple
@@ -240,6 +243,7 @@ impl TargetSpec {
             optional: false,
             minimum: 0,
             other: false,
+            other_than_that: false,
             distinct: false,
             with_this: false,
             up_to_x: false,
@@ -659,6 +663,23 @@ impl TargetSpec {
     pub const fn other(self) -> TargetSpec {
         TargetSpec {
             other: true,
+            ..self
+        }
+    }
+
+    /// The same spec for "target [kind] other than that creature": the object the triggered
+    /// ability triggered on ([`crate::Objects::TriggeredOn`]) can't be chosen while it is where
+    /// it was ([CR 400.7]): "An object that moves from one zone to another becomes a new object".
+    /// Pawpatch Recruit's "put a +1/+1 counter on target creature you control other than that
+    /// creature". Of a creature that died it is the card it became in the graveyard, as Jackdaw
+    /// Savior's "Whenever this creature or another creature you control with flying dies, return
+    /// another target creature card" says.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    #[must_use]
+    pub const fn other_than_that(self) -> TargetSpec {
+        TargetSpec {
+            other_than_that: true,
             ..self
         }
     }

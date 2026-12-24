@@ -2,15 +2,18 @@
 //! ([`vellum_card::Effect::DealDamageSplit`]), prevention of a permanent's own combat damage and
 //! damage doubled for a while ([`vellum_card::Effect::ReplaceDamage`]).
 
+use vellum_card::{Castings, FaceIx};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
+use vellum_scenario::{Action, P0, P1, Pick, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
 pub const BOLT: &str = names::JUDGMENT_BOLT;
 pub const SELF_DESTRUCT: &str = names::SELF_DESTRUCT;
 pub const LIGHTNING: &str = names::LIGHTNING_ARMY_OF_ONE;
+pub const HOWL: &str = names::WILDFIRE_HOWL;
+pub const LYNX: &str = names::SUNSPINE_LYNX;
 pub const WEAPON: &str = names::DIAMOND_WEAPON;
 
 const EQUIPMENT: &str = props::EQUIPMENT.card;
@@ -33,6 +36,54 @@ pub const CREATURE_AND_CONTROLLER: &[Scenario] =
                 THEM.life(18),
                 ME.life(20),
             ]),
+    ];
+
+/// The target is one of "each creature" too, so it is dealt 3 damage at once: its ability triggers
+/// once and deals that much.
+pub const NAMED_TWICE: &[Scenario] =
+    &[
+        Scenario::new("Wildfire Howl deals 3 damage at once to the creature it targets")
+            .interaction(&[names::BOROS_RECKONER])
+            .battlefield(P0, &[RED[0], RED[1], RED[2]])
+            .battlefield(P1, &[names::BOROS_RECKONER])
+            .hand(P0, &[HOWL])
+            .library(P1, &[names::ISLAND, names::ISLAND])
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: HOWL,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                ME.targets(names::BOROS_RECKONER),
+                Resolve,
+                THEM.has_cards(Zone::Hand, 1),
+                THEM.targets_player(ME),
+                stack(1),
+                Resolve,
+                ME.life(17),
+                THEM.has(Zone::Graveyard, names::BOROS_RECKONER, 1),
+            ]),
+    ];
+
+/// Each player is dealt damage by the lands that player controls.
+pub const FOR_EACH_PLAYER: &[Scenario] =
+    &[
+        Scenario::new("Sunspine Lynx deals each player damage for their own nonbasic lands")
+            .battlefield(
+                P0,
+                &[props::NONBASIC_LAND.card, RED[0], RED[1], RED[2], RED[3]],
+            )
+            .battlefield(
+                P1,
+                &[
+                    props::NONBASIC_LAND.card,
+                    props::NONBASIC_LAND.card,
+                    names::ISLAND,
+                ],
+            )
+            .hand(P0, &[LYNX])
+            .actions(&[ME.casts(LYNX), Resolve, Resolve, ME.life(19), THEM.life(18)]),
     ];
 
 /// The creature is the source of both, so its power is read before either is dealt.

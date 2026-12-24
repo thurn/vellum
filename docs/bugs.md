@@ -6319,3 +6319,22 @@ was not found and fixed in the same session. Newest first.
   one where the stack is also the source and the ability speaks of "other"
   permanents. No check compares the two layouts on such a board, because no
   implemented card copies one of these permanents many times.
+
+- A card in a graveyard that `Festival of Embers` lets its controller cast
+  during their turn still showed "{U}{U}, 1 life" in the opponent's turn.
+  `Drawing::reads_more_than_itself` in
+  `engine/crates/vellum_view/src/protocol/build/drawn.rs` says which objects a
+  view draws again although nothing about them changed, and it left out a
+  graveyard card whose cost a rule raises. Guard: a debug build compares some
+  games' kept views with views drawn in full (`Drawings::view` in
+  `engine/crates/vellum_session/src/game/boards.rs`), and the generated moments
+  of `Festival of Embers`, the first card with such a rule for a part of the
+  turn, are played through it.
+
+- An effect that deals two amounts of damage dealt them one after the other to a
+  creature that both parts name, so an ability that triggers on damage triggered
+  twice. `instruction` in
+  `engine/crates/vellum_rules/src/combat/damage/split.rs` now adds up what each
+  recipient is dealt first. Guard: "Wildfire Howl deals 3 damage at once to the
+  creature it targets" in
+  `engine/crates/vellum_cards/src/library/damage/split.rs`.

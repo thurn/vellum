@@ -445,11 +445,12 @@ pub enum Governed {
     /// spell during your turn.
     ///
     /// With `parts`, "by paying [parts] in addition to paying their other costs", an additional
-    /// cost ([CR 118.8]): "Some spells and abilities have additional costs." Only life is checked
-    /// ([CR 119.4]): "If a cost or effect allows a player to pay an amount of life greater than
+    /// cost ([CR 118.8]): "Some spells and abilities have additional costs." They are life or
+    /// forage, and a game's cards may name one that is paid with objects
+    /// ([`crate::GraveyardGrant`]). Life is checked ([CR 119.4]): "If a cost or effect allows a player to pay an amount of life greater than
     /// 0, the player may do so only if their life total is greater than or equal to the amount of
     /// the payment." With `enters_with`, "If you cast a spell this way, that [permanent] enters
-    /// with a [kind] counter on it." Noctis, Prince of Lucis has both. A player who may cast the
+    /// with a [kind] counter on it." Noctis, Prince of Lucis has both, and Osteomancer Adept says it until end of turn. A player who may cast the
     /// card from there in another way as well does so rather than pay `parts`.
     ///
     /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188

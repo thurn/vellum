@@ -110,6 +110,14 @@ impl Ctx {
         } else {
             self.objects(from)
         };
+        // "It deals damage to each player equal to the number of nonbasic lands that player
+        // controls": who is dealt it comes before the amount that reads each of them.
+        if let [(Recipients::Players(players), amount)] = *parts
+            && !matches!(amount, Amount::Fixed(_) | Amount::X)
+        {
+            let (to, amount) = (self.player(players), self.amount(amount));
+            return vec![format!("{source} deals damage to {to} equal to {amount}")];
+        }
         let mut x = None;
         let mut dealt = Vec::new();
         for &(to, amount) in parts {
@@ -124,6 +132,7 @@ impl Ctx {
             };
             let to = match to {
                 Recipients::Permanents(objects) if objects == from => "itself".to_owned(),
+                Recipients::Permanents(objects @ Objects::All { .. }) => self.each_of(objects),
                 Recipients::Players(Players::ControllerOf(Objects::Target(n)))
                     if let Some(spec) =
                         self.targets.get(n.index()).filter(|spec| !spec.several()) =>

@@ -731,6 +731,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ALLIES, TWO_SOURCES),
     (TUTORS, LESSON),
     (ZHAO, NONBASIC),
+    (split::HOWL, split::NAMED_TWICE),
+    (split::LYNX, split::FOR_EACH_PLAYER),
     (split::BOLT, split::CREATURE_AND_CONTROLLER),
     (split::SELF_DESTRUCT, split::TARGET_AND_ITSELF),
     (split::LIGHTNING, split::UNTIL_YOUR_NEXT_TURN),

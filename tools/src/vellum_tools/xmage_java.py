@@ -23,6 +23,7 @@ from .casting_facts import (
     GRANTED_HARMONIZE,
     GRANTED_MAYHEM,
     GRANTED_RETRACE,
+    without_graveyard_way,
     face_down_keyword,
 )
 from .card_facts import (
@@ -137,9 +138,10 @@ def entering_counters(oracle: str, kind: str) -> int:
     oracle = re.sub(r"(?:Sunburst|Bloodthirst \d+) \([^)]*\)", "", oracle)
     # "A charge counter on it for each time it was kicked" is a count that `addCard` sets
     # to zero, as it never kicks the card, not the one counter the words "a counter" name.
+    # "That creature enters with a finality counter on it" is said of another creature.
     # "If you cast it from your hand" is likewise false of a card that `addCard` puts there.
     found = re.search(
-        rf"enters with (\w+) {re.escape(word)} counters? on it(?! for each| if you cast it)",
+        rf"(?<!that creature )enters with (\w+) {re.escape(word)} counters? on it(?! for each| if you cast it)",
         oracle,
     )
     return NUMBER_WORDS.get(found.group(1), 0) if found else 0
@@ -692,6 +694,7 @@ class SpellCast:
 def spell_cast(cards: Cards, card: str, face: int, costs: int) -> SpellCast:
     """Select the XMage spell ability and leave the remaining costs to its choice queue."""
     name = cards.cast_face(card, face)
+    costs = without_graveyard_way(costs)
     if face in (FACE_DOWN, FACE_DOWN_WARD):
         keyword = face_down_keyword(cards.casting(card))
         morph = cards.casting_bit(card, keyword, face)

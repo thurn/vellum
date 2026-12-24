@@ -346,7 +346,9 @@ impl crate::RuleChange {
         match &self.what {
             Governed::SpellCosts { spells, change, .. } => {
                 spells.walk(visit);
-                if let crate::SpellCost::LessBy(amount) | crate::SpellCost::MoreBy(amount) = change
+                if let crate::SpellCost::LessBy(amount)
+                | crate::SpellCost::MoreBy(amount)
+                | crate::SpellCost::LessManaForEach((_, amount)) = *change
                 {
                     amount.walk(visit);
                 }

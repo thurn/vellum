@@ -688,6 +688,9 @@ pub(crate) fn reads_mana_value_of(def: &CardDef) -> bool {
     for face in def.faces {
         for ability in face.abilities.iter().chain(face.grants) {
             allowed += searches_for_amount(ability);
+            allowed += (ability.targets().iter())
+                .map(|spec| direct_equals_amount(&spec.filter))
+                .sum::<usize>();
             let Some(trigger) = ability.trigger() else {
                 continue;
             };

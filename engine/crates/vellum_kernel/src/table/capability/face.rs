@@ -182,17 +182,7 @@ impl Capability {
                 | Capability::SacrificeAlternative.bit();
         }
         for a in face.abilities.iter().chain(face.grants) {
-            // A copy of a permanent with a target bounded by the mana spent to cast it reads
-            // what was spent on the card that became the copy, which does not read it itself,
-            // so every spell records what it spent.
-            if a.triggers_as_this_enters()
-                && a.targets()
-                    .iter()
-                    .any(|spec| spec.filter.reads_amount().is_some())
-            {
-                found |= Capability::ManaSpentOnAnySpell.bit()
-                    | Capability::EntersReadingManaSpent.bit();
-            }
+            found |= super::targets::amounts(a);
             if a.kind() == AbilityKind::Activated && a.cost().moves_chosen() {
                 found |= Capability::ActivationSacrifice.bit();
             }

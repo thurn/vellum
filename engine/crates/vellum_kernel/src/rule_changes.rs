@@ -116,6 +116,11 @@ impl RuleChanges {
         {
             return Err(Unchecked::KeyedGrants);
         }
+        if let Some(grant) = rule.what.graveyard_grant()
+            && !self.keyed_grants.add_graveyard(grant)
+        {
+            return Err(Unchecked::KeyedGrants);
+        }
         let id = RuleId(u8::try_from(self.list.len()).expect("fewer than 64 rule changes"));
         self.list.push(rule);
         self.conditions.push(None);

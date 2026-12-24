@@ -1,0 +1,62 @@
+//! The amounts a target's filter may compare a characteristic with
+//! ([`crate::StatValue::Amount`]): those the rules read as targets are chosen and as the ability
+//! resolves (`vellum_rules`' `casting::targets::amounts`).
+
+use crate::effect::{Amount, Comparison, Objects};
+use crate::filter::{Filter, StatValue};
+
+use super::{Checked, Malformed, Scope};
+
+impl Scope<'_> {
+    /// Whether a target of the ability may be compared with `amount`:
+    ///
+    /// - "With mana value X or less ..., where X is the amount of mana spent to cast this
+    ///   creature". The trigger carries the amount as it is put on the stack, for only an ability
+    ///   that triggers as its source enters.
+    /// - "With lesser mana value" than the object the ability triggered on.
+    /// - "With mana value equal to the number of coin counters on this artifact", of an ability
+    ///   with a source.
+    pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
+        if matches!(amount, Amount::ManaSpent(Objects::This)) {
+            self.ability.triggers_as_this_enters()
+        } else if matches!(amount, Amount::ManaValue(Objects::TriggeredOn)) {
+            self.objects(&Objects::TriggeredOn).is_ok()
+        } else {
+            matches!(amount, Amount::Counters(Objects::This, _))
+                && !matches!(self.ability.kind(), crate::AbilityKind::Spell)
+        }
+    }
+
+    /// Checks the filter of a target that is no spell. Unlike a filter an effect reads
+    /// ([`Scope::filter`]), it may ask for a value "equal to" an amount.
+    pub(super) const fn target_filter(self, filter: &Filter) -> Checked {
+        if let Filter::Stat {
+            cmp: Comparison::Equal,
+            value: StatValue::Amount(amount),
+            ..
+        } = filter
+        {
+            return self.amount(amount);
+        }
+        let Filter::All(filters) = filter else {
+            return self.filter(filter);
+        };
+        if filter.reads_amount().is_none() {
+            return self.filter(filter);
+        }
+        if filter.chosen_values() > 0 {
+            return Err(Malformed::ChosenValues);
+        }
+        if filter.stat_values() > 1 {
+            return Err(Malformed::TwoStatValues);
+        }
+        let mut i = 0;
+        while i < filters.len() {
+            if let Err(malformed) = self.target_filter(&filters[i]) {
+                return Err(malformed);
+            }
+            i += 1;
+        }
+        Ok(())
+    }
+}

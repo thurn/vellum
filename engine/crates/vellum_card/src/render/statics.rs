@@ -35,9 +35,13 @@ impl Ctx {
                 text.replace(" each turn costs", " during each of your turns costs"),
             );
         }
-        // "During your turn, spells you cast cost {1} less to cast for each ...".
+        // "During your turn, spells you cast cost {1} less to cast for each ...", "During
+        // your turn, you may cast instant and sorcery spells from your graveyard by ...".
         if condition == Some(Condition::TurnOf(Players::You))
-            && matches!(rule.what, Governed::SpellCosts { nth: None, .. })
+            && matches!(
+                rule.what,
+                Governed::SpellCosts { nth: None, .. } | Governed::CastFromGraveyard { .. }
+            )
             && rule.players == Players::You
         {
             return (None, format!("during your turn, {text}"));

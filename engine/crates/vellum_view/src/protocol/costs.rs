@@ -79,6 +79,14 @@ fn whole_cost(cost: ManaCost, parts: &[CostPart]) -> Msg {
     cost_parts(words)
 }
 
+/// `text` with its first letter in lower case, as a cost reads in the middle of a label.
+fn lowercase_first(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_lowercase().chain(chars).collect()
+    })
+}
+
 /// How a cast paying the options in `options` reads after "Cast <name>", so that the casts of
 /// one card tell apart, or None when it reads as a plain cast
 /// ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b): "If the spell has
@@ -94,11 +102,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 // after "with kicker" as evoke's exiled card is.
                 CastingOption::Kicker { cost, parts, .. } if !parts.is_empty() => {
                     let text = vellum_card::render::render_cost(&Cost::of(cost, parts));
-                    let mut chars = text.chars();
-                    let text = chars.next().map_or_else(String::new, |first| {
-                        first.to_lowercase().chain(chars).collect()
-                    });
-                    Msg::prompt_candidate_with_kicker(text)
+                    Msg::prompt_candidate_with_kicker(lowercase_first(&text))
                 }
                 CastingOption::Kicker { cost, .. } => Msg::prompt_candidate_with_kicker(mana(cost)),
                 CastingOption::Offspring(cost) => Msg::prompt_candidate_with_offspring(mana(cost)),
@@ -125,6 +129,15 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 }
                 CastingOption::Alternative { cost, parts, .. } => {
                     Msg::prompt_candidate_for(whole_cost(cost, parts))
+                }
+                // "For sacrifice a Food": the cost as Oracle text writes it. A card that may be cast
+                // by foraging has a cast for each way to forage, and only this tells them apart.
+                CastingOption::FromGraveyard {
+                    parts: parts @ [_, ..],
+                    ..
+                } => {
+                    let text = vellum_card::render::render_cost(&Cost::of(ManaCost::NONE, parts));
+                    Msg::prompt_candidate_for(lowercase_first(&text))
                 }
                 // CR 702.138a: escape lets a player cast a card from their graveyard for its
                 // escape cost, whether printed or granted.
@@ -167,7 +180,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
-                | CastingOption::FromGraveyard { .. }
+                | CastingOption::FromGraveyard { parts: [], .. }
                 | CastingOption::Bargain
                 | CastingOption::Casualty(_)
                 | CastingOption::Evidence(_)

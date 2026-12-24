@@ -259,11 +259,13 @@ pub(super) fn split(
                 parts: leak_slice(changed),
             }
         };
-        add(
-            Kind::DamageRecipients,
-            format!("part {i}: dropped"),
-            with(None),
-        );
+        if parts.len() > 1 {
+            add(
+                Kind::DamageRecipients,
+                format!("part {i}: dropped"),
+                with(None),
+            );
+        }
         let others = recipients(to, operands::recipients, |to| with(Some((to, amount))));
         for (name, to) in others {
             let changed = with(Some((to, amount)));

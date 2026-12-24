@@ -1,6 +1,7 @@
 //! Forage ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)): "To forage
 //! means “Exile three cards from your graveyard or sacrifice a Food.”"
 
+use vellum_card::{Castings, FaceIx};
 use vellum_engine::card::{Colors, ManaColor};
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
@@ -15,6 +16,7 @@ const FORAGER: &str = names::CURIOUS_FORAGER;
 const CULTIVATOR: &str = names::CORPSEBERRY_CULTIVATOR;
 const THORNVAULT: &str = names::THORNVAULT_FORAGER;
 const FEED: &str = names::FEED_THE_CYCLE;
+const ADEPT: &str = names::OSTEOMANCER_ADEPT;
 /// An artifact Food whose only trigger is as it enters.
 const EGG: &str = names::GOLDEN_EGG;
 /// Another, with no trigger as it leaves the battlefield.
@@ -146,6 +148,45 @@ const VAULT: &[Scenario] = &[
         ]),
 ];
 
+/// The creature in the graveyard cast by foraging the way numbered `way`.
+const fn casts_by_foraging(way: u8) -> Action {
+    Action::Cast {
+        player: P0,
+        card: CREATURE,
+        face: FaceIx::FRONT,
+        costs: Castings::NONE.with_graveyard_way(way),
+    }
+}
+
+/// Foraging is an additional cost of a spell cast from the graveyard, and the creature enters
+/// with a finality counter.
+const ADEPTS: &[Scenario] = &[
+    Scenario::new("Osteomancer Adept casts a creature by exiling three other cards")
+        .battlefield(P0, &[ADEPT, names::FOREST, names::FOREST])
+        .graveyard(P0, &[CREATURE, names::PLAINS, names::PLAINS, names::PLAINS])
+        .actions(&[
+            ME.activates(ADEPT, 0),
+            Resolve,
+            casts_by_foraging(0),
+            ME.has_cards(Zone::Exile, 3),
+            Resolve,
+            ME.counters(CREATURE, CounterKind::Finality, 1),
+        ]),
+    Scenario::new("Osteomancer Adept casts a creature by sacrificing a Food")
+        .interaction(&[EGG])
+        .battlefield(P0, &[ADEPT, names::FOREST, names::FOREST, EGG])
+        .graveyard(P0, &[CREATURE, names::PLAINS, names::PLAINS])
+        .actions(&[
+            ME.activates(ADEPT, 0),
+            Resolve,
+            casts_by_foraging(1),
+            ME.has(Zone::Graveyard, EGG, 1),
+            Resolve,
+            ME.has_cards(Zone::Exile, 0),
+            ME.counters(CREATURE, CounterKind::Finality, 1),
+        ]),
+];
+
 /// With two Swamps the spell's {1}{B} is all the mana there is, so the Food pays.
 const FEEDS: &[Scenario] =
     &[
@@ -169,4 +210,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (CULTIVATOR, CULTIVATORS),
     (THORNVAULT, VAULT),
     (FEED, FEEDS),
+    (ADEPT, ADEPTS),
 ];

@@ -25,6 +25,22 @@ GRANTED_HARMONIZE = 1 << 4
 KEYED: int = FREE | GRANTED_MAYHEM
 # The bits of a cast for the warp cost that a rule gives the card, as Tannuk gives it.
 GIVEN_WARP: int = ESCAPE | GRANTED_MAYHEM
+# The bits of a cast from a graveyard for what a rule asks beside the spell's other costs, by the
+# way it is paid (`Castings::with_graveyard_way`): forage's exile and its sacrifice.
+GRAVEYARD_WAYS: tuple[int, int] = (
+    GRANTED_HARMONIZE | GRANTED_MAYHEM,
+    GRANTED_HARMONIZE | ESCAPE,
+)
+# Every bit of a way of casting that no face lists.
+UNLISTED_WAY = 0b1111_0000
+
+
+def without_graveyard_way(costs: int) -> int:
+    """`costs` without the bits that name how a rule's added cost of a cast from a graveyard is
+    paid. The oracles cast the card as any other from there, and the picks of the cards that
+    paid say which way it was."""
+    return costs & ~UNLISTED_WAY if costs & UNLISTED_WAY in GRAVEYARD_WAYS else costs
+
 
 # The scenario wire value of Vellum's FaceIx::DOWN.
 FACE_DOWN = 255

@@ -76,6 +76,14 @@ impl Ctx {
             {
                 amount_phrase(cmp, "that damage")
             }
+            // "Return up to one target creature you control with lesser mana value": than what the
+            // ability triggered on.
+            StatValue::Amount(crate::Amount::ManaValue(crate::Objects::TriggeredOn))
+                if cmp == Comparison::LessThan =>
+            {
+                noun.suffix(format!("with lesser {name}"));
+                return;
+            }
             StatValue::Amount(amount) => {
                 let amount = self.amount(*amount);
                 amount_phrase(cmp, &amount)

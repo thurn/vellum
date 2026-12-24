@@ -391,9 +391,9 @@ pub enum Effect {
         to: &'static Recipients,
         amount: Amount,
     },
-    /// "[From] deals [amount] damage to [recipients] and [amount] damage to [recipients]": one
-    /// source deals different amounts at the same time (see CR 120.2b and CR 608.2h). `from` is
-    /// [`Objects::This`] or one permanent. Judgment Bolt and Self-Destruct.
+    /// "[From] deals [amount] damage to [recipients] and [amount] to [recipients]" at once (see CR
+    /// 120.2b, CR 608.2h), and their sum to what two parts name. `from` is [`Objects::This`] or one
+    /// permanent. [`Players::ThatPlayer`] in an amount is each player it is dealt to.
     DealDamageSplit {
         from: Objects,
         parts: &'static [(Recipients, Amount)],

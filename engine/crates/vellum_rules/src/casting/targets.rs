@@ -19,6 +19,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
+mod amounts;
 mod carried;
 mod change;
 pub(super) mod costs;
@@ -83,6 +84,9 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// The player a triggered ability carries, whose permanents alone a spec for "that player
     /// controls" may choose ([`TargetSpec::that_player_controls`]).
     carried: Option<Seat>,
+    /// The object a triggered ability triggered on, which a spec for "other than that creature"
+    /// leaves out and one for "with lesser mana value" compares with.
+    triggered_on: Option<ObjectRef<L>>,
 }
 
 /// The face elected before the card moves to the stack, or the colors of a copy before
@@ -103,6 +107,7 @@ impl<L: Layout> Default for Itself<L> {
             cast: None,
             changing: None,
             carried: None,
+            triggered_on: None,
         }
     }
 }
@@ -131,15 +136,15 @@ impl<L: Layout> Itself<L> {
     /// triggered ability carries, read in one test of what the entry is.
     #[inline]
     fn of_entry(entry: &StackEntry<L>, on_stack: bool) -> Itself<L> {
-        let (spell, cast, carried) = match &entry.item {
+        let (spell, cast, carried, triggered_on) = match &entry.item {
             StackItem::Spell {
                 object,
                 face,
                 costs,
                 ..
-            } => (Some(object.slot), Some((*face, *costs)), None),
-            StackItem::Triggered { info, .. } => (None, None, Some(info.player())),
-            StackItem::Activated { .. } => (None, None, None),
+            } => (Some(object.slot), Some((*face, *costs)), None, None),
+            StackItem::Triggered { info, .. } => (None, None, Some(info.player()), info.object),
+            StackItem::Activated { .. } => (None, None, None, None),
         };
         Itself {
             spell,
@@ -148,6 +153,7 @@ impl<L: Layout> Itself<L> {
             cast,
             changing: None,
             carried,
+            triggered_on,
         }
     }
 
@@ -189,7 +195,7 @@ fn candidates_through<L: Layout>(
         abilities,
     } = domain(s, t, spec, you, itself, source);
     TargetSet {
-        objects: match compared_with(s, t, spec, x, source, itself.carried) {
+        objects: match compared_with(s, t, spec, x, source, &itself) {
             Some(x) if !objects.is_empty() => {
                 objects.filter(|slot| spec.filter.matches_wide(s, t, slot, you, &words, x))
             }
@@ -211,21 +217,21 @@ fn compared_with<L: Layout>(
     spec: &TargetSpec,
     x: u64,
     source: Option<ObjectRef<L>>,
-    carried: Option<Seat>,
+    itself: &Itself<L>,
 ) -> Option<u64> {
     // "Defending player's graveyard" reads the player the attack trigger recorded as it went
     // on the stack (see CR 508.5), and stays the one the creature was attacking.
-    if let Some(player) = carried
+    if let Some(player) = itself.carried
         && spec.filter.reads_defending_player()
     {
         return Some(u64::from(player.get()) + 1);
     }
     if t.can(Capability::ComparesSourcePower) && spec.filter.reads_source_power() {
         source_power(s, t, source.map(|r| r.slot)).map(u64::from)
-    } else if t.can(Capability::EntersReadingManaSpent) && spec.filter.reads_amount().is_some() {
-        // "Where X is the amount of mana spent to cast this creature": the trigger carries
-        // it as its X ([`crate::stack::trigger`]).
-        Some(x)
+    } else if t.can(Capability::BoundsTargets)
+        && let Some(amount) = spec.filter.reads_amount()
+    {
+        amounts::compared(s, t, amount, x, source, itself.triggered_on)
     } else if t.can(Capability::ManaValueAmount) && spec.filter.reads_spell_targets() {
         // A spell target "that targets this creature" reads the ability's source as its X
         // ([`vellum_card::Filter::Targets`]).
@@ -370,6 +376,11 @@ fn domain_of_kind<L: Layout>(
     if spec.per_opponent {
         within = restricted::opponents(s, within, you);
     }
+    if spec.other_than_that
+        && let Some(slot) = amounts::that_object(s, itself.triggered_on)
+    {
+        within.remove(slot);
+    }
     TargetSet {
         objects: within,
         players,
@@ -415,7 +426,7 @@ pub(super) fn enough_candidates<L: Layout>(
         return true;
     }
     let words = words();
-    let Some(x) = compared_with(s, t, spec, x, source, itself.carried) else {
+    let Some(x) = compared_with(s, t, spec, x, source, &itself) else {
         return false;
     };
     if !s.has_stacks() {

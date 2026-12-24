@@ -90,6 +90,15 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         count
     }
 
+    /// The amount `amount` says for `player`, who is "that player" in it: "damage to each player
+    /// equal to the number of nonbasic lands that player controls".
+    pub(crate) fn amount_for(&mut self, player: Seat, amount: Amount) -> Result<L::Count, Full> {
+        let outer = self.registers.that_player.replace(player);
+        let amount = self.scene().amount(amount);
+        self.registers.that_player = outer;
+        amount
+    }
+
     /// The same run knowing of the targets at the places `noted` what `known` says, from before
     /// earlier instructions of the effect that this run did not carry out.
     pub(in crate::interpret) fn knowing(

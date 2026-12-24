@@ -94,6 +94,14 @@ impl Filter {
         }
     }
 
+    /// Whether this compares a stat with the mana spent to cast the object it is printed on.
+    pub const fn reads_mana_spent(&self) -> bool {
+        matches!(
+            self.reads_amount(),
+            Some(crate::Amount::ManaSpent(crate::Objects::This))
+        )
+    }
+
     /// The amount this compares a stat with ([`StatValue::Amount`]), itself or through a
     /// filter it is made of.
     pub const fn reads_amount(&self) -> Option<&'static crate::Amount> {

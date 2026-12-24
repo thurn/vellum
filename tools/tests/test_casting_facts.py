@@ -10,6 +10,8 @@ from vellum_tools.casting_facts import (
     GRANTED_HARMONIZE,
     GRANTED_MAYHEM,
     GRANTED_RETRACE,
+    GRAVEYARD_WAYS,
+    without_graveyard_way,
     KEYED,
     GRAVEYARD_KEYWORDS,
     OPTION_KEYWORDS,
@@ -51,6 +53,14 @@ def test_cards_read_the_casting_facts_of_a_face() -> None:
     cards = Cards({"Gadget": {"faces": FACES}})
     assert cards.casting_bit("Gadget", "Morph") == 0
     assert cards.casting_bit("Gadget", "Disturb", 1) == 0
+
+
+def test_a_way_from_a_graveyard_is_left_out_of_the_costs() -> None:
+    for way in GRAVEYARD_WAYS:
+        assert without_graveyard_way(way) == 0
+        assert without_graveyard_way(way | 1) == 1
+    for costs in (0, 1, FREE, GRANTED_RETRACE, GRANTED_MAYHEM, GRANTED_HARMONIZE):
+        assert without_graveyard_way(costs) == costs
 
 
 def test_granted_retrace_sets_both_rule_bits() -> None:

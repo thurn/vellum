@@ -749,7 +749,15 @@ impl Scope<'_> {
             let (to, amount) = &operands.parts[i];
             parts = both(
                 parts,
-                both(self.operands(to.operands()), self.amount(amount)),
+                both(
+                    self.operands(to.operands()),
+                    // Each player dealt damage is "that player" in the amount they are dealt.
+                    Scope {
+                        for_a_player: self.for_a_player || matches!(to, Recipients::Players(_)),
+                        ..self
+                    }
+                    .amount(amount),
+                ),
             );
             i += 1;
         }

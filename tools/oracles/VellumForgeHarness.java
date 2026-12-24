@@ -2939,6 +2939,13 @@ public final class VellumForgeHarness {
                 if (played && run.returnPayment != null && !run.returnPayment.isEmpty()) {
                     throw new StepFailed("unused return-to-hand picks for " + sa);
                 }
+                // A static ability adds "by foraging" as Forge casts the spell, too late to script it.
+                // The AI's Food must then be the one the script names.
+                List<Card> foraged = new ArrayList<>();
+                sa.getPaidList(CostForage.HashLKIListKey).forEach(foraged::add);
+                if (played && run.sacrificePayment != null && !run.sacrificePayment.isEmpty() && foraged.size() == 1) {
+                    run.resolvePick(run.sacrificePayment.poll(), foraged);
+                }
                 if (played && run.sacrificePayment != null && !run.sacrificePayment.isEmpty()) {
                     throw new StepFailed("unused sacrifice picks for " + sa);
                 }
