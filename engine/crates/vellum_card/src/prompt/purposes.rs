@@ -388,36 +388,12 @@ purposes! {
     Pair = "pair" => Pick,
     /// The creature to blight (CR 701.68a): to put the counters on, all on that one.
     Blight = "blight" => Pick,
-    /// The object a cost beholds ([CR 701.4a]): "Reveal a [quality] card from your hand or choose
-    /// a [quality] permanent you control on the battlefield." One pick among both, with no way to
-    /// decline. A card picked is shown to every player. Osseous Exhale asks it.
-    ///
-    /// [CR 701.4a]: https://yawgatog.com/resources/magic-rules/#R7014a
-    Behold = "behold" => Pick,
-    /// Which anchor word a permanent chooses as it enters ([CR 614.12c]): "“[Anchor word] —
-    /// [ability]” means “As long as [anchor word] was chosen as this permanent entered the
-    /// battlefield, this permanent has [ability].”" One option for each word of the entering
-    /// face ([`crate::Face::anchors`]), by the game's number for it, about the permanent.
-    /// Hollowmurk Siege's "choose Sultai or Abzan".
-    ///
-    /// [CR 614.12c]: https://yawgatog.com/resources/magic-rules/#R61412c
-    Anchor = "anchor" => Mode,
     /// The permanents a cost takes counters from, one counter for each pick and the same
     /// permanent as often as it has one ("Remove two +1/+1 counters from among artifacts you
     /// control", see CR 601.2h).
     RemoveCountersAmong = "remove-counters-among" => Pick,
     /// Which alternative of a cost's "[A] or [B]" to pay; an answer is its index.
     CostChoice = "cost-choice" => Mode,
-    /// Whether and how to forage as an effect resolves
-    /// ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a), CR 118.12). An answer
-    /// is the index of a way of [`CostPart::FORAGE`](crate::CostPart::FORAGE) that can be paid,
-    /// or done to not forage.
-    Forage = "forage" => Mode,
-    /// The first object that pays for forage
-    /// ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)) as part of the cost
-    /// of a mana ability: a card in the player's graveyard, of which two more follow, or a Food,
-    /// which is sacrificed.
-    ForageCost = "forage-cost" => Pick,
     /// The creature that becomes the player's Ring-bearer as the Ring tempts them
     /// ([CR 701.54a](https://yawgatog.com/resources/magic-rules/#R70154a)): "Each time the Ring
     /// tempts you, choose a creature you control." Asked even of a player with one creature,
@@ -433,11 +409,6 @@ purposes! {
     /// The Equipment to attach (see CR 701.3a), asked before what to attach it to where it
     /// may be declined: "Attach an Equipment." Gilgamesh, Master-at-Arms and Zack Fair.
     AttachWhich = "attach-which" => Pick,
-    /// One pick of a "for each color" ([`crate::Effect::ForEachColor`]), of an object of one
-    /// color: "Choose a white Dragon." [`Prompt::count`] is the place of the color among
-    /// white, blue, black, red and green, and the prompt is about what was already picked for
-    /// the colors before.
-    ChooseOfColor = "choose-of-color" => Pick,
     /// What to attach the Equipment already picked to, the one object the prompt is about:
     /// "Attach Dark Knight's Greatsword to a Samurai."
     AttachTo = "attach-to" => Pick,
@@ -605,4 +576,33 @@ purposes! {
     /// whose cards the question is about, and 1 the face-up pile, the other cards of the
     /// prompt's count at the top of the library.
     ChoosePile = "choose-pile" => Mode,
+    /// The object a cost beholds ([CR 701.4a]): "Reveal a [quality] card from your hand or choose
+    /// a [quality] permanent you control on the battlefield." One pick among both, with no way to
+    /// decline. A card picked is shown to every player. Osseous Exhale asks it.
+    ///
+    /// [CR 701.4a]: https://yawgatog.com/resources/magic-rules/#R7014a
+    Behold = "behold" => Pick,
+    /// Which anchor word a permanent chooses as it enters ([CR 614.12c]): "“[Anchor word] —
+    /// [ability]” means “As long as [anchor word] was chosen as this permanent entered the
+    /// battlefield, this permanent has [ability].”" One option for each word of the entering
+    /// face ([`crate::Face::anchors`]), by the game's number for it, about the permanent.
+    /// Hollowmurk Siege's "choose Sultai or Abzan".
+    ///
+    /// [CR 614.12c]: https://yawgatog.com/resources/magic-rules/#R61412c
+    Anchor = "anchor" => Mode,
+    /// Whether and how to forage as an effect resolves
+    /// ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a), CR 118.12). An answer
+    /// is the index of a way of [`CostPart::FORAGE`](crate::CostPart::FORAGE) that can be paid,
+    /// or done to not forage.
+    Forage = "forage" => Mode,
+    /// The first object that pays for forage
+    /// ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)) as part of the cost
+    /// of a mana ability: a card in the player's graveyard, of which two more follow, or a Food,
+    /// which is sacrificed.
+    ForageCost = "forage-cost" => Pick,
+    /// One pick of a "for each color" ([`crate::Effect::ForEachColor`]), of an object of one
+    /// color: "Choose a white Dragon." [`Prompt::count`] is the place of the color among
+    /// white, blue, black, red and green, and the prompt is about what was already picked for
+    /// the colors before.
+    ChooseOfColor = "choose-of-color" => Pick,
 }

@@ -12,7 +12,7 @@ use vellum_scenario_types::{ME, Resolve};
 use crate::names;
 
 const PORTENT: &str = names::PORTENT_OF_CALAMITY;
-const BOLT: &str = names::LIGHTNING_BOLT;
+const BOLT: &str = names::COUNTERSPELL;
 const BEARS: &str = names::GRIZZLY_BEARS;
 
 /// Three cards exiled are fewer than the four that allow a cast, so all of them go to the
