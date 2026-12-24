@@ -296,6 +296,14 @@ impl Ctx {
     /// creature an Aura put onto the battlefield ("that creature's controller sacrifices
     /// it"), and "permanent" when no instruction of the face says what it carries.
     pub(super) fn carried_noun(&self) -> &'static str {
+        match self.carried_object() {
+            Some(Objects::PutOntoBattlefieldWithThis | Objects::TriggeredOn) => "creature",
+            Some(_) | None => "permanent",
+        }
+    }
+
+    /// What the instruction that made the delayed ability being written carries to it.
+    pub(super) fn carried_object(&self) -> Option<Objects> {
         let carried = std::cell::Cell::new(None);
         if let (Some(face), Some(trigger)) = (self.face, self.trigger) {
             let carries_this = |ix: AbilityIx| {
@@ -306,6 +314,13 @@ impl Ctx {
             };
             for ability in face.abilities {
                 if let Behavior::Data(effect) = ability.body() {
+                    let moved_here = effect.any(&|instruction| {
+                        matches!(
+                            instruction,
+                            Effect::Exile(Objects::This)
+                                | Effect::ReturnToBattlefield(Objects::Target(_))
+                        )
+                    });
                     effect.any(&|instruction| {
                         if let Effect::Delay {
                             ability,
@@ -314,17 +329,16 @@ impl Ctx {
                         } = *instruction
                             && carries_this(ability)
                         {
-                            carried.set(Some(object));
+                            // "Exile this creature. Return it": "those" is that one card.
+                            let one = moved_here && matches!(object, Objects::Those);
+                            carried.set(Some(if one { Objects::This } else { object }));
                         }
                         false
                     });
                 }
             }
         }
-        match carried.get() {
-            Some(Objects::PutOntoBattlefieldWithThis | Objects::TriggeredOn) => "creature",
-            Some(_) | None => "permanent",
-        }
+        carried.get()
     }
 
     /// "Take an extra turn after this one", and the delayed ability that comes with it, such

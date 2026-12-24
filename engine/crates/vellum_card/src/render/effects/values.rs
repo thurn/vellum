@@ -9,6 +9,19 @@ use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
+    /// A choice of a value, noting a type an instant or sorcery chose, which it then calls
+    /// "that type".
+    pub(super) fn choose_value_noting_type(
+        &mut self,
+        player: Players,
+        kind: ChosenKind,
+        among: Option<&Filter>,
+    ) -> String {
+        self.chose_type = kind == ChosenKind::CreatureType
+            && self.face.is_some_and(crate::Face::is_instant_or_sorcery);
+        self.choose_value(player, kind, among)
+    }
+
     /// "Choose a color", or a value among those a filter accepts.
     pub(super) fn choose_value(
         &mut self,

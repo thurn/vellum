@@ -6,11 +6,12 @@ use crate::characteristics::{Subtype, Subtypes};
 use crate::continuous::{Duration, Modification};
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, Recipients};
 use crate::prelude::{
-    Ability, CardDef, Face, TargetSpec, Trigger, Types, add_counters, attach, creature_you_control,
-    deal_damage_to_any_target, mana, modify, permanents, return_to_hand, sacrifice, sequence,
-    target, this, unless_pays, when_enters, whenever_attacks, you,
+    Ability, CardDef, Face, TargetSpec, Trigger, Types, add_counters, attach, controller_of,
+    creature_you_control, deal_damage_to, deal_damage_to_any_target, destroy, mana, modify,
+    permanents, return_to_hand, sacrifice, sequence, skip_next_untap, target, this, unless_pays,
+    when_enters, whenever_attacks, you,
 };
-use crate::{CounterKind, Filter, SpecIx, Subject, TriggerEvent};
+use crate::{CounterKind, Filter, SpecIx, Subject, TargetKind, TriggerEvent};
 
 #[test]
 fn an_attack_trigger_that_pumps_its_creature_says_it() {
@@ -242,5 +243,47 @@ fn a_named_creature_is_that_creature_after_damage_and_its_after_its_name() {
     assert_eq!(
         render_ability(&Ability::spell().effect(&SELF)),
         "This spell gets +1/+0 until end of turn. Untap it."
+    );
+}
+
+#[test]
+fn damage_to_a_destroyed_lands_controller_names_the_land() {
+    static LAND: TargetSpec = TargetSpec::one(TargetKind::Permanent, Filter::Types(Types::LAND));
+    static DESTROY_AND_BURN: Effect = sequence(&[
+        destroy(target()),
+        deal_damage_to(controller_of(target()), 2),
+    ]);
+    static CARD: CardDef = one_face(
+        "Test Melt",
+        &[Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(&[Ability::spell().target(&LAND).effect(&DESTROY_AND_BURN)])],
+    );
+    assert_eq!(
+        render(&CARD),
+        "Destroy target land. Test Melt deals 2 damage to that land's controller."
+    );
+}
+
+#[test]
+fn a_creature_an_opponent_controls_is_that_creature_when_it_stays_tapped() {
+    static THEIRS: TargetSpec = TargetSpec::one(
+        TargetKind::Permanent,
+        Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::EachOpponent),
+        ]),
+    );
+    static FREEZE: Effect = sequence(&[Effect::Tap(target()), skip_next_untap(target())]);
+    static CARD: CardDef = one_face(
+        "Test Lynx",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[when_enters(&FREEZE).target(&THEIRS)])],
+    );
+    assert_eq!(
+        render(&CARD),
+        "When this creature enters, tap target creature an opponent controls. That creature \
+         doesn't untap during its controller's next untap step."
     );
 }

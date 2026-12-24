@@ -174,7 +174,7 @@
   }
  },
  "beckoning will-o'-wisp#0": {
-  "oracle_text": "Flying\nLure the Unwary \u2014 At the beginning of combat on your turn, choose an opponent.\nCreatures attacking the last chosen player get +1/+0.",
+  "oracle_text": "Flying\nLure the Unwary — At the beginning of combat on your turn, choose an opponent.\nCreatures attacking the last chosen player get +1/+0.",
   "trigger": {
    "mode": "Phase",
    "execute": {
@@ -544,7 +544,7 @@
   }
  },
  "a-celebrity fencer#0": {
-  "oracle_text": "Alliance \u2014 Whenever another creature enters under your control, put a +1/+1 counter on Celebrity Fencer.",
+  "oracle_text": "Alliance — Whenever another creature enters under your control, put a +1/+1 counter on Celebrity Fencer.",
   "trigger": {
    "mode": "ChangesZone",
    "execute": {
@@ -2018,6 +2018,55 @@
    "valid_target": null,
    "valid_source": null,
    "description": "Whenever Kaalia attacks an opponent, you may put an Angel, Demon, or Dragon creature card from your hand onto the battlefield tapped and attacking that opponent.",
+   "constraint": null,
+   "condition": null,
+   "batched": false
+  }
+ },
+ "sylvan basilisk#0": {
+  "trigger": {
+   "mode": "BecomesBlocked",
+   "execute": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "ParentTarget"
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "valid_card": {
+    "type": "SelfRef"
+   },
+   "origin": null,
+   "destination": null,
+   "trigger_zones": [
+    "Battlefield"
+   ],
+   "phase": null,
+   "optional": false,
+   "damage_kind": "Any",
+   "secondary": false,
+   "valid_target": {
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ],
+    "controller": null,
+    "properties": []
+   },
+   "valid_source": null,
+   "description": "Whenever ~ becomes blocked by a creature, destroy that creature.",
    "constraint": null,
    "condition": null,
    "batched": false

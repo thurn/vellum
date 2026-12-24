@@ -454,12 +454,12 @@ def trail_condition(text: str, context: Context) -> str:
     "As long as you control an artifact, ~ has flying" and "~ has flying as long as you control
     an artifact", for the same effect (CR 611.3a). Where the condition names the card, "it"
     goes with the second mention: "As long as ~ is untapped, it has flying" becomes "~ has flying
-    as long as it is untapped"."""
+    as long as it's untapped"."""
 
     def trail(match: re.Match[str]) -> str:
         condition, effect = match.groups()
         if re.match(r"~ ", condition):
-            condition = "it" + condition[1:]
+            condition = re.sub(r"^it is ", "it's ", "it" + condition[1:])
             effect = re.sub(r"^it's ", "~ is ", effect)
             effect = re.sub(r"^it ", "~ ", effect)
         return f"{effect} as long as {condition}."

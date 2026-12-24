@@ -431,7 +431,7 @@ impl Ctx {
             // "Create a token, then you gain 1 life": gaining life names you again.
             self.continued = ((then && !matches!(effect, Effect::GainLife { .. })) || joined_gain)
                 && previous.and_then(subject_of) == subject_of(effect);
-            self.new_sentence(previous, then || and);
+            self.new_sentence(previous, effect, then || and);
             let mut more = self.sequence_step(previous, made, effect, clauses.is_empty());
             self.continued = false;
             self.state_you = false;

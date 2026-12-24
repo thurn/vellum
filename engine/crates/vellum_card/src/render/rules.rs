@@ -616,7 +616,11 @@ impl Ctx {
                 // "Tap target permanent. It doesn't untap during its controller's next untap
                 // step": Oracle also says "That creature" for some cards, which a card
                 // that prints it pins as a wording difference.
-                "it".to_owned()
+                if opposing(filter) {
+                    "that creature".to_owned()
+                } else {
+                    "it".to_owned()
+                }
             }
         } else {
             self.objects(objects)
@@ -638,5 +642,15 @@ impl Ctx {
         };
         let designation = if prepared { "prepared" } else { "unprepared" };
         format!("{} {verb} {designation}", self.objects(objects))
+    }
+}
+
+/// Whether the filter asks for what an opponent controls, which Oracle then calls "that
+/// creature": "Tap target creature an opponent controls. That creature doesn't untap ...".
+fn opposing(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters.iter().any(|&f| opposing(f))
+    } else {
+        filter == Filter::Whose(&Players::EachOpponent)
     }
 }
