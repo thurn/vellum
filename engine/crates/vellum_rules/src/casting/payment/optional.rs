@@ -22,6 +22,8 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::mana;
 
+mod forage;
+
 /// The cost an [`vellum_card::Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction is
 /// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone as
 /// [`Purpose::UnlessPaysLife`], mana and life together as one question, and counters as
@@ -65,6 +67,7 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::Life(n)] => may_pay_mana_and_life(game, resolution, player, cost.mana, n, none)?,
         [CostPart::PayCounters(kind, count)] => return may_pay_counters(run, player, kind, count),
         [part] if let Some(n) = part.evidence() => return may_collect_evidence(run, player, n),
+        [part] if part.is_forage() => return forage::may_forage(run, player),
         [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
             return may_sacrifice(run, player, chosen);

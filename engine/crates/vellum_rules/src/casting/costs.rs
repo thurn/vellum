@@ -326,14 +326,7 @@ pub(super) fn total_cost_with<L: Layout>(
             } else {
                 cost.generic -= L::Mana::from(c.substituted);
             }
-            if c.paid_colors != 0 {
-                for (color, symbols) in cost.symbols.iter_mut().take(5).enumerate() {
-                    *symbols -= L::Mana::from(c.paid(color));
-                }
-            }
-            if !c.paid_hybrid.is_empty() {
-                cost.hybrid = cost.hybrid.after_paying(c.paid_hybrid);
-            }
+            less_symbols_paid::<L>(&mut cost, c);
             cost
         }
         (_, Some(ability)) => {
@@ -367,10 +360,26 @@ pub(super) fn total_cost_with<L: Layout>(
             } else {
                 cost.generic -= u64::from(c.substituted);
             }
-            fit_cost::<L>(cost)?
+            let mut cost = fit_cost::<L>(cost)?;
+            less_symbols_paid::<L>(&mut cost, c);
+            cost
         }
         (_, None) => unreachable!("an ability's entry names its ability"),
     })
+}
+
+/// Takes from `cost` the colored and hybrid symbols that creatures were tapped to pay
+/// ([`Casting::paid_colors`], [`Casting::paid_hybrid`]).
+#[inline]
+fn less_symbols_paid<L: Layout>(cost: &mut PaymentCost<L>, c: &Casting<L>) {
+    if c.paid_colors != 0 {
+        for (color, symbols) in cost.symbols.iter_mut().take(5).enumerate() {
+            *symbols -= L::Mana::from(c.paid(color));
+        }
+    }
+    if !c.paid_hybrid.is_empty() {
+        cost.hybrid = cost.hybrid.after_paying(c.paid_hybrid);
+    }
 }
 
 /// The generic mana reduction before payment (see [CR 601.2f]). See [CR 118.7a]:

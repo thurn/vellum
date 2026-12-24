@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Records which game mechanics the current card pool can use.
 
-use vellum_card::{Face, Governed};
+use vellum_card::Face;
 
 #[cfg(doc)]
 use crate::static_ability::Inputs;
@@ -14,11 +14,12 @@ mod face;
 mod facts;
 pub(in crate::table) use facts::{counted_casts, entered_filters, history_filters, tallies_read};
 mod set;
+mod whole;
+pub(in crate::table) use whole::{before_state_actions, life_gain_rules, target_prices};
 
 pub use set::Capabilities;
 
-use crate::event::{EventKind, Listens, ReplacementKind, Replaces};
-use crate::rule_changes::{RuleChanges, RuleKind};
+use crate::event::Listens;
 
 impl super::GameTable {
     /// Whether rules can change the cost or legality of a spell when its caster chooses X.
@@ -162,8 +163,8 @@ vellum_card::bit_kinds! {
         UsesPermanentToCast = 28,
         /// A card can be cast from its owner's library while they search it.
         CastWhileSearching = 29,
-        /// A cast trigger reads the card types, colors or mana spent of the spell that caused
-        /// it to trigger.
+        /// A cast trigger reads the spell that caused it to trigger, after it has left the
+        /// stack: its card types, colors or mana spent, or what it copies of it.
         ReadsDepartedTriggeringSpell = 30,
         /// A card has banding or "bands with other", so combat can declare attacking bands and
         /// change who assigns damage.
@@ -384,10 +385,18 @@ vellum_card::bit_kinds! {
         /// An activated ability can be activated only once each turn, so a permanent remembers
         /// which of its abilities were activated this turn.
         AbilityUsedThisTurn = 84,
+        /// A mana ability's cost may exile cards from its controller's graveyard, as "{T},
+        /// Forage" does, so a cost that takes cards from there too is checked together with
+        /// its mana.
+        GraveyardOutlet = 180,
         /// A trigger fires once for a batch of cards put into a zone at the same time, as "Whenever
         /// one or more cards are put into exile from your library", so zone moves are gathered
         /// into batches before triggers are matched.
         BatchedZoneTriggers = 85,
+        /// A trigger fires once for all the permanents that enter together, as "whenever one or
+        /// more creatures you control enter" does, so each event that put any onto the
+        /// battlefield is matched again once all of them are there.
+        BatchedEntries = 181,
         /// A card reads how much mana was spent to cast its spell, so a spell remembers the amount.
         ManaSpent = 86,
         /// A card reads the mana spent on any spell, not only its own, as a trigger on "a spell
@@ -705,48 +714,6 @@ vellum_card::bit_kinds! {
         ReadsDepartedHost = 176,
     }
     numbers below Capabilities::BITS;
-}
-
-pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens) -> Capabilities {
-    let special = Capability::Ascend.bit()
-        | Capability::StaticControl.bit()
-        | Capability::Dungeons.bit()
-        | Capability::CounterAnnihilation.bit()
-        | Capability::BoundDurations.bit()
-        | Capability::Soulbond.bit()
-        | Capability::DayNight.bit()
-        | Capability::Speed.bit();
-    Capabilities::when(
-        listens.hears(EventKind::State)
-            || listens.hears(EventKind::ControlChanged)
-            || capabilities.intersects(special),
-        Capability::BeforeStateActions,
-    )
-}
-
-pub(super) fn life_gain_rules(
-    capabilities: Capabilities,
-    changes: &RuleChanges,
-    replaces: Replaces,
-) -> Capabilities {
-    Capabilities::when(
-        capabilities.contains(Capability::LifeGained)
-            || !changes.of_kind(RuleKind::Player).is_empty()
-            || replaces.replaces(ReplacementKind::LifeGain),
-        Capability::LifeGainRules,
-    )
-}
-
-/// Whether some rule in the game changes what a spell costs by what it targets, found once here
-/// because every cast the rules list asks.
-pub(super) fn target_prices(changes: &RuleChanges) -> Capabilities {
-    let priced = changes.of_kind(RuleKind::SpellCost).iter().any(|id| {
-        matches!(
-            changes.get(id).what,
-            Governed::SpellCosts { spells, .. } if spells.reads_spell_targets()
-        )
-    });
-    Capabilities::when(priced, Capability::PricesByTargets)
 }
 
 /// Whether the `i`th grant of `face` is a triggered ability a continuous effect grants and

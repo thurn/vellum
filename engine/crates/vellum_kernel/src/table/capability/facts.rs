@@ -58,6 +58,10 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         .is_some_and(|trigger| trigger.batched && !matches!(trigger.event, TriggerEvent::Discards))
     {
         found |= Capability::BatchedZoneTriggers.bit();
+        found |= Capabilities::when(
+            (ability.trigger()).is_some_and(|trigger| trigger.event == TriggerEvent::Enters),
+            Capability::BatchedEntries,
+        );
     }
     if ability
         .trigger()

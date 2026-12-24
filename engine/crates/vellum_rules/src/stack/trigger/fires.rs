@@ -93,6 +93,11 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::Enters(kind) = classified else {
                 return Ok(None);
             };
+            // A "one or more" ability triggers once for all that entered together, not for each
+            // (`super::zone_batch::match_batched_entering`).
+            if trigger.batched {
+                return Ok(None);
+            }
             match kind {
                 // A land played (see CR 305.1), never one put onto the battlefield (see CR 305.4).
                 EntersTrigger::PlaysLand => {
@@ -585,13 +590,15 @@ pub(super) fn fires<L: Layout>(
                     | Act::Surveil
                     | Act::SearchOwnLibrary
                     | Act::DayNightChanges
+                    | Act::GivesGift
                     | Act::Expend
                     | Act::ActivatesExhaust
                     | Act::ActivatesExhaustMana
                     | Act::Airbends
                     | Act::Earthbends
                     | Act::Firebends
-                    | Act::Waterbends => None,
+                    | Act::Waterbends
+                    | Act::Forages => None,
                 };
                 let subject_matches = match about {
                     Some(Some(about)) => subject.matches(about, words),

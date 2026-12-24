@@ -69,8 +69,9 @@ pub(crate) fn entering_page<L: Layout>(
 
 /// Whether a choice of a card type among those `filter` accepts offers `card_type`, as "choose a
 /// card type other than creature" offers every other one. The card table accepts only a filter
-/// of card types here (`vellum_kernel`'s `replacement::check`).
-fn card_type_passes(filter: Filter, card_type: Types) -> bool {
+/// of card types here (`vellum_kernel`'s `replacement::check` for a permanent's choice, and the
+/// definition check for a resolution's).
+pub(crate) fn card_type_passes(filter: Filter, card_type: Types) -> bool {
     if let Filter::Not(&Filter::Types(types)) = filter {
         !types.intersects(card_type)
     } else if let Filter::Types(types) = filter {

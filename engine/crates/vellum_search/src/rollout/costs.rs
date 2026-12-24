@@ -1,5 +1,5 @@
-//! The rollout policy's answers to a choice of costs ([`Purpose::CostChoice`]) and to blight
-//! ([`Purpose::Blight`]).
+//! The rollout policy's answers to a choice of costs ([`Purpose::CostChoice`]), to whether
+//! and how to forage ([`Purpose::Forage`]) and to blight ([`Purpose::Blight`]).
 //!
 //! The default answers would blight before paying mana it has spare, and put the counters on
 //! the first creature offered, which may be its best. Each answer reads only what the deciding
@@ -7,6 +7,7 @@
 //!
 //! [`Purpose::CostChoice`]: vellum_engine::card::Purpose::CostChoice
 //! [`Purpose::Blight`]: vellum_engine::card::Purpose::Blight
+//! [`Purpose::Forage`]: vellum_engine::card::Purpose::Forage
 
 use crate::bounded::Quantity as _;
 use vellum_engine::{Choice, Decision, Layout, Opt, UnsignedNumber as _};
@@ -45,4 +46,14 @@ impl<L: Layout> Policy<'_, L> {
             Some(i32::try_from(rank * 1000 - power).unwrap_or(0))
         })
     }
+}
+
+/// Whether and how to forage: by exiling cards of the graveyard where that is offered, which
+/// keeps the Food, else by sacrificing a Food, and declining only when neither is offered.
+pub(super) fn forage<L: Layout>(d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
+    pick.choose_fixed(d, |c| match c.option() {
+        Some(Opt::Number(n)) => Some(if n.to_u8_saturating() == 0 { 2 } else { 1 }),
+        Some(Opt::Done) => Some(0),
+        _ => None,
+    })
 }

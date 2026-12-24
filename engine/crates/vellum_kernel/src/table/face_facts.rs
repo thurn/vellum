@@ -127,7 +127,7 @@ impl FaceFacts {
 
     /// Whether the face has a mana ability whose cost, its mana aside, is more than {T} alone:
     /// one that sacrifices its source ([`super::is_consumed`]), one without {T}, which a tapped
-    /// permanent may still activate, or an outlet ([`crate::payable::outlet_part`]). The mana
+    /// permanent may still activate, or an outlet ([`crate::table::outlet_part`]). The mana
     /// solver reads a permanent's abilities for one of those only where this, or an ability
     /// from elsewhere than its face, says it may have one.
     #[inline]

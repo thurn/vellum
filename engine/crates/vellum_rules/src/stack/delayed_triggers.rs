@@ -193,9 +193,14 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
                 Duration::until_your_next_end_step(d.of.controller.seat())
             }
             vellum_card::Duration::Indefinite => Duration::Indefinite,
-            // The definition check refuses it until suspend's haste is built.
-            duration @ (vellum_card::Duration::EndOfYourNextTurn
-            | vellum_card::Duration::WhileControlled
+            // Its last turn is not known until it begins ([`begin_last_turn`]), and it ends
+            // in that turn's cleanup step.
+            vellum_card::Duration::EndOfYourNextTurn if d.turn.is_some() => Duration::EndOfTurn,
+            vellum_card::Duration::EndOfYourNextTurn => {
+                Duration::end_of_your_next_turn(d.of.controller.seat())
+            }
+            // The definition check refuses these.
+            duration @ (vellum_card::Duration::WhileControlled
             | vellum_card::Duration::WhileAttached
             | vellum_card::Duration::EndOfCombat
             | vellum_card::Duration::UntilAnotherExiledWithThis
@@ -203,6 +208,20 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::WhileSource(_)) => crate::interpret::no_primitive(&duration),
         };
         lasts != ended
+    });
+}
+
+/// As a turn of `active` begins, marks that turn as the last one of each delayed ability of
+/// theirs that lasts "until the end of your next turn" and was waiting for it (see CR 611.2a).
+/// Until then such an ability has no turn of its own and triggers in every turn.
+#[cold]
+#[inline(never)]
+pub(crate) fn begin_last_turn<L: Layout>(s: &mut State<L>, t: &GameTable, active: Seat) {
+    s.begin_last_delayed_turn(|d| {
+        d.turn.is_none()
+            && d.of.controller.seat() == active
+            && trigger::ability(t, &d.of).trigger().and_then(|t| t.until)
+                == Some(vellum_card::Duration::EndOfYourNextTurn)
     });
 }
 

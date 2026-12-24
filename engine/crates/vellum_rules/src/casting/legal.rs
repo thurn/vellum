@@ -41,6 +41,7 @@ mod preparation;
 mod reduced_cost;
 mod refusal;
 pub(super) mod special;
+mod spent;
 pub(crate) mod split_second;
 mod ways;
 mod why;
@@ -49,7 +50,6 @@ pub use why::{Action, Failure, why};
 
 use activation::activation_options;
 pub use activation::pointless;
-pub(super) use activation::spent_by_cost;
 use costed::costed_refusal;
 pub use library_top::library_life_cost;
 pub(super) use library_top::{costs_life, face_costs_life};
@@ -60,6 +60,7 @@ use payment::{
 };
 use refusal::keep_furthest;
 pub(crate) use refusal::refusal;
+pub(super) use spent::spent_by_cost;
 pub use ways::castable_from_graveyard;
 use ways::{Ways, cast_sources};
 pub(super) use ways::{
@@ -270,7 +271,8 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             }
         }
         // CR 601.2h: the player pays the total cost, including any parts funded by earlier parts.
-        let payable = if t.can(Capability::UsesPermanentToCast) {
+        let payable = if t.can_either(Capability::UsesPermanentToCast, Capability::GraveyardOutlet)
+        {
             mana_payment::whole_cost_payable(
                 s,
                 t,

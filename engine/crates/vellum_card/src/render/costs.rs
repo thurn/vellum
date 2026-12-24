@@ -1,6 +1,11 @@
 //! The template of a cost ([`Cost`]) as it is written before an activated ability's colon
 //! or after "as an additional cost to cast this spell".
 
+mod blight;
+
+use blight::blight_chosen;
+pub(super) use blight::blight_reminder;
+
 use super::Ctx;
 use super::filters::{Kind, Noun, zone_name};
 use super::words::{
@@ -94,6 +99,12 @@ impl Ctx {
             (false, true) => " X can't be 0.",
             (false, false) => "",
         });
+        if ability.cost().measure() == Some(Measure::ForMana) {
+            text.push_str(
+                " For each mana in this ability's activation cost, you may tap an untapped \
+                 creature you control rather than pay that mana.",
+            );
+        }
         // "This ability costs {X} less to activate, ... Activate only as a sorcery.": a cost
         // reduction is said before the timing.
         let reduced_first =
@@ -406,23 +417,24 @@ impl Ctx {
             // "blight 2 or pay {1}": an alternative of mana alone is paid, and each other is
             // its instructions.
             CostPart::OneOf(costs) => {
-                let each: Vec<String> = costs
-                    .iter()
-                    .map(|c| {
-                        if c.parts().is_empty() {
-                            format!("pay {}", mana_text_in_pair_order(c.mana))
-                        } else if matches!(
-                            c.measure(),
-                            Some(Measure::ForGeneric(_) | Measure::ForGenericX)
-                        ) {
-                            format!("waterbend {}", mana_text(c.mana))
-                        } else if c.mana.is_zero() {
-                            list(&self.cost_actions(*c), "and")
-                        } else {
-                            self.cost_text(c)
-                        }
-                    })
-                    .collect();
+                // "Forage" stands for its two ways, which lead the choice.
+                let forage = part.is_forage();
+                let mut each: Vec<String> =
+                    forage.then(|| "forage".to_owned()).into_iter().collect();
+                each.extend(costs.iter().skip(if forage { 2 } else { 0 }).map(|c| {
+                    if c.parts().is_empty() {
+                        format!("pay {}", mana_text_in_pair_order(c.mana))
+                    } else if matches!(
+                        c.measure(),
+                        Some(Measure::ForGeneric(_) | Measure::ForGenericX)
+                    ) {
+                        format!("waterbend {}", mana_text(c.mana))
+                    } else if c.mana.is_zero() {
+                        list(&self.cost_actions(*c), "and")
+                    } else {
+                        self.cost_text(c)
+                    }
+                }));
                 list(&each, "or")
             }
         })
@@ -640,63 +652,6 @@ impl Ctx {
             format!("exile {permanents} you control and/or {cards} from your graveyard")
         })
     }
-}
-
-/// The objects blight chooses: one creature its payer controls (CR 701.68a).
-fn blight_chosen() -> Chosen {
-    match CostPart::blight(1) {
-        CostPart::Chosen(_, chosen) => chosen,
-        CostPart::This(_)
-        | CostPart::Loyalty(_)
-        | CostPart::Life(_)
-        | CostPart::LifeFor(_)
-        | CostPart::LifeX
-        | CostPart::GenericFor(_)
-        | CostPart::OneOf(_)
-        | CostPart::DiscardHand
-        | CostPart::PayCounters(..)
-        | CostPart::Mill(_)
-        | CostPart::Choose(_)
-        | CostPart::Materials(_)
-        | CostPart::DiscardAtRandom(_)
-        | CostPart::ExileGranter
-        | CostPart::Behold(_) => unreachable!("blight chooses a creature"),
-    }
-}
-
-/// Blight's reminder text, for a cost with a blight part among its parts or their alternatives:
-/// "(To blight 2, put two -1/-1 counters on a creature you control.)".
-pub(super) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
-    parts.iter().find_map(|part| match part {
-        CostPart::Chosen(CostAction::PutCounters(CounterKind::MinusOne, n), chosen)
-            if *chosen == blight_chosen() =>
-        {
-            let counters = if *n == 1 {
-                "a -1/-1 counter".to_owned()
-            } else {
-                format!("{} -1/-1 counters", number(*n))
-            };
-            Some(format!(
-                "(To blight {n}, put {counters} on a creature you control.)"
-            ))
-        }
-        CostPart::OneOf(costs) => costs.iter().find_map(|c| blight_reminder(c.parts())),
-        CostPart::This(_)
-        | CostPart::Chosen(..)
-        | CostPart::Loyalty(_)
-        | CostPart::Life(_)
-        | CostPart::LifeFor(_)
-        | CostPart::LifeX
-        | CostPart::GenericFor(_)
-        | CostPart::DiscardHand
-        | CostPart::PayCounters(..)
-        | CostPart::Mill(_)
-        | CostPart::Choose(_)
-        | CostPart::Materials(_)
-        | CostPart::DiscardAtRandom(_)
-        | CostPart::ExileGranter
-        | CostPart::Behold(_) => None,
-    })
 }
 
 /// A cost as Oracle text writes it: "{2}, {T}", "Sacrifice three creatures", "Pay 3 life".

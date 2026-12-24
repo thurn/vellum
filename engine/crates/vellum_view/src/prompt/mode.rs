@@ -133,10 +133,11 @@ impl Mode {
             .count();
         let first = (decision.candidates.iter()).position(|c| c.option != Candidate::Pass);
         // The chooser puts the optional end below the choices. A mode run ends with
-        // Pass, while a player removing up to a number of counters answers Done.
+        // Pass, while a player removing up to a number of counters, or declining to forage,
+        // answers Done.
         let end = match purpose {
             Purpose::Modes => Some(Candidate::Pass),
-            Purpose::RemoveCounterKind => Some(Candidate::Done),
+            Purpose::RemoveCounterKind | Purpose::Forage => Some(Candidate::Done),
             _ => None,
         };
         let pass = end.as_ref().and_then(|end| {

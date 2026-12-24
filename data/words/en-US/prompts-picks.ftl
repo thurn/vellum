@@ -172,6 +172,14 @@ prompt-cost-choice =
 # Composed: an option of `prompt-cost-choice`, the alternative's cost as Oracle text writes it.
 prompt-cost-choice-option = { $cost }
 
+# Arena: yL8aHeztXdY 55:40, fsCskc9PJC4 25:55 (the question of an effect that offers forage, over
+# "Decline").
+prompt-forage =
+    .title = Forage a Food you control or three cards from your graveyard?
+# Arena: yL8aHeztXdY 27:09, fsCskc9PJC4 33:15 (the pick that pays a forage cost).
+prompt-forage-cost =
+    .title = Forage: Exile three cards from your graveyard or sacrifice a Food.
+
 # Composed: no recording shows a blight. The title is the keyword and its number, as Arena
 # titles a fabricate choice (`HZqIS7wFshc` 9:03.5); the pick is the existing single-creature pick.
 prompt-blight =

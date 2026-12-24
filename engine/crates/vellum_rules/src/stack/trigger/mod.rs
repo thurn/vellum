@@ -63,7 +63,7 @@ use times::times;
 pub use waiting::next_to_stack;
 pub use waiting::put_on_stack;
 pub(crate) use waiting::{same_trigger_again, waiting_or_on_stack};
-pub(crate) use zone_batch::match_batched_graveyard;
+pub(crate) use zone_batch::{match_batched_entering, match_batched_graveyard};
 
 /// The triggered ability a waiting trigger or stack entry names: one of its face's own, or one
 /// of its grants that a copy exception gives ([`Copiable::given_abilities`]).

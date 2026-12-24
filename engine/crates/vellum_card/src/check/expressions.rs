@@ -154,7 +154,15 @@ impl Scope<'_> {
             },
             Amount::TimesResolvedThisTurn if self.ability.trigger().is_some() => Ok(()),
             Amount::TimesResolvedThisTurn => Err(Malformed::TriggeredOn),
-            Amount::SpellsCastBefore | Amount::TimesReplicated => match self.ability.trigger() {
+            // Of the spell whose casting triggered the ability, the source's or another.
+            Amount::SpellsCastBefore => match self.ability.trigger() {
+                Some(Trigger {
+                    event: TriggerEvent::Casts,
+                    ..
+                }) => Ok(()),
+                _ => Err(Malformed::CastBefore),
+            },
+            Amount::TimesReplicated => match self.ability.trigger() {
                 Some(Trigger {
                     event: TriggerEvent::Casts,
                     subject: Subject::This,

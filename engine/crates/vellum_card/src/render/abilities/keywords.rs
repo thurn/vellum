@@ -6,7 +6,7 @@ use super::{Ability, AbilityKind, Amount, Behavior, Ctx, Effect, Filter, Objects
 use super::{Measure, Replacement, Rewrite, TriggerEvent, mana_text};
 use crate::Limit;
 use crate::render::filters::Kind;
-use crate::render::words::{counted, supertypes};
+use crate::render::words::{capitalized, counted, supertypes};
 
 impl Ctx {
     pub(super) fn keyword_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
@@ -62,6 +62,9 @@ impl Ctx {
         {
             return Some("Storm".to_owned());
         }
+        if let Some(line) = self.spells_have_storm_line(ability) {
+            return Some(line);
+        }
         if let Some(line) = self.attach_to_new_token(ability, reminder) {
             return Some(line);
         }
@@ -103,6 +106,30 @@ impl Ctx {
             return Some(line);
         }
         self.activated_keyword_line(ability, reminder)
+    }
+
+    /// "[Spells] you cast have storm.": an emblem's triggered ability that does what storm
+    /// (CR 702.40a) would do for each such spell ([`crate::Ability::spells_have_storm`]).
+    fn spells_have_storm_line(&mut self, ability: &Ability) -> Option<String> {
+        let Behavior::Data(Effect::CopySpell {
+            spells: Objects::TriggeredOn,
+            count: Amount::SpellsCastBefore,
+            except: None,
+            new_targets: true,
+            controller: crate::Players::You,
+        }) = ability.body()
+        else {
+            return None;
+        };
+        let trigger = ability.trigger()?;
+        let crate::trigger::Subject::A(filter) = trigger.subject else {
+            return None;
+        };
+        if trigger.event != TriggerEvent::Casts || trigger.whose != crate::Players::You {
+            return None;
+        }
+        let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
+        Some(format!("{} you cast have storm.", capitalized(&spells)))
     }
 
     /// The keyword lines of activated abilities: level up, crew, equip, ninjutsu and cycling.

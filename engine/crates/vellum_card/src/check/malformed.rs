@@ -160,8 +160,9 @@ pub enum Malformed {
     /// [`Amount::Carried`] or [`Objects::Carried`] in an ability that is not a delayed
     /// triggered ability: no effect made it, so it carries nothing.
     Carried,
-    /// [`Amount::SpellsCastBefore`] outside a "when you cast this spell" triggered ability,
-    /// the one ability that keeps it as it triggers.
+    /// [`Amount::SpellsCastBefore`] outside a triggered ability of a spell being cast, the
+    /// ability that keeps it as it triggers, or [`Amount::TimesReplicated`] outside a "when you
+    /// cast this spell" one.
     CastBefore,
     /// An [`Amount::Tally`](crate::Amount::Tally) the kernel does not keep: a tally kept as
     /// yes or no ([`crate::Tally::is_flag`]) used as a number, or compared with anything but 0
@@ -233,6 +234,9 @@ pub enum Malformed {
     /// own ([`crate::Modal::spree`]), and so is a budget of pawprints
     /// ([`crate::ModeCount::pawprints`]), which each mode must weigh on and repeat within.
     ModeRange,
+    /// An [`crate::Effect::ChooseValue`] whose `among` restricts something other than a card
+    /// name, or restricts a card type by more than the types themselves.
+    ChosenAmong,
     /// What an object was, asked after an instruction of the same effect moved it, where the
     /// interpreter keeps no such answer
     /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the effect uses
@@ -543,6 +547,9 @@ impl Malformed {
             Malformed::ModeRange => {
                 "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 5 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 5 modes (\"Choose one or both\" or \"Choose one or more\"), or `ModeCount::up_to` of the ability's n <= 5 modes, or `ModeCount::pawprints(n)` with n <= 5, `repeating()` and every mode `Mode::pawprints(1..=n)`: escalate any other count in `data/card-escalations.json`"
             }
+            Malformed::ChosenAmong => {
+                "`Effect::ChooseValue.among` restricts a card name, or a card type by `Filter::Types` or `Filter::Not` of one: drop it or escalate the card in `data/card-escalations.json`"
+            }
             Malformed::LastKnown => {
                 "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target or `Objects::Those`, whose controller and numbers are kept"
             }
@@ -559,7 +566,7 @@ impl Malformed {
                 "this tally is kept as yes or no, so it can only be compared with 0 or 1 this turn (`Condition::Compare` with `AtLeast 1`, `MoreThan 0`, `Equal 0` or `LessThan 1`); only `Tally::SpellsCast` is kept for `Span::ThisGame`, and the filter of `Tally::EnteredMatching` reads only the permanent that entered and the players"
             }
             Malformed::CastBefore => {
-                "`Amount::SpellsCastBefore` works only in a \"when you cast this spell\" trigger (`TriggerEvent::Casts` with `Subject::This`): move the instruction there"
+                "`Amount::SpellsCastBefore` works only in a cast trigger (`TriggerEvent::Casts`), and `Amount::TimesReplicated` only in a \"when you cast this spell\" one (with `Subject::This`): move the instruction there"
             }
             Malformed::AttacksWithFilter => {
                 "only \"attacks alone\" names a creature by filter; say \"this creature\" or \"equipped creature\""

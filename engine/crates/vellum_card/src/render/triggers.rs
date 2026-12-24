@@ -15,7 +15,7 @@ use super::filters::{Kind, need_not_be_creature};
 use super::words::step_name;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
-use crate::ids::Zone;
+use crate::ids::{TurnStep, Zone};
 use crate::trigger::{DamageTaker, Dealing, DealtTo, Subject, Trigger, TriggerEvent};
 
 /// Whether the trigger supplies the antecedent of "it" in its first instruction.
@@ -183,6 +183,7 @@ impl Ctx {
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
+            | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::Attacks
             | TriggerEvent::Blocks { .. }
             | TriggerEvent::BecomesTarget
@@ -209,19 +210,24 @@ impl Ctx {
             // "Whenever you sacrifice another creature", "whenever a player sacrifices a
             // permanent".
             TriggerEvent::Sacrifices => {
-                let what = match trigger.subject {
-                    Subject::Another(filter) => format!(
-                        "another {}",
-                        self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
-                    ),
-                    Subject::A(filter) => self
-                        .noun(filter, Kind::Permanent)
-                        .indefinite(Kind::Permanent),
-                    Subject::This
-                    | Subject::AttachedTo
-                    | Subject::Carried(_)
-                    | Subject::AttackingYouOrYourPlaneswalkers
-                    | Subject::ThisOr(_) => self.this.clone(),
+                // "Whenever you sacrifice one or more Foods".
+                let what = if let Some(several) = self.batched_subject(trigger, Kind::Permanent) {
+                    several
+                } else {
+                    match trigger.subject {
+                        Subject::Another(filter) => format!(
+                            "another {}",
+                            self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+                        ),
+                        Subject::A(filter) => self
+                            .noun(filter, Kind::Permanent)
+                            .indefinite(Kind::Permanent),
+                        Subject::This
+                        | Subject::AttachedTo
+                        | Subject::Carried(_)
+                        | Subject::AttackingYouOrYourPlaneswalkers
+                        | Subject::ThisOr(_) => self.this.clone(),
+                    }
                 };
                 format!("whenever {} {what}", player_verb("sacrifice"))
             }
@@ -265,6 +271,12 @@ impl Ctx {
                 )
             }
             TriggerEvent::PlayerAttacks(declared) => self.player_attacks_text(trigger, declared),
+            // Only a turn's first main phase is precombat, so the first postcombat one is its
+            // second.
+            TriggerEvent::FirstStep(TurnStep::PostcombatMain) => {
+                let step = self.whose_step(trigger, "second main phase");
+                format!("at the beginning of {step}")
+            }
             TriggerEvent::FirstStep(step) => {
                 let step = self.whose_step(trigger, &format!("first {}", step_name(step)));
                 format!("at the beginning of {step} each turn")
@@ -502,6 +514,13 @@ impl Ctx {
             Subject::Carried(_) if trigger.whose != Players::EachPlayer => {
                 ("when", "it".to_owned())
             }
+            // "Whenever that creature deals combat damage this turn": only a creature deals
+            // combat damage, and it may do so more than once.
+            Subject::Carried(crate::Filter::Any)
+                if matches!(trigger.event, TriggerEvent::DealsDamage { .. }) =>
+            {
+                ("whenever", "that creature".to_owned())
+            }
             Subject::Carried(filter) => ("when", self.carried_subject(filter)),
             Subject::AttackingYouOrYourPlaneswalkers => ("whenever", "a creature".to_owned()),
             // A spell deals damage too (CR 120.1), so a damage source is no permanent.
@@ -578,6 +597,7 @@ impl Ctx {
             TriggerEvent::PlaysLand => "that land",
             TriggerEvent::Leaves
             | TriggerEvent::ControlChanges { .. }
+            | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesUntapped
@@ -641,6 +661,7 @@ impl Ctx {
     #[allow(clippy::too_many_lines)]
     pub(super) fn event_verb(&mut self, trigger: &Trigger) -> String {
         match trigger.event {
+            TriggerEvent::Enters if trigger.batched => "enter".to_owned(),
             TriggerEvent::Enters => "enters".to_owned(),
             TriggerEvent::EntersFrom(zone) => {
                 let place = super::filters::zone_name(zone);
@@ -684,6 +705,10 @@ impl Ctx {
             TriggerEvent::DiesOrExiled => "dies or is put into exile".to_owned(),
             TriggerEvent::Leaves if trigger.batched => "leave the battlefield".to_owned(),
             TriggerEvent::Leaves => "leaves the battlefield".to_owned(),
+            TriggerEvent::LeavesWithoutDying if trigger.batched => {
+                "leave the battlefield without dying".to_owned()
+            }
+            TriggerEvent::LeavesWithoutDying => "leaves the battlefield without dying".to_owned(),
             TriggerEvent::Attacks
                 if matches!(trigger.subject, Subject::AttackingYouOrYourPlaneswalkers) =>
             {

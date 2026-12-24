@@ -1,12 +1,14 @@
-//! Choosing the permanents an outlet's cost takes in the middle of a payment, one at a time: an
-//! outlet may sacrifice one permanent or tap one or more, as "Tap two untapped creatures you
-//! control: Add one mana of any color" does. Each permanent offered can still be followed by
+//! Choosing the objects an outlet's cost takes in the middle of a payment, one at a time: an
+//! outlet may sacrifice one permanent, tap one or more, as "Tap two untapped creatures you
+//! control: Add one mana of any color" does, or exile cards from a graveyard, as forage does.
+//! Where a cost can be paid in several ways, the first object chosen says which. Each object
+//! offered can still be followed by
 //! the rest of the outlet's cost, a color and the rest of the payment.
 //!
 //! Implements: none. Chooses what an outlet's cost takes during a payment (CR 605.3a).
 
 use crate::bitboard::Bitboard;
-use crate::card::ObjectAbility;
+use crate::card::{CostAction, ObjectAbility};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::layout::Layout;
@@ -19,7 +21,8 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::{
-    Keeps, casting_keeps, choose_color, kinds, outcome_keeping, outlet, paid_with_itself, simulate,
+    Keeps, casting_keeps, choose_color, kinds, makes, outcome_keeping, paid_whole,
+    paid_with_itself, simulate, ways,
 };
 
 /// Whether outlet `o`, its cost taking the permanents in `paid`, the one in `next` and any
@@ -44,6 +47,25 @@ fn completes<L: Layout>(
     }
     let mut paid = paid;
     paid.insert(next);
+    if paid.count() < o.takes && o.action == CostAction::Exile {
+        // Which other cards go matters only to a cost that takes certain cards from the
+        // graveyard too. There are many sets of them, so only the first cards and the last are
+        // tried, which keep any one card such a cost needs.
+        let mut cards = o.fodder.sorted(|slot| slot);
+        for _ in 0..2 {
+            let mut whole = paid;
+            for &card in &cards {
+                if whole.count() < o.takes {
+                    whole.insert(card);
+                }
+            }
+            if adds_enough(s, t, o, whole, cost, keeps)? {
+                return Ok(true);
+            }
+            cards.reverse();
+        }
+        return Ok(false);
+    }
     if paid.count() < o.takes {
         for next in collapse(s, o.fodder & !paid).sorted(|slot| slot) {
             if completes(s, t, o, paid, next, cost, keeps)? {
@@ -52,68 +74,90 @@ fn completes<L: Layout>(
         }
         return Ok(false);
     }
+    adds_enough(s, t, o, paid, cost, keeps)
+}
+
+/// Whether outlet `o`, its cost taking the objects in `paid`, can add mana with `cost` still
+/// payable after.
+fn adds_enough<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    o: &Outlet<L>,
+    paid: Bitboard<L::Slot>,
+    cost: PaymentCost<L>,
+    keeps: Keeps<'_, L>,
+) -> Result<bool, Full> {
     for color in kinds(o) {
-        if outcome_keeping(s, t, o, paid, color, cost, keeps)?.is_some() {
-            return Ok(true);
+        for made in makes(o, None, color) {
+            if outcome_keeping(s, t, o, paid, made, cost, keeps)?.is_some() {
+                return Ok(true);
+            }
         }
     }
     Ok(false)
 }
 
-/// The permanents outlet `o` may take next, those in `paid` taken, one for each set of
-/// interchangeable ones, with `cost` still payable after.
+/// The objects the outlet with these `ways` to pay its cost may take next, those in `paid`
+/// taken, one for each set of interchangeable ones, with `cost` still payable after.
 pub(in crate::casting) fn takes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    o: &Outlet<L>,
+    ways: &[Outlet<L>],
     paid: Bitboard<L::Slot>,
     cost: PaymentCost<L>,
     keeps: Keeps<'_, L>,
 ) -> Result<Bitboard<L::Slot>, Full> {
     let mut out = Bitboard::EMPTY;
-    for next in collapse(s, o.fodder & !paid).sorted(|slot| slot) {
-        if completes(s, t, o, paid, next, cost, keeps)? {
-            out.insert(next);
+    for o in ways {
+        for next in collapse(s, o.fodder & !paid).sorted(|slot| slot) {
+            if completes(s, t, o, paid, next, cost, keeps)? {
+                out.insert(next);
+            }
         }
     }
     Ok(out)
 }
 
-/// Whether outlet `o` may take any permanents with `cost` still payable after: [`takes`] not
-/// empty, stopping at the first permanents and color that keep it payable.
+/// Whether the outlet with these `ways` to pay its cost may take any objects with `cost` still
+/// payable after: [`takes`] not empty, stopping at the first objects and color that keep it
+/// payable.
 pub(super) fn takes_any<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    o: &Outlet<L>,
+    ways: &[Outlet<L>],
     cost: PaymentCost<L>,
     keeps: Keeps<'_, L>,
 ) -> Result<bool, Full> {
-    for next in collapse(s, o.fodder).sorted(|slot| slot) {
-        if completes(s, t, o, Bitboard::EMPTY, next, cost, keeps)? {
-            return Ok(true);
+    for o in ways {
+        for next in collapse(s, o.fodder).sorted(|slot| slot) {
+            if completes(s, t, o, Bitboard::EMPTY, next, cost, keeps)? {
+                return Ok(true);
+            }
         }
     }
     Ok(false)
 }
 
-/// The permanent among `able` ([`takes`]) that outlet `o` takes next without a question, those
-/// in `paid` taken: the first under `greedy`, where only one is offered, or where the outlet
-/// must take every permanent left.
+/// The object among `able` ([`takes`]) that an outlet takes next without a question, those in
+/// `paid` taken: the first of the first of its `ways` under `greedy`, the one object where only
+/// one is offered, or any where the outlet must take every object left.
 pub(super) fn forced_pick<L: Layout>(
     s: &State<L>,
-    o: &Outlet<L>,
+    ways: &[Outlet<L>],
     able: Bitboard<L::Slot>,
     paid: Bitboard<L::Slot>,
     greedy: bool,
 ) -> Option<L::Slot> {
-    let left = u64::from(o.takes - paid.count());
-    if greedy || able.count() == 1 || s.count_objects(o.fodder & !paid) == left {
-        return Some(
-            able.min(|slot| slot)
-                .expect("an outlet offered takes a permanent"),
-        );
+    let takes_rest = if let [o] = ways {
+        s.count_objects(o.fodder & !paid) == u64::from(o.takes - paid.count())
+    } else {
+        false
+    };
+    if !greedy && able.count() != 1 && !takes_rest {
+        return None;
     }
-    None
+    let first = ways.iter().find_map(|o| (able & o.fodder).min(|slot| slot));
+    Some(first.expect("an outlet offered takes an object"))
 }
 
 /// Begins activating the outlet `ability` of the permanent in `slot` during the payment:
@@ -164,12 +208,19 @@ fn pick<L: Layout>(
     greedy: bool,
 ) -> Result<(), Full> {
     loop {
-        let o = outlet(s, t, c.player, slot, ability, paid_with_itself(s, t));
-        if paid.count() == o.takes {
-            return choose_color(s, t, sink, c, slot, ability, paid, payment, greedy);
+        let ways = ways(s, t, c.player, slot, ability, paid, paid_with_itself(s, t));
+        if paid_whole(&ways, paid).is_some() {
+            return choose_color(s, t, sink, c, slot, ability, paid, None, payment, greedy);
         }
-        let able = takes(s, t, &o, paid, payment.remaining(), &casting_keeps(t, &c))?;
-        let Some(next) = forced_pick(s, &o, able, paid, greedy) else {
+        let able = takes(
+            s,
+            t,
+            &ways,
+            paid,
+            payment.remaining(),
+            &casting_keeps(t, &c),
+        )?;
+        let Some(next) = forced_pick(s, &ways, able, paid, greedy) else {
             c.step = CastStep::Outlet {
                 slot,
                 ability,

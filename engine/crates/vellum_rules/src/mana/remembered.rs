@@ -15,8 +15,7 @@
 
 use vellum_card::{AlsoPays, Behavior, Effect, ManaRestriction, ObjectAbility, Players, ZoneSet};
 
-use crate::bitboard::Bitboard;
-use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, ManaColor, Words};
+use crate::card::{Castings, Face, FaceIx, Keywords, ManaColor, Words};
 use crate::continuous::ability_cost::is_raised;
 use crate::continuous::rule_change;
 use crate::filter::Evaluate;
@@ -27,6 +26,9 @@ use crate::replacement::event::Sink;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
 use vellum_kernel::reference::{Permanent, Spell};
+
+mod reserved;
+use reserved::Spared;
 
 use crate::state::{
     Continuous, Derived, Duration, ObjectRef, StackEntry, StackItem, State, Subject, Zone,
@@ -67,6 +69,7 @@ pub struct Paying<L: Layout = Small> {
     owes: u16,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
     pub(crate) exhausts: bool,
+    spared: Spared<L>,
 }
 
 impl<L: Layout> Paying<L> {
@@ -81,6 +84,7 @@ impl<L: Layout> Paying<L> {
         tap_cost: None,
         owes: 0,
         exhausts: false,
+        spared: Spared::None,
     };
 
     /// A payment for casting `face` of `card`, which is not yet on the stack.
@@ -94,6 +98,7 @@ impl<L: Layout> Paying<L> {
             tap_cost: None,
             owes: 0,
             exhausts: false,
+            spared: Spared::None,
         }
     }
 
@@ -114,12 +119,21 @@ impl<L: Layout> Paying<L> {
     /// game whose cards make no restricted mana, one for nothing, which reads nothing.
     #[inline]
     pub fn casting(s: &State<L>, t: &GameTable, slot: L::Slot, face: FaceIx) -> Paying<L> {
+        let spared = if t.can(Capability::GraveyardOutlet) {
+            Spared::casting(s, t, slot, face)
+        } else {
+            Spared::None
+        };
         if !t.can(Capability::RemembersMana) {
-            return Paying::NOTHING;
+            return Paying {
+                spared,
+                ..Paying::NOTHING
+            };
         }
         let (card, face) = s.copiable(slot).turned(t, face).record(t);
         Paying {
             from: Some(s.object(slot).zone()),
+            spared,
             ..Paying::card(card, face)
         }
     }
@@ -166,49 +180,6 @@ impl<L: Layout> Paying<L> {
         u64::try_from(life - i64::from(self.owes)).unwrap_or(0)
     }
 
-    /// Keep the spell's tap requirement when planning its mana. A source that could pay
-    /// that cost cannot be exchanged freely for another that makes the same mana.
-    pub(crate) fn with_tap_cost(
-        mut self,
-        t: &GameTable,
-        slot: L::Slot,
-        face: FaceIx,
-        def: &Face,
-        costs: Castings,
-    ) -> Self {
-        if def
-            .cost_parts(costs, t.keyed_grants())
-            .any(|part| part.required_tap().is_some())
-        {
-            self.tap_cost = Some((slot, face, costs));
-        }
-        self
-    }
-
-    /// Sources that could also pay one of the spell's mandatory taps (see CR 118.3).
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "only the face being cast contributes the chosen spell costs"
-    )]
-    pub(super) fn tap_candidates(
-        self,
-        s: &State<L>,
-        t: &GameTable,
-        player: Seat,
-    ) -> Option<Bitboard<L::Slot>> {
-        let (slot, face, costs) = self.tap_cost?;
-        let def = s.copiable(slot).turned(t, face).face(t);
-        let mut eligible = Bitboard::EMPTY;
-        for chosen in def
-            .cost_parts(costs, t.keyed_grants())
-            .filter_map(CostPart::required_tap)
-        {
-            eligible |=
-                crate::casting::parts::candidates(s, t, player, slot, CostAction::Tap, chosen);
-        }
-        Some(eligible)
-    }
-
     /// A payment for the spell or ability on the stack.
     #[inline]
     #[allow(
@@ -216,8 +187,14 @@ impl<L: Layout> Paying<L> {
         reason = "reads the face of the spell being paid for"
     )]
     pub(crate) fn entry(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Paying<L> {
-        let paying =
+        let mut paying =
             Self::spending(s, t, entry).owing(crate::casting::owed::after_mana(s, t, entry));
+        if t.can(Capability::GraveyardOutlet)
+            && let StackItem::Spell { card, face, .. } = entry.item
+            && t.def(card).face(face).keywords.contains(Keywords::DELVE)
+        {
+            paying.spared = Spared::All;
+        }
         if t.can(Capability::UsesPermanentToCast)
             && let StackItem::Spell {
                 card, face, costs, ..
@@ -376,6 +353,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
         tap_cost: None,
         owes: 0,
         exhausts: false,
+        spared: Spared::None,
     }
 }
 

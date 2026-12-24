@@ -68,6 +68,8 @@ tolerance_percent = 1.0
 # Playing cards from a graveyard for life or while a permanent attacked, and protection from a
 # player's opponents, added 539,617 (reason 5).
 # Beholding as a cost and abilities after an anchor word added 639,231 (reason 5).
+# Costs that take cards from a graveyard or a Food as mana is paid, and choices of costs whose
+# parts are shared out, added 262,021 (reason 5).
 [profile.m-7502c9a2]
 revision = "d56c029a9d573d93fd4ca591a56b238a0b2a2efe"
 fixture = "lucca-champion-decisions/v1"
@@ -81,7 +83,7 @@ rustc = "rustc 1.98.1 (48a229cea 2026-09-01)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-7502c9a2.limits]
-instructions = 842_973_721
+instructions = 843_235_742
 
 # Cloud containers judge against cygnus's limits (`calibration.CLOUD`). The count benchmarks are
 # built as static musl binaries for generic x86-64 (no `target-cpu`), so no host C library or C

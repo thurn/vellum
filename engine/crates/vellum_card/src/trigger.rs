@@ -343,6 +343,13 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     DiesOrExiled,
+    /// A permanent leaves the battlefield for any zone but a graveyard: "leaves the battlefield
+    /// without dying". [CR 700.4]: "The term dies means “is put into a graveyard from the
+    /// battlefield.”" It looks back in time (see [CR 603.10a]). It may be batched.
+    ///
+    /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    LeavesWithoutDying,
     /// "Whenever [subject] becomes blocked", an attacking creature, when `by` is `None`: once
     /// however many creatures block it ([CR 509.3c]): such an ability "generally triggers only
     /// once each combat for that creature, even if it's blocked by multiple creatures". With a

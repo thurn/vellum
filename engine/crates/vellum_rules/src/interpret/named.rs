@@ -22,11 +22,12 @@ use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
+use crate::interpret::catalog::card_type_passes;
 use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::Layout;
 use crate::query::Copiable;
 use crate::table::GameTable;
-use vellum_kernel::chosen::ANOTHER;
+use vellum_kernel::chosen::{ANOTHER, CARD_TYPES};
 use vellum_kernel::event::Event;
 
 /// [`Effect::ChooseValue`](vellum_card::Effect::ChooseValue): "[player] chooses a [kind]", as
@@ -34,8 +35,9 @@ use vellum_kernel::event::Event;
 /// any choices other than choices already made as part of casting the spell, activating the
 /// ability, or otherwise putting the spell or ability on the stack, the player announces
 /// these while applying the effect." With no such player nothing is chosen. With `among`,
-/// only the names of the game's cards that filter accepts are offered, with "another card"
-/// last ([`card_kind_passes`]). The outcome is that something was done, acting on no object.
+/// only the card types that filter accepts are offered, as "choose artifact or enchantment"
+/// says, or the names of the game's cards it accepts, with "another card" last
+/// ([`card_kind_passes`]). The outcome is that something was done, acting on no object.
 ///
 /// Out of line: a game without a card that chooses so never comes here.
 ///
@@ -62,8 +64,19 @@ pub(crate) fn instruction<L: Layout>(
         None => choices::catalog(game, resolution, player, kind, Bitboard::EMPTY)?,
         Some(&filter) => {
             let t = game.table;
-            let prompt = Prompt::new(Purpose::CardNameOfKind);
-            let keep = |n| card_kind_passes(t, filter, n, player);
+            let types = kind == ChosenKind::CardType;
+            let prompt = Prompt::new(if types {
+                Purpose::CardType
+            } else {
+                Purpose::CardNameOfKind
+            });
+            let keep = |n| {
+                if types {
+                    card_type_passes(filter, CARD_TYPES[usize::from(n)].0)
+                } else {
+                    card_kind_passes(t, filter, n, player)
+                }
+            };
             choices::catalog_among(
                 game,
                 resolution,

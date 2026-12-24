@@ -6,6 +6,7 @@
 //! prompt answers by a button, or by the click itself where one object on the table is all it
 //! takes. A division of combat damage is a pick of the blockers that die ([`Damage`]).
 
+mod costs;
 mod damage;
 mod evidence;
 mod labels;
@@ -103,6 +104,12 @@ impl Pick {
                 Some(Pick::Objects(Box::new(Objects::on_table(
                     table, purpose, decision,
                 ))))
+            }
+            // Forage's first pick takes graveyard cards and Foods together.
+            (Purpose::ForageCost, PartName::Pick)
+                if prompt.from.map(|lies| lies.zone) == Some(ZoneName::Graveyard) =>
+            {
+                from_zone()
             }
             // A yes or no before the picks, and cards of a hand or a library: looked over
             // and confirmed (`zone.rs`). A cost's cards are too, whose graveyard the engine
@@ -421,16 +428,7 @@ impl Objects {
                 Opens::Picks
             },
             ends,
-            confirmed: matches!(
-                purpose,
-                Purpose::ReturnToHandCost
-                    | Purpose::RemoveCountersAmong
-                    | Purpose::Behold
-                    | Purpose::ExileCost
-                    | Purpose::ExileOtherCost
-                    | Purpose::Delve
-                    | Purpose::KeepByType
-            ),
+            confirmed: costs::waits_for_button(purpose),
             pile: None,
             friendly: None,
             aim: None,
@@ -440,17 +438,7 @@ impl Objects {
             confirm: prompt.words.confirm.clone(),
             several: prompt.words.counted.clone(),
             decline: prompt.words.decline.clone(),
-            cancel: (matches!(
-                purpose,
-                Purpose::ReturnToHandCost
-                    | Purpose::RemoveCountersAmong
-                    | Purpose::Behold
-                    | Purpose::ExileCost
-                    | Purpose::ExileOtherCost
-                    | Purpose::Delve
-                    | Purpose::Sacrifice
-                    | Purpose::Station
-            ) && decision.cancellable)
+            cancel: (costs::may_cancel(purpose) && decision.cancellable)
                 .then(|| prompt.words.cancel.clone()),
             may_target: false,
         }

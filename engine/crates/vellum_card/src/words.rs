@@ -401,6 +401,13 @@ impl SubtypeWord {
         SubtypeWord(subtype)
     }
 
+    /// The subtype as printed, before any change to the card's words.
+    #[inline]
+    #[must_use]
+    pub const fn printed(self) -> Subtype {
+        self.0
+    }
+
     /// The subtype this word names on an object with `words`.
     #[inline]
     pub fn read(self, words: &Words) -> Subtype {

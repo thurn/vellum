@@ -203,7 +203,9 @@ impl ChosenKind {
             | Purpose::Blight
             | Purpose::Behold
             | Purpose::RemoveCountersAmong
-            | Purpose::CostChoice => None,
+            | Purpose::CostChoice
+            | Purpose::Forage
+            | Purpose::ForageCost => None,
         }
     }
 }

@@ -5,14 +5,11 @@ use vellum_engine::card::{
     ManaCost, ObjectAbility, Types,
 };
 use vellum_engine::chosen::ChosenValue;
-use vellum_engine::layout::Queue;
-use vellum_engine::state::{CastStep, FaceUpPayment, Pending};
+use vellum_engine::state::{FaceUpPayment, Pending};
 use vellum_engine::{
     Candidates, Decision, GameTable, Layout, Observation, Opt, SlotId, Zone, ZoneKey,
 };
 use vellum_messages::{Arg, Msg};
-
-use crate::script::Subject;
 
 use super::ObjectId;
 use super::costs::{casting_options, cost_text, for_life, granted_flashback, option_cost};
@@ -21,39 +18,10 @@ use super::{
     face_name, name, side,
 };
 
+mod division;
+pub use division::division_targets;
 mod triggers;
 pub(super) use triggers::trigger;
-
-/// A division's remaining recipients in announcement order. The decision's object set alone
-/// loses that order and cannot name players.
-pub fn division_targets<L: Layout>(obs: Observation<'_, L>) -> Option<Vec<Subject>> {
-    let Pending::Casting(casting) = obs.shown().pending() else {
-        return None;
-    };
-    let CastStep::Divide { place, .. } = casting.step else {
-        return None;
-    };
-    let entry = obs.stack().last()?;
-    let targets = entry.targets.as_slice().get(place.index()..)?;
-    let spec = targets.first()?.spec();
-    Some(
-        targets
-            .iter()
-            .take_while(|target| target.spec() == spec)
-            .filter_map(|target| {
-                if let Some(object) = target.as_object() {
-                    Some(Subject::Object {
-                        slot: ObjectId::of(object.slot),
-                    })
-                } else {
-                    target.as_player().map(|player| Subject::Player {
-                        player: side(obs, player),
-                    })
-                }
-            })
-            .collect(),
-    )
-}
 
 /// What each candidate of `d` is called, to the seat `obs` sees for: as the UI names the
 /// human's, for the agent's decisions in a report ([`crate::ai`]).
@@ -99,6 +67,17 @@ pub fn cost_choice_label<L: Layout>(
         .map(vellum_card::render::render_cost)
 }
 
+/// The way at `index` of forage's two (see CR 701.61a), as its cost is written: exiling cards
+/// of the graveyard, then sacrificing a Food.
+pub fn forage_label(index: u8) -> Option<String> {
+    [
+        vellum_card::Cost::FORAGE_EXILE,
+        vellum_card::Cost::FORAGE_SACRIFICE,
+    ]
+    .get(usize::from(index))
+    .map(vellum_card::render::render_cost)
+}
+
 /// What candidate `o` of `d` is called where `d` asks for a value of a catalog: the value's
 /// name ("Red", "Goblin", "Counterspell", "Another card") in place of its number.
 pub fn catalog_label<L: Layout>(
@@ -131,6 +110,11 @@ pub fn catalog_label<L: Layout>(
             obs,
             vellum_engine::UnsignedNumber::to_u8_saturating(index),
         );
+    }
+    if d.prompt.purpose == vellum_card::Purpose::Forage
+        && let Opt::Number(index) = o
+    {
+        return forage_label(vellum_engine::UnsignedNumber::to_u8_saturating(index));
     }
     if d.prompt.purpose == vellum_card::Purpose::Learn
         && let Opt::Number(option) = o

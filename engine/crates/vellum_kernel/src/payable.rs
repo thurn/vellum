@@ -10,17 +10,18 @@
 //! Implements: none. Checks whether the engine supports the costs in a card definition.
 
 use vellum_card::{
-    Ability, AbilityKind, CardDef, Chosen, CostAction, CostPart, Measure, Zone, ZoneSet,
+    Ability, AbilityKind, CardDef, Chosen, Cost, CostAction, CostPart, Measure, Zone, ZoneSet,
 };
 
 mod modes;
+pub(crate) mod outlets;
 
-use crate::pending::MOST_OUTLET_PAID;
 use crate::table::{
     is_bare_mana_price, is_consumed, is_hand_mana, is_life_price, is_tap_for_mana,
     is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
 };
 use modes::check_modes;
+use outlets::is_outlet_mana;
 
 /// Why the engine cannot play a card for one of its costs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -171,7 +172,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             Chosen {
                 zone: Zone::Battlefield,
                 measure: Measure::TotalPower(_) | Measure::ForGeneric(_) | Measure::ForGenericX
-                    | Measure::ExactlyX,
+                    | Measure::ForMana | Measure::ExactlyX,
                 ..
             },
         )
@@ -386,8 +387,8 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         return Err(Unpayable::Part(*conflict));
     }
     one_exactly_x(cost)?;
-    // At most one part is paid rather than generic mana: the casting steps keep one count.
-    let substitutes = |part: &&CostPart| matches!(part, CostPart::Chosen(_, chosen) if matches!(chosen.measure, Measure::ForGeneric(_) | Measure::ForGenericX));
+    // At most one part is paid rather than mana: the casting steps keep one count.
+    let substitutes = |part: &&CostPart| matches!(part, CostPart::Chosen(_, chosen) if matches!(chosen.measure, Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana));
     if let Some(part) = a.cost().parts().iter().filter(substitutes).nth(1) {
         return Err(Unpayable::Part(*part));
     }
@@ -399,6 +400,9 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     // settles its X.
     if a.takes_x_from_cost() && (a.names_granter() || cost.exiles_granter()) {
         return Err(Unpayable::Named);
+    }
+    if let Some(part) = refused_for_mana(a, cost) {
+        return Err(Unpayable::Part(part));
     }
     if a.names_paid() && !keeps_paid_object(a) {
         return Err(Unpayable::Named);
@@ -616,6 +620,21 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
     Ok(())
 }
 
+/// The part of an activation cost that taps a creature for each mana, where the engine can't pay
+/// the rest of `cost` with it. Such a creature pays a printed symbol of generic or colored mana.
+/// Its steps count neither {X}, {C}, a symbol such as {2/W} nor the mana of a choice of costs.
+fn refused_for_mana(a: &Ability, cost: &Cost) -> Option<CostPart> {
+    let part = cost.parts().iter().find(|part| {
+        matches!(part, CostPart::Chosen(_, chosen) if matches!(chosen.measure, Measure::ForMana))
+    })?;
+    let refused = a.kind() == AbilityKind::Mana
+        || cost.mana.x > 0
+        || cost.mana.symbols[5] > 0
+        || cost.mana.hybrid.has_monocolored()
+        || (cost.parts().iter()).any(|part| matches!(part, CostPart::OneOf(_)));
+    refused.then_some(*part)
+}
+
 /// Whether an ability is a mana ability activated only while its controller has priority
 /// ([`Timing::AsInstant`](vellum_card::Timing::AsInstant)), with no mana in its cost and parts
 /// the engine pays as it activates it: tapping or sacrificing its source and discarding the
@@ -636,56 +655,6 @@ pub fn is_instant_mana(a: &Ability) -> bool {
                 CostPart::This(CostAction::Tap | CostAction::Sacrifice) | CostPart::DiscardHand
             )
         })
-}
-
-/// The battlefield permanent cost part of an outlet mana ability: a mana ability with no mana
-/// in its cost whose cost is one [`CostPart::Chosen`] part that sacrifices one permanent on the
-/// battlefield or taps up to [`MOST_OUTLET_PAID`], with or without `{T}`, and that produces one kind of mana or
-/// any one color. [`outlet_takes`] says how many.
-#[inline]
-pub fn outlet_part(a: &Ability) -> Option<(CostAction, Chosen)> {
-    if a.kind() != AbilityKind::Mana || !a.cost().mana.is_zero() {
-        return None;
-    }
-    let chosen = match a.cost().parts() {
-        [CostPart::Chosen(action, chosen)]
-        | [
-            CostPart::This(CostAction::Tap),
-            CostPart::Chosen(action, chosen),
-        ]
-        | [
-            CostPart::Chosen(action, chosen),
-            CostPart::This(CostAction::Tap),
-        ] => (*action, *chosen),
-        _ => return None,
-    };
-    let (action, spec) = chosen;
-    let valid_part = matches!(action, CostAction::Sacrifice | CostAction::Tap)
-        && spec.zone == Zone::Battlefield
-        && matches!(
-            (action, spec.measure),
-            (_, Measure::Count(1)) | (CostAction::Tap, Measure::Count(2..=MOST_OUTLET_PAID))
-        );
-    let kinds = a.produces().colors;
-    let valid_product = kinds.is_power_of_two() || kinds == ANY_COLOR;
-    (valid_part && valid_product).then_some(chosen)
-}
-
-/// How many permanents an activation of an outlet mana ability takes, of the part
-/// [`outlet_part`] gives: two for "Tap two untapped creatures you control: Add one mana of any
-/// color."
-#[inline]
-pub fn outlet_takes(part: &Chosen) -> u32 {
-    let Measure::Count(n) = part.measure else {
-        unreachable!("`outlet_part` accepts only a count of permanents")
-    };
-    n.into()
-}
-
-/// Whether `a` is an outlet mana ability ([`outlet_part`]).
-#[inline]
-pub fn is_outlet_mana(a: &Ability) -> bool {
-    outlet_part(a).is_some()
 }
 
 /// The five colors as a [`vellum_card::ManaSet`]'s bits: "any color" (no colorless).

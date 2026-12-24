@@ -82,7 +82,8 @@ pub fn is_tap_for_mana(a: &Ability) -> bool {
 }
 
 /// Whether an ability is a priced mana ability: one whose cost has a mana part, as "{1}, {T}:
-/// Add {W}{U}." does, a part that chooses what pays it ([`CostPart::Chosen`]), as
+/// Add {W}{U}." does, a part that chooses what pays it ([`CostPart::Chosen`]) or a choice of
+/// such parts, as
 /// "Sacrifice an artifact: Add {C}{C}." does, a part that removes a counter from its source
 /// ([`removed_counter`]), or a part that pays life ([`mana_life`]), as "{T}, Pay 1 life: Add one
 /// mana of any color." does. Paying such a cost may take the mana or the permanents of other
@@ -101,7 +102,7 @@ pub fn is_priced(a: &Ability) -> bool {
             || a.cost()
                 .parts()
                 .iter()
-                .any(|part| matches!(part, CostPart::Chosen(..)))
+                .any(|part| matches!(part, CostPart::Chosen(..) | CostPart::OneOf(_)))
             || removed_counter(a).is_some()
             || mana_life(a) != 0
             // A limited one of {0} ([`is_bare_mana_price`]): any other mana price is one above.

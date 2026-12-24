@@ -546,9 +546,10 @@ pub(crate) fn play(
 
 /// Advances to the next decision, which must exist.
 pub(crate) fn decide(t: &GameTable, s: &mut State) -> Decision {
-    match next(s, t, &mut Scratch::new(), &mut Replay) {
+    let mut x = Scratch::new();
+    match next(s, t, &mut x, &mut Replay) {
         Step::Decide(d) => d,
-        Step::Over(o) => panic!("the game ended: {o:?}"),
+        Step::Over(o) => panic!("the game ended: {o:?} {:?}", x.capacity_stall()),
     }
 }
 

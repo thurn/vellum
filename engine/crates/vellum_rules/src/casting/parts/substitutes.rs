@@ -9,12 +9,55 @@ use vellum_kernel::layout::PaymentCost;
 use super::super::{delve, outlets};
 
 use super::{
-    ActivationPayment, Bitboard, Candidates, Casting, CostAction, DELVE_PART, Full, Funds,
-    GameTable, Layout, Measure, OPTIONS, Opt, Queue, StackEntry, State, Zone,
+    ActivationPayment, Bitboard, Candidates, Casting, Chosen, CostAction, CostPart, DELVE_PART,
+    Full, Funds, GameTable, Layout, Measure, OPTIONS, Opt, Queue, StackEntry, State, Zone,
     after_free_substitutes, candidates_through, collapse, collapse_in_order, convoke,
     graveyard_start, itself, mana, part_being_paid, pay_with, payable_with_substitutes, step, top,
     total_cost, waterbend,
 };
+
+/// The part of an ability's cost paid rather than mana, with its place among the
+/// parts and the most mana it pays: a number the part says ([`Measure::ForGeneric`]), the
+/// ability's X, `x` ([`Measure::ForGenericX`]), or all of it ([`Measure::ForMana`]). A card table
+/// holds no cost with two.
+pub(in crate::casting) fn substitute(
+    parts: &'static [CostPart],
+    x: u64,
+) -> Option<(u8, CostAction, &'static Chosen, u8)> {
+    parts.iter().zip(0..).find_map(|(part, index)| match part {
+        CostPart::Chosen(action, chosen) => match chosen.measure {
+            Measure::ForGeneric(n) => Some((index, *action, chosen, n)),
+            // Any number of creatures, up to the mana of the cost.
+            Measure::ForMana => Some((index, *action, chosen, u8::MAX)),
+            // More permanents than a byte counts pay the rest with mana.
+            Measure::ForGenericX => {
+                Some((index, *action, chosen, u8::try_from(x).unwrap_or(u8::MAX)))
+            }
+            Measure::Count(_)
+            | Measure::TotalPower(_)
+            | Measure::CardTypes(_)
+            | Measure::TotalManaValue(_)
+            | Measure::AtLeast(_)
+            | Measure::UpTo(_)
+            | Measure::ExactlyX => None,
+        },
+        CostPart::This(_)
+        | CostPart::Loyalty(_)
+        | CostPart::Life(_)
+        | CostPart::LifeFor(_)
+        | CostPart::LifeX
+        | CostPart::GenericFor(_)
+        | CostPart::PayCounters(..)
+        | CostPart::OneOf(_)
+        | CostPart::DiscardHand
+        | CostPart::Mill(_)
+        | CostPart::Choose(_)
+        | CostPart::Behold(_)
+        | CostPart::Materials(_)
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::ExileGranter => None,
+    })
+}
 
 /// The answers while paying generic mana with objects (see CR 701.67a): tap one more, while the
 /// rest stays payable, or pay what is left with mana, when it can be. Interchangeable ones
@@ -29,7 +72,7 @@ pub(super) fn substitute_options<L: Layout>(
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     let entry = top(s);
     let cost = total_cost(s, t, entry, c)?;
-    let activation = ActivationPayment::of_entry(s, t, entry, cost);
+    let activation = ActivationPayment::of_entry(s, t, entry, cost, c.cost_choice());
     let paying_objects = step(c);
     let left = paying_objects.left;
     let delving = paying_objects.part == DELVE_PART;

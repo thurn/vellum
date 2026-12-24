@@ -198,8 +198,8 @@ pub(crate) fn parts_payable<L: Layout>(
 /// `base`, a spell's cost before its choice of costs is made, with the least mana among the
 /// alternatives whose parts `player` can pay, as the question of whether the spell can be
 /// cast at all reads it; `base` where the face has no choice of costs. Where no alternative's
-/// parts can be paid, the spell can't be cast, and the most mana any alternative asks stands
-/// in, as it would for one with all of them.
+/// parts can be paid, the spell can't be cast, and more
+/// mana than any player pays stands in for the whole cost.
 #[inline]
 pub(super) fn least_spell_cost<L: Layout>(
     s: &State<L>,
@@ -230,11 +230,12 @@ fn least_cost<L: Layout>(
     if alternatives.is_empty() {
         return base;
     }
-    let mana = least_alternative(s, t, player, slot, alternatives)
-        .map_or(ManaCost::generic(u8::MAX), |index| {
-            alternatives[usize::from(index)].mana
-        });
-    plus(base, mana, x)
+    match least_alternative(s, t, player, slot, alternatives) {
+        Some(index) => plus(base, alternatives[usize::from(index)].mana, x),
+        // The most generic mana a cost holds in a small game, which the base cost added to it
+        // would overflow.
+        None => ManaCost::generic(u8::MAX).map_generic(u64::from),
+    }
 }
 
 /// The index of the alternative whose mana [`least_spell_cost`] adds to the cost of casting

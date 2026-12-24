@@ -122,6 +122,36 @@ was not found and fixed in the same session. Newest first.
   `vellum_rules_tests/tests/all/counters_put.rs`. No type yet stops a caller of
   `State::add_counters` from pushing its event unmatched.
 
+- **"Copy that spell" made no copy of a spell countered first.** A trigger that
+  copies the spell that caused it to trigger read the spell only on the stack,
+  so nothing was copied once it had left. An effect uses last known information
+  (CR 608.2h). `objects/copy.rs` now reads the row kept for a departed spell,
+  and a card with such an effect turns that row on. Guard: "A countered spell is
+  still copied by granted storm" in `vellum_cards/src/library/granted_storm.rs`.
+
+- **Choosing which Food to forage with stopped the game.** "You may forage" is a
+  payment with a choice of costs, and `Effect::operands` did not report the
+  filter inside such a choice, so the question of which Food to sacrifice had no
+  filter to name. It also sacrificed a whole stack of identical Food tokens.
+  `chosen_for` in `vellum_card/src/effect/operands.rs` now looks inside a choice
+  of costs. Guard: the assertion in `Resolution::described_by` that found it,
+  and "Foraging with one of two Foods keeps the other" in
+  `vellum_cards/src/library/forage.rs`.
+
+- **One object could be counted for two parts of a cost.** A choice of costs was
+  checked apart from the cost's other parts. A spell cast with escape whose
+  additional cost is to forage needs six cards of the graveyard, and was offered
+  with three, so its second part had nothing to exile (CR 601.2h). An ability
+  that may sacrifice a permanent as one of its ways to pay was offered counting
+  that permanent's mana, then sacrificed it first. And a spell was not offered
+  where only a dearer alternative could be paid with its mana.
+  `parts_share_enough` in `casting/parts/moving.rs` now counts the alternative's
+  parts with the others, `Cost::moves_chosen` looks inside a choice, and
+  `whole_cost_payable` tries every alternative. Guard:
+  `a_cost_and_a_vault_never_take_the_same_card_or_food_on_150_seeded_boards` in
+  `vellum_rules_tests/tests/all/outlet_payment/foragers.rs` compares what is
+  offered with a count of what can be paid, and plays every payment.
+
 - **X was announced as if emerge or harmonize reduced nothing.** A player who
   cast Blaze with harmonize and could tap a creature with power 3 was offered
   only the values of X that their lands alone pay, because the choice of X is

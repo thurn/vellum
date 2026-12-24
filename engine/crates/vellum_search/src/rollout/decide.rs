@@ -172,11 +172,16 @@ impl RolloutPolicy {
                             p.value(slot) - 2 * crate::bounded::WORTH
                         }
                         Purpose::ReturnToHandCost => p.return_cost(slot),
-                        // Craft's materials: a permanent only after every graveyard card.
-                        Purpose::ExileCost if o.zone() == Zone::Battlefield => {
+                        // Craft's materials and forage's Food: a permanent only after every
+                        // graveyard card.
+                        Purpose::ExileCost | Purpose::ForageCost
+                            if o.zone() == Zone::Battlefield =>
+                        {
                             p.material_permanent(slot)
                         }
-                        Purpose::ExileCost | Purpose::ExileOtherCost => -p.in_hand(slot),
+                        Purpose::ExileCost | Purpose::ExileOtherCost | Purpose::ForageCost => {
+                            -p.in_hand(slot)
+                        }
                         _ if o.zone() == Zone::Hand && o.owner() == Some(p.me) => -p.in_hand(slot),
                         // KeepByType offers permanents to keep, so use their full board value.
                         _ => p.value(slot),
@@ -311,6 +316,9 @@ impl RolloutPolicy {
                 p.phyrexian_mode(d, pick)
             }
             DecisionKind::Mode if d.prompt.purpose == Purpose::CostChoice => p.cost_choice(d, pick),
+            DecisionKind::Mode if d.prompt.purpose == Purpose::Forage => {
+                crate::rollout::costs::forage(d, pick)
+            }
             DecisionKind::Mode if d.prompt.purpose == Purpose::Replicate => {
                 p.replicate_mode(d, pick)
             }

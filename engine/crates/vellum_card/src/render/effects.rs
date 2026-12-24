@@ -21,6 +21,7 @@ mod choose;
 mod may;
 mod repeat;
 mod unless;
+mod values;
 
 impl Ctx {
     /// The clauses an effect says, each a sentence once capitalized and closed: "draw three
@@ -74,21 +75,8 @@ impl Ctx {
             Effect::ChooseValue {
                 player,
                 kind,
-                among: None,
-            } => {
-                let what = super::chosen::kind(kind);
-                vec![self.clause(player, ("choose", "chooses"), |_| what.to_owned())]
-            }
-            // "Choose a nonland card name", as Cabal Therapy says.
-            Effect::ChooseValue {
-                player,
-                among: Some(among),
-                ..
-            } => {
-                let kind = super::filters::Kind::Card(None);
-                let what = format!("{} name", self.noun(*among, kind).indefinite(kind));
-                vec![self.clause(player, ("choose", "chooses"), |_| what)]
-            }
+                among,
+            } => vec![self.choose_value(player, kind, among)],
             Effect::ChooseAtRandom(among) => self.choose_at_random(among),
             // Spells on the stack.
             Effect::Counter(spells) => vec![self.acts(("counter", "counters"), spells, "")],
@@ -104,13 +92,7 @@ impl Ctx {
             Effect::Regenerate(objects) => {
                 vec![self.acts(("regenerate", "regenerates"), objects, "")]
             }
-            Effect::Tap(objects) => {
-                // "For each opponent, tap up to one target ..." leads its sentence.
-                let each = matches!(objects, Objects::Target(spec)
-                    if self.targets.get(spec.index()).is_some_and(|t| t.per_opponent));
-                let lead = if each { "for each opponent, " } else { "" };
-                vec![format!("{lead}tap {}", self.objects(objects))]
-            }
+            Effect::Tap(objects) => vec![self.tap(objects)],
             Effect::Untap(objects) => vec![self.acts(("untap", "untaps"), objects, "")],
             Effect::PhaseOut(objects) => vec![self.phase_out(objects)],
             Effect::SkipNextUntap(objects) => vec![self.skip_next_untap(objects)],

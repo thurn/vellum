@@ -69,6 +69,10 @@ const TARGETED_BATCH_CAP: u64 = 64;
 /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match of the objects copied"
+)]
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     spells: Objects,

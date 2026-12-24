@@ -47,6 +47,10 @@ fn show_division<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &
 /// It says the record and its words. The prompt's state (its marks, its buttons and what is
 /// picked) is not the session's yet ([`ShapeBody::Candidates`]): [`Held`](super::Held) adds
 /// it where the session holds the shape's state.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one field after another of the prompt"
+)]
 pub fn prompt_view<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -167,6 +171,7 @@ fn chooses_among_cards(purpose: Purpose) -> bool {
             | Purpose::Learn
             | Purpose::SearchZone
             | Purpose::CostChoice
+            | Purpose::Forage
             | Purpose::RemoveCounterKind
             | Purpose::ChooseKeyword
             | Purpose::Anchor
@@ -389,6 +394,8 @@ fn show_choices<L: Layout>(
                 Msg::prompt_choose_keyword_option(vellum_card::render::render_keyword(keyword))
             } else if d.prompt.purpose == Purpose::CostChoice {
                 Msg::prompt_cost_choice_option(crate::protocol::cost_choice_label(t, obs, number)?)
+            } else if d.prompt.purpose == Purpose::Forage {
+                Msg::prompt_cost_choice_option(crate::protocol::forage_label(number)?)
             } else if d.prompt.purpose == Purpose::Dungeon {
                 let def = t.dungeon::<L::Card>(number)?.1;
                 match dungeon_path_rooms(def) {

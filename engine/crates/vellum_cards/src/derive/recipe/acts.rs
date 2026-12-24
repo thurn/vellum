@@ -100,8 +100,10 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Surveil
         | Act::SearchOwnLibrary
         | Act::Expend
+        | Act::GivesGift
         | Act::Airbends
-        | Act::Earthbends => None,
+        | Act::Earthbends
+        | Act::Forages => None,
     }
 }
 

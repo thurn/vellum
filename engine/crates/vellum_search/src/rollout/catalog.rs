@@ -1,14 +1,17 @@
 //! The rollout policy's answers to a catalog question ([`DecisionKind::ChooseObject`] with
 //! [`Opt::Number`] options, one per value): the words of a text-changing effect, a card name,
-//! and a card name of a kind. Each other catalog question (a color, a creature type, a basic
-//! land type, a card type) takes its first value. A player a permanent or a resolution chooses
+//! a card name of a kind, and the card type whose permanents a resolving spell destroys. Each
+//! other catalog question (a color, a creature type, a basic land type, another card type)
+//! takes its first value. A player a permanent or a resolution chooses
 //! ([`Purpose::ChoosePlayer`]) is the first opponent in turn order, never the chooser, whom
 //! option 0 would often be (Stuffy Doll dealing damage to its own controller).
 //!
 //! [`DecisionKind::ChooseObject`]: vellum_engine::DecisionKind::ChooseObject
 
-use vellum_engine::card::{Purpose, Quantities, Subtypes, TextWord};
-use vellum_engine::chosen::{ANOTHER, ChosenValue};
+use vellum_engine::card::{
+    ChosenKind, Effect, Filter, Objects, Purpose, Quantities, Subtypes, TextWord,
+};
+use vellum_engine::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_engine::{Candidates, Decision, Layout, Opt, PlayerSet, SlotId, Zone, ZoneKey};
 
 use super::policy::Policy;
@@ -29,6 +32,9 @@ pub(super) enum Catalog {
     },
     /// The card name ([`card_name`]), by its number.
     CardName(u8),
+    /// The card type whose permanents are destroyed: each type's score is how many more of its
+    /// permanents the opponents control than the chooser.
+    DestroyType([i32; CARD_TYPES.len()]),
     /// A player to choose: one of these, the chooser's opponents, whom every seat can see.
     Opponent(PlayerSet),
 }
@@ -47,6 +53,7 @@ impl Catalog {
             },
             Purpose::CardName => Catalog::CardName(on_page(d, card_name(p))),
             Purpose::CardNameOfKind => Catalog::CardName(hand_name(p, d)),
+            Purpose::CardType => Catalog::DestroyType(destroyed_types(p)?),
             Purpose::ChoosePlayer => Catalog::Opponent(p.obs.shown().opponents_of(d.player)),
             _ => return None,
         })
@@ -81,6 +88,7 @@ impl Catalog {
                 }
             }
             Catalog::CardName(name) => i32::from(n == name),
+            Catalog::DestroyType(swing) => *swing.get(usize::from(n))?,
             Catalog::Opponent(_) => return None,
         })
     }
@@ -121,6 +129,45 @@ fn presence<L: Layout>(p: &Policy<'_, L>) -> [[i32; 2]; TextWord::COUNT as usize
         }
     }
     counts
+}
+
+/// The scores of [`Catalog::DestroyType`], or `None` unless what is resolving destroys all
+/// permanents of the chosen card type.
+#[cold]
+#[inline(never)]
+fn destroyed_types<L: Layout>(p: &Policy<'_, L>) -> Option<[i32; CARD_TYPES.len()]> {
+    let destroys = |effect: &Effect| {
+        matches!(
+            effect,
+            Effect::Destroy {
+                objects: Objects::All {
+                    filter: Filter::Chosen(ChosenKind::CardType),
+                    ..
+                },
+                ..
+            }
+        )
+    };
+    let ability = p.obs.resolving_ability(p.t)?;
+    if !ability.data_effects().any(|effect| effect.any(&destroys)) {
+        return None;
+    }
+    let mut swing = [0i32; CARD_TYPES.len()];
+    for &slot in p.obs.battlefield() {
+        let types = p.obs.derived(slot).types;
+        let mult = i32::try_from(p.obs.shown().multiplicity(slot)).unwrap_or(i32::MAX);
+        let mult = if p.obs.controller(slot) == p.me {
+            -mult
+        } else {
+            mult
+        };
+        for (&(card_type, _), score) in CARD_TYPES.iter().zip(&mut swing) {
+            if types.intersects(card_type) {
+                *score = score.saturating_add(mult);
+            }
+        }
+    }
+    Some(swing)
 }
 
 /// The number of the card name to choose: the card on top of a library when the player knows

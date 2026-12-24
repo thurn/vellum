@@ -32,7 +32,15 @@ impl Trigger {
         Trigger::of(TriggerEvent::Takes(designation), Subject::A(Filter::Any)).whose(whose)
     }
 
-    /// "Whenever one or more" objects match a dies or leaves event, or arrive in or leave a graveyard.
+    /// "Whenever one or more" objects match an enters, dies, leaves or sacrifice event, or
+    /// arrive in or leave a graveyard: once for all that one event moves ([CR 603.2c]): "An ability triggers only
+    /// once each time its trigger event occurs." Permanents that enter together are one such
+    /// event ([CR 603.6a]): "Each time an event puts one or more permanents onto the
+    /// battlefield, all permanents on the battlefield (including the newcomers) are checked".
+    /// A batched enters trigger says whose permanents in its subject's filter.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
     #[must_use]
     pub const fn batched(self) -> Trigger {
         Trigger {

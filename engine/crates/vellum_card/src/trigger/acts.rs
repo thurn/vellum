@@ -135,9 +135,22 @@ crate::bit_kinds! {
         /// (see CR 605.3b), so there is no ability on it to record, and "an exhaust ability that
         /// isn't a mana ability" listens for [`Act::ActivatesExhaust`] alone.
         ActivatesExhaustMana,
+        /// A player forages ([CR 701.61a]): "To forage means “Exile three cards from your
+        /// graveyard or sacrifice a Food.”" Raised once each time a forage cost is paid,
+        /// however it is paid.
+        ///
+        /// [CR 701.61a]: https://yawgatog.com/resources/magic-rules/#R70161a
+        Forages,
+        /// A player gives a gift ([CR 702.174c]): "Some effects trigger whenever a player gives a
+        /// gift. Such an ability triggers whenever an instant or sorcery spell that player
+        /// controls whose gift cost was paid resolves. It also triggers whenever the gift
+        /// triggered ability of a permanent that player controls resolves."
+        ///
+        /// [CR 702.174c]: https://yawgatog.com/resources/magic-rules/#R702174c
+        GivesGift,
     }
     /// The act's bit in an [`Acts`] set.
-    const fn bit(self) -> u16;
+    const fn bit(self) -> u32;
 }
 
 impl Act {
@@ -157,7 +170,9 @@ impl Act {
             | Act::BecomesCrewed
             | Act::BecomesSaddled
             | Act::DayNightChanges
+            | Act::GivesGift
             | Act::Expend
+            | Act::Forages
             | Act::ActivatesExhaust
             | Act::ActivatesExhaustMana => None,
         }
@@ -172,7 +187,7 @@ impl Act {
 /// players ([`Acts::PLAYERS`]), acts of permanents ([`Acts::OBJECTS`]) or day and night
 /// changing, never [`Act::Expend`] (the card check refuses the others).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Acts(u16);
+pub struct Acts(u32);
 
 impl Acts {
     /// The acts a player performs, which no object does.
@@ -180,6 +195,8 @@ impl Acts {
         .or(Acts::of(Act::Surveil))
         .or(Acts::of(Act::SearchOwnLibrary))
         .or(Acts::EXHAUSTS)
+        .or(Acts::of(Act::GivesGift))
+        .or(Acts::of(Act::Forages))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -238,6 +255,14 @@ impl Trigger {
     pub const fn player_acts(whose: Players, acts: Acts) -> Trigger {
         Trigger::of(TriggerEvent::Acts(acts), Subject::A(Filter::Any)).whose(whose)
     }
+
+    /// "Whenever [whose] give a gift" ([`Act::GivesGift`]): Jolly Gerbils'.
+    pub const fn gives_gift(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::GivesGift))
+    }
+
+    /// "Whenever you forage" (see CR 701.61a).
+    pub const FORAGES: Trigger = Trigger::player_acts(Players::You, Acts::of(Act::Forages));
 
     /// "Whenever [whose] scry": Flamespeaker Adept's and Elvish Mariner's.
     pub const fn scries(whose: Players) -> Trigger {

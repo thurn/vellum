@@ -515,11 +515,14 @@ pub(super) struct Departure<L: Layout> {
 }
 
 /// Whether a permanent that leaves for `to` is one `trigger`, matched as it leaves, is about: "dies
-/// or is put into exile" is indexed with the departures and hears only two of them.
+/// or is put into exile" and "leaves the battlefield without dying" are indexed with the
+/// departures and each hears only some of them.
 #[inline]
 fn goes_there(trigger: &Trigger, to: Zone) -> bool {
-    !matches!(trigger.event, TriggerEvent::DiesOrExiled)
-        || matches!(to, Zone::Graveyard | Zone::Exile)
+    if matches!(trigger.event, TriggerEvent::DiesOrExiled) {
+        return matches!(to, Zone::Graveyard | Zone::Exile);
+    }
+    !matches!(trigger.event, TriggerEvent::LeavesWithoutDying) || to != Zone::Graveyard
 }
 
 /// Records the ability `of`, which looks back in time, if `left`, a permanent about to leave

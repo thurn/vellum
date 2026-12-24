@@ -1,7 +1,9 @@
-//! Matching "one or more" zone-change triggers after a batch moves.
+//! Matching "one or more" zone-change triggers: graveyard arrivals and entries after a batch
+//! moves, and queueing for those that look back as well.
 //!
 //! Implements: none. Matches triggers under the rules declared by its parent module.
 
+use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::{ability, graveyard, subject::MatchSubject, visit_kind};
@@ -82,13 +84,69 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
     )
 }
 
-/// Queues one occurrence for each source permanent of a "one or more" ability.
+/// Matches each "one or more permanents enter" ability against all the permanents one event put
+/// onto the battlefield, after all of them are there, so an ability among them sees the others
+/// and itself. It fires once if any matches (see [CR 603.2c]): "An ability triggers only once
+/// each time its trigger event occurs."
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+pub(crate) fn match_batched_entering<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    arrived: &[L::Slot],
+) -> Result<(), Full> {
+    visit_kind(s, t, EventKind::Enters, |s, trigger, of, words| {
+        if !trigger.batched || trigger.event != TriggerEvent::Enters {
+            return Ok(());
+        }
+        let source = of.source.map(|source| source.slot);
+        let controller = of.controller.seat();
+        let subject = MatchSubject {
+            state: s,
+            table: t,
+            subject: &trigger.subject,
+            source,
+            controller,
+        };
+        let entered = arrived
+            .iter()
+            .map(|&slot| s.object_ref(slot))
+            .find(|&object| {
+                subject.matches(object, || {
+                    words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
+                })
+            });
+        if let Some(object) = entered {
+            let info = TriggerInfo::new(Some(object), controller, L::Count::ZERO);
+            queue_occurrence(s, t, of, info, words, true)?;
+        }
+        Ok(())
+    })
+}
+
+/// Queues one occurrence for each source permanent of a "one or more" ability about permanents
+/// that did not enter the battlefield.
 pub(super) fn queue_batched_zone_trigger<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     of: AbilityRef<L, TriggeredAbility>,
     info: TriggerInfo<L>,
     words: Option<Words>,
+) -> Result<bool, Full> {
+    queue_occurrence(s, t, of, info, words, false)
+}
+
+/// [`queue_batched_zone_trigger`], where `entering` says that permanents entering the
+/// battlefield caused it, which some effects that make abilities trigger again ask.
+fn queue_occurrence<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    of: AbilityRef<L, TriggeredAbility>,
+    info: TriggerInfo<L>,
+    words: Option<Words>,
+    entering: bool,
 ) -> Result<bool, Full> {
     let mut pending = PendingTrigger {
         of,
@@ -119,7 +177,7 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     let again = if t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn() {
         0
     } else {
-        super::times::additional(s, t, &of, false)
+        super::times::additional(s, t, &of, entering)
     };
     for _ in 0..=again {
         s.queue_trigger(pending)?;

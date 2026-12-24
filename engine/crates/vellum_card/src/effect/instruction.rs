@@ -93,8 +93,8 @@ pub enum Effect {
         prompt: Prompt,
     },
     /// "[Player] chooses a [kind]" as reached (CR 608.2d), kept for "the chosen name": a game
-    /// card's or "another card" (CR 201.4). `among` offers only names of cards it accepts as
-    /// printed, and "another card": Cabal Therapy's "Choose a nonland card name".
+    /// card's or "another card" (CR 201.4). `among` restricts names, to cards it accepts as
+    /// printed and "another card" ("a nonland card name"), or card types ("artifact or land").
     ChooseValue {
         player: Players,
         kind: ChosenKind,
