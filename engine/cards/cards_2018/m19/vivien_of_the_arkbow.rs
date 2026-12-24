@@ -68,8 +68,6 @@ pub mod scenarios {
             .battlefield(P1, &[Prop::GreenCreature])
             .actions(&[
                 ME.activates(VIVIEN, 1),
-                ME.targets(Card::ChildOfNight),
-                ME.targets(Prop::GreenCreature),
                 Resolve,
                 ME.life(22),
                 THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
