@@ -73,6 +73,17 @@ impl Ctx {
         })
     }
 
+    /// "A Spellgorger Weird token". CR 111.3: "The spell or ability that creates a token may
+    /// define the values of any number of characteristics for the token." A card that says
+    /// only its name leaves them to the token the set prints.
+    fn named_only_tokens(&mut self, name: &str, count: Amount, adjectives: &str) -> String {
+        let one = format!("{adjectives}{name} token");
+        if count == Amount::Fixed(1) {
+            return with_article(&one);
+        }
+        self.count_of(count, &one, &format!("{adjectives}{name} tokens"))
+    }
+
     /// [`Ctx::tokens_with_adjectives`], with the power and toughness `size` says in place of
     /// the face's when it has one.
     fn sized_tokens(
@@ -85,17 +96,8 @@ impl Ctx {
         let Some(face) = token.faces.first() else {
             return self.count_of(count, "token", "tokens");
         };
-        // CR 111.3: the effect defines the token; a card that says only its name leaves the
-        // characteristics to the token the set prints.
         if face.named_only {
-            let (one, many) = (
-                format!("{adjectives}{} token", token.name),
-                format!("{adjectives}{} tokens", token.name),
-            );
-            return match count {
-                Amount::Fixed(1) => with_article(&one),
-                _ => self.count_of(count, &one, &many),
-            };
+            return self.named_only_tokens(token.name, count, adjectives);
         }
         // CR 612.4: "A token’s subtypes and rules text are defined by the spell or ability
         // that created the token."
