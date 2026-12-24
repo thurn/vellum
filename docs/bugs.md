@@ -56,6 +56,7 @@ was not found and fixed in the same session. Newest first.
   scaled as it is noted (`Prevented::of_tokens`). Guard:
   `damage_milled_for_and_added_to_counts_each_token_of_a_stack` in
   `vellum_rules_tests/tests/all/combat/stacks.rs`.
+
 - **A player could not tap more creatures than a crew or saddle cost needed.**
   With crew 1, the payment ended with the first creature tapped, although the
   cost is "Tap any number of other untapped creatures you control with total
