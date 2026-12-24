@@ -17,23 +17,20 @@ const BASIC: Filter = Filter::All(&[land(), Filter::Supertypes(Supertypes::BASIC
 pub static CARD: CardDef = Printed::DemolitionField
     .abilities(&[
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
-        Ability::activated(Cost::of(
-            mana("{2}"),
-            &[CostPart::TAP, CostPart::SACRIFICE],
-        ))
-        .target(&TargetSpec::permanent(Filter::All(&[
-            land(),
-            Filter::Not(&Filter::Supertypes(Supertypes::BASIC)),
-            Filter::Whose(&Players::EachOpponent),
-        ])))
-        .effect(&sequence(&[
-            destroy(target()),
-            may(
-                its_controller(),
-                &search(its_controller(), BASIC, Found::OntoBattlefield),
-            ),
-            may(you(), &search(you(), BASIC, Found::OntoBattlefield)),
-        ])),
+        Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                land(),
+                Filter::Not(&Filter::Supertypes(Supertypes::BASIC)),
+                Filter::Whose(&Players::EachOpponent),
+            ])))
+            .effect(&sequence(&[
+                destroy(target()),
+                may(
+                    its_controller(),
+                    &search(its_controller(), BASIC, Found::OntoBattlefield),
+                ),
+                may(you(), &search(you(), BASIC, Found::OntoBattlefield)),
+            ])),
     ])
     .card();
 
