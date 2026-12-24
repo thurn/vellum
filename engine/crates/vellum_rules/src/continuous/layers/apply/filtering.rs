@@ -154,6 +154,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn => {
             unreachable!("the card table refuses a filter the layers cannot read")
         }
@@ -219,6 +220,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

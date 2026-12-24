@@ -177,11 +177,15 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     let obj = s.current(s.object_ref(slot)).unwrap();
     let _ = s.add_counters(obj, CounterKind::PlusOne, 3, false).unwrap();
     let _ = s.add_counters(obj, CounterKind::Charge, 4, false).unwrap();
+    // Each token of a stack that dealt damage this turn dealt it.
+    assert!(s.note_damage_source(Seat::P0, s.object_ref(slot)).unwrap());
     s.flags.derived_dirty = false;
 
     let mut sink = Sink::recording();
     let new_slot = s.split_token_stack(&mut sink, slot, 1).unwrap();
     assert_ne!(new_slot, slot);
+    assert!(s.was_damage_source(s.object_ref(slot)));
+    assert!(s.was_damage_source(s.object_ref(new_slot)));
     assert_eq!(s.multiplicity(slot), 999_999);
     assert_eq!(s.multiplicity(new_slot), 1);
     assert!(s.stacked.contains(slot));

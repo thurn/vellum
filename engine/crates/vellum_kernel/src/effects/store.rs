@@ -40,17 +40,20 @@ impl<L: Layout> Store<L> for Effects<L> {
     }
 
     /// Sources chosen for prevention shields, and the objects a rule change for another is
-    /// about ([`Payload::RuleWith`]). Such an entry distinguishes the object it names from an
+    /// about ([`Payload::RuleWith`]), and the sources of this turn's damage
+    /// ([`Payload::DamageSource`]). Such an entry distinguishes the object it names from an
     /// otherwise interchangeable object, even when both have the same characteristics.
     #[inline]
     fn names(&self) -> Bitboard<L::Slot> {
-        self.of(Kinds::PREVENTION | Kinds::EXTRA_TURN | Kinds::RULE)
+        self.of(Kinds::PREVENTION | Kinds::EXTRA_TURN | Kinds::RULE | Kinds::DAMAGE_SOURCE)
             .iter()
             .filter_map(|entry| {
                 if let Payload::ExtraTurn(Some(trigger)) = entry.payload {
                     trigger.source
                 } else if let Payload::RuleWith(_, other) = entry.payload {
                     Some(other)
+                } else if let Payload::DamageSource(source) = entry.payload {
+                    Some(source)
                 } else {
                     entry.chosen_shield_source()
                 }
@@ -111,6 +114,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::ExtraTurn(_)
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
+                | Payload::DamageSource(_)
                 | Payload::Mana(_) => {}
             }
         }
@@ -146,9 +150,10 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::ExtraTurn(_)
                                 | Payload::InPhase(..)
                                 | Payload::Damage(_)
+                                | Payload::DamageSource(_)
                         ),
-                        "an effect on a player that is no rule change, shield, damage change, control \
-                         or extra turn",
+                        "an effect on a player that is no rule change, shield, damage change, source \
+                         of damage, control or extra turn",
                         Some(At::Player(player)),
                     )?;
                     None
@@ -213,7 +218,8 @@ impl<L: Layout> Store<L> for Effects<L> {
     }
 
     /// The first of: an effect on an object or a set that is no permission to cast, then
-    /// a permission, then a rule change on a player, an extra turn and a damage change. That
+    /// a permission, then a rule change on a player, an extra turn, a damage change and a source
+    /// of this turn's damage. That
     /// order and these words are what saves hold for them: a permission is said by its player
     /// and card, not by what granted it, and a rule change by its player, not by the card it
     /// came from.
@@ -285,11 +291,20 @@ impl<L: Layout> Store<L> for Effects<L> {
                 e.duration.words()
             ))
         };
+        let damage_source = || {
+            let mut sources = self.of(Kinds::DAMAGE_SOURCE).iter();
+            let e = sources.find(|e| matches!(e.payload, Payload::DamageSource(_)))?;
+            Some(format!(
+                "damage dealt by {} this turn",
+                t.def(e.source).name
+            ))
+        };
         on_objects
             .or_else(permission)
             .or_else(rule_change)
             .or_else(extra_turn)
             .or_else(damage)
+            .or_else(damage_source)
     }
 }
 

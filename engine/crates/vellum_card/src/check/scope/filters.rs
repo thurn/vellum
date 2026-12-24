@@ -140,6 +140,7 @@ impl Scope<'_> {
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
+            | Filter::DealtDamageAsSourceThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Tapped

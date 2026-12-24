@@ -129,6 +129,9 @@ pub(super) fn combined<L: Layout>(
         Filter::HasDealtDamage => s
             .marks(slot)
             .contains(crate::memos::ObjectMarks::DEALT_DAMAGE),
+        // The record names the object by its incarnation, so it is no longer of an object that
+        // left (see CR 400.7).
+        Filter::DealtDamageAsSourceThisTurn => s.was_damage_source(s.object_ref(slot)),
         // X is the value the filter's source chose ([`crate::chosen::ChosenValue::x`]),
         // which its reader passes; zero, no value, passes nothing.
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
@@ -451,6 +454,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Tapped

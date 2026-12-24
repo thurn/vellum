@@ -28,6 +28,7 @@ impl Filter {
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
+            | Filter::DealtDamageAsSourceThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::OwnedByController
@@ -218,7 +219,10 @@ impl Amount {
             | Amount::Party(players) => players.walk(visit),
             Amount::Tally(players, tally, _) => {
                 players.walk(visit);
-                if let Tally::EnteredMatching(filter) | Tally::SpellsCastMatching(filter) = tally {
+                if let Tally::EnteredMatching(filter)
+                | Tally::SpellsCastMatching(filter)
+                | Tally::PutIntoGraveyard { filter, .. } = tally
+                {
                     filter.walk(visit);
                 }
             }

@@ -118,6 +118,9 @@ impl Ctx {
         if filter == Filter::HasDealtDamage {
             return format!("{} has dealt damage", self.objects(objects));
         }
+        if filter == Filter::DealtDamageAsSourceThisTurn {
+            return format!("{} dealt damage this turn", self.objects(objects));
+        }
         if let Filter::WithCounter(kind) = filter
             && let Some(said) = self.has_counter(objects, kind)
         {
@@ -252,6 +255,9 @@ impl Ctx {
         }
         if filter == Filter::HasDealtDamage {
             return format!("{what} hasn't dealt damage yet");
+        }
+        if filter == Filter::DealtDamageAsSourceThisTurn {
+            return format!("{what} didn't deal damage this turn");
         }
         // "When this creature dies, if it had no counters on it": what the object that left
         // was.

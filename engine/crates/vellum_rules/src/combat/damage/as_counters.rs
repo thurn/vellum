@@ -12,8 +12,10 @@ use crate::layout::Layout;
 use crate::state::{CounterKind, ObjectRef, State};
 use crate::zones::counters::{self, Putter};
 
-/// The controller of a source of damage with infect or wither, as it is or as it last existed
-/// (see CR 608.2h): a source with those keywords is there or has last known information.
+/// The controller of a source of damage, as it is or as it last existed (see CR 608.2h): a source
+/// with infect or wither is there or has last known information, and so is a permanent whose
+/// ability was waiting as it left, in a game that asks whose sources dealt damage. A card that left
+/// another zone had no controller but its owner.
 #[cold]
 #[inline(never)]
 pub(super) fn source_controller<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> Seat {
@@ -22,6 +24,7 @@ pub(super) fn source_controller<L: Layout>(s: &State<L>, source: ObjectRef<L>) -
     } else {
         s.last_known(source).map(|known| known.derived.controller)
     };
+    let controller = controller.or_else(|| s.object(source.slot).owner());
     controller.unwrap_or_else(|| s.turn().active())
 }
 

@@ -56,6 +56,7 @@ impl Scope<'_> {
             | Filter::PutIntoGraveyardThisTurn
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
+            | Filter::DealtDamageAsSourceThisTurn
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
             | Filter::Token
@@ -217,6 +218,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         | Filter::Token

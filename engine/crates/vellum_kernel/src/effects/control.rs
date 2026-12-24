@@ -188,6 +188,8 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn end_effects_of_departed(&mut self, player: Seat) {
         let done = self.effects.end(|e| match (e.affected, e.payload) {
+            // What dealt damage this turn did, whoever controlled it: the note ends with the turn.
+            (_, Payload::DamageSource(_)) => true,
             (Affects::Player(p), _) if p == player => false,
             // A control of this combat phase stays, to say that it ends with the phase
             // (`State::release_combat_control`).

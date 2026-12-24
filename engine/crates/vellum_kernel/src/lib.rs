@@ -183,7 +183,9 @@
 //! | mana of any type may be spent to cast a spell | Effects: an [`effects::Payload::Cost`] of [`effects::CostChange::AnyType`] on the spell, started as it is cast ([`State::paid_with_any_type`]) |
 //! | how many spells that a rule change's filter accepts each player cast this turn ("the first creature spell with flying you cast during each of your turns") | Trackers: a count at a place the table gives the rule change ([`trackers::Tallies::matching`]), noted with [`State::count_matching`] and read with [`State::matching_cast`] |
 //! | how many spells that a trigger's or a tally's filter accepts each player cast this turn ("your first Human creature spell each turn", "the number of noncreature spells they've cast this turn") | Trackers: a count at a place the table gives the filter, noted with [`State::count_cast_filters`] and read with [`State::casts_matching`] |
-//! | how many permanents that a tally's filter accepts entered under each player's control this turn ("the number of Mounts and/or Vehicles that entered the battlefield under your control this turn") | Trackers: a count at a place the table gives the filter, noted with [`State::count_entered_matching`] and read with [`State::entered_matching`] |
+//! | how many permanents that a tally's filter accepts entered under each player's control this turn ("the number of Mounts and/or Vehicles that entered the battlefield under your control this turn") | Trackers: a count at a place the table gives the filter, noted with [`State::count_at`] and read with [`State::entered_matching`] |
+//! | how many objects that a tally's filter accepts were put into each player's graveyard this turn, from one zone or from anywhere ("three or more creature cards were put into graveyards from anywhere this turn") | Trackers: a count at a place the table gives the filter and zone, noted with [`State::count_at`] and read with [`State::buried_matching`] |
+//! | which objects dealt damage this turn, and who controlled them ("three or more sources you controlled dealt damage this turn", "a creature that dealt damage this turn") | Effects: an entry on the player who controlled the source, payload [`effects::Payload::DamageSource`] of the source as it was, noted with [`State::note_damage_source`] and read with [`State::was_damage_source`]. It outlives the source and ends as the next turn begins. How many each player had is a count of the Trackers |
 //! | additional counters a spell's permanent enters with ("that creature enters with an additional +1/+1 counter on it") | Effects: an entry on the spell, payload [`effects::Payload::EntersWith`], read as it enters with [`State::entry_counters`]. It ends with the spell |
 //! | a permission to cast a card, for a turn or for as long as it stays in its zone | Effects: an entry on the card, payload [`effects::Payload::Cast`] of an [`effects::Permission`] naming the player and the terms the spell is cast on; "this turn" is [`store::Duration::EndOfTurn`], and either way it ends with the card's object. [`State::cast_permissions`] reads them |
 //! | an extra cost a permission's terms add | Effects: an [`effects::Payload::Cost`] on the spell, started as it is cast from the permission's terms. Before the cast the cost is read of the permission; from then on of the cost changes on the spell ([`State::cost_increase`]) |
@@ -295,8 +297,9 @@
 //!
 //! Its payload ([`effects::Payload`]) is a layer change, a zone-change replacement or a
 //! rule change, a permission to cast, a cost change, a regeneration shield, a prevention
-//! shield, a player-controlling effect ([`effects::control`]) or an extra turn
-//! ([`effects::extra_turn`]). A prevention shield is a payload on a player besides a rule
+//! shield, a player-controlling effect ([`effects::control`]), an extra turn
+//! ([`effects::extra_turn`]) or the note of an object that dealt damage this turn
+//! ([`State::note_damage_source`]). A prevention shield is a payload on a player besides a rule
 //! change, control and an extra turn, and names the source of damage chosen for it, if any, by an [`object::ObjectRef`] that stops
 //! matching once that source changes zones. One that covers permanents
 //! names a filter instead, which is asked of each permanent as damage would be dealt to it. A payload is a
@@ -326,7 +329,8 @@
 //!   kernel moves the turn and holds none of its rules: with "until your next turn"
 //!   ([`store::Duration::until_your_next_turn`]) of the active player as a turn begins and
 //!   `EndOfTurn` in the cleanup step. A player-controlling effect or extra turn is
-//!   `Indefinite`: its turn takes it (see CR 724.1b).
+//!   `Indefinite`: its turn takes it (see CR 724.1b). So is the note of an object that dealt
+//!   damage this turn, which [`State::begin_turn`] ends.
 //! - **An object ends.** "While the card stays in its zone" is no duration: whatever is
 //!   stored about an object ends with it
 //!   (see [CR 400.7]), inside the three

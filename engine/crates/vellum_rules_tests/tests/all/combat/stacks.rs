@@ -23,6 +23,8 @@ use crate::facade::{
     Replay, Scratch, State, Step, TurnStep, apply, next,
 };
 
+mod sources;
+
 static LAND: CardDef = CardDef {
     name: "Plains",
     shape: Shape::Single,
@@ -283,6 +285,7 @@ static TABLE: CardTable = CardTable::new(&[
     &ATTACK_AND_BATCH_WATCHER,
     &PRISON,
     &RAID_CHECKER,
+    &sources::SOURCE_COUNTER,
     &MILLER,
 ]);
 
@@ -296,6 +299,7 @@ const DECK: &Decklist = &[
     (4, "Tax Prison"),
     (4, "Raid Checker"),
     (4, "Mill Field"),
+    (4, "Source Counter"),
 ];
 
 struct LargeGame {

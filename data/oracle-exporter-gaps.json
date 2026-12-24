@@ -2918,5 +2918,11 @@
     "card": "The Key to the Vault",
     "scenario": "generated 24: hit a player while attached on the battlefield",
     "gap": "XMage asks which looked-at card to exile as a target choice. The exporter's command is not one XMage accepts there ('Found wrong choice command')."
+  },
+  {
+    "oracle": "forge",
+    "card": "Case of the Burning Masks",
+    "scenario": "A creature and two spells are three sources that solve Burning Masks",
+    "gap": "Forge offers no castable spell for the card chosen among the three its search exiled, so the harness cannot cast it. XMage plays the scenario."
   }
 ]

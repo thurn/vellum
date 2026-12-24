@@ -418,6 +418,8 @@ fn turn_trackers() {
         Count::NoncombatDamageGreen,
         Count::InstantsAndSorceriesCast,
         Count::CreaturesLeft,
+        Count::DamageSources,
+        Count::CreaturesAttacked,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

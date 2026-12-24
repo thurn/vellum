@@ -1601,5 +1601,35 @@
     "extra": [
       "another"
     ]
+  },
+  "Anzrag's Rampage": {
+    "reason": "wording",
+    "note": "Oracle says \"a creature card exiled this way\" and the renderer \"a creature card from among them\". It also says \"your hand\" where the renderer names the card's owner: the card came from your library, so you are its owner.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Case of the Burning Masks": {
+    "reason": "wording",
+    "note": "\"This turn\" and \"until end of turn\" are the same duration for playing that card.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Case of the Gorgon's Kiss": {
+    "reason": "wording",
+    "note": "The renderer says each part of what the solved Case is on its own, where the card says one phrase: a 4/4 Gorgon creature with deathtouch and lifelink in addition to its other types.",
+    "missing": [],
+    "extra": [
+      "base",
+      "power",
+      "toughness"
+    ]
   }
 }

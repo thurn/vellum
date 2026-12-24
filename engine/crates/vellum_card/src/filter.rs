@@ -83,6 +83,14 @@ pub enum Filter {
     ///
     /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
     HasDealtDamage,
+    /// Dealt damage this turn, combat damage or any other, to anything ([CR 120.1]): "An object
+    /// that deals damage is the source of that damage." Treacherous Greed's "sacrifice a creature
+    /// that dealt damage this turn". Damage that was prevented was not dealt (see CR 615.6). One
+    /// that dealt damage under another player's control still did, and one that left and returned
+    /// is a new object that has dealt none (see CR 400.7).
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    DealtDamageAsSourceThisTurn,
     /// Has one or more counters of this kind: "creatures you control with +1/+1 counters on
     /// them", "a creature with a +1/+1 counter on it" ([`with_counter`]). With no kind, a
     /// counter of any kind ([`with_any_counter`]): Heartless Act's "creature with no counters on

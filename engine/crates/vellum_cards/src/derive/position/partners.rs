@@ -497,6 +497,7 @@ pub(in crate::derive) fn printed(
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
+        | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
         // A position starts with no permission to cast an exiled card.

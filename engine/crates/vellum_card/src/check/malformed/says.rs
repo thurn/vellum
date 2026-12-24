@@ -167,7 +167,7 @@ impl Malformed {
                 "`Recipients::PlayersWho` works only in `Effect::DealDamage`: name the players directly here"
             }
             Malformed::Tally => {
-                "this tally is kept as yes or no, so it can only be compared with 0 or 1 this turn (`Condition::Compare` with `AtLeast 1`, `MoreThan 0`, `Equal 0` or `LessThan 1`); only `Tally::SpellsCast` is kept for `Span::ThisGame`, and the filter of `Tally::EnteredMatching` reads only the permanent that entered and the players"
+                "this tally is kept as yes or no, so it can only be compared with 0 or 1 this turn (`Condition::Compare` with `AtLeast 1`, `MoreThan 0`, `Equal 0` or `LessThan 1`); only `Tally::SpellsCast` is kept for `Span::ThisGame`, and the filter of `Tally::EnteredMatching` or `Tally::PutIntoGraveyard` reads only the object that moved and the players"
             }
             Malformed::CastBefore => {
                 "`Amount::SpellsCastBefore` works only in a cast trigger (`TriggerEvent::Casts`), and `Amount::TimesReplicated` only in a \"when you cast this spell\" one (with `Subject::This`): move the instruction there"

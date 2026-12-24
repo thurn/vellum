@@ -446,6 +446,9 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
                 // A creature that was exiled, or left for any zone, and one that died.
                 Tally::CreaturesExiled | Tally::CreaturesLeft => Some(Tally::CreaturesDied),
+                // A creature declared twice, and a creature that attacked and dealt no damage.
+                Tally::CreaturesAttacked => Some(Tally::AttackersDeclared),
+                Tally::DamageSources => Some(Tally::CreaturesAttacked),
                 // The damage of sources of another color.
                 Tally::NoncombatDamage(ManaColor::Red) => {
                     Some(Tally::NoncombatDamage(ManaColor::White))
@@ -467,6 +470,33 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                         .into_iter()
                         .map(|(name, filter)| {
                             let tally = Tally::SpellsCastMatching(leak(filter));
+                            (name, Amount::Tally(who, tally, span))
+                        }),
+                );
+            }
+            if let Tally::PutIntoGraveyard { filter, from } = tally {
+                let other = if from.is_some() {
+                    None
+                } else {
+                    Some(Zone::Battlefield)
+                };
+                out.push((
+                    format!("from {other:?}"),
+                    Amount::Tally(
+                        who,
+                        Tally::PutIntoGraveyard {
+                            filter,
+                            from: other,
+                        },
+                        span,
+                    ),
+                ));
+                out.extend(
+                    filters_in(*filter, Scope::Card)
+                        .into_iter()
+                        .map(|(name, filter)| {
+                            let filter = leak(filter);
+                            let tally = Tally::PutIntoGraveyard { filter, from };
                             (name, Amount::Tally(who, tally, span))
                         }),
                 );

@@ -317,6 +317,22 @@ kinds! {
         ///
         /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
         CreaturesLeft = "creatures of theirs that left the battlefield this turn" => None,
+        /// The sources the player controlled that dealt damage this turn, each once (see
+        /// [CR 120.1]): "An object that deals damage is the source of that damage." Which they
+        /// were is a record of the Effects store ([`State::note_damage_source`]), kept with
+        /// [`Capability::RecordsDamageSources`]. Case of the Burning Masks's "three or more
+        /// sources you controlled dealt damage this turn" reads it.
+        ///
+        /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+        DamageSources = "sources of theirs that dealt damage this turn" => None,
+        /// The creatures the player declared as attackers this turn, each once: one already
+        /// tracked as [`Tracker::AttackedThisTurn`] is not counted again, where
+        /// [`Count::AttackersDeclared`] counts every declaration. A creature put onto the
+        /// battlefield attacking never "attacked" for effects (see [CR 508.4]). Case of the
+        /// Gateway Express's "three or more creatures attacked this turn" reads it.
+        ///
+        /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+        CreaturesAttacked = "creatures that attacked this turn" => None,
     }
 }
 

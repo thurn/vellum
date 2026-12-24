@@ -2,6 +2,10 @@
 //!
 //! Implements: none. Names the bit of each kind of [`super::Payload`].
 
+use crate::layout::Layout;
+
+use super::Payload;
+
 /// The kinds of payload among a store's entries: its index by kind, so that a reader of a
 /// kind with nothing live stops at one AND.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -23,4 +27,30 @@ impl Kinds {
     pub(super) const IN_PHASE: u16 = 1 << 12;
     pub(super) const DAMAGE: u16 = 1 << 13;
     pub(super) const ENTERS_WITH: u16 = 1 << 14;
+    pub(super) const DAMAGE_SOURCE: u16 = 1 << 15;
+}
+
+impl<L: Layout> Payload<L> {
+    /// The bit of its kind in a store's [`Kinds`].
+    #[inline]
+    pub(super) fn kind(self) -> u16 {
+        match self {
+            Payload::Layer(_) => Kinds::LAYER,
+            Payload::Move(_) => Kinds::MOVE,
+            Payload::Rule(_) | Payload::RuleWith(..) => Kinds::RULE,
+            Payload::Cast(_) => Kinds::CAST,
+            Payload::Cost(_) => Kinds::COST,
+            Payload::Regeneration => Kinds::REGENERATION,
+            Payload::Prevent(_) => Kinds::PREVENTION,
+            Payload::Copy(_) => Kinds::COPY,
+            Payload::Text(_) => Kinds::TEXT,
+            Payload::Control(..) => Kinds::CONTROL,
+            Payload::ExtraTurn(_) => Kinds::EXTRA_TURN,
+            Payload::Mana(_) => Kinds::MANA,
+            Payload::InPhase(..) => Kinds::IN_PHASE,
+            Payload::Damage(_) => Kinds::DAMAGE,
+            Payload::EntersWith(..) => Kinds::ENTERS_WITH,
+            Payload::DamageSource(_) => Kinds::DAMAGE_SOURCE,
+        }
+    }
 }

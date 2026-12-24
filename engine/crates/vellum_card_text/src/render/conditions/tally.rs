@@ -68,6 +68,10 @@ impl Ctx {
         if let Tally::EnteredMatching(filter) = tally {
             return Some(self.matching_entered(players, *filter, span, comparison, n));
         }
+        if let Tally::PutIntoGraveyard { filter, from } = tally {
+            let when = span_words(span);
+            return Some(self.put_there_this_turn((players, *filter, from), when, comparison, n));
+        }
         match (tally, happened(comparison, n)) {
             (Tally::PermanentsLeft, Some(yes)) if span == Span::ThisTurn => {
                 return Some(self.left_battlefield(players, if yes { "a" } else { "no" }));
@@ -112,6 +116,9 @@ impl Ctx {
             }
             (Tally::CreaturesDied, Some(false)) if players == Players::EachPlayer => {
                 return Some(format!("no creatures died {when}"));
+            }
+            (Tally::CreaturesAttacked, Some(false)) if players == Players::EachPlayer => {
+                return Some(format!("no creatures attacked {when}"));
             }
             // "No land entered the battlefield under your control this turn".
             (
@@ -238,6 +245,15 @@ impl Ctx {
                 "{} sources {who} controlled dealt {life} noncombat damage {when}",
                 mana_color(color)
             ),
+            Tally::DamageSources => {
+                format!("{many} sources {who} controlled dealt damage {when}")
+            }
+            Tally::CreaturesAttacked if who == "a player" => {
+                format!("{many} creatures attacked {when}")
+            }
+            Tally::CreaturesAttacked => {
+                format!("{many} creatures {who} controlled attacked {when}")
+            }
             Tally::CreaturesDied if who == "a player" => format!("{many} creatures died {when}"),
             Tally::CreaturesDied => format!(
                 "{many} creatures died under {} control {when}",
@@ -277,9 +293,11 @@ impl Ctx {
             | Tally::DealtDamage
             | Tally::PlayedFromElsewhere
             | Tally::EnteredMatching(_)
+            | Tally::PutIntoGraveyard { .. }
             | Tally::SpellsCastMatching(_) => return None,
         })
     }
+
     /// "[A|No] permanent left the battlefield under [whose] control this turn" (revolt).
     pub(super) fn left_battlefield(&mut self, players: Players, which: &str) -> String {
         let whose = self.possessive(players);
@@ -352,6 +370,12 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         Tally::AttackersDeclared => format!("{who} attacked {when}"),
         Tally::LifeLost => format!("{who} lost life {when}"),
         Tally::LifeGained => format!("{who} gained life {when}"),
+        Tally::DamageSources => format!("a source {who} controlled dealt damage {when}"),
+        Tally::CreaturesAttacked if who == "a player" => format!("a creature attacked {when}"),
+        Tally::CreaturesAttacked => format!("a creature {who} controlled attacked {when}"),
+        Tally::PutIntoGraveyard { .. } => {
+            format!("a card was put into {} graveyard {when}", whose(who, you))
+        }
         Tally::CreaturesDied if who == "a player" => format!("a creature died {when}"),
         Tally::CreaturesDied => {
             format!("a creature died under {} control {when}", whose(who, you))
@@ -457,6 +481,9 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::ArtifactsEntered
         | Tally::CreaturesEntered
         | Tally::EnteredMatching(_)
+        | Tally::DamageSources
+        | Tally::CreaturesAttacked
+        | Tally::PutIntoGraveyard { .. }
         | Tally::SpellsCastMatching(_) => return None,
     })
 }

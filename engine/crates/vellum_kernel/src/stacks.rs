@@ -430,6 +430,8 @@ impl<L: Layout> State<L> {
         }
 
         self.trackers.clone_slot(slot, new_slot);
+        let (from, to) = (self.object_ref(slot), self.object_ref(new_slot));
+        self.effects.split_damage_source(from, to)?;
 
         if self.keyed.contains(slot) {
             let mut any_keyed = false;

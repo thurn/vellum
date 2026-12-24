@@ -1524,5 +1524,26 @@
     "scenario": "A creature enchanted by Indebted Spirit leaves a Spirit behind",
     "cr": "CR 702.103f (https://yawgatog.com/resources/magic-rules/#R702103f): \"If a bestowed Aura becomes unattached, it ceases to be bestowed. If a bestowed Aura is attached to an illegal object or player, it becomes unattached and ceases to be bestowed. This is an exception to rule 704.5m.\"",
     "reason": "XMage's state-based check finds no target on a permanent cast with BestowAbility once its creature has left, so it keeps the stale attachment instead of unattaching it; CR 702.103f says the bestowed Aura becomes unattached. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Case of the Gorgon's Kiss",
+    "scenario": "A token and an animated land are no creature cards",
+    "cr": "CR 109.2a (https://yawgatog.com/resources/magic-rules/#R1092a): \"If a spell or ability uses a description of an object that includes the word “card” and the name of a zone, it means a card matching that description in the stated zone.\"",
+    "reason": "Forge judges each card as it last was on the battlefield, so it counts the animated Mutavault and solves the Case. The card's ruling says that a noncreature card that has become a creature on the battlefield will not count when it's put into a graveyard."
+  },
+  {
+    "oracle": "forge",
+    "card": "Case of the Gorgon's Kiss",
+    "scenario": "A creature card that was a copy of an artifact is a creature card",
+    "cr": "CR 109.2a (https://yawgatog.com/resources/magic-rules/#R1092a): \"If a spell or ability uses a description of an object that includes the word “card” and the name of a zone, it means a card matching that description in the stated zone.\"",
+    "reason": "Forge judges each card as it last was on the battlefield, so it leaves out the Clever Impersonator that was a copy of Tormod's Crypt. The card's ruling says that a creature card that has become a noncreature permanent will count when it's put into a graveyard."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Case of the Gorgon's Kiss",
+    "scenario": "The cards of a merged creature are two creature cards",
+    "cr": "CR 731.3 (https://yawgatog.com/resources/magic-rules/#R7313): \"If a merged permanent leaves the battlefield, one permanent leaves the battlefield and each of the individual components are put into the appropriate zone.\"",
+    "reason": "XMage counts the merged creature as one card, where two creature cards were put into the graveyard."
   }
 ]

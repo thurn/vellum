@@ -39,6 +39,7 @@ pub mod control;
 pub mod copy;
 mod cost;
 mod damage;
+mod damage_sources;
 mod enters_with;
 pub mod extra_turn;
 mod kinds;
@@ -146,6 +147,9 @@ pub enum Continuous<L: Layout = Small> {
     /// The permanent the spell becomes enters with this many additional counters
     /// ([`State::entry_counters`]).
     EntersWith(Spell<L>, CounterKind, L::Count),
+    /// Changes nothing: notes that the object dealt damage this turn while the player controlled
+    /// it ([`State::note_damage_source`]).
+    DamageSource(Seat, ObjectRef<L>),
 }
 
 impl<L: Layout> Continuous<L> {
@@ -168,7 +172,8 @@ impl<L: Layout> Continuous<L> {
             Continuous::Control { controlled, .. } => Affects::Player(controlled),
             Continuous::ExtraTurn(player, _)
             | Continuous::InPhase(player, ..)
-            | Continuous::Damage(player, _) => Affects::Player(player),
+            | Continuous::Damage(player, _)
+            | Continuous::DamageSource(player, _) => Affects::Player(player),
             Continuous::Mana(_) => Affects::Game,
         }
     }
@@ -195,6 +200,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::InPhase(_, rule, step) => Payload::InPhase(rule, step),
             Continuous::Damage(_, effect) => Payload::Damage(effect),
             Continuous::EntersWith(_, kind, count) => Payload::EntersWith(kind, count),
+            Continuous::DamageSource(_, source) => Payload::DamageSource(source),
         }
     }
 }
@@ -326,30 +332,9 @@ pub enum Payload<L: Layout = Small> {
     Damage(DamageEffect),
     /// Gives the permanent the affected spell becomes additional counters.
     EntersWith(CounterKind, L::Count),
-}
-
-impl<L: Layout> Payload<L> {
-    /// The bit of its kind in a store's [`Kinds`].
-    #[inline]
-    fn kind(self) -> u16 {
-        match self {
-            Payload::Layer(_) => Kinds::LAYER,
-            Payload::Move(_) => Kinds::MOVE,
-            Payload::Rule(_) | Payload::RuleWith(..) => Kinds::RULE,
-            Payload::Cast(_) => Kinds::CAST,
-            Payload::Cost(_) => Kinds::COST,
-            Payload::Regeneration => Kinds::REGENERATION,
-            Payload::Prevent(_) => Kinds::PREVENTION,
-            Payload::Copy(_) => Kinds::COPY,
-            Payload::Text(_) => Kinds::TEXT,
-            Payload::Control(..) => Kinds::CONTROL,
-            Payload::ExtraTurn(_) => Kinds::EXTRA_TURN,
-            Payload::Mana(_) => Kinds::MANA,
-            Payload::InPhase(..) => Kinds::IN_PHASE,
-            Payload::Damage(_) => Kinds::DAMAGE,
-            Payload::EntersWith(..) => Kinds::ENTERS_WITH,
-        }
-    }
+    /// The object dealt damage this turn while the affected player controlled it
+    /// ([`Continuous::DamageSource`]), as it was then: it may have left since.
+    DamageSource(ObjectRef<L>),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -665,6 +650,7 @@ impl<L: Layout> State<L> {
                 | Continuous::InPhase(..)
                 | Continuous::Damage(..)
                 | Continuous::EntersWith(..)
+                | Continuous::DamageSource(..)
                 | Continuous::ExtraTurn(..) => {}
             }
         }

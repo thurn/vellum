@@ -3,12 +3,13 @@
 //!
 //! Implements: none. Revolt and void are ability words, and [`super`] runs the zone change itself.
 
-use vellum_card::{Span, Types, Words};
+use vellum_card::{CardDef, Span, Types, Words};
 use vellum_kernel::memos::Memo;
+use vellum_kernel::trackers::Buried;
 use vellum_kernel::{Number as _, PlayerSet};
 
 use super::{MoveReasons, PreparedMove, Reason};
-use crate::filter::Evaluate as _;
+use crate::filter::{Evaluate as _, matches_outside};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _, Table};
@@ -127,23 +128,20 @@ fn put_into_graveyards<L: Layout>(
             *n = n.checked_add(objects_in(s, slot)?).ok_or(Full::here())?;
         }
         if counts_descended {
-            let object = s.object(slot);
-            let card = (s.card_def(t, slot))
-                .filter(|_| !object.is_token() && !L::TOKEN_POOL.contains(slot));
-            if let Some(owner) = object.owner()
-                && card.is_some_and(|def| def.front().types.intersects(Types::PERMANENT))
-            {
-                let n = &mut descended[owner.index()];
-                *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+            for (owner, card) in cards_of(s, t, slot) {
+                if card.front().types.intersects(Types::PERMANENT) {
+                    let n = &mut descended[owner.index()];
+                    *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+                }
             }
         }
     }
     Ok([died, descended])
 }
 
-/// Whether a card of the game reads the creatures that died, the descents, the creatures that
-/// were exiled or left,
-/// the permanents sacrificed or the kinds of creature that died this turn: one load of the table.
+/// Whether a card of the game reads the creatures that died, were exiled or left, the descents, the
+/// permanents sacrificed, the objects put into graveyards or the kinds of creature that died this
+/// turn: one load of the table.
 #[inline]
 pub(super) fn counts_departures(t: &GameTable) -> bool {
     t.tallies().notes_departures()
@@ -173,6 +171,17 @@ pub(super) fn note_departures<L: Layout>(
     let died = (!t.tallies().death_filters().is_empty())
         .then(|| died_kinds(s, t, moves))
         .transpose()?;
+    let matching = (t.tallies().buried().iter())
+        .map(|&(counted, place)| Ok((place, buried_of(s, t, moves, counted)?)))
+        .collect::<Result<Vec<_>, Full>>()?;
+    for (place, counts) in matching {
+        for player in s.players().in_seat_order() {
+            let n = counts[player.index()];
+            if !n.is_zero() {
+                s.count_at(t, place, player, n)?;
+            }
+        }
+    }
     if let Some(died) = died {
         for player in s.players().in_seat_order() {
             let kinds = died[player.index()];
@@ -227,6 +236,86 @@ fn died_kinds<L: Layout>(
         }
     }
     Ok(died)
+}
+
+/// The cards that go to a graveyard with the object in `slot`, each with the player whose graveyard
+/// it goes to: the card itself, and those under a merged or melded permanent (see [CR 731.3]):
+/// "If a merged permanent leaves the battlefield, one permanent leaves the battlefield and each of
+/// the individual components are put into the appropriate zone." A token or a copy of a spell is no
+/// card. A permanent that is a copy is the card it really is again in the graveyard. In the shared
+/// graveyard each counts for the player who put it there, as [`super::shared::putters`] says.
+///
+/// [CR 731.3]: https://yawgatog.com/resources/magic-rules/#R7313
+fn cards_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> impl Iterator<Item = (Seat, &'static CardDef)> {
+    std::iter::once(slot)
+        .chain(s.pile(slot))
+        .filter(|&card| !s.object(card).is_token() && !L::TOKEN_POOL.contains(card))
+        .filter_map(move |card| {
+            let player = if s.shares_zones() {
+                s.controller_or_owner(slot)
+            } else {
+                s.object(card).owner()
+            };
+            Some((player?, t.def(s.card_really_is(card))))
+        })
+}
+
+/// How many objects of the batch that `filter` accepts go to each player's graveyard from the zone
+/// given, or from anywhere ([`vellum_card::Tally::PutIntoGraveyard`]). `dest` is where replacement
+/// effects send an object, so one exiled instead counts for nobody.
+///
+/// What is said of permanents ("artifacts that were put into graveyards from the battlefield") is
+/// read of each as it last existed there, tokens included, and a merged permanent is one. What is
+/// said of cards from anywhere is read of each card in the graveyard ([`cards_of`]), which has its
+/// printed characteristics (see [CR 712.6a]): "While a double-faced card is outside the game or in
+/// a zone other than the battlefield or stack, it has only the characteristics of its front face."
+/// So a creature card that was no creature on the battlefield is a creature card, and a land that
+/// an effect made a creature is not. A copy of a spell ceases to exist, so it never counts.
+///
+/// [CR 712.6a]: https://yawgatog.com/resources/magic-rules/#R7126a
+fn buried_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+    (filter, zone): Buried,
+) -> Result<L::PerPlayer<L::Count>, Full> {
+    let mut counts: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
+    let mut add = |player: Seat, by: L::Count| {
+        let n = &mut counts[player.index()];
+        *n = n.checked_add(by).ok_or(Full::here())?;
+        Ok(())
+    };
+    for &(slot, from, dest, _, _) in moves {
+        if dest != Zone::Graveyard || zone.is_some_and(|zone| zone != from) {
+            continue;
+        }
+        let token = s.object(slot).is_token() || L::TOKEN_POOL.contains(slot);
+        if from == Zone::Battlefield && (token || zone.is_some()) {
+            let player = if s.shares_zones() {
+                s.controller_or_owner(slot)
+            } else {
+                s.object(slot).owner()
+            };
+            if let Some(player) = player
+                && filter.matches(s, t, slot, player, &Words::NONE)
+            {
+                add(player, objects_in(s, slot)?)?;
+            }
+            if zone.is_some() {
+                continue;
+            }
+        }
+        for (player, card) in cards_of(s, t, slot) {
+            if matches_outside(filter, card, player, &Words::NONE, 0) {
+                add(player, L::Count::ONE)?;
+            }
+        }
+    }
+    Ok(counts)
 }
 
 /// Adds each player's number in `counts` to their `count`.
@@ -474,7 +563,7 @@ pub(super) fn note_entered<L: Layout>(
         for player in s.players().in_seat_order() {
             let n = counts[player.index()];
             if !n.is_zero() {
-                s.count_entered_matching(t, place, player, n)?;
+                s.count_at(t, place, player, n)?;
             }
         }
     }
