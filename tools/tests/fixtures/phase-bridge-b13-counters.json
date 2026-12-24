@@ -1,0 +1,526 @@
+{
+ "arcane spyglass": {
+  "name": "Arcane Spyglass",
+  "oracle_text": "{2}, {T}, Sacrifice a land: Draw a card and put a charge counter on this artifact.\nRemove three charge counters from this artifact: Draw a card.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Land"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "charge",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "{2}, {T}, Sacrifice a land: Draw a card and put a charge counter on ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "RemoveCounter",
+     "count": 3,
+     "counter_type": {
+      "type": "OfType",
+      "data": "charge"
+     },
+     "target": null,
+     "selection": "SingleObject"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Remove three charge counters from ~: Draw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "keywords": []
+ },
+ "serum tank": {
+  "name": "Serum Tank",
+  "oracle_text": "Whenever this artifact or another artifact enters, put a charge counter on this artifact.\n{3}, {T}, Remove a charge counter from this artifact: Draw a card.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 3
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "RemoveCounter",
+       "count": 1,
+       "counter_type": {
+        "type": "OfType",
+        "data": "charge"
+       },
+       "target": null,
+       "selection": "SingleObject"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{3}, {T}, Remove a charge counter from ~: Draw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "charge",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "SelfRef"
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     ]
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ or another artifact enters, put a charge counter on ~.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "keywords": []
+ },
+ "mercadian lift": {
+  "name": "Mercadian Lift",
+  "oracle_text": "{1}, {T}: Put a winch counter on this artifact.\n{T}, Remove X winch counters from this artifact: You may put a creature card with mana value X from your hand onto the battlefield.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "winch",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{1}, {T}: Put a winch counter on ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Hand",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "Cmc",
+        "comparator": "EQ",
+        "value": {
+         "type": "Ref",
+         "qty": {
+          "type": "Variable",
+          "name": "X"
+         }
+        }
+       },
+       {
+        "type": "InZone",
+        "zone": "Hand"
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "RemoveCounter",
+       "count": 4294967295,
+       "counter_type": {
+        "type": "OfType",
+        "data": "winch"
+       },
+       "target": null,
+       "selection": "SingleObject"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}, Remove X winch counters from ~: You may put a creature card with mana value X from your hand onto the battlefield.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": true,
+    "target_choice_timing": "Resolution",
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "keywords": []
+ },
+ "essence bottle": {
+  "name": "Essence Bottle",
+  "oracle_text": "{3}, {T}: Put an elixir counter on this artifact.\n{T}, Remove all elixir counters from this artifact: You gain 2 life for each elixir counter removed this way.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "elixir",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 3
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{3}, {T}: Put an elixir counter on ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GainLife",
+     "amount": {
+      "type": "Multiply",
+      "factor": 2,
+      "inner": {
+       "type": "Ref",
+       "qty": {
+        "type": "PreviousEffectAmount"
+       }
+      }
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "RemoveCounter",
+       "count": 4294967294,
+       "counter_type": {
+        "type": "OfType",
+        "data": "elixir"
+       },
+       "target": null,
+       "selection": "SingleObject"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}, Remove all elixir counters from ~: You gain 2 life for each elixir counter removed this way.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "keywords": []
+ },
+ "bottomless vault": {
+  "name": "Bottomless Vault",
+  "oracle_text": "This land enters tapped.\nYou may choose not to untap this land during your untap step.\nAt the beginning of your upkeep, if this land is tapped, put a storage counter on it.\n{T}, Remove any number of storage counters from this land: Add {B} for each storage counter removed this way.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "AnyOneColor",
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "PreviousEffectAmount"
+       }
+      },
+      "color_options": [
+       "Black"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "RemoveCounter",
+       "count": 4294967293,
+       "counter_type": {
+        "type": "OfType",
+        "data": "storage"
+       },
+       "target": null,
+       "selection": "SingleObject"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}, Remove any number of storage counters from ~: Add {B} for each storage counter removed this way.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "storage",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, if ~ is tapped, put a storage counter on it.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": {
+     "type": "SourceIsTapped"
+    },
+    "batched": false
+   }
+  ],
+  "keywords": []
+ }
+}

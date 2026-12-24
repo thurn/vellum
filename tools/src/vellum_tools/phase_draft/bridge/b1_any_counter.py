@@ -20,8 +20,8 @@ Vellum states these with the counter kind left out: `Effect::RemoveCounters` wit
 
 "Remove any number of storage counters" (Bottomless Vault and the storage lands) is X in a
 cost that is not mana, which Vellum cannot state yet: its `counter_type` `number` is rejected
-as `RemoveCounter.number`. An unknown counter type is rejected as
-`RemoveCounter.counter_type:<type>`.
+as `RemoveCounter.count:any-number` (`b13_counters`, which also reads a cost of any other
+named kind). An unknown counter type is rejected as `RemoveCounter.counter_type:<type>`.
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ from ..cost_words import phrases
 from ..effects import affected, targeted, unsupported
 from ..node import Node, Unsupported, fixed, number
 from ..registry import COSTS, EFFECTS, PROPERTIES
+from .b13_counters import check_counted, remove_named
 
 # The numbers Oracle text writes as words, from one up.
 WORDS: tuple[str, ...] = (
@@ -108,6 +109,7 @@ def remove_cost(node: Node, build: Build) -> tuple[str, list[str]]:
     """A cost `RemoveCounter` from the object it is on."""
     node.expect("target", None)
     kind = checked_type(node.take("counter_type"))
+    check_counted(node.fields.get("count"))
     n = number(node.take("count"), 1, 255)
     if kind in ("counter", "counters"):
         part = "CostPart::remove_any()" if n == 1 else f"CostPart::remove_any_n({n})"
@@ -138,10 +140,9 @@ def remove_cost(node: Node, build: Build) -> tuple[str, list[str]]:
             else f"CostPart::remove_n({counter}, {n})"
         )
     else:
-        raise Unsupported(
-            f"cost.counter_type: unsupported {kind!r}",
-            f"RemoveCounter.counter_type:{kind}",
-        )
+        if n > len(WORDS):
+            raise Unsupported(f"cost: unsupported count {n}", "RemoveCounter.count")
+        part = remove_named(kind, n, WORDS[n - 1], build)
     return "ManaCost::NONE", [part]
 
 
