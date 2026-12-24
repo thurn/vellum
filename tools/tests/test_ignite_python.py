@@ -88,6 +88,34 @@ def test_editing_a_module_changes_only_the_tests_that_reach_it(tmp_path: Path) -
     )
 
 
+def test_an_import_inside_a_function_is_an_input_only_where_the_record_has_it(
+    tmp_path: Path,
+) -> None:
+    project = synthetic(tmp_path)
+    write(
+        project,
+        {
+            "src/pkg/c.py": "VALUE = 2\n\ndef later() -> None:\n    from . import e\n",
+            "src/pkg/e.py": "from . import f\n",
+            "src/pkg/f.py": "",
+        },
+    )
+    files = adapter.project_files(project)
+    graph = adapter.import_graph(files)
+
+    def found(record: dict[str, list[str]]) -> set[str]:
+        inputs = adapter.test_inputs(
+            "tests/test_c.py", project, files, graph, tmp_path, record
+        )
+        return {Path(path).stem for path in inputs} & {"c", "e", "f"}
+
+    assert found({}) == {"c"}
+    assert found({"proj/tests/test_a.py": ["proj/src/pkg/e.py"]}) == {"c"}
+    # With it come the modules that loading it imports.
+    recorded = {"proj/tests/test_c.py": ["proj/src/pkg/e.py"]}
+    assert found(recorded) == {"c", "e", "f"}
+
+
 PLUGIN_TESTS = """\
 import pytest
 

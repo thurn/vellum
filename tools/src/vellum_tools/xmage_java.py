@@ -15,7 +15,7 @@ from typing import cast
 
 from . import paths, xmage_classes, xmage_commander
 from .oracle_counters import PT_COUNTERS, require_counter, xmage_counters
-from .cards import listed
+from .cards import named
 from .given_costs import given_keyed
 from .casting_facts import (
     FACE_DOWN_KEYWORDS,
@@ -182,7 +182,7 @@ ZONE_COUNTS: dict[str, str] = {
 
 @dataclass(frozen=True)
 class Faces:
-    """What the exporter needs of the decks' cards in the store: backs, land backs, loyalty,
+    """What the exporter needs of a dump's cards in the store: backs, land backs, loyalty,
     defense, toughness, mana cost, Saga faces and each face's Oracle text."""
 
     back: dict[str, str]
@@ -195,7 +195,9 @@ class Faces:
     defense: dict[str, int] = field(default_factory=dict)
 
     @staticmethod
-    def load(store: Path, also: Iterable[str] = ()) -> Faces:
+    def load(store: Path, names: Iterable[str]) -> Faces:
+        """The faces of the cards in `names`, usually `scenario_names.named_cards`' of a dump, and
+        of the tokens they make."""
         back: dict[str, str] = {}
         land_back: dict[str, str] = {}
         loyalty: dict[str, int] = {}
@@ -204,7 +206,7 @@ class Faces:
         toughness: dict[str, int] = {}
         sagas: set[str] = set()
         defense: dict[str, int] = {}
-        cards, tokens = listed(store, also)
+        cards, tokens = named(store, names)
         for card in cards:
             faces = cast(list[Json], card["faces"])
             names = [cast(str, f["name"]) for f in faces]
@@ -560,9 +562,7 @@ def battlefield_card(
     )
     riot = re.search(r"(?m)^Riot\b", cards.oracle.get(name, "")) is not None
     silent_alias = (
-        f"vellum_counters_{who}_{index}"
-        if riot or (counters is not None and listens_for_counters_put(cards))
-        else None
+        f"vellum_counters_{who}_{index}" if riot or counters is not None else None
     )
     if lore is not None or name in faces.sagas:
         alias = f"vellum_lore_{who}_{index}"
@@ -571,7 +571,7 @@ def battlefield_card(
         lines.append(f"setLoreAtStart({who}, {java_string(alias)}, {lore or 0});")
     else:
         # XMage's `addCounters` puts counters with an event, which a "whenever one or more
-        # counters are put on" ability of the scenario would trigger on before it starts.
+        # counters are put on" ability would trigger on before the scenario starts.
         # Vellum's setup puts them silently, so the test player puts them on as the first turn
         # begins, under an alias.
         alias = silent_alias
@@ -620,26 +620,13 @@ def battlefield_card(
     if lore is not None:
         return lines
     kind, count = counters_to_add(faces, name, counters)
-    if count and silent_alias:
+    if count:
+        assert silent_alias is not None
         lines.append(
             f"setCountersAtStart({who}, {java_string(silent_alias)}, "
             f"CounterType.{COUNTERS[kind]}, {count});"
         )
-    elif count:
-        lines.append(
-            f"addCounters(1, PhaseStep.{STEPS[start]}, {who}, {quoted}, "
-            f"CounterType.{COUNTERS[kind]}, {count});"
-        )
     return lines
-
-
-def listens_for_counters_put(cards: Cards) -> bool:
-    """Whether a card of the scenario has an ability that triggers on counters put on a
-    permanent ("whenever one or more +1/+1 counters are put on this creature")."""
-    return any(
-        re.search(r"\bcounters? (?:is|are) put on\b", oracle)
-        for oracle in cards.oracle.values()
-    )
 
 
 def counters_to_add(faces: Faces, name: str, counters: Json | None) -> tuple[str, int]:

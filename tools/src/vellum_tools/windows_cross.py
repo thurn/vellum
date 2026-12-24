@@ -368,40 +368,39 @@ def environment(base: dict[str, str] | None = None) -> dict[str, str]:
     return env
 
 
-# Cargo `--config` overrides for the debug Windows cross-build (`client-windows-build` and
-# `just smoke --target windows`): debuginfo and dependency optimization only waste CPU
-# (including C++ `ctt-*` and C `zstd-sys` build scripts). The card-store build-script crates
-# stay at opt-level 1 so the per-set `cards_*` scripts stay fast. `"*"` matches only packages
-# outside the workspace, so the engine's packages, which the root `Cargo.toml` builds at
-# opt-level 1 in `dev`, are named too.
-_CHECK_OPT0_PACKAGES: tuple[str, ...] = (
-    '"*"',
-    *(
-        name
-        for name in workspace.side_packages(paths.ENGINE)
-        if name not in ("vellum_card_build", "vellum_card_store")
-    ),
-    "app_client",
-    "vellum_inspect",
-    "ctt",
-    "ctt-astcenc",
-    "ctt-bc7f",
-    "ctt-etcpak",
-    "fast_image_resize",
-    "fearless_simd",
-    "half",
-    "miniz_oxide",
-)
-CHECK_PROFILE_CONFIG: tuple[str, ...] = tuple(
-    [
+def check_profile_config() -> tuple[str, ...]:
+    """Cargo `--config` overrides for the debug Windows cross-build (`client-windows-build` and
+    `just smoke --target windows`): debuginfo and dependency optimization only waste CPU
+    (including C++ `ctt-*` and C `zstd-sys` build scripts). The card-store build-script crates
+    stay at opt-level 1 so the per-set `cards_*` scripts stay fast. `"*"` matches only packages
+    outside the workspace, so the engine's packages, which the root `Cargo.toml` builds at
+    opt-level 1 in `dev`, are named too."""
+    unoptimized = (
+        '"*"',
+        *(
+            name
+            for name in workspace.side_packages(paths.ENGINE)
+            if name not in ("vellum_card_build", "vellum_card_store")
+        ),
+        "app_client",
+        "vellum_inspect",
+        "ctt",
+        "ctt-astcenc",
+        "ctt-bc7f",
+        "ctt-etcpak",
+        "fast_image_resize",
+        "fearless_simd",
+        "half",
+        "miniz_oxide",
+    )
+    return (
         "profile.dev.debug=0",
-        *(f"profile.dev.package.{pkg}.opt-level=0" for pkg in _CHECK_OPT0_PACKAGES),
+        *(f"profile.dev.package.{pkg}.opt-level=0" for pkg in unoptimized),
         *(
             f"profile.dev.package.{pkg}.opt-level=1"
             for pkg in ("vellum_card_build", "vellum_card_store", "serde_json")
         ),
-    ]
-)
+    )
 
 
 def debug_target_dir(workspace: Path) -> Path:
@@ -422,7 +421,7 @@ def debug_build_command(workspace: Path) -> list[str]:
         release=False,
         target_dir=debug_target_dir(workspace),
         features=("--features", "tools"),
-        config=CHECK_PROFILE_CONFIG,
+        config=check_profile_config(),
     )
 
 

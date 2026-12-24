@@ -6,9 +6,10 @@ side selects that side's packages: the whole workspace less the other side's, as
 a product's `dir` (`dir_packages` in Ignite). Feature resolution then sees one side's packages,
 as it did when each side was a workspace of its own.
 
-This module is apart from `paths` because it reads the root manifest and lists the members'
-directories, and every module that imports it, with each test of one, has those as inputs
-(data/pytest-reads.json).
+The scopes are functions, not constants, because each reads the root manifest and lists the
+members' directories. A file that a module reads while it is imported is an input of every test
+that reaches the module (data/pytest-reads.json), so a constant here made every engine change
+rerun the tests of the card tools.
 """
 
 from __future__ import annotations
@@ -45,10 +46,16 @@ def side_scope(side: Path, *, exclude: tuple[str, ...] = ()) -> list[str]:
     return ["--workspace", *(arg for name in left_out for arg in ("--exclude", name))]
 
 
-# Match the rust-tests product. The frozen opponent has no tests of its own, and the iroh
-# transport and its test relay (`paths.NIGHTLY_PACKAGES`) have a family of their own.
-BUILD_SCOPE: list[str] = side_scope(
-    paths.ENGINE, exclude=("vellum_search_frozen", *paths.NIGHTLY_PACKAGES)
-)
-# What the client's builds name: the client's packages.
-CLIENT_SCOPE: list[str] = side_scope(paths.CLIENT)
+def build_scope() -> list[str]:
+    """What the rust-tests product builds. The frozen opponent has no tests of its own, and the
+    iroh transport and its test relay (`paths.NIGHTLY_PACKAGES`) have a family of their own.
+    """
+    return side_scope(
+        paths.ENGINE, exclude=("vellum_search_frozen", *paths.NIGHTLY_PACKAGES)
+    )
+
+
+def client_scope() -> list[str]:
+    """What the client's builds name: the client's packages of the one workspace, every member
+    but the engine's, which a client command compiles only as dependencies."""
+    return side_scope(paths.CLIENT)

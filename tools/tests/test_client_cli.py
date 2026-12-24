@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from vellum_tools import cli as public_cli
-from vellum_tools import mobile_sdk, paths
+from vellum_tools import mobile_sdk, paths, workspace
 from vellum_tools.client import app, cli, packaging, phone
 
 
@@ -217,7 +217,7 @@ def test_release_build_records_the_local_filing_tools(
 
 def test_tests_run_the_workspace_or_the_named_crates() -> None:
     # The workspace's selection is the client's packages, never the engine's.
-    scope = cli.CLIENT_SCOPE
+    scope = workspace.client_scope()
     assert scope[0] == "--workspace" and "vellum_kernel" in scope
     assert "vellum_inspect" not in scope
     assert cli.test_command([], [], nextest=False) == ["test", "-q", *scope]
@@ -245,7 +245,7 @@ def test_tests_run_the_workspace_or_the_named_crates() -> None:
 
 def test_named_crates_under_nextest_build_what_the_shared_build_built() -> None:
     """Naming packages to cargo changes which features it resolves, so nextest builds the
-    whole workspace, as `SHARED_BUILD` does, and filters the tests instead."""
+    whole workspace, as `shared_build` does, and filters the tests instead."""
     named = cli.test_command(["a", "b"], ["pose", "turn"], nextest=True)
     assert "-p" not in named and "--workspace" in named
     assert named[-2:] == [
@@ -359,7 +359,7 @@ def test_interface_tests_run_the_shared_builds_b3d(
     monkeypatch.setattr(cli, "linked", lambda name: Path("/linked") / name)
     monkeypatch.setattr(cli, "program", lambda name: Path("/built") / name)
     assert cli.main(["test"]) == 0
-    assert ran == [cli.SHARED_BUILD, [str(Path("/built/client")), "test"]]
+    assert ran == [cli.shared_build_arguments(), [str(Path("/built/client")), "test"]]
 
 
 @pytest.mark.parametrize(
@@ -408,7 +408,7 @@ def test_a_named_fixture_builds_only_its_tool_and_records_a_current_pack(
         [
             "build",
             "-q",
-            *cli.CLIENT_SCOPE,
+            *workspace.client_scope(),
             "--profile",
             "test",
             "--features",
@@ -449,7 +449,7 @@ def test_a_missing_pack_is_recorded_and_the_command_run_again(
     assert ran == [
         ["build", "-q", "-p", "vellum_inspect", "--bin", "client"],
         [str(Path("/linked/client")), "tree", "verbs-zones"],
-        cli.SHARED_BUILD,
+        cli.shared_build_arguments(),
         [str(Path("/linked/record"))],
         [str(Path("/linked/client")), "tree", "verbs-zones"],
     ]
@@ -641,7 +641,7 @@ cli.paths.build_lock = lambda: root / 'build.lock'
 
 def cargo(arguments, env=None):
     assert env is None
-    assert arguments == cli.SHARED_BUILD
+    assert arguments == cli.shared_build_arguments()
     try:
         with cli.system.file_lock(cli.paths.build_lock(), timeout=0):
             raise AssertionError('cargo started outside the build lock')

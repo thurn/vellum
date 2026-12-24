@@ -8,8 +8,9 @@ Run from the repository's root as `python -m vellum_tools.ignite.python <verb> <
   addition to the family's own `inputs` in the manifest.
   A check's name always starts with its family and a colon-free `pytest:<path>::<test>` form, so
   a bare `pytest` or a name without the family prefix is never listed.
-- `reads` runs both projects' tests and adds the repository files their modules read at run
-  time to `data/pytest-reads.json` (see `vellum_tools.ignite.pytest_reads`).
+- `reads [<project>/<test file>...]` runs the test files named, or both projects' whole suites,
+  and adds what they read at run time to `data/pytest-reads.json` (see
+  `vellum_tools.ignite.pytest_reads`).
 - `run <family> <check>...` runs the checks named and writes one JSON line per check that
   reached a verdict to the file named by `IGNITE_RESULTS`: `{"check", "outcome"}` and, for a
   failure, `at` and `message`. A check the tool ended without judging (a crash of black, a
@@ -18,13 +19,20 @@ Run from the repository's root as `python -m vellum_tools.ignite.python <verb> <
 A check is a whole project for `black` and `pyre` (`black:tools`, `pyre:efficiency`), which
 cannot check a part of one, and one test for `pytest` (`pytest:<project>/<node id>`).
 
-A pytest test's inputs are its file, the modules its file imports directly or indirectly (found
-with `ast`, from `tools/src` or `efficiency/src` and the test files), and its fixtures: the
-`conftest.py` files that apply to it, with what they import. Editing one module therefore
-changes the input hash of the tests that reach it and of no others. To those it adds the files
-that `data/pytest-reads.json` says the reached modules read at run time, and the reads plugin
-(`vellum_tools.ignite.pytest_reads`, loaded for every pytest check) fails a test that reads a
-tracked file the record does not list.
+A pytest test's inputs are its file and the `conftest.py` files that apply to it, every module
+that loading those imports (found with `ast`, from `tools/src` or `efficiency/src` and the test
+files), and what `data/pytest-reads.json` lists for any of them:
+
+- for a module, the files it reads while it is being imported;
+- for a test file, the files its tests read while they run, and the modules they load then: an
+  `import` inside a function runs only when the function does.
+
+The reads plugin (`vellum_tools.ignite.pytest_reads`, loaded for every pytest check) fails a test
+that reads a tracked file or loads a module that is not among its inputs. Following every `import`
+inside a function instead, and giving a test every file that any function of a module it reaches
+can read, once made nearly all of `engine/`, `data/` and `tools/src` an input of 170 test files:
+100 modules import each other in a circle through such imports. On December 23, 2026 those tests
+would have been selected by 460 of the day's 623 commits.
 
 `pytest` has no skipped outcome in Ignite's vocabulary, and a skipped test is neither a failure
 nor evidence of a regression, so a skipped test (and an expected failure) is reported as a pass
@@ -40,7 +48,8 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Iterable, Mapping, Sequence
+import tempfile
+from collections.abc import Container, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -66,13 +75,15 @@ MESSAGE_LIMIT = 300
 
 # The record, relative to the repository's root.
 RECORD = "data/pytest-reads.json"
+# Set by `reads` to the folder where each pytest process writes what it saw.
 RECORD_ENV = "IGNITE_RECORD_READS"
 # The repository's root, set by the adapter's `run`; without it the plugin asks git.
 ROOT_ENV = "IGNITE_REPO_ROOT"
 
 
 def load_record(root: Path) -> dict[str, list[str]]:
-    """The record: each module file mapped to the paths it reads. A missing record is empty."""
+    """The record: each module or test file mapped to the paths it reads. A missing record is
+    empty."""
     path = root / RECORD
     if not path.exists():
         return {}
@@ -140,13 +151,49 @@ def module_name(path: Path, project: Path) -> str | None:
     return ".".join(parts) or None
 
 
-def imported(source: str, module: str, package: bool, known: set[str]) -> set[str]:
-    """The modules of `known` that the source of `module` imports, with their parent packages.
-    `package` says whether `module` is a package's `__init__`, which relative imports start from.
-    """
+def load_time_nodes(tree: ast.AST) -> Iterator[ast.AST]:
+    """The nodes of a module that run when it is imported: all but the bodies of functions and of
+    `if TYPE_CHECKING:`."""
+    todo: list[ast.AST] = [tree]
+    while todo:
+        node = todo.pop()
+        yield node
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if isinstance(node, ast.If) and "TYPE_CHECKING" in ast.unparse(node.test):
+            todo.extend(node.orelse)
+            continue
+        todo.extend(ast.iter_child_nodes(node))
+
+
+def known_module(name: str, known: Container[str]) -> str:
+    """The module of `known` that holds `name`, which is that module or a name in it
+    (`pkg.paths.REPO`), or an empty string."""
+    while name and name not in known:
+        name = name.rpartition(".")[0]
+    return name
+
+
+def known_modules(names: Iterable[str], known: Container[str]) -> set[str]:
+    """The modules of `known` that importing `names` loads, with their parent packages."""
+    found: set[str] = set()
+    for name in names:
+        parts = known_module(name, known).split(".")
+        for n in range(1, len(parts) + 1):
+            if (outer := ".".join(parts[:n])) in known:
+                found.add(outer)
+    return found
+
+
+def imported(
+    source: str, module: str, package: bool, known: Container[str]
+) -> set[str]:
+    """The modules of `known` that importing `module`, whose source this is, imports, with their
+    parent packages. `package` says whether `module` is a package's `__init__`, which relative
+    imports start from."""
     here = module.split(".") if package else module.split(".")[:-1]
     names: set[str] = set()
-    for node in ast.walk(ast.parse(source)):
+    for node in load_time_nodes(ast.parse(source)):
         if isinstance(node, ast.Import):
             names.update(a.name for a in node.names)
         elif isinstance(node, ast.ImportFrom):
@@ -158,18 +205,7 @@ def imported(source: str, module: str, package: bool, known: set[str]) -> set[st
             names.add(start)
             # `from . import paths` imports a module; `from .paths import REPO` a name in one.
             names.update(f"{start}.{a.name}" for a in node.names)
-    found: set[str] = set()
-    for name in names:
-        while name and name not in known:
-            name = name.rpartition(".")[0]
-        if name:
-            parts = name.split(".")
-            found.update(
-                ".".join(parts[:n])
-                for n in range(1, len(parts) + 1)
-                if ".".join(parts[:n]) in known
-            )
-    return found
+    return known_modules(names, known)
 
 
 def project_files(project: Path) -> dict[str, Path]:
@@ -184,13 +220,31 @@ def project_files(project: Path) -> dict[str, Path]:
     return files
 
 
-def import_graph(files: Mapping[str, Path]) -> dict[str, set[str]]:
-    """Each module, mapped to the modules it imports directly."""
-    known = set(files)
-    return {
-        name: imported(file.read_text(), name, file.name == "__init__.py", known)
-        for name, file in files.items()
-    }
+class ImportGraph(Mapping[str, set[str]]):
+    """Each module of `files`, mapped to the modules that importing it imports directly. A
+    module's file is parsed when it is first asked for, so a run of a few tests parses only
+    what they reach."""
+
+    def __init__(self, files: Mapping[str, Path]) -> None:
+        self.files: Mapping[str, Path] = files
+        self.parsed: dict[str, set[str]] = {}
+
+    def __getitem__(self, name: str) -> set[str]:
+        if name not in self.parsed:
+            file = self.files[name]
+            package = file.name == "__init__.py"
+            self.parsed[name] = imported(file.read_text(), name, package, self.files)
+        return self.parsed[name]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.files)
+
+    def __len__(self) -> int:
+        return len(self.files)
+
+
+def import_graph(files: Mapping[str, Path]) -> ImportGraph:
+    return ImportGraph(files)
 
 
 def reached(graph: Mapping[str, set[str]], starts: Iterable[str]) -> set[str]:
@@ -205,7 +259,7 @@ def reached(graph: Mapping[str, set[str]], starts: Iterable[str]) -> set[str]:
     return seen
 
 
-def conftests(test_module: str, known: set[str]) -> list[str]:
+def conftests(test_module: str, known: Container[str]) -> list[str]:
     """The `conftest` modules that apply to a test module: one in each package from `tests` down
     to the test's own."""
     parts = test_module.split(".")[:-1]
@@ -225,19 +279,45 @@ def test_inputs(
     record: Mapping[str, Iterable[str]] | None = None,
 ) -> list[str]:
     """The paths, from `root`, that the tests in `test_file` (relative to `project`) read: the
-    file, its fixtures, every module either imports, and the files those modules read at run
-    time according to `record` (see `vellum_tools.ignite.pytest_reads`)."""
+    file, its fixtures, every module that loading either imports, and what `record` lists for any
+    of those (the module's docstring says what it holds)."""
     module = module_name(project / test_file, project)
     if module is None:
         return [(project / test_file).relative_to(root).as_posix()]
-    starts = [module, *conftests(module, set(files))]
-    modules = {
-        files[name].relative_to(root).as_posix()
-        for name in reached(graph, starts)
-        if name in files
-    }
-    data = module_reads(record or {}, modules, lambda path: (root / path).exists())
-    return sorted(modules | data)
+    record = record or {}
+    paths = {name: file.relative_to(root).as_posix() for name, file in files.items()}
+    names = {path: name for name, path in paths.items()}
+    modules: set[str] = set()
+    todo = {module, *conftests(module, files)}
+    while todo:
+        found = reached(graph, todo) - modules
+        modules |= found
+        todo = {
+            loaded
+            for name in found
+            if name in paths
+            for loaded in recorded_modules(paths[name], record, names)
+        }
+        todo = known_modules(todo, files) - modules
+    sources = {paths[name] for name in modules if name in paths}
+    data = module_reads(record, sources, lambda path: (root / path).exists())
+    return sorted(sources | data)
+
+
+def recorded_modules(
+    path: str, record: Mapping[str, Iterable[str]], names: Mapping[str, str]
+) -> set[str]:
+    """The modules that `record` says the module file `path` loads. A package that lists its own
+    folder imports each module it finds there, as `phase_draft.bridge` does. `names` gives each
+    module file's module."""
+    found: set[str] = set()
+    folder = path.removesuffix("/__init__.py")
+    for read in record.get(path, ()):
+        if read in names:
+            found.add(names[read])
+        elif read == folder:
+            found.update(n for p, n in names.items() if p.rpartition("/")[0] == folder)
+    return found
 
 
 # --- list ---
@@ -431,35 +511,68 @@ def run_pytest(project: Project, nodes: list[str], root: Path, results: Path) ->
     )
 
 
-def record_reads(root: Path) -> int:
-    """Runs every test of both projects in one process each with the reads plugin recording,
-    which adds what they read to the record. Returns the worst pytest exit code."""
+def record_reads(root: Path, names: Sequence[str] = ()) -> int:
+    """Runs the test files `names` (`tools/tests/test_x.py`), or every test of both projects, with
+    the reads plugin recording, and adds what they read to the record. Returns the worst pytest
+    exit code."""
     worst = 0
     for project in PROJECTS:
-        if not (root / project.folder).is_dir():
+        folder = root / project.folder
+        prefix = f"{project.folder}/"
+        nodes = [n.removeprefix(prefix) for n in names if n.startswith(prefix)]
+        if not folder.is_dir() or (names and not nodes):
             continue
-        done = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "pytest",
-                "-q",
-                "-o",
-                "addopts=",
-                "-p",
-                "no:cacheprovider",
-                "-p",
-                "vellum_tools.ignite.pytest_reads",
-            ],
-            cwd=root / project.folder,
-            env={
-                **os.environ,
-                RECORD_ENV: "1",
-                ROOT_ENV: str(root),
-            },
-        )
-        worst = max(worst, done.returncode)
+        with tempfile.TemporaryDirectory(prefix="vellum-pytest-reads-") as seen:
+            done = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pytest",
+                    "-q",
+                    "-o",
+                    "addopts=",
+                    "-p",
+                    "no:cacheprovider",
+                    "-p",
+                    "vellum_tools.ignite.pytest_reads",
+                    "-n",
+                    str(WORKERS),
+                    *nodes,
+                ],
+                cwd=folder,
+                env={**os.environ, RECORD_ENV: seen, ROOT_ENV: str(root)},
+            )
+            worst = max(worst, done.returncode)
+            add_to_record(
+                root, [json.loads(f.read_text()) for f in Path(seen).iterdir()]
+            )
     return worst
+
+
+def add_to_record(root: Path, seen: Iterable[Mapping[str, Iterable[str]]]) -> None:
+    """Adds what each process of a recording run saw to the record. A test file's entry leaves
+    out what is an input of its tests without one."""
+    merged: dict[str, set[str]] = {k: set(v) for k, v in load_record(root).items()}
+    for reads in seen:
+        for key, paths in reads.items():
+            merged.setdefault(key, set()).update(paths)
+    for project in PROJECTS:
+        folder = root / project.folder
+        files = project_files(folder)
+        graph = import_graph(files)
+        tests = f"{project.folder}/{TESTS_DIR}/"
+        for key in [k for k in merged if k.startswith(tests)]:
+            others = {k: v for k, v in merged.items() if k != key}
+            test_file = key.removeprefix(f"{project.folder}/")
+            covered = set(test_inputs(test_file, folder, files, graph, root, others))
+            merged[key] = {p for p in merged[key] if not covers(covered, p)}
+    write_record(root, merged)
+
+
+def covers(paths: Container[str], path: str) -> bool:
+    """Whether `paths` holds `path` or a folder that holds it, whose tree ID covers it."""
+    parts = path.split("/")
+    return any("/".join(parts[:n]) in paths for n in range(1, len(parts) + 1))
 
 
 def append(results: Path, lines: Iterable[dict[str, Any]]) -> None:
@@ -541,7 +654,7 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
 def main(argv: Sequence[str]) -> int:
     root = Path.cwd()
     if argv[:1] == ["reads"]:
-        return record_reads(root)
+        return record_reads(root, argv[1:])
     if len(argv) < 2 or argv[0] not in ("list", "run") or argv[1] not in FAMILIES:
         print(__doc__, file=sys.stderr)
         return 1

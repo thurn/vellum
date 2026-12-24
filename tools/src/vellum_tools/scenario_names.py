@@ -23,6 +23,10 @@ def token_combat_facts(tokens: Iterable[Json]) -> dict[str, tuple[str, str]]:
     }
 
 
+# The fields of a player's setup that list cards by name.
+SETUP_ZONES = ("hand", "graveyard", "exile", "library", "command", "sideboard")
+
+
 def named_cards(entries: Iterable[Json]) -> list[str]:
     """The distinct card names the oracle exporters need, including cards in starting zones."""
     names: set[str] = set()
@@ -31,7 +35,7 @@ def named_cards(entries: Iterable[Json]) -> list[str]:
         for setup in cast(
             list[Json], cast(Json, e.get("setup", {})).get("players", [])
         ):
-            for zone in ("hand", "graveyard", "exile", "library"):
+            for zone in SETUP_ZONES:
                 names.update(cast(list[str], setup.get(zone, [])))
             names.update(
                 cast(str, permanent["card"])

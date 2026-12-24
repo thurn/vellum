@@ -52,9 +52,16 @@ XMAGE_CARDS = {
 }
 
 
+def fixture_faces() -> xmage_java.Faces:
+    """The faces of the fixture's cards, which most entries made here are changed copies of. A
+    test that puts another card in an entry loads the faces by name itself."""
+    names = card_facts.named_cards(json.loads(FIXTURE.read_text()))
+    return xmage_java.Faces.load(card_store.STORE, [*names, *XMAGE_CARDS])
+
+
 def exports(known: set[str] = XMAGE_CARDS) -> dict[str, xmage_java.Export]:
     dump = json.loads(FIXTURE.read_text())
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     return {e.scenario: e for e in xmage_export.export_all(dump, faces, known)}
 
 
@@ -133,7 +140,7 @@ def test_counter_assertion_is_exported(kind: str, oracle_kind: str) -> None:
         if a.get("assertion", {}).get("assert") == "Counters"
     )
     assertion.update(kind=kind, count=2)
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     (export,) = xmage_export.export_all([entry], faces, XMAGE_CARDS)
     assert export.unsupported is None
     assert any(f"CounterType.{oracle_kind}, 2)" in line for line in export.body)
@@ -163,7 +170,7 @@ def test_counter_setup_and_missing_counter_in_mixed_batch() -> None:
         if action.get("assertion", {}).get("assert") == "Counters":
             action["assertion"].update(kind="Duty", count=1)
 
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     exports_list = xmage_export.export_all(
         [supported, missing_setup, missing_assert], faces, XMAGE_CARDS
     )
@@ -208,7 +215,7 @@ def test_player_counters_are_set_up_and_asserted_for_the_correct_seat() -> None:
         "kind": "Energy",
         "count": 3,
     }
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     (export,) = xmage_export.export_all([entry], faces, XMAGE_CARDS)
     assert export.unsupported is None
     assert "setStartingCounters(playerA, CounterType.ENERGY, 3);" in export.body
@@ -254,7 +261,7 @@ def test_xmage_restores_the_draw_only_after_a_later_upkeep_setup(
         e for e in json.loads(FIXTURE.read_text()) if e["card"] == "Mana Drain"
     )
     entry["setup"].update(turn=turn, step=step)
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_java.Export(entry["card"], entry["name"], "upkeep")
     xmage.Exporter(entry, faces, export).arrange()
     assert any("useNextSkipStep" in line for line in export.body) is restores_draw
@@ -271,7 +278,7 @@ def test_xmage_skips_opening_main_lore_only_when_the_setup_has_reached_main(
         e for e in json.loads(FIXTURE.read_text()) if e["card"] == "Mana Drain"
     )
     entry["setup"]["step"] = step
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_java.Export(entry["card"], entry["name"], "opening_main")
     xmage.Exporter(entry, faces, export).arrange()
     assert ("skipOpeningMainLore();" in export.body) is skips_lore
@@ -294,7 +301,7 @@ def test_xmage_cannot_start_the_main_phase_with_a_setup_trigger_pending() -> Non
     entry["trace"][0]["stack"] = [
         {"name": "Elite Spellbinder", "spell": False, "controller": 0}
     ]
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
     assert export.unsupported == "a setup trigger pending at the first main phase"
     assert export.body == []
@@ -307,7 +314,7 @@ def test_xmage_rejects_a_repeated_combat_in_the_same_turn() -> None:
     turn = entry["trace"][0]["turn"]
     entry["trace"][0].update(turn=turn, step="PostcombatMain")
     entry["trace"][1].update(turn=turn, step="BeginningOfCombat")
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
 
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
 
@@ -329,7 +336,7 @@ def test_a_decision_answered_for_a_controlled_player_is_scripted_as_theirs() -> 
     entry["trace"][i] |= {"decider": 1, "decides_for": 0}
     for forced in entry["trace"][i + 1]["forced"]:
         forced |= {"player": 1, "decides_for": 0}
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     (export,) = xmage_export.export_all([entry], faces, XMAGE_CARDS)
     assert export.unsupported is None, export.unsupported
     drain = (
@@ -404,7 +411,7 @@ def test_an_unless_cost_taps_the_recorded_land_before_the_resolution(
         {"action": "Answer", "player": 1, "kind": "YesNo", "pick": {"pick": answer}},
         life,
     ]
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     (export,) = xmage_export.export_all([entry], faces, XMAGE_CARDS | {commons})
     assert export.unsupported is None
     taps = [i for i, line in enumerate(export.body) if line.startswith("tapSource(")]
@@ -561,7 +568,7 @@ def test_recorded_mana_sources_are_replayed_with_a_land_type_changer_in_hand() -
             },
         ],
     )
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     known = XMAGE_CARDS | {"Ancient Tomb", "Blood Moon", "Volcanic Island"}
 
     export = xmage_export.export_one(entry, 1, faces, known)
@@ -585,7 +592,7 @@ def test_payments_are_left_to_xmage_where_land_types_change() -> None:
         {"source": "Plains", "color": color, "amount": 1, "restricted": False}
         for color in ("White", "Black")
     ]
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
     assert export.unsupported is None, export.unsupported
     assert not any(line.startswith("tapSource(") for line in export.body)
@@ -751,7 +758,7 @@ def test_activation_replays_recorded_mana_with_land_type_changer_in_hand() -> No
             },
         ],
     }
-    faces = xmage_java.Faces.load(card_store.STORE, also=cards)
+    faces = xmage_java.Faces.load(card_store.STORE, cards)
     export = xmage_export.export_one(entry, 1, faces, set(cards))
     assert export.unsupported is None, export.unsupported
     assert [
@@ -884,7 +891,7 @@ def test_activation_replays_recorded_mana_from_added_basic_land_type() -> None:
             },
         ],
     }
-    faces = xmage_java.Faces.load(card_store.STORE, also=cards)
+    faces = xmage_java.Faces.load(card_store.STORE, cards)
     export = xmage_export.export_one(entry, 1, faces, set(cards))
     assert export.unsupported is None, export.unsupported
     assert [
@@ -931,7 +938,7 @@ def test_a_payment_xmage_chooses_is_unsupported_beside_a_source_that_asks_a_mana
     battlefield = entry["setup"]["players"][0]["battlefield"]
     for land in ("Reflecting Pool", "Island"):
         battlefield.append({**battlefield[0], "card": land})
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     faces.oracle["Reflecting Pool"] = (
         "{T}: Add one mana of any type that a land you control could produce."
     )
@@ -949,7 +956,7 @@ def test_an_accented_card_is_exported_in_xmages_spelling() -> None:
     dump = json.loads(FIXTURE.read_text())
     entry = json.loads(json.dumps(next(e for e in dump if e["name"] == name)))
     entry = json.loads(json.dumps(entry).replace("Island", "Islând"))
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
     assert export.unsupported is None, export.unsupported
     java = "\n".join(export.body)
@@ -976,7 +983,7 @@ def test_tapped_assertions_are_skipped_after_xmage_chose_a_payments_sources() ->
         "card": "Plains",
         "count": 1,
     }
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
     assert export.unsupported is None, export.unsupported
     assert not any("assertTapped" in line for line in export.body)
@@ -998,7 +1005,7 @@ def test_die_rolls_replay_vellums_results() -> None:
     )
     # A d20 that player B rolled before the action at the third position, as Vellum rolls it.
     entry["trace"][2]["rolls"] = [{"player": 0, "sides": 20, "result": 15}]
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
     assert export.unsupported is None, export.unsupported
     assert "setDieRollResult(playerB, 15);" in export.body
@@ -1015,7 +1022,7 @@ def test_a_look_at_a_library_left_unordered_at_the_end_is_unsupported() -> None:
     )
     entry["trace"][-1]["kind"] = "ChooseObject"
     entry["trace"][-1]["purpose"] = "arrange"
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
     assert (
         export.unsupported == "a look at the top of a library left unordered at the end"
@@ -1035,7 +1042,7 @@ def test_upkeep_payment_granted_to_creatures_is_unsupported_in_turn_1() -> None:
     entry["setup"]["players"][1]["battlefield"].append(
         {"card": name, "tapped": False, "face": 0, "counters": None}
     )
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     faces.oracle[name] = (
         'All creatures have "At the beginning of your upkeep, destroy this creature unless '
         'you pay {1}."'
@@ -1060,7 +1067,7 @@ def test_cumulative_upkeep_of_player_b_is_unsupported_after_its_first_upkeep() -
     entry["setup"]["players"][1]["battlefield"].append(
         {"card": name, "tapped": False, "face": 0, "counters": None}
     )
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     faces.oracle[name] = "Cumulative upkeep {1}"
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS | {name})
     assert export.unsupported is not None
@@ -1348,7 +1355,7 @@ def test_revealed_library_card_choice_uses_xmages_target_queue() -> None:
         "cards": {source: {"faces": [{"name": source, "abilities": [ability]}]}},
     }
     export = xmage_java.Export(card=source, scenario="reveal", method="reveal")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position.of(
         {
             "turn": 1,
@@ -1385,7 +1392,7 @@ def test_resolving_mana_colors_export_as_one_distribution(
         "cards": {},
     }
     export = xmage_java.Export(card="Test", scenario="mana colors", method="colors")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position(
         turn=1,
         step="PrecombatMain",
@@ -1429,7 +1436,7 @@ def test_untap_shortcut_is_optional_before_explicit_land_picks() -> None:
     export = xmage_java.Export(
         card=source, scenario="untap choices", method="untap_choices"
     )
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position(
         turn=1,
         step="End",
@@ -1476,7 +1483,7 @@ def test_a_returning_cards_copy_choice_is_queued_for_xmage() -> None:
         "actions": [],
     }
     export = xmage_java.Export(card=copier, scenario="returning copy", method="copy")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position.of(
         {
             "turn": 1,
@@ -1541,7 +1548,7 @@ def scry_answers(*picks: card_facts.Json) -> list[str]:
         },
     }
     export = xmage_java.Export(card="Battlewise Valor", scenario="scry", method="scry")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position.of(
         {
             "turn": 1,
@@ -1604,7 +1611,7 @@ def test_a_may_beside_an_optional_choice_is_answered_as_a_yes_or_no() -> None:
         },
     }
     export = xmage_java.Export(card="Saga", scenario="may", method="may")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position.of(
         {
             "turn": 1,
@@ -1633,7 +1640,7 @@ def test_surveil_queues_the_kept_cards_from_the_bottom_up() -> None:
     export = xmage_java.Export(
         card="Otherworldly Gaze", scenario="surveil", method="surveil"
     )
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position.of(
         {
             "turn": 1,
@@ -1684,7 +1691,7 @@ def test_a_discard_of_the_whole_hand_queues_no_picks(
     }
     source = "Bazaar of Baghdad"
     export = xmage_java.Export(card=source, scenario="discard", method="discard")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position.of(
         {
             "turn": 1,
@@ -1712,7 +1719,7 @@ def test_what_pays_a_cost_is_told_by_the_prompts_purpose() -> None:
         "actions": [],
     }
     export = xmage_java.Export(card="Aang's Iceberg", scenario="costs", method="costs")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position(
         turn=1,
         step="PrecombatMain",
@@ -2383,9 +2390,7 @@ def test_exact_mana_values_keep_each_snapshot_controllers_identity() -> None:
         for seat, value in [(1, 2), (0, 0)]
     ]
     entry["trace"] = [entry["trace"][0]] * 3
-    export = xmage_export.export_one(
-        entry, 1, xmage_java.Faces.load(card_store.STORE), XMAGE_CARDS
-    )
+    export = xmage_export.export_one(entry, 1, fixture_faces(), XMAGE_CARDS)
     assert not export.unsupported
     assert not export.skipped
     for player, value in [("playerA", 2), ("playerB", 0)]:
@@ -2393,9 +2398,7 @@ def test_exact_mana_values_keep_each_snapshot_controllers_identity() -> None:
         assert any(expression in line for line in export.body)
 
     entry["trace"][0] = {**entry["trace"][0], "kind": "ChooseUpTo"}
-    export = xmage_export.export_one(
-        entry, 1, xmage_java.Faces.load(card_store.STORE), XMAGE_CARDS
-    )
+    export = xmage_export.export_one(entry, 1, fixture_faces(), XMAGE_CARDS)
     assert export.skipped == ["ManaValue: in the middle of a ChooseUpTo decision"]
 
 
@@ -2425,7 +2428,7 @@ def test_a_may_search_with_no_matches_queues_no_target_skip() -> None:
     export = xmage_java.Export(
         card="Liliana's Shade", scenario="empty search", method="emptySearch"
     )
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     position = xmage.Position(
         turn=1,
         step="PrecombatMain",
@@ -2472,7 +2475,7 @@ def test_payments_with_mana_choice_replay_recorded_taps_when_made_text_matches()
     ]
     for pos in later:
         pos["taps"] = []
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
     assert export.unsupported is None, export.unsupported
     tap = 'tapSource(1, PhaseStep.PRECOMBAT_MAIN, playerB, "Plains", "{T}: Add {W}");'
@@ -2485,7 +2488,7 @@ def test_shared_scenario_is_unsupported() -> None:
         "name": "shared",
         "setup": {"shared": {"library": ["Island"], "graveyard": []}},
     }
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = fixture_faces()
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
     assert export.unsupported == "no oracle plays a shared library"
 
@@ -2550,7 +2553,7 @@ def test_conditional_dig_groups_the_number_of_hand_picks_asked_at_resolution(
         "cards": {source: {"faces": [{"name": source, "abilities": [ability]}]}},
     }
     export = xmage_java.Export(card=source, scenario="dig", method="dig")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     trace: card_facts.Json = {
         "turn": 1,
         "step": "PrecombatMain",
@@ -2652,7 +2655,7 @@ def test_automatic_dig_queues_each_complete_look_in_resolution_order(
         ],
     }
     export = xmage_java.Export(card=source, scenario="dig", method="dig")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     if isinstance(take, int):
         writer.take_pending = source
     writer.run()
@@ -2726,7 +2729,7 @@ def test_a_stop_before_a_targeted_step_trigger_is_unsupported(in_setup: bool) ->
             }
         ]
     export = xmage_java.Export(card="Bones", scenario="stop", method="stop")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     with pytest.raises(card_facts.Unsupported):
         xmage_guards.refuse_targeted_step_trigger(writer, "BeginningOfCombat")
     xmage_guards.refuse_targeted_step_trigger(writer, "End")
@@ -2779,7 +2782,7 @@ def test_an_unresolved_optional_cast_trigger_at_stop_is_unsupported() -> None:
     export = xmage_java.Export(
         card="Ancient Cornucopia", scenario="stop", method="stop"
     )
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     writer.trace = [
         xmage.Position.of(t) for t in cast(list[card_facts.Json], entry["trace"])
     ]
@@ -2834,7 +2837,7 @@ def test_an_assertion_of_the_other_player_waits_for_the_object_to_resolve() -> N
             ],
         }
         export = xmage_java.Export(card="Priest", scenario="wait", method="wait")
-        writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+        writer = xmage.Exporter(entry, fixture_faces(), export)
         writer.trace = [
             xmage.Position.of(t) for t in cast(list[card_facts.Json], entry["trace"])
         ]
@@ -2885,7 +2888,7 @@ def test_refuses_stop_with_targeted_enters_spell_on_stack() -> None:
         },
     }
     export = xmage_java.Export(card="Otepec Huntmaster", scenario="stop", method="stop")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     writer.trace = [
         xmage.Position.of(t) for t in cast(list[card_facts.Json], entry["trace"])
     ]
@@ -2915,7 +2918,7 @@ def test_an_untapped_time_vault_in_player_a_setup_is_unsupported() -> None:
         "cards": {"Time Vault": {"faces": [{"name": "Time Vault"}]}},
     }
     export = xmage_java.Export(card="Time Vault", scenario="vault", method="vault")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     writer.cards.oracle["Time Vault"] = oracle
     untapped: card_facts.Json = {"card": "Time Vault", "tapped": False}
     with pytest.raises(card_facts.Unsupported, match="untapped Time Vault"):
@@ -2951,7 +2954,7 @@ def test_becomes_untapped_triggers_with_a_tapped_entry_are_unsupported() -> None
         "cards": {"Wake Thrasher": {"faces": [{"name": "Wake Thrasher"}]}},
     }
     export = xmage_java.Export(card="Wake Thrasher", scenario="s", method="s")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     writer.cards.oracle["North Pole Gates"] = "This land enters tapped."
     writer.cards.oracle["Wake Thrasher"] = (
         "Whenever a permanent you control becomes untapped, this creature gets +1/+1."
@@ -2982,7 +2985,7 @@ def test_a_setup_starting_at_a_targeted_main_phase_trigger_is_unsupported() -> N
         "cards": {"Carpet": {"faces": [{"name": "Carpet", "abilities": [trigger]}]}},
     }
     export = xmage_java.Export(card="Carpet", scenario="start", method="start")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     with pytest.raises(card_facts.Unsupported):
         xmage_guards.refuse_targeted_start_trigger(writer)
     writer.setup["step"] = "Upkeep"
@@ -3035,7 +3038,7 @@ def test_a_setup_permanent_choosing_a_player_is_unsupported() -> None:
         "cards": {"Stuffy Doll": {"faces": [{"name": "Stuffy Doll"}]}},
     }
     export = xmage_java.Export(card="Stuffy Doll", scenario="doll", method="doll")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     writer.cards.oracle["Stuffy Doll"] = "As Stuffy Doll enters, choose a player."
     with pytest.raises(card_facts.Unsupported, match="Stuffy Doll"):
         xmage_guards.refuse_setup_player_choice(writer, {"card": "Stuffy Doll"})
@@ -3060,7 +3063,7 @@ def test_a_setup_discard_replacement_with_a_hand_is_unsupported() -> None:
         "cards": {"Mox Diamond": {"faces": [{"name": "Mox Diamond"}]}},
     }
     export = xmage_java.Export(card="Mox Diamond", scenario="mox", method="mox")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     writer.cards.oracle["Mox Diamond"] = (
         "If this artifact would enter, you may discard a land card instead."
     )
@@ -3235,7 +3238,7 @@ def test_empty_hidden_pick_after_resolution_declines_if_asked() -> None:
         "cards": {card: {"faces": [{"name": card, "abilities": [ability]}]}},
     }
     export = xmage_java.Export(card=card, scenario="no Equipment", method="none")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     before = xmage.Position.of(
         {
             "turn": 3,
@@ -3580,7 +3583,7 @@ def test_hidden_hand_pick_routes_put_into_play_to_choice_queue(
         },
     }
     export = xmage_java.Export(card=source, scenario="put", method="put")
-    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer = xmage.Exporter(entry, fixture_faces(), export)
     pos = xmage.Position.of(
         {
             "turn": 1,

@@ -37,11 +37,18 @@ uses the default WSL distribution, which needs Linux `uv` on its path or in
 installs the locked dependencies in a separate Linux environment and runs Pyre
 from each project's directory in the lease.
 
-A pytest check's inputs are its test file, the modules it imports and the files
-`data/pytest-reads.json` says those modules read at run time. A test whose code
-opens a tracked file that the record does not list fails with the entry to add,
-so when new code reads a data file, add it there or run
-`uv run --project tools python -m vellum_tools.ignite.python reads`.
+A pytest check's inputs are its test file, the modules that importing it loads,
+and what `data/pytest-reads.json` lists for them: the files and modules a test
+file's tests read or load while they run (an `import` inside a function counts
+only here), and the files a module reads while it is imported. A test whose code
+opens a tracked file or loads a module that is not among its inputs fails with
+the entry to add. Add it, or run
+`uv run --project tools python -m vellum_tools.ignite.python reads <test file>`.
+Add by hand what a program that a test starts reads, which nothing checks.
+
+Don't read a file when a module is imported (`TABLE = load(PATH)`). The file is
+then an input of every test that reaches the module, and each change to it
+reruns them all. Read it in a function instead.
 
 `src/vellum_tools/model_trial/` is `just model-trial`, which runs model trials.
 In a trial, the pool works real tickets on one model (the source arm, which

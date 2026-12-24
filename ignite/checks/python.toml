@@ -64,10 +64,17 @@ inputs = [
   "tools/src/vellum_tools/ignite/names.py",
 ]
 
-# Tests: one check per test. A test's own inputs are its file, the modules it imports
-# (directly or not), its conftest files and the files data/pytest-reads.json says those
-# modules read at run time; these are what every test reads. The adapter's reads plugin
-# fails a test that reads a tracked file the record does not list.
+# Tests: one check per test. A test's own inputs are its file, its conftest files, the modules
+# that loading those imports (directly or not) and what data/pytest-reads.json says any of them
+# reads or loads at run time. The adapter's reads plugin fails a test that reads a tracked file or
+# loads a module that is not among them.
+#
+# The `inputs` below are only what every test reads. A data file or a folder of fixtures here
+# selects every test for each change to it: on December 23, 2026 17 landings changed
+# `tools/tests/fixtures` or the record, and each selected all 4,100 tests of every landing that
+# was then checking its next pass. The record needs no place here: tests read files directly
+# in `data/`, so Ignite lists the family again after any change in that folder, and a changed
+# entry changes the inputs of the tests it belongs to.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.pytest]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
@@ -90,11 +97,7 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.python run p
 inputs = [
   "tools/pyproject.toml",
   "tools/uv.lock",
-  "tools/tests/fixtures",
   "efficiency/pyproject.toml",
-  "data/card-store.tsv",
-  "data/catalogs.json",
-  "data/pytest-reads.json",
   "tools/src/vellum_tools/ignite/python.py",
   "tools/src/vellum_tools/ignite/pytest_reads.py",
   "tools/src/vellum_tools/__init__.py",

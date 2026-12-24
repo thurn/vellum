@@ -10,13 +10,16 @@ from .. import paths as repo_paths
 from .. import workspace
 from . import paths
 
-BUILD: list[str] = [
-    "test",
-    "-q",
-    *workspace.CLIENT_SCOPE,
-    "--no-run",
-    "--message-format=json-render-diagnostics",
-]
+
+def build_command() -> list[str]:
+    """Cargo's arguments that build every test binary of the client and name them."""
+    return [
+        "test",
+        "-q",
+        *workspace.client_scope(),
+        "--no-run",
+        "--message-format=json-render-diagnostics",
+    ]
 
 
 def run(arguments: list[str], packages: list[str], filters: list[str]) -> int:

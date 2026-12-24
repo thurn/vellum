@@ -141,7 +141,7 @@ _CLIENT_CLIPPY_SUFFIX: list[str] = [
 ]
 CLIENT_CLIPPY: list[str] = [
     *_CLIPPY_PREFIX,
-    *workspace.CLIENT_SCOPE,
+    *workspace.client_scope(),
     *_CLIENT_CLIPPY_SUFFIX,
 ]
 
@@ -149,7 +149,7 @@ CLIENT_CLIPPY: list[str] = [
 def clippy_command(scope: Sequence[str] = (), *, client: bool = False) -> list[str]:
     """`cargo clippy` for `scope` (Cargo's `-p` or `--workspace --exclude` arguments),
     or the whole side when `scope` is empty."""
-    selected = list(scope) if scope else (workspace.CLIENT_SCOPE if client else SCOPE)
+    selected = list(scope) if scope else (workspace.client_scope() if client else SCOPE)
     suffix = _CLIENT_CLIPPY_SUFFIX if client else _CLIPPY_SUFFIX
     return [*_CLIPPY_PREFIX, *selected, *suffix]
 

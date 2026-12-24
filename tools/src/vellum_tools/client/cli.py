@@ -60,11 +60,6 @@ USAGE = 2
 CORES_ENV = "IGNITE_CORES"
 
 
-# The client's packages of the one workspace: every member but the engine's, which a client
-# command compiles only as dependencies.
-CLIENT_SCOPE: list[str] = workspace.CLIENT_SCOPE
-
-
 def quick_build(arguments: list[str]) -> int:
     """Runs `cargo <arguments>` as `build` does, for a program an agent waits on after an edit."""
     return cargo.build(arguments)
@@ -75,17 +70,22 @@ def run_cargo(args: argparse.Namespace) -> int:
 
 
 def test_command(packages: list[str], filters: list[str], nextest: bool) -> list[str]:
-    """Build the workspace as `SHARED_BUILD` does so selecting tests preserves features."""
+    """Build the workspace as `shared_build` does so selecting tests preserves features."""
     if nextest:
         return [
             *["nextest", "run", "--cargo-quiet", "--no-fail-fast", "--no-tests=pass"],
             *["--status-level=fail", "--final-status-level=fail"],
-            *CLIENT_SCOPE,
+            *workspace.client_scope(),
             *filterset(packages, filters),
         ]
     if packages:
-        return cargo_tests.BUILD
-    return ["test", "-q", *CLIENT_SCOPE, *(["--", *filters] if filters else [])]
+        return cargo_tests.build_command()
+    return [
+        "test",
+        "-q",
+        *workspace.client_scope(),
+        *(["--", *filters] if filters else []),
+    ]
 
 
 def filterset(packages: list[str], filters: list[str]) -> list[str]:
@@ -142,14 +142,15 @@ def run_cargo_test(args: argparse.Namespace) -> int:
 # `cargo run -p vellum_inspect` each built `vellum_scene`, `vellum_inspect` and the engine with
 # other features than the tests do, and they compiled them three times after an edit to
 # `vellum_scene`. With this build the tests that follow it compile nothing more.
-SHARED_BUILD: list[str] = [
-    *["build", "-q", *CLIENT_SCOPE, "--profile", "test"],
-    *["--tests", "--bins", "--examples"],
-]
+def shared_build_arguments() -> list[str]:
+    return [
+        *["build", "-q", *workspace.client_scope(), "--profile", "test"],
+        *["--tests", "--bins", "--examples"],
+    ]
 
 
 def shared_build() -> int:
-    return cargo.build(SHARED_BUILD)
+    return cargo.build(shared_build_arguments())
 
 
 def scoped_build_args(name: str) -> list[str]:
@@ -161,7 +162,7 @@ def scoped_build_args(name: str) -> list[str]:
     return [
         "build",
         "-q",
-        *CLIENT_SCOPE,
+        *workspace.client_scope(),
         "--profile",
         "test",
         "--features",
@@ -413,7 +414,7 @@ CLIPPY_TARGET: Path = paths.WORKSPACE / "target" / "clippy"
 
 def run_clippy(_args: argparse.Namespace) -> int:
     return cargo.run(
-        ["clippy", *CLIENT_SCOPE, "--all-targets", "--", "-D", "warnings"],
+        ["clippy", *workspace.client_scope(), "--all-targets", "--", "-D", "warnings"],
         {**os.environ, **repo_paths.own_target_env(CLIPPY_TARGET)},
     )
 

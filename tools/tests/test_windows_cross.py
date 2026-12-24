@@ -162,7 +162,7 @@ def test_check_build_disables_debuginfo_and_opt_without_affecting_release() -> N
     check_cmd = windows_cross.build_command(
         release=False,
         target_dir=Path("target/windows-build"),
-        config=windows_cross.CHECK_PROFILE_CONFIG,
+        config=windows_cross.check_profile_config(),
     )
     assert "profile.dev.debug=0" in check_cmd
     assert 'profile.dev.package."*".opt-level=0' in check_cmd

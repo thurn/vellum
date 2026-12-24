@@ -213,12 +213,15 @@ def scale_checks(root: Path) -> list[dict[str, Any]]:
     folder = root / project.folder
     files = python_adapter.project_files(folder)
     graph = python_adapter.import_graph(files)
+    record = python_adapter.load_record(root)
     out: list[dict[str, Any]] = []
     for node in python_adapter.collect(project, root):
         test_file = node.split("::", 1)[0]
         if test_file not in CARD_READERS:
             continue
-        inputs = python_adapter.test_inputs(test_file, folder, files, graph, root)
+        inputs = python_adapter.test_inputs(
+            test_file, folder, files, graph, root, record
+        )
         out.append(
             {"check": f"scale:{project.folder}/{node}", "inputs": inputs + SCALE_INPUTS}
         )

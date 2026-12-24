@@ -20,7 +20,7 @@ from ..system import exe
 # create the pack. Only the headless families need the inspector binaries
 # `client` and `gate`, so let HEADLESS_BUILD link them.
 SHARED_BUILD: list[str] = [
-    *["cargo", "build", "--locked", "-q", *workspace.CLIENT_SCOPE],
+    *["cargo", "build", "--locked", "-q", *workspace.client_scope()],
     *["--profile", "test"],
     *["--lib", "--bin", "record", "--bin", "vellum"],
     *["--features", "game_play/driver,vellum_host/drive,tools"],

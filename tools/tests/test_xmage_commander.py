@@ -88,7 +88,7 @@ def pod() -> Json:
 
 
 def export(entry: Json) -> xmage_java.Export:
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = xmage_java.Faces.load(card_store.STORE, card_facts.named_cards([entry]))
     (result,) = xmage_export.export_all([entry], faces, KNOWN)
     return result
 

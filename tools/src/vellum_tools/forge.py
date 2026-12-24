@@ -102,14 +102,13 @@ class Card:
     defense: int | None = None
 
 
-def card_faces(store: Path, also: Iterable[str] = ()) -> dict[str, Card]:
-    """Every face name of the decks' cards, the cards named in `also` and their tokens in the
-    card store with what a GameState line needs, its printed loyalty, which GameState does not
-    supply on its own, and its Oracle text, from which Forge builds its description of an
-    ability."""
+def card_faces(store: Path, names: Iterable[str]) -> dict[str, Card]:
+    """Every face name of the cards in `names` and of their tokens in the card store with what a
+    GameState line needs, its printed loyalty, which GameState does not supply on its own, and
+    its Oracle text, from which Forge builds its description of an ability."""
     faces: dict[str, Card] = {}
-    listed, tokens = cards.listed(store, also)
-    for record in [*listed, *tokens]:
+    found, tokens = cards.named(store, names)
+    for record in [*found, *tokens]:
         for face in cast(list[JsonObject], record["faces"]):
             loyalty = face.get("loyalty")
             defense = face.get("defense")

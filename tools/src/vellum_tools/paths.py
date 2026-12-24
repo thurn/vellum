@@ -144,7 +144,7 @@ NIGHTLY_PACKAGES = ("vellum_link_iroh", "vellum_test_relay")
 
 
 # The CLI and scenario binaries select `vellum_workspace_hack` to match the dependency features
-# of the Rust test builds (`workspace.BUILD_SCOPE`). Selecting `vellum_card_build` as well, or leaving it out, gives the same
+# of the Rust test builds (`workspace.build_scope`). Selecting `vellum_card_build` as well, or leaving it out, gives the same
 # units only while the engine's `test` profile leaves `lto` at its default (the root `Cargo.toml` says why).
 CLI_SCOPE: list[str] = [
     "-p",
