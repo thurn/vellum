@@ -3314,27 +3314,27 @@ The steps, in order:
    day the gate still ran every check it had left to the replay when the check
    was in the always set or edited, so the landing threw the pass away: the plan
    took a check listed under the landing's own ticket for one the landing fixes.
-   While the gate runs, the landing watches the `staging` tip (see [Watching the
-   tip during a gate](#watching-the-tip-during-a-gate)). When no verdict matches
-   the key, the landing looks for the last verdict that this machine stored for
-   the ticket. It reuses that verdict, as earned on its own base, when all of
-   these hold: the verdict is still fresh; its base is no older than
-   `max_base_age_hours`; the change touches the same files before and after the
-   rebase; the commits between the two bases touch none of them; and the two
-   heads differ only in the files those commits touch. Its `verdict` line then
-   ends with "before the branch was rebased". The verdict's base counts as the
-   gated base in step 4, so the replay runs the build families and the overlap
-   checks as it would have if the branch had not been rebased. Before this, a
-   rebase changed the key. In the week to 2026-12-16, 130 land commands ran the
-   whole gate again after the ticket's earlier gate had passed and nothing had
-   been edited since, which cost 61 core-hours. About a third of them followed
-   only an `ignite sync` or a `git rebase`. When the rebase did change the
-   change, usually because a conflict was resolved, the gate runs but starts
-   from that last verdict (`Landing::reworked`). `Git::repatched` lists the
-   files whose patch differs between the two versions. A family that passed for
-   the earlier version and can read none of them is carried over, and is neither
-   built for nor run. Three kinds of family are judged again if the commits
-   between the two bases touch their inputs: those that build, those of
+   While the gate runs, the landing watches the `staging` tip (see
+   [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
+   verdict matches the key, the landing looks for the last verdict that this
+   machine stored for the ticket. It reuses that verdict, as earned on its own
+   base, when all of these hold: the verdict is still fresh; its base is no
+   older than `max_base_age_hours`; the change touches the same files before and
+   after the rebase; the commits between the two bases touch none of them; and
+   the two heads differ only in the files those commits touch. Its `verdict`
+   line then ends with "before the branch was rebased". The verdict's base
+   counts as the gated base in step 4, so the replay runs the build families and
+   the overlap checks as it would have if the branch had not been rebased.
+   Before this, a rebase changed the key. In the week to 2026-12-16, 130 land
+   commands ran the whole gate again after the ticket's earlier gate had passed
+   and nothing had been edited since, which cost 61 core-hours. About a third of
+   them followed only an `ignite sync` or a `git rebase`. When the rebase did
+   change the change, usually because a conflict was resolved, the gate runs but
+   starts from that last verdict (`Landing::reworked`). `Git::repatched` lists
+   the files whose patch differs between the two versions. A family that passed
+   for the earlier version and can read none of them is carried over, and is
+   neither built for nor run. Three kinds of family are judged again if the
+   commits between the two bases touch their inputs: those that build, those of
    `recheck_on_overlap`, and those that block every landing whatever it changed.
    The other families are treated as in step 4, where a replay does not run them
    either. No family is carried past `max_base_age_hours`, counted from the base
