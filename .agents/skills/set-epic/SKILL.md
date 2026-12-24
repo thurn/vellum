@@ -175,8 +175,10 @@ leaves the study to it. The Playable epic's Design has:
 - `cards`: the batch loop and what to do with a failure, for the tickets that write
   cards (`design:cards`). Copy the texts below.
 - one section per mechanic: the vocabulary entry with its exact Rust shape and
-  doc comment, the rules cited by number, where its state lives (K4), what it
-  costs a game that does not use it, the decisions it raises, and the interface
+  doc comment, in a form that leaves every existing card file compiling (a new
+  variant, or a `const fn` beside the old one, never a new field in a struct or
+  variant that card files write out), the rules cited by number, where its state
+  lives (K4), what it costs a game that does not use it, the decisions it raises, and the interface
   contract below. Read each rule you cite in the pinned text
   (`$VELLUM_CACHE/rules/`) first: two of 29 written from memory were wrong.
 - one section per clause group, in the same form but shorter.
@@ -231,7 +233,9 @@ wreck the game, such as paying life to death.
 >    test any.
 > 3. `just set check --fast` until each compiles, renders and plays, then
 >    `just set check --mark`. Fix everything one run reports before the next run.
-> 4. A card that still fails after two attempts leaves the batch: delete its new
+> 4. An attempt is a change to a card followed by a run in which that card compiled
+>    and failed. A compile error is no attempt: look up the function it names and fix
+>    it. A card that still fails after two attempts leaves the batch: delete its new
 >    file and add its name, with the first failing output, as a comment on the
 >    leftovers ticket. Never hold the other cards for it.
 > 5. For a card neither oracle played, start a fresh subagent with only the Oracle
@@ -263,8 +267,10 @@ wreck the game, such as paying life to death.
 >   vocabulary that exists and none changes `engine/crates/vellum_kernel/`, else
 >   `tier:high`. It
 >   names each clause, what it changes and the waiting cards, which it also writes.
->   Put its ID in a comment on the leftovers ticket, and run
->   `ignite ticket dep add <leftovers> <vocabulary ticket>`.
+>   Put its ID in a comment on the leftovers ticket, whose worker then leaves those
+>   cards to it.
+> - The leftovers ticket is in progress or closed: file one ticket under the epic
+>   for the card and its clause instead of the comment, since nobody will read it.
 > - Otherwise the comment is enough.
 >
 > To find how a clause is written, search the `//!` headers of the card files.
@@ -314,14 +320,32 @@ wreck the game, such as paying life to death.
 > `just set check` is the only heavy command a card ticket runs. Never run
 > `just card check` in a loop, `just fuzz`, a full window matrix, `just count-gate`
 > or a whole check family for a card file. A ticket that changes the engine also
-> runs `just count-gate`, once, at the end. The random games, the full windows and
-> the mutants have tickets of their own.
+> runs `just count-gate`, once, at the end. If it fails, `just count-gate --relative`
+> says how much of the excess is this change's own: only that part is yours to
+> remove. The random games, the full windows and the mutants have tickets of their own.
 >
 > A ticket that changes code outside its card files runs that code's lints and
 > type checks before `ignite land`: `ignite test 'client-clippy:*'
 > 'client-phone-clippy:*'` for the client and `ignite test pyre:tools` for
 > `tools/`. `just set check` runs neither, and a landing that stops on one has
 > already spent its builds.
+
+**Engine changes** (`common`).
+
+> Land early, because other tickets edit the same `match` arms and each hour brings new
+> conflicts. Squash the ticket's work into one commit before the first `ignite land`, so
+> that a rebase meets each conflict once. After a conflict, run the lints and the
+> tests of the files it touched and this ticket's cards, not the engine's whole suite,
+> and land again at once: the landing runs the rest.
+>
+> Never change a variant or a struct so that existing card files must be edited: add a
+> variant or a `const fn` beside it. Otherwise every card that another ticket is
+> writing stops compiling when this one lands.
+>
+> A clause, Wordings or mechanic ticket that drops a card files one ticket for it under
+> the epic, because the leftovers ticket does not wait for this one. When you know that
+> your change leaves a rule wrong, fix it or file a ticket for it before you land. A
+> comment on another ticket is not enough: nobody works on it until that ticket starts.
 
 **Engine review** (`common`).
 
@@ -359,7 +383,7 @@ Children of the Playable epic, directly under it, in the order they can start:
 | Mechanic, UI | foundation | high | one per new decision, table state or effect |
 | Clause groups | foundation, only if they use its types | sonnet, or high for a kernel change | a group of clauses (step 5 of the study) and all the cards that need only them |
 | Mechanic cards | that mechanic's engine ticket | light | 15 to 20 cards each |
-| Leftovers | every card ticket and the ingest | high | the cards the others dropped, the clauses that never filled a group, the drafts that ingest rejected, and the cards handed to Phase that never landed |
+| Leftovers | the routine cards, the provisional drafts and the ingest | high | the cards those tickets dropped, the clauses that never filled a group, the drafts that ingest rejected, and the cards handed to Phase that never landed |
 
 - **Batches are themed**, such as removal, or creatures with an enters trigger, so
   that one vocabulary search serves the whole batch. Name every card. No card is in
@@ -385,7 +409,11 @@ Children of the Playable epic, directly under it, in the order they can start:
   its comments are the list of clauses that card tickets found missing. An ID exists
   only once a ticket is filed, so file the epics, the leftovers and the Wordings in
   one batch, and everything that names them in a second. Its worker
-  adds the clauses that never filled a group, with their cards.
+  adds the clauses that never filled a group, with their cards. It never waits for a
+  clause group, a Wordings ticket or a mechanic. Each of those writes the cards that need
+  its vocabulary, and files a ticket for a card it drops. In Edge of Eternities the
+  leftovers waited 11 hours after the last batch for such tickets, with 14 cards ready to
+  write.
 - **Keep card tickets eligible for the cloud.** A card ticket may name
   `ignite ticket list --ancestor <epic>` and `ignite ticket dep add <id> <on>`
   for a regular blocking dependency within its epic without needing `fleet`.
@@ -402,7 +430,7 @@ Children of the Playable epic, directly under it, in the order they can start:
   each other.
 - **Do not wait for another epic's ingest** to land this set's drafts. The set lands
   its own, and the batch loop skips a card that has a file by then.
-- **Keep the critical path at four**: foundation, mechanic, its cards, leftovers. Land the
+- **Keep the critical path at three**: foundation, mechanic, its cards. Land the
   foundation small, since most of the graph waits for it. Accept merge conflicts
   rather than adding an edge. An edge needs a result, not a shared file.
 - **A card with two new mechanics** goes with the one that lands last.
@@ -440,9 +468,11 @@ dependencies needs `"external": true`, which the user has approved for every set
 
 Never file any of these under the Playable epic, where it would delay the date that
 counts: a sweep, a run of random games, an Arena match, or a fault that one of them
-found. The exception is a fault that stops a player from playing on, or a wrong game result, while the
-Playable epic is open. In the first three sets, 11 sweeps filed 33 faults, of
-which two were P1, and most were in shared code and not in the set's cards.
+found. The exception is a fault that stops a player from playing on, or a wrong game
+result in ordinary play, while the Playable epic is open. A wrong result that takes an
+unusual sequence, such as a creature that leaves in response to one trigger, goes under
+the Proven epic too. In the first three sets, 11 sweeps filed 33 faults, of which two
+were P1, and most were in shared code and not in the set's cards.
 
 - **A sweep** runs `just set check --moments <cards>`, draws every kind of moment it
   lists from both seats on desktop and phone, and asks the questions of section 2. It
@@ -460,8 +490,9 @@ which two were P1, and most were in shared code and not in the set's cards.
   fault in: the ticket for that fault names the card and runs the command once it is
   fixed. It passes `--corpus` for a card that shows a new kind of
   prompt, table state or effect, so that the landing gate guards it from then on, and
-  then runs `just client corpus --update`. It covers the set's Phase drafts too, which
-  nobody has looked at.
+  then runs `just client corpus --update <card>/` for those cards. Without a name that
+  command records every card, which takes about an hour. The sweep covers the set's Phase
+  drafts too, which nobody has looked at.
 - **Videos** runs `just video retire <ids>` with exactly the ids that you added, and is
   left out when you added none. It needs a source Mac, so label it
   `machine:jarvis` or `machine:multivac`.
@@ -471,11 +502,12 @@ Labels: `set-epic` on both epics, with the set's code in their titles: `The Hobb
 the sets by that label. `needs:arena` on tickets that study recordings, and `needs:oracle` on those that
 run the oracles. Cloud workers offer both. Add no other pin unless the work needs the
 machine. Every ticket has a tier, an `estimate_minutes` and at least one `design:`
-label. Recent sets took a card ticket about 45 minutes and a UI ticket about 60 from
-claim to landing (one in ten took over twice that), for single cards. The first five
-batches of 11 to 16 cards took 35, 37, 49, 56 and 72 minutes, with no relation to their
-size, so estimate a batch at 50. Expect the batches to drop about one card in seven, and
-size the leftovers ticket for that. Put the likely follow-ups of the sweeps in `unfiled_minutes`.
+label. From claim to landing, the tickets of Edge of Eternities and Final Fantasy took a
+median of 48 minutes for a batch of 11 to 18 cards, with no relation to its size, 95 for a
+Wordings ticket, 210 for a clause group and 200 for the interface of a mechanic. Estimate
+those numbers. The ordinary batches of the last three sets dropped five of their 342 cards,
+so size the leftovers ticket by the cards it names and not by the drops. Put the likely
+follow-ups of the sweeps in `unfiled_minutes`.
 
 The Playable epic has no acceptance: leave its `acceptance` field empty, and that of
 any child epic you file under it. The hub files a "Verify <epic>'s acceptance" ticket
@@ -483,8 +515,9 @@ when the last child of an epic with an acceptance closes, and that ticket would 
 the date that counts. With the field empty, the epic closes with its last child. This
 replaces the `ignite` skill's rule that an epic states a whole-plan acceptance. Do not
 file a verification ticket by hand either. The leftovers ticket's own acceptance is
-that `just set debt <code>` lists no `unwritten` card, except those named in the
-Playable epic's body with their reason. Waiting for Phase is not a reason.
+that `just set debt <code>` lists no `unwritten` card, except those that another
+open ticket of the epic writes and those named in the Playable epic's body with their
+reason. Waiting for Phase is not a reason.
 
 Acceptance of the Proven epic:
 

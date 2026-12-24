@@ -99,6 +99,9 @@ code as a source for a definition.
   `Printed::X` carries printed characteristics. Add keywords explicitly with
   `.keywords(...)`. Put instructions in one ability in order with
   `sequence(&[...])`.
+- An ability with several targets lists them in one `.targeting(&[...])`, never
+  in two calls of `.target(...)`. Its effect names them `target()`,
+  `nth_target(1)` and so on.
 - Cite the Comprehensive Rules only for a card-specific ruling. Quote the
   pinned text and use a reference such as `[CR 118.12a]`, with
   `[CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a` at the

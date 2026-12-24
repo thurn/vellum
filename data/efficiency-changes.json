@@ -3605,5 +3605,10 @@
     "label": "Two changes that each add a kernel capability rebase without a conflict: a merge driver for `capability.rs` keeps both and gives the second the next free number, and `data/rulings-ledger.json` uses the merge driver for JSON lists. On December 23 (UTC) 86 landings on three machines ended in a rebase conflict after 22 hours, and 28 of them (5.9 hours) had `capability.rs` among the conflicting files.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The `set-epic` skill no longer makes the leftovers ticket wait for clause groups, Wordings and mechanics, tells engine tickets to add vocabulary without changing entries that existing card files write out, and tells them to land one squashed commit without running the engine's whole suite again after each rebase. In Edge of Eternities the leftovers waited 11.3 hours after the last batch, and one mechanic spent 10.4 hours landing, most of it on conflicts.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
