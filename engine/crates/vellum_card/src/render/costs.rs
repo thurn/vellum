@@ -658,31 +658,6 @@ impl Ctx {
     /// Craft's materials as its reminder text says them: "exile a creature you
     /// control or a creature card from your graveyard", "exile three creatures you control
     /// and/or creature cards from your graveyard".
-    fn choosable(&mut self, objects: Objects) -> Option<String> {
-        if let Objects::And(one, other) = objects {
-            return Some(format!(
-                "{} or {}",
-                self.choosable(*one)?,
-                self.choosable(*other)?
-            ));
-        }
-        let Objects::All { zone, filter } = objects else {
-            return None;
-        };
-        let kind = if zone == Zone::Battlefield {
-            Kind::Permanent
-        } else {
-            Kind::Card(None)
-        };
-        let noun = self.noun(filter, kind).indefinite(kind);
-        Some(if zone == Zone::Exile {
-            format!("{noun} in exile")
-        } else {
-            noun
-        })
-    }
-
-    /// Craft's materials.
     fn materials(&mut self, chosen: Chosen) -> Option<String> {
         // The materials are never the object the cost is on, which the cost exiles itself.
         let chosen = Chosen {
@@ -783,16 +758,6 @@ pub fn render_tapped_permanents(filter: Filter, n: u8, words: &Words) -> String 
         other: false,
         measure: Measure::Count(n),
     })
-}
-
-/// What an additional cost has its payer choose among ([`CostPart::Choose`]): "a creature you
-/// control or a warped creature card you own in exile".
-pub fn render_choosable(objects: Objects, words: &Words) -> Option<String> {
-    let mut ctx = Ctx {
-        words: *words,
-        ..Ctx::bare(AbilityKind::Spell)
-    };
-    ctx.choosable(objects)
 }
 
 /// What a battlefield cost chooses, with its article or count, read through text changes.
