@@ -8,8 +8,11 @@
 //! the scenario, including interactions with cards complete from the store.
 //!
 //! `vellum_scenario run --card` applies this to one card, so `just card check` reports it while
-//! the card is being written, and `tests/exhaust/every_scenario.rs`
-//! applies it to every card.
+//! the card is being written, and each card's check ([`crate::card_check`]) fails on it in the
+//! landing gate. Another card's change can break a scenario afterwards, by giving a name it
+//! uses a card file or by making a listed card a prop: `src/tests/naming.rs` applies this to
+//! every hand-written scenario, and `tests/exhaust/every_scenario.rs` to the generated ones
+//! too.
 
 use std::collections::BTreeSet;
 use std::sync::OnceLock;

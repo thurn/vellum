@@ -8,6 +8,8 @@
 //!   under the name of something it creates that has no card file, such as a Treasure, pass in
 //!   the strict runner under each numbering of the decks' slots, and play out the same under
 //!   each and in both layouts;
+//! - each of those scenarios, and each generated one, names only the cards it may
+//!   ([`scenario_names`]);
 //! - its generated scenarios ([`crate::derive`]) could all be played, and play out the same in
 //!   both layouts;
 //! - it has some scenario, and a card with no hand-written or rules-library scenario has
@@ -35,7 +37,7 @@ use vellum_engine::coverage;
 use vellum_scenario::{Scenario, Slots};
 
 use crate::crew::Crew;
-use crate::{CARDS, derive, library, mutation};
+use crate::{CARDS, derive, library, mutation, scenario_names};
 
 /// What a card's check found. The check passes when both lists are empty.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -53,7 +55,8 @@ pub const LIBRARY: &str = "(rules library)";
 
 /// What the check of the rules library's scenarios that no card's check plays found: those
 /// listed under a card with no file that no card file creates, such as a prop complete from
-/// the card store. Each passes under each numbering of the decks' slots and in both layouts.
+/// the card store. Each names only the cards it may, and passes under each numbering of the
+/// decks' slots and in both layouts.
 pub fn library() -> Vec<String> {
     let files = CARDS.cards();
     library::by_card()
@@ -63,11 +66,14 @@ pub fn library() -> Vec<String> {
                 .any(|def| def.name == of || def.tokens.iter().any(|token| token.name == of))
         })
         .flat_map(|(of, scenarios)| {
-            scenarios.iter().flat_map(move |scenario| {
+            let played = scenarios.iter().flat_map(move |scenario| {
                 plays_alike_in_every_slot_order(of, scenario)
                     .into_iter()
                     .chain(layout_failure(of, scenario))
-            })
+            });
+            scenario_names::problems(of, scenarios)
+                .into_iter()
+                .chain(played)
         })
         .collect()
 }
@@ -86,24 +92,7 @@ pub fn check_with(
     oracle_blind: &[(&str, &str, &str)],
     crew: &Crew,
 ) -> Findings {
-    let card = def.name;
     let mut failures = Vec::new();
-    let mut unproven = Vec::new();
-    let written = crate::written_scenarios_for(card);
-    let shared: Vec<&'static Scenario> = library::by_card()
-        .filter(|&(of, _)| of == card)
-        .flat_map(|(_, scenarios)| scenarios)
-        .collect();
-    // What the card creates may be shared with other cards, whose scenarios this check does not
-    // play, so the rules library lists scenarios under the name of a token or emblem, which
-    // every card that creates it plays. A token with a card file of its own has its own check.
-    let created: Vec<&'static Scenario> = library::by_card()
-        .filter(|&(of, _)| {
-            def.tokens.iter().any(|token| token.name == of)
-                && !CARDS.cards().iter().any(|file| file.name == of)
-        })
-        .flat_map(|(_, scenarios)| scenarios)
-        .collect();
     let generated = if derive::has_custom_body(def) {
         Vec::new()
     } else {
@@ -111,15 +100,56 @@ pub fn check_with(
         failures.extend(
             made.failures
                 .iter()
-                .map(|why| format!("{card}: a generated run could not be played: {why}")),
+                .map(|why| format!("{}: a generated run could not be played: {why}", def.name)),
         );
         made.scenarios
     };
+    let written = crate::written_scenarios_for(def.name);
+    let mut found = check_scenarios(def, written, &generated, equivalent, oracle_blind, crew);
+    failures.append(&mut found.failures);
+    Findings { failures, ..found }
+}
+
+/// [`check_with`] on the given hand-written and generated scenarios of `def`, with those the
+/// rules library lists for it.
+fn check_scenarios(
+    def: &'static CardDef,
+    written: &[Scenario],
+    generated: &[Scenario],
+    equivalent: &[(&str, &str, &str, &str)],
+    oracle_blind: &[(&str, &str, &str)],
+    crew: &Crew,
+) -> Findings {
+    let card = def.name;
+    let mut failures = Vec::new();
+    let mut unproven = Vec::new();
+    let shared: Vec<&'static Scenario> = library::by_card()
+        .filter(|&(of, _)| of == card)
+        .flat_map(|(_, scenarios)| scenarios)
+        .collect();
+    // What the card creates may be shared with other cards, whose scenarios this check does not
+    // play, so the rules library lists scenarios under the name of a token or emblem, which
+    // every card that creates it plays. A token with a card file of its own has its own check.
+    let created: Vec<(&str, &'static [Scenario])> = library::by_card()
+        .filter(|&(of, _)| {
+            def.tokens.iter().any(|token| token.name == of)
+                && !CARDS.cards().iter().any(|file| file.name == of)
+        })
+        .collect();
+    let own = written
+        .iter()
+        .chain(shared.iter().copied())
+        .chain(generated);
+    failures.extend(scenario_names::problems(card, own));
+    for &(of, scenarios) in &created {
+        failures.extend(scenario_names::problems(of, scenarios));
+    }
 
     // Each scenario, and whether it is one to play in every slot order.
     let plays: Vec<(&Scenario, bool)> = written
         .iter()
-        .chain(shared.iter().chain(&created).copied())
+        .chain(shared.iter().copied())
+        .chain(created.iter().flat_map(|&(_, scenarios)| scenarios))
         .map(|scenario| (scenario, true))
         .chain(generated.iter().map(|scenario| (scenario, false)))
         .collect();
@@ -143,11 +173,11 @@ pub fn check_with(
         }
     }
 
-    let of_generated = generated_findings(def, written, &shared, &generated, oracle_blind, crew);
+    let of_generated = generated_findings(def, written, &shared, generated, oracle_blind, crew);
     failures.extend(of_generated.failures);
     unproven.extend(of_generated.unproven);
 
-    let report = mutation::check(def, &generated, crew);
+    let report = mutation::check(def, generated, crew);
     let mut listed: Vec<String> = equivalent
         .iter()
         .filter(|&&(of, ..)| of == card)
@@ -273,10 +303,39 @@ pub fn plays_alike_in_every_slot_order(card: &str, scenario: &Scenario) -> Optio
 
 #[cfg(test)]
 mod tests {
-    use super::{Findings, check_with};
-    use crate::CARDS;
+    use vellum_scenario::{P0, Scenario};
+
+    use super::{Findings, check_scenarios, check_with};
     use crate::crew::Crew;
     use crate::mutation::EQUIVALENT;
+    use crate::{CARDS, names, props};
+
+    /// A card's check fails for a scenario, hand-written or generated, that names another
+    /// card without declaring it, or that lists a prop in `interaction`.
+    #[test]
+    fn a_scenario_naming_cards_it_may_not_fails_its_cards_check() {
+        const STRAY: &[Scenario] =
+            &[Scenario::new("names another card").battlefield(P0, &[names::MILLSTONE])];
+        const PROP: &[Scenario] = &[Scenario::new("lists a prop")
+            .interaction(&[props::GREEN_CREATURE.card])
+            .battlefield(P0, &[props::GREEN_CREATURE.card])];
+        let def = CARDS
+            .get(names::JAYEMDAE_TOME)
+            .expect("the card has a file");
+        let crew = Crew::new(1);
+        for (scenarios, why) in [
+            (STRAY, "does not declare"),
+            (PROP, "a basic land or a prop"),
+        ] {
+            for (written, generated) in [(scenarios, &[][..]), (&[][..], scenarios)] {
+                let found = check_scenarios(def, written, generated, &[], &[], &crew);
+                assert!(
+                    found.failures.iter().any(|failure| failure.contains(why)),
+                    "{found:?}"
+                );
+            }
+        }
+    }
 
     /// A card whose scenarios leave a mutant alive fails its own check, and passes once the
     /// mutant is listed as equivalent; a listed mutant that a scenario kills fails it too. Only

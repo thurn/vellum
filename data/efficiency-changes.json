@@ -3760,5 +3760,10 @@
     "label": "The set-epic skill files an older engine fault that a ticket finds under the set's Proven epic at once, unless it gives a wrong result in ordinary two-player play. Reviews of Bloomburrow found five such faults at 1:10 PM on December 23, 2026 and left them in a comment for 15.7 hours. The ticket that was then filed under the Playable epic held it open for 2.4 hours after its last card.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "The landing gate fails a card whose scenarios name a card they may not: each card's check applies the rule, and one 0.1 CPU-second test applies it to every hand-written scenario. Until then only the every_scenario tests in release trains did. Five of their parts were among the eight checks that held train 34 on December 23, 2026, whose repair took from 9:03 PM to 11:49 PM, and 7 of the 16 parts switched off after train 32 were this mistake or listed a prop.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]
