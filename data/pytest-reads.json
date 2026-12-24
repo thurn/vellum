@@ -1372,6 +1372,10 @@
     "tools/tests/test_phase_bridge_b13_repeat.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-repeat.json"
+    ],
+    "tools/tests/test_phase_draft_put_onto.py": [
+      "engine/crates/vellum_card/src/effect/terms.rs",
+      "tools/src/vellum_tools/phase_draft"
     ]
   }
 }
