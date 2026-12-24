@@ -106,7 +106,7 @@ them.
 ## Multiplayer
 
 The host's app runs the only engine; guests' apps show their seat's views and
-send commands. `docs/engine-architecture.md` §19.2 covers connecting and recovery.
+send commands (`docs/engine-architecture.md` §19.2).
 
 - Link: `engine/crates/vellum_link/` (frames, `Connection`, `Invite`,
   `MemoryLink`), `vellum_link_iroh/` (iroh), messages in
