@@ -188,6 +188,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::CombatDamageBatch
         // The spell cast or copied, and its caster or copier.
         | ClassifiedTrigger::CastOrCopy
+        // The permanents untapped, and the player who untapped them.
+        | ClassifiedTrigger::UntappedInStep
         // The land or the spell, and who played it.
         | ClassifiedTrigger::PlaysFrom(_) => (About::Filtered, true),
         // The player who acts.
@@ -516,6 +518,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::BecomesAttached
         | EventKind::TappedTogether
         | EventKind::ExcessDamage
+        | EventKind::UntappedInStep
         | EventKind::Played => Err(Unmatched::Delayed),
     }
 }
@@ -764,6 +767,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::BecomesAttached
             | EventKind::TappedTogether
             | EventKind::ExcessDamage
+            | EventKind::UntappedInStep
             | EventKind::Played),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),

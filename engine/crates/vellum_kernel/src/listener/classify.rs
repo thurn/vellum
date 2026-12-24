@@ -193,6 +193,8 @@ pub enum ClassifiedTrigger {
     /// Creatures are dealt excess noncombat damage
     /// ([`TriggerEvent::DealtExcessNoncombatDamage`]).
     ExcessDamage,
+    /// A player untaps permanents in their untap step ([`TriggerEvent::UntapsInUntapStep`]).
+    UntappedInStep,
     /// A permanent becomes untapped ([`TriggerEvent::BecomesUntapped`]).
     Untapped,
     /// A player sacrifices a permanent ([`TriggerEvent::Sacrifices`]), matched as the permanent
@@ -264,7 +266,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Enters => Self::Enters(EntersTrigger::Enters),
             TriggerEvent::EntersUntapped => Self::Enters(EntersTrigger::EntersUntapped),
             TriggerEvent::PlaysLand => Self::Enters(EntersTrigger::PlaysLand),
-            TriggerEvent::Dies => Self::Dies,
+            TriggerEvent::Dies | TriggerEvent::DiesTotalingPower => Self::Dies,
             TriggerEvent::DiesOrExiled => Self::DiesOrExiled,
             TriggerEvent::Leaves => Self::Leaves,
             TriggerEvent::LeavesWithoutDying => Self::LeavesWithoutDying,
@@ -340,6 +342,7 @@ impl ClassifiedTrigger {
             TriggerEvent::BecomesTapped => Self::Tapped,
             TriggerEvent::DealtExcessNoncombatDamage => Self::ExcessDamage,
             TriggerEvent::BecomesUntapped => Self::Untapped,
+            TriggerEvent::UntapsInUntapStep => Self::UntappedInStep,
             TriggerEvent::Sacrifices => Self::Sacrificed,
             TriggerEvent::CommitsCrime => Self::Crime,
             TriggerEvent::RingTempts => Self::RingTempted,
@@ -415,6 +418,7 @@ impl ClassifiedTrigger {
             Self::TappedTogether => EventKind::TappedTogether,
             Self::ExcessDamage => EventKind::ExcessDamage,
             Self::Untapped => EventKind::Untapped,
+            Self::UntappedInStep => EventKind::UntappedInStep,
             Self::Crime => EventKind::Crime,
             Self::RingTempted => EventKind::RingTempted,
             Self::CastOrCopy => EventKind::SpellCopied,

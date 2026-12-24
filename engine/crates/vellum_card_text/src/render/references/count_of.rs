@@ -105,6 +105,12 @@ impl Ctx {
                 "{} for each creature that died under your control this turn",
                 super::super::words::with_article(singular)
             ),
+            // Kutzil's Flanker's "put a +1/+1 counter on this creature for each creature that left
+            // the battlefield under your control this turn".
+            Amount::Tally(Players::You, Tally::CreaturesLeft, Span::ThisTurn) => format!(
+                "{} for each creature that left the battlefield under your control this turn",
+                super::super::words::with_article(singular)
+            ),
             Amount::PlayersWho(players, condition) => format!(
                 "{} for each {}",
                 super::super::words::with_article(singular),

@@ -650,6 +650,13 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
     matches!(
         (before, after),
         (
+            // "Sacrifice it and each opponent loses 1,000 life."
+            Effect::Sacrifice(Objects::This),
+            Effect::LoseLife {
+                player: Players::EachOpponent,
+                ..
+            }
+        ) | (
             // "Draw a card and put a +1/+1 counter on this creature."
             Effect::Draw {
                 player: Players::You,

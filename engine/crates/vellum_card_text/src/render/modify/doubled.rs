@@ -14,6 +14,10 @@ pub(super) fn multiplied(factor: u8, (power, toughness): (bool, bool), who: &str
             format!("{times} the power and toughness of {who}")
         }
         (true, true) => format!("{times} {} power and toughness", possessive(who)),
+        // "Double target creature's power".
+        (true, false) if who.split(' ').count() <= 2 => {
+            format!("{times} {} power", possessive(who))
+        }
         (true, false) => format!("{times} the power of {who}"),
         (false, _) => format!("{times} the toughness of {who}"),
     }

@@ -1,11 +1,31 @@
 //! Conditions that compare a counter total with a number ([`crate::Amount::Counters`]).
 
+use super::super::amounts::fixed_product;
 use super::super::words::how_many;
 use super::Ctx;
-use crate::effect::{Comparison, Objects};
+use crate::effect::{Amount, Comparison, Objects};
 use crate::{CounterKind, Subject, TriggerEvent};
 
 impl Ctx {
+    /// "There are 1,000 or more time counters on this artifact": a number too large for
+    /// [`Ctx::counter_condition`], written in digits.
+    pub(super) fn many_counters(
+        &mut self,
+        left: Amount,
+        comparison: Comparison,
+        right: Amount,
+    ) -> Option<String> {
+        let (Amount::Counters(objects, kind), Comparison::AtLeast) = (left, comparison) else {
+            return None;
+        };
+        let number = fixed_product(right)?;
+        let on = self.objects(objects);
+        Some(format!(
+            "there are {number} or more {} counters on {on}",
+            kind.name()
+        ))
+    }
+
     /// "There are four or more chorus counters on this creature": a counter total compared with
     /// `n`. A set of objects is said "among" them.
     pub(super) fn counter_condition(

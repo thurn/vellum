@@ -229,6 +229,14 @@ fn match_batched_leaving<L: Layout>(
                         words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                     })
             };
+            if trigger.event == TriggerEvent::DiesTotalingPower {
+                let dying = leaving.clone().filter(|&one| is_one(s, one));
+                let dying = dying.map(|(slot, ..)| slot);
+                if let Some((info, caused)) = super::total_power::of_dying(s, t, trigger, dying)? {
+                    super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
+                }
+                return Ok(());
+            }
             for (slot, to, reason) in leaving.clone() {
                 if !is_one(s, (slot, to, reason)) {
                     continue;

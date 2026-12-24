@@ -294,6 +294,7 @@ impl Tallies {
             Count::CreaturesDied,
             Count::Descended,
             Count::CreaturesExiled,
+            Count::CreaturesLeft,
             Count::PermanentsSacrificed,
         ];
         self.departures = !self.sacrifice_filters.is_empty()
@@ -412,7 +413,7 @@ impl Tallies {
         &self.sacrifice_filters
     }
 
-    /// Whether a card of the game reads the creatures that died or were exiled, the permanents
+    /// Whether a card of the game reads the creatures that died, were exiled or left, the permanents
     /// sacrificed or the times a player descended this turn, so that a move notes them.
     #[inline]
     pub const fn notes_departures(&self) -> bool {

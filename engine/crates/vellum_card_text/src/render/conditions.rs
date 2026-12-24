@@ -546,6 +546,9 @@ impl Ctx {
         {
             return phrase;
         }
+        if let Some(phrase) = self.many_counters(left, comparison, right) {
+            return phrase;
+        }
         let left = self.amount(left);
         let right = self.amount(right);
         let relation = match comparison {

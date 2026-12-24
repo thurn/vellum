@@ -203,6 +203,10 @@ vellum_card::bit_kinds! {
         /// Creatures being dealt excess noncombat damage together, matched as each is
         /// ([`crate::event::MatchedEvent::ExcessDamage`]), once for each ability.
         ExcessDamage = 47,
+        /// Permanents the active player untapped in their untap step, for an ability that says
+        /// "one or more": all of them as one event
+        /// ([`crate::event::MatchedEvent::UntappedInStep`]).
+        UntappedInStep = 48,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

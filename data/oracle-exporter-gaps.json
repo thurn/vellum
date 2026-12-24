@@ -2876,5 +2876,11 @@
     "card": "Planar Genesis",
     "scenario": "generated 22: take the last of 4 cards looked at from hand",
     "gap": "Forge's script takes one mandatory card from among the four and then offers a land for the battlefield, where Vellum asks an optional land pick and, only if none is taken, a card for the hand. The harness cannot turn one into the other. XMage plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Millennium Calendar",
+    "scenario": "the 1,000 life is lost though the artifact is no longer there to sacrifice",
+    "gap": "XMage's test player stops with \"Can't find ability to activate\" for one of the two activations of the doubling ability, before the ability this scenario is about triggers. With no instant in your hand the script activates it twice, as in the scenario that reaches 1,000 counters, which XMage plays. Forge plays this one and agrees with Vellum."
   }
 ]

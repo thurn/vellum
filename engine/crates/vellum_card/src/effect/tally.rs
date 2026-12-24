@@ -99,6 +99,16 @@ pub enum Tally {
     ///
     /// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
     CreaturesExiled,
+    /// The creatures that left the battlefield under the player's control, for whatever zone,
+    /// tokens included: Kutzil's Flanker's "for each creature that left the battlefield under
+    /// your control this turn". Each is judged by last known information as it leaves
+    /// ([CR 608.2h]), and one that returned and left again counts twice. Phasing out is no
+    /// leaving ([CR 702.26d]): "The phasing event doesn't actually cause a permanent to change
+    /// zones".
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    /// [CR 702.26d]: https://yawgatog.com/resources/magic-rules/#R70226d
+    CreaturesLeft,
     /// Whether the player played a land or cast a spell from anywhere other than their hand:
     /// kept as yes or no. Spider-Man 2099's "if you've played a land or cast a spell this turn
     /// from anywhere other than your hand".

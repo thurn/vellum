@@ -46,6 +46,7 @@ mod state;
 mod step;
 mod subject;
 mod times;
+mod total_power;
 mod waiting;
 mod zone_batch;
 
@@ -62,7 +63,7 @@ use fires::fires;
 pub(crate) use look_back::match_look_back;
 use look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 pub(crate) use mana::tapped_for_mana;
-pub(crate) use permanents::attached;
+pub(crate) use permanents::{attached, untapped_together};
 pub(crate) use secondary::life_lost;
 pub(crate) use state::match_states;
 pub(super) use step::begins;

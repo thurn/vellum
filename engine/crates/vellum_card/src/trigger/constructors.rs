@@ -235,6 +235,20 @@ impl Trigger {
         Trigger::of(TriggerEvent::BecomesUntapped, subject)
     }
 
+    /// "Whenever you untap one or more [permanents] during your untap step"
+    /// ([`TriggerEvent::UntapsInUntapStep`]), as on The Millennium Calendar.
+    pub const fn you_untap_in_untap_step(permanents: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::UntapsInUntapStep, Subject::A(permanents))
+            .whose(Players::You)
+            .batched()
+    }
+
+    /// "Whenever one or more [permanents] die", for an effect that reads "the total power of
+    /// those creatures" ([`TriggerEvent::DiesTotalingPower`]), as on The Skullspore Nexus.
+    pub const fn dies_totaling_power(permanents: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::DiesTotalingPower, Subject::A(permanents)).batched()
+    }
+
     /// "Whenever [gains] gains control of [subject] from [from]" (Zidane, Tantalus Thief's
     /// "Whenever an opponent gains control of a permanent from you"), or with any player
     /// gaining it, "when [from] lose control of [subject]" (Stolen Uniform's "When you lose

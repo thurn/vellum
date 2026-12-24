@@ -114,6 +114,7 @@ impl Ctx {
             | TriggerEvent::EntersUntapped
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
+            | TriggerEvent::DiesTotalingPower
             | TriggerEvent::Leaves
             | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::Attacks
@@ -141,6 +142,12 @@ impl Ctx {
                 to: DamageTaker::Permanent,
                 ..
             } => self.object_trigger_text(trigger),
+            TriggerEvent::UntapsInUntapStep => {
+                let what = (self.batched_subject(trigger, Kind::Permanent))
+                    .unwrap_or_else(|| "one or more permanents".to_owned());
+                let step = self.whose_step(trigger, "untap step");
+                format!("whenever {} {what} during {step}", player_verb("untap"))
+            }
             // "Whenever you sacrifice another creature", "whenever a player sacrifices a
             // permanent".
             TriggerEvent::Sacrifices => {
@@ -457,6 +464,7 @@ impl Ctx {
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesUntapped
+            | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::Sacrifices
             | TriggerEvent::ClassLevel(_)
             | TriggerEvent::Chapter { .. } => "that permanent",
@@ -465,6 +473,7 @@ impl Ctx {
             | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
             | TriggerEvent::Dies
+            | TriggerEvent::DiesTotalingPower
             | TriggerEvent::Attacks
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
@@ -567,6 +576,7 @@ impl Ctx {
             {
                 "is put into a graveyard from the battlefield".to_owned()
             }
+            TriggerEvent::DiesTotalingPower => "die".to_owned(),
             TriggerEvent::Dies if trigger.batched => "die".to_owned(),
             TriggerEvent::Dies
                 if matches!(trigger.subject, Subject::Carried(_))
@@ -645,6 +655,7 @@ impl Ctx {
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
             TriggerEvent::AbilityTriggers { .. }
             | TriggerEvent::PlayerAttacks(_)
+            | TriggerEvent::UntapsInUntapStep
             | TriggerEvent::ControlChanges { .. }
             | TriggerEvent::PlaysLand
             | TriggerEvent::Step(_)

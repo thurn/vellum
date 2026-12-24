@@ -166,6 +166,7 @@ fn counts_a_zone_change_once(trigger: &vellum_card::Trigger) -> bool {
             TriggerEvent::Discards
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::DealtExcessNoncombatDamage
+                | TriggerEvent::UntapsInUntapStep
         )
 }
 

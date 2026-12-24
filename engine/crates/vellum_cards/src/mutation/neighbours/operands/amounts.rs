@@ -444,8 +444,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 }
                 // A permanent card that arrived in the graveyard, and one that left it.
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
-                // A creature that was exiled, and one that died.
-                Tally::CreaturesExiled => Some(Tally::CreaturesDied),
+                // A creature that was exiled, or left for any zone, and one that died.
+                Tally::CreaturesExiled | Tally::CreaturesLeft => Some(Tally::CreaturesDied),
                 // The damage of sources of another color.
                 Tally::NoncombatDamage(ManaColor::Red) => {
                     Some(Tally::NoncombatDamage(ManaColor::White))
