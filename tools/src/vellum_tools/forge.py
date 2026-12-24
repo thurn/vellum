@@ -45,6 +45,7 @@ from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counte
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices
 from .keyword_bits import CHOSEN_KEYWORDS
+from .casting_facts import FACE_DOWN_KEYWORDS
 from .card_facts import (
     as_their_own,
     Cards,
@@ -236,7 +237,7 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         cost = casting_option(cards, card, costs, face) if costs else None
         if face in (FACE_DOWN, FACE_DOWN_WARD):
             # Forge casts any face-down card through its cast-face-down ability.
-            if cost not in (None, "Morph", "Megamorph", "Disguise"):
+            if cost not in (None, *FACE_DOWN_KEYWORDS):
                 raise Unsupported(f"casting option {costs:#b} of face-down {card}")
             cost = "Morph"
         elif face or spell != card or cards.printed_name(card) != card:

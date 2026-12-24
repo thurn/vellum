@@ -127,9 +127,9 @@ SPECIAL_ACTION_KEYWORDS: frozenset[str] = frozenset({"Plot", "Foretell", "Suspen
 
 
 def casting_options(faces: list[Json], face: int = 0) -> list[Json]:
-    """The casting options of `faces[face]`, in the order of Vellum's `costs` bits. A morph
+    """The casting options of `faces[face]`, in the order of Vellum's `costs` bits. A face-down
     spell uses the option its printed front face grants."""
-    index = 0 if face == FACE_DOWN else face
+    index = 0 if face in (FACE_DOWN, FACE_DOWN_WARD) else face
     options = (
         cast(list[Json], faces[index].get("casting", []))
         if 0 <= index < len(faces)

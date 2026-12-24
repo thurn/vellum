@@ -8,7 +8,13 @@ from typing import cast
 import pytest
 
 from vellum_tools import card_store, forge, xmage_export, xmage_java
-from vellum_tools.card_facts import ESCAPE, FACE_DOWN, FREE, Json
+from vellum_tools.card_facts import (
+    ESCAPE,
+    FACE_DOWN,
+    FACE_DOWN_WARD,
+    FREE,
+    Json,
+)
 from vellum_tools.casting_facts import GRANTED_MAYHEM
 
 
@@ -23,6 +29,7 @@ class CastingCase:
     command: str
     spell: str | None = None
     cost: str | None = None
+    forge_cost: str | None = None
     divided: int | None = None
     targets: tuple[str, ...] = ()
     assertions: tuple[tuple[str, object], ...] = ()
@@ -123,6 +130,19 @@ CASES: list[CastingCase] = [
         cost="Morph",
         assertions=(("face_down", "Pine Walker"),),
     ),
+    CastingCase(
+        "Unyielding Gatekeeper",
+        "Unyielding Gatekeeper",
+        ("Unyielding Gatekeeper",),
+        "Single",
+        FACE_DOWN_WARD,
+        ("Plains",) * 3,
+        "Unyielding Gatekeeper using Disguise",
+        cost="Disguise",
+        # Forge casts every face-down card through its one cast-face-down ability.
+        forge_cost="Morph",
+        assertions=(("face_down", "Unyielding Gatekeeper"),),
+    ),
 ]
 
 
@@ -170,7 +190,7 @@ def scenario(case: CastingCase) -> Json:
             }
         ]
     if case.cost is not None:
-        index = 0 if case.face == FACE_DOWN else case.face
+        index = 0 if case.face in (FACE_DOWN, FACE_DOWN_WARD) else case.face
         faces[index]["casting"] = [
             {"bit": 0, "keyword": case.cost, "alternative": True}
         ]
@@ -207,7 +227,7 @@ def scenario(case: CastingCase) -> Json:
     actions.append({"action": "Resolve"})
     name = (
         ""
-        if case.face == FACE_DOWN
+        if case.face in (FACE_DOWN, FACE_DOWN_WARD)
         else case.printed if case.cost == "Fuse" else case.faces[case.face]
     )
     trace.append(
@@ -298,7 +318,7 @@ def test_export_casting_modes(case: CastingCase) -> None:
     if case.spell is not None:
         expected["spell"] = case.spell
     if case.cost is not None:
-        expected["cost"] = case.cost
+        expected["cost"] = case.forge_cost or case.cost
     if case.divided is not None:
         expected["divided"] = case.divided
         assert (
