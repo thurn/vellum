@@ -7,6 +7,7 @@ use vellum_session::protocol::ObjectId;
 use vellum_session::protocol::{Candidate as Offer, PlayerView, Side, StackItem, Status, ZoneName};
 
 use super::definition::{activated, hand_activated};
+use super::face_names;
 use crate::fixture::Condition;
 
 /// The conditions that hold of `view` at its first live decision, in the fixture conditions'
@@ -44,9 +45,9 @@ pub fn snapshot(view: &PlayerView, def: &'static CardDef) -> Vec<String> {
                 StackItem::Spell { slot, targets, .. }
                     if Some(*slot) == decision.source && !targets.is_empty())
             })
-            && Condition::Casting(def.name.to_owned()).holds(view)
+            && let Some(name) = casting_face(view, def)
         {
-            out.push(format!("casting {}", def.name));
+            out.push(format!("casting {name}"));
         }
         if json!(decision.kind) != json!("priority") {
             out.push(format!("{} candidates", decision.candidates.len()));
@@ -61,16 +62,18 @@ pub fn snapshot(view: &PlayerView, def: &'static CardDef) -> Vec<String> {
             // A question asked as the card is drawn or discarded is the card's though
             // nothing resolves: miracle's reveal, madness's cast.
             None => out.extend(
-                (decision.prompt.about.iter())
-                    .any(|slot| name_of(*slot).as_deref() == Some(def.name))
-                    .then(|| format!("asking about {}", def.name)),
+                face_names(def)
+                    .find(|&face| {
+                        (decision.prompt.about.iter())
+                            .any(|slot| name_of(*slot).as_deref() == Some(face))
+                    })
+                    .map(|face| format!("asking about {face}")),
             ),
         }
-        if matches!(decision.prompt.body, ShapeBody::Divide { .. }) {
-            let casting = Condition::Casting(def.name.to_owned());
-            if casting.holds(view) {
-                out.push(format!("casting {}", def.name));
-            }
+        if matches!(decision.prompt.body, ShapeBody::Divide { .. })
+            && let Some(name) = casting_face(view, def)
+        {
+            out.push(format!("casting {name}"));
         }
         let offered: Vec<u8> = decision
             .candidates
@@ -116,6 +119,11 @@ pub fn snapshot(view: &PlayerView, def: &'static CardDef) -> Vec<String> {
         "a recorded condition does not hold: {out:?}"
     );
     out
+}
+
+/// The face of the card that is being cast, if one is.
+fn casting_face(view: &PlayerView, def: &'static CardDef) -> Option<&'static str> {
+    face_names(def).find(|&face| Condition::Casting(face.to_owned()).holds(view))
 }
 
 /// The conditions with no argument to compute, recorded when they hold.

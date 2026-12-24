@@ -11,7 +11,7 @@ use super::super::{Moment, View};
 use super::definition::from_definition;
 use super::scenarios::{from_scenario, heading};
 use super::snapshot::snapshot;
-use super::{Candidate, Kind, leak, moment, timeless};
+use super::{Candidate, Kind, face_names, leak, moment, timeless};
 use crate::{Catalog, WORDS};
 
 /// A playable setup and the interaction it exposes to a reviewer.
@@ -175,9 +175,10 @@ fn review_example(
             .find(|o| o.slot == slot)
             .and_then(|o| o.name.as_deref())
     };
+    let is_card = |named: &str| face_names(def).any(|face| face == named);
     let card_item = |item: &StackItem| match item {
-        StackItem::Spell { slot, .. } => name_of(*slot) == Some(def.name),
-        StackItem::Ability { name, .. } => name == def.name,
+        StackItem::Spell { slot, .. } => name_of(*slot).is_some_and(is_card),
+        StackItem::Ability { name, .. } => is_card(name),
     };
     let on_stack = view.stack.iter().rev().find(|item| card_item(item));
     let source = decision
@@ -187,7 +188,7 @@ fn review_example(
     let card_is_asking = decision.is_some_and(|d| {
         d.kind != Decision::Priority
             && (d.resolving.as_ref().is_some_and(card_item)
-                || d.source.and_then(name_of) == Some(def.name))
+                || d.source.and_then(name_of).is_some_and(is_card))
     });
     if c.kind == Kind::Ask && !card_is_asking {
         return None;

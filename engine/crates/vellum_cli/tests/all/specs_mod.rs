@@ -41,6 +41,23 @@ fn a_trigger_with_one_target_still_asks_whether_to_move_the_counters() {
 }
 
 #[test]
+fn a_question_that_a_back_face_asks_is_a_moment() {
+    use vellum_card_names::names::SEPHIROTH_FABLED_SOLDIER;
+    use vellum_session::prompt::Purpose;
+
+    let spec = spec(&TEST, SEPHIROTH_FABLED_SOLDIER).unwrap();
+    let moment = spec
+        .moments()
+        .iter()
+        .find(|m| m.name == "sacrificing-two-of-three-creatures-draws-two-cards-ask-3")
+        .expect("the back face's attack asks which creatures to sacrifice");
+    let yours = reach(&TEST, moment, View::Yours).unwrap();
+    assert!(matches!(yours.status, Status::Deciding { decision }
+        if decision.prompt.is(Purpose::Sacrifice)));
+    reach(&TEST, moment, View::Theirs).unwrap();
+}
+
+#[test]
 fn a_card_without_hand_written_scenarios_gets_playable_moments() {
     let spec = spec(&TEST, vellum_card_names::names::HOLY_STRENGTH).unwrap();
     let moment = spec
