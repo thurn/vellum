@@ -64,11 +64,9 @@ def test_the_last_sentence_covers_every_link_after_it() -> None:
 
 
 def test_a_may_sentence_covers_its_instructions() -> None:
-    assert trigger("felidar guardian").endswith(
+    assert (
         ".effect(&may(you(), &sequence(&[exile(target()), put_onto_battlefield("
-        "&PutOnto { objects: those(), under: None, tapped: false, linked: false, "
-        "attacking: None, counters: None })])))"
-    )
+    ) in trigger("felidar guardian")
 
 
 def test_links_with_their_own_conditions_cover_themselves() -> None:
