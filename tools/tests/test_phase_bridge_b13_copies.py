@@ -7,6 +7,7 @@ from typing import cast
 import pytest
 
 from vellum_tools import card_store, draft, render_diff
+from vellum_tools.phase_draft.bridge import b13_copies
 
 Json = card_store.Json
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b13-copies.json"
@@ -66,3 +67,12 @@ def test_copy(card: str, effect: str, exceptions: list[str]) -> None:
 )
 def test_an_unsupported_copy_is_refused(card: str, reason: str) -> None:
     assert reason in reasons(candidates(card))
+
+
+def test_a_color_exception_names_its_type_by_path() -> None:
+    # The Scarab God: "except it's a 4/4 black Zombie". The prelude has no `ColorWords`,
+    # and a `use` line beside the full path is an unused import.
+    build = candidates("reiterate").build
+    b13_copies.exception([{"type": "SetColor", "colors": ["Black"]}], build)
+    assert "vellum_card::ColorWords::new(" in build.excepts[-1]
+    assert not any("ColorWords" in line for line in build.uses)
