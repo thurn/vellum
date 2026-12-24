@@ -3,10 +3,10 @@
 use kit_base::atlas::artwork::Artwork;
 
 use super::icons::{filled, mark, pierced, stroked};
-use crate::widgets::icons::{AIRBEND, GIFT, MAYHEM, OMEN, WEB};
+use crate::widgets::icons::{AIRBEND, GIFT, MAYHEM, OMEN, PLOT, WEB};
 
 /// The badges, in ID order.
-pub(super) const ALL: [Artwork; 5] = [
+pub(super) const ALL: [Artwork; 6] = [
     // A spider's web, the corner badge of a spell cast for its web-slinging cost
     // (`table::badges`): four crossed threads under two rings that sag between them.
     mark(
@@ -59,6 +59,15 @@ pub(super) const ALL: [Artwork; 5] = [
         OMEN,
         &[pierced(
             "M0.6 8.4 L1.4 6.4 L3.4 6.2 L6.2 4.2 C8.4 3.6 11.4 3 14.4 0.6 C13.8 3 12.4 4.6 10.6 5.4 C12.6 5.6 14.2 5.4 15.6 4.6 C15 6.6 13.6 7.8 12 8.2 L15.2 9.4 L12.8 10.6 L15.4 13 L13.4 13.2 L14.4 15.6 H6.8 C8.2 14.4 8.6 13 8 11.6 L6 11.8 L2.4 13.4 L1.6 12 L5.4 9.8 L3.6 9 L2.8 10.2 L2 9 L1 9.8 Z M5.8 6.2 L8 6 L7 7.4 Z",
+        )],
+    ),
+    // The wheel of a spur, eight points round a hole, the corner badge of a plotted card
+    // (`table::badges`). It stands for the sunburst that MTG Arena puts there
+    // (`KjeB9GiU-3c` 1:04:54.0).
+    mark(
+        PLOT,
+        &[pierced(
+            "M8.00 0.60 L9.53 4.30 L13.23 2.77 L11.70 6.47 L15.40 8.00 L11.70 9.53 L13.23 13.23 L9.53 11.70 L8.00 15.40 L6.47 11.70 L2.77 13.23 L4.30 9.53 L0.60 8.00 L4.30 6.47 L2.77 2.77 L6.47 4.30 Z M8 5.9 A2.1 2.1 0 1 0 8 10.1 A2.1 2.1 0 1 0 8 5.9 Z",
         )],
     ),
 ];

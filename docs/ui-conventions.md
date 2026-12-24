@@ -219,58 +219,59 @@ restore the old behavior.
   they can no longer be picked (krskVfn2v5Q 23:46.5, krskVfn2v5Q 23:52.6).
 - **A card you may cast from outside your hand.** While you may cast a card from
   your graveyard (flashback, escape, or a permanent that lets you) or from exile
-  (Ragavan, Elite Spellbinder, adventures, or warp), it lies at the right end of
-  your hand's fan, after the cards in your hand and with exile cards after
-  graveyard cards. A gap of about one card's spacing separates these cards from
-  the cards in your hand, as in Arena; a crowded fan narrows the gap before it
-  would scroll a card out of view or add a row. A card on an adventure wears an
-  open-book badge in its top-left corner, a warped card wears a warp badge, and
-  an airbent card wears an airbend badge; a warped card that cannot be cast
-  until a later turn waits there without the playable outline. A graveyard card
-  wears a solid purple outline just outside its edge in both tiers, with rising
-  pale violet wisps in Enhanced and a breathing violet halo in Baseline. The
-  player asked for the purple outline (Arena marks the card only with violet
-  smoke, leaving the cyan outline for whether it can be played); dark wisps mark
-  an exiled card in Enhanced (breathing halo in Baseline). The cyan outline
-  still shows whether you can play it now. The card flies into the fan when it
-  gains permission (or directly from the library when exiled with permission)
-  and flies back onto its pile when it loses permission. An exiled card that
-  cannot be cast, such as an exiled land, stays in the exile pile. A card stays
-  in the fan without the outline while its permission lasts but it cannot be
-  played now, as a graveyard land does once the turn's land plays are used. A
-  card the opponent may cast or play from their own graveyard, such as a land
-  under Icetill Explorer, lies face up at the end of their hand row, set apart
-  by the same gap, with the same purple outline and violet wisps, and leaves
-  from there when they play it. The opponent's castable exile cards stay on
-  their pile. Hovering an exiled card shows "Entered Exile this turn." when it
-  entered exile on the current turn, and "May Play Until End of Turn" when an
-  until-end-of-turn permission applies. Hovering a playable exiled card in your
-  hand fan shows the permission in a tooltip above the raised card. When Past in
-  Flames or Emry grants permission from the graveyard, the cards fly into the
-  right end of the hand fan wrapped in drifting violet smoke over the cyan
-  playable outline. A gap of about a card's width separates them from the cards
-  in hand: with Icetill Explorer, Forest and Wasteland from the graveyard stand
-  well right of Willowrush Verge. When Ragavan exiles a nonland card, it flies
-  from the opponent's library directly to the right end of the hand row with
-  dark wisps and the cyan outline; an exiled land stays in the opponent's exile
-  pile; hovering a card exiled by the opponent's Ragavan shows "Entered Exile
-  this turn." and "May Play Until End of Turn". After Expressive Iteration, Inti
-  sits at the right of the hand with dark wisps before being cast. A warped
-  Quantum Riddler waits at the right end of the hand row in purple wisps until a
-  later turn, and Brazen Borrower waits there after Petty Theft resolves with a
-  yellow open-book badge at its top-left until its creature half is cast. With
-  Icetill Explorer, the graveyard's lands (Wasteland, Forest) join the right end
-  of the hand fan in violet wisps with the cyan outline, Wasteland returns there
-  as soon as it is sacrificed, and once the turn's land plays are used the lands
-  stay at the end of the fan in wisps without the outline. The opponent's
-  playable graveyard lands lie face up in violet wisps among the face-down cards
-  of their hand at the top of the table, and a land they play from the graveyard
-  leaves from there, turns face up large near the middle and drops into their
-  land row (tovCPHl-gOM 9:07.75, MnhyzykajXw 31:30.0, MnhyzykajXw 31:44.0,
-  qF4GF-vfc8Y 32:13.0, IHPV6yRaFlk 24:25.5, tovCPHl-gOM 15:02.5, IT6nwh6HtYk
-  6:07.0, 3sEoP_s4DQE 35:47.5, IHPV6yRaFlk 28:03.8, mO8wiR8IHXU 25:12.5,
-  Q-Hlet3WXig 13:15.7, T83EnnSBzLA 8:50.0, EyXrltZ1IBE 6:12, SN9QFe2kM4Y 42:50,
-  SN9QFe2kM4Y 51:31.9).
+  (Ragavan, Elite Spellbinder, adventures, warp, or plot), it lies at the right
+  end of your hand's fan, after the cards in your hand and with exile cards
+  after graveyard cards. A gap of about one card's spacing separates these cards
+  from the cards in your hand, as in Arena; a crowded fan narrows the gap before
+  it would scroll a card out of view or add a row. A card on an adventure wears
+  an open-book badge in its top-left corner, a warped card wears a warp badge,
+  an airbent card wears an airbend badge, and a plotted card wears the spiked
+  wheel of a spur; a warped or plotted card that cannot be cast until a later
+  turn waits there without the playable outline. A graveyard card wears a solid
+  purple outline just outside its edge in both tiers, with rising pale violet
+  wisps in Enhanced and a breathing violet halo in Baseline. The player asked
+  for the purple outline (Arena marks the card only with violet smoke, leaving
+  the cyan outline for whether it can be played); dark wisps mark an exiled card
+  in Enhanced (breathing halo in Baseline). The cyan outline still shows whether
+  you can play it now. The card flies into the fan when it gains permission (or
+  directly from the library when exiled with permission) and flies back onto its
+  pile when it loses permission. An exiled card that cannot be cast, such as an
+  exiled land, stays in the exile pile. A card stays in the fan without the
+  outline while its permission lasts but it cannot be played now, as a graveyard
+  land does once the turn's land plays are used. A card the opponent may cast or
+  play from their own graveyard, such as a land under Icetill Explorer, lies
+  face up at the end of their hand row, set apart by the same gap, with the same
+  purple outline and violet wisps, and leaves from there when they play it. The
+  opponent's castable exile cards stay on their pile. Hovering an exiled card
+  shows "Entered Exile this turn." when it entered exile on the current turn,
+  and "May Play Until End of Turn" when an until-end-of-turn permission applies.
+  Hovering a playable exiled card in your hand fan shows the permission in a
+  tooltip above the raised card. When Past in Flames or Emry grants permission
+  from the graveyard, the cards fly into the right end of the hand fan wrapped
+  in drifting violet smoke over the cyan playable outline. A gap of about a
+  card's width separates them from the cards in hand: with Icetill Explorer,
+  Forest and Wasteland from the graveyard stand well right of Willowrush Verge.
+  When Ragavan exiles a nonland card, it flies from the opponent's library
+  directly to the right end of the hand row with dark wisps and the cyan
+  outline; an exiled land stays in the opponent's exile pile; hovering a card
+  exiled by the opponent's Ragavan shows "Entered Exile this turn." and "May
+  Play Until End of Turn". After Expressive Iteration, Inti sits at the right of
+  the hand with dark wisps before being cast. A warped Quantum Riddler waits at
+  the right end of the hand row in purple wisps until a later turn, and Brazen
+  Borrower waits there after Petty Theft resolves with a yellow open-book badge
+  at its top-left until its creature half is cast. With Icetill Explorer, the
+  graveyard's lands (Wasteland, Forest) join the right end of the hand fan in
+  violet wisps with the cyan outline, Wasteland returns there as soon as it is
+  sacrificed, and once the turn's land plays are used the lands stay at the end
+  of the fan in wisps without the outline. The opponent's playable graveyard
+  lands lie face up in violet wisps among the face-down cards of their hand at
+  the top of the table, and a land they play from the graveyard leaves from
+  there, turns face up large near the middle and drops into their land row
+  (tovCPHl-gOM 9:07.75, MnhyzykajXw 31:30.0, MnhyzykajXw 31:44.0, qF4GF-vfc8Y
+  32:13.0, IHPV6yRaFlk 24:25.5, tovCPHl-gOM 15:02.5, IT6nwh6HtYk 6:07.0,
+  3sEoP_s4DQE 35:47.5, IHPV6yRaFlk 28:03.8, mO8wiR8IHXU 25:12.5, Q-Hlet3WXig
+  13:15.7, T83EnnSBzLA 8:50.0, EyXrltZ1IBE 6:12, SN9QFe2kM4Y 42:50, SN9QFe2kM4Y
+  51:31.9).
 - **A Class's level.** A Class shows which levels it has reached. On the table
   its numbered badges brighten from the first level through the current one, and
   its inspector names the current level. The level changes when the level
@@ -1463,6 +1464,33 @@ restore the old behavior.
   the life total drops by 2 for each symbol paid with life, with a red "2"
   beside it each time (g_Oit-lEcs4 10:48.0, g_Oit-lEcs4 10:49.0, g_Oit-lEcs4
   10:52.5).
+- **Plot.** Pressing a hand card with plot opens "Choose One" over "Click an
+  option below to select it.", with the spell as its full card at the left and
+  the plot action at the right, as an ability's card with the card's name above
+  it and "Plot" and its cost as its text. The way that is not possible now is
+  dimmed. Choosing plot taps the lands, puts nothing on the stack, and flies the
+  card to the right end of its owner's hand fan, or for an opponent face up to
+  their exile pile. For both players a plotted card wears the spiked wheel of a
+  spur in its top-left corner, however it became plotted. Its owner sees a cost
+  of 0 on it from the turn it was plotted, plus what an effect adds, and the
+  opponent sees no cost. It has no playable outline until a turn on which it can
+  be cast. Hovering it shows "Plotted" over "This card may be cast as a sorcery
+  on a later turn without paying its mana cost.", and "Entered Exile this turn."
+  in the turn it was plotted. Arena's third note, "Cost Modified", is left out,
+  since the badge and the note say why the cost is 0. Dragging Dust Animus or
+  Highway Robbery out of the hand opens "Choose One", the full card at the left
+  and a card rounded at the bottom at the right, with "Ability" as its type
+  line, "Plot {1}{W}" as its text and the card's name above it. The lands tap
+  and nothing goes on the stack. The card breaks up into dark smoke where it lay
+  in the hand, and a burst of flame and smoke sweeps past the player's portrait
+  to the right of the hand, where the card appears about a second later. It
+  waits there face up, apart from the hand, with a cost of 0 and a gold sunburst
+  badge at its left edge, and hovering it shows "Cost Modified", "Plotted" and
+  "Entered Exile this turn." From the next turn it has the outline of a playable
+  card. Seething Song, plotted by the opponent's Aven Interrupter, goes to the
+  end of its owner's hand row in the same flames (KjeB9GiU-3c 1:02:14.0,
+  KjeB9GiU-3c 1:04:45.0, KjeB9GiU-3c 1:04:46.4, KjeB9GiU-3c 1:04:54.0,
+  KjeB9GiU-3c 1:21:23.33, nBj2ikeYCtk 25:54.0).
 - **Revolt.** Revolt uses the usual spell and target presentation. The ability
   word appears on the card and the table has no separate Revolt badge. Fatal
   Push shows the ability word in its rules text and points to the targeted
@@ -2619,8 +2647,9 @@ recordings do not show them.
   has no button, and with one left nothing is asked.
 - **Foretold cards in exile.** A foretold card waits in its owner's exile as a
   card back for the opponent, who does not know its face, and as its face with a
-  "Foretold" label at the foot of the card for its owner, in the place and style
-  of "Plotted". Foretell is seen only in a deck-builder hover, not on the table.
+  "Foretold" label at the foot of the card for its owner, in small text on a
+  dark bar at the left, as the "Copy" label is drawn on a copy. Foretell is seen
+  only in a deck-builder hover, not on the table.
 - **FPS monitor.** Settings can show a read-only panel at the top left of the
   native client. It reports current FPS, the lowest frame rate implied by a
   frame gap in the last minute, the app’s target, the display link’s rate when
@@ -2925,13 +2954,13 @@ recordings do not show them.
   controlled by another permanent’s effect for as long as that source stays in
   place has no extra mark. The source explains the effect. When it ends, a
   creature that changes controllers moves back to its controller’s side.
-- **Special actions from the hand.** Pressing a hand card with plot, foretell or
-  suspend opens the choice of ways to use it, as a card with two ways to cast
-  does: its cast face as a card, dimmed when it cannot be cast now, beside one
-  card for each special action captioned "Plot", "Foretell" or "Suspend" as
-  Boseiju's ability is captioned "Channel". Choosing one pays its cost, exiles
-  the card at once and leaves priority with its player. No recording shows a
-  special action taken from the hand.
+- **Special actions from the hand.** Pressing a hand card with foretell or
+  suspend opens the choice of ways to use it, as plot does: its cast face as a
+  card, dimmed when it cannot be cast now, beside one card for each special
+  action, with the card's name above it and the card's own "Foretell" or
+  "Suspend" line, without its reminder, as its text. Choosing one pays its cost,
+  exiles the card at once and leaves priority with its player. No recording
+  shows either taken from the hand.
 - **Speed on a phone, and its tip.** The phone has no room at the table's left
   edge for a player's speed. It is a plate in the row of the player's badges,
   with the number and the four chevrons in small beside it, and on the badge of

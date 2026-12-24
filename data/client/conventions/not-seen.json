@@ -736,9 +736,9 @@
       "shows": "Karmic Guide’s upkeep trigger is on the stack. Its controller sees “Pay {3}{W}{W}.” with “Auto Pay” and “Decline”."
     },
     "Special actions from the hand": {
-      "recording": "casting-plot",
+      "recording": "casting-foretell",
       "at": "end",
-      "shows": "Pressing Slickshot Show-Off in hand opens “Choose One”, with the ordinary cast next to the “Plot” option for {1}{R}."
+      "shows": "Pressing Kaya's Onslaught in hand opens “Choose One”, with the ordinary cast next to the foretell action, which has the card's name above it."
     },
     "Suspected and harnessed permanents": {
       "recording": "harnessed",

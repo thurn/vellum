@@ -89,17 +89,16 @@ pub(in crate::prompt) fn improvise_caption() -> WayCaption {
     }
 }
 
-/// The line over a hand-activated ability in the choice of ways to use a card: "Channel"
-/// (`RwKoGGUmw2k 36:22.5`), and the special actions "Plot", "Foretell" and "Suspend", which
-/// no recording shows taken (composed, listed under "Special actions from the hand").
-pub(in crate::prompt) fn keyword_caption(keyword: HandKeyword) -> WayCaption {
+/// The line over an ability used from the hand, in the choice of ways to use the card called
+/// `card`: "Channel" (`RwKoGGUmw2k 36:22.5`), or over a special action the card's own name
+/// (`KjeB9GiU-3c 1:21:23.33`, over "Plot {1}{W}"), since the action's text says its keyword. No
+/// recording shows foretell or suspend taken, which follow plot.
+pub(in crate::prompt) fn keyword_caption(keyword: HandKeyword, card: &Msg) -> WayCaption {
     WayCaption {
         heading: Msg::default(),
         name: match keyword {
             HandKeyword::Channel => Msg::prompt_way_channel(),
-            HandKeyword::Plot => Msg::prompt_way_plot(),
-            HandKeyword::Foretell => Msg::prompt_way_foretell(),
-            HandKeyword::Suspend => Msg::prompt_way_suspend(),
+            HandKeyword::Plot | HandKeyword::Foretell | HandKeyword::Suspend => card.clone(),
         },
         casting: None,
     }

@@ -1,6 +1,7 @@
 //! Face IDs and ability plates at the boundary between the table and the asset workers.
 
 use game_table::faces::{CARD_BACK, FaceList, PrintedText};
+use vellum_assets::PlateKind;
 use vellum_card_records::{CardRecordsRequest, TokenMakers, card_records};
 use vellum_host::match_faces;
 use vellum_protocol::card_records::{CARD_BACK_ID, CardRecords};
@@ -14,6 +15,7 @@ fn each_triggered_and_activated_paragraph_of_a_card_has_a_plate_face() {
                 "Snapcaster Mage",
                 "Teferi, Time Raveler",
                 "Remote Isle",
+                "Slickshot Show-Off",
             ]
             .map(str::to_owned)
             .to_vec(),
@@ -29,7 +31,7 @@ fn each_triggered_and_activated_paragraph_of_a_card_has_a_plate_face() {
             .iter()
             .filter_map(|f| f.plate.as_ref())
             .filter(|plate| plate.source == source && !plate.choice)
-            .map(|plate| (plate.triggered, plate.rules.clone()))
+            .map(|plate| (plate.kind == PlateKind::Triggered, plate.rules.clone()))
             .collect()
     };
     // Island's "({T}: Add {U}.)" is reminder text, which says no ability of its own.
@@ -57,6 +59,11 @@ fn each_triggered_and_activated_paragraph_of_a_card_has_a_plate_face() {
         faces.get(cycle).unwrap().plate.as_ref().unwrap().rules,
         isle[1].1
     );
+    // A special action is no activated ability, and the chooser says its keyword and cost alone.
+    let plot = list.choice_plate("Slickshot Show-Off", None, 0).unwrap();
+    let plot = faces.get(plot).unwrap().plate.as_ref().unwrap();
+    assert_eq!(plot.rules, "Plot {1}{R}");
+    assert!(plot.kind == PlateKind::Action && plot.choice);
     // Each plate face is a picture of its own in the compressed cache.
     let mut keys: Vec<&str> = faces.faces.iter().map(|f| f.key.as_str()).collect();
     keys.sort_unstable();

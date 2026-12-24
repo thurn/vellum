@@ -107,6 +107,26 @@ pub fn is_activated_ability_paragraph(paragraph: &str) -> bool {
                 .any(|part| part.contains(':')))
 }
 
+/// The words of `paragraph` before its reminder text, where it says a special action taken from
+/// the hand: "Plot {1}{R}", "Foretell {W}" or "Suspend 3—{R}"
+/// ([CR 116.2](https://yawgatog.com/resources/magic-rules/#R1162): "There are twelve special
+/// actions"). The choice of ways to use a card shows them alone, as Arena shows plot's
+/// (`KjeB9GiU-3c` 1:21:23.33).
+#[must_use]
+pub fn special_action_words(paragraph: &str) -> Option<&str> {
+    let words = paragraph
+        .split_once('(')
+        .map_or(paragraph, |(words, _)| words);
+    let costs = |rest: &str| {
+        rest.starts_with([' ', '—'])
+            && (rest.contains('{') || rest.contains('—'))
+            && !rest.contains(['.', ':'])
+    };
+    (["Plot", "Foretell", "Suspend"].iter())
+        .any(|keyword| words.strip_prefix(keyword).is_some_and(costs))
+        .then(|| words.trim_end())
+}
+
 /// Whether a printed paragraph says a triggered ability, for a protocol ability reference.
 /// The session and the client count paragraphs with this as they do with
 /// [`is_activated_ability_paragraph`], so they agree on which paragraph a reference names.

@@ -10,7 +10,7 @@ use super::paint::{Canvas, Rgb, color, rounded, stops, vertical};
 use super::scroll::draw_scroll;
 use super::{FRAMES_DRAWN, INK, with_typesetter};
 use crate::encode::dimensions;
-use crate::faces::{MatchFace, Plate};
+use crate::faces::{MatchFace, Plate, PlateKind};
 
 /// `pixels`, a decoded scan of `face` at `size`, with its plate drawn over its lower half, in
 /// the look of the face's frame family, or for a Saga's scroll the scroll with the scan's art
@@ -102,14 +102,12 @@ pub(super) fn draw_plate(
         canvas.edge_inside(paper, radius - 0.2 * em, 0.1 * em, color(look.edge, 0.45));
     }
     let top = if curved { band.y } else { area.y };
-    let below_tab = draw_tab(
-        canvas,
-        text,
-        area,
-        (top, em),
-        (plate.triggered, look.tab),
-        curved,
-    );
+    let label = match plate.kind {
+        PlateKind::Triggered => "TRIGGERED ABILITY",
+        PlateKind::Action => "ABILITY",
+        PlateKind::Activated => "ACTIVATED ABILITY",
+    };
+    let below_tab = draw_tab(canvas, text, area, (top, em), (label, look.tab), curved);
     // On a scanned choice, leave more room at the bottom for the curved plate.
     let size = f32::from(plate.rules_size) / 100.0 * em;
     let rules_area = if curved { band } else { area };
@@ -180,15 +178,10 @@ fn draw_tab(
     text: &mut Typesetter,
     area: Box2,
     (top, em): (f32, f32),
-    (triggered, edge): (bool, Rgb),
+    (label, edge): (&str, Rgb),
     curved: bool,
 ) -> f32 {
     let label_em = 0.62 * em;
-    let label = if triggered {
-        "TRIGGERED ABILITY"
-    } else {
-        "ACTIVATED ABILITY"
-    };
     let label = text.set_tab(
         label,
         TextStyle {

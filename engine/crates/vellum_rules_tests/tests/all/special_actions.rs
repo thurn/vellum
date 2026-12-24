@@ -414,3 +414,24 @@ fn plot_and_foretell_render_their_keyword_lines() {
         "Exile Test Plot Maker. It becomes plotted."
     );
 }
+
+/// What the interface shows on the card: nothing to pay, and {1} once noncreature spells cost
+/// {1} more to cast.
+#[test]
+fn a_plotted_card_shows_its_owner_what_it_will_cost_from_the_turn_it_was_plotted() {
+    let (mut g, slot) = holding(PLOTTER.name, 1);
+    let shown = |g: &Game, player| vellum_rules::cost_from_exile(&g.s, &g.t, player, slot);
+    take_action(&mut g, slot);
+    let nothing = ManaCost::NONE.map_generic(u64::from);
+    assert_eq!(shown(&g, g.me), Some(nothing), "before it may be cast");
+    assert_eq!(shown(&g, g.them), None, "the opponent never casts it");
+
+    g.give(g.me, TAX.name, Zone::Battlefield);
+    g.current();
+    let one = ManaCost::generic(1).map_generic(u64::from);
+    assert_eq!(shown(&g, g.me), Some(one));
+    to_next_turn(&mut g);
+    assert_eq!(shown(&g, g.me), Some(one), "on the opponent's turn");
+    to_my_next_turn(&mut g);
+    assert_eq!(shown(&g, g.me), Some(one), "when it may be cast");
+}

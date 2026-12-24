@@ -113,7 +113,7 @@ pub fn views_hearing(
         let tagged: Vec<Tagged> = (events.iter().zip(tags))
             .map(|(event, &tag)| Tagged { event: *event, tag })
             .collect();
-        let said = names.follow(&tagged);
+        let said = names.follow(&table, &tagged);
         names.agree(state.stack());
         views.push([0, 1].map(|seat| {
             let obs = Observation::new(state, Seat::new(seat));

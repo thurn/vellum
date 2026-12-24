@@ -5,13 +5,15 @@ use vellum_card_names::names::{
     CAMELLIA_THE_SEEDMISER, CAPSIZE, CONTROL_MAGIC, COUNTERSPELL, CRUSH_OF_TENTACLES, CUT_RIBBONS,
     DIRGUR_ISLAND_DRAGON, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, FATAL_PUSH,
     FEED_THE_CYCLE, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, GOLDEN_EGG,
-    GRIZZLY_BEARS, HILL_GIANT, ISLAND, JACE_VRYNS_PRODIGY, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN,
-    NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, OTAWARA_SOARING_CITY, PLAINS, ROLLING_THUNDER,
-    SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP,
-    THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH, WASTESCAPE_BATTLEMAGE,
+    GRIZZLY_BEARS, HILL_GIANT, ISLAND, JACE_VRYNS_PRODIGY, KAYAS_ONSLAUGHT,
+    MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN, NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, OTAWARA_SOARING_CITY,
+    PLAINS, RELIQUARY_TOWER, ROLLING_THUNDER, SLICKSHOT_SHOW_OFF, SNUFF_OUT,
+    SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP, THORNVAULT_FORAGER, THROUGH_THE_BREACH,
+    UNDERWORLD_BREACH, WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
+use vellum_scenario::prelude::advance_to;
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
 use super::shorthand::{FOOD_TOKEN, LANDS, OCTOPUS_TOKEN, cast_with_option, choose};
@@ -283,6 +285,40 @@ pub(super) const COSTS: &[Scenario] = &[
         .battlefield(P0, &[MOUNTAIN; 2])
         .library(P0, LANDS)
         .library(P1, LANDS),
+    Scenario::new("casting-foretell")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[KAYAS_ONSLAUGHT])
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, HILL_GIANT])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
+    // A full hand beside a card plotted on an earlier turn, which can be cast, and one plotted
+    // this turn, which can't.
+    Scenario::new("plotted-cards")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .hand(
+            P0,
+            &[
+                SLICKSHOT_SHOW_OFF,
+                SLICKSHOT_SHOW_OFF,
+                STOCK_UP,
+                BRAINSTORM,
+                COUNTERSPELL,
+                FATAL_PUSH,
+                CAPSIZE,
+                SNUFF_OUT,
+                HILL_GIANT,
+                GRIZZLY_BEARS,
+            ],
+        )
+        .battlefield(P0, &[RELIQUARY_TOWER, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[ELITE_SPELLBINDER])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+        .actions(&[
+            Action::activate(P0, SLICKSHOT_SHOW_OFF, 1),
+            advance_to(3, TurnStep::PrecombatMain),
+            Action::activate(P0, SLICKSHOT_SHOW_OFF, 1),
+        ]),
     Scenario::new("casting-splice")
         .at(3, P0, TurnStep::PrecombatMain)
         .hand(P0, &[GLACIAL_RAY, THROUGH_THE_BREACH])

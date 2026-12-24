@@ -22,6 +22,8 @@ pub enum PermissionTip {
     UntilEndOfTurn,
     /// What airbend does.
     Airbend,
+    /// "Plotted" over what a plotted card allows, and whether it was exiled this turn.
+    Plotted { this_turn: bool },
     /// "Mayhem {cost}" over its reminder.
     Mayhem,
 }
@@ -37,6 +39,10 @@ impl PermissionTip {
             None
         } else if object.exile_cast_kind == Some(ExileCastKind::Airbend) {
             Some(Self::Airbend)
+        } else if object.exile_cast_kind == Some(ExileCastKind::Plot) {
+            Some(Self::Plotted {
+                this_turn: object.entered_exile_this_turn,
+            })
         } else {
             (object.exile_permission == Some(CastDuration::EndOfTurn))
                 .then_some(Self::UntilEndOfTurn)
@@ -54,6 +60,10 @@ impl PermissionTip {
                 Msg::hud_inspector_airbend(),
                 Msg::hud_inspector_airbend_reminder(),
             ),
+            Self::Plotted { .. } => (
+                Msg::hud_inspector_plotted(),
+                Msg::hud_inspector_plotted_reminder(),
+            ),
             Self::Mayhem => (
                 Msg::hud_inspector_mayhem(cost),
                 Msg::hud_inspector_mayhem_reminder(cost),
@@ -65,14 +75,19 @@ impl PermissionTip {
         panel.role = Role::Region;
         panel.text = None;
         panel.style.direction = Direction::Column;
-        panel
+        let dim = |msg: &Msg| {
+            text(&words.format(msg))
+                .style(type_style::TIP)
+                .color(color::TEXT_DIM)
+                .width(width - 2.0 * size::TIP_PADDING_X)
+        };
+        panel = panel
             .child(text(&title).style(type_style::TIP).color(color::TEXT))
-            .child(
-                text(&words.format(&reminder))
-                    .style(type_style::TIP)
-                    .color(color::TEXT_DIM)
-                    .width(width - 2.0 * size::TIP_PADDING_X),
-            )
+            .child(dim(&reminder));
+        if self == (Self::Plotted { this_turn: true }) {
+            panel = panel.child(dim(&Msg::hud_inspector_entered_exile()));
+        }
+        panel
     }
 }
 
@@ -115,8 +130,17 @@ pub(super) fn add_lines(object: &ObjectView, words: &Words, lines: &mut Vec<Stri
     );
     let eot = object.exile_permission == Some(CastDuration::EndOfTurn);
     lines.extend(eot.then(|| words.format(&Msg::hud_inspector_may_play())));
-    if object.exile_cast_kind == Some(ExileCastKind::Airbend) {
-        lines.push(words.format(&Msg::hud_inspector_airbend()));
-        lines.push(words.format(&Msg::hud_inspector_airbend_reminder()));
-    }
+    let (title, reminder) = match object.exile_cast_kind {
+        Some(ExileCastKind::Airbend) => (
+            Msg::hud_inspector_airbend(),
+            Msg::hud_inspector_airbend_reminder(),
+        ),
+        Some(ExileCastKind::Plot) => (
+            Msg::hud_inspector_plotted(),
+            Msg::hud_inspector_plotted_reminder(),
+        ),
+        _ => return,
+    };
+    lines.push(words.format(&title));
+    lines.push(words.format(&reminder));
 }

@@ -49,8 +49,9 @@ pub(super) fn finish_objects<L: Layout>(
     exile |= vellum_engine::castable_from_exile(state, t, obs.viewer());
     for permission in obs.cast_permissions() {
         let (slot, terms) = (permission.card.slot, permission.terms);
-        // A plotted or foretold card wears its label wherever the viewer knows its face, which
-        // an opponent does not for a foretold card (CR 702.143a: it is exiled face down).
+        // A plotted card wears its badge for every viewer, since it is face up (CR 702.170a). A
+        // foretold card wears its label for its owner alone, since an opponent does not know its
+        // face (CR 702.143a: it is exiled face down).
         if obs.shown().object(slot).zone() == Zone::Exile && obs.knows(slot) {
             match terms.status {
                 vellum_card::PermitStatus::Plotted => exile_plotted.insert(slot),
@@ -106,9 +107,7 @@ pub(super) fn finish_objects<L: Layout>(
             if object.zone == ZoneName::Exile {
                 object.castable_from_exile = exile.contains(slot);
                 object.castable_from_exile_later = exile_later.contains(slot);
-                if exile_plotted.contains(slot) {
-                    object.exile_status = Some(ExileStatus::Plotted);
-                } else if exile_foretold.contains(slot) {
+                if exile_foretold.contains(slot) {
                     object.exile_status = Some(ExileStatus::Foretold);
                 }
                 if exile_eot.contains(slot) {
@@ -120,6 +119,8 @@ pub(super) fn finish_objects<L: Layout>(
                     object.exile_cast_kind = Some(ExileCastKind::Warp);
                 } else if exile_airbent.contains(slot) {
                     object.exile_cast_kind = Some(ExileCastKind::Airbend);
+                } else if exile_plotted.contains(slot) {
+                    object.exile_cast_kind = Some(ExileCastKind::Plot);
                 }
             }
         }

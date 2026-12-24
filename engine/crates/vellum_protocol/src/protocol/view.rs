@@ -624,14 +624,14 @@ pub struct ObjectRecord {
     /// viewer who knows the card's face so the inspector can show "May Play Until End of Turn".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exile_permission: Option<CastDuration>,
-    /// In exile: why the viewer may cast this card from exile, by casting kind, so the table
-    /// can show the matching badge (an open book for an adventure, a warp mark for warp).
+    /// In exile: why this card may be cast from exile, by casting kind, so the table can show the
+    /// matching badge (an open book for an adventure, a warp mark for warp). Every viewer has the
+    /// kind of an airbent or plotted card, and only its owner has the others.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exile_cast_kind: Option<ExileCastKind>,
-    /// In exile: the card is plotted or foretold, from its casting permission's status, for the
-    /// label the table draws on it. A plotted card is face up for everyone who knows it. A
-    /// foretold card is labelled only in its owner's view, since the opponent does not know
-    /// its face ([CR 702.143a]).
+    /// In exile: the card is foretold, from its casting permission's status, for the label the
+    /// table draws on it. It is labelled only in its owner's view, since the opponent does not
+    /// know its face ([CR 702.143a]).
     ///
     /// [CR 702.143a]: https://yawgatog.com/resources/magic-rules/#R702143a
     #[serde(default, skip_serializing_if = "Option::is_none")]

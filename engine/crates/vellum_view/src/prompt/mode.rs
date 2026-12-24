@@ -109,12 +109,17 @@ pub enum Way {
 }
 
 impl Way {
-    /// The keyword the chooser captions the way with: channel, plot, foretell or suspend.
+    /// The keyword of the way's ability: channel, plot, foretell or suspend.
     fn keyword(&self) -> Option<HandKeyword> {
         match *self {
             Self::Offered { keyword, .. } | Self::Unusable { keyword, .. } => keyword,
             Self::UnusableFace { .. } => None,
         }
+    }
+
+    /// Whether the way is a special action: plot, foretell or suspend.
+    pub fn is_special_action(&self) -> bool {
+        self.keyword().is_some_and(HandKeyword::is_special_action)
     }
 }
 
@@ -239,9 +244,15 @@ impl Mode {
         }
     }
 
-    /// The choice among the ways to use a card at priority. When each way is to cast, the
+    /// The choice among the ways to use the card called `name` at priority. When each way is to
+    /// cast, the
     /// face can stand on its own or carry the caption of the cost it will pay.
-    pub(super) fn act(offered: &[Offered], slot: ObjectId, ways: &[Way], cancel: &Msg) -> Mode {
+    pub(super) fn act(
+        offered: &[Offered],
+        (slot, name): (ObjectId, &Msg),
+        ways: &[Way],
+        cancel: &Msg,
+    ) -> Mode {
         let buttons: Vec<_> = ways
             .iter()
             .map(|way| {
@@ -295,7 +306,9 @@ impl Mode {
                 if level.is_some() || way.keyword().is_some() || ((has_keyword || gives) && face) {
                     return Some(WayDisplay {
                         button: button.id,
-                        captions: way.keyword().map(keyword_caption).into_iter().collect(),
+                        captions: (way.keyword().into_iter())
+                            .map(|keyword| keyword_caption(keyword, name))
+                            .collect(),
                         level,
                     });
                 }

@@ -32,7 +32,7 @@ hud-inspector-skulk = This creature can't be blocked by creatures with greater p
 hud-inspector-horsemanship = This creature can't be blocked except by creatures with horsemanship.
 # Composed: as hud-inspector-shadow; not seen in Arena.
 hud-inspector-flanking = Whenever this creature becomes blocked by a creature without flanking, the blocking creature gets -1/-1 until end of turn.
-# Composed: as `hud-inspector-level`.
+# Arena: KjeB9GiU-3c 1:04:54.0 (the last line of the note beside a hovered plotted card).
 hud-inspector-entered-exile = Entered Exile this turn.
 # Composed: as `hud-inspector-level`.
 hud-inspector-may-play = May Play Until End of Turn
@@ -40,6 +40,10 @@ hud-inspector-may-play = May Play Until End of Turn
 hud-inspector-airbend = Airbend
 # Arena: as `hud-inspector-airbend`.
 hud-inspector-airbend-reminder = To airbend a permanent or card, exile it. If a card is exiled this way, its owner may cast it from exile by paying {"{2}"} rather than paying its mana cost.
+# Arena: KjeB9GiU-3c 1:04:54.0 (the title of the note beside a hovered plotted card).
+hud-inspector-plotted = Plotted
+# Arena: as `hud-inspector-plotted` (the reminder under that title).
+hud-inspector-plotted-reminder = This card may be cast as a sorcery on a later turn without paying its mana cost.
 # Arena: T3rHEyTB-xw 16:27.3 (the title of the tip beside a raised card with mayhem in the hand fan).
 hud-inspector-mayhem = Mayhem { $cost }
 # Arena: T3rHEyTB-xw 16:27.3 (the reminder under that title).

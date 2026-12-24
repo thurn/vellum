@@ -1,6 +1,6 @@
-//! The keyword the way chooser captions a hand-activated ability with.
+//! The keyword of an ability used from the hand, by which the way chooser captions it.
 
-/// The keyword the way chooser captions a card's hand-activated ability with: channel, or one
+/// The keyword of an ability used from the hand that the way chooser captions: channel, or one
 /// of the special actions plot, foretell and suspend
 /// ([CR 116.2](https://yawgatog.com/resources/magic-rules/#R1162): "There are twelve special
 /// actions").

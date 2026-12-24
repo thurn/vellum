@@ -8,7 +8,7 @@
 use vellum_engine::card::Words;
 use vellum_engine::event::{Cause as Tag, Event, StackIx, Tagged};
 use vellum_engine::state::StackEntry;
-use vellum_engine::{Layout, Seat, SlotId as _};
+use vellum_engine::{GameTable, Layout, Seat, SlotId as _};
 
 use super::Subject;
 use crate::protocol::ObjectId;
@@ -158,6 +158,8 @@ pub struct Names {
     stack: Vec<Subject>,
     /// The number of the latest ability named.
     abilities: u32,
+    /// Each special action the stack holds while its cost is paid, and who takes it.
+    actions: Vec<(Subject, Seat)>,
 }
 
 impl Names {
@@ -174,6 +176,7 @@ impl Names {
     /// Drops the old stack at a restart while keeping ability numbers unique.
     pub fn forget_stack(&mut self) {
         self.stack.clear();
+        self.actions.clear();
     }
 
     /// The entries by name, bottom first.
@@ -182,13 +185,25 @@ impl Names {
     }
 
     /// Follows the stack through `events`, and says of each what it came from.
-    pub fn follow<L: Layout>(&mut self, events: &[Tagged<L>]) -> Vec<Said> {
+    ///
+    /// The engine keeps a special action (plot, foretell or suspend) on its stack while the
+    /// cost is paid, but such an action doesn't use the stack
+    /// ([CR 116.1](https://yawgatog.com/resources/magic-rules/#R1161)): "Special actions are
+    /// actions a player may take when they have priority that don't use the stack." So neither
+    /// its arrival nor its departure is said, and what it does is its player's own act.
+    pub fn follow<L: Layout>(&mut self, t: &GameTable, events: &[Tagged<L>]) -> Vec<Said> {
         let mut said = Vec::with_capacity(events.len());
         for (i, tagged) in events.iter().enumerate() {
             let arrives = match &tagged.event {
                 Event::StackArrival { entry } => {
                     let name = self.name(entry);
                     self.stack.push(name);
+                    if entry
+                        .ability_in(t)
+                        .is_some_and(vellum_card::Ability::is_special_action)
+                    {
+                        self.actions.push((name, entry.controller()));
+                    }
                     Some(name)
                 }
                 _ => None,
@@ -206,21 +221,35 @@ impl Names {
             let cause = match tagged.tag.cause {
                 Tag::Rules => Cause::Rules,
                 Tag::Player { player, .. } => Cause::Player { player, entry },
-                Tag::Effect { .. } => Cause::Effect { entry },
+                Tag::Effect { .. } => match self.taker(entry) {
+                    Some(player) => Cause::Player { player, entry },
+                    None => Cause::Effect { entry },
+                },
                 Tag::Object { source, .. } => Cause::Object {
                     slot: ObjectId(source.slot.num()),
                     entry,
                 },
             };
+            let moved = arrives.or(leaves);
+            let action = self.taker(moved).is_some();
+            if action && leaves.is_some() {
+                self.actions.retain(|&(action, _)| Some(action) != leaves);
+            }
             said.push(Said {
                 cause,
-                moved: arrives.or(leaves),
+                moved: moved.filter(|_| !action),
                 together: tagged.tag.together,
                 words: tagged.tag.words,
                 modes: tagged.tag.modes,
             });
         }
         said
+    }
+
+    /// Who takes the special action `entry`, if it is one.
+    fn taker(&self, entry: Option<Subject>) -> Option<Seat> {
+        let found = |&&(action, _): &&(Subject, Seat)| Some(action) == entry;
+        self.actions.iter().find(found).map(|&(_, player)| player)
     }
 
     fn at(&self, place: StackIx) -> Option<Subject> {
@@ -249,6 +278,8 @@ impl Names {
             kept += 1;
         }
         self.stack.truncate(kept);
+        let stack = &self.stack;
+        self.actions.retain(|(action, _)| stack.contains(action));
     }
 }
 
@@ -271,8 +302,10 @@ fn about_to_arrive<L: Layout>(events: &[Tagged<L>], place: StackIx, top: usize) 
 
 #[cfg(test)]
 mod tests {
+    use vellum_card::{Ability, CardDef, Cost, Face};
     use vellum_engine::card::{FaceAbility, FaceIx};
     use vellum_engine::state::{AbilityRef, StackItem};
+    use vellum_engine::{CardTable, Format};
 
     use super::*;
 
@@ -310,6 +343,16 @@ mod tests {
     /// that leaves fall by a place, and the one resolving is named until it has left.
     #[test]
     fn a_place_names_the_entry_there_as_its_event_happens() {
+        static CARD: CardDef = vellum_card::definition::card(
+            "Test Source",
+            &[Face {
+                abilities: &[Ability::activated(Cost::NONE)],
+                ..Face::EMPTY
+            }],
+        );
+        static CARDS: CardTable = CardTable::new(&[&CARD]);
+        let deck: &[(u8, &str)] = &[(10, CARD.name)];
+        let table = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
         let mut names = Names::default();
         let arrives = |cause| {
             let entry = ability();
@@ -322,13 +365,16 @@ mod tests {
             let entry = StackIx(place);
             tagged(Event::StackDeparture { entry }, cause)
         };
-        let said = names.follow(&[
-            arrives(Tag::Rules),
-            arrives(Tag::Rules),
-            // The lower one leaves from under the upper, which takes its place.
-            leaves(0, effect(1)),
-            leaves(0, effect(0)),
-        ]);
+        let said = names.follow(
+            &table,
+            &[
+                arrives(Tag::Rules),
+                arrives(Tag::Rules),
+                // The lower one leaves from under the upper, which takes its place.
+                leaves(0, effect(1)),
+                leaves(0, effect(0)),
+            ],
+        );
         let told: Vec<_> = said.iter().map(|s| (s.cause.entry(), s.moved)).collect();
         assert_eq!(
             told,

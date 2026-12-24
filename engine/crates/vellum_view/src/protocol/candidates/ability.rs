@@ -1,0 +1,56 @@
+//! The rules text of the ability a candidate activates or orders.
+
+use vellum_engine::{GameTable, Layout, Observation, Opt};
+
+use super::super::special_action_words;
+use super::{activation_mana, face_ability};
+
+/// [`CandidateView::text`](super::CandidateView::text).
+pub(super) fn ability_text<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    o: Opt<L>,
+) -> Option<String> {
+    let (card, face, ability, words) = match o {
+        Opt::TurnFaceUp(slot) => return super::super::rules_text::turn_face_up(t, obs.card(slot)?),
+        Opt::Activate { slot, ability } => {
+            let (card, face, printed) = face_ability(t, obs, slot, ability)?;
+            let words = obs.ability_words(t, slot, ability);
+            let def = t.def(card);
+            let activated = def.face(face).ability(printed);
+            // The card's line says "Foretell" and the cost to cast it later, and the reader finds
+            // it in the printed text. The action's own words are only its reminder text.
+            if activated.is_foretell() {
+                return None;
+            }
+            // A reduction of its own, or one another permanent's static ability makes.
+            if t.can(vellum_engine::table::Capability::AbilityCostReduction)
+                && let Some(mana) = activation_mana(t, obs, slot, activated)
+                && mana != activated.cost().mana
+            {
+                return Some(vellum_card::render::render_activation_of(
+                    def, face, activated, &words, mana,
+                ));
+            }
+            (card, face, printed, words)
+        }
+        Opt::Trigger(index) => {
+            let trigger = obs.triggers()[Into::<usize>::into(index)];
+            let words = obs.trigger_words(&trigger);
+            let Some(ability) = trigger.of.ability.face_ability() else {
+                let face = t.def(trigger.of.card).face(trigger.of.face);
+                return Some(vellum_card::render::render_ability_read(
+                    trigger.of.ability.of_face(face),
+                    &words,
+                ));
+            };
+            (trigger.of.card, trigger.of.face, ability, words)
+        }
+        _ => return None,
+    };
+    let text = super::super::rules_text::unprinted_read(t, card, face, ability, &words)?;
+    Some(match special_action_words(&text) {
+        Some(action) => action.to_owned(),
+        None => text,
+    })
+}
