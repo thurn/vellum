@@ -18,7 +18,11 @@ const DRAGON_ENTERS: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::CorrodingDragonstorm
     .abilities(&[
-        when_enters(&sequence(&[lose_life(each_opponent(), 2), gain_life(you(), 2), surveil(you(), 2)])),
+        when_enters(&sequence(&[
+            lose_life(each_opponent(), 2),
+            gain_life(you(), 2),
+            surveil(you(), 2),
+        ])),
         Ability::triggered(&DRAGON_ENTERS).effect(&return_to_hand(this())),
     ])
     .card();

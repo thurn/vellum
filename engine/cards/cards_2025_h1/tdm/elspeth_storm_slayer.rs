@@ -24,11 +24,7 @@ pub static CARD: CardDef = Printed::ElspethStormSlayer
         )),
         Ability::loyalty(1).effect(&create_tokens(you(), &SOLDIER, 1)),
         Ability::loyalty(0).effect(&sequence(&[
-            add_counters(
-                permanents(creature_you_control()),
-                CounterKind::PlusOne,
-                1,
-            ),
+            add_counters(permanents(creature_you_control()), CounterKind::PlusOne, 1),
             modify(
                 those(),
                 &[Modification::AddKeywords(Keywords::FLYING)],

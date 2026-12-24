@@ -10,14 +10,16 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SmileAtDeath
-    .abilities(&[Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-        .target(&TargetSpec::up_to(
-            2,
-            TargetKind::GraveyardCard,
-            Filter::All(&[creature(), power_at_most(2), yours()]),
-        ))
-        .effect(&sequence(&[
-            return_to_battlefield(target()),
-            add_counters(those(), CounterKind::PlusOne, 1),
-        ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+            .target(&TargetSpec::up_to(
+                2,
+                TargetKind::GraveyardCard,
+                Filter::All(&[creature(), power_at_most(2), yours()]),
+            ))
+            .effect(&sequence(&[
+                return_to_battlefield(target()),
+                add_counters(those(), CounterKind::PlusOne, 1),
+            ])),
+    ])
     .card();
