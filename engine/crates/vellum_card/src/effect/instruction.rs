@@ -609,8 +609,7 @@ pub enum Effect {
         duration: Duration,
         terms: CastTerms,
     },
-    /// "[Player] may cast [card]" as this resolves, the spell cast on `terms`.
-    /// Its rules and rulings are on the docs of `build::may_cast_free`.
+    /// "[Player] may cast [card]" on `terms` as this resolves: see `build::may_cast_free`.
     MayCast {
         player: Players,
         card: Objects,
@@ -620,10 +619,7 @@ pub enum Effect {
         face: CastFace,
         within_x: bool,
     },
-    /// "[Player] untaps up to [count] [permanents]", of their choice as the instruction is reached
-    /// ([CR 701.26b](https://yawgatog.com/resources/magic-rules/#R70126b)): "To untap a permanent,
-    /// rotate it back to the upright position from a sideways position. Only tapped permanents can
-    /// be untapped." The permanents are any the expression names, whoever controls them.
+    /// "[Player] untaps up to [count] [permanents]" ([`super::build::untap_up_to`]).
     UntapUpTo {
         player: Players,
         count: Amount,

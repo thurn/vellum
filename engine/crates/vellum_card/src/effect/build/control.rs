@@ -122,7 +122,11 @@ pub const fn attach(objects: Objects, to: Objects) -> Effect {
     Effect::Attach { objects, to }
 }
 
-/// [`Effect::UntapUpTo`]: "[player] untaps up to [count] [permanents]".
+/// [`Effect::UntapUpTo`]: "[player] untaps up to [count] [permanents]", of their choice as the
+/// instruction is reached
+/// ([CR 701.26b](https://yawgatog.com/resources/magic-rules/#R70126b)): "To untap a permanent,
+/// rotate it back to the upright position from a sideways position. Only tapped permanents can
+/// be untapped." The permanents are any the expression names, whoever controls them.
 pub const fn untap_up_to(player: Players, count: u8, permanents: Objects) -> Effect {
     Effect::UntapUpTo {
         player,

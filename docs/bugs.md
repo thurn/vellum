@@ -6,6 +6,26 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Prevention for a kind of permanent missed those that arrived later.**
+  "Prevent all damage that would be dealt to creatures you control this turn"
+  put one shield on each creature its controller had as the effect resolved, so
+  one that entered later in the turn was dealt damage. Such an effect changes no
+  characteristics, so it applies to objects it did not find at first (CR
+  611.2c). It is now one shield whose filter is read as damage would be dealt
+  (`ShieldFilter::Permanents` in `vellum_kernel/src/effects/prevention.rs`).
+  Guard: "Damage to a creature that arrived after the chapter resolved is
+  prevented" in `vellum_cards/src/library/summons.rs`, played by XMage and Forge
+  too. No type yet tells an effect that fixes what it affects from one that does
+  not.
+
+- **"Your first Human creature spell each turn" never triggered.** Torgal's
+  trigger counts the spells its filter accepts, but the engine counts casts only
+  in a game with `Capability::TracksSpellCasts`, which nothing set for that kind
+  of count. It read 0 and never matched. The capability now comes from a match
+  over every `CastNumber`, so a new one must say which count it needs. Guard:
+  that match in `vellum_kernel/src/table/capability/facts.rs`, and Torgal's
+  scenarios in `vellum_cards/src/library/summons.rs`.
+
 - **The lore counter a Saga gets each turn triggered no "counters are put on"
   ability.** With "Whenever one or more counters are put on a creature you
   control" on the battlefield, a Saga creature got its lore counter as the main
