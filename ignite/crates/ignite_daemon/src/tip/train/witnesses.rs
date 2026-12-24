@@ -1,5 +1,7 @@
 //! What a train round does with the witnesses it was given and with listings it still lacks.
 
+use std::collections::BTreeSet;
+
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::tipround::shared::train::{Evidence, Pin};
 
@@ -19,6 +21,23 @@ pub(in crate::tip) fn log_waiting(pin: &Pin, checks: &[CheckName]) {
 }
 
 impl TipVerifier {
+    /// Takes the checks of families that run after `master` moves out of the displaced catches
+    /// this round must pass, and reports them in `evidence` as dropped, so the hub does not ask
+    /// for them again. The sweep runs them.
+    ///
+    /// A train lists such a family only when a displaced catch or an open regression names one
+    /// of its checks. Without the name the round neither lists the check nor can select it.
+    pub(super) fn leave_to_sweep(&mut self, evidence: &mut Evidence) {
+        let nightly = self.work.after_master_families();
+        let (left, kept): (BTreeSet<_>, BTreeSet<_>) = std::mem::take(&mut self.displaced_catches)
+            .into_iter()
+            .partition(|check| nightly.contains(check.family()));
+        self.displaced_catches = kept;
+        evidence.dropped_witnesses.extend(left);
+        evidence.dropped_witnesses.sort();
+        evidence.dropped_witnesses.dedup();
+    }
+
     /// Records in `evidence`, and logs, the witnesses whose family's complete listing no longer
     /// names them. Returns whether the last round of this generation on this platform ended
     /// with a listing still missing.

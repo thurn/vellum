@@ -27,7 +27,6 @@ impl TipVerifier {
     /// Splits `checks` as the module documentation says. `edited` names the checks whose own
     /// file the train edits.
     pub(super) fn split_late(
-        &self,
         ctx: &Context,
         attempt: &Attempt,
         evidence: &Evidence,
@@ -58,10 +57,7 @@ impl TipVerifier {
                 true
             })
             .collect();
-        let after_master = self.work.after_master_families();
-        let witnesses =
-            self.nightly_witnesses(&checks, &keep, |check| after_master.contains(&check.family));
-        let selected = Selected::new(checks, &keep, witnesses, HashMap::new());
+        let selected = Selected::new(checks, &keep, HashMap::new());
         selected.log(
             evidence,
             &format!(

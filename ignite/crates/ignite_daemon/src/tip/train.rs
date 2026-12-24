@@ -760,6 +760,7 @@ impl TipVerifier {
     ) -> Result<Vec<CheckName>> {
         let tip = &evidence.pin.head.clone();
         let started = ctx.clock.now();
+        self.leave_to_sweep(evidence);
         let discover::Discovered { mut listing, early } =
             self.discover_train(ctx, base, evidence)?;
         require_running()?;

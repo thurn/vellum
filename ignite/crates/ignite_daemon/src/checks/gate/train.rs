@@ -15,6 +15,9 @@
 //! checks that had failed on the train: seven of them had no result at the repaired commit, so
 //! the next generation ran them.
 //!
+//! A displaced catch whose family runs after `master` moves is not among them, because no
+//! generation runs it. On December 23 the repair of train 33 spent 35 minutes on one.
+//!
 //! The named checks are listed as a train lists them. An ordinary gate resolves `{stage}` in a
 //! family's commands to another word than a train does, so its results had keys that no train
 //! looks up.
@@ -113,7 +116,12 @@ impl Checks {
             owner.is_none_or(|owner| Some(owner) == options.ticket.as_ref())
         });
         narrowed.named.extend(terms.failed);
-        narrowed.named.extend(terms.witnesses);
+        // The hub names every displaced catch of the train's landings, whatever its stage. The
+        // next generation leaves these to the sweep, so the repair need not prove them.
+        let witnesses = terms.witnesses.into_iter();
+        narrowed
+            .named
+            .extend(witnesses.filter(|check| !self.after_master(check)));
         tree.train = Some(narrowed);
         kept
     }

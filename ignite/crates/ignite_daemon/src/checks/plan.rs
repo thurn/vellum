@@ -58,6 +58,11 @@ pub(super) struct GateCatches {
     pub areas: Vec<String>,
     pub records: Vec<ProductCatch>,
     /// Every check of [`GateCatches::closes`], whose families the gate lists.
+    ///
+    /// A check whose family runs after `master` moves is in neither: no gate runs it, so no
+    /// gate's budget displaces it. Its catch used to bring the family into scope, where the gate
+    /// left it unlisted and named the check as a displaced catch. Release trains 26 to 33 each
+    /// ran a benchmark of 10 to 28 minutes for that name.
     pub recent: BTreeSet<CheckName>,
     /// The recent product catches in the change's areas, one set of checks per close that
     /// recorded them. The gate runs one check of each.
@@ -81,6 +86,7 @@ impl GateCatches {
         for catch in records
             .iter()
             .filter(|catch| catch.applies(&areas, now) && !regressions.contains_key(&catch.check))
+            .filter(|catch| !checks.after_master(&catch.check))
         {
             by_close
                 .entry((&catch.ticket, catch.at))
@@ -391,6 +397,14 @@ pub struct Scoring {
 }
 
 impl super::Checks {
+    /// Whether the check's family runs only in the sweep after `master` moves.
+    pub(super) fn after_master(&self, check: &CheckName) -> bool {
+        let families = &self.settings.manifest.families;
+        families
+            .get(check.family())
+            .is_some_and(|declared| declared.family.after_master())
+    }
+
     /// Checks with a recorded product-defect catch outside `[rules] budgets`, for deciding
     /// whether a non-build failure may auto-revert a landing.
     pub(crate) fn proven_checks(&self, rules: &ignite_core::config::Rules) -> BTreeSet<CheckName> {
