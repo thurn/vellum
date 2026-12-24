@@ -104,6 +104,11 @@ impl<L: Layout> Scene<'_, L> {
                 });
                 colors.0.count_ones().into()
             }
+            Quality::Controller => {
+                let n =
+                    party::different_values::<L, _>(slots, |slot| self.s.controller_or_owner(slot));
+                i64::try_from(n).unwrap_or(i64::MAX)
+            }
             Quality::Power => {
                 let n = party::different_values::<L, _>(slots, |slot| self.s.power(self.t, slot));
                 i64::try_from(n).unwrap_or(i64::MAX)

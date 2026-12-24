@@ -336,6 +336,9 @@ fn casting_source(face: FaceIx, costs: Castings) -> Option<(&'static str, String
             if costs.has_granted_harmonize() {
                 expr.push_str(".with_harmonize()");
             }
+            if costs.discards_instead() {
+                expr.push_str(".with_discard_instead()");
+            }
             if let Some(number) = costs.granted_keyed() {
                 let _ = write!(expr, ".with_keyed({number})");
             }

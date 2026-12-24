@@ -455,8 +455,9 @@ fn keep_dying_creatures<L: Layout>(
 }
 
 /// Keeps the last-known information of each departing target of an ability on the stack whose
-/// targets must share a creature type ([`vellum_card::TargetSpec::sharing`]): the other target
-/// is legal while it has a type this one had as it left (see CR 608.2b).
+/// targets must share a creature type ([`vellum_card::TargetSpec::sharing`]) or have different
+/// controllers ([`vellum_card::TargetSpec::different`]): the other target is legal while it has
+/// a type this one had as it left, or another controller (see CR 608.2b).
 #[cold]
 #[inline(never)]
 fn keep_sharing_targets<L: Layout>(
@@ -472,8 +473,10 @@ fn keep_sharing_targets<L: Layout>(
         if s.stack().iter().any(|entry| {
             entry.targets.iter().any(|target| {
                 target.as_object() == object
-                    && crate::casting::target_spec(s, t, entry, target.spec())
-                        .is_some_and(|spec| spec.sharing.is_some())
+                    && crate::casting::target_spec(s, t, entry, target.spec()).is_some_and(|spec| {
+                        spec.sharing.is_some()
+                            || spec.different == Some(vellum_card::Quality::Controller)
+                    })
             })
         }) {
             s.record_last_known(permanent)?;

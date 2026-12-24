@@ -25,6 +25,7 @@ static DEFEATED: Effect = sequence(&[
         face: CastFace::Transformed,
         within_x: false,
         any_number: false,
+        instead: None,
     },
 ]);
 

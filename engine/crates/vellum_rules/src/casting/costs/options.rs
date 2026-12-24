@@ -15,20 +15,29 @@ pub(in crate::casting) enum From {
     /// alternative cost (see CR 118.9).
     PriorityFree,
     /// During a resolution that offers it (see CR 608.2g), for free or not. With `only`, the
-    /// resolution is a triggered ability that offers the cast only for one alternative cost
-    /// of the card, miracle's or madness's ([`only_sets`]). With `any_mana`, mana of any type
-    /// can be spent to cast the spell (see CR 609.4b).
+    /// resolution offers the cast only for one alternative cost. With `any_mana`, mana of any
+    /// type can be spent to cast the spell (see CR 609.4b).
     Resolution {
         free: bool,
         any_mana: bool,
-        only: Option<OptionKind>,
+        only: Option<Only>,
     },
+}
+
+/// The one alternative cost a resolution offers a cast for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::casting) enum Only {
+    /// The card's own, for miracle's or madness's triggered ability ([`only_sets`]).
+    Option(OptionKind),
+    /// A discard rather than the mana cost, which the effect gives
+    /// ([`Castings::DISCARD_INSTEAD`]); the cast is then free of its mana cost.
+    Discard,
 }
 
 impl From {
     /// During a resolution that offers the cast on `terms`, or only for the cost `only`.
     #[inline]
-    pub(in crate::casting) const fn resolution(terms: CastTerms, only: Option<OptionKind>) -> From {
+    pub(in crate::casting) const fn resolution(terms: CastTerms, only: Option<Only>) -> From {
         From::Resolution {
             free: terms.free,
             any_mana: terms.any_mana,
@@ -189,6 +198,7 @@ pub(super) fn option_sets_for<
                 | CastingOption::Miracle(_)
                 | CastingOption::Madness(_)
                 | CastingOption::Replicate(_)
+                | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_) => {
                     return false;

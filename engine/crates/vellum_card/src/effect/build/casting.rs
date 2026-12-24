@@ -75,6 +75,7 @@ pub const fn may_cast_free(player: Players, card: Objects) -> Effect {
         face: CastFace::Up,
         within_x: false,
         any_number: false,
+        instead: None,
     }
 }
 
@@ -92,6 +93,7 @@ pub const fn may_cast_on(player: Players, card: Objects, terms: &'static CastTer
         face: CastFace::Up,
         within_x: false,
         any_number: false,
+        instead: None,
     }
 }
 
@@ -107,6 +109,7 @@ pub const fn may_play_free(player: Players, card: Objects) -> Effect {
         face: CastFace::Played,
         within_x: false,
         any_number: false,
+        instead: None,
     }
 }
 
@@ -122,6 +125,7 @@ pub const fn may_cast_copy_free(player: Players, card: Objects) -> Effect {
         face: CastFace::Up,
         within_x: false,
         any_number: false,
+        instead: None,
     }
 }
 
@@ -140,6 +144,7 @@ pub const fn may_cast_face_down_within_x(player: Players, card: Objects) -> Effe
         face: CastFace::DownTurnedUpWhenUsed,
         within_x: true,
         any_number: false,
+        instead: None,
     }
 }
 
@@ -161,5 +166,6 @@ pub const fn may_cast_any_number_free(player: Players, cards: Objects, below: Am
         face: CastFace::Up,
         within_x: false,
         any_number: true,
+        instead: None,
     }
 }

@@ -8,7 +8,8 @@ use super::words::{counted, list, with_article};
 use super::zones::owners;
 use crate::counter::CounterKind;
 use crate::effect::{
-    Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, PutTo, Regeneration,
+    Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, PutTo, Quality,
+    Regeneration,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -276,6 +277,18 @@ impl Ctx {
             && each.yours
         {
             return vec![format!("put {} into your hand", each.reference)];
+        }
+        // "Choose two target creatures controlled by different players. Return those creatures
+        // to their owners' hands."
+        if let Objects::Target(spec) = objects
+            && (self.targets.get(spec.index()))
+                .is_some_and(|spec| spec.different == Some(Quality::Controller))
+        {
+            let chosen = self.objects(objects);
+            return vec![
+                format!("choose {chosen}"),
+                "return those creatures to their owners' hands".to_owned(),
+            ];
         }
         let to = owners(self.is_plural(objects), "hand");
         vec![self.acts(("return", "returns"), objects, &format!(" to {to}"))]

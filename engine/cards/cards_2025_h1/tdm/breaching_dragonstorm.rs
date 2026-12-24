@@ -36,6 +36,7 @@ pub static CARD: CardDef = Printed::BreachingDragonstorm
                         any_number: false,
                         face: CastFace::Up,
                         within_x: false,
+                        instead: None,
                     },
                     if_then(
                         Condition::Not(&Condition::Did),

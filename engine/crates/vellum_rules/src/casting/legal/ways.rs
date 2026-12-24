@@ -14,7 +14,7 @@ use crate::state::ZoneKey;
 use crate::state::{RuleKind, Rules, State, Zone};
 use crate::table::{Capability, GameTable};
 
-use super::super::costs::{From, option_sets, x_range_start};
+use super::super::costs::{From, Only, option_sets, x_range_start};
 use super::super::start;
 use super::super::{commander, graveyard, land};
 use super::{cast_condition_holds, copies, library_top};
@@ -77,7 +77,7 @@ pub(super) struct Ways {
     pub(super) on_adventure: bool,
     /// Only for this alternative cost, as miracle's or madness's triggered ability offers the
     /// cast ([`super::super::costs::only_sets`]), instead of the plain ways.
-    pub(super) only: Option<OptionKind>,
+    pub(super) only: Option<Only>,
 }
 
 impl Ways {
@@ -94,7 +94,7 @@ impl Ways {
         }
     }
 
-    const fn plain(alternative: bool, only: Option<OptionKind>) -> Self {
+    const fn plain(alternative: bool, only: Option<Only>) -> Self {
         Self {
             plain: only.is_none(),
             alternative,

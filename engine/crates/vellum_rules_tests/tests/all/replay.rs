@@ -80,6 +80,7 @@ const CAST_A_SORCERY: Effect = Effect::MayCast {
     face: CastFace::Up,
     within_x: false,
     any_number: false,
+    instead: None,
 };
 
 /// "You may cast a sorcery card from your hand. Scry 1."

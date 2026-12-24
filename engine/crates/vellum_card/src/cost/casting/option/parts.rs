@@ -16,6 +16,10 @@ use crate::mana::ManaCost;
 /// number is fixed here rather than carried by every cast.
 pub static ESCAPE_EXILES: [CostPart; 1] = [CostPart::exile_other(3, Zone::Graveyard, Filter::Any)];
 
+/// The part of a cost an effect gives to cast a card by discarding a card rather than paying
+/// its mana cost ([`crate::cost::Castings::DISCARD_INSTEAD`]).
+pub static DISCARD_INSTEAD_PARTS: [CostPart; 1] = [CostPart::discard(Filter::Any)];
+
 /// Retrace's additional cost ([`super::CastingOption::Retrace`]): "discarding a land card".
 pub static RETRACE_PARTS: [CostPart; 1] = [CostPart::Chosen(
     CostAction::Discard,

@@ -73,6 +73,7 @@ pub use operands::Operands;
 pub use reference::{Objects, Players, Recipients};
 pub use stack::{StackEffect, TargetChange};
 pub use tally::{Span, Tally};
+pub use terms::CastSubstitute;
 pub(crate) use terms::INTO_HAND;
 pub use terms::{
     Arrival, Attacking, CastFace, CastTerms, CopyChange, CopyException, Defenders, ExileMatch,

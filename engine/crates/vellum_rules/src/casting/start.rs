@@ -10,7 +10,9 @@
 
 use std::num::NonZeroU16;
 
-use vellum_card::{Amount, CastFace, CastTerms, Objects, OptionKind, PermitStatus, Players};
+use vellum_card::{
+    Amount, CastFace, CastSubstitute, CastTerms, Objects, OptionKind, PermitStatus, Players,
+};
 use vellum_kernel::reference::Spell;
 
 use crate::bitboard::Bitboard;
@@ -33,7 +35,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
-use super::costs::From;
+use super::costs::{From, Only};
 use super::legal::special::{face_down_casts, transformed_casts};
 use super::legal::{Situation, cast_options, split_second};
 use super::steps;
@@ -70,10 +72,11 @@ pub fn offer<L: Layout>(
         None,
         false,
         CastFace::Up,
+        None,
     )
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face an option would cast"
@@ -87,6 +90,7 @@ fn offer_spell<L: Layout>(
     below: Option<i64>,
     copy: bool,
     face: CastFace,
+    instead: Option<CastSubstitute>,
 ) -> Result<Option<L::Slot>, Stop> {
     if cards.is_empty() {
         return Ok(None);
@@ -97,7 +101,16 @@ fn offer_spell<L: Layout>(
     // exile with an object that a static ability reads, say) may have made stale, so they
     // are brought up to date before the options are found.
     layers::refresh(game.state, game.table, game.sink)?;
-    let only = only_cost(game.table, resolution.ability);
+    let only = match instead {
+        Some(CastSubstitute::DiscardACard) => Some(Only::Discard),
+        None => only_cost(game.table, resolution.ability).map(Only::Option),
+    };
+    // A substitute for the mana cost is an alternative cost (see CR 118.9a), so the cast pays
+    // no mana cost and X is 0 (see CR 107.3b).
+    let terms = CastTerms {
+        free: terms.free || instead.is_some(),
+        ..terms
+    };
     let mut options = match face {
         CastFace::Up => offer_options(game.state, game.table, cards, player, terms, only)?,
         CastFace::DownTurnedUpWhenUsed => {
@@ -131,7 +144,7 @@ fn offer_spell<L: Layout>(
             }
         });
     }
-    if only == Some(OptionKind::Madness)
+    if only == Some(Only::Option(OptionKind::Madness))
         && !crate::keywords::madness::whether(game, resolution, &mut options, player, cards)?
     {
         return Ok(None);
@@ -205,7 +218,7 @@ fn offer_options<L: Layout>(
     cards: Bitboard<L::Slot>,
     player: Seat,
     terms: CastTerms,
-    only: Option<OptionKind>,
+    only: Option<Only>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     out.push(Opt::Pass)?;
@@ -650,7 +663,9 @@ fn offer_any_number<L: Layout>(
     face: CastFace,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut cast = Bitboard::EMPTY;
-    while let Some(slot) = offer_spell(game, resolution, cards, player, terms, below, false, face)?
+    while let Some(slot) = offer_spell(
+        game, resolution, cards, player, terms, below, false, face, None,
+    )?
     {
         cast.insert(slot);
         cards.remove(slot);
@@ -672,6 +687,7 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     face: CastFace,
     within_x: bool,
     any_number: bool,
+    instead: Option<CastSubstitute>,
 ) -> Result<Outcome<L>, Stop> {
     let mut cards = run.scene().objects(card);
     let below = free_below
@@ -688,12 +704,12 @@ pub(crate) fn may_cast_instruction<L: Layout>(
         let cast = offer_any_number(game, resolution, cards, player, terms, below, face)?;
         return Ok(Outcome::acted_on(run.state(), cast));
     }
-    Ok(
-        offer_spell(game, resolution, cards, player, terms, below, copy, face)?
-            .map_or(Outcome::NOTHING, |slot| {
-                Outcome::acted_on(run.state(), Bitboard::single(slot))
-            }),
-    )
+    let cast = offer_spell(
+        game, resolution, cards, player, terms, below, copy, face, instead,
+    )?;
+    Ok(cast.map_or(Outcome::NOTHING, |slot| {
+        Outcome::acted_on(run.state(), Bitboard::single(slot))
+    }))
 }
 
 /// [`Effect::PermitCast`](vellum_card::Effect::PermitCast): "[Player] may cast [cards]

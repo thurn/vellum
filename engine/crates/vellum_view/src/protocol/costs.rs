@@ -72,6 +72,8 @@ fn whole_cost(cost: ManaCost, parts: &[CostPart]) -> Msg {
         CostPart::PayCounters(kind, n) => Some(Msg::literal(vellum_card::render::counter_payment(
             *kind, *n,
         ))),
+        // A discard an effect asks for rather than the mana cost.
+        CostPart::Chosen(CostAction::Discard, _) => Some(Msg::prompt_candidate_discard_card()),
         part => exile_text(part),
     }));
     cost_parts(words)
@@ -82,6 +84,7 @@ fn whole_cost(cost: ManaCost, parts: &[CostPart]) -> Msg {
 /// ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b): "If the spell has
 /// alternative or additional costs that will be paid as it's being cast ... the player
 /// announces their intentions to pay any or all of those costs").
+#[allow(clippy::too_many_lines, reason = "one arm per casting option")]
 pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> Option<Msg> {
     let mana = |cost: ManaCost| mana_text(cost);
     let parts = options
@@ -152,6 +155,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_) => Msg::prompt_candidate_face_down(),
                 CastingOption::Fuse | CastingOption::Replicate(_)
+                | CastingOption::ReducingSacrifice { .. }
                 // No label until each mechanism is built and its words are chosen.
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)

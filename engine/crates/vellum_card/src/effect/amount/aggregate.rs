@@ -39,4 +39,7 @@ pub enum Quality {
     ///
     /// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
     CounterKind,
+    /// Controllers: "two target creatures controlled by different players"
+    /// ([`crate::TargetSpec::different`]). One value for each permanent.
+    Controller,
 }
