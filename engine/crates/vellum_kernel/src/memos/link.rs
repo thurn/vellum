@@ -334,6 +334,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Drawn
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
             | Memo::Solved
             | Memo::Monstrous
             | Memo::Marks(_)

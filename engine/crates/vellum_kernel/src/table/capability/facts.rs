@@ -133,7 +133,8 @@ fn compares_kept_targets(spec: &vellum_card::TargetSpec) -> bool {
 /// abilities used, and for boast whether its creature attacked, for power-up whether its
 /// permanent entered this turn and the cost it reduces. "For the first time each turn" on a
 /// trigger `event` of a player's life reads whether that player gained life this turn, or how
-/// much they lost. "Do this only once each turn" reads and writes the abilities used.
+/// much they lost, and one of becoming a target reads whose spells and abilities targeted the
+/// ability's object. "Do this only once each turn" reads and writes the abilities used.
 #[cold]
 #[inline(never)]
 fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
@@ -142,6 +143,7 @@ fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
         Limit::FirstTimeEachTurn => match event {
             Some(TriggerEvent::GainsLife) => used | Capability::LifeGained.bit(),
             Some(TriggerEvent::LosesLife) => used | Capability::LifeLost.bit(),
+            Some(event) if event.targets_with_either() => used | Capability::TargetedThisTurn.bit(),
             _ => used,
         },
         Limit::Boast => used | Capability::AttackedThisTurn.bit(),

@@ -12,7 +12,8 @@ use super::super::replicate;
 use super::super::spent;
 use super::super::targets::{target_candidates, target_options};
 use super::{
-    advance, after_mana, announcing, pay_total, settle_optional_payment, target_spec, top,
+    advance, after_mana, announcing, pay_total, settle_optional_payment, splice_or_announce,
+    target_spec, top,
 };
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
@@ -75,6 +76,7 @@ pub(crate) fn decision<L: Layout>(
         }
         CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
+        CastStep::Gift => super::super::gift::decision(s, c)?,
         CastStep::Modes(picks) => super::super::modal::decision(s, t, c, picks)?,
         CastStep::TargetCount => {
             use super::super::targets::{different, restricted};
@@ -188,6 +190,11 @@ pub(crate) fn perform<L: Layout>(
                 return Ok(());
             }
             return pay_total(s, t, sink, c);
+        }
+        CastStep::Gift => {
+            super::super::gift::choose(s, option)?;
+            c.step = announcing(s, t, c.free());
+            splice_or_announce(s, t, &mut c)?;
         }
         CastStep::CostChoice => return super::super::cost_choice::perform(s, t, sink, c, option),
         CastStep::Modes(picks) => {

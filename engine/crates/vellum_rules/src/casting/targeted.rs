@@ -10,7 +10,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{Event, EventKind};
 use crate::stack::trigger;
 use crate::state::{AbilityTarget, Count, StackEntry, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 use super::steps::top;
 
@@ -32,7 +32,9 @@ pub(crate) fn top_targeted<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result
 /// Matches the triggers of `objects`, which the spell or ability at `place` on the stack,
 /// counted from the bottom, has just made its targets (see [CR 603.2e]): "Some trigger events
 /// use the word 'becomes' ... These trigger only at the time the named event happens". Each
-/// object once, however many of the targets it is.
+/// object once, however many of the targets it is. In a game that asks for the first time each
+/// turn ([`Capability::TargetedThisTurn`]), a permanent then remembers whose spell or ability it
+/// was. That is after its triggers are matched, so they read only the times before this one.
 ///
 /// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
 #[cold]
@@ -59,6 +61,9 @@ pub(crate) fn targeted<L: Layout>(
                 place,
             },
         )?;
+        if t.can(Capability::TargetedThisTurn) {
+            s.note_targeted(slot, controller)?;
+        }
     }
     Ok(())
 }

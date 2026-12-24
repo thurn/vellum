@@ -62,6 +62,7 @@ impl<L: Layout> State<L> {
                 | Memo::Drawn
                 | Memo::DiscardedOn { .. }
                 | Memo::LorePutBy(_)
+                | Memo::TargetedBy(_)
                 | Memo::Solved
                 | Memo::Monstrous
                 | Memo::Marks(_)

@@ -174,7 +174,8 @@ vellum_card::bit_kinds! {
         /// ([`crate::Memo::Cast`]).
         RemembersCast = 34,
         /// A target filter compares with its source's power, or an effect reads its source's
-        /// power, toughness or counters. An unresolved ability keeps those values if its source
+        /// power, toughness or counters, or a replacement of damage applies to the damage of some
+        /// sources ([`vellum_card::DamageMatch`]). An unresolved ability keeps those values if its source
         /// leaves.
         ReadsSourceStats = 35,
         /// An activated ability's effect reads the mana spent on its X
@@ -734,6 +735,11 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Filter::CrewedOrSaddledThisThisTurn`]), so each creature tapped for
         /// such a cost remembers what for ([`crate::Memo::Mounted`]).
         ReadsMountedBy = 184,
+        /// An ability triggers as its object becomes a target "for the first time each turn", as
+        /// valiant does ([`vellum_card::Ability::first_time_each_turn`]), so each permanent
+        /// remembers for the turn the players whose spells and abilities targeted it
+        /// ([`crate::Memo::TargetedBy`]).
+        TargetedThisTurn = 185,
     }
     numbers below Capabilities::BITS;
 }

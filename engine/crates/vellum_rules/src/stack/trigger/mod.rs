@@ -36,6 +36,7 @@ mod exiled;
 mod exploits;
 mod fires;
 mod graveyard;
+mod limits;
 mod look_back;
 mod mana;
 mod other_zones;
@@ -48,7 +49,7 @@ mod times;
 mod waiting;
 mod zone_batch;
 
-pub(crate) use fires::{action_not_taken, took_action_once};
+pub(crate) use limits::{action_not_taken, took_action_once};
 
 pub(crate) use acts::{
     act_resolved, exhaust_activated, expended, player_acted, player_acted_on, tapped_for_mount,
@@ -512,13 +513,13 @@ pub(super) fn fire_through<L: Layout>(
         // once however many occurrences the event holds.
         let first = t.can(Capability::AbilityUsedThisTurn)
             && a.limit() == crate::card::Limit::FirstTimeEachTurn;
-        if first && !fires::first_time(s, t, &of, e)? {
+        if first && !limits::first_time(s, t, &of, e)? {
             return Ok(());
         }
         // "Do this only once each turn": not once its controller has taken the action.
         if t.can(Capability::AbilityUsedThisTurn)
             && a.limit() == crate::card::Limit::DoOnceEachTurn
-            && !fires::action_not_taken(s, &of)
+            && !limits::action_not_taken(s, &of)
         {
             return Ok(());
         }
@@ -543,7 +544,7 @@ pub(super) fn fire_through<L: Layout>(
                     return Ok(());
                 };
                 if once {
-                    if !fires::first_this_turn(s, &of)? {
+                    if !limits::first_this_turn(s, &of)? {
                         return Ok(());
                     }
                     batch = times::once_each_turn(s, of.source, batch);
@@ -561,7 +562,7 @@ pub(super) fn fire_through<L: Layout>(
             } else {
                 let mut times = times(s, t, trigger, e);
                 if once && times != 0 {
-                    times = u8::from(fires::first_this_turn(s, &of)?);
+                    times = u8::from(limits::first_this_turn(s, &of)?);
                 } else if first {
                     times = times.min(1);
                 }
@@ -651,7 +652,7 @@ fn within_limit<L: Layout>(
 ) -> Result<bool, Full> {
     match limit {
         crate::card::Limit::OnceEachTurn => {
-            if !fires::first_this_turn(s, &pending.of)? {
+            if !limits::first_this_turn(s, &pending.of)? {
                 return Ok(false);
             }
             if L::Batch::SUPPORTED && t.batches() {
@@ -659,7 +660,7 @@ fn within_limit<L: Layout>(
             }
             Ok(true)
         }
-        crate::card::Limit::DoOnceEachTurn => Ok(fires::action_not_taken(s, &pending.of)),
+        crate::card::Limit::DoOnceEachTurn => Ok(limits::action_not_taken(s, &pending.of)),
         crate::card::Limit::None
         | crate::card::Limit::Boast
         | crate::card::Limit::Exhaust

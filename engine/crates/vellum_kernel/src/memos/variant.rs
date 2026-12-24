@@ -16,7 +16,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::Mounted(a), Memo::Mounted(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
-            (Memo::LorePutBy(a), Memo::LorePutBy(b)) => a == b,
+            (Memo::LorePutBy(a), Memo::LorePutBy(b))
+            | (Memo::TargetedBy(a), Memo::TargetedBy(b)) => a == b,
             (Memo::Resolutions(a, _), Memo::Resolutions(b, _)) => a == b,
             (Memo::AbilityUsedThisTurn(a), Memo::AbilityUsedThisTurn(b))
             | (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,
@@ -101,6 +102,7 @@ impl<L: Layout> Memo<L> {
             Memo::Doors(face) => Memo::Doors(face),
             Memo::DiscardedOn { turn, by } => Memo::DiscardedOn { turn, by },
             Memo::LorePutBy(player) => Memo::LorePutBy(player),
+            Memo::TargetedBy(player) => Memo::TargetedBy(player),
             Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
             Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),

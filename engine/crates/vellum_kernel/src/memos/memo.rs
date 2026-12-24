@@ -377,6 +377,11 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
     Mounted(Link<L>),
+    /// This permanent became the target of a spell or ability this player controlled this turn,
+    /// whoever controlled the permanent then. One memo for each player. Written only in a game
+    /// with a card that asks for the first time ([`crate::Capability::TargetedThisTurn`]), and
+    /// ended as the next turn begins.
+    TargetedBy(Seat),
 }
 
 impl<L: Layout> Memo<L> {
@@ -410,6 +415,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
             | Memo::DiscardedOn { .. }
             | Memo::ModeChosenThisTurn { .. }
             | Memo::FirstCast(..)
@@ -475,6 +481,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
             | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::FirstCast(..)
@@ -581,6 +588,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
             | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::CastRank(..)
@@ -636,6 +644,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
             | Memo::Doors(_)
             | Memo::TributePaid
             | Memo::CastRank(..)
@@ -723,6 +732,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
             | Memo::Doors(_)
             | Memo::TributePaid => true,
             // The spell is on the stack while it is being cast, the only time the memo lives.

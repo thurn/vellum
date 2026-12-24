@@ -75,6 +75,9 @@ pub enum CastStep<L: Layout = Small> {
     /// Choosing a plan after a mana ability may have changed what the spell would cost.
     /// The cost was locked in before the ability was activated (see CR 601.2f).
     PlanAfterMana { cost: PaymentCost<L> },
+    /// Choosing the opponent promised the spell's gift, as the promise is announced (see
+    /// CR 702.174a and see CR 601.2b), in a game with more than one opponent to promise it to.
+    Gift,
 }
 
 /// The payment to resume after activating a mana ability (see CR 601.2g).

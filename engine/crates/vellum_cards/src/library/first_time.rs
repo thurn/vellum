@@ -24,6 +24,16 @@ const FORK: &str = names::FORK;
 const NIGHTHAWK: &str = names::VAMPIRE_NIGHTHAWK;
 const SWORDS: &str = names::SWORDS_TO_PLOWSHARES;
 const MOTHER: &str = names::MOTHER_OF_RUNES;
+const INSTINCT: &str = names::TRAITOROUS_INSTINCT;
+const INSTINCT_LANDS: &[&str] = &[
+    names::MOUNTAIN,
+    names::MOUNTAIN,
+    names::MOUNTAIN,
+    names::MOUNTAIN,
+    names::FOREST,
+];
+const CONTROL: &str = names::CONTROL_MAGIC;
+const NATURALIZE: &str = names::NATURALIZE;
 const CAT: &str = "Cat Token";
 
 /// Valiant triggers on the first spell or ability of its controller's that targets its
@@ -103,6 +113,58 @@ pub const VALIANT: &[Scenario] = &[
             ME.counters(MENTOR, CounterKind::PlusOne, 1),
             Resolve,
             ME.pt(MENTOR, 7, 6),
+        ]),
+    // "If that creature hasn't yet been the target of a spell or ability you control this
+    // turn": the spell that took control of it was yours, though it was not your creature yet.
+    Scenario::new("Traitorous Instinct already made Seedglaive Mentor its new controller's target")
+        .interaction(&[GROWTH, INSTINCT])
+        .battlefield(P0, INSTINCT_LANDS)
+        .hand(P0, &[INSTINCT, GROWTH])
+        .battlefield(P1, &[MENTOR])
+        .actions(&[
+            ME.casts(INSTINCT),
+            Resolve,
+            ME.controls(MENTOR, 1),
+            ME.casts(GROWTH),
+            Resolve,
+            ME.counters(MENTOR, CounterKind::PlusOne, 0),
+            ME.pt(MENTOR, 8, 5),
+        ]),
+    // The first spell of the player who has it now is a first time, though the player who had
+    // it earlier in the turn targeted it too.
+    Scenario::new("Seedglaive Mentor triggers for each player who controls it in one turn")
+        .interaction(&[GROWTH, CONTROL, NATURALIZE])
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::FOREST,
+            ],
+        )
+        .hand(P0, &[CONTROL, GROWTH])
+        .library(P1, &[names::PLAINS; 3])
+        .battlefield(P1, &[MENTOR, names::FOREST, names::FOREST, names::FOREST])
+        .hand(P1, &[NATURALIZE, GROWTH])
+        .actions(&[
+            ME.casts(CONTROL),
+            Resolve,
+            ME.controls(MENTOR, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.passes(),
+            ME.casts(GROWTH),
+            Resolve,
+            ME.counters(MENTOR, CounterKind::PlusOne, 1),
+            Resolve,
+            THEM.casts(NATURALIZE),
+            Resolve,
+            THEM.controls(MENTOR, 1),
+            THEM.casts(GROWTH),
+            Resolve,
+            THEM.counters(MENTOR, CounterKind::PlusOne, 2),
         ]),
 ];
 

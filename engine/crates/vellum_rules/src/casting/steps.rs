@@ -202,15 +202,29 @@ pub(crate) fn begin_cast<L: Layout>(
         ..Casting::new(player, kind, announcing(s, t, free))
     }
     .with_graveyard_permission(from_graveyard_permission);
-    // Cards are spliced onto the spell as it is announced, before its modes and targets
-    // (see CR 601.2b): "If the player wishes to splice any cards onto the spell (see rule
-    // 702.47), they reveal those cards in their hand."
-    if t.can(Capability::Splice) && super::splice::asks(s, t, &c)? {
-        c.step = CastStep::Splice;
+    if t.can(Capability::CastResolutionTriggers) && super::gift::asks(s, t) {
+        c.step = CastStep::Gift;
     } else {
-        settle_optional_payment(s, t, &mut c)?;
+        splice_or_announce(s, t, &mut c)?;
     }
     advance(s, t, sink, c)
+}
+
+/// Goes on from the choice of a gift's opponent, if there was one: `c` is at the first step of
+/// announcing the spell ([`announcing`]). Cards are spliced onto the spell as it is announced,
+/// before its modes and targets (see CR 601.2b): "If the player wishes to splice any cards onto
+/// the spell (see rule 702.47), they reveal those cards in their hand."
+fn splice_or_announce<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &mut Casting<L>,
+) -> Result<(), Full> {
+    if t.can(Capability::Splice) && super::splice::asks(s, t, c)? {
+        c.step = CastStep::Splice;
+        Ok(())
+    } else {
+        settle_optional_payment(s, t, c)
+    }
 }
 
 /// The first step of announcing the spell on top of the stack, cast without paying its mana
@@ -251,7 +265,8 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::Divide { .. }
         | CastStep::Splice
         | CastStep::Reduced
-        | CastStep::CostChoice => Ok(()),
+        | CastStep::CostChoice
+        | CastStep::Gift => Ok(()),
     }
 }
 
@@ -310,7 +325,8 @@ pub(super) fn advance<L: Layout>(
             | CastStep::Outlet { .. }
             | CastStep::Splice
             | CastStep::Reduced
-            | CastStep::CostChoice => {
+            | CastStep::CostChoice
+            | CastStep::Gift => {
                 break;
             }
             CastStep::TargetCount | CastStep::Target { .. } => {

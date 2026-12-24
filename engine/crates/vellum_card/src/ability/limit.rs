@@ -115,7 +115,11 @@ impl Ability {
     /// turn", Seedglaive Mentor's, and Attended Healer's "Whenever you gain life for the first
     /// time each turn". No rule defines the phrase. For an event that happens to the ability's
     /// own object ([`Subject::This`]), the first such event this turn that the object has
-    /// with the ability triggers it, and a new object is a new one (see CR 400.7). For a
+    /// with the ability triggers it, and a new object is a new one (see CR 400.7). Becoming a
+    /// target is counted for each player whose spell or ability it was, whoever controlled the
+    /// object and whether or not it had the ability then, as Seedglaive Mentor's ruling says:
+    /// "if that creature hasn't yet been the target of a spell or ability you control this
+    /// turn." For a
     /// player's life gain or loss, it triggers only on that player's first gain or loss of
     /// the turn, even one before the ability's object was on the battlefield, as Attended
     /// Healer's ruling says. [`Trigger::takes_first_time`] says which triggers may have it.
@@ -224,7 +228,7 @@ impl Trigger {
     /// of this trigger: an event that happens to the ability's own object
     /// ([`Subject::This`]), as becoming the target, attacking or having counters put on it, or
     /// a player gaining or losing life. Its "first time" is then something the game records:
-    /// a mark on the object, or the life its player gained or lost this turn. A delayed or
+    /// a mark on the object, the players who targeted it, or the life its player gained or lost this turn. A delayed or
     /// batched trigger is not one.
     pub const fn takes_first_time(&self) -> bool {
         if self.delayed || self.batched {

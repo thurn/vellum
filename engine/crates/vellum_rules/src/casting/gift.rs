@@ -13,28 +13,29 @@
 //! controller declares the intention to pay a spell's gift cost, that spell's gift was
 //! promised."
 //!
-//! In a game of two the opponent is the only one, and no question is asked. With more players
-//! the opponent is the first after the caster in turn order: a game of more than two has no
-//! card with gift to ask the question for yet.
+//! In a game of two the opponent is the only one, and no question is asked. With more opponents
+//! the caster chooses one as they announce the spell, before its modes and targets
+//! ([`CastStep::Gift`](crate::state::CastStep::Gift), see CR 601.2b).
 
-use crate::card::{CastingKind, CastingOption};
+use crate::bitboard::Bitboard;
+use crate::card::{CastingKind, CastingOption, ChosenKind};
+use crate::decision::{Decision, Opt};
 use crate::fixed::Full;
+use crate::interpret::catalog;
 use crate::layout::Layout;
-use crate::state::{StackItem, State};
+use crate::state::{Casting, StackItem, State};
 use crate::table::GameTable;
 use vellum_kernel::Seat;
 use vellum_kernel::memos::Memo;
 
-/// Remembers the opponent promised the gift of the spell just cast, on the spell
-/// ([`Memo::GiftTo`]), if its gift cost was paid. Read only in a game with a card whose
-/// casting options act as it is cast or resolves (`Capability::CastResolutionTriggers`).
-#[cold]
-#[inline(never)]
+/// The spell being cast, on top of the stack, and its caster, if its gift cost is paid. Read only
+/// in a game with a card whose casting options act as it is cast or resolves
+/// (`Capability::CastResolutionTriggers`).
 #[allow(
     clippy::disallowed_methods,
     reason = "the options printed on the face being cast"
 )]
-pub(super) fn promise<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+fn promising<L: Layout>(s: &State<L>, t: &GameTable) -> Option<(L::Slot, Seat)> {
     let StackItem::Spell {
         object,
         controller,
@@ -44,14 +45,14 @@ pub(super) fn promise<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), 
         ..
     } = super::steps::top(s).item
     else {
-        return Ok(());
+        return None;
     };
     if costs.is_empty()
         || !costs
             .kinds(t.def(card).face(face), t.keyed_grants())
             .contains(CastingKind::Gift)
     {
-        return Ok(());
+        return None;
     }
     debug_assert!(
         t.def(card)
@@ -59,23 +60,54 @@ pub(super) fn promise<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), 
             .casting
             .contains(&CastingOption::Gift)
     );
-    match recipient(s, controller) {
-        Some(opponent) => s.remember(object.slot, Memo::GiftTo(opponent)),
-        None => Ok(()),
-    }
+    Some((object.slot, controller))
 }
 
-/// The opponent of `caster` promised the gift: the next opponent in turn order.
-fn recipient<L: Layout>(s: &State<L>, caster: Seat) -> Option<Seat> {
-    let opponents = s.opponents_of(caster);
-    let mut player = caster;
-    for _ in 0..Seat::ALL.len() {
-        player = s.next_player(player);
-        if opponents.contains(player) {
-            return Some(player);
-        }
+/// Whether the caster of the spell being cast has a choice of the opponent to promise its gift
+/// to: its gift cost is paid, and they have more than one opponent.
+#[cold]
+#[inline(never)]
+pub(super) fn asks<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    promising(s, t).is_some_and(|(_, caster)| s.opponents_of(caster).count() > 1)
+}
+
+/// The question of [`CastStep::Gift`](crate::state::CastStep::Gift): which opponent is promised the gift.
+#[cold]
+#[inline(never)]
+pub(super) fn decision<L: Layout>(s: &State<L>, c: &Casting<L>) -> Result<Decision<L>, Full> {
+    let spell = super::steps::top(s).object().expect("a spell");
+    let about = Bitboard::single(spell.slot);
+    let d = catalog::player_decision(s, c.player, ChosenKind::Opponent, about)?;
+    Ok(d.expect("more than one opponent to choose among"))
+}
+
+/// Remembers the opponent the caster chose for the gift ([`CastStep::Gift`](crate::state::CastStep::Gift)), on the spell
+/// ([`Memo::GiftTo`]).
+#[cold]
+#[inline(never)]
+pub(super) fn choose<L: Layout>(s: &mut State<L>, option: Option<Opt<L>>) -> Result<(), Full> {
+    let Some(Opt::Player(opponent)) = option else {
+        unreachable!("an opponent to promise the gift to");
+    };
+    let spell = super::steps::top(s).object().expect("a spell");
+    s.remember(spell.slot, Memo::GiftTo(opponent))
+}
+
+/// Remembers the caster's only opponent as the one promised the gift of the spell just cast, if
+/// its gift cost was paid and no opponent was chosen ([`choose`]).
+#[cold]
+#[inline(never)]
+pub(super) fn promise<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    let Some((spell, caster)) = promising(s, t) else {
+        return Ok(());
+    };
+    if s.gift_to(spell).is_some() {
+        return Ok(());
     }
-    None
+    match s.opponents_of(caster).in_seat_order().next() {
+        Some(opponent) => s.remember(spell, Memo::GiftTo(opponent)),
+        None => Ok(()),
+    }
 }
 
 /// Has the spell copy in `copy` remember the opponent promised the gift of the spell in

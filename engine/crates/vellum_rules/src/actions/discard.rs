@@ -132,15 +132,7 @@ fn chosen_together<L: Layout>(
     player: Seat,
     n: u32,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let mut hand = game.state.cards_in(player, Hand).slots();
-    let mut chosen = Bitboard::EMPTY;
-    for remaining in (1..=n.min(hand.count())).rev() {
-        let left = u16::try_from(remaining).unwrap_or(u16::MAX);
-        let prompt = Prompt::new(Purpose::Discard).most(left);
-        let slot = choices::pick_shown(game, resolution, player, hand, prompt)?;
-        hand.remove(slot);
-        chosen.insert(slot);
-    }
+    let chosen = choose_cards(game, resolution, player, n, Bitboard::EMPTY)?;
     if !chosen.is_empty() {
         caused_by(game, resolution.controller(), |game| {
             zones::move_all_by(game, player, chosen, Zone::Graveyard, Reason::Discard)
@@ -158,16 +150,42 @@ pub fn discard_one_of<L: Layout>(
     player: Seat,
     cards: Bitboard<L::Slot>,
 ) -> Result<Option<L::Slot>, Stop> {
-    let discarded = discard_of(game, resolution, player, cards, 1)?;
-    if discarded.is_some()
-        && game
-            .table
-            .listens_anywhere()
-            .hears(event::EventKind::DiscardBatch)
+    if cards.is_empty() {
+        return Ok(None);
+    }
+    let card = choose_one_of(game, resolution, player, cards)?;
+    discard_chosen(game, resolution, player, card)?;
+    Ok(Some(card))
+}
+
+/// Has `player` choose the one of `cards`, cards in their hand, that they will discard.
+pub(crate) fn choose_one_of<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<L::Slot, Stop> {
+    debug_assert!((cards & !game.state.zone(ZoneKey::Of(player, Zone::Hand))).is_empty());
+    let prompt = Prompt::new(Purpose::Discard).most(1);
+    choices::pick_shown(game, resolution, player, cards, prompt)
+}
+
+/// `player` discards `card`, which they chose from their hand ([`choose_one_of`]).
+pub(crate) fn discard_chosen<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    player: Seat,
+    card: L::Slot,
+) -> Result<(), Full> {
+    discard_picked(game, resolution.controller(), card)?;
+    if game
+        .table
+        .listens_anywhere()
+        .hears(event::EventKind::DiscardBatch)
     {
         crate::stack::trigger::discard_batch(game.state, game.table, player, 1)?;
     }
-    Ok(discarded)
+    Ok(())
 }
 
 /// One discard of `left` still to make, among `cards`.
@@ -285,16 +303,30 @@ fn together<L: Layout>(
     let mut chosen = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let mut hand = game.state.cards_in(player, Hand).slots();
-        for remaining in (1..=n.min(hand.count())).rev() {
-            let left = u16::try_from(remaining).unwrap_or(u16::MAX);
-            let prompt = Prompt::new(Purpose::Discard).most(left);
-            let slot = choices::pick_shown(game, resolution, player, hand, prompt)?;
-            hand.remove(slot);
-            chosen.insert(slot);
-        }
+        chosen |= choose_cards(game, resolution, player, n, chosen)?;
     }
     discard_batch(run, chosen)
+}
+
+/// Has `player` choose the `n` cards they will discard, none of them in `except`, or all the
+/// others of their hand if there are fewer, without discarding them yet.
+pub(crate) fn choose_cards<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    n: u32,
+    except: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut hand = game.state.cards_in(player, Hand).slots() & !except;
+    let mut chosen = Bitboard::EMPTY;
+    for remaining in (1..=n.min(hand.count())).rev() {
+        let left = u16::try_from(remaining).unwrap_or(u16::MAX);
+        let prompt = Prompt::new(Purpose::Discard).most(left);
+        let slot = choices::pick_shown(game, resolution, player, hand, prompt)?;
+        hand.remove(slot);
+        chosen.insert(slot);
+    }
+    Ok(chosen)
 }
 
 /// The owners discard the named cards from their hands (CR 701.9a).

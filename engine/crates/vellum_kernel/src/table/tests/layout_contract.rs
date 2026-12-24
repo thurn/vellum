@@ -189,6 +189,7 @@ fn numbers() {
         (Memo::HeldAsCast(1), 58),
         (Memo::BuriedWith(link), 59),
         (Memo::Mounted(link), 60),
+        (Memo::TargetedBy(Seat::P0), 61),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
