@@ -10,10 +10,14 @@ use vellum_card::{Filter, Objects, Players, Zone};
 pub enum GraveyardScope {
     All,
     Controller,
+    /// Those of every opponent of the ability's controller together: "the number of cards in your
+    /// opponents' graveyards".
+    Opponents,
 }
 
 impl GraveyardScope {
-    /// Whether the amount names all graveyards or the ability's controller's graveyard.
+    /// Whether the amount names all graveyards, the ability's controller's graveyard or those of
+    /// that player's opponents.
     pub fn of(objects: &Objects) -> Option<Self> {
         match objects {
             Objects::All {
@@ -25,6 +29,11 @@ impl GraveyardScope {
                 players: Players::You,
                 filter: Filter::Any,
             } => Some(Self::Controller),
+            Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players: Players::EachOpponent,
+                filter: Filter::Any,
+            } => Some(Self::Opponents),
             Objects::This
             | Objects::Target(_)
             | Objects::AttachedTo
@@ -60,9 +69,9 @@ impl GraveyardScope {
     }
 }
 
-/// The graveyards and the filter of "the number of [cards] in your graveyard" or "in all
-/// graveyards", if the layers can count those cards: a filter built only from what is
-/// printed on a card ([`reads_printed`]).
+/// The graveyards and the filter of "the number of [cards] in your graveyard", "in your
+/// opponents' graveyards" or "in all graveyards", if the layers can count those cards: a
+/// filter built only from what is printed on a card ([`reads_printed`]).
 pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
     let (scope, filter) = if let Objects::All {
         zone: Zone::Graveyard,
@@ -77,6 +86,13 @@ pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
     } = objects
     {
         (GraveyardScope::Controller, *filter)
+    } else if let Objects::InZoneOf {
+        zone: Zone::Graveyard,
+        players: Players::EachOpponent,
+        filter,
+    } = objects
+    {
+        (GraveyardScope::Opponents, *filter)
     } else {
         return None;
     };

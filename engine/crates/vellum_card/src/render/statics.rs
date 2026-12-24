@@ -331,7 +331,7 @@ impl Ctx {
     /// A continuous effect's condition: "as long as this creature has three or more +1/+1
     /// counters on it", where an "if" says "there are three or more +1/+1 counters on this
     /// creature".
-    fn lasting_condition(&mut self, condition: Condition) -> String {
+    pub(super) fn lasting_condition(&mut self, condition: Condition) -> String {
         if let Condition::Compare(
             Amount::Counters(Objects::This, kind),
             Comparison::AtLeast,
@@ -345,6 +345,14 @@ impl Ctx {
                 how_many(Comparison::AtLeast, n),
                 kind.name()
             )
+        } else if let Condition::Compare(
+            Amount::Life(Players::You),
+            Comparison::AtLeast,
+            Amount::Plus(n, &Amount::StartingLife(Players::You)),
+        ) = condition
+        {
+            // An "if" says "you have at least 7 life more than your starting life total".
+            format!("your life total is at least {n} greater than your starting life total")
         } else {
             self.condition(condition)
         }

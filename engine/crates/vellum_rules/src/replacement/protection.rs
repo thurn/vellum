@@ -192,15 +192,26 @@ fn protected_from<L: Layout>(
 /// else.
 #[cold]
 #[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "the class of a protection is read from the face whose ability gives it"
-)]
 fn protected_by_class<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     permanent: Permanent<L>,
     source: Source<L>,
+) -> bool {
+    has_class(s, t, permanent, |class| in_class(s, t, source, class))
+}
+
+/// Whether `permanent` has protection from a class of source that `accepts` takes, as
+/// [`protected_by_class`] reads its face.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "the class of a protection is read from the face whose ability gives it"
+)]
+fn has_class<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    permanent: Permanent<L>,
+    accepts: impl Fn(SourceClass) -> bool,
 ) -> bool {
     let slot = permanent.slot();
     let face = s.copiable(slot).face(t);
@@ -218,11 +229,13 @@ fn protected_by_class<L: Layout>(
             }
         });
         let own = u8::try_from(i).is_ok_and(|i| s.has_ability(slot, AbilityIx::new(i)));
-        own && classes.any(|class| in_class(s, t, source, class))
+        own && classes.any(&accepts)
     })
 }
 
-/// Whether `source` is in `class`. A card type or subtype is read in any zone ([CR 702.16a]): "If the
+/// Whether `source` is in `class`. Every source is in "everything", whatever its
+/// characteristics (see [CR 702.16j]): "Such a permanent or player can’t be targeted by spells
+/// or abilities and can’t be enchanted by Auras." A card type or subtype is read in any zone ([CR 702.16a]): "If the
 /// quality is a card type, subtype, or supertype, the ability applies to sources that are
 /// permanents with that card type, subtype, or supertype and to any sources not on the
 /// battlefield that are of that card type, subtype, or supertype." A spell is an object on
@@ -232,6 +245,7 @@ fn protected_by_class<L: Layout>(
 /// choose them before it moves the card to the stack.
 ///
 /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
+/// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
 /// [CR 112.1]: https://yawgatog.com/resources/magic-rules/#R1121
 fn in_class<L: Layout>(s: &State<L>, t: &GameTable, source: Source<L>, class: SourceClass) -> bool {
     let types = || source.types(s, t);
@@ -245,6 +259,7 @@ fn in_class<L: Layout>(s: &State<L>, t: &GameTable, source: Source<L>, class: So
         // A creature type is had by permanents and cards, and a changeling has every one (see
         // CR 702.73a). A player is no object, so is never such a source.
         SourceClass::Subtype(subtype) => source.has_subtype(s, t, subtype),
+        SourceClass::Everything => true,
     }
 }
 
@@ -276,7 +291,7 @@ pub(crate) fn targetable_by<L: Layout>(
             casting: true,
             face: cast_face,
         },
-        (None, None) => return objects,
+        (None, None) => return unprotected_from_everything(s, t, objects),
     };
     unprotected(s, t, objects, from)
 }
@@ -291,4 +306,27 @@ fn unprotected<L: Layout>(
     source: Source<L>,
 ) -> Bitboard<L::Slot> {
     objects.filter(|slot| !protected_cold(s, t, slot, source))
+}
+
+/// `objects` without the permanents that have protection from everything, for what has no object
+/// of its own to read a quality from: an emblem's ability, or a copy of a spell that is not on
+/// the stack yet. Protection from everything asks for none (see [CR 702.16j]): "Such a permanent
+/// or player can’t be targeted by spells or abilities".
+///
+/// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
+#[cold]
+#[inline(never)]
+fn unprotected_from_everything<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    objects: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    if !t.can(Capability::ClassProtection) {
+        return objects;
+    }
+    objects.filter(|slot| {
+        !s.permanent_at(slot).is_some_and(|permanent| {
+            has_class(s, t, permanent, |class| class == SourceClass::Everything)
+        })
+    })
 }

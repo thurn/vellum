@@ -525,3 +525,27 @@ fn large_life_and_counters_compare_in_i64() {
         .unwrap();
     assert!(holds(&s, at, &at_least_life, &You(Seat::P0)));
 }
+
+/// A number more than an amount is read when that amount is: "at least 10 greater than your
+/// starting life total" only as the layer applies, where the game's format is known, and a sum of
+/// printed numbers at any time.
+#[test]
+fn a_number_more_than_an_amount_is_read_when_the_amount_is() {
+    static START: Amount = Amount::StartingLife(Players::You);
+    static TALLY: Amount = Amount::Tally(
+        Players::You,
+        vellum_card::Tally::LifeGained,
+        vellum_card::Span::ThisTurn,
+    );
+    static THREE: Amount = Amount::Fixed(3);
+    let than = |amount: &'static Amount| {
+        Condition::Compare(
+            Amount::Counters(Objects::This, CounterKind::PlusOne),
+            Comparison::AtLeast,
+            Amount::Plus(10, amount),
+        )
+    };
+    assert!(reads_results(&than(&START)));
+    assert!(reads_results(&than(&TALLY)));
+    assert!(!reads_results(&than(&THREE)));
+}

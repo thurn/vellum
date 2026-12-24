@@ -736,6 +736,10 @@ public final class VellumForgeHarness {
                 // CR 903.10a: Forge loses a player to 21 commander damage only with this variant.
                 rules.setAppliedVariants(java.util.EnumSet.of(GameType.Commander));
             }
+            if (commander) {
+                // CR 903.7: "each player sets their life total to 40". Cards read the starting total.
+                players.forEach(player -> player.setStartingLife(40));
+            }
             Match match = new Match(rules, players, "Vellum");
             Game created = new Game(players, rules, match);
             created.setAge(GameStage.Play);
@@ -2434,6 +2438,10 @@ public final class VellumForgeHarness {
                 }
                 if (original.startsWith("Hexproof:Card.MonoColor")) {
                     keywords.add("HEXPROOF_FROM_MONOCOLORED");
+                    continue;
+                }
+                if (original.startsWith("Hexproof:Instant")) {
+                    keywords.add("HEXPROOF_FROM_INSTANTS");
                     continue;
                 }
                 for (String color : List.of("White", "Blue", "Black", "Red", "Green")) {

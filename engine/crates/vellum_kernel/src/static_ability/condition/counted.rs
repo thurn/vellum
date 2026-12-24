@@ -25,6 +25,11 @@ pub(super) enum Counted {
     /// less life". The opponents' life totals are never added together, because no card asks
     /// for their sum.
     LowestOpposingLife,
+    /// The starting life total of that player, 20 or, in a Commander game, 40: "as long as your
+    /// life total is greater than your starting life total".
+    StartingLife,
+    /// Another amount and a number more: "at least 10 greater than your starting life total".
+    Plus(u8, &'static Amount),
     /// The unspent mana of the controller of the permanent with the ability, or of their
     /// opponents in all.
     UnspentMana(Players),
@@ -52,6 +57,7 @@ pub(super) enum Counted {
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
+#[allow(clippy::too_many_lines, reason = "one arm per amount")]
 pub(super) fn counted(amount: &Amount) -> Option<Counted> {
     match amount {
         Amount::Fixed(n) => Some(Counted::Number(*n)),
@@ -79,6 +85,8 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             filter: Filter::Any,
         }) => Some(Counted::ExiledCards),
         Amount::Life(Players::You) => Some(Counted::Life),
+        Amount::StartingLife(Players::You) => Some(Counted::StartingLife),
+        Amount::Plus(more, amount) => counted_plus(*more, amount),
         Amount::Fewest(Players::EachOpponent, Amount::Life(Players::You)) => {
             Some(Counted::LowestOpposingLife)
         }
@@ -113,7 +121,6 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Times(..)
         | Amount::DividedBy { .. }
         | Amount::Half { .. }
-        | Amount::Plus(..)
         | Amount::Sum(..)
         | Amount::Difference(..)
         | Amount::Power(_)
@@ -153,6 +160,14 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Distinct(..)
         | Amount::Party(_) => None,
     }
+}
+
+/// A number more than `amount`, if that is one a condition may compare. Out of line, because a
+/// function that calls itself is never inlined, and most conditions compare no such sum.
+#[cold]
+#[inline(never)]
+fn counted_plus(more: u8, amount: &'static Amount) -> Option<Counted> {
+    counted(amount).map(|_| Counted::Plus(more, amount))
 }
 
 /// The filter of "the number of different powers among [permanents]" ([`Amount::Distinct`] of powers),

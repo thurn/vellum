@@ -335,7 +335,8 @@ fn characteristics<L: Layout>(
             SourceClass::ColoredSpells
             | SourceClass::Spells
             | SourceClass::PermanentsCastThisTurn
-            | SourceClass::Subtype(_) => {
+            | SourceClass::Subtype(_)
+            | SourceClass::Everything => {
                 unreachable!("the layer results have no room for this class")
             }
         };

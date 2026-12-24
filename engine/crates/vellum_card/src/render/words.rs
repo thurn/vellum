@@ -444,6 +444,7 @@ pub(super) fn protection(protection: Protection, words: &Words) -> String {
                 SourceClass::Creatures => "creatures".to_owned(),
                 SourceClass::Instants => "instants".to_owned(),
                 SourceClass::Artifacts => "artifacts".to_owned(),
+                SourceClass::Everything => "everything".to_owned(),
                 // "Protection from Goblins": the subtype in the plural.
                 SourceClass::Subtype(subtype) => plural(subtype.name()),
             }

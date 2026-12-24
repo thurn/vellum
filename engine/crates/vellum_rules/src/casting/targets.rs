@@ -5,7 +5,7 @@
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Castings, Colors, FaceIx, TargetKind, TargetSpec, Words};
+use crate::card::{Ability, Castings, Colors, FaceIx, TargetKind, TargetSpec, Types, Words};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::filter::Evaluate;
@@ -91,12 +91,12 @@ pub(crate) struct Itself<L: Layout = Small> {
     triggered_on: Option<ObjectRef<L>>,
 }
 
-/// The face elected before the card moves to the stack, or the colors of a copy before
-/// it has an object of its own.
+/// The face elected before the card moves to the stack, or the colors and card types of a copy
+/// before it has an object of its own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SpellPreview {
     Cast(FaceIx),
-    Copy(Colors),
+    Copy(Colors, Types),
 }
 
 /// Nothing on the stack yet: an ability being activated, or a copy being made.
@@ -159,11 +159,11 @@ impl<L: Layout> Itself<L> {
         }
     }
 
-    /// A copy of a spell with `colors`, if its colors are read, before it is on the stack:
+    /// A copy of a spell with these colors and card types, if they are read, before it is on the stack:
     /// no candidate itself, and every entry on the stack is below it.
-    pub(crate) fn copy(colors: Option<Colors>) -> Itself<L> {
+    pub(crate) fn copy(qualities: Option<(Colors, Types)>) -> Itself<L> {
         Itself {
-            preview: colors.map(SpellPreview::Copy),
+            preview: qualities.map(|(colors, types)| SpellPreview::Copy(colors, types)),
             ..Itself::default()
         }
     }

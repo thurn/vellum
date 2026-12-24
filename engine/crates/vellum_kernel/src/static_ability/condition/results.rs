@@ -22,41 +22,9 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::During { .. }
         | Condition::Paired(_)
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
-        // A tally is read of the controller after layer 2, as a life total is.
-        Condition::Compare(left, _, right)
-            if matches!(left, Amount::Tally(..)) || matches!(right, Amount::Tally(..)) =>
-        {
-            true
+        Condition::Compare(left, _, right) => {
+            amount_reads_results(left) || amount_reads_results(right)
         }
-        Condition::Compare(left, _, right) => [left, right].into_iter().any(|amount| {
-            matches!(
-                amount,
-                Amount::Count(_)
-                    | Amount::Distinct(
-                        vellum_card::Quality::CardType | vellum_card::Quality::CounterKind,
-                        _,
-                    )
-                    | Amount::Life(_)
-                    | Amount::Fewest(..)
-                    | Amount::UnspentMana(_)
-                    | Amount::Devotion { .. }
-            ) && matches!(
-                counted(amount),
-                Some(
-                    Counted::Permanents(_)
-                        | Counted::Others(_)
-                        | Counted::ExiledWithThisTypes
-                        | Counted::Hand
-                        | Counted::GraveyardCards(_)
-                        | Counted::GraveyardTypes(_)
-                        | Counted::Life
-                        | Counted::LowestOpposingLife
-                        | Counted::UnspentMana(_)
-                        | Counted::Devotion(_)
-                        | Counted::CounterKinds(_)
-                )
-            )
-        }),
         Condition::Not(condition) => reads_results(condition),
         Condition::All(conditions) | Condition::Any(conditions) => {
             conditions.iter().any(reads_results)
@@ -107,4 +75,52 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::MeldPair(_)
         | Condition::Token(_) => false,
     }
+}
+
+/// [`amount_reads_results`] out of line, for the amount inside a sum.
+#[cold]
+#[inline(never)]
+fn sum_reads_results(amount: &Amount) -> bool {
+    amount_reads_results(amount)
+}
+
+/// Whether `amount`, one a condition compares, is read of the layers' own results.
+#[inline]
+fn amount_reads_results(amount: &Amount) -> bool {
+    if let Amount::Plus(_, amount) = amount {
+        return sum_reads_results(amount);
+    }
+    // A tally is read of the controller after layer 2, as a life total is.
+    if matches!(amount, Amount::Tally(..)) {
+        return true;
+    }
+    matches!(
+        amount,
+        Amount::Count(_)
+            | Amount::Distinct(
+                vellum_card::Quality::CardType | vellum_card::Quality::CounterKind,
+                _,
+            )
+            | Amount::Life(_)
+            | Amount::StartingLife(_)
+            | Amount::Fewest(..)
+            | Amount::UnspentMana(_)
+            | Amount::Devotion { .. }
+    ) && matches!(
+        counted(amount),
+        Some(
+            Counted::Permanents(_)
+                | Counted::Others(_)
+                | Counted::ExiledWithThisTypes
+                | Counted::Hand
+                | Counted::GraveyardCards(_)
+                | Counted::GraveyardTypes(_)
+                | Counted::Life
+                | Counted::StartingLife
+                | Counted::LowestOpposingLife
+                | Counted::UnspentMana(_)
+                | Counted::Devotion(_)
+                | Counted::CounterKinds(_)
+        )
+    )
 }

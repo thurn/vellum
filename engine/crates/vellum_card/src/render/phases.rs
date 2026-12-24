@@ -485,11 +485,20 @@ fn emblem_text(emblem: &'static CardDef) -> String {
         return String::new();
     };
     let mut ctx = Ctx::of_face(face, "this emblem");
-    face.abilities
-        .iter()
-        .map(|ability| ctx.paragraph(ability))
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut sentences: Vec<String> = Vec::new();
+    let mut previous = None;
+    for ability in face.abilities {
+        let shared = previous.filter(|_| ability.shares_paragraph());
+        match (
+            shared.and_then(|before| ctx.two_layers(before, ability)),
+            sentences.last_mut(),
+        ) {
+            (Some(both), Some(last)) => *last = both,
+            _ => sentences.push(ctx.paragraph(ability)),
+        }
+        previous = Some(ability);
+    }
+    sentences.join(" ")
 }
 
 #[cfg(test)]

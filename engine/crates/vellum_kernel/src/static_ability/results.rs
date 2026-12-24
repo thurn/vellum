@@ -39,6 +39,12 @@ pub trait LayerResults {
     /// [CR 109.5]: https://yawgatog.com/resources/magic-rules/#R1095
     fn you(&self) -> Seat;
 
+    /// The starting life total of that player in this game's format. Only the layers' own results,
+    /// which have the game's table, read it.
+    fn starting_life(&self) -> i64 {
+        unreachable!("a starting life total is read as the layer applies")
+    }
+
     /// The cards in this permanent's controller's graveyard that pass the filter.
     fn own_graveyard_cards(&self, filter: Filter) -> usize;
 
