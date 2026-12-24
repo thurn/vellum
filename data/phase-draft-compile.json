@@ -1,5 +1,7 @@
 {
   "cards": [
+    "Abundant Countryside",
+    "Abzan Monument",
     "Aethersnipe",
     "Altar Golem",
     "Archon of the Wild Rose",
@@ -20,11 +22,13 @@
     "Deserter's Quarters",
     "Devourer of Memory",
     "Elvish Rejuvenator",
+    "Esquire of the King",
     "Falcon Abomination",
     "Fateful Showdown",
     "Forbidden Alchemy",
     "Geology Enthusiast",
     "Heroic Charge",
+    "Invade the City",
     "Lydia Frye",
     "Mona Lisa, Ever Adaptable",
     "Namor, Scourge of the Seas",
@@ -34,6 +38,7 @@
     "Planar Birth",
     "Preeminent Captain",
     "Pyrewood Gearhulk",
+    "Risen Reef",
     "Xenograft"
   ],
   "unwritten": [
@@ -48,10 +53,12 @@
     "Effect::Kind",
     "EnterFromZone",
     "Found::Split",
+    "GrantPayment",
     "KeywordEffect::Blight",
     "PreventDamage",
     "Revealed",
     "SpellCap",
+    "Split",
     "StackEffect::ChangeTargets",
     "TriggerEvent::DealsDamage"
   ]
