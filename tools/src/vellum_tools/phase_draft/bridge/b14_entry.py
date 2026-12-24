@@ -35,18 +35,26 @@ from ..targets import typed_filters
 from . import b2_chosen, b13_choice
 
 SetCounts = Callable[[Build, int, TargetCounts], None]
-ENTRY = "ability.entry_onset@entering"
-NUMBERS = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5}
+ENTRY: str = "ability.entry_onset@entering"
+NUMBERS: dict[str, int] = {
+    "a": 1,
+    "an": 1,
+    "one": 1,
+    "two": 2,
+    "three": 3,
+    "four": 4,
+    "five": 5,
+}
 # The entries of Phase's `enter_with_counters` that are read, and the words for each.
-COUNTERS = {
+COUNTERS: dict[str, tuple[str, str]] = {
     "P1P1": ("CounterKind::PlusOne", r"\+1/\+1"),
     "M1M1": ("CounterKind::MinusOne", r"-1/-1"),
     "finality": ("CounterKind::Finality", "finality"),
     "flying": ("CounterKind::Flying", "flying"),
 }
-MOVED = ("ParentTarget", "TrackedSet", "SelfRef", "TriggeringSource")
-CALL = re.compile(r"\b(put_onto_battlefield|return_to_battlefield)\(")
-FULL_FIELDS = ("tapped: false", "counters: &[]", "changed: &[]")
+MOVED: tuple[str, ...] = ("ParentTarget", "TrackedSet", "SelfRef", "TriggeringSource")
+CALL: re.Pattern[str] = re.compile(r"\b(put_onto_battlefield|return_to_battlefield)\(")
+FULL_FIELDS: tuple[str, ...] = ("tapped: false", "counters: &[]", "changed: &[]")
 
 
 def refused(why: str, what: str) -> Unsupported:
@@ -290,15 +298,18 @@ def battlefield_move(previous: Reader, code: Node, build: Build, *, told: bool) 
 
 # -- choices from a hand -------------------------------------------------------------
 
-ONE_FROM_HAND = re.compile(
+ONE_FROM_HAND: re.Pattern[str] = re.compile(
     r"\bput an? [^.]*?\bcard\b[^.]*? from your hand onto the battlefield", re.I
 )
-MANY_FROM_HAND = re.compile(
+MANY_FROM_HAND: re.Pattern[str] = re.compile(
     r"\bput (?:any number of|up to (?P<most>\w+)) [^.]*?\bcards? from your hand "
     r"onto the battlefield",
     re.I,
 )
-HAND_FILTERS = ("Filter::Whose(&Players::You)", "Filter::InZone(Zone::Hand)")
+HAND_FILTERS: tuple[str, ...] = (
+    "Filter::Whose(&Players::You)",
+    "Filter::InZone(Zone::Hand)",
+)
 
 
 def hand_filter(value: object, build: Build) -> str:
@@ -437,7 +448,7 @@ def hand_counts(previous: SetCounts) -> SetCounts:
 
 # -- land types -----------------------------------------------------------------------
 
-BECOMES_LAND = re.compile(
+BECOMES_LAND: re.Pattern[str] = re.compile(
     r"\bbecomes? (?:an? )?(Plains|Island|Swamp|Mountain|Forest)\b(?!\w| in addition)"
 )
 _set_land = MODIFICATIONS.reader("SetBasicLandType")

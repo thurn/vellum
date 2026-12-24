@@ -25,15 +25,17 @@ from ..node import Json, Node, Unsupported, items, number, tag
 from ..registry import ABILITY_FIELDS, EFFECTS, Reader, Wrapper
 from ..targets import filter_of, target
 
-KIND = "effect.attached"
+KIND: str = "effect.attached"
 # "up to one" holds a "to" of its own.
-MOVE = re.compile(
+MOVE: re.Pattern[str] = re.compile(
     r"\battach (?P<what>(?:up to one )?.+?) to (?P<host>(?:up to one )?[^.,;]+)", re.I
 )
-SELF = re.compile(r"(?:~|it|her|him|this (?:creature|permanent|equipment|aura))", re.I)
-ENTERS = re.compile(r"^When(?:ever)? [^,]+? enters\b", re.I)
-UP_TO = "up to one "
-CALL = re.compile(
+SELF: re.Pattern[str] = re.compile(
+    r"(?:~|it|her|him|this (?:creature|permanent|equipment|aura))", re.I
+)
+ENTERS: re.Pattern[str] = re.compile(r"^When(?:ever)? [^,]+? enters\b", re.I)
+UP_TO: str = "up to one "
+CALL: re.Pattern[str] = re.compile(
     r"^(?:return_to_battlefield\((?P<owned>.*)\)|"
     r"put_onto_battlefield\(&(?P<put>onto_battlefield\w*\(.*\))\))$"
 )
@@ -284,10 +286,10 @@ def returning(previous: Reader) -> Reader:
 
 # -- the top or bottom of a library --------------------------------------------------
 
-EITHER_END = re.compile(
+EITHER_END: re.Pattern[str] = re.compile(
     r"\btheir choice of the top or bottom of (?:their|its owner's) library\b", re.I
 )
-NTH_OR_BOTTOM = re.compile(
+NTH_OR_BOTTOM: re.Pattern[str] = re.compile(
     r"\bsecond from the top or on the bottom of (?:their|its owner's) library\b", re.I
 )
 
