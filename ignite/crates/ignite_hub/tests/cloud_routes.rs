@@ -43,6 +43,9 @@ mod registry;
 #[path = "cloud_routes/review_follow_ups.rs"]
 mod review_follow_ups;
 
+#[path = "cloud_routes/search.rs"]
+mod search;
+
 use support::*;
 
 #[test]

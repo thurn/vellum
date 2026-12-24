@@ -16,6 +16,7 @@
 //!   reads the result cache and the check history through the private routes' own handlers in
 //!   `routes::checks`, but writes neither.
 //! - [`cloud_plan`] serves a coordinator's descendant lists and parent plan check.
+//! - [`cloud_search`] finds tickets of any epic by words of their text.
 //! - [`cloud_delegation`] serves the delegated commands' routes: the work token's requests and
 //!   reads of results, and on the private listener the fleet machines that run them.
 //! - [`cloud_report`] serves the report token's routes: the digest, the usage and the one
@@ -34,6 +35,8 @@ mod cloud_lease;
 mod cloud_plan;
 #[path = "cloud_report.rs"]
 mod cloud_report;
+#[path = "cloud_search.rs"]
+mod cloud_search;
 #[path = "cloud_work.rs"]
 mod cloud_work;
 
@@ -271,6 +274,7 @@ pub fn handle(
             now,
         )
         .unwrap_or_else(|error| failure(500, &error.to_string())),
+        CloudRouteKind::Search => cloud_search::search(conn, call.query, now),
         CloudRouteKind::Ticket => {
             let id = call.path.trim_start_matches("/tickets/");
             cloud_work::ticket(conn, id, call.query, now)

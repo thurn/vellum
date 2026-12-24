@@ -242,7 +242,8 @@ pub enum TicketCommand {
         #[arg(long)]
         open: bool,
     },
-    /// Find tickets by words in their title or text.
+    /// Find the tickets whose title, body or ID holds every word given, in any order and case.
+    /// Those that match in the title come first. A cloud session gets at most 20.
     Search {
         #[arg(required = true)]
         words: Vec<String>,

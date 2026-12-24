@@ -58,8 +58,51 @@ fn emergency_roots_and_their_children_resolve_with_or_without_the_prefix() {
             }
         }
         let bare_root = root[1..].to_ascii_lowercase();
-        assert_eq!(hub.list(json!({"search": bare_root})), ids);
+        // An incident's postmortem ticket names the incident in its body, so it may follow.
+        assert_eq!(hub.list(json!({"search": bare_root}))[..2], ids);
     }
+}
+
+#[test]
+fn search_finds_every_word_in_title_body_or_id_with_title_matches_first() {
+    let mut hub = Hub::new();
+    let ids = hub.ids(json!([
+        create(
+            "Tokens are hidden",
+            None,
+            json!({"priority": 1,
+            "body": "The battlefield Row in `layout/row.rs` is too short."})
+        ),
+        create(
+            "A battlefield row hides tokens",
+            None,
+            json!({"priority": 3})
+        ),
+        create(
+            "Row of buttons",
+            None,
+            json!({"body": "Nothing on the BATTLEFIELD."})
+        ),
+        create("Battlefield row, landed", None, json!({"status": "closed"})),
+        create("Unrelated", None, json!({"body": "One row."})),
+    ]));
+    let [body, title, split, closed, _] = [&ids[0], &ids[1], &ids[2], &ids[3], &ids[4]];
+    let open = |words: &str| hub.list(json!({"search": words, "status": "open"}));
+
+    assert_eq!(open("row.rs"), [body.clone()]);
+    let found = [title.clone(), body.clone(), split.clone()];
+    assert_eq!(open("row battlefield"), found);
+    assert_eq!(open("  Battlefield   ROW "), found);
+    assert_eq!(
+        hub.list(json!({"search": "row battlefield", "status": "open", "limit": 2})),
+        found[..2]
+    );
+    assert_eq!(
+        open(&format!("{} hidden", body.to_lowercase())),
+        [body.clone()]
+    );
+    assert!(open("battlefield row absent").is_empty());
+    assert!(hub.list(json!({"search": "landed row"})).contains(closed));
 }
 
 #[test]

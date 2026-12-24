@@ -8365,7 +8365,8 @@ the hub. The mirror's share is not in the machine's journal.
 `ignite start <ticket> --cloud-code <code> --cloud-hub <listener>`. It trades
 the one-time code at `POST /cloud/v1/exchange` and saves the two tokens it gets
 where only the container's user can read them. A cloud worker is trusted as much
-as a fleet worker, so the work token reads any ticket
+as a fleet worker, so the work token finds tickets of any epic by their text
+(`GET /cloud/v1/search`, at most 20 results), reads any ticket
 (`GET /cloud/v1/tickets/{id}`) and its attachments (`GET /cloud/v1/attachments`
 and `GET /cloud/v1/attachments/{name}`, each for the ticket `?ticket=<id>`
 names, or the session's own), comments on any ticket

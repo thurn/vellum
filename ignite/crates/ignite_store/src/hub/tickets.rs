@@ -8,6 +8,7 @@
 //! loads that set (a few hundred rows) and hands it to [`ignite_core::ready`].
 
 pub(crate) mod acceptance;
+mod search;
 
 use std::collections::HashSet;
 
@@ -27,9 +28,9 @@ use ignite_core::protocol::tickets::{
 use ignite_core::ready::Readiness;
 use ignite_core::shares;
 
-use crate::hub::batch::roots::PREFIXES as ROOT_PREFIXES;
 use ignite_core::time::Timestamp;
 
+use crate::hub::batch::roots::PREFIXES as ROOT_PREFIXES;
 use crate::hub::{edges, feed};
 use crate::{Result, StoreError};
 
@@ -89,8 +90,8 @@ pub fn get(
 }
 
 /// The tickets a `GET /tickets` query selects: live tickets sorted by ID by default; with `all`
-/// or a closed `status`, every matching ticket sorted by ID; with `search`, matches by title,
-/// ID prefix or alias prefix in order of priority and then newest first.
+/// or a closed `status`, every matching ticket sorted by ID; with `search`, the
+/// tickets whose title, body or ID holds every word, in the order [`search::ids`] gives.
 pub fn list(conn: &Connection, query: &TicketQuery, now: Timestamp) -> Result<Vec<Ticket>> {
     let search = query.search.as_deref();
     let include_closed = query.all
@@ -115,21 +116,36 @@ pub fn list(conn: &Connection, query: &TicketQuery, now: Timestamp) -> Result<Ve
         .map(|ancestor| descendants(conn, ancestor.as_str()))
         .transpose()?;
 
-    let (live, live_edges) = snapshot(conn, &[])?;
-    let readiness = Readiness::new(&live, &live_edges, now);
-    let candidates: Vec<Ticket> = if let Some(phrase) = search {
-        search_candidates(conn, phrase, query.status)?
-    } else if include_closed && !query.ready {
-        archived_candidates(conn, query.status)?
+    // Only a list of live tickets and the `ready` filter need every live ticket.
+    let archived = include_closed && !query.ready;
+    let (live, live_edges) = if query.ready || search.is_none() && !archived {
+        snapshot(conn, &[])?
     } else {
-        live.iter()
-            .filter(|t| t.status != Status::Closed)
-            .cloned()
-            .collect()
+        (Vec::new(), Vec::new())
+    };
+    let readiness = Readiness::new(&live, &live_edges, now);
+    let candidates: Box<dyn Iterator<Item = Result<Ticket>> + '_> = if let Some(phrase) = search {
+        // Loaded one at a time, so a search for a common word stops at the limit.
+        let found = search::ids(conn, phrase, query.status)?;
+        Box::new(
+            found
+                .into_iter()
+                .filter_map(|id| load(conn, &id).transpose()),
+        )
+    } else if archived {
+        Box::new(archived_candidates(conn, query.status)?.into_iter().map(Ok))
+    } else {
+        Box::new(
+            live.iter()
+                .filter(|t| t.status != Status::Closed)
+                .cloned()
+                .map(Ok),
+        )
     };
 
     let mut results = Vec::new();
     for ticket in candidates {
+        let ticket = ticket?;
         if query.status.is_some_and(|s| s != ticket.status)
             || query.ticket_type.is_some_and(|t| t != ticket.ticket_type)
             || query
@@ -619,74 +635,6 @@ fn matches_labels(conn: &Connection, ticket: &Ticket, query: &TicketQuery) -> Re
         current = parent.parent;
     }
     Ok(false)
-}
-
-/// Tickets whose title holds the phrase, whose ID starts with it, or one of whose aliases does,
-/// in order of priority and then newest first.
-fn search_candidates(
-    conn: &Connection,
-    phrase: &str,
-    status: Option<Status>,
-) -> Result<Vec<Ticket>> {
-    if phrase.trim().is_empty() {
-        return Err(StoreError::Rejected("search query is required".to_owned()));
-    }
-    let query = phrase.to_lowercase();
-    // Compare the phrase with IDs in capitals, with and without each root letter. Aliases
-    // are stored in lowercase.
-    let upper = phrase.to_ascii_uppercase();
-    let id_prefixes: Vec<String> = {
-        let without_project = upper
-            .split_once('-')
-            .map_or(upper.as_str(), |(_, rest)| rest);
-        let mut prefixes = vec![upper.clone()];
-        for letter in ROOT_PREFIXES {
-            prefixes.push(format!("{letter}{upper}"));
-            if without_project != upper {
-                prefixes.push(format!("{letter}{without_project}"));
-            }
-        }
-        // Every ID starts with a letter, so a lone letter would match a whole kind.
-        prefixes.retain(|prefix| prefix.len() > 1);
-        prefixes
-    };
-    let alias_prefix = query
-        .split_once('-')
-        .map_or(query.as_str(), |(_, rest)| rest)
-        .to_owned();
-    let aliased: HashSet<String> = if alias_prefix.is_empty() {
-        HashSet::new()
-    } else {
-        collect_strings(
-            conn,
-            "SELECT id FROM aliases WHERE instr(alias, ?1) = 1 OR instr(alias, ?2) = 1",
-            &[&query, &alias_prefix],
-        )?
-        .into_iter()
-        .collect()
-    };
-    let status_name = status.map(status_name);
-    let filter = if status_name.is_some() {
-        "WHERE status = ?1 "
-    } else {
-        ""
-    };
-    let args: Vec<&str> = status_name.into_iter().collect();
-    Ok(select(
-        conn,
-        &format!("{filter}ORDER BY priority, created_at DESC, id"),
-        &args,
-    )?
-    .into_iter()
-    .filter(|t| {
-        let id = t.id.as_str();
-        t.title.to_lowercase().contains(&query)
-            || id_prefixes
-                .iter()
-                .any(|prefix| id.starts_with(prefix.as_str()))
-            || aliased.contains(id)
-    })
-    .collect())
 }
 
 fn archived_candidates(conn: &Connection, status: Option<Status>) -> Result<Vec<Ticket>> {

@@ -410,6 +410,7 @@ impl Hub {
         // Never forward general collection filters to the coordinator routes.
         match (path, query) {
             (["tickets"], [("ancestor", _)]) => return Ok(self.join(&["descendants"], query)),
+            (["tickets"], [("search", _), ..]) => return Ok(self.join(&["search"], query)),
             (["plan"], [("epic", _)]) => return Ok(self.join(path, query)),
             _ => {}
         }
@@ -747,6 +748,19 @@ mod tests {
             assert!(cloud_route("POST", &format!("{CLOUD_PREFIX}/{route}")).is_some());
         }
         assert!(cloud_path(&["tickets"]).is_none());
+    }
+
+    #[test]
+    fn a_cloud_search_goes_to_the_cloud_search_route() {
+        use ignite_core::protocol::cloud::cloud_route;
+        let mut hub = Hub::new("http://h:1", "pj", None, "cloud-s".into(), Duration::ZERO);
+        hub.base = "http://h:1/cloud/v1".to_owned();
+        hub.cloud = true;
+        let query = [("search", "row.rs".to_owned()), ("status", "open".into())];
+        let url = hub.url(&["tickets"], &query).unwrap();
+        assert_eq!(url, "http://h:1/cloud/v1/search?search=row.rs&status=open");
+        assert!(cloud_route("GET", "/cloud/v1/search").is_some());
+        assert!(hub.url(&["tickets"], &query[1..]).is_err());
     }
 
     #[test]

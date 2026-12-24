@@ -6,7 +6,7 @@
 //! token of the scope its entry names. A session gets its tokens by trading the one-time code its
 //! prompt carries ([`CloudLaunch::code`]) at `POST /cloud/v1/exchange`:
 //!
-//! - the [`TokenScope::Work`] token reads and comments on any ticket, tells any ticket's holder
+//! - the [`TokenScope::Work`] token searches, reads and comments on any ticket, tells any ticket's holder
 //!   and files tickets, as a fleet worker does, sends its own ticket's saved work, claims, lands,
 //!   releases and closes it, asks for delegated commands ([`crate::protocol::delegation`]), reads
 //!   the fleet's result cache and check history, requests verification of a staging failure, sends
@@ -83,6 +83,9 @@ cloud_routes! {
     // Only coordinators may list open descendants and check their parent plan.
     Descendants => ("GET", "/descendants", Some(TokenScope::Work)),
     Plan => ("GET", "/plan", Some(TokenScope::Work)),
+    // `?search=<words>[&status=<status>][&limit=<n>]`: at most 20 tickets of any epic, each as
+    // its ID, title, status, priority and labels.
+    Search => ("GET", "/search", Some(TokenScope::Work)),
     // Any ticket, as a `TicketDetail` with its comments and attachments.
     Ticket => ("GET", "/tickets/{id}", Some(TokenScope::Work)),
     // A `CloudComment` on any ticket, answered as the private `POST /batch` answers.
