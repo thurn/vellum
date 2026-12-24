@@ -88,15 +88,6 @@
       "player"
     ]
   },
-  "Glasspool Mimic // Glasspool Shore": {
-    "reason": "wording",
-    "note": "A creature you control is on the battlefield, so \"any creature you control on the battlefield\" names the same permanents.",
-    "missing": [],
-    "extra": [
-      "any",
-      "battlefield"
-    ]
-  },
   "Illvoi Infiltrator": {
     "reason": "wording",
     "note": "A static restriction that applies \"if\" you have cast two spells applies exactly as long as you have.",
@@ -485,13 +476,6 @@
       "Combustion Technique: ~ deals damage equal to [-2 plus-] the number of Lesson cards in your graveyard {+plus 2+} to target creature . if that creature would die this turn , exile it instead ."
     ]
   },
-  "Cruel Administrator": {
-    "reason": "wording",
-    "note": "The renderer says the replacement effect's condition first and prints no raid ability word, which has no rules meaning (CR 207.2c). Same condition and same counter.",
-    "diff": [
-      "Cruel Administrator: {+if you attacked this turn ,+} ~ enters with a +1/+1 counter on it [-if you attacked this turn-] ."
-    ]
-  },
   "Fire Navy Trebuchet": {
     "reason": "wording",
     "note": "The renderer says the token's name before its characteristics, not after \"named\", and says \"it\" for \"that token\". One token is made, so both refer to it.",
@@ -703,15 +687,6 @@
     "note": "\"Creatures you control gain\" and \"each creature you control gains\" name the same creatures, fixed as the spell resolves.",
     "diff": [
       "Sozin's Comet: [-each creature-] {+creatures+} you control [-gains-] {+gain+} firebending 5 until end of turn ."
-    ]
-  },
-  "Chameleon, Master of Disguise": {
-    "reason": "wording",
-    "note": "A creature you control is on the battlefield, so \"any creature you control on the battlefield\" names the same permanents.",
-    "missing": [],
-    "extra": [
-      "any",
-      "battlefield"
     ]
   },
   "Faller's Faithful": {
