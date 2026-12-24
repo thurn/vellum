@@ -81,9 +81,7 @@ def compose(
         expression,
         (),
         next((part.note for part in parts if part.note), source_note),
-        "".join(
-            f"{line}\n" for line in [*uses, *referenced(statics, expression)]
-        ),
+        "".join(f"{line}\n" for line in [*uses, *referenced(statics, expression)]),
         front_audits(parts),
     )
 
