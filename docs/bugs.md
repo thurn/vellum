@@ -73,6 +73,7 @@ was not found and fixed in the same session. Newest first.
   scaled as it is noted (`Prevented::of_tokens`). Guard:
   `damage_milled_for_and_added_to_counts_each_token_of_a_stack` in
   `vellum_rules_tests/tests/all/combat/stacks.rs`.
+
 - **A stack of tokens got counters once for each of them.** When three alike
   tokens attacked as one token stack in the `Large` layout, "whenever a creature
   you control deals combat damage, put that many +1/+1 counters on it" triggered
