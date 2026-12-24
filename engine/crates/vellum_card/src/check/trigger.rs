@@ -93,10 +93,16 @@ pub(super) const fn check(ability: &Ability) -> Checked {
 }
 
 /// Whether a trigger that says "one or more" listens for an event several objects share, about
-/// objects a filter describes. Excess damage is only said of "one or more" creatures.
+/// objects a filter describes. Excess damage, untapping in the untap step and the total power of
+/// what died are only said of "one or more" of them.
 const fn batches(trigger: &crate::Trigger) -> bool {
     if !trigger.batched {
-        return !matches!(trigger.event, TriggerEvent::DealtExcessNoncombatDamage);
+        return !matches!(
+            trigger.event,
+            TriggerEvent::DealtExcessNoncombatDamage
+                | TriggerEvent::UntapsInUntapStep
+                | TriggerEvent::DiesTotalingPower
+        );
     }
     // Which permanents a batched enters trigger is about is said by its subject's filter alone.
     !trigger.delayed
@@ -117,8 +123,14 @@ const fn batches(trigger: &crate::Trigger) -> bool {
                 | TriggerEvent::PutIntoExile { .. }
                 | TriggerEvent::BecomesTapped
                 | TriggerEvent::DealtExcessNoncombatDamage
+                | TriggerEvent::UntapsInUntapStep
+                | TriggerEvent::DiesTotalingPower
         )
         && (!trigger.is_batched_entry() || matches!(trigger.whose, crate::Players::EachPlayer))
+        // Only the active player's own permanents are "yours" to untap (see CR 502.3).
+        && (!matches!(trigger.event, TriggerEvent::UntapsInUntapStep)
+            || (matches!(trigger.whose, crate::Players::You)
+                && matches!(trigger.subject, Subject::A(_))))
 }
 
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger

@@ -161,7 +161,7 @@ impl Malformed {
                 "`Effect::Delay` or `Effect::ExtraTurn` must name, by index, one of the face's own abilities whose trigger is delayed (`Trigger::next()`; for an extra turn, a step trigger of that turn), and a delay carries one object, not a set such as `Objects::All`. `Effect::Reflexive` must name one whose trigger is `Trigger::REFLEXIVE`, which `Effect::Delay` may name only for a carried object this turn. `Effect::GrantTrigger` must name one whose trigger states a duration (`Trigger::until`), which no `Effect::Delay` may name"
             }
             Malformed::Carried => {
-                "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), `Objects::Carried` also in a \"becomes attached\" or \"one or more ... enter\" trigger, and `Amount::Carried` also in a damage, life-gain, \"whenever you attack\" or \"one or more\" counters-put trigger: name the object or the amount directly here"
+                "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), `Objects::Carried` also in a \"becomes attached\" or \"one or more ... enter\" trigger, and `Amount::Carried` also in a damage, life-gain, \"whenever you attack\" \"one or more\" counters-put, `UntapsInUntapStep` or `DiesTotalingPower` trigger: name the object or the amount directly here"
             }
             Malformed::PlayersWho => {
                 "`Recipients::PlayersWho` works only in `Effect::DealDamage`: name the players directly here"

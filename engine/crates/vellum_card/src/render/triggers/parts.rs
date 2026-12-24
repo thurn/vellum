@@ -315,11 +315,17 @@ impl Ctx {
         };
         let whose = match (trigger.event, trigger.whose) {
             (
-                TriggerEvent::Dies | TriggerEvent::Leaves | TriggerEvent::LeavesWithoutDying,
+                TriggerEvent::Dies
+                | TriggerEvent::DiesTotalingPower
+                | TriggerEvent::Leaves
+                | TriggerEvent::LeavesWithoutDying,
                 Players::You,
             ) => " you control",
             (
-                TriggerEvent::Dies | TriggerEvent::Leaves | TriggerEvent::LeavesWithoutDying,
+                TriggerEvent::Dies
+                | TriggerEvent::DiesTotalingPower
+                | TriggerEvent::Leaves
+                | TriggerEvent::LeavesWithoutDying,
                 Players::EachOpponent,
             ) => " your opponents control",
             _ => "",

@@ -38,6 +38,7 @@ impl Count {
             Tally::CardsLeftGraveyard => Some(Count::CardsLeftGraveyard),
             Tally::ExhaustActivations => Some(Count::ExhaustActivations),
             Tally::CreaturesExiled => Some(Count::CreaturesExiled),
+            Tally::CreaturesLeft => Some(Count::CreaturesLeft),
             Tally::SpellsCastFromHand => Some(Count::SpellsCastFromHand),
             Tally::NoncombatDamage(color) => Count::noncombat_damage(color),
             Tally::PermanentsLeft
@@ -92,6 +93,7 @@ impl TurnFlag {
             | Tally::ManaSpentOnSpells
             | Tally::PermanentsSacrificed
             | Tally::CreaturesExiled
+            | Tally::CreaturesLeft
             | Tally::LandsEntered
             | Tally::CardsDiscarded
             | Tally::CardsLeftGraveyard

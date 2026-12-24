@@ -148,7 +148,11 @@ impl Scope<'_> {
                         ..
                     }
                     | Trigger {
-                        event: TriggerEvent::Discards | TriggerEvent::CountersPut(_),
+                        event:
+                            TriggerEvent::Discards
+                            | TriggerEvent::CountersPut(_)
+                            | TriggerEvent::UntapsInUntapStep
+                            | TriggerEvent::DiesTotalingPower,
                         batched: true,
                         ..
                     },

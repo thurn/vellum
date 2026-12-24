@@ -273,6 +273,12 @@ pub enum MatchedEvent<L: Layout> {
     ExcessDamage {
         object: ObjectRef<L>,
     },
+    /// `player` untapped `permanents` together in their untap step (see CR 502.3): only from
+    /// the rules, in a game where something listens for it.
+    UntappedInStep {
+        player: Seat,
+        permanents: Bitboard<L::Slot>,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -322,6 +328,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::BecomesAttached { .. } => EventKind::BecomesAttached,
             Self::TappedTogether { .. } => EventKind::TappedTogether,
             Self::ExcessDamage { .. } => EventKind::ExcessDamage,
+            Self::UntappedInStep { .. } => EventKind::UntappedInStep,
         }
     }
 }

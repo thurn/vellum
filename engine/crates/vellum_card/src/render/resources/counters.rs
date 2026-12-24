@@ -44,7 +44,15 @@ impl Ctx {
         } else {
             (("remove", "removes"), "from")
         };
-        let rest = format!("{counters} {word} {}", self.each_of(objects));
+        let on_what = format!("{word} {}", self.each_of(objects));
+        // "Put a +1/+1 counter on this creature for each creature that left the battlefield under
+        // your control this turn."
+        let rest = match counters.split_once(" for each ") {
+            Some((one, each)) if matches!(count, Amount::Tally(..)) => {
+                format!("{one} {on_what} for each {each}")
+            }
+            _ => format!("{counters} {on_what}"),
+        };
         vec![self.clause(Players::You, verb, |_| rest.clone())]
     }
 

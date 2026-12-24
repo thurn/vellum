@@ -93,7 +93,7 @@ fn counts_graveyard(t: &GameTable) -> bool {
 
 /// Counts what the batch puts into graveyards, before the move ends what each object was: each
 /// creature that dies for its controller, by last known information (see [CR 700.4]): "The
-/// term dies means 'is put into a graveyard from the battlefield.'", tokens included; and each
+/// term dies means 'is put into a graveyard from the battlefield.'", tokens included, each of a stack once; and each
 /// permanent card for its owner, from any zone (see [CR 700.11]): "'The number of times [a
 /// player] descended this turn' means 'the number of permanent cards put into [that player's]
 /// graveyard from anywhere this turn.'" A token or a copy of a spell is no card. A card has
@@ -123,9 +123,8 @@ fn put_into_graveyards<L: Layout>(
         }
         if counts_died && from == Zone::Battlefield && s.types(t, slot).intersects(Types::CREATURE)
         {
-            let controller = s.controller(slot);
-            let n = &mut died[controller.index()];
-            *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+            let n = &mut died[s.controller(slot).index()];
+            *n = n.checked_add(objects_in(s, slot)?).ok_or(Full::here())?;
         }
         if counts_descended {
             let object = s.object(slot);
@@ -142,14 +141,15 @@ fn put_into_graveyards<L: Layout>(
     Ok([died, descended])
 }
 
-/// Whether a card of the game reads the creatures that died, the descents, the creatures exiled,
+/// Whether a card of the game reads the creatures that died, the descents, the creatures that
+/// were exiled or left,
 /// the permanents sacrificed or the kinds of creature that died this turn: one load of the table.
 #[inline]
 pub(super) fn counts_departures(t: &GameTable) -> bool {
     t.tallies().notes_departures()
 }
 
-/// Notes the creatures of the batch that die or are exiled, the permanents sacrificed and the
+/// Notes the creatures of the batch that die, are exiled or leave for any zone, the permanents sacrificed and the
 /// permanent cards put into graveyards, before any of them moves. Every type and controller
 /// is read before the first count is written: a count that a static ability reads in the
 /// layers makes their results stale.
@@ -161,7 +161,12 @@ pub(super) fn note_departures<L: Layout>(
     moves: &[PreparedMove<L>],
     reasons: MoveReasons<'_, L::Slot>,
 ) -> Result<(), Full> {
-    let exiled = (counts_exiled(t).then(|| creatures_exiled(s, t, moves))).transpose()?;
+    let exiled = (counts_creatures(t, Count::CreaturesExiled))
+        .then(|| creatures_leaving(s, t, moves, |dest| dest == Zone::Exile))
+        .transpose()?;
+    let gone = (counts_creatures(t, Count::CreaturesLeft))
+        .then(|| creatures_leaving(s, t, moves, |dest| dest != Zone::Battlefield))
+        .transpose()?;
     let sacrificed =
         (counts_sacrifices(t).then(|| sacrificed(s, t, moves, reasons))).transpose()?;
     let buried = (counts_graveyard(t).then(|| put_into_graveyards(s, t, moves))).transpose()?;
@@ -178,6 +183,9 @@ pub(super) fn note_departures<L: Layout>(
     }
     if let Some(exiled) = exiled {
         write_counts(s, t, Count::CreaturesExiled, &exiled)?;
+    }
+    if let Some(gone) = gone {
+        write_counts(s, t, Count::CreaturesLeft, &gone)?;
     }
     if let Some((sacrificed, kinds)) = sacrificed {
         write_counts(s, t, Count::PermanentsSacrificed, &sacrificed)?;
@@ -237,37 +245,36 @@ fn write_counts<L: Layout>(
     Ok(())
 }
 
-/// Whether a card of the game reads the creatures exiled this turn: one load of the table.
+/// Whether a card of the game reads `count`, the creatures exiled or those that left the
+/// battlefield this turn: one load of the table.
 #[inline]
-fn counts_exiled(t: &GameTable) -> bool {
-    t.tally_place(Count::CreaturesExiled, Span::ThisTurn)
-        .is_some()
+fn counts_creatures(t: &GameTable, count: Count) -> bool {
+    t.tally_place(count, Span::ThisTurn).is_some()
 }
 
-/// Counts each creature of the batch that goes from the battlefield to exile for the player who
-/// controls it, each token of a stack once. A creature is a permanent (see [CR 109.2]), so a
-/// card exiled from another zone is none. `dest` is where replacement effects send the object,
-/// so a creature exiled instead of dying counts.
+/// Counts each creature of the batch that goes from the battlefield to a zone `to` accepts, such
+/// as exile, for the player who controls it, each token of a stack once. Its type and controller
+/// are those it has just before it leaves (see [CR 608.2h]): "the effect uses the object's last
+/// known information." A creature is a permanent (see [CR 109.2]), so a card exiled from another
+/// zone is none. The zone is where replacement effects send the object, so a creature exiled
+/// instead of dying counts as exiled.
 ///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 /// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
-fn creatures_exiled<L: Layout>(
+fn creatures_leaving<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     moves: &[PreparedMove<L>],
+    to: impl Fn(Zone) -> bool,
 ) -> Result<L::PerPlayer<L::Count>, Full> {
-    let mut exiled: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
+    let mut left: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
     for &(slot, from, dest, _, _) in moves {
-        if from == Zone::Battlefield
-            && dest == Zone::Exile
-            && s.types(t, slot).intersects(Types::CREATURE)
-        {
-            let each = usize::try_from(s.multiplicity(slot)).map_err(|_| Full::here())?;
-            let each = L::Count::try_from_usize(each).ok_or(Full::here())?;
-            let n = &mut exiled[s.controller(slot).index()];
-            *n = n.checked_add(each).ok_or(Full::here())?;
+        if from == Zone::Battlefield && to(dest) && s.types(t, slot).intersects(Types::CREATURE) {
+            let n = &mut left[s.controller(slot).index()];
+            *n = n.checked_add(objects_in(s, slot)?).ok_or(Full::here())?;
         }
     }
-    Ok(exiled)
+    Ok(left)
 }
 
 /// Whether a card of the game reads the permanents a player sacrificed this turn: one load of
@@ -300,7 +307,7 @@ fn sacrificed<L: Layout>(
         if from == Zone::Battlefield && reasons.for_slot(slot) == Reason::Sacrifice {
             let controller = s.controller(slot);
             let n = &mut sacrificed[controller.index()];
-            *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+            *n = n.checked_add(objects_in(s, slot)?).ok_or(Full::here())?;
             if asked {
                 let kinds = s.sacrificed_kinds_of(t, controller, slot)?;
                 let all = &mut of_kinds[controller.index()];

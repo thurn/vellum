@@ -303,6 +303,14 @@ kinds! {
         NoncombatDamageRed = "noncombat damage their red sources dealt this turn" => None,
         /// The same of green sources.
         NoncombatDamageGreen = "noncombat damage their green sources dealt this turn" => None,
+        /// The creatures that left the battlefield under the player's control this turn, for
+        /// whatever zone, tokens included. Each is what it was as it last existed there (see
+        /// [CR 608.2h]): "the effect uses the object's last known information." Kutzil's
+        /// Flanker's "for each creature that left the battlefield under your control this turn"
+        /// reads it.
+        ///
+        /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+        CreaturesLeft = "creatures of theirs that left the battlefield this turn" => None,
     }
 }
 

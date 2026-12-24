@@ -8,8 +8,8 @@ use vellum_card::effect::build::{
 };
 use vellum_card::phrases::tap_and_sacrifice;
 use vellum_card::{
-    Ability, Amount, CardDef, Comparison, Condition, CounterKind, Face, Filter, Objects, Players,
-    SpecIx, Subject, TargetSpec, Trigger, TriggerEvent, Types,
+    Ability, Amount, CardDef, Comparison, Condition, CounterKind, Effect, Face, Filter, Objects,
+    Players, SpecIx, Subject, TargetSpec, Trigger, TriggerEvent, Types,
 };
 use vellum_kernel::format::Format;
 use vellum_kernel::ids::LargeSlot;
@@ -59,6 +59,7 @@ macro_rules! ench_card {
 }
 
 mod entrants;
+mod totals;
 mod zone_changes;
 
 static INSECT_TOKEN: CardDef = creature_card!("Test Insect Token", &[]);

@@ -467,6 +467,9 @@ impl Ctx {
     /// you control", "that spell's mana value".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub(super) fn amount(&mut self, amount: Amount) -> String {
+        if let Some(number) = super::amounts::fixed_product(amount) {
+            return number;
+        }
         match amount {
             Amount::Fixed(n)
             | Amount::Divided {

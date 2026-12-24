@@ -10,6 +10,9 @@ impl Ctx {
         if (self.where_x || self.carried_x) && self.says_x(amount) {
             return format!("X {unit}");
         }
+        if let Some(number) = super::super::amounts::fixed_product(amount) {
+            return format!("{number} {unit}");
+        }
         match amount {
             Amount::Fixed(n) => format!("{n} {unit}"),
             Amount::X => format!("X {unit}"),

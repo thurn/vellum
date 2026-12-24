@@ -2798,5 +2798,11 @@
     "scenario": "Yenna stays tapped when the Aura token has nothing to enchant",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks what the copied Animate Dead enchants even when no graveyard has a creature card. Vellum asks nothing, so the exporter has no answer to this extra choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Millennium Calendar",
+    "scenario": "the 1,000 life is lost though the artifact is no longer there to sacrifice",
+    "gap": "XMage's test player stops with \"Can't find ability to activate\" for one of the two activations of the doubling ability, before the ability this scenario is about triggers. With no instant in your hand the script activates it twice, as in the scenario that reaches 1,000 counters, which XMage plays. Forge plays this one and agrees with Vellum."
   }
 ]

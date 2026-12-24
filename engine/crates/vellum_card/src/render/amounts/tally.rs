@@ -106,6 +106,10 @@ impl Ctx {
                 };
                 format!("the number of creatures that were exiled under {whose} control {when}")
             }
+            Tally::CreaturesLeft => format!(
+                "the number of creatures that left the battlefield under {} control {when}",
+                self.possessive(players)
+            ),
             Tally::CardsDiscarded => format!("the number of cards {who} discarded {when}"),
             Tally::ExhaustActivations => {
                 format!("the number of exhaust abilities {who} activated {when}")

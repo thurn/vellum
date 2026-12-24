@@ -483,6 +483,19 @@ pub enum TriggerEvent {
     ///
     /// [CR 120.10]: https://yawgatog.com/resources/magic-rules/#R12010
     DealtExcessNoncombatDamage,
+    /// "Whenever you untap one or more [subject] during your untap step", always
+    /// [`Trigger::batched`] and with [`Players::You`]: once for all that untap together
+    /// ([CR 502.3]), with their number as [`crate::Amount::Carried`]. One that a stun counter or
+    /// an effect keeps tapped does not count. The Millennium Calendar's.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    UntapsInUntapStep,
+    /// [`TriggerEvent::Dies`], always [`Trigger::batched`], with the total power the permanents
+    /// had as they last existed on the battlefield ([CR 603.10a]), or 0 if that is negative, as
+    /// [`crate::Amount::Carried`]: "the total power of those creatures". The Skullspore Nexus's.
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    DiesTotalingPower,
     /// "Whenever [subject] becomes untapped": a permanent the subject accepts turns from
     /// sideways to upright, in its controller's untap step or by an effect, never by entering
     /// the battlefield untapped (CR 603.2e). A stun counter removed instead of untapping

@@ -262,6 +262,10 @@ impl Ctx {
                 "{many} creatures were exiled under {} control {when}",
                 whose(who, you)
             ),
+            Tally::CreaturesLeft => format!(
+                "{many} creatures left the battlefield under {} control {when}",
+                whose(who, you)
+            ),
             Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => format!(
                 "{many} {}s entered the battlefield under {} control {when}",
                 entered_noun(tally),
@@ -375,6 +379,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             let whose = whose(who, you);
             format!("a creature was exiled under {whose} control {when}")
         }
+        Tally::CreaturesLeft => {
+            let whose = whose(who, you);
+            format!("a creature left the battlefield under {whose} control {when}")
+        }
         Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => {
             let whose = whose(who, you);
             let what = entered_noun(tally);
@@ -438,6 +446,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::SpellsWarped => "warp a spell",
         Tally::CreaturesDied
         | Tally::CreaturesExiled
+        | Tally::CreaturesLeft
         | Tally::PermanentsLeft
         | Tally::NonlandsLeft
         | Tally::DealtDamage

@@ -3,8 +3,8 @@
 
 use super::checked;
 use crate::ability::Ability;
-use crate::effect::build::{create_copy, draw, sacrifice, you};
-use crate::effect::{Amount, Comparison, Condition, Objects};
+use crate::effect::build::{create_copy, destroy, draw, sacrifice, you};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
@@ -53,4 +53,35 @@ static DIE: [Ability; 1] = [Ability::triggered(&THIS_AND_OTHERS_DIE).effect(&dra
 fn this_and_or_others_is_said_only_of_entering() {
     assert_eq!(checked(&ENTER), Ok(()));
     assert!(checked(&DIE).is_err());
+}
+
+const THAT_MUCH: Effect = Effect::GainLife {
+    player: Players::You,
+    amount: Amount::Carried,
+};
+
+/// "Whenever you untap one or more ... during your untap step" and "whenever one or more ... die"
+/// that adds up their power are about several permanents, keep a number of them and name none.
+#[test]
+fn events_that_keep_a_number_are_batched_and_name_no_object() {
+    const UNTAPS: Trigger = Trigger::you_untap_in_untap_step(Filter::Any);
+    const DIES: Trigger = Trigger::dies_totaling_power(Filter::Any);
+    static NUMBERS: [Ability; 2] = [
+        Ability::triggered(&UNTAPS).effect(&THAT_MUCH),
+        Ability::triggered(&DIES).effect(&THAT_MUCH),
+    ];
+    static DESTROYS: [Ability; 1] =
+        [Ability::triggered(&UNTAPS).effect(&destroy(Objects::TriggeredOn))];
+    static ONE_AT_A_TIME: [Ability; 1] = [Ability::triggered(&Trigger::of(
+        TriggerEvent::DiesTotalingPower,
+        Subject::A(Filter::Any),
+    ))
+    .effect(&draw(you(), 1))];
+    static ANYONE_UNTAPS: [Ability; 1] =
+        [Ability::triggered(&UNTAPS.whose(Players::EachPlayer)).effect(&draw(you(), 1))];
+
+    assert_eq!(checked(&NUMBERS), Ok(()));
+    for refused in [&DESTROYS, &ONE_AT_A_TIME, &ANYONE_UNTAPS] {
+        assert!(checked(refused).is_err());
+    }
 }

@@ -106,6 +106,7 @@ fn numbers() {
         (EventKind::BecomesAttached, 45),
         (EventKind::TappedTogether, 46),
         (EventKind::ExcessDamage, 47),
+        (EventKind::UntappedInStep, 48),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");
@@ -413,6 +414,7 @@ fn turn_trackers() {
         Count::NoncombatDamageBlack,
         Count::NoncombatDamageRed,
         Count::NoncombatDamageGreen,
+        Count::CreaturesLeft,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

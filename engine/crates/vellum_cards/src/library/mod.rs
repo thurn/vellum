@@ -144,6 +144,7 @@ pub mod triggers;
 pub mod turn;
 pub mod turn_facts;
 pub mod turn_history;
+pub mod turn_totals;
 pub mod watched_player;
 pub mod x_costs;
 pub mod zone_triggers;
@@ -218,6 +219,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     trigger_clauses::BY_CARD,
     trigger_events::BY_CARD,
     one_event::BY_CARD,
+    turn_totals::BY_CARD,
     designations::BY_CARD,
     devotion::BY_CARD,
     do_once::BY_CARD,

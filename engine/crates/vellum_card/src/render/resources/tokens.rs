@@ -9,6 +9,7 @@ use crate::ability::Ability;
 use crate::characteristics::{Keywords, Subtype, Supertypes, Types};
 use crate::definition::{CardDef, Face};
 use crate::effect::{Amount, Objects, Players};
+use crate::trigger::TriggerEvent;
 
 impl Ctx {
     /// "Two 2/1 white Insect creature tokens with flying", "a Treasure token"
@@ -51,7 +52,17 @@ impl Ctx {
                 Some(rest) => format!("an X/X{rest}"),
                 None => tokens,
             };
-            if sized.size == Amount::X {
+            if sized.size == Amount::Carried
+                && (c.trigger)
+                    .is_some_and(|trigger| trigger.event == TriggerEvent::DiesTotalingPower)
+            {
+                // The Skullspore Nexus's own wording, with no X.
+                format!(
+                    "{} with base power and toughness each equal to the total power of those \
+                     creatures",
+                    tokens.replacen("an X/X ", "a ", 1)
+                )
+            } else if sized.size == Amount::X {
                 tokens
             } else if sized.size == Amount::ManaValue(crate::Objects::TriggeredOn) {
                 // After the token, "its" would be the token's: "that spell's mana value".

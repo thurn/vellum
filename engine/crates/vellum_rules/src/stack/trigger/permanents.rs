@@ -7,11 +7,13 @@ use vellum_kernel::Number as _;
 use vellum_kernel::listener::ClassifiedTrigger;
 
 use super::subject::MatchSubject;
+use crate::bitboard::Bitboard;
 use crate::card::Words;
 use crate::continuous::layers;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::MatchedEvent;
 use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
@@ -37,6 +39,52 @@ pub(super) fn turned<L: Layout>(
     subject
         .matches(object, words)
         .then(|| TriggerInfo::new(Some(object), controller, L::Count::ZERO))
+}
+
+/// Matches the active player's permanents in `tapped` that are untapped now, which all untapped
+/// together (see [CR 502.3]: "Then they untap them all simultaneously"), as one event. One that a
+/// stun counter or an effect kept tapped is not among them, and with none there is no event.
+/// Called only in a game with an ability that listens for it.
+///
+/// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+#[cold]
+#[inline(never)]
+pub(crate) fn untapped_together<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    tapped: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let permanents = tapped.filter(|slot| !s.object(slot).is_tapped());
+    if permanents.is_empty() {
+        return Ok(());
+    }
+    let player = s.turn().active();
+    super::match_kind(s, t, &MatchedEvent::UntappedInStep { player, permanents })
+}
+
+/// Whether a "you untap one or more ... during your untap step" trigger fires on `permanents`,
+/// which `player` untapped together: once if the subject accepts any, with how many it accepts
+/// as its amount, each token of a stack one (see [CR 603.2c]): "An ability triggers only once
+/// each time its trigger event occurs."
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+pub(super) fn untapped_in_step<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    player: Seat,
+    permanents: Bitboard<L::Slot>,
+    words: impl FnOnce() -> Words,
+) -> Result<Option<TriggerInfo<L>>, Full> {
+    let (s, words) = (subject.state, words());
+    let count = permanents
+        .filter(|slot| subject.matches(s.object_ref(slot), || words))
+        .fold(0_u64, |sum, slot| sum.saturating_add(s.multiplicity(slot)));
+    if count == 0 {
+        return Ok(None);
+    }
+    let count = L::Count::try_from_u64(count).ok_or(Full::here())?;
+    Ok(Some(TriggerInfo::new(None, player, count)))
 }
 
 /// Whether a "becomes attached" trigger fires as `attachment` becomes attached to `host`

@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **The turn's counts of creatures that died and permanents sacrificed took a
+  stack of tokens for one.** In a game large enough to keep identical tokens as
+  one stack, three Soldier tokens that died together added 1 to "the number of
+  creatures that died this turn". `put_into_graveyards` and `sacrificed` in
+  `engine/crates/vellum_rules/src/replacement/event/left.rs` added 1 for each
+  move, and a stack moves in one. They now add the number of tokens in the
+  stack, as the count of exiled creatures did. Guard:
+  `the_tallies_count_each_token_of_a_stack_that_leaves` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/totals.rs`.
+
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from
   red in response dealt no damage and still exiled its Equipment. The check on

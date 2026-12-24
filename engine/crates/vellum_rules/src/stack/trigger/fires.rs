@@ -485,6 +485,10 @@ pub(super) fn fires<L: Layout>(
         MatchedEvent::TappedTogether { object } | MatchedEvent::ExcessDamage { object } => subject
             .matches(object, words)
             .then(|| info(None, you, L::Count::ZERO)),
+        MatchedEvent::UntappedInStep { player, permanents } if whose(player) => {
+            permanents::untapped_in_step(&subject, player, permanents, words)?
+        }
+        MatchedEvent::UntappedInStep { .. } => None,
         MatchedEvent::BecomesAttached { attachment, host } => {
             permanents::became_attached(&subject, &classified, attachment, host, words)
         }

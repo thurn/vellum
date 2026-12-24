@@ -85,6 +85,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::BecomesTarget
         | Event::Attacks
         | Event::Sacrifices
+        // Without the total power of what died.
+        | Event::DiesTotalingPower
         | Event::DealtExcessNoncombatDamage => Event::Dies,
         // Blocking instead, attacking whether blocked or not, or attacking without another matcher.
         Event::Blocks { what: None }
@@ -137,8 +139,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             from: Some(vellum_card::Zone::Library),
         },
         Event::Miracle => Event::PutIntoGraveyard { from: Some(vellum_card::Zone::Hand) },
-        // Cycling discards the card: any discard, cycling or not.
-        Event::Casts | Event::Cycles => Event::Discards,
+        // Cycling discards the card: any discard, cycling or not. Discarding is also something
+        // else that a player does to one or more of what is theirs, as untapping is.
+        Event::Casts | Event::Cycles | Event::UntapsInUntapStep => Event::Discards,
         Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
         damage @ Event::DealsDamage { .. } => damage_event(damage),
         // A spell only, or a spell or an ability.

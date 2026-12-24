@@ -406,6 +406,8 @@ impl Scope<'_> {
                             crate::TriggerEvent::Discards
                                 | crate::TriggerEvent::BecomesTapped
                                 | crate::TriggerEvent::DealtExcessNoncombatDamage
+                                | crate::TriggerEvent::UntapsInUntapStep
+                                | crate::TriggerEvent::DiesTotalingPower
                         ) =>
                 {
                     Err(Malformed::TriggeredOn)

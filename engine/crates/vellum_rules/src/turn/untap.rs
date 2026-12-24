@@ -8,12 +8,13 @@ use vellum_kernel::rule_changes::RuleKind;
 use super::{untap_choice, untap_limit};
 use crate::bitboard::Bitboard;
 use crate::combat;
-use crate::continuous::rule_change;
+use crate::continuous::{layers, rule_change};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::objects::phasing;
-use crate::replacement::event::{self, Sink};
+use crate::replacement::event::{self, EventKind, Sink};
+use crate::stack::trigger;
 use crate::state::{ObjectMarks, State};
 use crate::table::{Capability, GameTable};
 
@@ -54,6 +55,8 @@ pub(super) fn untap_permanents<L: Layout>(
     } else {
         untapping_with_the_active_player(s, t)
     };
+    // What "whenever you untap one or more permanents during your untap step" is asked about.
+    let tapped = (t.listens_anywhere().hears(EventKind::UntappedInStep)).then(|| tapped(s));
     sink.together();
     let untapped = if kept.is_empty()
         && t.rules_of(RuleKind::StaysTapped).is_empty()
@@ -66,16 +69,34 @@ pub(super) fn untap_permanents<L: Layout>(
     let untapped = untapped.and_then(|()| untap_others(s, t, sink, others));
     sink.apart();
     untapped?;
+    if let Some(tapped) = tapped {
+        layers::refresh(s, t, sink)?;
+        trigger::untapped_together(s, t, tapped)?;
+    }
     if <L::Multiplicity as vellum_kernel::stacks::TokenMultiplicity>::SUPPORTED
         && t.batches()
         && (s.has_stacks() || s.battlefield().len() > 32)
     {
-        crate::continuous::layers::refresh(s, t, sink)?;
+        layers::refresh(s, t, sink)?;
         s.coalesce_tokens(|state, slot| {
             crate::zones::tokens::stack::merge_policy(t, &state.copiable(slot))
         });
     }
     Ok(())
+}
+
+/// The active player's tapped permanents, before anything untaps.
+#[cold]
+#[inline(never)]
+fn tapped<L: Layout>(s: &State<L>) -> Bitboard<L::Slot> {
+    let active = s.turn().active();
+    let mut tapped = Bitboard::EMPTY;
+    for &slot in s.battlefield() {
+        if s.controller(slot) == active && s.object(slot).is_tapped() {
+            tapped.insert(slot);
+        }
+    }
+    tapped
 }
 
 /// The permanents of other players that untap in the active player's untap step, as "Untap this
