@@ -12,7 +12,6 @@ use crate::actions::reveal;
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose, Stop};
 use crate::casting;
-use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
