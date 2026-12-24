@@ -1,0 +1,882 @@
+{
+ "Aven Heartstabber": {
+  "oracle_text": "Flying\nAs long as there are five or more mana values among cards in your graveyard, this creature gets +2/+2 and has deathtouch.\nWhen this creature dies, mill two cards, then draw a card.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Graveyard"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Card"
+        ]
+       },
+       "qualities": [
+        "ManaValue"
+       ],
+       "type": "ObjectCountDistinct"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 5
+     },
+     "type": "QuantityComparison"
+    },
+    "description": "As long as there are five or more mana values among cards in your graveyard, ~ gets +2/+2 and has deathtouch.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 2
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     },
+     {
+      "keyword": "Deathtouch",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ dies, mill two cards, then draw a card.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "destination": "Graveyard",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Mill"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Candlegrove Witch": {
+  "oracle_text": "Coven — At the beginning of combat on your turn, if you control three or more creatures with different powers, this creature gains flying until end of turn.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Battlefield"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "qualities": [
+        "Power"
+       ],
+       "type": "ObjectCountDistinct"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of combat on your turn, if you control three or more creatures with different powers, ~ gains flying until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "gain flying",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "keyword": "Flying",
+          "type": "AddKeyword"
+         }
+        ]
+       }
+      ],
+      "target": null,
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "BeginCombat",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Divinity of Pride": {
+  "oracle_text": "Flying, lifelink\nThis creature gets +4/+4 as long as you have 25 or more life.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "player": {
+        "type": "Controller"
+       },
+       "type": "LifeTotal"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 25
+     },
+     "type": "QuantityComparison"
+    },
+    "description": "~ gets +4/+4 as long as you have 25 or more life.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 4
+     },
+     {
+      "type": "AddToughness",
+      "value": 4
+     }
+    ]
+   }
+  ]
+ },
+ "Furious Spinesplitter": {
+  "oracle_text": "Trample\nAt the beginning of your end step, put a +1/+1 counter on this creature for each opponent who was dealt damage this turn.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your end step, put a +1/+1 counter on ~ for each opponent who was dealt damage this turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "filter": {
+         "kind": "Any",
+         "type": "OpponentDealtDamage"
+        },
+        "type": "PlayerCount"
+       },
+       "type": "Ref"
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Glorious Enforcer": {
+  "oracle_text": "Flying, lifelink\nAt the beginning of each combat, if you have more life than an opponent, this creature gains double strike until end of turn.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GT",
+     "lhs": {
+      "qty": {
+       "player": {
+        "type": "Controller"
+       },
+       "type": "LifeTotal"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "qty": {
+       "player": {
+        "aggregate": "Min",
+        "type": "Opponent"
+       },
+       "type": "LifeTotal"
+      },
+      "type": "Ref"
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each combat, if you have more life than an opponent, ~ gains double strike until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "gain double strike",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "keyword": "DoubleStrike",
+          "type": "AddKeyword"
+         }
+        ]
+       }
+      ],
+      "target": null,
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "BeginCombat",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Incisor Glider": {
+  "oracle_text": "Flying\nCorrupted — Whenever this creature attacks, if an opponent has three or more poison counters, creatures you control get +1/+1 until end of turn.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "attr": {
+         "kind": "Poison",
+         "scope": "ScopedPlayer",
+         "type": "PlayerCounter"
+        },
+        "comparator": "GE",
+        "relation": {
+         "type": "Opponent"
+        },
+        "type": "PlayerAttribute",
+        "value": {
+         "type": "Fixed",
+         "value": 3
+        }
+       },
+       "type": "PlayerCount"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, if an opponent has three or more poison counters, creatures you control get +1/+1 until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "PumpAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Land Tax": {
+  "oracle_text": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "comparator": "GT",
+        "count": {
+         "qty": {
+          "filter": {
+           "controller": "You",
+           "properties": [
+            {
+             "type": "InZone",
+             "zone": "Battlefield"
+            }
+           ],
+           "type": "Typed",
+           "type_filters": [
+            "Land"
+           ]
+          },
+          "type": "ObjectCount"
+         },
+         "type": "Ref"
+        },
+        "filter": {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Land"
+         ]
+        },
+        "relation": {
+         "type": "Opponent"
+        },
+        "type": "ControlsCount"
+       },
+       "type": "PlayerCount"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, if an opponent controls more lands than you, you may search your library for up to three basic land cards, reveal them, put them into your hand, then shuffle.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "max": {
+        "type": "Fixed",
+        "value": 3
+       },
+       "type": "UpTo"
+      },
+      "filter": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "HasSupertype",
+         "value": "Basic"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ]
+      },
+      "reveal": true,
+      "type": "SearchLibrary"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Hand",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": "Library",
+       "owner_library": false,
+       "target": {
+        "type": "Any"
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "target": {
+         "type": "Controller"
+        },
+        "type": "Shuffle"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": true,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Priest of the Blessed Graf": {
+  "oracle_text": "At the beginning of your end step, create X 1/1 white Spirit creature tokens with flying, where X is the number of opponents who control more lands than you.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your end step, create X 1/1 white Spirit creature tokens with flying, where X is the number of opponents who control more lands than you.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "White"
+      ],
+      "count": {
+       "qty": {
+        "filter": {
+         "comparator": "GT",
+         "count": {
+          "qty": {
+           "filter": {
+            "controller": "You",
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+             "Land"
+            ]
+           },
+           "type": "ObjectCount"
+          },
+          "type": "Ref"
+         },
+         "filter": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Land"
+          ]
+         },
+         "relation": {
+          "type": "Opponent"
+         },
+         "type": "ControlsCount"
+        },
+        "type": "PlayerCount"
+       },
+       "type": "Ref"
+      },
+      "enters_attacking": false,
+      "keywords": [
+       "Flying"
+      ],
+      "name": "Spirit",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Spirit"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Secretkeeper": {
+  "oracle_text": "As long as you have more cards in hand than each opponent, this creature gets +2/+2 and has flying.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "comparator": "GT",
+     "lhs": {
+      "qty": {
+       "player": {
+        "type": "Controller"
+       },
+       "type": "HandSize"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "qty": {
+       "player": {
+        "aggregate": "Max",
+        "type": "Opponent"
+       },
+       "type": "HandSize"
+      },
+      "type": "Ref"
+     },
+     "type": "QuantityComparison"
+    },
+    "description": "As long as you have more cards in hand than each opponent, ~ gets +2/+2 and has flying.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 2
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     },
+     {
+      "keyword": "Flying",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ]
+ },
+ "Vivisection Evangelist": {
+  "oracle_text": "Vigilance\nCorrupted — When this creature enters, if an opponent has three or more poison counters, destroy target creature or planeswalker an opponent controls.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "attr": {
+         "kind": "Poison",
+         "scope": "ScopedPlayer",
+         "type": "PlayerCounter"
+        },
+        "comparator": "GE",
+        "relation": {
+         "type": "Opponent"
+        },
+        "type": "PlayerAttribute",
+        "value": {
+         "type": "Fixed",
+         "value": 3
+        }
+       },
+       "type": "PlayerCount"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, if an opponent has three or more poison counters, destroy target creature or planeswalker an opponent controls.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cant_regenerate": false,
+      "target": {
+       "filters": [
+        {
+         "controller": "Opponent",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        {
+         "controller": "Opponent",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Planeswalker"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "Destroy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}

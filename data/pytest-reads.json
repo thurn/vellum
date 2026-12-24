@@ -580,6 +580,10 @@
     "tools/tests/test_phase_bridge_another_other.py": [
       "tools/tests/fixtures/phase-bridge-another-other.json"
     ],
+    "tools/tests/test_phase_bridge_b13_amounts.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-amounts.json"
+    ],
     "tools/tests/test_phase_bridge_b13_attached.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-attached.json"

@@ -33,11 +33,10 @@ this turn") are the tally compared with 1.
 
 from __future__ import annotations
 
-from ..amounts import amount
 from ..build import Build
 from ..node import Node, Unsupported
 from ..registry import CONDITIONS, GATES, QUANTITIES, Modifier, Reader
-from . import b13_tallies
+from . import b13_amounts, b13_tallies
 
 # Phase's comparators, as `Comparison` variants.
 COMPARATORS: dict[str, str] = {
@@ -146,14 +145,17 @@ def compared(node: Node, build: Build) -> str:
     cast = b13_tallies.cast_of_kind(node, build)
     if cast is not None:
         return cast
+    exists = b13_amounts.player_exists(node, build)
+    if exists is not None:
+        return exists
     comparator = node.take("comparator")
     if not isinstance(comparator, str) or comparator not in COMPARATORS:
         raise Unsupported(
             f"condition.comparator: unsupported value {comparator!r}",
             "condition.comparator",
         )
-    lhs = amount(node.take("lhs"), build)
-    rhs = amount(node.take("rhs"), build)
+    lhs = b13_amounts.side(node.take("lhs"), build)
+    rhs = b13_amounts.side(node.take("rhs"), build)
     return f"Condition::Compare({lhs}, Comparison::{COMPARATORS[comparator]}, {rhs})"
 
 

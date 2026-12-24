@@ -45,6 +45,7 @@ VARIABLES: dict[str, bool] = {"X": False, "-X": True}
 
 def life_total(node: Node, build: Build) -> str:
     """Phase's `LifeTotal`, which the ability's Oracle text must call "your life total"."""
+    node.expect("player", {"type": "Controller"})
     if not YOUR_LIFE.search(build.description):
         raise Unsupported(
             "qty: LifeTotal of another player", "statics:LifeTotal@other-player"
