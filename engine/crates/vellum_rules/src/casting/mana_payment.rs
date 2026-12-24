@@ -60,7 +60,8 @@ impl<L: Layout> PermanentCost<L> {
         let shares = face
             .cost_parts(costs, t.keyed_grants())
             .any(CostPart::requires_permanent)
-            || (t.can(Capability::GraveyardOutlet) && takes_from_graveyard(t, face, costs));
+            || (t.can(Capability::GraveyardOutlet) && takes_from_graveyard(t, face, costs))
+            || takes_from_hand(t, face, costs);
         shares.then_some(Self {
             player,
             slot,
@@ -81,7 +82,9 @@ impl<L: Layout> PermanentCost<L> {
         entry: &StackEntry<L>,
         choice: Option<u8>,
     ) -> Option<Self> {
-        if !t.can_either(Capability::UsesPermanentToCast, Capability::GraveyardOutlet) {
+        if !t.can_either(Capability::UsesPermanentToCast, Capability::GraveyardOutlet)
+            && !t.can(Capability::HandMana)
+        {
             return None;
         }
         let StackItem::Spell {
@@ -199,7 +202,7 @@ impl<L: Layout> PermanentCost<L> {
     ) -> Result<Plans<L>, Full> {
         // A mana ability may remove counters that this cost takes, so a plan that sacrifices
         // nothing is checked too.
-        if self.takes_counters(t) {
+        if self.takes_counters(t) || takes_from_hand(t, self.face, self.costs) {
             self.plans_checking::<true>(s, t, sink, cost, exclude, greedy, paying)
         } else {
             self.plans_checking::<false>(s, t, sink, cost, exclude, greedy, paying)
@@ -257,6 +260,15 @@ impl<L: Layout> PermanentCost<L> {
             && (self.face.cost_parts(self.costs, t.keyed_grants()))
                 .any(CostPart::removes_counters_among)
     }
+}
+
+/// Whether casting `face` with `costs` discards or exiles chosen cards from the hand in a
+/// game with a card that makes mana there ([`Capability::HandMana`]): a plan may exile the only
+/// one left.
+pub(super) fn takes_from_hand(t: &GameTable, face: &Face, costs: Castings) -> bool {
+    t.can(Capability::HandMana)
+        && (face.cost_parts(costs, t.keyed_grants()))
+            .any(|part| matches!(part, CostPart::Chosen(_, chosen) if chosen.zone == Zone::Hand))
 }
 
 /// Whether casting `face` with `costs` takes cards from a graveyard.

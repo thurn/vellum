@@ -74,6 +74,9 @@ pub(super) struct ActivationPayment<L: Layout> {
     /// The part that exiles cards from the player's graveyard, in a game where a mana ability
     /// may exile them first ([`Capability::GraveyardOutlet`]).
     graveyard: Option<(&'static Chosen, Words)>,
+    /// The part that discards chosen cards, in a game where a card in the hand makes mana
+    /// ([`Capability::HandMana`]).
+    discard: Option<(&'static Chosen, Words)>,
     /// The life the ability's cost still takes once its mana is paid ([`owed`]).
     owes: u16,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
@@ -178,6 +181,13 @@ impl<L: Layout> ActivationPayment<L> {
                     None
                 }
             }),
+            discard: cost.parts().iter().find_map(|part| {
+                if let CostPart::Chosen(CostAction::Discard, chosen) = part {
+                    Some((chosen, words))
+                } else {
+                    None
+                }
+            }),
             owes: 0,
             exhausts: false,
             equip: ability.is_equip(),
@@ -192,7 +202,8 @@ impl<L: Layout> ActivationPayment<L> {
     }
 
     fn paying(&self, s: &State<L>, t: &GameTable) -> Paying<L> {
-        let paying = if self.removal.is_some() || self.graveyard.is_some() {
+        let takes = self.removal.is_some() || self.graveyard.is_some() || self.discard.is_some();
+        let paying = if takes {
             Paying::activating(s, t, self.source.slot, self.equip)
         } else {
             Paying::NOTHING
@@ -279,7 +290,8 @@ impl<L: Layout> ActivationPayment<L> {
         greedy: bool,
     ) -> Result<Plans<L>, Full> {
         let paying = self.paying(s, t);
-        if matched == cost && !self.needs_source && self.removal.is_none() {
+        let keeps_others = self.removal.is_none() && self.discard.is_none();
+        if matched == cost && !self.needs_source && keeps_others {
             return mana::plans(s, t, sink, self.player, cost, self.exclude, greedy, paying);
         }
         // A plan that only taps permanents and spends mana leaves the other costs as payable as
@@ -394,6 +406,10 @@ impl<L: Layout> ActivationPayment<L> {
                 let (player, source) = (self.player, self.source.slot);
                 parts::payable_through(s, t, player, source, CostAction::Exile, chosen, words)
             })
+            && self.discard.is_none_or(|(chosen, words)| {
+                let (player, source) = (self.player, self.source.slot);
+                parts::payable_through(s, t, player, source, CostAction::Discard, chosen, words)
+            })
     }
 
     #[cold]
@@ -455,7 +471,7 @@ impl<L: Layout> ActivationPayment<L> {
         funds: &Funds<L>,
         cost: PaymentCost<L>,
     ) -> bool {
-        if self.removal.is_some() || self.graveyard.is_some() {
+        if self.removal.is_some() || self.graveyard.is_some() || self.discard.is_some() {
             return self.payable(s, t, cost).unwrap_or(true);
         }
         let mut reserve = self.exclude;
@@ -587,7 +603,9 @@ pub(super) fn has_colored_symbols(
 
 #[inline]
 pub(super) fn needs_planner(t: &GameTable) -> bool {
-    has_rule(t) || t.can_either(Capability::ActivationSacrifice, Capability::GraveyardOutlet)
+    has_rule(t)
+        || t.can_either(Capability::ActivationSacrifice, Capability::GraveyardOutlet)
+        || t.can(Capability::HandMana)
 }
 
 /// Whether paying `cost` takes objects that a mana ability of the same payment could take
@@ -595,7 +613,9 @@ pub(super) fn needs_planner(t: &GameTable) -> bool {
 /// ([`Cost::moves_chosen`]), or cards of a graveyard in a game with an outlet that exiles them.
 #[inline]
 pub(super) fn takes_objects(t: &GameTable, cost: &Cost) -> bool {
-    cost.moves_chosen() || (t.can(Capability::GraveyardOutlet) && cost.takes_from_graveyard())
+    cost.moves_chosen()
+        || (t.can(Capability::GraveyardOutlet) && cost.takes_from_graveyard())
+        || (t.can(Capability::HandMana) && cost.discards_chosen())
 }
 
 /// An ability may need funding first when the objects it sacrifices can produce that mana.

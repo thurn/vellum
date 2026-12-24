@@ -428,3 +428,73 @@ fn only_a_game_with_the_card_has_hand_mana() {
     assert!(!t.can(Capability::HandMana));
     assert!(game(Payment::Greedy).t.can(Capability::HandMana));
 }
+
+/// "{1}, Discard a card: You gain 1 life." and an instant for {1} with that additional cost.
+static SIFTER: CardDef = vellum_card::definition::card(
+    "Test Sifter",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::of(
+            vellum_card::mana("{1}"),
+            &[CostPart::discard(vellum_card::Filter::Any)],
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static TOLL: CardDef = vellum_card::definition::card(
+    "Test Toll",
+    &[Face {
+        cost: vellum_card::mana("{1}"),
+        types: Types::INSTANT,
+        additional_cost: &[CostPart::discard(vellum_card::Filter::Any)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// The card in hand that is the only source of the mana cannot also be the card discarded
+/// ([CR 118.3]), so neither the ability nor the spell is offered with no other card to
+/// discard, and with one, that card is the one that goes.
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[test]
+fn a_card_that_must_make_the_mana_is_not_discarded_for_the_same_cost() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &GUIDE, &SIFTER, &TOLL, &RED]);
+    let deck = &[
+        (20, LAND.name),
+        (1, GUIDE.name),
+        (1, SIFTER.name),
+        (1, TOLL.name),
+        (1, RED.name),
+    ];
+    for spell in [false, true] {
+        let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+        let guide = g.give(g.me, GUIDE.name, Zone::Hand);
+        let source = if spell {
+            g.give(g.me, TOLL.name, Zone::Hand)
+        } else {
+            g.give(g.me, SIFTER.name, Zone::Battlefield)
+        };
+        let option = if spell {
+            cast(source)
+        } else {
+            Opt::Activate {
+                slot: source,
+                ability: vellum_card::ObjectAbility::own(0),
+            }
+        };
+        assert!(index_of(&g.current(), option).is_none(), "spell: {spell}");
+
+        let fodder = g.give(g.me, RED.name, Zone::Hand);
+        g.pick(option);
+        while g.current().kind != DecisionKind::Priority {
+            let d = g.current();
+            assert!(!d.is_empty(), "spell: {spell}");
+            assert!(super::cast::object_index(&d, guide).is_none(), "{d:?}");
+            g.choose(crate::facade::Choice(0));
+        }
+        assert_eq!(zone(&g, guide), Zone::Exile, "spell: {spell}");
+        assert_eq!(zone(&g, fodder), Zone::Graveyard, "spell: {spell}");
+    }
+}

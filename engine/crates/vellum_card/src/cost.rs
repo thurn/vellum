@@ -678,6 +678,13 @@ impl Cost {
         self.kinds & kinds::OTHER != 0
     }
 
+    /// Whether a part discards cards the player chooses.
+    pub fn discards_chosen(&self) -> bool {
+        self.parts
+            .iter()
+            .any(|part| matches!(part, CostPart::Chosen(CostAction::Discard, _)))
+    }
+
     /// Whether paying it discards the hand of the player paying ([`CostPart::DiscardHand`]).
     #[inline]
     pub const fn discards_hand(&self) -> bool {
