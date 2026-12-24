@@ -58,7 +58,6 @@ pub mod scenarios {
                 ME.activates(LILIANA, 1),
                 THEM.casts(Prop::Regeneration),
                 Resolve,
-                Resolve,
                 THEM.controls(Prop::GreenCreature, 1),
                 ME.has_loyalty(LILIANA, 2),
             ]),
