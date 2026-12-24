@@ -6,19 +6,20 @@ from typing import cast
 
 from .build import Build
 from .node import Json, Node
-from .registry import FOLDS, Fold
+from .registry import FOLDS, PREFIX_FOLDS, Fold
 
 
-def without_if_you_do(child: object) -> object:
-    """A chain without the "if you do" that Phase repeats on a later link of it: the
-    condition on the chain's first link already covers the whole chain."""
+def without_if_you_do(child: object, kind: str = "IfYouDo") -> object:
+    """A chain without the "if you do", or the "when you do" of `kind`, that Phase repeats
+    on a later link of it: the condition on the chain's first link already covers the whole
+    chain."""
     if not isinstance(child, dict):
         return child
     link = dict(cast(Json, child))
     condition = link.get("condition")
-    if isinstance(condition, dict) and cast(Json, condition).get("type") == "IfYouDo":
+    if isinstance(condition, dict) and cast(Json, condition).get("type") == kind:
         link["condition"] = None
-    link["sub_ability"] = without_if_you_do(link.get("sub_ability"))
+    link["sub_ability"] = without_if_you_do(link.get("sub_ability"), kind)
     return link
 
 
@@ -41,4 +42,16 @@ def fold(
         if result is not None:
             return reader, result
         build.targets = targets
+    return None
+
+
+def prefix_fold(
+    body: Node, duration: object, child: object, build: Build, parent: bool
+) -> tuple[str, object] | None:
+    """The effect that a reader of `PREFIX_FOLDS` makes of a chain's first links, and the
+    chain after them, or None."""
+    for reader in PREFIX_FOLDS:
+        result = reader(body, duration, child, build, parent)
+        if result is not None:
+            return result
     return None

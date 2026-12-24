@@ -1,0 +1,1019 @@
+{
+ "Alpine Guide": {
+  "kind": "Spell",
+  "effect": {
+   "type": "SearchLibrary",
+   "filter": {
+    "type": "Typed",
+    "type_filters": [
+     "Land",
+     {
+      "Subtype": "Mountain"
+     }
+    ],
+    "controller": null,
+    "properties": []
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "reveal": false
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": "Library",
+    "destination": "Battlefield",
+    "target": {
+     "type": "Any"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": true,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Shuffle",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false
+  },
+  "duration": null,
+  "description": "When ~ enters, you may search your library for a Mountain card, put that card onto the battlefield tapped, then shuffle.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": true,
+  "forward_result": false
+ },
+ "Buried Alive": {
+  "kind": "Spell",
+  "effect": {
+   "type": "SearchLibrary",
+   "filter": {
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ],
+    "controller": null,
+    "properties": []
+   },
+   "count": {
+    "type": "UpTo",
+    "max": {
+     "type": "Fixed",
+     "value": 3
+    }
+   },
+   "reveal": false
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": "Library",
+    "destination": "Graveyard",
+    "target": {
+     "type": "Any"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": false,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Shuffle",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false
+  },
+  "duration": null,
+  "description": "Search your library for up to three creature cards, put them into your graveyard, then shuffle.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Manipulate Fate": {
+  "kind": "Spell",
+  "effect": {
+   "type": "SearchLibrary",
+   "filter": {
+    "type": "Typed",
+    "type_filters": [
+     "Card"
+    ],
+    "controller": null,
+    "properties": []
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "reveal": false
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": "Library",
+    "destination": "Exile",
+    "target": {
+     "type": "Any"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": false,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Shuffle",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false
+  },
+  "duration": null,
+  "description": "Search your library for three cards, exile them, then shuffle.\nDraw a card.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Environmental Sciences": {
+  "kind": "Spell",
+  "effect": {
+   "type": "SearchLibrary",
+   "filter": {
+    "type": "Typed",
+    "type_filters": [
+     "Land"
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "HasSupertype",
+      "value": "Basic"
+     }
+    ]
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "reveal": true
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": "Library",
+    "destination": "Hand",
+    "target": {
+     "type": "Any"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": false,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Shuffle",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false
+  },
+  "duration": null,
+  "description": "Search your library for a basic land card, reveal it, put it into your hand, then shuffle. You gain 2 life.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Scout the Wilderness": {
+  "kind": "Spell",
+  "effect": {
+   "type": "SearchLibrary",
+   "filter": {
+    "type": "Typed",
+    "type_filters": [
+     "Land"
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "HasSupertype",
+      "value": "Basic"
+     }
+    ]
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "reveal": false
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": "Library",
+    "destination": "Battlefield",
+    "target": {
+     "type": "Any"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": true,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Shuffle",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Soldier",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Soldier"
+      ],
+      "colors": [
+       "White"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "AdditionalCostPaid"
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false
+  },
+  "duration": null,
+  "description": "Search your library for a basic land card, put it onto the battlefield tapped, then shuffle. If this spell was kicked, create two 1/1 white Soldier creature tokens.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Spoils of Victory": {
+  "kind": "Spell",
+  "effect": {
+   "type": "SearchLibrary",
+   "filter": {
+    "type": "Or",
+    "filters": [
+     {
+      "type": "Typed",
+      "type_filters": [
+       "Land",
+       {
+        "Subtype": "Plains"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     },
+     {
+      "type": "Typed",
+      "type_filters": [
+       "Land",
+       {
+        "Subtype": "Island"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     },
+     {
+      "type": "Typed",
+      "type_filters": [
+       "Land",
+       {
+        "Subtype": "Swamp"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     },
+     {
+      "type": "Typed",
+      "type_filters": [
+       "Land",
+       {
+        "Subtype": "Mountain"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     },
+     {
+      "type": "Typed",
+      "type_filters": [
+       "Land",
+       {
+        "Subtype": "Forest"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     }
+    ]
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "reveal": false
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": "Library",
+    "destination": "Battlefield",
+    "target": {
+     "type": "Any"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": false,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Shuffle",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "sub_link": "SequentialSibling"
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false
+  },
+  "duration": null,
+  "description": "Search your library for a Plains, Island, Swamp, Mountain, or Forest card and put that card onto the battlefield. Then shuffle.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Fork in the Road": {
+  "kind": "Spell",
+  "effect": {
+   "type": "SearchLibrary",
+   "filter": {
+    "type": "Typed",
+    "type_filters": [
+     "Land"
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "HasSupertype",
+      "value": "Basic"
+     }
+    ]
+   },
+   "count": {
+    "type": "UpTo",
+    "max": {
+     "type": "Fixed",
+     "value": 2
+    }
+   },
+   "reveal": true,
+   "split": {
+    "primary_destination": "Hand",
+    "primary_count": 1,
+    "rest_destination": "Graveyard"
+   }
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "Shuffle",
+    "target": {
+     "type": "Controller"
+    }
+   },
+   "cost": null,
+   "sub_ability": null,
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false,
+   "sub_link": "SequentialSibling"
+  },
+  "duration": null,
+  "description": "Search your library for up to two basic land cards and reveal them. Put one into your hand and the other into your graveyard. Then shuffle.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Maestros Theater": {
+  "kind": "Spell",
+  "effect": {
+   "type": "Sacrifice",
+   "target": {
+    "type": "SelfRef"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   }
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "SearchLibrary",
+    "filter": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Land",
+        {
+         "Subtype": "Island"
+        }
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "HasSupertype",
+         "value": "Basic"
+        }
+       ]
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Land",
+        {
+         "Subtype": "Swamp"
+        }
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "HasSupertype",
+         "value": "Basic"
+        }
+       ]
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Land",
+        {
+         "Subtype": "Mountain"
+        }
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "HasSupertype",
+         "value": "Basic"
+        }
+       ]
+      }
+     ]
+    },
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "reveal": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Library",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Any"
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": true,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Shuffle",
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GainLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "WhenYouDo"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "WhenYouDo"
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": {
+    "type": "WhenYouDo"
+   },
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false,
+   "sub_link": "SequentialSibling"
+  },
+  "duration": null,
+  "description": "When ~ enters, sacrifice it. When you do, search your library for a basic Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle and you gain 1 life.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Yavimaya Dryad": {
+  "kind": "Spell",
+  "effect": {
+   "type": "SearchLibrary",
+   "filter": {
+    "type": "Typed",
+    "type_filters": [
+     "Land",
+     {
+      "Subtype": "Forest"
+     }
+    ],
+    "controller": null,
+    "properties": []
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "reveal": false
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": "Library",
+    "destination": "Battlefield",
+    "target": {
+     "type": "Any"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": true,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Shuffle",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false
+  },
+  "duration": null,
+  "description": "When ~ enters, you may search your library for a Forest card, put it onto the battlefield tapped under target player's control, then shuffle.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": true,
+  "forward_result": false
+ },
+ "Nahiri, the Harbinger": {
+  "kind": "Activated",
+  "effect": {
+   "type": "SearchLibrary",
+   "filter": {
+    "type": "Or",
+    "filters": [
+     {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    ]
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "reveal": false
+  },
+  "cost": {
+   "type": "Loyalty",
+   "amount": -8
+  },
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": "Library",
+    "destination": "Battlefield",
+    "target": {
+     "type": "Any"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": false,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Shuffle",
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddKeyword",
+          "keyword": "Haste"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "gain haste"
+       }
+      ],
+      "duration": null,
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "CreateDelayedTrigger",
+       "condition": {
+        "type": "AtNextPhase",
+        "phase": "End"
+       },
+       "effect": {
+        "kind": "Activated",
+        "effect": {
+         "type": "Bounce",
+         "target": {
+          "type": "ParentTarget"
+         },
+         "destination": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "uses_tracked_set": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": true
+  },
+  "duration": null,
+  "description": "[\u22128]: Search your library for an artifact or creature card, put it onto the battlefield, then shuffle. It gains haste. Return it to your hand at the beginning of the next end step.",
+  "target_prompt": null,
+  "activation_restrictions": [
+   {
+    "type": "AsSorcery"
+   }
+  ],
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ }
+}

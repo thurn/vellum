@@ -673,6 +673,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-trigzone.json"
     ],
+    "tools/tests/test_phase_bridge_b13_search.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-search.json"
+    ],
     "tools/tests/test_phase_bridge_b13_tallies.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-tallies.json"
