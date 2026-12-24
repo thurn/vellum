@@ -1317,16 +1317,5 @@
     "extra": [
       "player"
     ]
-  },
-  "Deadly Brew": {
-    "reason": "wording",
-    "note": "The permanent card is chosen from your graveyard as the spell resolves, with no target, from those other than what was just sacrificed, and returns to its owner's hand, which is yours.",
-    "missing": [
-      "another"
-    ],
-    "extra": [
-      "other",
-      "owner"
-    ]
   }
 }

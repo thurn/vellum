@@ -6,6 +6,7 @@
 //! Trample (This creature can deal excess combat damage to the player or planeswalker it's
 //! attacking.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

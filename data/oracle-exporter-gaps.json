@@ -2357,5 +2357,11 @@
     "card": "Tezzeret, Cruel Captain",
     "scenario": "generated 19: activate ability 3 on the battlefield with filter partners",
     "gap": "XMage's test plays on into combat after the scenario ends, where the emblem's trigger asks for a target. The scenario has no answer for a decision after its last step. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soul-Shackled Zombie",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The graveyard of the first target holds no second card, so XMage stops asking for targets after one. The script still queues a skip for the second, which XMage leaves unused. Forge plays the scenario."
   }
 ]

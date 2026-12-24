@@ -8,7 +8,7 @@ use crate::effect::{Amount, Comparison, Condition, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::target::TargetKind;
-use crate::trigger::TriggerEvent;
+use crate::trigger::{Subject, TriggerEvent};
 
 impl Ctx {
     /// "There is an instant card and a sorcery card in your graveyard."
@@ -78,7 +78,12 @@ impl Ctx {
             return format!("it had {counters} on it");
         }
         // "Draw a card if it was attacking": what the creature that left was.
-        if let (Objects::TriggeredOn | Objects::This, Filter::Attacking) = (objects, filter)
+        if filter == Filter::Attacking
+            && (objects == Objects::TriggeredOn
+                || objects == Objects::This
+                    && self
+                        .trigger
+                        .is_some_and(|trigger| trigger.subject == Subject::This))
             && matches!(
                 self.trigger.map(|trigger| trigger.event),
                 Some(TriggerEvent::Dies | TriggerEvent::Leaves)

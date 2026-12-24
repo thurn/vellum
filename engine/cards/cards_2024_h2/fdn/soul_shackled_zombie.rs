@@ -5,6 +5,7 @@
 //! When this creature enters, exile up to two target cards from a single graveyard. If at least one
 //! creature card was exiled this way, each opponent loses 2 life and you gain 2 life.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
