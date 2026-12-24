@@ -8,10 +8,10 @@ import ast
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).parents[2]
-TERMS = ROOT / "engine/crates/vellum_card/src/effect/terms.rs"
-TRANSLATOR = ROOT / "tools/src/vellum_tools/phase_draft"
-OPENING = "PutOnto {"
+ROOT: Path = Path(__file__).parents[2]
+TERMS: Path = ROOT / "engine/crates/vellum_card/src/effect/terms.rs"
+TRANSLATOR: Path = ROOT / "tools/src/vellum_tools/phase_draft"
+OPENING: str = "PutOnto {"
 
 
 def struct_fields() -> set[str]:
