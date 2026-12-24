@@ -15,6 +15,7 @@ use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
+mod counters;
 mod happening;
 pub(super) use happening::replacement_destination;
 use happening::shuffled_instead;
@@ -567,50 +568,6 @@ impl Ctx {
             "if an effect would create one or more tokens under {under} control, it creates {many} \
              instead"
         )
-    }
-
-    /// "If an effect would put one or more counters on a permanent you control, it puts twice
-    /// that many of those counters on that permanent instead", or without `only_effects`, "If
-    /// one or more +1/+1 counters would be put on a creature you control, that many plus one
-    /// +1/+1 counters are put on it instead".
-    fn replaced_counters(
-        &mut self,
-        objects: &Filter,
-        kind: Option<CounterKind>,
-        only_effects: bool,
-        [by, players]: [Option<Players>; 2],
-        count: Count,
-    ) -> String {
-        let noun = self.noun(*objects, Kind::Permanent);
-        let on = noun.indefinite(Kind::Permanent);
-        let counters = match kind {
-            Some(kind) => format!("{} counters", kind.name()),
-            None => "counters".to_owned(),
-        };
-        let many = match count {
-            Count::Multiply(2) => "twice that many".to_owned(),
-            Count::Multiply(n) => format!("{} times that many", number(n)),
-            Count::Plus(n) => format!("that many plus {}", number(n)),
-        };
-        if let Some(by) = by {
-            return self.counters_put_by(by, objects, players, kind.is_none(), &counters, &many);
-        }
-        if only_effects {
-            let that = noun.that_permanent();
-            format!(
-                "if an effect would put one or more {counters} on {on}, it puts {many} of those \
-                 counters on {that} instead"
-            )
-        } else {
-            let rest = match kind {
-                Some(_) => counters.clone(),
-                None => "of each of those kinds of counters".to_owned(),
-            };
-            format!(
-                "if one or more {counters} would be put on {on}, {many} {rest} are put on it \
-                 instead"
-            )
-        }
     }
 
     /// "This creature enters with N +1/+1 counters on it", or "with a +1/+1 counter on it for

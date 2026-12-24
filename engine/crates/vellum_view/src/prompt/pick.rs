@@ -13,6 +13,7 @@ mod labels;
 mod limits;
 mod offered;
 mod priority;
+mod sight;
 mod tabs;
 mod target_words;
 mod together;
@@ -20,6 +21,7 @@ mod types;
 mod untap;
 mod zone;
 
+use sight::lie_in_sight;
 use vellum_engine::card::{Part, Purpose, Types};
 use vellum_engine::{Layout, SlotId as _, target_takes};
 use vellum_messages::Msg;
@@ -371,25 +373,9 @@ impl Objects {
             offered(decision)
         };
         let (at_least, ends) = limits::ends(table, purpose, decision);
-        let objects = &table.view.objects;
-        let zone = |&slot: &ObjectId| object(objects, slot).map(|o| o.zone);
-        let in_hand = purpose == Purpose::SacrificeOrDiscard;
-        // A cost that chooses a creature or a warped card in exile is picked where both lie: a
-        // warped card its owner may cast waits in their hand's fan.
-        let fan = vellum_engine::objects_being_chosen(table.shown, table.t).is_some();
-        let in_fan = |&slot: &ObjectId| {
-            fan && object(objects, slot).is_some_and(|o| {
-                o.zone == ZoneName::Exile && (o.castable_from_exile || o.castable_from_exile_later)
-            })
-        };
-        let shown = |slot| match zone(slot) {
-            Some(ZoneName::Battlefield | ZoneName::Stack) => true,
-            Some(ZoneName::Hand) => in_hand,
-            _ => in_fan(slot),
-        };
         let mut eligible: Vec<Subject> = offered.iter().copied().map(card).collect();
         with_stand_ins(table, &mut eligible);
-        let tray = if offered.iter().all(shown) {
+        let tray = if lie_in_sight(table, purpose, &offered) {
             Vec::new()
         } else {
             eligible

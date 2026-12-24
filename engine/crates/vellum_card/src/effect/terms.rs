@@ -13,12 +13,14 @@ use crate::words::ColorWords;
 mod attacking;
 mod library;
 mod put;
+mod substitute;
 
 pub use library::{LibraryOrder, LibraryRest};
 
 pub use attacking::{Attacking, Defenders};
 pub(crate) use put::INTO_HAND;
 pub use put::{Choose, PutTo, Revealed};
+pub use substitute::CastSubstitute;
 
 /// Whether it is day or night, or neither ([CR 732.1]): "Day and night are designations that
 /// the game itself can have. The game starts with neither designation." Read by
@@ -380,16 +382,6 @@ impl CastTerms {
             ..self
         }
     }
-}
-
-/// An alternative cost an effect gives the spell it lets a player cast
-/// ([CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)): "An alternative cost is a
-/// cost listed in a spell's text, or applied to it from another effect, that its controller
-/// may pay rather than paying the spell's mana cost."
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CastSubstitute {
-    /// "By discarding a card."
-    DiscardACard,
 }
 
 /// Which way up a resolution's offer casts a card ([`Effect::MayCast`]).

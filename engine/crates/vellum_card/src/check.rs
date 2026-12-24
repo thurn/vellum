@@ -14,7 +14,7 @@
 
 use crate::ability::{Ability, Behavior};
 use crate::continuous::{LayerSpec, Modification, Rewrite};
-use crate::cost::{CastingKind, CastingOption, Cost, CostAction, CostPart};
+use crate::cost::{Cost, CostAction, CostPart};
 use crate::definition::{CardDef, Face, FaceUse, Shape};
 use crate::effect::{Amount, Branches, Condition, CopyChange, Effect, Objects};
 use crate::filter::Filter;

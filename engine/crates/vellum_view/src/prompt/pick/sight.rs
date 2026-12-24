@@ -1,0 +1,26 @@
+//! Whether what a pick offers can be picked where it lies.
+
+use vellum_engine::Layout;
+use vellum_engine::card::Purpose;
+
+use super::{ObjectId, Table, ZoneName, object};
+
+/// Whether every object of `offered` lies where the player sees and can click it: on the
+/// battlefield or the stack, or in their hand for a pick of a permanent or a card in hand.
+pub(super) fn lie_in_sight<L: Layout>(
+    table: &Table<'_, L>,
+    purpose: Purpose,
+    offered: &[ObjectId],
+) -> bool {
+    // A cost that chooses a creature or a warped card in exile is picked where both lie: a
+    // warped card its owner may cast waits in their hand's fan.
+    let fan = vellum_engine::objects_being_chosen(table.shown, table.t).is_some();
+    offered.iter().all(|&slot| {
+        object(&table.view.objects, slot).is_some_and(|o| match o.zone {
+            ZoneName::Battlefield | ZoneName::Stack => true,
+            ZoneName::Hand => purpose == Purpose::SacrificeOrDiscard,
+            ZoneName::Exile => fan && (o.castable_from_exile || o.castable_from_exile_later),
+            _ => false,
+        })
+    })
+}

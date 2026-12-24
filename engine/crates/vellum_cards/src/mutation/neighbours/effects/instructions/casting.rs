@@ -173,6 +173,24 @@ pub(super) fn graveyard_cast(
     add(Kind::Keyword, other.name().to_owned(), gain(objects, other));
 }
 
+/// `effect`, an offer to cast any number of spells, for one spell.
+fn one_spell(effect: &Effect) -> Effect {
+    let mut one = *effect;
+    if let Effect::MayCast { any_number, .. } = &mut one {
+        *any_number = false;
+    }
+    one
+}
+
+/// `effect`, an offer to cast for a substitute for the mana cost, for the mana cost itself.
+fn paying_mana(effect: &Effect) -> Effect {
+    let mut paying = *effect;
+    if let Effect::MayCast { instead, .. } = &mut paying {
+        *instead = None;
+    }
+    paying
+}
+
 /// A free cast becomes one that pays, and one that pays a free one. An offer that casts face
 /// down or is limited by the mana spent on X also casts face up, and flips that limit. A spell that would be exiled instead goes to the
 /// graveyard.
@@ -205,37 +223,13 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         instead: if terms.free { None } else { instead },
     };
     if any_number {
-        add(
-            Kind::FreeCast,
-            "one spell".to_owned(),
-            Effect::MayCast {
-                player,
-                card,
-                terms: leak(terms),
-                free_below,
-                copy,
-                face,
-                within_x,
-                any_number: false,
-                instead,
-            },
-        );
+        add(Kind::FreeCast, "one spell".to_owned(), one_spell(effect));
     }
     if instead.is_some() {
         add(
             Kind::FreeCast,
             "instead: None".to_owned(),
-            Effect::MayCast {
-                player,
-                card,
-                terms: leak(terms),
-                free_below,
-                copy,
-                face,
-                within_x,
-                any_number,
-                instead: None,
-            },
+            paying_mana(effect),
         );
     }
     objects_of(

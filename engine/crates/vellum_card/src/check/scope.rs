@@ -2,9 +2,9 @@
 //! the objects they name.
 
 use super::{
-    Behavior, Branches, CastingKind, CastingOption, Checked, Condition, Cost, CostPart, Effect,
-    Filter, LayerSpec, Malformed, Modification, Moved, Objects, Scope, SpecIx, TargetKind, Zone,
-    admits_everywhere, both, flanking, moved_by, trigger, valid_rule,
+    Behavior, Branches, Checked, Condition, Cost, CostPart, Effect, Filter, LayerSpec, Malformed,
+    Modification, Moved, Objects, Scope, SpecIx, TargetKind, Zone, admits_everywhere, both,
+    flanking, moved_by, trigger, valid_rule,
 };
 use crate::{Comparison, Players, StatValue};
 
@@ -576,30 +576,7 @@ impl Scope<'_> {
             }
             | Condition::SacrificedThisTurn(players, filter) => self.history(players, filter),
             Condition::FirstCastThisTurn { filters, .. } => self.first_cast(filters),
-            Condition::Paid(kind) => {
-                let casting = self.face.casting;
-                let mut i = 0;
-                let mut kickers = 0u8;
-                while i < casting.len() {
-                    let paid = if matches!(casting[i], CastingOption::Kicker { .. }) {
-                        kickers += 1;
-                        Some(if kickers == 1 {
-                            CastingKind::Kicker
-                        } else {
-                            CastingKind::SecondKicker
-                        })
-                    } else {
-                        casting[i].kind()
-                    };
-                    if let Some(paid) = paid
-                        && paid.index() == kind.index()
-                    {
-                        return Ok(());
-                    }
-                    i += 1;
-                }
-                Err(Malformed::Paid)
-            }
+            Condition::Paid(kind) => self.paid(*kind),
             Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),
             Condition::Is(Objects::Paid(_), filter) => super::costs::paid_kind(filter),
             // Kept of a moved target too: see `Known` in `vellum_rules`.

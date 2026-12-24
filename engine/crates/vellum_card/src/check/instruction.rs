@@ -214,12 +214,7 @@ impl Scope<'_> {
                 duration: Duration::WhileAffectedHas(_),
                 ..
             } => Err(Malformed::WhileAffectedHas),
-            // Kept mana empties as combat or the turn ends, and at no other time.
-            Effect::AddManaKept { until, .. }
-                if !matches!(until, Duration::EndOfCombat | Duration::EndOfTurn) =>
-            {
-                Err(Malformed::KeptMana)
-            }
+            _ if super::movement::keeps_mana_too_long(effect) => Err(Malformed::KeptMana),
             _ if super::movement::outlasts_no_exile(effect) => Err(Malformed::UntilAnotherExiled),
             Effect::ChangeRule { rule, .. } => self.rule(rule),
             Effect::DealDamage {

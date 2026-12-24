@@ -56,3 +56,19 @@ pub enum Does {
     /// A station cost that can tap a creature which stations with its toughness.
     StationWithToughness,
 }
+
+/// The card type a sacrifice's prompt counts, as its message selects on it: 1 for creatures,
+/// 2 for artifacts, 3 for nonland permanents and 0 for any other.
+pub(super) fn sacrificed_kind(count: u16) -> i64 {
+    use vellum_engine::card::Types;
+    if count == Types::CREATURE.0 {
+        1
+    } else if count == Types::ARTIFACT.0 {
+        2
+    } else if count == u16::MAX {
+        // Nonland permanents.
+        3
+    } else {
+        0
+    }
+}

@@ -30,9 +30,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     {
         found |= Capability::XTargets.bit();
     }
-    if ability.targets().iter().any(|spec| {
-        spec.sharing.is_some() || spec.different == Some(vellum_card::Quality::Controller)
-    }) {
+    if ability.targets().iter().any(compares_kept_targets) {
         found |= Capability::SharingTargets.bit();
     }
     // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
@@ -124,6 +122,12 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         ability.kind() == AbilityKind::Triggered && ability.zones().contains(Zone::Stack);
     ability.walk(&mut |node| found |= facts_read_by_node(node, works_on_stack));
     found
+}
+
+/// Whether `spec` compares its targets in a way that still reads one that has left: by creature
+/// type or by controller.
+fn compares_kept_targets(spec: &vellum_card::TargetSpec) -> bool {
+    spec.sharing.is_some() || spec.different == Some(vellum_card::Quality::Controller)
 }
 
 /// What an activation limit, or an activated ability's "Activate only if", reads: the

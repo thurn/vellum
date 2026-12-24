@@ -60,7 +60,7 @@ use crate::replacement::event::Sink;
 use crate::state::{
     CastKind, CastStep, Casting, Memo, Pending, StackEntry, StackItem, State, Zone,
 };
-use crate::table::{Capability, GameTable, outlet_part};
+use crate::table::{Capability, GameTable, OutletCost, outlet_part};
 use vellum_kernel::memos::Link;
 
 use super::costs::{Payability, total_cost};
@@ -196,8 +196,9 @@ fn outlet_fodder<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboa
     let mine = (s.in_zone(Zone::Battlefield)).filter(|slot| s.controller(slot) == player);
     for outlet in mine.sorted(|slot| slot) {
         for (_, ability) in s.abilities(t, outlet) {
-            if let Some((CostAction::Sacrifice, part)) = outlet_part(ability) {
-                fodder |= parts::candidates(s, t, player, outlet, CostAction::Sacrifice, &part);
+            let ways = outlet_part(ability).into_iter().flat_map(OutletCost::ways);
+            for (action, part) in ways.filter(|(action, _)| *action == CostAction::Sacrifice) {
+                fodder |= parts::candidates(s, t, player, outlet, action, &part);
             }
         }
     }
@@ -559,7 +560,7 @@ pub(super) fn pays<L: Layout>(
         if raise != 0 {
             cost = target_costs::raised(cost, raise);
         }
-        let kept = kept_slot(s, t, keyword, candidate);
+        let kept = kept_slot(s, t, c.player, keyword, candidate);
         if (Payability::of(s, t, entry).excluding(kept)).covers(s, t, &with, entry, cost)? {
             return Ok(true);
         }

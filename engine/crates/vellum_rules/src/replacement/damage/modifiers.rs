@@ -183,6 +183,7 @@ fn departed<L: Layout>(
         | Filter::GreatestOfController(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::Unblocked

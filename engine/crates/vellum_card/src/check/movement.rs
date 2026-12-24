@@ -438,6 +438,16 @@ pub(super) const fn misplaced_battlefield_or_hand(effect: &Effect) -> bool {
     )
 }
 
+/// Whether `effect` keeps mana until some time other than the end of combat or of the turn, which
+/// are the only times kept mana empties.
+pub(super) const fn keeps_mana_too_long(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::AddManaKept { until, .. }
+            if !matches!(until, Duration::EndOfCombat | Duration::EndOfTurn)
+    )
+}
+
 /// Whether `effect` lasts until its source exiles another card but is no permission to play one:
 /// only a permission to play a card exiled with the source knows which card is "another".
 pub(super) const fn outlasts_no_exile(effect: &Effect) -> bool {

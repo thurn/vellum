@@ -6,7 +6,7 @@ use crate::cost::{Chosen, CostAction, CostPart, Measure};
 use crate::effect::{Objects, PermitStatus};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::{CastTerms, Cost, Face, ManaCost};
+use crate::{CastTerms, CastingKind, CastingOption, Cost, Face, ManaCost};
 
 /// Whether the restriction on the mana an instruction adds is one the engine remembers with
 /// it: with no rider, which the rules number only for a mana ability, and no value its source
@@ -409,6 +409,32 @@ impl Scope<'_> {
             _ if cost.waterbends().is_some() => Ok(()),
             _ => Err(Malformed::Cost),
         }
+    }
+
+    /// Whether the face lists the cost whose payment [`crate::Condition::Paid`] asks about.
+    pub(super) const fn paid(self, kind: CastingKind) -> Checked {
+        let casting = self.face.casting;
+        let mut i = 0;
+        let mut kickers = 0u8;
+        while i < casting.len() {
+            let paid = if matches!(casting[i], CastingOption::Kicker { .. }) {
+                kickers += 1;
+                Some(if kickers == 1 {
+                    CastingKind::Kicker
+                } else {
+                    CastingKind::SecondKicker
+                })
+            } else {
+                casting[i].kind()
+            };
+            if let Some(paid) = paid
+                && paid.index() == kind.index()
+            {
+                return Ok(());
+            }
+            i += 1;
+        }
+        Err(Malformed::Paid)
     }
 
     /// The cost of [`crate::Effect::LoseLifeUnlessEach`]: one discard or sacrifice, or a choice

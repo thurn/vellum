@@ -49,9 +49,6 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                     Effect::ExileUntil {
                         matching: vellum_card::ExileMatch::SharesTypeWithTriggeringSpell,
                         ..
-                    } | Effect::CopySpell {
-                        spells: vellum_card::Objects::TriggeredOn,
-                        ..
                     }
                 )
             }) {

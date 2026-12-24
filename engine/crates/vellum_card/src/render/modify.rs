@@ -19,8 +19,8 @@ use crate::ids::Zone;
 mod animated;
 mod by_amount;
 mod doubled;
-mod raised;
 mod gained;
+mod raised;
 
 use gained::{add_card_types, gained};
 
