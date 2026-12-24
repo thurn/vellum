@@ -8,6 +8,7 @@
 //! −9: Each opponent chooses a permanent they control of each permanent type and sacrifices the
 //! rest.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static ZOMBIE: CardDef = Token::ZombieToken.card();
