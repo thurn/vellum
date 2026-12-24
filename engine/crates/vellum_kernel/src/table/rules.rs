@@ -100,8 +100,9 @@ impl GameTable {
         self.rule_changes.of_every_spell()
     }
 
-    /// The rule changes that keep creatures from attacking, of either kind
-    /// ([`RuleKind::CantAttack`], [`RuleKind::CreaturesCantAttack`]).
+    /// The rule changes that keep creatures from attacking, of any kind
+    /// ([`RuleKind::CantAttack`], [`RuleKind::CreaturesCantAttack`],
+    /// [`RuleKind::CantAttackYou`]).
     #[inline]
     pub fn rules_restricting_attacks(&self) -> Rules {
         self.rule_changes.restricting_attacks()

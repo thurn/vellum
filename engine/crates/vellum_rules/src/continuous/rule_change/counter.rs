@@ -131,6 +131,7 @@ fn matches_spell<L: Layout>(
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }

@@ -18,6 +18,7 @@ use vellum_kernel::query::Copiable;
 use vellum_kernel::reference::Spell;
 
 use crate::card::Face;
+use crate::combat::attackable;
 use crate::filter::{self, Evaluate, Filter};
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -190,6 +191,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlockAnyNumber(_)
         | Governed::Attack { .. }
         | Governed::AttackOrBlock(_)
+        | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
         | Governed::Counter(_)
         | Governed::SpellCap { .. }
@@ -280,6 +282,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
@@ -355,17 +358,20 @@ pub(crate) fn can_block_any_number<L: Layout>(s: &State<L>, t: &GameTable, slot:
 /// controls an Island." says of a defending player with no Island (see [CR 508.1c]): "The
 /// active player checks each creature they control to see whether it's affected by any
 /// restrictions (effects that say a creature can't attack, or that it can't attack unless
-/// some condition is met)." Made by a static ability of its own whose condition holds. Asked
-/// only in a game whose cards can say it ([`attacks_restricted`]).
+/// some condition is met)." Made by a static ability of its own whose condition holds. A
+/// creature that some players' permanents keep from attacking them ([`attackable::barred`]) may
+/// still attack another player or a battle. Asked only in a game whose cards can say it ([`attacks_restricted`]).
 ///
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 #[cold]
 #[inline(never)]
 pub(crate) fn cant_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let of_kind = t.rules_of(RuleKind::CantAttack);
+    let barred = attackable::barred(s, t, slot);
+    let may_face = |player| !attack_forbidden(s, t, slot, player, of_kind);
     restricted_by_an_effect(s, slot, of_kind)
-        || !(s.defending_players())
-            .any(|defending| !attack_forbidden(s, t, slot, defending, of_kind))
+        || !((s.defending_players()).any(|player| !barred.contains(player) && may_face(player))
+            || (!barred.is_empty() && attackable::battle_left(s, may_face)))
         || super::combat_rules::forbidden_by_a_permanent(s, t, slot)
         || super::combat_rules::attached_ban(s, t, slot, of_kind)
 }
@@ -426,6 +432,9 @@ pub(crate) fn attack_refusal<L: Layout>(
     slot: L::Slot,
 ) -> Option<crate::decision::Refusal<L>> {
     if super::combat_rules::forbidden_by_a_permanent(s, t, slot) {
+        return Some(crate::decision::Refusal::CantAttack);
+    }
+    if !attackable::barred(s, t, slot).is_empty() && cant_attack(s, t, slot) {
         return Some(crate::decision::Refusal::CantAttack);
     }
     let of_kind = t.rules_of(RuleKind::CantAttack);

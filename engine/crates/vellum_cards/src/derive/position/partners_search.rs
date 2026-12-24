@@ -1,8 +1,9 @@
-//! Library match and near-miss selection for `Effect::Search` and `Effect::Dig` witnesses.
+//! Library match and near-miss selection for `Effect::Search` and `Effect::Dig` witnesses, and
+//! the choice of a graveyard card to target.
 
 use vellum_card::words::{SubtypeWord, Words};
-use vellum_card::{CardDef, Comparison, Filter, Subtype, Supertypes, Zone};
-use vellum_scenario::{P0, Permanent};
+use vellum_card::{CardDef, Comparison, Filter, Seat, Subtype, Supertypes, Zone};
+use vellum_scenario::{P0, P1, Permanent};
 
 use super::{matches, narrowed, printed, rebuilt, type_other, type_swapped};
 use crate::{CARDS, names, props};
@@ -189,4 +190,53 @@ pub(in crate::derive) fn search_near_misses(def: &CardDef, filter: Filter) -> Ve
         }
     }
     out
+}
+
+/// Pick a graveyard card matching `filter`, preferring the opponent's graveyard and an
+/// exclusive type match (such as a noncreature artifact over an artifact creature) so a
+/// swapped `Types` leaf rejects it.
+pub(in crate::derive) fn pick_graveyard_target(
+    def: &CardDef,
+    filter: Filter,
+) -> Option<(Seat, &'static str)> {
+    let candidates = || {
+        props::ALL
+            .iter()
+            .filter_map(|prop| CARDS.get(prop.card))
+            .chain(CARDS.cards().iter().copied())
+    };
+    let swapped = type_swapped(filter);
+    for player in [P1, P0] {
+        let fits = |card: &&CardDef| {
+            card.name != def.name
+                && matches(filter, player, &|part| {
+                    printed(
+                        part,
+                        Permanent::new(card.name),
+                        card.front(),
+                        Zone::Graveyard,
+                    )
+                }) == Some(true)
+        };
+        let exclusive = |card: &&CardDef| {
+            fits(card)
+                && swapped.iter().all(|&alt| {
+                    matches(alt, player, &|part| {
+                        printed(
+                            part,
+                            Permanent::new(card.name),
+                            card.front(),
+                            Zone::Graveyard,
+                        )
+                    }) != Some(true)
+                })
+        };
+        if let Some(card) = candidates()
+            .find(exclusive)
+            .or_else(|| candidates().find(fits))
+        {
+            return Some((player, card.name));
+        }
+    }
+    None
 }

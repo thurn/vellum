@@ -480,6 +480,10 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
             format!("enchanted ours {}", !ours),
             Filter::Enchanted { ours: !ours },
         )],
+        Filter::EnchantedByYou => [false, true]
+            .into_iter()
+            .map(|ours| (format!("enchanted ours {ours}"), Filter::Enchanted { ours }))
+            .collect(),
         Filter::WithCounter(Some(kind)) => {
             let other = if kind == CounterKind::PlusOne {
                 CounterKind::MinusOne

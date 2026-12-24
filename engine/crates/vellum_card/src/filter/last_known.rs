@@ -45,6 +45,7 @@ impl Filter {
             | Filter::DealtDamageThisTurn
             | Filter::HasDealtDamage
             | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
             | Filter::EnteredThisTurn
             | Filter::Equipped
             | Filter::FaceDown

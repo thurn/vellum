@@ -669,6 +669,7 @@ impl Scope<'_> {
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::InZone(_) => Ok(()),
         }

@@ -40,6 +40,7 @@ impl Governed {
                 creatures: objects, ..
             }
             | Governed::AttackOrBlock(objects)
+            | Governed::AttackYouOrYourPlaneswalkers(objects)
             | Governed::StationsWith {
                 creatures: objects, ..
             }

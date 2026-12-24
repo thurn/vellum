@@ -1,15 +1,18 @@
-//! What [`crate::Filter::Modified`], [`crate::Filter::Equipped`], [`crate::Filter::Enchanted`]
-//! and [`crate::Filter::Multicolored`] say of a noun: "modified creatures you control",
+//! What [`crate::Filter::Modified`], [`crate::Filter::Equipped`], [`crate::Filter::Enchanted`],
+//! [`crate::Filter::EnchantedByYou`] and [`crate::Filter::Multicolored`] say of a noun: "modified creatures you control",
 //! "equipped creature", "creature enchanted by an Aura you control", "multicolored creatures
 //! you control".
 
 use super::Noun;
 use crate::Filter;
 
-/// Adds what `filter`, one of the four, says to `noun`: an adjective before it, or for an Aura
-/// its controller controls, "enchanted by an Aura you control" after it.
+/// Adds what `filter`, one of the five, says to `noun`: an adjective before it, or for an Aura
+/// its controller or the filter's reader controls, "enchanted by an Aura you control" after it.
 pub(super) fn add(noun: &mut Noun, filter: Filter) {
-    if filter == (Filter::Enchanted { ours: true }) {
+    if matches!(
+        filter,
+        Filter::Enchanted { ours: true } | Filter::EnchantedByYou
+    ) {
         noun.suffix("enchanted by an Aura you control".to_owned());
         return;
     }

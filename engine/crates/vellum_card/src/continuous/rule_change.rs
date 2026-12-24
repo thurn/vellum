@@ -132,6 +132,20 @@ pub enum Governed {
         attackers: Objects,
         unless_defender_controls: Option<Filter>,
     },
+    /// Attacking "you" or a planeswalker you control with these creatures, as Eriette of the
+    /// Charmed Apple's "Each creature that's enchanted by an Aura you control can't attack you
+    /// or planeswalkers you control." says. It is a restriction ([CR 508.1c]) on what each
+    /// creature attacks, so the creature may still attack another player, a planeswalker of
+    /// theirs, or a battle, whoever protects it. "You" is the controller of the permanent with
+    /// the ability, and the filter is read for them. A creature put onto the battlefield
+    /// attacking may attack them all the same ([CR 508.4c]): "A creature that's put onto the
+    /// battlefield attacking or that is stated to be attacking isn't affected by requirements or
+    /// restrictions that apply to the declaration of attackers." Made with [`When::Never`], of
+    /// the creatures a filter accepts on the battlefield.
+    ///
+    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+    /// [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
+    AttackYouOrYourPlaneswalkers(Objects),
     /// Activating the activated abilities of the sources these name, as "Activated
     /// abilities of sources with the chosen name can't be activated unless they're mana
     /// abilities." and "Activated abilities of artifacts can't be activated." say

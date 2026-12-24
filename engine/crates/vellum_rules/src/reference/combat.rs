@@ -127,7 +127,8 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
 /// goader, one to attack and one to attack a player other than that goader (see CR 701.15b,
 /// see CR 701.15c), the same two for each effect that makes them of every creature, and each
 /// to attack some players this turn (see CR 508.1d). Attacking a
-/// player it costs nothing to attack obeys those that name that player.
+/// player it costs nothing to attack, and that the creature may attack, obeys those that name
+/// that player.
 fn goad_requirements<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -137,7 +138,9 @@ fn goad_requirements<L: Layout>(
     let goaders = (on.common(t.rules_of(RuleKind::Goaded)).iter().next())
         .map_or_else(Default::default, |id| s.goaders(s.object_ref(slot), id));
     let toward = crate::combat::attacks_player::count(t, on);
+    let barred = combat::attackable::barred(s, t, slot);
     let obeyed = (s.defending_players().in_seat_order())
+        .filter(|&p| !barred.contains(p))
         .filter(|&p| attack_cost(s, t, p).is_ok_and(ManaCost::is_zero))
         .map(|p| {
             goaders.without(p).count()
@@ -176,15 +179,13 @@ fn enumerate_attacks<L: Layout>(
         .min()
         .unwrap_or(u8::MAX) as usize;
 
-    let defending = s.defending_players();
-    let has_planeswalker = s.permanents_with_derived().any(|(slot, d)| {
-        (d.types.contains(Types::PLANESWALKER) && defending.contains(d.controller))
-            || (d.types.contains(Types::BATTLE) && crate::combat::battles::attackable(s, slot))
-    });
-    let (free, totals) = attack_totals(s, t, already, eligible.len(), has_planeswalker)?;
-    let waived = !free;
-    let paid_for = |chosen: &[L::Slot]| -> Option<bool> {
-        for &total in &totals[chosen.len() - already.len()] {
+    let prices = Prices::of(s, t, already)?;
+    let choices: Vec<Vec<ManaCost>> = (eligible.iter())
+        .map(|&slot| prices.choices(s, t, slot))
+        .collect();
+    let paid_for = |mask: usize, chosen: &[L::Slot]| -> Option<bool> {
+        let added = (choices.iter().enumerate()).filter(|&(i, _)| (mask & (1 << i)) != 0);
+        for total in prices.totals(added.map(|(_, choices)| choices))? {
             if total.is_zero() || pays_to_attack(s, t, chosen, total)? {
                 return Some(true);
             }
@@ -198,8 +199,9 @@ fn enumerate_attacks<L: Layout>(
             .iter()
             .any(|id| matches!(t.rule(id).what, Governed::Alone { attack: true, .. }))
     };
+    // A creature that owes a cost wherever it may attack is not required to (see CR 508.1d).
     let reqs = |slot: L::Slot| -> usize {
-        if waived {
+        if !prices.choices(s, t, slot).iter().any(|cost| cost.is_zero()) {
             return 0;
         }
         let on = combat_rules_on(s, t, slot);
@@ -223,7 +225,7 @@ fn enumerate_attacks<L: Layout>(
         if chosen.len() == 1 && is_alone(chosen[0]) {
             continue;
         }
-        if !paid_for(&chosen)? {
+        if !paid_for(mask, &chosen)? {
             continue;
         }
         let obeyed: usize = chosen.iter().map(|&c| reqs(c)).sum();
@@ -248,56 +250,78 @@ fn enumerate_attacks<L: Layout>(
     Some(maximal)
 }
 
-/// Whether a creature added to the attack can attack something for free, and, by how many
-/// creatures are added, every total the creatures attacking `already` and those added can owe
-/// to attack, up to `more` added. Each player's cost applies only to the creatures attacking
-/// that player (see CR 802.3a). `None` where a cost can't be said.
-fn attack_totals<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    already: &[L::Slot],
-    more: usize,
-    has_planeswalker: bool,
-) -> Option<(bool, Vec<Vec<ManaCost>>)> {
-    let defending = s.defending_players();
-    // What one creature attacking each defending player costs: each player's cost applies
-    // only to the creatures attacking that player (see CR 802.3a).
-    let costs: Vec<(Seat, ManaCost)> = s
-        .players_in_turn_order(defending)
-        .map(|player| attack_cost(s, t, player).ok().map(|cost| (player, cost)))
-        .collect::<Option<_>>()?;
-    // A creature that can attack a planeswalker, a battle or a player for free never has to
-    // pay, so its requirements stand.
-    let free = has_planeswalker || costs.iter().any(|(_, cost)| cost.is_zero());
-    // The creatures attacking already pay for the player each attacks.
-    let mut owed = ManaCost::NONE;
-    for &slot in already {
-        if let Some(AttackTarget::Player(player)) = s.object(slot).attack_target()
-            && let Some(&(_, cost)) = costs.iter().find(|&&(p, _)| p == player)
-        {
-            owed = add_checked(owed, cost).ok()?;
+/// What attacking costs, for the creatures of one declaration.
+struct Prices {
+    /// What one creature attacking each defending player costs: each player's cost applies only
+    /// to the creatures attacking that player (see CR 802.3a).
+    players: Vec<(Seat, ManaCost)>,
+    /// What the creatures attacking already owe for the player each attacks.
+    owed: ManaCost,
+}
+
+impl Prices {
+    /// The prices with the creatures of `already` attacking. `None` where a cost can't be said.
+    fn of<L: Layout>(s: &State<L>, t: &GameTable, already: &[L::Slot]) -> Option<Prices> {
+        let players: Vec<(Seat, ManaCost)> = s
+            .players_in_turn_order(s.defending_players())
+            .map(|player| attack_cost(s, t, player).ok().map(|cost| (player, cost)))
+            .collect::<Option<_>>()?;
+        let mut owed = ManaCost::NONE;
+        for &slot in already {
+            if let Some(AttackTarget::Player(player)) = s.object(slot).attack_target()
+                && let Some(&(_, cost)) = players.iter().find(|&&(p, _)| p == player)
+            {
+                owed = add_checked(owed, cost).ok()?;
+            }
+        }
+        Some(Prices { players, owed })
+    }
+
+    /// Each different cost the creature in `slot` can owe by attacking something it may: only
+    /// nothing if it may attack a planeswalker, a battle or a player for free. The players it
+    /// can't attack, nor their planeswalkers, are left out (see CR 508.1c).
+    fn choices<L: Layout>(&self, s: &State<L>, t: &GameTable, slot: L::Slot) -> Vec<ManaCost> {
+        let barred = combat::attackable::barred(s, t, slot);
+        let may_attack =
+            |player| s.defending_players().contains(player) && !barred.contains(player);
+        let free_permanent = s.permanents_with_derived().any(|(slot, d)| {
+            if d.types.contains(Types::BATTLE) {
+                combat::battles::attackable(s, slot)
+            } else {
+                d.types.contains(Types::PLANESWALKER) && may_attack(d.controller)
+            }
+        });
+        let mut costs: Vec<ManaCost> = Vec::new();
+        for &(_, cost) in self.players.iter().filter(|&&(p, _)| may_attack(p)) {
+            if !costs.contains(&cost) {
+                costs.push(cost);
+            }
+        }
+        if free_permanent || costs.iter().any(|cost| cost.is_zero()) {
+            vec![ManaCost::NONE]
+        } else {
+            costs
         }
     }
-    // `totals[k]`: every total the creatures attacking already and `k` more can owe, each of
-    // the `k` attacking any defending player. Only `owed` when they can attack for free.
-    let mut totals: Vec<Vec<ManaCost>> = vec![vec![owed]];
-    for k in 0..more {
-        let mut next = Vec::new();
-        if free {
-            next.push(owed);
-        } else {
-            for &sum in &totals[k] {
-                for &(_, cost) in &costs {
+
+    /// Every total the creatures attacking already and those added can owe, `added` holding the
+    /// [`Prices::choices`] of each creature added. `None` where a total can't be said.
+    fn totals<'a>(&self, added: impl Iterator<Item = &'a Vec<ManaCost>>) -> Option<Vec<ManaCost>> {
+        let mut totals = vec![self.owed];
+        for choices in added {
+            let mut next = Vec::new();
+            for &sum in &totals {
+                for &cost in choices {
                     let more = add_checked(sum, cost).ok()?;
                     if !next.contains(&more) {
                         next.push(more);
                     }
                 }
             }
+            totals = next;
         }
-        totals.push(next);
+        Some(totals)
     }
-    Some((free, totals))
 }
 
 /// Whether the active player can pay `total` to attack with `chosen`, those of which without

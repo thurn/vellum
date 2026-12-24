@@ -25,6 +25,7 @@ use vellum_kernel::reference::Permanent;
 mod assignment;
 pub(crate) mod attack_choices;
 pub(crate) mod attack_cost;
+pub(crate) mod attackable;
 pub(crate) mod attacks_others;
 pub(crate) mod attacks_player;
 mod banding;
@@ -226,12 +227,17 @@ pub fn attack_decision<L: Layout>(
                 Ok(())
             })?;
             if t.can(Capability::Banding) {
-                banding::append_attack_options(s, t, attackers, &mut list, |_, _| Ok(true))?;
+                banding::append_attack_options(s, t, attackers, &mut list, |slot, first| {
+                    Ok(attackable::may_join(s, t, slot, first))
+                })?;
             }
         }
         (s.turn().active(), DecisionKind::Attacker, Part::Pick)
     } else {
         list = attack_targets(s)?;
+        if let Some(attacker) = attacker {
+            attackable::keep_targets(s, t, attacker, &mut list)?;
+        }
         if attack_cost::possible(t) {
             attack_cost::keep_payable_targets(s, t, &mut list)?;
         }

@@ -186,6 +186,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::BlockAnyNumber(_)
         | Governed::Attack { .. }
         | Governed::AttackOrBlock(_)
+        | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
         | Governed::Counter(_)
         | Governed::CounterAny
@@ -266,6 +267,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
@@ -376,6 +378,12 @@ impl RuleChange {
             }
             (Governed::Attack { .. }, When::Never) => {
                 "with creatures that can't attack, or only some players".to_owned()
+            }
+            (Governed::AttackYouOrYourPlaneswalkers(_), When::Never) => {
+                "with creatures that can't attack some players".to_owned()
+            }
+            (Governed::AttackYouOrYourPlaneswalkers(_), When::OnlyAsSorcery | When::AsInstant) => {
+                "with creatures that attack some players at a changed time".to_owned()
             }
             (Governed::AttackOrBlock(_), When::Never) => {
                 "with creatures that can't attack or block".to_owned()

@@ -510,6 +510,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::Token
         | Filter::Commander
         | Filter::Named(_)

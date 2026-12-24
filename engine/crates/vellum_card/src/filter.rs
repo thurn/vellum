@@ -355,6 +355,15 @@ pub enum Filter {
     Enchanted {
         ours: bool,
     },
+    /// A permanent enchanted by an Aura that the player who reads the filter controls:
+    /// "creature that's enchanted by an Aura you control". It need not be that player's
+    /// permanent ([CR 303.4e]): "An Aura's controller is separate from the enchanted object's
+    /// controller or the enchanted player; the two need not be the same."
+    /// [`Filter::Enchanted`] with `ours` asks for an Aura of the permanent's own controller
+    /// instead. Eriette of the Charmed Apple.
+    ///
+    /// [CR 303.4e]: https://yawgatog.com/resources/magic-rules/#R3034e
+    EnchantedByYou,
     /// A multicolored object ([CR 105.2b]): "A multicolored object is two or more of the five
     /// colors." Read of its colors as [`Filter::Colored`] is. Glass of the Guildpact's
     /// "Multicolored creatures you control", Guildpact Greenwalker and Maze Abomination.

@@ -582,6 +582,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         Governed::Block(_)
         | Governed::Attack { .. }
         | Governed::AttackOrBlock(_)
+        | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::UntapInUntapStep(_)
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::ActivateAbilities { .. }

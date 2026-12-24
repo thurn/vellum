@@ -200,12 +200,24 @@ fn only_an_aura_its_controller_controls_modifies_a_creature() {
     attach(&mut g, aura, bear);
     assert!(passes(&g, Filter::Enchanted { ours: false }, bear));
     assert!(!passes(&g, Filter::Enchanted { ours: true }, bear));
+    assert!(!passes(&g, Filter::EnchantedByYou, bear));
     assert!(!passes(&g, Filter::Modified, bear));
     // The Aura changes control: now its controller is the creature's.
     g.s.board().set_controller(aura, g.me);
     refresh(&mut g);
     assert!(passes(&g, Filter::Enchanted { ours: true }, bear));
     assert!(passes(&g, Filter::Modified, bear));
+}
+
+#[test]
+fn your_aura_on_an_opponents_creature_is_an_aura_you_control() {
+    let mut g = game();
+    let theirs = put(&mut g, false, BEAR.name);
+    let aura = put(&mut g, true, AURA.name);
+    attach(&mut g, aura, theirs);
+    // See CR 303.4e: the Aura's controller need not be the creature's.
+    assert!(passes(&g, Filter::EnchantedByYou, theirs));
+    assert!(!passes(&g, Filter::Enchanted { ours: true }, theirs));
 }
 
 #[test]

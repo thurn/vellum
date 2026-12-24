@@ -41,7 +41,7 @@ pub(crate) struct RuleChanges {
     of_every_spell: Rules,
     /// Those of a kind that applies to players ([`RuleKind::of_players`]).
     of_players: Rules,
-    /// Both kinds of attack prohibition, so declaring attackers can test one set.
+    /// Every kind of attack prohibition, so declaring attackers can test one set.
     restricting_attacks: Rules,
     /// Whether any card can change the number of land plays or where lands can be played from.
     pub(crate) changes_land_plays: bool,
@@ -168,7 +168,10 @@ impl RuleChanges {
         if kind.of_players() {
             self.of_players = self.of_players.with(id);
         }
-        if matches!(kind, RuleKind::CantAttack | RuleKind::CreaturesCantAttack) {
+        if matches!(
+            kind,
+            RuleKind::CantAttack | RuleKind::CreaturesCantAttack | RuleKind::CantAttackYou
+        ) {
             self.restricting_attacks = self.restricting_attacks.with(id);
         }
         self.changes_x_options |= kind == RuleKind::SpellCost || rule.limits_cast_mana_value();

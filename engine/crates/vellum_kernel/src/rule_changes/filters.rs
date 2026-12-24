@@ -53,6 +53,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::DealtDamageThisTurn
         | Filter::HasDealtDamage
@@ -74,9 +75,11 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
 /// of the object that makes it. A rule on another object keeps only its number.
 pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
     match filter {
-        Filter::SubtypeWord(_) | Filter::ColorWords(_) | Filter::Whose(_) | Filter::Owned(_) => {
-            true
-        }
+        Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::EnchantedByYou => true,
         Filter::Not(filter) => reads_block_rule_source(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
             filters.iter().copied().any(reads_block_rule_source)

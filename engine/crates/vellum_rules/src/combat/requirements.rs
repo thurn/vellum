@@ -15,7 +15,7 @@
 //! Implements: CR 702.111b
 
 use super::attack_cost::{self, AttackCosts, AttackSource};
-use super::{attacks_others, attacks_player};
+use super::{attackable, attacks_others, attacks_player};
 use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
@@ -63,6 +63,16 @@ pub(super) fn attack_options<L: Layout>(
     }
     let costs = AttackCosts::of(s, t)?;
     let costs = costs.as_ref();
+    // The creatures that owe a cost wherever they may attack, though another could attack for
+    // free or for less: each is offered while a target of its own can be paid for.
+    let mut always_pay = Bitboard::EMPTY;
+    if costs.is_some() {
+        for slot in eligible_attackers::<L, false>(s, t) {
+            if attackable::always_pays(s, t, slot)? {
+                always_pay.insert(slot);
+            }
+        }
+    }
     let has_requirement = !(t.rules_of(RuleKind::MustAttack))
         .union(t.rules_of(RuleKind::Goaded))
         .union(t.rules_of(RuleKind::AttacksOthers))
@@ -88,7 +98,12 @@ pub(super) fn attack_options<L: Layout>(
                         if !L::Multiplicity::SUPPORTED || s.multiplicity(slot) == 1 {
                             with_pick.insert(slot);
                         }
-                        if costs.pays(s, t, paying, with_pick)? {
+                        let payable = if always_pay.contains(slot) {
+                            attackable::payable(s, t, slot)?
+                        } else {
+                            costs.pays(s, t, paying, with_pick)?
+                        };
+                        if payable {
                             kept.insert(slot);
                         }
                     }
@@ -125,6 +140,7 @@ pub(super) fn attack_options<L: Layout>(
             limit,
             paying: costs.map_or(0, |_| attack_cost::attacking_the_player(s, declared)),
             eligible: eligible_attackers::<L, false>(s, t)
+                .filter(|&slot| !always_pay.contains(slot))
                 .map(rules)
                 .collect::<Result<_, _>>()?,
         };
@@ -142,6 +158,17 @@ pub(super) fn attack_options<L: Layout>(
                 kept.insert(pick.slot);
             }
         }
+        for slot in s.battlefield().iter().copied() {
+            if always_pay.contains(slot)
+                && attackers.contains(slot)
+                && attackable::payable(s, t, slot)?
+                && board
+                    .best(s, t, Some(rules(slot)?), costs)?
+                    .is_some_and(|n| n >= goal)
+            {
+                kept.insert(slot);
+            }
+        }
         (done, kept)
     };
     if done {
@@ -156,6 +183,8 @@ pub(super) fn attack_options<L: Layout>(
             {
                 let payable = match costs {
                     None => true,
+                    // Priced already as the whole stack.
+                    Some(_) if always_pay.contains(slot) => true,
                     Some(costs) => {
                         let extra = if costs.new_attackers_pay() { mult } else { 0 };
                         let paying =
@@ -174,6 +203,9 @@ pub(super) fn attack_options<L: Layout>(
     })?;
     if t.can(Capability::Banding) {
         banding::append_attack_options(s, t, kept, list, |slot, first| {
+            if !attackable::may_join(s, t, slot, first) {
+                return Ok(false);
+            }
             let Some(costs) = costs.filter(|costs| !costs.new_attackers_pay()) else {
                 return Ok(true);
             };
@@ -316,10 +348,14 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
 /// is goaded those of each player who goaded it, those an effect makes of every creature
 /// ([`attacks_others`]), and of its requirements to attack some players those that attacking the
 /// best of the defending players obeys
-/// ([`goad::obeyed_by_attacking`]).
+/// ([`goad::obeyed_by_attacking`]). None for a creature that owes a cost wherever it may attack
+/// ([`attackable::always_pays`]).
 #[cold]
 #[inline(never)]
 fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<u8, Full> {
+    if attackable::always_pays(s, t, slot)? {
+        return Ok(0);
+    }
     let on = combat_rules_on(s, t, slot);
     let mut count = u32::try_from(on.common(t.rules_of(RuleKind::MustAttack)).iter().count())
         .expect("fewer rule changes than fit in u32");
@@ -337,7 +373,7 @@ fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> R
             attacks_player::obeyed_by(s, t, slot, on, player)
                 + attacks_others::obeyed_by(s, t, slot, player)
         };
-        count += goad::obeyed_by_attacking(s, t, goaders, toward)?;
+        count += goad::obeyed_by_attacking(s, t, slot, goaders, toward)?;
     }
     Ok(u8::try_from(count).unwrap_or(u8::MAX))
 }

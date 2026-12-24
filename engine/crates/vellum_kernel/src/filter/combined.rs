@@ -124,8 +124,13 @@ pub(super) fn combined<L: Layout>(
         // Only a spell is modal, never the permanent it becomes.
         Filter::Modal => s.object(slot).zone == Zone::Stack && is_modal(s.definition(slot).face(t)),
         Filter::Modified => modified(s, t, slot),
-        Filter::Equipped => attached(s, t, slot, Subtype::Equipment, false),
-        Filter::Enchanted { ours } => attached(s, t, slot, Subtype::Aura, ours),
+        Filter::Equipped => attached(s, t, slot, Subtype::Equipment, |_| true),
+        Filter::Enchanted { ours } => attached(s, t, slot, Subtype::Aura, |aura| {
+            !ours || s.controller(aura) == s.controller(slot)
+        }),
+        Filter::EnchantedByYou => {
+            attached(s, t, slot, Subtype::Aura, |aura| s.controller(aura) == you)
+        }
         // X is the colors of the spell the filter is part of, which its reader passes
         // ([`Filter::reads_this_colors`]): conspire's "that each share a color with it" (see
         // CR 702.78a). A colorless spell passes 0, which shares a color with nothing.
@@ -428,6 +433,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
@@ -460,16 +466,19 @@ pub(super) fn is_modal(face: &Face) -> bool {
 fn modified<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     s.object(slot).on_battlefield()
         && (s.counters(slot).any()
-            || attached(s, t, slot, Subtype::Equipment, false)
-            || attached(s, t, slot, Subtype::Aura, true))
+            || attached(s, t, slot, Subtype::Equipment, |_| true)
+            || attached(s, t, slot, Subtype::Aura, |aura| {
+                s.controller(aura) == s.controller(slot)
+            }))
 }
 
 /// Whether a permanent with `subtype`, as the layers left its subtypes, is attached to the
 /// permanent in `slot`: an Equipment for "equipped" (see CR 301.5a: "The creature an Equipment
 /// is attached to is called the “equipped creature.”"), an Aura for "enchanted" (see CR 303.4:
-/// "An Aura enters the battlefield attached to an object or player."). With `ours`, only one its
-/// controller controls counts. Nothing lists what is attached to a permanent, so this scans the
-/// battlefield; only these filters ask it.
+/// "An Aura enters the battlefield attached to an object or player."). `counts` accepts it, by
+/// who controls it (see CR 303.4e: "An Aura's controller is separate from the enchanted object's
+/// controller or the enchanted player"). Nothing lists what is attached to a permanent, so this
+/// scans the battlefield; only these filters ask it.
 #[cold]
 #[inline(never)]
 fn attached<L: Layout>(
@@ -477,7 +486,7 @@ fn attached<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     subtype: Subtype,
-    ours: bool,
+    counts: impl Fn(L::Slot) -> bool,
 ) -> bool {
     if !s.object(slot).on_battlefield() {
         return false;
@@ -486,7 +495,7 @@ fn attached<L: Layout>(
     s.battlefield().iter().any(|&other| {
         s.object(other).attached_to() == Some(slot)
             && has.of(s.derived(other).subtypes)
-            && (!ours || s.controller(other) == s.controller(slot))
+            && counts(other)
     })
 }
 

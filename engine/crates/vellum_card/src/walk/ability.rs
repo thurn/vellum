@@ -425,7 +425,8 @@ impl crate::RuleChange {
             | Governed::Alone {
                 creatures: objects, ..
             }
-            | Governed::AttackOrBlock(objects) => {
+            | Governed::AttackOrBlock(objects)
+            | Governed::AttackYouOrYourPlaneswalkers(objects) => {
                 objects.walk(visit);
             }
             Governed::UntapDuringUntapStepOf { objects, players } => {
