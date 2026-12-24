@@ -110,9 +110,7 @@
     ],
     "tools/tests/test_capability_merge.py": [
       ".gitattributes",
-      "engine/crates/vellum_kernel/src/table/capability.rs",
-      "tools/src/vellum_tools/capability_merge.py",
-      "tools/src/vellum_tools/efficiency_merge.py"
+      "engine/crates/vellum_kernel/src/table/capability.rs"
     ],
     "tools/tests/test_card.py": [
       "data/set-groups.json",
@@ -457,9 +455,7 @@
       "client/crates/game_probe/src/agent",
       "data/client",
       "ignite.toml",
-      "ignite/checks/client.toml",
-      "tools/src/vellum_tools/ignite/client_profile_digests.py",
-      "tools/src/vellum_tools/ignite/interface_matrix.py"
+      "ignite/checks/client.toml"
     ],
     "tools/tests/test_ignite_oracle.py": [
       "data/oracle-exporter-gaps.json",
@@ -597,6 +593,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-abilities.json"
     ],
+    "tools/tests/test_phase_bridge_b13_acond.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-acond.json"
+    ],
     "tools/tests/test_phase_bridge_b13_actions.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-actions.json"
@@ -623,6 +623,22 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-blocks.json"
     ],
+    "tools/tests/test_phase_bridge_b13_blocktrig.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-blocktrig.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_casts.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-casts.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_chain.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-chain.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_choice.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-choice.json"
+    ],
     "tools/tests/test_phase_bridge_b13_commander.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-commander.json"
@@ -631,9 +647,35 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-conds.json"
     ],
+    "tools/tests/test_phase_bridge_b13_controllers.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-controllers.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_copies.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-copies.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_costx.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-costx.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_counters.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-counters.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_damage.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-damage.json"
+    ],
     "tools/tests/test_phase_bridge_b13_dealdamage.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-dealdamage.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_delayed.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-delayed.json"
     ],
     "tools/tests/test_phase_bridge_b13_dig.py": [
       "data/catalogs.json",
@@ -644,9 +686,41 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-duals.json"
     ],
+    "tools/tests/test_phase_bridge_b13_effects.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-effects.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_events.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-events.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_exileinstead.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-exileinstead.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_generic.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-generic.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_groups.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-groups.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_keywords.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-keywords.json"
+    ],
     "tools/tests/test_phase_bridge_b13_kicked.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-kicked.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_later.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-later.json"
     ],
     "tools/tests/test_phase_bridge_b13_mana.py": [
       "data/catalogs.json",
@@ -663,6 +737,11 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-match.json"
     ],
+    "tools/tests/test_phase_bridge_b13_modal.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-modal.json"
+    ],
     "tools/tests/test_phase_bridge_b13_moves.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-moves.json"
@@ -670,6 +749,16 @@
     "tools/tests/test_phase_bridge_b13_multi.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-multi.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_nodesc.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-nodesc.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_onset.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-onset.json"
     ],
     "tools/tests/test_phase_bridge_b13_origin.py": [
       "data/catalogs.json",
@@ -684,17 +773,64 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-permits.json"
     ],
+    "tools/tests/test_phase_bridge_b13_persist.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-persist.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_players.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-players.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_props.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-props.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_protection.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-protection.json"
+    ],
     "tools/tests/test_phase_bridge_b13_reduce.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-reduce.json"
     ],
-    "tools/tests/test_phase_bridge_b13_trigzone.py": [
+    "tools/tests/test_phase_bridge_b13_refs.py": [
+      "data/card-store.tsv",
       "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-trigzone.json"
+      "data/set-groups.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-refs.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_repeat.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-repeat.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_replcond.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-replcond.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_replexec.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-replexec.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_sacfilter.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-sacfilter.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_scope.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-scope.json"
     ],
     "tools/tests/test_phase_bridge_b13_search.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-search.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_siege.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-siege.json"
     ],
     "tools/tests/test_phase_bridge_b13_tallies.py": [
       "data/catalogs.json",
@@ -704,6 +840,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-tap.json"
     ],
+    "tools/tests/test_phase_bridge_b13_targetonly.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-targetonly.json"
+    ],
     "tools/tests/test_phase_bridge_b13_tokens.py": [
       "tools/tests/fixtures/phase-bridge-b13-tokens.json"
     ],
@@ -711,11 +851,17 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-tokens2.json"
     ],
-    "tools/tests/test_phase_bridge_b13_words.py": [
-      "data/card-store.tsv",
+    "tools/tests/test_phase_bridge_b13_trigopt.py": [
       "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-words.json"
+      "tools/tests/fixtures/phase-bridge-b13-trigopt.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_trigsubj.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-trigsubj.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_trigzone.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-trigzone.json"
     ],
     "tools/tests/test_phase_bridge_b13_twin_events.py": [
       "data/card-store.tsv",
@@ -723,74 +869,15 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-twin-events.json"
     ],
-    "tools/tests/test_phase_bridge_b13_targetonly.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-targetonly.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_trigopt.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-trigopt.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_players.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-players.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_costx.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-costx.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_sacfilter.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-sacfilter.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_counters.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-counters.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_trigsubj.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-trigsubj.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_damage.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-damage.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_effects.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-effects.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_events.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-events.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_replcond.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-replcond.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_controllers.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-controllers.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_props.py": [
-      "data/card-store.tsv",
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-props.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_replexec.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-replexec.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_exileinstead.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-exileinstead.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_scope.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-scope.json"
-    ],
     "tools/tests/test_phase_bridge_b13_unless.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-unless.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_words.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-words.json"
     ],
     "tools/tests/test_phase_bridge_b13_zone.py": [
       "data/catalogs.json",
@@ -801,6 +888,15 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-zoneall.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_costs.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b14-costs.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_scope.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b14-scope.json"
     ],
     "tools/tests/test_phase_bridge_b1_any_counter.py": [
       "tools/tests/fixtures/phase-bridge-b1-any-counter.json"
@@ -994,38 +1090,6 @@
     "tools/tests/test_phase_bridge_b7_filters_mana.py": [
       "tools/tests/fixtures/phase-bridge-b7-filters-mana.json"
     ],
-    "tools/tests/test_phase_bridge_b13_generic.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-generic.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_groups.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-groups.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_keywords.py": [
-      "data/card-store.tsv",
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-keywords.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_modal.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-modal.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_nodesc.py": [
-      "data/card-store.tsv",
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-nodesc.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_protection.py": [
-      "data/card-store.tsv",
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-protection.json"
-    ],
     "tools/tests/test_phase_bridge_b7_keywords_costs.py": [
       "engine/cards/cards_2022_h1/snc/a_little_chat.rs",
       "engine/cards/cards_2024_h2/blb/thundertrap_trainer.rs",
@@ -1087,8 +1151,7 @@
     ],
     "tools/tests/test_phase_coverage.py": [
       "data/phase-data.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/src/vellum_tools/card_ingest/marker.py"
+      "engine/crates/vellum_card/src/characteristics.rs"
     ],
     "tools/tests/test_phase_draft.py": [
       "tools/tests/fixtures/phase-draft.json"
@@ -1101,6 +1164,9 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-card.json"
     ],
+    "tools/tests/test_phase_draft_compile.py": [
+      "data/set-groups.json"
+    ],
     "tools/tests/test_phase_draft_compose.py": [
       "data/card-store.tsv",
       "data/catalogs.json",
@@ -1112,6 +1178,10 @@
     "tools/tests/test_phase_draft_faces.py": [
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-faces.json"
+    ],
+    "tools/tests/test_phase_draft_put_onto.py": [
+      "engine/crates/vellum_card/src/effect/terms.rs",
+      "tools/src/vellum_tools/phase_draft"
     ],
     "tools/tests/test_phase_draft_release.py": [
       "data/catalogs.json",
@@ -1140,6 +1210,11 @@
     "tools/tests/test_phase_effects_players.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-effects-players.json"
+    ],
+    "tools/tests/test_phase_gate.py": [
+      "ignite/checks/python.toml",
+      "tools/src",
+      "tools/tests"
     ],
     "tools/tests/test_phase_keywords_params.py": [
       "data/catalogs.json",
@@ -1330,81 +1405,6 @@
     ],
     "tools/tests/test_xmage_gives_up.py": [
       "data/oracle-token-names.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_later.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-later.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_refs.py": [
-      "data/card-store.tsv",
-      "data/catalogs.json",
-      "data/set-groups.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-refs.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_delayed.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-delayed.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_copies.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-copies.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_onset.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-onset.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_chain.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-chain.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_acond.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-acond.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_choice.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-choice.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_persist.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-persist.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_repeat.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-repeat.json"
-    ],
-    "tools/tests/test_phase_draft_put_onto.py": [
-      "engine/crates/vellum_card/src/effect/terms.rs",
-      "tools/src/vellum_tools/phase_draft"
-    ],
-    "tools/tests/test_phase_bridge_b13_siege.py": [
-      "data/catalogs.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/tests/fixtures/phase-bridge-b13-siege.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_blocktrig.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-blocktrig.json"
-    ],
-    "tools/tests/test_phase_bridge_b13_casts.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b13-casts.json"
-    ],
-    "tools/tests/test_phase_gate.py": [
-      "ignite/checks/python.toml",
-      "tools/src",
-      "tools/tests"
-    ],
-    "tools/tests/test_phase_draft_compile.py": [
-      "data/set-groups.json"
-    ],
-    "tools/tests/test_phase_bridge_b14_scope.py": [
-      "data/catalogs.json",
-      "tools/tests/fixtures/phase-bridge-b14-scope.json"
     ]
   }
 }
