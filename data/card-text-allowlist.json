@@ -80,6 +80,15 @@
       "owner"
     ]
   },
+  "Dovin, Grand Arbiter": {
+    "reason": "wording",
+    "note": "\"Whenever ... this turn\" and \"Until end of turn, whenever ...\" give the triggered ability the same duration.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
   "Elite Spellbinder": {
     "reason": "wording",
     "note": "The definition chooses a nonland card in the hand it looked at and exiles it, which is what \"you may exile a nonland card from it\" does; the renderer writes the choice and the exile as two sentences.",
