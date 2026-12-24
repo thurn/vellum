@@ -72,7 +72,7 @@ def test_an_emblem_that_grants_an_ability() -> None:
         'pub static EMBLEM: CardDef = card("Koth of the Hammer Emblem", '
         "&[Face::EMPTY.abilities(&[\n    "
         + layer(
-            "Filter::All(&[Filter::Types(Types::LAND), Filter::Whose(&Players::You), "
+            "Filter::All(&[Filter::Whose(&Players::You), "
             "Filter::Subtype(Subtype::Mountain)])",
             "Modification::grant(0)",
         )
