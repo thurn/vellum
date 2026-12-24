@@ -81,7 +81,9 @@ def test_windows_runner_keeps_a_failed_target_before_later_passes(
     monkeypatch.setattr(
         client_windows.windows_cross, "wine_environment", lambda _, env: env
     )
-    monkeypatch.setattr(pack, "record", lambda _: tmp_path / "recordings")
+    recordings = tmp_path / "recordings"
+    recordings.write_bytes(b"")
+    monkeypatch.setattr(pack, "record", lambda _: recordings)
     monkeypatch.setattr(
         subprocess, "check_output", lambda *args, **kwargs: "recordings\n"
     )
