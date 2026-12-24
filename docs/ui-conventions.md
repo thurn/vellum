@@ -2191,11 +2191,13 @@ recordings do not show them.
   identical copy of a spell or triggered ability, its card on the stack wears
   the same `×N` badge as a battlefield pile, and the stack count badge above the
   stack sums the full count across every entry.
-- **Beholding.** The cost of beholding asks for one object in the existing pick
-  prompt, titled "Behold a Dragon." with the quality the cost names. Cards in
-  hand and permanents are laid out together, and Submit confirms the pick. A
-  card picked from the hand is shown to the opponent with the existing reveal. A
-  lone candidate is beheld without asking.
+- **Beholding.** A cost or an effect that beholds asks for one object in the
+  existing pick prompt, titled "Behold a Dragon." with the quality the cost
+  names. Cards in hand and permanents are laid out together, and Submit confirms
+  the pick. A card picked from the hand is shown to the opponent with the
+  existing reveal. A lone candidate is beheld without asking. "You may behold"
+  first asks with the existing yes or no buttons, and asks nothing when there is
+  nothing to behold.
 - **Bloodthirst.** A creature that enters with +1/+1 counters because of
   bloodthirst shows them in the counter badge, as any creature that enters with
   counters does. No recording shows bloodthirst.

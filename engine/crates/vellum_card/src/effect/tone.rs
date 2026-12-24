@@ -464,7 +464,8 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Harness
         | KeywordEffect::GainSuspend(_)
         | KeywordEffect::NextSpellCantBeCountered(_)
-        | KeywordEffect::BecomeSaddled(_) => ToneAcc::None,
+        | KeywordEffect::BecomeSaddled(_)
+        | KeywordEffect::Behold { .. } => ToneAcc::None,
     }
 }
 

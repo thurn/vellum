@@ -76,7 +76,8 @@ impl Ctx {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::BecomeSaddled(_) => None,
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::Behold { .. } => None,
         }
     }
 

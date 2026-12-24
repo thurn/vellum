@@ -283,6 +283,16 @@ pub enum CastingOption {
         cost: ManaCost,
         parts: &'static [CostPart],
     },
+    /// "You may cast this spell as though it had flash if you [pay `parts`] as an additional cost
+    /// to cast it" ([CR 601.3c]): "If an effect allows a player to cast a spell as though it had
+    /// flash only if an alternative or additional cost is paid, that player may begin to cast
+    /// that spell as though it had flash." The cost buys the timing and nothing else, so it is
+    /// paid exactly when nothing else lets the spell be cast now. While its caster could cast it
+    /// as a sorcery, or something else gives it flash, it is cast without the cost and nothing is
+    /// asked. No later instruction reads whether it was paid. Molten Exhale beholds a Dragon.
+    ///
+    /// [CR 601.3c]: https://yawgatog.com/resources/magic-rules/#R6013c
+    AdditionalForFlash { parts: &'static [CostPart] },
     /// "You may cast this card from your graveyard by [`parts`] in addition to paying its other
     /// costs": the permission of an ability no keyword names, with the additional cost it
     /// asks for ([CR 118.8]): "Some spells and abilities have additional costs. An additional
@@ -407,6 +417,7 @@ impl CastingOption {
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
             | CastingOption::Additional { .. }
+            | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => None,
         }
     }
@@ -470,6 +481,7 @@ impl CastingOption {
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
             | CastingOption::Additional { .. }
+            | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => None,
         }
     }
@@ -477,7 +489,8 @@ impl CastingOption {
     /// The kind of cost paid by choosing this option, which an effect may ask about later.
     /// Morph, fuse, prototype, bestow and disturb select a different set of spell
     /// characteristics, which supply the base cost and say what was cast. Nothing asks later
-    /// whether emerge, retrace, casualty, conspire, buyback, entwine or aftermath was paid. A
+    /// whether emerge, retrace, casualty, conspire, buyback, entwine, aftermath or a cost paid for
+    /// flash was paid. A
     /// multikicker cost is a kicker cost ([CR 702.33c]), so "if it was kicked" reads it
     /// ([CR 702.33d]): "If a spell's controller declares the intention to pay any of that
     /// spell's kicker costs, that spell has been 'kicked.'" Squad's cost is no kicker cost, so
@@ -524,6 +537,7 @@ impl CastingOption {
             | CastingOption::Entwine { .. }
             | CastingOption::Squad(_)
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => {
                 return None;
             }
@@ -575,6 +589,7 @@ impl CastingOption {
             | CastingOption::Squad(_)
             | CastingOption::Evidence(_)
             | CastingOption::Additional { .. }
+            | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => None,
         }
     }

@@ -646,6 +646,10 @@ def cast_answers(
             "FromGraveyard",
             # Harmonize is the card's own ability, activated by its cost (`xmage_exile`).
             "Harmonize",
+            # A cost that buys flash is a second spell ability in XMage
+            # (`PayMoreToCastAsThoughtItHadFlashAbility`), and the only one that can be cast
+            # when Vellum pays the cost, so nothing is asked.
+            "AdditionalForFlash",
         ):
             answers.append(("", None))
         elif not option["alternative"]:

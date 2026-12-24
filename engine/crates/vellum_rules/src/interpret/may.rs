@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
-use vellum_card::{Amount, CounterKind, Effect, Modification, Place, Players, Zone};
+use vellum_card::{Amount, CounterKind, Effect, KeywordEffect, Modification, Place, Players, Zone};
 use vellum_kernel::Number as _;
 
 use crate::actions::sacrifice;
@@ -193,6 +193,15 @@ pub(super) fn instruction<L: Layout>(
                 return run.carry_out_or_nothing(None);
             }
             (MAY, given)
+        }
+        // "The player can’t choose an option that’s illegal or impossible" (see CR 608.2d): with
+        // nothing to behold there is no question.
+        Effect::Keyword(&KeywordEffect::Behold { filter }) => {
+            if super::keyword::beholdable(run, *filter).is_empty() {
+                return run.carry_out_or_nothing(None);
+            }
+            described = *filter;
+            (MAY, Bitboard::EMPTY)
         }
         Effect::Sequence(_)
         | Effect::RollDie(vellum_card::Roll { .. })

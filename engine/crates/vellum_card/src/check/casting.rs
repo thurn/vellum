@@ -50,8 +50,8 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
 
 /// Whether a face's casting options are within the vocabulary's limits: at most
 /// [`crate::Castings::MOST`] of them, which a cast names by a bit each, at most two
-/// [`CastingOption::Kicker`] entries (`Kicker [cost1] and/or [cost2]`), and megamorph or
-/// disguise only on a creature card.
+/// [`CastingOption::Kicker`] entries (`Kicker [cost1] and/or [cost2]`), megamorph or
+/// disguise only on a creature card, and a cost paid for flash only on a face that lacks it.
 pub(super) const fn check_casting(face: &Face) -> Checked {
     if face.casting.len() > crate::Castings::MOST {
         return Err(Malformed::TooManyCastingOptions);
@@ -78,6 +78,13 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         reduced |= matches!(face.casting[i], CastingOption::Reduced { .. });
         if reduced && sacrifices > 0 {
             return Err(Malformed::Cost);
+        }
+        if let CastingOption::AdditionalForFlash { parts } = face.casting[i]
+            && (parts.is_empty()
+                || crate::Types::INSTANT.minus(face.types).is_empty()
+                || crate::Keywords::FLASH.minus(face.keywords).is_empty())
+        {
+            return Err(Malformed::FlashCost);
         }
         if matches!(face.casting[i], CastingOption::Kicker { .. }) {
             kickers += 1;

@@ -45,6 +45,7 @@ pub enum OptionKind {
     Conspire,
     Evidence,
     Additional,
+    AdditionalForFlash,
     FromGraveyard,
     ReducingSacrifice,
 }
@@ -90,6 +91,7 @@ impl CastingOption {
             CastingOption::Conspire => OptionKind::Conspire,
             CastingOption::Evidence(_) => OptionKind::Evidence,
             CastingOption::Additional { .. } => OptionKind::Additional,
+            CastingOption::AdditionalForFlash { .. } => OptionKind::AdditionalForFlash,
             CastingOption::FromGraveyard { .. } => OptionKind::FromGraveyard,
             CastingOption::ReducingSacrifice { .. } => OptionKind::ReducingSacrifice,
         }

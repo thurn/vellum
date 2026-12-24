@@ -2,10 +2,18 @@
 //!
 //! Implements: none. Checks permission under the casting rules (see CR 601.3).
 
-use super::super::timing::{instant_speed, sorcery_timing};
+use super::super::timing::{flash_cost_fits, instant_speed, sorcery_timing};
+use super::ways::free_as_instant;
 use super::{
-    Capability, Face, From, GameTable, Layout, Seat, Situation, State, Types, rule_change,
+    Capability, Castings, Face, From, GameTable, Layout, Seat, Situation, State, Types, rule_change,
 };
+
+/// What a face may say of when and how it is cast, beside its costs and its card types.
+pub(super) const CAST_LIMITS: [Capability; 3] = [
+    Capability::CastConditions,
+    Capability::CantSpendMana,
+    Capability::FlashConditions,
+];
 
 /// See CR 601.3: "A player can begin to cast a spell only if a rule or effect allows
 /// that player to cast it and no rule or effect prohibits that player from casting it."
@@ -54,4 +62,26 @@ pub(super) fn in_time<L: Layout, const TARGETS: bool>(
         // During a resolution the stack is never empty, so a sorcery-speed limit forbids it.
         From::Resolution { .. } => !rule_change::cast_only_as_sorcery(s, t, now.player, face),
     }
+}
+
+/// Whether a cast of `face` with `costs` pays the cost the face asks for flash
+/// ([`crate::card::CastingOption::AdditionalForFlash`]) if it needs it now, and only then.
+#[inline]
+pub(super) fn pays_for_flash_if_needed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+    from: From,
+) -> bool {
+    // A spell cast as another spell or ability resolves needs no flash (see CR 608.2g). A free cost
+    // and the flash it gives come from the same rule (see CR 118.9a).
+    let otherwise = || {
+        matches!(from, From::Resolution { .. })
+            || costs.is_free() && free_as_instant(s, t, player, slot, face)
+    };
+    !t.can(Capability::FlashConditions)
+        || flash_cost_fits(s, t, player, slot, face, costs, otherwise)
 }

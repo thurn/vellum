@@ -113,9 +113,9 @@ impl From<CastingOption> for CastingName {
             CastingOption::Squad(_) => CastingName::Squad,
             CastingOption::Conspire => CastingName::Conspire,
             CastingOption::Evidence(_) => CastingName::Evidence,
-            CastingOption::Additional { .. } | CastingOption::ReducingSacrifice { .. } => {
-                CastingName::Additional
-            }
+            CastingOption::Additional { .. }
+            | CastingOption::AdditionalForFlash { .. }
+            | CastingOption::ReducingSacrifice { .. } => CastingName::Additional,
             CastingOption::Keyed { keyword, .. } => match keyword {
                 CostKeyword::Spectacle => CastingName::Spectacle,
                 CostKeyword::Surge => CastingName::Surge,

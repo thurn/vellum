@@ -4341,6 +4341,27 @@ def test_a_sacrifice_taken_without_asking_as_a_cost_says_yes_to_xmage(
     assert lines == ["setChoice(playerA, true);"] * yes
 
 
+@pytest.mark.parametrize(("purposes", "yes"), [([], True), (["cost-choice"], False)])
+def test_a_card_beheld_without_asking_as_a_cost_says_yes_if_xmage_asks(
+    purposes: list[str], yes: bool
+) -> None:
+    lines: list[str] = []
+    exporter = SimpleNamespace(
+        cards=SimpleNamespace(first_cost=lambda *_: "Behold"),
+        index=0,
+        actions=[{}] + [{"action": "Answer"}] * len(purposes),
+        trace=[None] + [position(kind="Mode", purpose=p) for p in purposes],
+        emit=lines.append,
+        player=lambda _: "playerA",
+        at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
+    )
+    cast_action: card_facts.Json = {"card": "Exhale", "face": 0, "player": 0}
+    before = SimpleNamespace(creatures=[0, 0])
+    xmage_costs.settled_first_cost(cast(Any, exporter), cast_action, cast(Any, before))
+    asked = 'setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, "Yes");'
+    assert lines == [asked] * yes
+
+
 def test_a_blocker_after_a_tapped_one_of_its_name_is_named_by_index() -> None:
     def setup(*tapped: bool) -> card_facts.Json:
         battlefield = [{"card": "Wetland Sambar", "tapped": t} for t in tapped]

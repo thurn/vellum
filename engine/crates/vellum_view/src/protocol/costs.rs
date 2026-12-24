@@ -172,6 +172,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::Casualty(_)
                 | CastingOption::Evidence(_)
                 | CastingOption::Additional { .. }
+                | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)
                 // The half is cast only from a graveyard, and only this way.

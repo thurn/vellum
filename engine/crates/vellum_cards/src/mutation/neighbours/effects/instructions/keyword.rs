@@ -1,9 +1,10 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
 use vellum_card::prelude::may;
-use vellum_card::{Amount, CardDef, Effect, KeywordEffect, Objects, Players};
+use vellum_card::{Amount, CardDef, Effect, Filter, KeywordEffect, Objects, Players, Zone};
 
 use super::super::super::operands::{amounts, chooser, objects_in, player_count, players};
+use super::super::super::targets::{Scope, filters_in};
 use super::super::super::{Kind, leak};
 
 pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -50,6 +51,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Clash { opponent } => clash(effect, opponent, add),
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
         KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
+        KeywordEffect::Behold { filter } => behold(*filter, add),
         KeywordEffect::Harness => add(Kind::Keyword, "no harness".to_owned(), Effect::NOTHING),
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
         KeywordEffect::GainSuspend(objects) => {
@@ -139,6 +141,16 @@ fn investigate(
             let effect = Effect::Keyword(leak(investigate(player, count)));
             add(Kind::Amount, format!("investigate {count} times"), effect);
         }
+    }
+}
+
+/// Beholding's neighbours are none at all and one of another quality.
+fn behold(quality: Filter, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(Kind::Keyword, "no behold".to_owned(), Effect::NOTHING);
+    for (name, filter) in filters_in(quality, Scope::for_zone(Zone::Hand)) {
+        let filter = leak(filter);
+        let changed = Effect::Keyword(leak(KeywordEffect::Behold { filter }));
+        add(Kind::EffectObjects, name, changed);
     }
 }
 

@@ -7,12 +7,13 @@
 use crate::CardDef;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Effect, Objects, Operands, Players};
+use crate::filter::Filter;
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
 /// populate, incubate, investigate, endure, creating a token attached to an object, face-down exile, becoming
-/// renowned, pairing, suspecting, harnessing and gaining suspend. And one that few cards say,
-/// kept here so that [`Effect`] has no arm for it: protecting a player's next spell.
+/// renowned, pairing, suspecting, harnessing, gaining suspend and beholding. And one that few
+/// cards say, kept here so that [`Effect`] has no arm for it: protecting a player's next spell.
 #[derive(Clone, Copy, Debug)]
 pub enum KeywordEffect {
     /// "[Player] bolsters [count]" (CR 701.39a): the player chooses a creature they control
@@ -188,6 +189,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
     NextSpellCantBeCountered(Players),
+    /// "Behold a [quality]" ([CR 701.4a]): "Reveal a [quality] card from your hand or choose a
+    /// [quality] permanent you control on the battlefield." The controller picks one object that
+    /// `filter` accepts from both together, which is no target, and nothing else happens to it.
+    /// [`crate::Condition::Did`] after it is "if you do". Under [`Effect::May`] nothing is asked
+    /// while there is nothing to behold. Beholding as a cost is [`crate::CostPart::behold`].
+    /// Sarkhan, Dragon Ascendant.
+    ///
+    /// [CR 701.4a]: https://yawgatog.com/resources/magic-rules/#R7014a
+    Behold { filter: &'static Filter },
 }
 
 impl KeywordEffect {
@@ -199,7 +209,8 @@ impl KeywordEffect {
             // cards to discard. Learn: which of its actions to take. Clash: top or bottom.
             // Fabricate and endure: counters or tokens. Exploit: which creature to sacrifice. Populate:
             // which creature token to copy. Pair: whether and with which creature. A Role:
-            // which of several created at once to keep, as Doubling Season can make.
+            // which of several created at once to keep, as Doubling Season can make. Behold: which
+            // card or permanent.
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::Connive { .. }
@@ -211,7 +222,8 @@ impl KeywordEffect {
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
-            | KeywordEffect::Pair { .. } => true,
+            | KeywordEffect::Pair { .. }
+            | KeywordEffect::Behold { .. } => true,
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::Incubate { .. }
@@ -264,6 +276,10 @@ impl KeywordEffect {
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
             | KeywordEffect::Harness => Operands::NONE,
+            KeywordEffect::Behold { filter } => Operands {
+                filter: Some(filter),
+                ..Operands::NONE
+            },
             KeywordEffect::CreateAttached { player, to, .. } => Operands {
                 players: Some(player),
                 objects: Some(to),
@@ -295,7 +311,8 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::BecomeSaddled(_) => false,
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::Behold { .. } => false,
         }
     }
 
@@ -321,7 +338,8 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::BecomeSaddled(_) => false,
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::Behold { .. } => false,
         }
     }
 
@@ -353,7 +371,7 @@ impl KeywordEffect {
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Incubate { player, .. }
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
-            KeywordEffect::Clash { .. } => Some(Players::You),
+            KeywordEffect::Clash { .. } | KeywordEffect::Behold { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
@@ -395,7 +413,8 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::BecomeSaddled(_) => Ok(()),
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::Behold { .. } => Ok(()),
         }
     }
 
@@ -422,7 +441,8 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::BecomeSaddled(_) => None,
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::Behold { .. } => None,
         }
     }
 
@@ -450,7 +470,8 @@ impl KeywordEffect {
             | KeywordEffect::Harness
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
-            | KeywordEffect::BecomeSaddled(_) => None,
+            | KeywordEffect::BecomeSaddled(_)
+            | KeywordEffect::Behold { .. } => None,
         }
     }
 }

@@ -28,7 +28,7 @@ use super::targets::costs as target_costs;
 use super::targets::{Itself, targetable};
 use super::timing::{others_give_instant_speed, sorcery_timing};
 use super::{convoke, waterbend};
-use cast_condition::{cast_condition_holds, in_time};
+use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time};
 
 mod activation;
 mod cast_condition;
@@ -254,10 +254,12 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         prohibited();
         return Some(Refusal::Timing { by: None });
     }
-    // Share one capability test for both restrictions on the face. A permission
+    // Share one capability test for the restrictions on the face. A permission
     // that supplied the timing still has to satisfy the face's condition (CR 601.3).
-    let no_mana = if t.can_either(Capability::CastConditions, Capability::CantSpendMana) {
-        if !cast_condition_holds(s, t, player, slot, face) {
+    let no_mana = if t.can_any(CAST_LIMITS) {
+        if !cast_condition_holds(s, t, player, slot, face)
+            || !cast_condition::pays_for_flash_if_needed(s, t, player, slot, face, costs, from)
+        {
             return Some(Refusal::Timing { by: None });
         }
         t.can(Capability::CantSpendMana) && face.cant_spend_mana()

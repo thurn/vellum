@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 307.1
 
-use crate::card::{Face, FaceAbility, Keywords, ObjectAbility, Types};
+use crate::card::{CastingOption, Castings, Face, FaceAbility, Keywords, ObjectAbility, Types};
 use crate::continuous::rule_change;
 use crate::definition::Definition;
 use crate::ids::Seat;
@@ -87,8 +87,21 @@ pub(crate) fn sorcery_timing<L: Layout>(s: &State<L>, player: Seat) -> bool {
 /// (see [CR 117.1a](https://yawgatog.com/resources/magic-rules/#R1171a)), a face with flash
 /// (see [CR 702.8a](https://yawgatog.com/resources/magic-rules/#R7028a)), or a sorcery while a
 /// rule change lets them cast sorceries as though they had flash. The card in `slot` itself may
-/// say when it can be cast so ([`flash_of_its_own`]).
+/// say when it can be cast so ([`flash_of_its_own`]), or for what cost ([`pays_for_flash`]).
 pub(crate) fn instant_speed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &Face,
+    player: Seat,
+) -> bool {
+    instant_speed_unpaid(s, t, slot, face, player)
+        || (t.can(Capability::FlashConditions) && pays_for_flash(s, t, slot, face, player))
+}
+
+/// [`instant_speed`] without a cost that buys it ([`CastingOption::AdditionalForFlash`]).
+#[inline]
+fn instant_speed_unpaid<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
@@ -100,6 +113,55 @@ pub(crate) fn instant_speed<L: Layout>(
         || rule_change::cast_as_instant(s, t, player, face)
         || (t.can_either(Capability::FlashConditions, Capability::CastsExiled)
             && flash_of_its_own(s, t, slot, face, player))
+}
+
+/// Whether `player` has what it takes to pay a cost that lets them cast the card in `slot` as
+/// `face` as though it had flash ([CR 601.3c]): "If an effect allows a player to cast a spell as
+/// though it had flash only if an alternative or additional cost is paid, that player may begin
+/// to cast that spell as though it had flash." Out of line: only a game with a condition or a
+/// cost for flash comes here.
+///
+/// [CR 601.3c]: https://yawgatog.com/resources/magic-rules/#R6013c
+#[cold]
+#[inline(never)]
+fn pays_for_flash<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &Face,
+    player: Seat,
+) -> bool {
+    (0u8..).zip(face.casting).any(|(index, option)| {
+        matches!(option, CastingOption::AdditionalForFlash { .. })
+            // A check that ran out of room is not a refusal: the cast is checked again in full.
+            && super::parts::spell_payable(s, t, player, slot, face, Castings::only(index))
+                .unwrap_or(true)
+    })
+}
+
+/// Whether a cast with `costs` pays a cost for flash ([`CastingOption::AdditionalForFlash`])
+/// exactly when it needs one: when neither the time, nor the card's other abilities, nor what
+/// `otherwise` says of this very cast allow it now without. Out of line: only a game with a
+/// condition or a cost for flash comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn flash_cost_fits<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+    otherwise: impl FnOnce() -> bool,
+) -> bool {
+    let buys = |option: &CastingOption| matches!(option, CastingOption::AdditionalForFlash { .. });
+    if !face.casting.iter().any(buys) {
+        return true;
+    }
+    let needed = !sorcery_timing(s, player)
+        && !instant_speed_unpaid(s, t, slot, face, player)
+        && !otherwise();
+    costs.listed(face).any(|option| buys(&option)) == needed
 }
 
 /// Whether anything but an instant's type or a printed flash may let `player` cast a card at

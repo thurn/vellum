@@ -170,6 +170,7 @@ impl CastingOption {
             | CastingOption::Conspire
             | CastingOption::Evidence(_)
             | CastingOption::ReducingSacrifice { .. }
+            | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => ManaCost::NONE,
         }
     }
@@ -186,6 +187,7 @@ impl CastingOption {
             | CastingOption::Reduced { parts, .. }
             | CastingOption::Entwine { parts, .. }
             | CastingOption::Additional { parts, .. }
+            | CastingOption::AdditionalForFlash { parts }
             | CastingOption::FromGraveyard { parts, .. }
             | CastingOption::Kicker { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,

@@ -372,6 +372,9 @@ pub enum Malformed {
     /// A face with [`crate::CastingOption::Megamorph`] or [`crate::CastingOption::Disguise`]
     /// that is no creature card: the face-down routes turn up only a creature card.
     FaceDownCost,
+    /// A [`crate::CastingOption::AdditionalForFlash`] with no cost, or on a face that may be cast
+    /// at instant speed without it.
+    FlashCost,
     /// An [`Ability::mana`] whose cost mills ([`crate::CostPart::Mill`]): an ability whose cost
     /// moves a card from a library is no mana ability
     /// ([CR 605.1a](https://yawgatog.com/resources/magic-rules/#R6051a)): "An activated ability
@@ -708,6 +711,9 @@ impl Malformed {
             }
             Malformed::FaceDownCost => {
                 "`CastingOption::Megamorph` and `CastingOption::Disguise` belong on a creature card's face: a card cast face down with them turns face up as a creature"
+            }
+            Malformed::FlashCost => {
+                "`CastingOption::AdditionalForFlash` lists the cost that buys flash, on a face that is no instant and has no flash: an optional cost of another spell is `CastingOption::Additional`"
             }
             Malformed::MillingManaAbility => {
                 "an ability whose cost mills is no mana ability (CR 605.1a): write it `Ability::activated(cost)` with `.effect(&add_mana_of_kind(...))`, which uses the stack"

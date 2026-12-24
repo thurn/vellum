@@ -13,6 +13,9 @@ impl Ctx {
         match *effect {
             KeywordEffect::Bolster { player, count } => vec![self.bolster(player, count)],
             KeywordEffect::Blight { player, count } => vec![self.blight(player, count)],
+            KeywordEffect::Behold { filter } => {
+                vec![self.clause(Players::You, ("behold", "beholds"), |c| c.beheld(*filter))]
+            }
             KeywordEffect::ExileFaceDown(objects) => {
                 vec![self.acts(("exile", "exiles"), objects, " face down")]
             }

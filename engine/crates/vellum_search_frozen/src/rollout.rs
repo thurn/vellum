@@ -417,6 +417,7 @@ impl Policy<'_> {
                 | CastingOption::Casualty(_)
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
+                | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Buyback(_)
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)

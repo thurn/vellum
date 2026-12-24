@@ -401,6 +401,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Bargain
                 | CastingOption::Casualty(_) | CastingOption::Evidence(_)
+                | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Conspire
                 | CastingOption::Entwine { .. }
                 | CastingOption::Multikicker(_)

@@ -234,6 +234,9 @@ fn casting_option_parts(
         CastingOption::Additional { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Additional { cost, parts });
         }
+        CastingOption::AdditionalForFlash { parts } => {
+            push_parts(parts, &|parts| CastingOption::AdditionalForFlash { parts });
+        }
         CastingOption::Morph(cost) => {
             push_parts(cost.parts(), &|parts| {
                 CastingOption::Morph(Cost::of(cost.mana, parts))

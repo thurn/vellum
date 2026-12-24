@@ -1,4 +1,5 @@
-//! Beholding, one object of a quality in hand or on the battlefield as a cost (see [CR 701.4a]),
+//! Beholding, one object of a quality in hand or on the battlefield, as a cost and as an
+//! instruction (see [CR 701.4a]),
 //! and the abilities after the anchor word a permanent chose as it entered (see [CR 614.12c]).
 //!
 //! [CR 614.12c]: https://yawgatog.com/resources/magic-rules/#R61412c
@@ -10,13 +11,20 @@ use vellum_engine::Zone;
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{Action, ME, Resolve, THEM, advance_to};
+use vellum_scenario_types::{Action, ME, Pick, Resolve, THEM, advance_to};
 
 use crate::names;
+use crate::tokens::TREASURE_TOKEN;
 
 const EXHALE: &str = names::OSSEOUS_EXHALE;
+const CAUSTIC: &str = names::CAUSTIC_EXHALE;
+const PIERCING: &str = names::PIERCING_EXHALE;
+const DISPELLING: &str = names::DISPELLING_EXHALE;
+const MOLTEN: &str = names::MOLTEN_EXHALE;
+const SARKHAN: &str = names::SARKHAN_DRAGON_ASCENDANT;
 const SIEGE: &str = names::HOLLOWMURK_SIEGE;
 const MIRROR: &str = names::MIRAGE_MIRROR;
+const ORACLE: &str = names::WAR_ORACLE;
 const HATCHLING: &str = names::DRAGON_HATCHLING;
 const SHIVAN: &str = names::SHIVAN_DRAGON;
 const OTHER: &str = names::PEARLED_UNICORN;
@@ -107,6 +115,98 @@ const BEHOLD: &[Scenario] = &[
         ]),
 ];
 
+const BEHOLD_OR_PAY: &[Scenario] = &[
+    Scenario::new("Caustic Exhale beholds a Dragon in hand and costs no {1}")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SWAMP])
+        .hand(P0, &[CAUSTIC, HATCHLING])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(CAUSTIC),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            ME.has(Zone::Hand, HATCHLING, 1),
+        ]),
+    Scenario::new("Caustic Exhale's caster pays {1} and shows no Dragon")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[SWAMP, SWAMP])
+        .hand(P0, &[CAUSTIC, HATCHLING])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(CAUSTIC),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            ME.tapped(SWAMP, 2),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+];
+
+const FLASH: &[Scenario] = &[
+    ATTACKED
+        .titled("Molten Exhale is cast on the other player's turn by beholding a Dragon")
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[MOLTEN, HATCHLING])
+        .actions(&[
+            THEM.passes(),
+            Action::Cast {
+                player: P0,
+                card: MOLTEN,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            ME.has(Zone::Hand, HATCHLING, 1),
+        ]),
+    Scenario::new("Molten Exhale beholds nothing in its caster's main phase")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN])
+        .hand(P0, &[MOLTEN, HATCHLING])
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            ME.casts(MOLTEN),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+];
+
+const SARKHAN_ENTERS: Scenario = Scenario::setup()
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[MOUNTAIN, MOUNTAIN]);
+
+const MAY_BEHOLD: &[Scenario] = &[
+    SARKHAN_ENTERS
+        .titled("Sarkhan, Dragon Ascendant beholds a Dragon in hand and creates a Treasure")
+        .hand(P0, &[SARKHAN, HATCHLING])
+        .actions(&[
+            ME.casts(SARKHAN),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.controls(TREASURE_TOKEN, 1),
+            ME.has(Zone::Hand, HATCHLING, 1),
+        ]),
+    SARKHAN_ENTERS
+        .titled("Sarkhan, Dragon Ascendant creates no Treasure when no Dragon is beheld")
+        .hand(P0, &[SARKHAN, HATCHLING])
+        .actions(&[
+            ME.casts(SARKHAN),
+            Resolve,
+            Resolve,
+            ME.no(),
+            ME.controls(TREASURE_TOKEN, 0),
+        ]),
+    SARKHAN_ENTERS
+        .titled("Sarkhan, Dragon Ascendant asks nothing without a Dragon to behold")
+        .hand(P0, &[SARKHAN, BEARS])
+        .actions(&[
+            ME.casts(SARKHAN),
+            Resolve,
+            Resolve,
+            ME.controls(TREASURE_TOKEN, 0),
+        ]),
+];
+
 /// The other enchantment puts a +1/+1 counter on the attacker as well, so each word's ability has
 /// its chance to trigger.
 const SIEGE_ENTERS: Scenario = Scenario::setup()
@@ -179,7 +279,82 @@ const BECOMES_A_COPY: &[Scenario] = &[Scenario::new(
     THEM.life(17),
 ])];
 
+/// A plain cost of beholding, on a spell whose effect asks whether it was paid.
+const BITES: &[Scenario] =
+    &[
+        Scenario::new("Piercing Exhale's caster beholds a Dragon and surveils two cards")
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[FOREST, FOREST, ORACLE])
+            .hand(P0, &[PIERCING, HATCHLING])
+            .library(P0, &[ISLAND, SWAMP])
+            .battlefield(P1, &[BEARS])
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: PIERCING,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                ME.targets(BEARS),
+                Resolve,
+                ME.picks_up_to(ISLAND),
+                ME.picks_up_to(SWAMP),
+                ME.has(Zone::Graveyard, ISLAND, 1),
+                ME.has(Zone::Graveyard, SWAMP, 1),
+                THEM.has(Zone::Graveyard, BEARS, 1),
+                ME.life(23),
+            ]),
+    ];
+
+const BOLT_COUNTERED: Scenario = Scenario::setup()
+    .at(1, P1, TurnStep::PrecombatMain)
+    .battlefield(P0, &[ISLAND, ISLAND])
+    .hand(P0, &[DISPELLING, HATCHLING])
+    .hand(P1, &[BOLT]);
+
+const COUNTERS: &[Scenario] = &[
+    BOLT_COUNTERED
+        .titled("Dispelling Exhale asks for {4} after a Dragon was beheld")
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            Action::Cast {
+                player: P0,
+                card: DISPELLING,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            Resolve,
+            THEM.answers(DecisionKind::YesNo, Pick::Yes),
+            THEM.tapped(MOUNTAIN, 5),
+            Resolve,
+            ME.life(17),
+        ]),
+    BOLT_COUNTERED
+        .titled("Dispelling Exhale asks for {2} when no Dragon was beheld")
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .actions(&[
+            THEM.casts(BOLT),
+            THEM.targets_player(ME),
+            ME.casts(DISPELLING),
+            Resolve,
+            THEM.answers(DecisionKind::YesNo, Pick::Yes),
+            THEM.tapped(MOUNTAIN, 3),
+            Resolve,
+            ME.life(17),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(EXHALE, BEHOLD), (SIEGE, ANCHORS), (MIRROR, BECOMES_A_COPY)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (EXHALE, BEHOLD),
+    (CAUSTIC, BEHOLD_OR_PAY),
+    (MOLTEN, FLASH),
+    (PIERCING, BITES),
+    (DISPELLING, COUNTERS),
+    (SARKHAN, MAY_BEHOLD),
+    (SIEGE, ANCHORS),
+    (MIRROR, BECOMES_A_COPY),
+];

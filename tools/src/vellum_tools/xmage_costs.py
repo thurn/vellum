@@ -43,14 +43,16 @@ def settled_first_cost(exporter: Exporter, action: Json, p: Position) -> None:
     """XMage's `OrCost` asks "Blight N or pay {M}?" wherever a creature can be blighted, and
     "Sacrifice or pay {M}?" wherever one can be sacrificed. Vellum asks only where both can
     be paid: where it did not ask and took the first, answer yes. Its own answer, where it
-    asked, follows the cast."""
+    asked, follows the cast. "Behold a Dragon or pay {M}?" is asked only of a player who has
+    something to behold, which the trace doesn't show, so its answer may go unused."""
     card, face = cast(str, action["card"]), cast(int, action["face"])
     first = exporter.cards.first_cost(card, face)
     if first == "Exile":
         settled_forage(exporter, action)
         return
     blights = first == "PutCounters" and p.creatures[cast(int, action["player"])] > 0
-    if not blights and first != "Sacrifice":
+    beholds = first == "Behold"
+    if not blights and not beholds and first != "Sacrifice":
         return
     sacrificed = False
     at = exporter.index + 1
@@ -61,8 +63,11 @@ def settled_first_cost(exporter: Exporter, action: Json, p: Position) -> None:
             return
         sacrificed = sacrificed or exporter.trace[at].purpose == "sacrifice"
         at += 1
-    if blights or sacrificed:
-        exporter.emit(f"setChoice({exporter.player(action['player'])}, true);")
+    who = exporter.player(action["player"])
+    if beholds:
+        exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "Yes");')
+    elif blights or sacrificed:
+        exporter.emit(f"setChoice({who}, true);")
 
 
 def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:

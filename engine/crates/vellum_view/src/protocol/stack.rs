@@ -92,6 +92,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Casualty(_)
             | CastingOption::Evidence(_)
             | CastingOption::Additional { .. }
+            | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)

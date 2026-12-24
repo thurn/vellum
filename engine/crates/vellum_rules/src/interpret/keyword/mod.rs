@@ -5,6 +5,7 @@
 //! Implements: CR 701.16, CR 701.30, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
 
 mod attached;
+mod behold;
 mod blight;
 mod bolster;
 mod clash;
@@ -24,6 +25,7 @@ mod renown;
 mod saddle;
 mod suspect;
 
+pub(super) use behold::candidates as beholdable;
 pub(crate) use next_spell::protect as protect_next_spell;
 use vellum_card::{KeywordEffect, Objects};
 
@@ -78,6 +80,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
+        KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::Echo => {
             crate::keywords::echo::instruction(run)?;

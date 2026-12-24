@@ -279,6 +279,8 @@ pub(super) fn option_sets_for<
                 | CastingOption::Conspire
                 | CastingOption::Evidence(_)
                 | CastingOption::Additional { .. }
+                // Paid only while the spell needs it ([`super::super::timing::flash_cost_fits`]).
+                | CastingOption::AdditionalForFlash { .. }
                 | CastingOption::Entwine { .. }
                 | CastingOption::Buyback(_)
                 | CastingOption::Blitz { .. }
