@@ -1818,6 +1818,21 @@ Rules for cores:
   nothing else. Its builds, and a command that plays a whole batch, may take
   every core (`Reserve::Container`).
 
+- An `ignite run` without `--grows` cannot give cores back once it has started,
+  because its command keeps the threads it began with. So it holds at most the
+  machine's `batch` floor or the limit of one command, whichever is less, even
+  for an emergency's ticket. `ignite run` prints what it was given and why.
+
+- An `ignite run` that has gone on for 15 minutes counts as `batch` from then
+  on, whatever its class or its ticket's priority, and one with `--hang-limit`
+  counts as `batch` from its start. While a landing or a test waits, the next
+  such run starts only if all `batch` work together stays within the floor. A
+  run that became `batch` by its age has no cores of the floor kept free for it.
+  A restarted daemon keeps counting from when the run was granted its cores. On
+  December 24, 2026 a justiciar ticket's sweep, scheduled as an emergency, held
+  6 of cygnus's 8 shared cores for 111 minutes, and landings there waited 147
+  minutes for cores in 6 hours.
+
 - A build that runs alone in a cloud container takes all of the container's
   cores, because no other session needs them. This holds for a build that can
   return cores while it runs: a Cargo command that only compiles, or a product

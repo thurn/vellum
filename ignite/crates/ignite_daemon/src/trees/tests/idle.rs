@@ -551,6 +551,7 @@ fn scheduler_prebuild_pressure_gates_when_cores_are_queued_or_saturated() {
         reserve: None,
         priority_ticket: None,
         urgency: None,
+        run: false,
     };
 
     let clock = Arc::new(FakeClock::new(

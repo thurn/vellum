@@ -456,6 +456,7 @@ mod tests {
             reserve: None,
             priority_ticket: placing.priority_ticket,
             urgency: placing.urgency,
+            run: false,
         };
         // Whether each of the repair's commands is the one that gets a machine's only room when
         // another landing and another agent command are already waiting for it.

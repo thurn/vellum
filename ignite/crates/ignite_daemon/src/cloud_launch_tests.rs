@@ -483,6 +483,7 @@ fn cloud_launch_e2e_a_launch_turn_runs_while_every_core_is_granted() {
         reserve: None,
         priority_ticket: None,
         urgency: None,
+        run: false,
     };
     let build = scheduler.acquire(&request);
     assert!(scheduler.acquire_until(&request, &|| true).is_none());

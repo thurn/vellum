@@ -58,14 +58,18 @@
 //!   the running owners that hold fewer than they asked for, until another request wants them.
 //!   Tip builds take
 //!   shared cores before every class, including `land`, and never shrink for another request.
+//! - An `ignite run` without `--grows` holds at most the `batch` floor, and one that has gone on
+//!   for [`LONG_RUN_SECONDS`] counts as `batch` (see `runs.rs`).
 //! - Classes are enforced by grants only. Nothing here changes a process's priority: work run
 //!   at low priority on a loaded machine once got almost no CPU for hours.
 
 mod admission;
+mod adoption;
 mod express;
 mod ledger;
 mod measured;
 pub mod roots;
+mod runs;
 mod urgency;
 
 #[cfg(test)]
@@ -90,8 +94,10 @@ use ignite_os::hostcpu::HostCpu;
 use serde::Serialize;
 
 pub(crate) use admission::Admission;
+pub use adoption::{Adoption, Follow};
 pub use ledger::{AGED_SECONDS, Ledger, RECLAIM_SECONDS, SMALL_CORES, Step};
 pub use measured::{LEND_WINDOW_SECONDS, RECENT_SECONDS};
+pub use runs::{LONG_RUN_SECONDS, RunGrant};
 pub use urgency::Urgency;
 
 /// How often [`Scheduler::sample_every`] reads the machine. Each reading is also a step, and a
@@ -130,33 +136,8 @@ pub struct GrantRequest {
     pub priority_ticket: Option<TicketId>,
     /// An emergency's or a rush's command, scheduled ahead of every class ([`Urgency`]).
     pub urgency: Option<Urgency>,
-}
-
-/// How an adopted grant keeps following its command after a daemon restart: the cores file its
-/// jobserver reads, the cores it asked for, and whether it gives cores back.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Follow {
-    pub cores_file: PathBuf,
-    pub asked: u32,
-    pub shrinks: bool,
-}
-
-/// A grant a previous daemon made, as [`Scheduler::adopt_all`] records it.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Adoption {
-    pub class: Class,
-    /// The grant's size: its cores file's number, or its first size without one.
-    pub cores: u32,
-    pub resources: Vec<String>,
-    pub memory_mb: Option<u64>,
-    pub follow: Option<Follow>,
-    /// The reserve the grant was made from, if any. An adopted grant on the tip reserve holds
-    /// its cores again until it is released.
-    pub reserve: Option<ignite_core::traits::Reserve>,
-    /// The ticket whose agent priority the original grant used.
-    pub priority_ticket: Option<TicketId>,
-    /// The urgency the original grant was made with.
-    pub urgency: Option<Urgency>,
+    /// An `ignite run` command, which nobody has sized (see `runs.rs`).
+    pub run: bool,
 }
 
 /// Cores and resources held until released with [`Scheduler::release`].
@@ -594,81 +575,6 @@ impl Scheduler {
                 .unwrap_or_else(PoisonError::into_inner)
                 .0;
         }
-    }
-
-    /// Records a grant a previous daemon made to a command that still runs (see
-    /// [`Ledger::adopt`]). Release it with [`Self::release`] when the command ends.
-    pub fn adopt(
-        &self,
-        class: Class,
-        cores: u32,
-        resources: Vec<String>,
-        memory_mb: Option<u64>,
-        follow: Option<Follow>,
-    ) -> Grant {
-        let mut grants = self.adopt_all(vec![Adoption {
-            class,
-            cores,
-            resources,
-            memory_mb,
-            follow,
-            reserve: None,
-            priority_ticket: None,
-            urgency: None,
-        }]);
-        grants.pop().expect("one grant for one adoption")
-    }
-
-    /// Records every grant a previous daemon made to a command that still runs, in one step,
-    /// and returns them in the same order.
-    ///
-    /// Adopting them one at a time, with a scheduling step after each, granted more cores than
-    /// the machine has: the step after the first adoptions grew those grants into cores that
-    /// looked free but that commands not yet adopted held, and adopting those commands then
-    /// pushed the total past the cores (20 of 18 after a restart on 2026-11-18, with an agent
-    /// grant adopted at one core grown to nine before a ten-core one was adopted).
-    pub fn adopt_all(&self, adoptions: Vec<Adoption>) -> Vec<Grant> {
-        let mut state = self.lock();
-        let max = state.ledger.limits().max_per_command();
-        let mut grants = Vec::with_capacity(adoptions.len());
-        for adoption in adoptions {
-            let grows_to = adoption.follow.as_ref().map(|f| f.asked.clamp(1, max));
-            let shrinks = adoption.follow.as_ref().is_some_and(|f| f.shrinks);
-            let id = state.ledger.adopt(
-                adoption.class,
-                adoption.cores,
-                adoption.resources.clone(),
-                adoption.memory_mb,
-                grows_to,
-                shrinks,
-            );
-            if let Some(follow) = &adoption.follow
-                && (follow.shrinks || adoption.cores > max)
-            {
-                state.ledger.adopt_alone(id, follow.asked);
-            }
-            if let Some(reserve) = adoption.reserve {
-                state.ledger.adopt_reserved(id, reserve);
-            }
-            state
-                .ledger
-                .record_priority(id, adoption.priority_ticket.clone(), adoption.urgency);
-            let cores_file = adoption.follow.map(|f| f.cores_file);
-            if let Some(file) = &cores_file {
-                state.files.insert(id, file.clone());
-            }
-            grants.push(Grant {
-                id,
-                cores: adoption.cores.max(1),
-                resources: adoption.resources,
-                queued_s: 0,
-                cores_file,
-                priority_ticket: adoption.priority_ticket,
-                urgency: adoption.urgency,
-            });
-        }
-        self.advance(&mut state);
-        grants
     }
 
     /// While draining, no `idle` work starts and what runs is told to stop, so that an update

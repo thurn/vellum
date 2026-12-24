@@ -93,6 +93,7 @@ fn grant_request(spec: &CommandSpec) -> GrantRequest {
         reserve: spec.reserve,
         priority_ticket: None,
         urgency: None,
+        run: false,
     }
 }
 

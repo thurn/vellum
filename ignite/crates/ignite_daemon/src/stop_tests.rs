@@ -61,6 +61,7 @@ fn pages(class: Class) -> GrantRequest {
         reserve: None,
         priority_ticket: None,
         urgency: None,
+        run: false,
     }
 }
 

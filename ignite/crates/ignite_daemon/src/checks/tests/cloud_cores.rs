@@ -74,6 +74,7 @@ fn build(cores: u32) -> GrantRequest {
         reserve: None,
         priority_ticket: None,
         urgency: None,
+        run: false,
     }
 }
 
@@ -271,6 +272,7 @@ fn four_nightly_audit_workers_in_a_container_run_at_once_on_one_core_each() {
                 reserve: None,
                 priority_ticket: None,
                 urgency: None,
+                run: false,
             },
             T0,
         );

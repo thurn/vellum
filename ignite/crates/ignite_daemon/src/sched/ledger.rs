@@ -19,11 +19,13 @@ mod alone;
 mod observe;
 mod order;
 mod reserve;
+mod runs;
 mod status;
 
 pub(super) use admission::Blocker;
 pub use order::{AGED_SECONDS, SMALL_CORES};
 use order::{in_order, rank, share};
+use runs::RunAge;
 
 /// `idle` work starts only while the machine is under this share of its cores busy.
 const IDLE_BUSY_LIMIT: f64 = 0.7;
@@ -85,6 +87,8 @@ struct Held {
     /// An emergency's or a rush's grant, scheduled ahead of every class and never giving cores
     /// back for another request ([`Held::rank`]).
     urgency: Option<Urgency>,
+    /// For an `ignite run`, whether it has become `batch` ([`Ledger::age_runs`]).
+    run: Option<RunAge>,
 }
 
 impl Held {
@@ -250,6 +254,7 @@ impl Ledger {
                 reserve: None,
                 priority_ticket: None,
                 urgency: None,
+                run: None,
             },
         );
         id
@@ -275,6 +280,7 @@ impl Ledger {
     /// small or has waited long ([`Ledger::ranks_ahead_of_grants`]) also makes each shrinking
     /// grant of its own class that holds more than its share give back one core.
     pub fn step(&mut self, now: Timestamp) -> Step {
+        self.age_runs(now);
         let mut step = Step {
             resized: self.recall_agent_loans(),
             ..Step::default()
@@ -431,18 +437,22 @@ impl Ledger {
         Class::ALL
             .into_iter()
             .map(|c| {
-                let raw: u32 = self
-                    .held
-                    .values()
-                    .filter(|h| h.class == c && h.rank() > class && !h.stopping)
-                    .map(gives_back)
-                    .sum();
+                let back = |became_batch: bool| -> u32 {
+                    self.held
+                        .values()
+                        .filter(|h| h.class == c && h.rank() > class && !h.stopping)
+                        .filter(|h| h.became_batch() == became_batch)
+                        .map(gives_back)
+                        .sum()
+                };
+                let raw = back(false);
                 let floor = self.class_floor(c);
-                if floor > 0 {
-                    raw.min(self.class_cores(c).saturating_sub(floor))
-                } else {
-                    raw
-                }
+                back(true)
+                    + if floor > 0 {
+                        raw.min(self.class_cores(c).saturating_sub(floor))
+                    } else {
+                        raw
+                    }
             })
             .sum()
     }
@@ -482,11 +492,12 @@ impl Ledger {
         grown
     }
 
-    /// The cores `class`'s growing grants still lack.
+    /// The cores `class`'s growing grants still lack. A run that became `batch` is left out, so
+    /// that the floor keeps no cores free for it.
     fn short_growing(&self, class: Class) -> u32 {
         self.held
             .values()
-            .filter(|h| h.rank() == class && !h.stopping)
+            .filter(|h| h.rank() == class && !h.stopping && !h.became_batch())
             .filter_map(|h| Some(h.grows_to?.saturating_sub(h.cores)))
             .sum()
     }
@@ -520,10 +531,11 @@ impl Ledger {
                 let left = excess
                     .get_mut(&held.class)
                     .expect("every class is in excess");
-                if *left == 0 {
+                // A run that became `batch` gives back what it grew by even below the floor.
+                if *left == 0 && !held.became_batch() {
                     continue;
                 }
-                *left -= 1;
+                *left = left.saturating_sub(1);
                 held.cores -= 1;
                 // A higher class wants shared capacity. Keep any loan that still fits.
                 held.agent_lent = held.agent_lent.min(held.cores);

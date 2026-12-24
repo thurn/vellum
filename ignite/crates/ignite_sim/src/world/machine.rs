@@ -482,6 +482,7 @@ fn request(spec: &CommandSpec, state: &State) -> GrantRequest {
                 .filter(|_| matches!(spec.class, Class::Agent | Class::Land))
                 .and_then(|t| state.ticket_urgency(t))
         }),
+        run: spec.verb == Verb::Run,
     }
 }
 

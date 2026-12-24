@@ -1075,6 +1075,7 @@ fn a_probe_on_a_machine_whose_cores_are_all_granted_starts_at_once() {
         reserve: None,
         priority_ticket: None,
         urgency: None,
+        run: false,
     };
     let build = scheduler.acquire(&request(ignite_core::protocol::Class::Agent));
     // Every core is granted: another request would wait.

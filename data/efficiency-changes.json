@@ -3680,5 +3680,10 @@
     "label": "Tickets of a set epic that add card vocabulary write all of their clauses and cards without building, with subagents on Sonnet, and have them reviewed before the first full build. In the Bloomburrow trial this took 7.1 CPU-minutes a clause before landing, against 12.8 in Edge of Eternities and Final Fantasy. The trial's very large tickets are not kept, because the two that changed the kernel took 4.5 and 9.5 hours to land.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "An `ignite run` without `--grows` holds at most the machine's `batch` floor (4 cores on cygnus), also for an emergency's ticket, and a run that has gone on for 15 minutes or has `--hang-limit` counts as `batch`, so that such runs share the floor while a landing or test waits. On December 24, 2026 one sweep held 6 of cygnus's 8 shared cores for 111 minutes, and landings there waited 147 minutes for cores in 6 hours.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

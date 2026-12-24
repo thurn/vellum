@@ -48,6 +48,10 @@ pub struct GrantFile {
     /// when unset, like `reserve`, so older and newer daemons read each other's files.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub urgency: Option<crate::sched::Urgency>,
+    /// For an `ignite run`, when it was granted, on how many cores and its limit. A file from an
+    /// older daemon has none, and its command keeps the class it started in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<crate::sched::RunGrant>,
 }
 
 /// A grant that is released when this value is dropped, so that a panic between asking for
@@ -132,6 +136,7 @@ impl SupervisedLauncher {
                         reserve: file.reserve,
                         priority_ticket: file.priority_ticket,
                         urgency: file.urgency,
+                        run: file.run,
                     });
                     adopted.push((run, class));
                 }

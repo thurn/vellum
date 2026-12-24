@@ -24,6 +24,7 @@ use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::traits::{CommandSpec, RunResult};
 
 use crate::handles::Handles;
+use crate::sched::{LONG_RUN_SECONDS, RunGrant};
 use crate::server::{Context, Verb};
 use crate::steps::{Activity, Work};
 
@@ -125,6 +126,11 @@ impl RunLimit {
             .find(|(running, _)| running == handle)?;
         Self::from_args(&args)
     }
+}
+
+/// Whether `spec` is the command of an `ignite run`: only those are given a progress file.
+pub(super) fn is_run(spec: &CommandSpec) -> bool {
+    spec.env.iter().any(|(name, _)| name == PROGRESS_ENV)
 }
 
 /// `ignite run`: runs any heavy command with cores from the daemon, and records it.
@@ -229,8 +235,7 @@ impl Verb for RunVerb {
                 );
             }
         };
-        // The scheduler holds a command to two thirds of the machine and shares what is free,
-        // so asking for every core means "as many as I may have".
+        // The scheduler limits a run's cores (`sched/runs.rs`) and shares what is free, so asking for every core means "as many as I may have".
         let cores = args.cores.unwrap_or_else(|| {
             thread::available_parallelism().map_or(1, |n| u32::try_from(n.get()).unwrap_or(1))
         });
@@ -239,12 +244,17 @@ impl Verb for RunVerb {
             args: args.command.clone(),
             cwd: req.cwd.clone(),
             env: vec![(PROGRESS_ENV.to_owned(), progress.display().to_string())],
-            class: args.class,
+            // A run that declares how long it may take is a long one, which counts as `batch`
+            // from its start (`sched/runs.rs`).
+            class: match args.class {
+                Class::Land | Class::Agent if args.declared => Class::Batch,
+                class => class,
+            },
             cores,
             resources: Vec::new(),
             grows: args.grows,
             tree: ctx.tree.clone(),
-            ticket: args.ticket,
+            ticket: args.ticket.clone(),
             hang_limit_s: Some(args.hang_limit_s),
             reserve: None,
         };
@@ -270,6 +280,9 @@ impl Verb for RunVerb {
         });
         let _ = std::fs::remove_file(&progress);
         let mut reply = render(&args.command, &result);
+        if let Some(cores) = cores_line(&args, &result) {
+            let _ = writeln!(reply.text, "cores    {cores}");
+        }
         if let Some(hint) = express_hint(ctx, &req.cwd) {
             let _ = writeln!(reply.text, "hint     {hint}");
         }
@@ -352,6 +365,30 @@ fn express_hint(ctx: &Context, cwd: &Path) -> Option<String> {
             names.join(" ")
         )
     })
+}
+
+/// What the scheduler gave a finished run and why, from the `spec.json` beside its output.
+/// `None` for a command that ran without a grant.
+fn cores_line(args: &RunArgs, result: &RunResult) -> Option<String> {
+    let run = super::Run::at(result.output.parent()?.to_path_buf());
+    let file = run.spec()?.grant?;
+    let RunGrant { first, limit, .. } = file.run?;
+    let class = file.class.as_str();
+    let mut line = if args.grows {
+        format!("started on {first} of at most {limit}, as {class} work")
+    } else {
+        format!(
+            "started on {first} of at most {limit}, as {class} work: without --grows a run \
+             cannot give cores back, so it gets no more than the batch floor or the limit of \
+             one command, whichever is less"
+        )
+    };
+    if args.declared && args.class != Class::Batch && file.class == Class::Batch {
+        line.push_str("; --hang-limit makes it batch work");
+    } else if file.class != Class::Batch && result.usage.wall_s >= LONG_RUN_SECONDS {
+        line.push_str("; it counted as batch work after 15 minutes");
+    }
+    Some(line)
 }
 
 /// The reply for a finished command: the verdict, the end of its output and where the rest is.

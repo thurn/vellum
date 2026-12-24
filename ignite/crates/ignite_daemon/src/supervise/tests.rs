@@ -192,6 +192,57 @@ fn the_run_verb_hands_the_command_to_the_launcher_in_the_callers_directory() {
 }
 
 #[test]
+fn a_run_with_a_hang_limit_asks_for_cores_as_batch() {
+    let launcher = Arc::new(FakeLauncher::default());
+    let ctx = context(Arc::clone(&launcher));
+    for args in [
+        &["--", "x"][..],
+        &["--hang-limit", "2h", "--", "x"],
+        &["--class", "idle", "--hang-limit", "2h", "--", "x"],
+    ] {
+        RunVerb.run(&ctx, &request(args));
+    }
+    let classes: Vec<Class> = launcher.runs().iter().map(|run| run.class).collect();
+    assert_eq!(classes, [Class::Agent, Class::Batch, Class::Idle]);
+    assert!(launcher.runs().iter().all(is_run));
+}
+
+#[test]
+fn a_run_says_how_many_cores_it_was_given_and_why() {
+    let dir = ignite_core::test_files::temp_dir()
+        .join(format!("ignite-run-cores-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let spec = serde_json::json!({
+        "args": ["x"], "cwd": "/", "env": [], "queued_s": 0.0,
+        "grant": {"class": "batch", "cores": 3, "resources": [],
+                  "run": {"since": Timestamp::EPOCH, "first": 3, "limit": 4}},
+    });
+    fs::write(dir.join(super::super::SPEC), spec.to_string()).unwrap();
+    let launcher = Arc::new(FakeLauncher::default());
+    let result = RunResult {
+        exit: Some(0),
+        output: dir.join(OUTPUT),
+        usage: Usage::default(),
+        hung: false,
+    };
+    launcher.script(&["x"], result);
+    let reply = RunVerb.run(
+        &context(launcher),
+        &request(&["--hang-limit", "2h", "--", "x"]),
+    );
+    fs::remove_dir_all(&dir).unwrap();
+    let line = reply.text.lines().last().unwrap();
+    assert!(
+        line.starts_with("cores    started on 3 of at most 4, as batch work: without --grows"),
+        "{line}"
+    );
+    assert!(
+        line.ends_with("; --hang-limit makes it batch work"),
+        "{line}"
+    );
+}
+
+#[test]
 fn a_failed_command_replies_check_failed_with_its_exit_and_the_end_of_its_output() {
     let dir = ignite_core::test_files::temp_dir()
         .join(format!("ignite-run-reply-{}", std::process::id()));

@@ -228,6 +228,7 @@ fn closing_a_regression_stops_its_waiting_probe_and_returns_its_tree_and_cores()
             reserve: None,
             priority_ticket: None,
             urgency: None,
+            run: false,
         };
         let grant = probe_scheduler.try_acquire(&request).unwrap();
         let started = Cell::new(false);

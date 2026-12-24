@@ -339,6 +339,7 @@ fn an_adopted_tip_build_holds_the_reserve_until_released() {
         reserve: Some(Reserve::TipBuild),
         priority_ticket: None,
         urgency: None,
+        run: None,
     }]);
     assert_eq!(scheduler.status().tip_build_used, 4);
     assert_eq!(scheduler.status().granted, 0);

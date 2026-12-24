@@ -18,7 +18,7 @@ use ignite_os::jobserver;
 use super::grants::{GrantFile, GrantGuard, watch_for_stop};
 use super::jobserver::compiles_only;
 use super::{CORES, Run, Started, SupervisedLauncher, peaks};
-use crate::sched::{Grant, GrantRequest};
+use crate::sched::{Grant, GrantRequest, RunGrant};
 
 /// A command whose last runs each used less CPU than this, in milliseconds, is quick: it starts
 /// at once on one core instead of waiting for a grant. `uv sync`, which builds the Python
@@ -110,7 +110,8 @@ impl SupervisedLauncher {
             .as_ref()
             .filter(|_| jobserver::AVAILABLE || shrinks || spec.grows)
             .map(|_| dir.join(CORES));
-        let Some(grant) = self.grant(spec, shrinks, cores_file.clone(), since, cancelled) else {
+        let Some((grant, run)) = self.grant(spec, shrinks, cores_file.clone(), since, cancelled)
+        else {
             let _ = fs::remove_dir_all(&dir);
             return Launch::Cancelled;
         };
@@ -137,6 +138,7 @@ impl SupervisedLauncher {
             reserve: spec.reserve,
             priority_ticket: grant.priority_ticket.clone(),
             urgency: grant.urgency,
+            run,
         };
         let mut env = grant.env();
         if let Some(threads) = self
@@ -237,7 +239,8 @@ impl SupervisedLauncher {
         self.prune_now_and_then();
     }
 
-    /// Asks the scheduler for the command's cores. A grant with a `cores_file` keeps its size
+    /// Asks the scheduler for the command's cores, and returns with them the record of an
+    /// `ignite run`'s grant. A grant with a `cores_file` keeps its size
     /// there and grows as cores free up, which the command's jobserver follows. A Cargo build
     /// that only compiles also shrinks while a higher class waits.
     fn grant(
@@ -247,9 +250,9 @@ impl SupervisedLauncher {
         cores_file: Option<PathBuf>,
         since: Option<Timestamp>,
         cancelled: &dyn Fn() -> bool,
-    ) -> Option<Grant> {
+    ) -> Option<(Grant, Option<RunGrant>)> {
         let Some(scheduler) = &self.scheduler else {
-            return Some(Grant {
+            let grant = Grant {
                 id: 0,
                 cores: spec.cores.max(1),
                 resources: spec.resources.clone(),
@@ -257,7 +260,8 @@ impl SupervisedLauncher {
                 cores_file: None,
                 priority_ticket: None,
                 urgency: None,
-            });
+            };
+            return Some((grant, None));
         };
         let placing = self
             .agent_priority
@@ -277,11 +281,14 @@ impl SupervisedLauncher {
             reserve: spec.reserve,
             priority_ticket: placing.priority_ticket,
             urgency: placing.urgency,
+            run: super::run_verb::is_run(spec),
         };
-        match since {
+        let grant = match since {
             Some(since) => scheduler.acquire_since(&request, since, cancelled),
             None => scheduler.acquire_until(&request, cancelled),
-        }
+        }?;
+        let run = scheduler.run_grant(&request, grant.cores);
+        Some((grant, run))
     }
 }
 

@@ -59,6 +59,7 @@ use ignite_core::traits::Reserve;
 use super::super::measured::GrantUse;
 use super::super::{Grant, GrantRequest};
 use super::order::share;
+use super::runs::RunAge;
 use super::{Held, Ledger, Origin, Waiter, gives_back};
 
 /// The order in which the requests on the tip reserve get its cores.
@@ -294,6 +295,7 @@ impl Ledger {
                 reserve: None,
                 priority_ticket: None,
                 urgency: None,
+                run: None,
             },
         );
         Some(extra)
@@ -437,6 +439,7 @@ impl Ledger {
                 reserve: waiter.request.reserve,
                 priority_ticket: waiter.request.priority_ticket.clone(),
                 urgency: waiter.request.urgency,
+                run: waiter.request.run.then_some(RunAge::Since(now)),
             },
         );
         Grant {
