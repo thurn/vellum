@@ -102,6 +102,12 @@ code as a source for a definition.
 - An ability with several targets lists them in one `.targeting(&[...])`, never
   in two calls of `.target(...)`. Its effect names them `target()`,
   `nth_target(1)` and so on.
+- In an ability that triggers when its own card dies, `exile(this())` does
+  nothing, because the card is a new object in the graveyard. Write
+  `exile(Objects::TriggeredOnIn(Zone::Graveyard))`.
+- The file of a double-faced card starts
+  `card_with_shape(Card::<front face>, PrintedShape::<front face>, ...)`. The
+  constant that has both names builds a card that the check can't find.
 - Cite the Comprehensive Rules only for a card-specific ruling. Quote the
   pinned text and use a reference such as `[CR 118.12a]`, with
   `[CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a` at the

@@ -480,14 +480,21 @@ were P1, and most were in shared code and not in the set's cards.
   reads them as text with one command for all its cards,
   `just client spec <card> <card>... --layout both`, never one command per card. It is
   `tier:light`, because most of it is looking. It fixes what comes from a card's own files
-  or its words. It files each fault in shared prompt, layout or animation code as a
-  ticket under the Proven epic, with the card, the moment, the seat, what is
-  wrong and an estimate, and searches the epic's open tickets first. Before it files, it
-  spends a few minutes finding the cause in the code. A fault that meets the
-  `ignite` skill's definition of a small interface fault gets the `sonnet` labels, and its
-  body names the cause, the file and the cases that the reviewer must try. Any other is
-  `tier:high`. Then it runs
-  `just set seen <names>`, but leaves out a card that `just set check` still finds a
+  or its words. Before it files a fault in shared prompt, layout or animation code, it
+  spends a few minutes finding the cause in the code. Then it looks for the same fault in
+  the open tickets of every epic, because the sweeps of several sets meet the same shared
+  layouts: `ignite ticket search --status open "<words>"`, and again with
+  `--status in_progress`. The search finds one exact phrase, in titles only, so search for the name of
+  the layout or control, such as `battlefield row`. A fault that a ticket already has gets a
+  comment there with the card and the moment. A cloud session cannot run that search: it
+  lists its own epic with `ignite ticket list --ancestor <epic>` and says in the new ticket
+  that the other epics were not searched, so that the ticket's worker does it first. A new
+  fault is a ticket under the Proven epic, filed with `--independent`, since without it the
+  ticket waits until the sweep has landed. Its title names the layout or control and the
+  window, and its body the card, the moment, the seat, what is wrong and an estimate. A
+  fault that meets the `ignite` skill's definition of a small interface fault gets the
+  `sonnet` labels, and its body names the cause, the file and the cases that the reviewer
+  must try. Any other is `tier:high`. Then it runs `just set seen <names>`, but leaves out a card that `just set check` still finds a
   fault in: the ticket for that fault names the card and runs the command once it is
   fixed. It passes `--corpus` for a card that shows a new kind of
   prompt, table state or effect, so that the landing gate guards it from then on, and
