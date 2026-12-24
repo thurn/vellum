@@ -1,0 +1,920 @@
+{
+ "absorb identity": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Return target creature to its owner's hand. You may have Shapeshifters you control become copies of that creature until end of turn.",
+    "duration": null,
+    "effect": {
+     "destination": null,
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Bounce"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "recipient": {
+       "filter": {
+        "controller": "You",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Shapeshifter"
+         }
+        ]
+       },
+       "type": "Untargeted"
+      },
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "BecomeCopy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "aa1c6bcc-2d43-4ea9-a93f-019793616869"
+   ]
+  },
+  "name": "Absorb Identity",
+  "non_ability_text": null,
+  "oracle_text": "Return target creature to its owner's hand. You may have Shapeshifters you control become copies of that creature until end of turn.",
+  "power": null,
+  "printings": [
+   "KHM"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-02-05",
+    "text": "Either all Shapeshifters you control will become copies of the creature or none of them will."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "If Shapeshifters you control do become copies of the creature, they'll use the copiable values of the creature as it last existed on the battlefield. They don't copy whether that creature was tapped or untapped, whether it had any counters on it, whether it had any Auras and/or Equipment attached to it, or any non-copy effects that changed its power, toughness, types, color, and so on."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "If the creature that was returned was copying something else, the Shapeshifters that become copies of that creature will use the copiable values of that creature. In most cases, they will be copies of whatever that creature was copying. If it was copying a permanent or card with {X} in its mana cost, X is 0."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "If the target creature is an illegal target as Absorb Identity tries to resolve, it won't resolve and none of its effects will happen. Shapeshifters you control won't become copies of the creature."
+   }
+  ],
+  "scryfall_oracle_id": "4489f362-9b7e-4dc0-a459-a990a487454e",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "impossible man": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 2,
+      "shards": [
+       "Blue"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{2}{U}: ~ becomes a copy of another target permanent until end of turn, except his name is ~.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "additional_modifications": [
+      {
+       "name": "Impossible Man",
+       "type": "SetName"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Permanent"
+      ]
+     },
+     "type": "BecomeCopy"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Alien",
+    "Shapeshifter"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "fa305441-3fb7-4f59-8b39-984e931f9bcc"
+   ]
+  },
+  "name": "Impossible Man",
+  "non_ability_text": null,
+  "oracle_text": "Flying\n{2}{U}: Impossible Man becomes a copy of another target permanent until end of turn, except his name is Impossible Man.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "MSC"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "9be1d4b1-064d-4051-aafc-ca48def28e3b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": []
+ },
+ "miirym, sentinel wyrm": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dragon",
+    "Spirit"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Green",
+   "Red",
+   "Blue"
+  ],
+  "color_override": [
+   "Green",
+   "Red",
+   "Blue"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Flying",
+   {
+    "Ward": {
+     "data": {
+      "generic": 2,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Green",
+    "Blue",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "20210bc2-0b4a-55fc-bfd3-fc4abe806d4b",
+    "3ae3c4af-2b85-5943-bab1-760e1b7da047"
+   ],
+   "source_printing_ids": [
+    "179cada0-44d5-40f6-8c50-42e56a595fb3",
+    "96f0daf2-36c5-4b3e-ab81-7317682a406b",
+    "99ad63c7-0686-4f20-bc81-7b06df2bcb4a",
+    "a934590b-5c70-4f07-af67-fbe817a99531"
+   ]
+  },
+  "name": "Miirym, Sentinel Wyrm",
+  "non_ability_text": null,
+  "oracle_text": "Flying, ward {2}\nWhenever another nontoken Dragon you control enters, create a token that's a copy of it, except the token isn't legendary.",
+  "power": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "printings": [
+   "CLB",
+   "HBG",
+   "PCLB",
+   "SLD"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-06-10",
+    "text": "If the Dragon that entered the battlefield is copying something else as the triggered ability resolves, the token will be a copy of whatever that creature is a copy of."
+   },
+   {
+    "date": "2022-06-10",
+    "text": "Miirym, Sentinel Wyrm's triggered ability copies the printed values of the Dragon that entered the battlefield. It won't copy any counters on that creature or any effects that have changed its power, toughness, types, color, and so on."
+   }
+  ],
+  "scryfall_oracle_id": "880fcf86-e6a9-482c-b91d-750f293127b2",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 6
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever another nontoken Dragon you control enters, create a token that's a copy of it, except the token isn't legendary.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "additional_modifications": [
+       {
+        "supertype": "Legendary",
+        "type": "RemoveSupertype"
+       }
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "owner": {
+       "type": "Controller"
+      },
+      "tapped": false,
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "type": "CopyTokenOf"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "NonToken"
+      },
+      {
+       "type": "Another"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Dragon"
+      }
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "reiterate": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Copy target instant or sorcery spell. You may choose new targets for the copy.",
+    "duration": null,
+    "effect": {
+     "retarget": {
+      "type": "MayChooseNewTargets"
+     },
+     "starting_loyalty_from_casualty_sacrifice": false,
+     "target": {
+      "filters": [
+       {
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Instant"
+          ]
+         }
+        ],
+        "type": "And"
+       },
+       {
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Sorcery"
+          ]
+         }
+        ],
+        "type": "And"
+       }
+      ],
+      "type": "Or"
+     },
+     "type": "CopySpell"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "additional_cost": {
+   "data": {
+    "cost": {
+     "cost": {
+      "generic": 3,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   },
+   "type": "Optional"
+  },
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Buyback": {
+     "data": {
+      "generic": 3,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "99302c41-434f-41ff-a61a-2c3681a0c135"
+   ]
+  },
+  "name": "Reiterate",
+  "non_ability_text": null,
+  "oracle_text": "Buyback {3} (You may pay an additional {3} as you cast this spell. If you do, put this card into your hand as it resolves.)\nCopy target instant or sorcery spell. You may choose new targets for the copy.",
+  "power": null,
+  "printings": [
+   "TSP",
+   "TSR"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-03-19",
+    "text": "If the spell has damage divided as it was cast, the division can't be changed, although the targets receiving that damage still can. The same is true of spells that distribute counters."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "If the spell that's copied has an X whose value was determined as it was cast, the copy will have the same value of X."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "If the spell that's copied is modal (that is, it says \"Choose one \u2014\" or the like), the copy will have the same mode. A different mode can't be chosen."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "Reiterate can copy any instant or sorcery spell, not just one with targets."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "The copy is created on the stack, so it's not \"cast.\" Abilities that trigger when a player casts a spell won't trigger. The copy will resolve before the original spell does."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "The copy will have the same targets as the spell it's copying unless you choose new ones. You may change any number of the targets, including all of them or none of them. If, for one of the targets, you can't choose a new legal target, then it remains unchanged (even if the current target is illegal)."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "You can't choose to pay any alternative or additional costs for the copy. However, effects based on any alternative or additional costs that were paid for the original spell are copied as though those same costs were paid for the copy."
+   }
+  ],
+  "scryfall_oracle_id": "38394ee3-6726-4f91-bc25-36bce0c6aab9",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "strionic resonator": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 2,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "type": "Tap"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy.",
+    "duration": null,
+    "effect": {
+     "retarget": {
+      "type": "MayChooseNewTargets"
+     },
+     "starting_loyalty_from_casualty_sacrifice": false,
+     "target": {
+      "controller": "You",
+      "kind": "Triggered",
+      "type": "StackAbility"
+     },
+     "type": "CopySpell"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "01cb04a6-d185-4e1e-a33b-032793247365",
+    "3ccbd2c4-ffe0-4992-88d9-5be1adb3bda6",
+    "56d770bf-a8ad-4817-8342-b0dde94c538a",
+    "88326f60-1c86-4aca-8e6a-b1882a048635",
+    "94d1fc0f-5c8b-4e47-aaf8-8888c025f70f",
+    "b769231a-768e-48cb-bbab-55df29448047",
+    "b9edb215-f967-4968-905e-d1dc3b5d3424"
+   ]
+  },
+  "name": "Strionic Resonator",
+  "non_ability_text": null,
+  "oracle_text": "{2}, {T}: Copy target triggered ability you control. You may choose new targets for the copy. (A triggered ability uses the words \"when,\" \"whenever,\" or \"at.\")",
+  "power": null,
+  "printings": [
+   "A25",
+   "BRC",
+   "C19",
+   "LCC",
+   "M14",
+   "MOC",
+   "NCC",
+   "PRM"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-03-16",
+    "text": "Any choices made when the triggered ability resolves won't have been made yet when it's copied. Any such choices will be made separately when the copy resolves. If the triggered ability asks you to pay a cost (such as that of Frenzied Goblin), you pay that cost for the copy."
+   },
+   {
+    "date": "2018-03-16",
+    "text": "If a triggered ability is linked to a second ability, copies of that triggered ability are also linked to that second ability. If the second ability refers to \"the exiled card,\" it refers to all cards exiled by the triggered ability and the copy. For example, if Fiend Hunter's enters-the-battlefield ability is copied and two creatures are exiled, they both return when Fiend Hunter leaves the battlefield."
+   },
+   {
+    "date": "2018-03-16",
+    "text": "If the triggered ability divides damage or distributes counters among a number of targets (for example, the ability of Bogardan Hellkite), the division and number of targets can't be changed. If you choose new targets, you must choose the same number of targets."
+   },
+   {
+    "date": "2018-03-16",
+    "text": "If the triggered ability is modal (that is, if it says, \"Choose one \u2014\" or similar), the mode is copied and can't be changed."
+   },
+   {
+    "date": "2018-03-16",
+    "text": "In some cases involving linked abilities, an ability requires information about \"the exiled card.\" When this happens, the ability gets multiple answers. If these answers are being used to determine the value of a variable, the sum is used. For example, if Elite Arcanist's enters-the-battlefield ability is copied, two cards are exiled. The value of X in the activation cost of Elite Arcanist's other ability is the sum of the two cards' mana values. As the ability resolves, you create copies of both cards and can cast none, one, or both of the copies in any order."
+   },
+   {
+    "date": "2018-03-16",
+    "text": "Strionic Resonator targets a triggered ability that has triggered and is on the stack and creates another instance of that ability on the stack. It doesn't cause any object to gain an ability."
+   },
+   {
+    "date": "2018-03-16",
+    "text": "The source of the copy is the same as the source of the original ability."
+   },
+   {
+    "date": "2018-03-16",
+    "text": "Triggered abilities use the word \"when,\" \"whenever,\" or \"at.\" They're often written as \"[Trigger condition], [effect].\""
+   }
+  ],
+  "scryfall_oracle_id": "cf751552-156f-4f81-ac94-9814dce099f9",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "urza, prince of kroog": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 6,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{6}: Create a token that's a copy of target artifact you control, except it's a 1/1 Soldier creature in addition to its other types.",
+    "duration": null,
+    "effect": {
+     "additional_modifications": [
+      {
+       "type": "SetPower",
+       "value": 1
+      },
+      {
+       "type": "SetToughness",
+       "value": 1
+      },
+      {
+       "subtype": "Soldier",
+       "type": "AddSubtype"
+      },
+      {
+       "core_type": "Creature",
+       "type": "AddType"
+      }
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "enters_attacking": false,
+     "owner": {
+      "type": "Controller"
+     },
+     "tapped": false,
+     "target": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Artifact"
+      ]
+     },
+     "type": "CopyTokenOf"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Blue",
+   "White"
+  ],
+  "color_override": [
+   "Blue",
+   "White"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "3ae3c4af-2b85-5943-bab1-760e1b7da047"
+   ],
+   "source_printing_ids": [
+    "5a7329cd-95af-4d71-984f-f5f28982520c",
+    "61c59ee9-b39f-4602-b1dc-ab0d177c0ae0",
+    "8f944c2f-c84f-4986-9e6f-ec8e171298c6",
+    "bc18f56c-271b-4fac-9bd8-2391cbecf54a"
+   ]
+  },
+  "name": "Urza, Prince of Kroog",
+  "non_ability_text": null,
+  "oracle_text": "Artifact creatures you control get +2/+2.\n{6}: Create a token that's a copy of target artifact you control, except it's a 1/1 Soldier creature in addition to its other types.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "BRO",
+   "P30A",
+   "PBRO",
+   "PRM"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-10-14",
+    "text": "For Urza, Prince of Kroog's activated ability, the token copies exactly what was printed on the original permanent, with the listed exceptions, and nothing else (unless that permanent is copying something else or is a token; see below). It doesn't copy whether that permanent is tapped or untapped, whether it has any counters on it or Auras and Equipment attached to it, or any non-copy effects that have changed its power, toughness, types, color, or so on."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "If the copied permanent has {X} in its mana cost, X is considered to be 0."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "If the copied permanent is a token, the token created with Urza copies the original characteristics of that token as stated by the effect that created that token, with the listed exceptions."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "If the copied permanent is copying something else, then the token enters the battlefield as whatever that permanent copied, with the listed exceptions."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "The token is a Soldier creature in addition to its other types. Its base power and toughness is 1/1. These are the copiable values of the token's characteristics that other effects may copy."
+   }
+  ],
+  "scryfall_oracle_id": "6a448862-e8d8-4a08-8e3d-5460afa29b4d",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature",
+      "Artifact"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Artifact creatures you control get +2/+2.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 2
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": []
+ }
+}
