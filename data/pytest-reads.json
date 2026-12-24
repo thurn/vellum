@@ -767,16 +767,19 @@
     "tools/tests/test_phase_bridge_b13_keywords.py": [
       "data/card-store.tsv",
       "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-keywords.json"
     ],
     "tools/tests/test_phase_bridge_b13_nodesc.py": [
       "data/card-store.tsv",
       "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-nodesc.json"
     ],
     "tools/tests/test_phase_bridge_b13_protection.py": [
       "data/card-store.tsv",
       "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-protection.json"
     ],
     "tools/tests/test_phase_bridge_b7_keywords_costs.py": [

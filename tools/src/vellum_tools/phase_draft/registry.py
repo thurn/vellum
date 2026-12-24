@@ -111,9 +111,7 @@ RestrictionReader = Callable[[Node, str], str]
 KeywordReader = Callable[[object, Build], Ability | str | None]
 # The candidates of the keywords a face's readers held: each Oracle text and the reader
 # of its abilities.
-KeywordFinisher = Callable[
-    [Build], list[tuple[str, Callable[[], list[Ability]]]]
-]
+KeywordFinisher = Callable[[Build], list[tuple[str, Callable[[], list[Ability]]]]]
 # A mana `produced` node and the cost expression: the whole mana ability.
 ProducedReader = Callable[[Node, Build, str], str]
 # A card-level field's value: the abilities it adds and the Oracle text of each.
