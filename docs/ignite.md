@@ -5884,10 +5884,10 @@ exists. A conflict becomes a durable P0 adaptation ticket, and shipment does not
 wait for it. The train's join with `staging` waits for it for 20 minutes, and
 after that the next train owes it (see
 [Adaptations that the next train owes](#adaptations-that-the-next-train-owes)).
-So the ticket has allocation 1000, counts as work that holds
-`master` back until then, and may use the build slot reserved for such work. The
-machine that holds the author's transcript is only a preference in its metadata,
-with no `machine:` label (see
+So the ticket has allocation 1000, counts as work that holds `master` back until
+then, and may use the build slot reserved for such work. The machine that holds
+the author's transcript is only a preference in its metadata, with no `machine:`
+label (see
 [Work that holds master back goes to the fastest machine](#work-that-holds-master-back-goes-to-the-fastest-machine)).
 Until 2026-12-24 the ticket had that label and allocation 300, and three of them
 waited 43 to 60 minutes for a worker. It needs `fleet`, because a cloud session
@@ -6057,10 +6057,11 @@ same way (see step 3 above, under what happens after a repair lands). Before
 this, landings moved `staging` during each gate of train 32's join on December
 23, 2026. A conflict gets a P0 owner and does not undo the shipment. No
 published branch is rewritten. A pending adaptation holds the join for 20
-minutes after the promotion, and then passes to the next train (see below). The ledger credits delivery from
-the exclusions recorded with the observed promotion. A deferred change keeps its
-original receipt and earns credit once, when its verified replacement reaches
-`master`. A reconciliation merge is never counted as product work.
+minutes after the promotion, and then passes to the next train (see below). The
+ledger credits delivery from the exclusions recorded with the observed
+promotion. A deferred change keeps its original receipt and earns credit once,
+when its verified replacement reaches `master`. A reconciliation merge is never
+counted as product work.
 
 ### Adaptations that the next train owes
 
@@ -6086,8 +6087,8 @@ checks that the repair fixed. `master` already has that repair, so:
   them, also after the train's deadline, and upkeep never switches one off for
   the train.
 - While the adaptation is open, a failure of one of those checks gets no repair
-  ticket, because the adaptation is its repair. No landing of the cut is searched
-  for or reverted for it.
+  ticket, because the adaptation is its repair. No landing of the cut is
+  searched for or reverted for it.
 - The ticket still counts as work that holds `master` back.
 
 Once the adaptation lands on `staging`, a canonical verifier replays its commits
@@ -6187,10 +6188,9 @@ the landings. A family's page (`/trains/<id>/<generation>/<platform>/<family>`)
 lists that family's checks one by one with their verdicts. The hub logs each
 phase change and every round in `train_phases` and `train_round_log`, and
 summarizes each platform's evidence when it is saved, because the evidence of
-one platform lists every required check and is too large to read for a page. Both
-pages name the adaptations that a train owes. A
-train that ran before the log existed shows phase times read from its Git
-journal.
+one platform lists every required check and is too large to read for a page.
+Both pages name the adaptations that a train owes. A train that ran before the
+log existed shows phase times read from its Git journal.
 
 ### Unsticking a train
 
