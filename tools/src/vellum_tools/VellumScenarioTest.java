@@ -33,10 +33,12 @@ import mage.abilities.common.SimpleStaticAbility;
 import mage.abilities.costs.mana.ManaCost;
 import mage.abilities.effects.ContinuousRuleModifyingEffectImpl;
 import mage.abilities.effects.common.CounterUnlessPaysEffect;
+import mage.abilities.effects.mana.ManaEffect;
 import mage.abilities.keyword.ChangelingAbility;
 import mage.abilities.keyword.ConvokeAbility;
 import mage.abilities.keyword.BandingAbility;
 import mage.abilities.keyword.DoubleStrikeAbility;
+import mage.abilities.keyword.ExhaustAbility;
 import mage.abilities.keyword.DelveAbility;
 import mage.abilities.keyword.DevoidAbility;
 import mage.abilities.keyword.FirstStrikeAbility;
@@ -1662,6 +1664,18 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     }
 
     /**
+     * Whether `ability` is an activated mana ability. XMage makes an exhaust ability that adds
+     * mana an ordinary activated ability, though it has no target, could add mana and is not a
+     * loyalty ability (see CR 605.1a).
+     */
+    private static boolean isManaAbility(Ability ability) {
+        return ability.getZone().match(Zone.BATTLEFIELD)
+                && (ability instanceof ActivatedManaAbilityImpl
+                        || ability instanceof ExhaustAbility && ability.getTargets().isEmpty()
+                                && ability.getEffects().stream().anyMatch(ManaEffect.class::isInstance));
+    }
+
+    /**
      * How many of the permanents `controller` controls that have a mana ability are tapped.
      * Vellum records it only while each of them makes one mana for a tap, so it is the same
      * whichever of them XMage chose to pay a cost with.
@@ -1669,7 +1683,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     protected void assertTappedManaSources(Player controller, int count) {
         long found = currentGame.getBattlefield().getAllActivePermanents().stream()
                 .filter(p -> p.isControlledBy(controller.getId()) && p.isTapped())
-                .filter(p -> !p.getAbilities(currentGame).getActivatedManaAbilities(Zone.BATTLEFIELD).isEmpty())
+                .filter(p -> p.getAbilities(currentGame).stream().anyMatch(VellumScenarioTest::isManaAbility))
                 .count();
         Assert.assertEquals("tapped mana sources of " + controller.getName(), count, found);
     }
