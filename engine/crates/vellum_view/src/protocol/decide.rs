@@ -623,9 +623,6 @@ fn decision_what<L: Layout>(
             filter, n, &words,
         ));
     }
-    if d.prompt.purpose == Purpose::ChooseOfColor {
-        return of_color_what(t, obs, d, resolving?);
-    }
     // A choice from exile can name a filter over the entire zone, rather than filtering
     // one player's pile. In that case the decision carries no filter index.
     if d.prompt.purpose == Purpose::Choose
@@ -676,6 +673,9 @@ fn resolved_filter_what<L: Layout>(
     d: &Decision<L>,
     resolving: Option<&StackEntry<L>>,
 ) -> Option<String> {
+    if d.prompt.purpose == Purpose::ChooseOfColor {
+        return of_color_what(t, obs, d, resolving?);
+    }
     d.filter.zip(resolving).and_then(|(ix, e)| {
         let ability = e.ability_in(t)?;
         let filter = ability.filter_at(ix)?;
