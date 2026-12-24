@@ -480,6 +480,11 @@
       ],
       "shows": "button \"Replicate 5\""
     },
+    "A question that asks for energy": {
+      "recording": "guide-of-souls/three-creatures-provide-energy-for-an-attacking-angel-ask-11",
+      "at": "prompt:1",
+      "shows": "text \"Pay {E}{E}{E}?\""
+    },
     "Choosing an energy payment": {
       "recording": "choice-energy-payment",
       "layout": "phone",

@@ -2,12 +2,13 @@ use std::collections::BTreeSet;
 
 use vellum_engine::Zone;
 use vellum_engine::card::{Part, Place, Prompt, Purpose, Shape};
+use vellum_engine::state::CounterKind;
 
 use vellum_messages::{Arg, ArgName, MessageId, Msg};
 use vellum_words::Words;
 
 use super::{
-    Does, Holes, PassLeads, Said, cancel_word, class_level, counted, end_words, modal_target_title,
+    Does, Holes, PassLeads, Said, cancel_word, class_level, counted, counters_asked, end_words, modal_target_title,
     pass_words, pile_word, range_words,
 };
 use crate::protocol::Step;
@@ -229,6 +230,32 @@ fn optional_number_payments_open_at_zero() {
     assert_eq!(english(&replicate.confirm), "Replicate 0");
 }
 
+/// A payment of energy is a question over "Decline" and "Take Action", with one symbol for each
+/// counter up to four, then the number and one symbol. None is a number too, so that the question
+/// never comes out as "Pay ?".
+#[test]
+fn an_energy_payment_is_asked_as_a_question() {
+    for (count, title) in [
+        (0, "Pay 0 {E}?"),
+        (1, "Pay {E}?"),
+        (2, "Pay {E}{E}?"),
+        (4, "Pay {E}{E}{E}{E}?"),
+        (5, "Pay 5 {E}?"),
+        (12, "Pay 12 {E}?"),
+    ] {
+        let cost = counters_asked(CounterKind::Energy, count);
+        let said = Holes {
+            count: u16::from(count),
+            cost: Some(&cost),
+            ..Holes::default()
+        }
+        .said(&Prompt::new(Purpose::PayCounters), None);
+        assert_eq!(english(&said.title), title);
+        assert_eq!(english(&said.yes), "Take Action");
+        assert_eq!(english(&said.no), "Decline");
+    }
+}
+
 /// The payment words say the cost, and name no mana as `{0}`; a life payment says its count,
 /// with the mana where both are paid together. A spell tax's yes is Auto Pay, since it chooses
 /// the mana sources itself and the heading already says the amount.
@@ -274,15 +301,6 @@ fn payment_words_say_the_cost_and_the_life() {
         },
     );
     assert_eq!(english(&exiled.title), "Exile three cards?");
-    let counters = said(
-        Purpose::PayCounters,
-        Holes {
-            cost: Some("{E}"),
-            ..holes
-        },
-    );
-    assert_eq!(english(&counters.title), "Pay {E}.");
-    assert_eq!(english(&counters.yes), "Pay {E}");
     let free = said(Purpose::UnlessPays, Holes::default());
     assert_eq!(english(&free.title), "Pay {0}.");
     assert_eq!(english(&free.yes), "Auto Pay");
