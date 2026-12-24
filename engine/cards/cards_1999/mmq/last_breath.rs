@@ -1,0 +1,21 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Last Breath {1}{W}
+//! Instant
+//!
+//! Exile target creature with power 2 or less. Its controller gains 4 life.
+// End of the generated card header.
+// Provisional (unread 971afdf45cfb, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::LastBreath
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::one(
+            TargetKind::Permanent,
+            Filter::All(&[Filter::Types(Types::CREATURE), power_at_most(2)]),
+        ))
+        .effect(&sequence(&[
+            exile(target()),
+            gain_life(controller_of(target()), 4),
+        ]))])
+    .card();

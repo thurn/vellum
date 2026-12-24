@@ -1,0 +1,32 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Horned Kavu {R}{G}
+//! Creature — Kavu, 3/4
+//!
+//! When this creature enters, return a red or green creature you control to its owner's hand.
+// End of the generated card header.
+// Provisional (unread e947d914822c, proof, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::HornedKavu
+    .abilities(&[when_enters(&sequence(&[
+        choose(
+            you(),
+            cards_in(
+                Zone::Battlefield,
+                &you(),
+                Filter::AnyOf(&[
+                    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Colors(Colors::RED)]),
+                    Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Colors(Colors::GREEN),
+                    ]),
+                ]),
+            ),
+            Prompt::new(Purpose::Choose)
+                .most(1)
+                .places(Place::Hand, Place::None),
+        ),
+        return_to_hand(those()),
+    ]))])
+    .card();
