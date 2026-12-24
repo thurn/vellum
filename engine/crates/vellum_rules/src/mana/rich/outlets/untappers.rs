@@ -68,7 +68,7 @@ pub(super) fn untappers<L: Layout>(
             if !is_untap_with_mana_price(a)
                 || a.timing() == Timing::AsInstant
                 || a.spend().is_some()
-                || used_up(s, slot, ability, a)
+                || used_up(s, t, slot, ability, a)
                 || !allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
             {
                 continue;

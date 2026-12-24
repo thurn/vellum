@@ -33,7 +33,8 @@ use crate::memos::{Link, Memo};
 use crate::object::{Derived, ObjectRef};
 use crate::query::Copiable;
 use crate::reference::{Permanent, Spell};
-use crate::state::{StackEntry, State};
+use crate::stack::TriggerInfo;
+use crate::state::{AbilityTarget, StackEntry, State};
 use crate::table::{Capability, GameTable};
 use crate::trackers::Tracker;
 
@@ -199,7 +200,9 @@ pub const DEPARTED_SPELLS: usize = 2;
 /// no longer in that zone, or if the effect has moved it from a public zone to a hidden zone,
 /// the effect uses the object's last known information." The entry holds what a copy takes
 /// besides the copiable values (see [CR 707.10]): its card, face, targets, X and casting options
-/// paid. Its object is no longer current.
+/// paid. Its object is no longer current. An activated ability that was countered while a
+/// trigger that copies it waited is kept the same way ([`State::departed_ability`]), with no
+/// copiable values, as an ability has none.
 ///
 /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
@@ -218,7 +221,7 @@ pub struct DepartedSpell<L: Layout = Small> {
     pub mana_spent: L::Count,
     /// The modes announced as the spell was cast (see CR 707.10).
     pub modes: vellum_card::ModePicks,
-    /// The shares announced as the spell was cast (see CR 707.10).
+    /// The shares announced as the spell was cast or the ability activated (see CR 707.10).
     pub damage_shares: crate::stack::Shares<L>,
 }
 
@@ -557,6 +560,47 @@ impl<L: Layout> State<L> {
         self.departed_spells.push(row)
     }
 
+    /// Whether a trigger waiting or on the stack names the ability at `place` as the one it
+    /// triggered on the activation of, and so may still copy it: such a trigger records the
+    /// ability's source too, where a ward trigger, which acts on nothing that has left, does
+    /// not.
+    pub(crate) fn trigger_acts_on_ability(&self, place: usize) -> bool {
+        let names = |info: &TriggerInfo<L>| {
+            info.object.is_some() && info.stack_entry() == Some(AbilityTarget::At(place))
+        };
+        (self.triggers.iter()).any(|tr| names(&tr.info))
+            || (self.stack.iter()).any(|entry| entry.info().is_some_and(names))
+    }
+
+    /// Keeps `entry`, an ability's just taken off the stack without resolving, for the trigger
+    /// that names it ([`State::trigger_acts_on_ability`]).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn keep_departed_ability(
+        &mut self,
+        entry: &StackEntry<L>,
+        damage_shares: crate::stack::Shares<L>,
+    ) -> Result<(), Full> {
+        self.departed_spells.push(DepartedSpell {
+            entry: entry.clone(),
+            modes: self.entry_modes(entry),
+            damage_shares,
+            ..DepartedSpell::default()
+        })
+    }
+
+    /// The ability that the trigger `info` names, if it left the stack without resolving while
+    /// the trigger waited or was on the stack ([`TriggerInfo::with_stack_entry`]): found by its
+    /// source, the last such ability of that source to leave.
+    pub fn departed_ability(&self, info: TriggerInfo<L>) -> Option<&DepartedSpell<L>> {
+        if info.stack_entry() != Some(AbilityTarget::Gone) {
+            return None;
+        }
+        let source = Some(info.object?);
+        (self.departed_spells.iter().rev())
+            .find(|row| row.entry.spell().is_none() && row.entry.source() == source)
+    }
+
     /// Repairs the ability targets of the kept spells after the stack entry at `removed` left
     /// from below the top, as for the entries above it: each kept spell's targets named only
     /// places below where it was.
@@ -590,7 +634,8 @@ impl<L: Layout> State<L> {
     fn forget_departed_spells(&mut self) {
         let mut kept: L::Queue<DepartedSpell<L>, DEPARTED_SPELLS> = Default::default();
         for row in self.departed_spells.iter() {
-            let spell = row.entry.spell();
+            // A spell is named as a trigger's source or object, an ability by its source.
+            let spell = row.entry.spell().or(row.entry.source());
             if self
                 .triggers
                 .iter()
@@ -670,9 +715,13 @@ impl<L: Layout> State<L> {
         let spells = self.departed_spells.as_slice();
         for (i, row) in spells.iter().enumerate() {
             let spell = row.entry.spell();
-            check(spell.is_some(), "a kept spell's entry is a spell's", None)?;
             check(
-                spells[..i].iter().all(|other| other.entry.spell() != spell),
+                spell.is_some() || row.entry.source().is_some(),
+                "a kept ability has no source",
+                None,
+            )?;
+            check(
+                spell.is_none() || spells[..i].iter().all(|other| other.entry.spell() != spell),
                 "two kept entries of one spell",
                 None,
             )?;

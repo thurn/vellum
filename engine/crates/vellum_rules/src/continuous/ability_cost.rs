@@ -1,10 +1,11 @@
-//! The reductions static abilities make to what activating other sources' activated abilities
+//! The changes static abilities make to what activating other sources' activated abilities
 //! costs ([`vellum_card::AbilityCost`]), as "Enchanted artifact's activated abilities cost {2}
-//! less to activate." says.
+//! less to activate." and "Activated abilities of sources with the chosen name cost {2} more to
+//! activate." say.
 //!
-//! Implements: none. Finds the cost reductions that an activation's total cost subtracts.
+//! Implements: none. Finds the cost changes that an activation's total cost counts.
 
-use vellum_card::{AbilitySources, Governed, ManaCost, Zone, names_maker};
+use vellum_card::{AbilitySources, CostedAbilities, Governed, Limit, ManaCost, Zone, names_maker};
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
 use crate::card::{Ability, AbilityKind};
@@ -12,12 +13,12 @@ use crate::filter::{self, Evaluate};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
-/// The reductions the static abilities in force make to what activating `ability` of the
-/// object in `source` costs `player`: the generic mana they take off, summed, and the
-/// greatest floor any of them sets on the mana they leave ([`vellum_card::AbilityCost`]).
-/// None, and no search, in a game whose cards make no such reduction.
+/// The changes the static abilities in force make to what activating `ability` of the
+/// object in `source` costs `player`: the generic mana they add and take off, each summed, and
+/// the greatest floor any of them sets on the mana they leave ([`vellum_card::AbilityCost`]).
+/// None, and no search, in a game whose cards make no such change.
 #[inline]
 pub(crate) fn reductions<L: Layout>(
     s: &State<L>,
@@ -84,18 +85,29 @@ pub(crate) fn aimed_reduction<L: Layout>(
     own.saturating_add(rules)
 }
 
-/// What [`reductions`] finds: generic mana off, and the least mana left.
+/// What [`reductions`] finds: generic mana added and taken off, and the least mana left.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Reductions {
+    pub(crate) more: u32,
     pub(crate) less: u32,
     pub(crate) min_mana: u8,
 }
 
 impl Reductions {
     pub(crate) const NONE: Reductions = Reductions {
+        more: 0,
         less: 0,
         min_mana: 0,
     };
+
+    /// `mana` with the increases added, before any reduction (see [CR 601.2f]): "The total cost
+    /// is the mana cost or alternative cost (as determined in rule 601.2b), plus all additional
+    /// costs and cost increases, and minus all cost reductions."
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    pub(crate) fn raised(self, mana: ManaCost) -> ManaCost {
+        mana.map_generic(|n| n.saturating_add(u8::try_from(self.more).unwrap_or(u8::MAX)))
+    }
 }
 
 /// [`reductions`] in a game whose cards make one. Each permanent whose static ability makes
@@ -120,6 +132,10 @@ fn reductions_in_force<L: Layout>(
     let on_battlefield = s.object(source).zone() == Zone::Battlefield;
     let lost = s.abilities_may_be_lost();
     let mut out = Reductions::NONE;
+    // A special action has a cost, but is no activated ability (see CR 116.2).
+    if ability.is_special_action() {
+        return out;
+    }
     for (maker, d) in s.permanents_with_derived() {
         for id in object_rules(s, t, maker).common(rules).iter() {
             let rule = t.rule(id);
@@ -127,7 +143,11 @@ fn reductions_in_force<L: Layout>(
                 unreachable!("a rule change about what an activation costs");
             };
             if cost.targeting.is_some() != aimed.is_some()
-                || (cost.equip_only && !ability.is_equip())
+                || !match cost.only {
+                    CostedAbilities::Any => true,
+                    CostedAbilities::Equip => ability.is_equip(),
+                    CostedAbilities::Exhaust => ability.limit() == Limit::Exhaust,
+                }
                 || (is_mana && !cost.mana_abilities)
                 || !filter::is_for(&rule.players, player, d.controller)
             {
@@ -150,8 +170,15 @@ fn reductions_in_force<L: Layout>(
                     on_battlefield
                         && sources.matches(s, t, source, d.controller, &s.words_of(maker))
                 }
+                AbilitySources::Others(sources) => {
+                    on_battlefield
+                        && (source != maker || s.multiplicity(maker) > 1)
+                        && sources.matches(s, t, source, d.controller, &s.words_of(maker))
+                }
                 AbilitySources::Any => true,
-                AbilitySources::Named(_) => false,
+                // In any zone, as "sources" says (see CR 109.2).
+                AbilitySources::Named(_) => (s.chosen_names(t))
+                    .any(|(chooser, name)| chooser == maker && s.has_name(t, source, name)),
             };
             if reaches
                 && (!lost || maker_of(s, t, maker, id).is_some())
@@ -161,7 +188,14 @@ fn reductions_in_force<L: Layout>(
                 if let Some((_, ability)) = maker_of(s, t, maker, id) {
                     crate::coverage::hit(ability);
                 }
-                out.less = out.less.saturating_add(u32::from(cost.less));
+                // Each of a stack of identical tokens makes the change, and of a stack that is
+                // the source, each but the one activated is another permanent.
+                let itself = source == maker && matches!(cost.sources, AbilitySources::Others(_));
+                let makers = s.multiplicity(maker) - u64::from(itself);
+                let makers = u32::try_from(makers).unwrap_or(u32::MAX);
+                let by = |n: u8| u32::from(n).saturating_mul(makers);
+                out.more = out.more.saturating_add(by(cost.more));
+                out.less = out.less.saturating_add(by(cost.less));
                 out.min_mana = out.min_mana.max(cost.min_mana);
             }
         }
@@ -222,12 +256,28 @@ pub(crate) fn reduced<L: Layout>(
     }
 }
 
+/// Whether a static ability makes `ability` of the object in `source`, which may have no mana in
+/// its cost, cost `player` mana to activate: a mana ability is then never free, whatever its
+/// card says. One test in a game whose cards make no cost higher.
+#[inline]
+pub(crate) fn is_raised<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    source: L::Slot,
+    ability: &Ability,
+) -> bool {
+    t.can(Capability::ActivationTax)
+        && !reduced_mana(s, t, player, source, ability).is_zero()
+        && reductions_in_force(s, t, player, source, ability, None).more > 0
+}
+
 /// The mana in the cost of `ability` of the object in `source`, X as printed, once the
-/// reductions that static abilities make for `player` are taken off: what a mana ability's
+/// increases that static abilities make for `player` are added and their reductions taken off: what a mana ability's
 /// price is as the mana that pays a cost is found, where the activation path's
 /// [`fixed_reduction`] is not on the way. Power Artifact's "Enchanted artifact's activated
 /// abilities cost {2} less to activate." makes "{2}, {T}: Add {C}{C}{C}." cost {1}. The
-/// printed mana, and no search, in a game whose cards make no such reduction.
+/// printed mana, and no search, in a game whose cards make no such change.
 #[inline]
 pub(crate) fn reduced_mana<L: Layout>(
     s: &State<L>,
@@ -237,10 +287,13 @@ pub(crate) fn reduced_mana<L: Layout>(
     ability: &Ability,
 ) -> ManaCost {
     let mana = ability.cost().mana;
-    if mana.generic == 0 || t.rules_of(RuleKind::AbilityCost).is_empty() {
+    if (mana.generic == 0 && !t.can(Capability::ActivationTax))
+        || t.rules_of(RuleKind::AbilityCost).is_empty()
+    {
         return mana;
     }
     let rules = reductions_in_force(s, t, player, source, ability, None);
+    let mana = rules.raised(mana);
     let less = fixed_reduction(mana, 0, rules);
     mana.map_generic(|n| n.saturating_sub(u8::try_from(less).unwrap_or(u8::MAX)))
 }

@@ -57,7 +57,9 @@ pub struct Casting<L: Layout = Small> {
     /// are paid with mana.
     pub phyrexian_life: u8,
     /// Times a repeatable additional cost is paid: replicate or multikicker, as
-    /// [`CastStep::Replicate`] chose (see CR 702.56a and see CR 702.33c).
+    /// [`CastStep::Replicate`] chose (see CR 702.56a and see CR 702.33c). For an ability, which
+    /// has no such cost, it holds [`Casting::activation_increase`] instead, as
+    /// `Pending::Casting` has no room for another field: read it through that method.
     pub replicates: L::Count,
     /// The generic mana reduction determined before any activation costs are paid, and a
     /// spell's emerge or harmonize reduction (see CR 702.119a and see CR 702.180a).
@@ -122,6 +124,23 @@ impl<L: Layout> Casting<L> {
             replicates: L::Count::ZERO,
             activation_reduction: L::Mana::ZERO,
         }
+    }
+
+    /// The generic mana that static abilities add to an activation's cost
+    /// ([`vellum_card::AbilityCost::more`]), determined before any of its costs are paid, as one
+    /// of them may move the permanent that adds it or the ability's own source: 0 for a spell.
+    #[inline]
+    pub fn activation_increase(&self) -> L::Count {
+        match self.kind {
+            CastKind::Activation => self.replicates,
+            CastKind::Spell { .. } | CastKind::Trigger => L::Count::ZERO,
+        }
+    }
+
+    /// Keeps `more` as [`Casting::activation_increase`] of an activation.
+    pub fn set_activation_increase(&mut self, more: L::Count) {
+        debug_assert!(matches!(self.kind, CastKind::Activation));
+        self.replicates = more;
     }
 
     const GRAVEYARD_PERMISSION: u8 = 1 << 7;

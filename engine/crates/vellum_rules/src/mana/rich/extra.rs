@@ -8,12 +8,14 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Small};
 
 use super::super::KINDS;
+use super::super::limits::ExhaustUse;
 use super::terms::Outcome;
 use super::{RichActivation, payability};
 
 /// A class of interchangeable sources the plain classes cannot say: permanents with a priced mana
 /// ability ([`crate::table::is_priced`]) or a mana ability whose product one [`crate::card::ManaSet`] cannot say.
 #[derive(Clone, Debug)]
+#[allow(clippy::struct_excessive_bools)] // Each is one independent fact about the source.
 pub(crate) struct Extra<L: Layout = Small> {
     pub(in crate::mana) members: Bitboard<L::Slot>,
     pub(in crate::mana) count: u8,
@@ -35,13 +37,17 @@ pub(crate) struct Extra<L: Layout = Small> {
     /// activations of their sources that do ([`super::Sources::life`]), so that a payment cannot
     /// make them all.
     pub(in crate::mana) life_bound: bool,
+    /// Whether it activates an exhaust ability while the player may activate one again that was
+    /// activated before, so that when it does so matters ([`super::Sources::reuses`]).
+    pub(in crate::mana) ordered: bool,
 }
 
 impl<L: Layout> Extra<L> {
     /// Whether a payment may activate all of it up front, since more mana never makes a cost
-    /// unpayable: its activations take no mana, nor life the payment may need for others.
+    /// unpayable: its activations take no mana, nor life the payment may need for others, nor
+    /// keep an exhaust ability from being activated again.
     pub(in crate::mana) fn is_free(&self) -> bool {
-        !self.life_bound && self.activations.iter().all(|a| a.price.is_zero())
+        !self.life_bound && !self.ordered && self.activations.iter().all(|a| a.price.is_zero())
     }
 
     /// The most life one of its activations takes.
@@ -96,6 +102,7 @@ pub(super) struct Priced<M> {
     /// Whether it exchanges mana for no more mana, as often as a payment likes
     /// ([`super::exchanges`]).
     pub(super) exchanges: bool,
+    pub(super) exhaust: ExhaustUse,
     pub(super) made: [M; KINDS],
     pub(super) restricted_made: [M; KINDS],
 }

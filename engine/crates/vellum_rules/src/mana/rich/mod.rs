@@ -57,12 +57,13 @@ pub(super) use objects::pays_with_objects;
 pub(super) use outlets::pays_through_outlets;
 pub(crate) use outlets::{Outlet, outlets};
 use payability::each_pool_payment;
+use plans::pays_dfs;
 pub(super) use plans::{each_plan, plan_taps, plans};
 pub(super) use reach::out_of_reach;
 use recount::pays_as_counted;
 pub(super) use recount::pays_with_sources;
 pub(super) use terms::{EvaluatedTerm, RichActivation, collect_extra};
-pub(super) use unlimited::exchanges;
+pub(super) use unlimited::{exchanges, order_exhausts};
 
 /// One activation in a rich plan's sequence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -159,9 +160,12 @@ pub(super) fn has_extra_mana<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Sl
         || has_rich_ability(s, t, slot)
 }
 
+/// Whether the permanent in `slot` has a mana ability the plain classes cannot say: one
+/// planned in sequence whatever the game, or one that a static ability gives a price.
 pub(super) fn has_rich_ability<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     s.abilities(t, slot)
         .any(|(_, a)| crate::table::is_planned(a))
+        || (t.can(Capability::ActivationTax) && super::limits::is_taxed(s, t, slot))
 }
 
 /// Whether `player`, whose funds the plain path found are `funds`, can pay `cost` with none of
@@ -619,62 +623,6 @@ fn add_units(a: &RichSupply, b: &RichSupply) -> RichSupply {
         sum.add(kinds, n);
     }
     sum
-}
-
-/// Whether some order of activations of `extras` beyond those `used` pays `cost` from `pool` and
-/// `restricted`, within `budget`.
-fn pays_dfs<L: Layout>(
-    pool: &RichSupply,
-    restricted: &RichSupply,
-    used: Taps<L>,
-    extras: &[Extra<L>],
-    budget: unlimited::Budget,
-    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
-    seen: &mut Searched,
-) -> Result<bool, Full> {
-    if add_units(pool, restricted).pays(cost) {
-        return Ok(true);
-    }
-    if !seen.insert((
-        used.as_slice().to_vec(),
-        budget,
-        searched_units(pool, restricted),
-    )) {
-        return Ok(false);
-    }
-    for (i, extra) in extras.iter().enumerate() {
-        if used[i] >= extra.count {
-            continue;
-        }
-        let mut next_used = used.clone();
-        next_used[i] += 1;
-        let exchanges = exchanges(extra);
-        for act in &extra.activations {
-            if !act.price.is_zero() && !pool.pays(act.price) {
-                continue;
-            }
-            let Some(budget) = budget.less(act.life, exchanges) else {
-                continue;
-            };
-            let exhausted = each_least_units_payment(pool, act.price, &mut |left| {
-                act.each_units_split(&left, restricted, &mut |next_pool, next_restricted| {
-                    Ok(!pays_dfs(
-                        &next_pool,
-                        &next_restricted,
-                        next_used.clone(),
-                        extras,
-                        budget,
-                        cost,
-                        seen,
-                    )?)
-                })
-            })?;
-            if !exhausted {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
 }
 
 fn each_units_payment<N: Number>(

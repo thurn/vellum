@@ -54,6 +54,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     removal: Option<(ChosenRemoval, Words)>,
     /// The life the ability's cost still takes once its mana is paid ([`owed`]).
     owes: u16,
+    /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
+    exhausts: bool,
     equip: bool,
 }
 
@@ -128,6 +130,7 @@ impl<L: Layout> ActivationPayment<L> {
                 || materials.is_some(),
             removal,
             owes: 0,
+            exhausts: false,
             equip: ability.is_equip(),
         }
     }
@@ -135,6 +138,7 @@ impl<L: Layout> ActivationPayment<L> {
     /// This payment before any part of the cost is paid, which owes the life `paying` does.
     pub(super) fn owing(mut self, paying: Paying<L>) -> Self {
         self.owes = paying.owes();
+        self.exhausts = paying.exhausts;
         self
     }
 
@@ -144,7 +148,7 @@ impl<L: Layout> ActivationPayment<L> {
         } else {
             Paying::NOTHING
         };
-        paying.owing(self.owes)
+        paying.owing(self.owes).exhausting(self.exhausts)
     }
 
     /// Cost matching follows [CR 609.4b]: "this affects only how the player may pay a cost. It doesn't change

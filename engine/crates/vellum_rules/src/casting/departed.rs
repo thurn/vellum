@@ -146,11 +146,11 @@ fn take_back<L: Layout>(
             s.settle_question();
         }
         CastKind::Activation => {
-            s.take_ability_off_stack(sink, place);
+            s.take_ability_off_stack(sink, place)?;
             s.settle_question();
         }
         CastKind::Trigger => {
-            let entry = s.take_ability_off_stack(sink, place);
+            let entry = s.take_ability_off_stack(sink, place)?;
             let entry = entry.expect("the triggered ability being put on the stack");
             s.settle_question();
             let again = StackEntry {

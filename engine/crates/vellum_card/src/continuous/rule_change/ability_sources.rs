@@ -6,7 +6,8 @@ use crate::filter::Filter;
 #[cfg(doc)]
 use super::Governed;
 
-/// The sources whose activated abilities a [`Governed::ActivateAbilities`] is about.
+/// The sources whose activated abilities a [`Governed::ActivateAbilities`] or a
+/// [`Governed::AbilityCosts`] is about.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum AbilitySources {
     /// Those with a name, wherever they are, as "sources with the chosen name" says.
@@ -20,6 +21,9 @@ pub enum AbilitySources {
     /// 'scheme,' it means a permanent of that card type or subtype on the battlefield." So an
     /// artifact card's cycling in a hand is not stopped.
     Matching(Filter),
+    /// The permanents a filter accepts, as [`AbilitySources::Matching`] says, but the one with
+    /// the static ability: "other permanents you control".
+    Others(Filter),
     /// The permanent the Aura or Equipment with the ability is attached to, as "enchanted
     /// artifact" says.
     AttachedTo,
@@ -33,6 +37,7 @@ impl AbilitySources {
         match self {
             AbilitySources::Named(_) => "sources with a chosen name",
             AbilitySources::Matching(_) => "some permanents",
+            AbilitySources::Others(_) => "some other permanents",
             AbilitySources::AttachedTo => "the permanent it is attached to",
             AbilitySources::Any => "any source",
         }

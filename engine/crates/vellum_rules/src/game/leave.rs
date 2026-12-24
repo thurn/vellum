@@ -151,7 +151,7 @@ pub(crate) fn leave<L: Layout>(
         .rposition(|entry| entry.spell().is_none() && entry.controller() == player)
     {
         let mut game = crate::game::Game::new(s, t, sink);
-        if !crate::actions::counter::counter_ability(&mut game, place) {
+        if !crate::actions::counter::counter_ability(&mut game, place)? {
             break;
         }
     }

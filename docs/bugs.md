@@ -6158,3 +6158,22 @@ was not found and fixed in the same session. Newest first.
   `Resolution::described_by` in `engine/crates/vellum_rules/src/resolution.rs`
   stops a debug build when a question's filter is not among the ability's
   filters, so any scenario that asks such a question fails.
+
+- An activated ability whose cost a static ability raises, such as one of the
+  card named for `Skyseer's Chariot`, was paid for and then did nothing: it
+  never went on the stack. `is_standalone_activate` in
+  `engine/crates/vellum_rules/src/mana/priority.rs` says which abilities
+  priority activates as mana abilities, and it accepted every ability with a
+  raised cost. It now asks `is_raised_mana`, which accepts mana abilities alone.
+  Guard: `a_raised_cost_is_paid_and_the_ability_resolves` in
+  `engine/crates/vellum_rules_tests/tests/all/exhaust_again.rs`, and the
+  scenarios of `engine/crates/vellum_cards/src/library/exhaust.rs`.
+
+- In the `Large` layout, a stack of several identical tokens that make activated
+  abilities cost less took off the reduction of only one of them.
+  `reductions_in_force` in
+  `engine/crates/vellum_rules/src/continuous/ability_cost.rs` counted each stack
+  as one permanent. It now multiplies by how many tokens the stack holds, less
+  one where the stack is also the source and the ability speaks of "other"
+  permanents. No check compares the two layouts on such a board, because no
+  implemented card copies one of these permanents many times.

@@ -7,6 +7,7 @@ use vellum_card::CounterKind;
 use crate::card::{Ability, AbilityKind, CostPart, ObjectAbility};
 use crate::layout::Layout;
 use crate::state::State;
+use crate::table::GameTable;
 
 /// What one of the search's counts says is left of a permanent: counters its mana abilities
 /// remove, or the activation a limit allows ("Activate only once each turn.", see CR 602.5b).
@@ -18,13 +19,13 @@ pub(super) enum Uses {
 
 impl Uses {
     /// How many activations are left to the permanent in `slot`.
-    pub(super) fn left<L: Layout>(self, s: &State<L>, slot: L::Slot) -> u64 {
+    pub(super) fn left<L: Layout>(self, s: &State<L>, t: &GameTable, slot: L::Slot) -> u64 {
         match self {
             Uses::Counters(kind) => {
                 vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind))
             }
             Uses::Limit(ability, a) => {
-                u64::from(!super::super::sequences::used_up(s, slot, ability, a))
+                u64::from(!crate::reference::limits::used_up(s, t, slot, ability, a))
             }
         }
     }

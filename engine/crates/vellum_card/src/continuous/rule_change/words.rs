@@ -55,6 +55,10 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             PlayerRules::PROTECTION_FROM_OPPONENTS,
             "protection from each of their opponents",
         ),
+        (
+            PlayerRules::ACTIVATE_EXHAUST_AGAIN,
+            "leave to activate exhaust abilities again",
+        ),
         (PlayerRules::HEXPROOF, "hexproof"),
         (PlayerRules::SHROUD, "shroud"),
         (
@@ -386,6 +390,11 @@ impl RuleChange {
                     format!("{paid}, for number {n} of them each turn")
                 })
             }
+            (Governed::AbilityCosts(cost), _) if cost.more > 0 => format!(
+                "paying {} more to activate the abilities of {}",
+                cost.more,
+                cost.sources.words()
+            ),
             (Governed::AbilityCosts(cost), _) => format!(
                 "paying {} less to activate the abilities of {}",
                 cost.less,

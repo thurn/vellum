@@ -27,7 +27,7 @@ pub(super) struct FreeCapacity {
 
 impl FreeCapacity {
     fn of<L: Layout>(extra: &Extra<L>) -> Option<Self> {
-        if extra.life_bound {
+        if extra.life_bound || extra.ordered {
             return None;
         }
         // The general path checks whether mana produced fits in the layout.

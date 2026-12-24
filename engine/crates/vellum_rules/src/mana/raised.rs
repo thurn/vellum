@@ -1,0 +1,171 @@
+//! Mana abilities at priority whose cost a static ability raises, as "Activated abilities of
+//! sources with the chosen name cost {2} more to activate." does: one with no mana in its cost
+//! then has a price, which is paid before the rest of its cost.
+//!
+//! Whether one whose cost takes life or a counter can be activated now is asked here too.
+//!
+//! Implements: none. Offers the activations of CR 605.3, which `mana::priority` carries out.
+
+use crate::bitboard::Bitboard;
+use crate::card::{Ability, AbilityKind, CostAction, ObjectAbility, Timing};
+use crate::continuous::ability_cost::is_raised;
+use crate::decision::{OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::{Layout, Queue as _};
+use crate::state::State;
+use crate::table::{
+    Capability, GameTable, is_life_price, mana_life, outlet_part, outlet_takes, removed_counter,
+};
+
+use super::limits::used_up;
+use super::outlet::outlet_candidates;
+use super::pool::Funds;
+use super::priority::{mana_price, price_payment};
+use super::sources::{allowed, can_tap, can_untap};
+
+/// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost is raised that
+/// `player` can activate now: the source can pay what the ability's cost asks of it, there are
+/// permanents for a cost that takes others, and their funds pay the price.
+#[cold]
+#[inline(never)]
+pub(super) fn can_activate<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    (ability, a): (ObjectAbility, &Ability),
+    funds: &std::cell::OnceCell<Option<Funds<L>>>,
+) -> bool {
+    let d = s.derived(slot);
+    if a.kind() != AbilityKind::Mana
+        || !is_raised(s, t, player, slot, a)
+        || a.cost().mana.x != 0
+        || (a.cost().does(CostAction::Tap) && !can_tap(s, player, slot, d))
+        || (a.cost().untaps() && !can_untap(s, t, player, slot, d))
+        || removed_counter(a)
+            .is_some_and(|kind| vellum_kernel::Number::is_zero(s.counters_of(slot, kind)))
+        || !crate::game::life::can_pay(s, t, player, mana_life(a))
+        || !allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+        || used_up(s, t, slot, ability, a)
+    {
+        return false;
+    }
+    if let Some((action, chosen)) = outlet_part(a) {
+        let able = outlet_candidates(s, t, player, slot, ability, a, action, &chosen);
+        if s.count_objects(able) < outlet_takes(&chosen).into() {
+            return false;
+        }
+    }
+    let price = mana_price(s, t, player, slot, a);
+    let exclude = kept_from_price(s, t, player, slot, ability, a);
+    (funds.get_or_init(|| Funds::of(s, t, player).ok()).as_ref())
+        .is_some_and(|f| f.pays_without_outlets(s, t, price, exclude, price_payment(a)))
+}
+
+/// Offers each mana ability of the permanent in `slot` whose cost is raised and which `player` can
+/// activate now, but for those priority offers apart from tapping ahead: an outlet and one
+/// activated only as an instant.
+#[cold]
+#[inline(never)]
+pub(super) fn options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    funds: &std::cell::OnceCell<Option<Funds<L>>>,
+    out: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<(), Full> {
+    for (ability, a) in s.abilities(t, slot) {
+        if a.timing() != Timing::AsInstant
+            && outlet_part(a).is_none()
+            && can_activate(s, t, player, slot, (ability, a), funds)
+        {
+            out.push(Opt::Activate { slot, ability })?;
+        }
+    }
+    Ok(())
+}
+
+/// Whether `a` of the permanent in `slot` is a mana ability whose cost is raised. An activated
+/// ability of any other kind has the casting steps to pay its price.
+pub(super) fn is_raised_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &Ability,
+) -> bool {
+    a.kind() == AbilityKind::Mana
+        && (s.controller_or_owner(slot)).is_some_and(|player| is_raised(s, t, player, slot, a))
+}
+
+/// The permanents whose mana may not pay the price of `ability` of the permanent in `slot`: the
+/// source, and where the rest of the cost takes other permanents, those that paying the price
+/// could use up. Tapping one for mana leaves it for a cost that sacrifices it, but not for one
+/// that taps it, and one sacrificed for its mana is left for neither.
+pub(super) fn kept_from_price<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> Bitboard<L::Slot> {
+    let itself = Bitboard::single(slot);
+    if !t.can(Capability::ActivationTax) {
+        return itself;
+    }
+    let Some((action, chosen)) = outlet_part(a) else {
+        return itself;
+    };
+    let able = outlet_candidates(s, t, player, slot, ability, a, action, &chosen);
+    let used_up = able.filter(|other| {
+        action == CostAction::Tap || s.definition(other).facts(t).has_mana_beyond_tap()
+    });
+    itself | used_up
+}
+
+/// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose whole cost is
+/// paying life, with an optional {T} ([`is_life_price`]), that `player` can activate now: they
+/// have the life (see CR 119.4), the source can be tapped if the cost says {T}, and the
+/// ability's mana is unrestricted.
+pub(super) fn is_life_mana_now<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> bool {
+    is_life_price(a)
+        && s.controller(slot) == player
+        && crate::game::life::can_pay(s, t, player, mana_life(a))
+        && a.timing() != Timing::AsInstant
+        && a.spend().is_none()
+        && !is_raised(s, t, player, slot, a)
+        && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
+        && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+        && !used_up(s, t, slot, ability, a)
+}
+
+/// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost removes a
+/// counter from its source ([`removed_counter`]) that `player` can activate now: the source
+/// has such a counter, can be tapped if the cost says {T}, and the ability's mana is
+/// unrestricted.
+pub(super) fn is_counter_mana_now<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> bool {
+    removed_counter(a)
+        .is_some_and(|kind| !vellum_kernel::Number::is_zero(s.counters_of(slot, kind)))
+        && a.timing() != Timing::AsInstant
+        && a.spend().is_none()
+        && !is_raised(s, t, player, slot, a)
+        && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
+        && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+        && !used_up(s, t, slot, ability, a)
+}

@@ -4,8 +4,25 @@ use super::rule_change::{AbilitySources, Governed, RuleChange, When};
 use crate::effect::Players;
 use crate::filter::Filter;
 
-/// "[Sources'] activated abilities cost {N} less to activate": a cost reduction of `less`
-/// generic mana to each activated ability of the sources it names, which a static ability of
+/// Which activated abilities of its sources an [`AbilityCost`] is about.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum CostedAbilities {
+    /// Every activated ability.
+    #[default]
+    Any,
+    /// Equip abilities ([CR 702.6a]): "Equip is an activated ability of Equipment cards."
+    ///
+    /// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
+    Equip,
+    /// Exhaust abilities ([CR 702.177a]): "'Exhaust — [Cost]: [Effect]' means '[Cost]:
+    /// [Effect]. Activate only once.'"
+    ///
+    /// [CR 702.177a]: https://yawgatog.com/resources/magic-rules/#R702177a
+    Exhaust,
+}
+
+/// "[Sources'] activated abilities cost {N} less to activate", or more: a cost reduction of
+/// `less` generic mana, or an increase of `more`, to each activated ability of the sources it names, which a static ability of
 /// another permanent makes. Activating an ability determines its total cost as casting a
 /// spell does ([CR 602.2b]): "The remainder of the process for activating an ability is
 /// identical to the process for casting a spell listed in rules 601.2b-i". So the reduction
@@ -28,11 +45,17 @@ use crate::filter::Filter;
 ///   activate." is [`AbilitySources::Matching`] of creatures you control, for each player.
 /// - Zirda, the Dawnwaker's "Abilities you activate that aren't mana abilities cost {2} less
 ///   to activate." is [`AbilitySources::Any`] for you, without `mana_abilities`.
+/// - Boom Scholar's "Exhaust abilities of other permanents you control cost {2} less to
+///   activate." is [`AbilitySources::Others`] of permanents you control, for each player, with
+///   `only` [`CostedAbilities::Exhaust`].
+/// - Skyseer's Chariot's "Activated abilities of sources with the chosen name cost {2} more to
+///   activate." is [`AbilitySources::Named`], for each player, with `more`. It reaches a source
+///   in any zone, and an ability with no mana in its cost then costs mana.
 ///
 /// With `mana_abilities` false, mana abilities are not reduced.
 ///
-/// With `equip_only`, only equip abilities are reduced ([CR 702.6a]): "Equip is an activated
-/// ability of Equipment cards." `targeting` narrows that to the activations that target an
+/// With `only` [`CostedAbilities::Equip`], only equip abilities are reduced, and `targeting`
+/// narrows that to the activations that target an
 /// object the filter accepts, as "Equip abilities you activate that target Cloud cost {2}
 /// less to activate." does. Targets are chosen before the total cost is found
 /// ([CR 601.2c], [CR 601.2f]), so such a reduction is read from the chosen targets. A source
@@ -43,7 +66,6 @@ use crate::filter::Filter;
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 /// [CR 118.7a]: https://yawgatog.com/resources/magic-rules/#R1187a
 /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
-/// [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct AbilityCost {
     /// The sources whose activated abilities cost less.
@@ -54,8 +76,10 @@ pub struct AbilityCost {
     pub less: u8,
     /// The least mana the reduction leaves in a cost; 0 for no floor.
     pub min_mana: u8,
-    /// Whether only equip abilities cost less.
-    pub equip_only: bool,
+    /// The generic mana each activation costs more, added before any reduction.
+    pub more: u8,
+    /// Which of the sources' activated abilities cost less or more.
+    pub only: CostedAbilities,
     /// The objects an activation must target to cost less; `None` for any activation.
     pub targeting: Option<&'static Filter>,
 }

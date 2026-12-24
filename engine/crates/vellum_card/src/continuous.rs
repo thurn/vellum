@@ -14,7 +14,7 @@ mod player_rules;
 mod pt_signs;
 mod rule_change;
 
-pub use ability_cost::{AbilityCost, names_maker};
+pub use ability_cost::{AbilityCost, CostedAbilities, names_maker};
 pub use duration::{Duration, SourceBound};
 pub use lent::{Lends, Lent, LentFrom};
 pub use mana_change::{Added, ManaChange, Tapped};

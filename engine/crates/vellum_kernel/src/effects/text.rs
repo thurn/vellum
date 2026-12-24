@@ -243,11 +243,13 @@ impl<L: Layout> State<L> {
         self.capture_words(entry)
     }
 
-    /// Clears captured text once neither the stack nor a waiting trigger can read it.
+    /// Clears captured text once neither the stack, a kept entry that left it nor a waiting trigger
+    /// can read it.
     #[inline]
     pub fn settle_captured_words(&mut self) {
         if !self.captured_words.is_empty()
             && self.stack.is_empty()
+            && self.departed_spells().is_empty()
             && !self
                 .triggers
                 .iter()

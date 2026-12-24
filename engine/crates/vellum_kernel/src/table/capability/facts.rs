@@ -292,7 +292,7 @@ fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
 
 /// The counts of the spans the cards of `defs` read ([`Amount::Tally`]), for the table to
 /// give each a place ([`crate::trackers::Tallies`]), and whether a static ability reads one as
-/// its layer applies. A tally compared only for whether it happened this turn is read from
+/// its layer applies or as the layers find the rule changes in force for each player. A tally compared only for whether it happened this turn is read from
 /// its flag and needs no place ([`Tally::reads_flag`]). It looks where the capabilities are
 /// found ([`facts_read_by`]): each face's abilities and granted abilities, the conditions of
 /// the face and its casting options, and the abilities those options trigger.
@@ -310,7 +310,11 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             }
             let mut seen = false;
             ability.walk(&mut tally_reader(&mut reads, &mut seen));
-            if seen && ability.layer().is_some() {
+            // The rule changes in force for each player are found with the layers.
+            let changes_players = ability
+                .rule()
+                .is_some_and(|rule| matches!(rule.what, Governed::Player(_)));
+            if seen && (ability.layer().is_some() || changes_players) {
                 layers = true;
             }
         }
@@ -493,6 +497,10 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::AbilityCosts(_)),
         Capability::AbilityCostReduction,
     );
+    // A mana ability whose cost is raised has a price, whatever its card says.
+    if matches!(rule.what, Governed::AbilityCosts(cost) if cost.more > 0) {
+        found |= Capability::ActivationTax.bit() | Capability::PricedMana.bit();
+    }
     found |= Capabilities::when(
         matches!(
             rule.what,

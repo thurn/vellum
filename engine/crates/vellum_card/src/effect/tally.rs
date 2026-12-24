@@ -91,6 +91,9 @@ pub enum Tally {
     ///
     /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
     CardsLeftGraveyard,
+    /// The exhaust abilities the player began to activate, mana abilities included: Elvish
+    /// Refueler's "as long as you haven't activated an exhaust ability this turn".
+    ExhaustActivations,
 }
 
 /// When a [`Tally`] is counted over.

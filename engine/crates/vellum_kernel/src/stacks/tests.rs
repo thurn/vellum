@@ -468,7 +468,11 @@ fn a_target_changed_to_an_ability_above_is_repaired_when_it_leaves() {
         s.put_on_stack(&mut Sink::off(), naming(place)).unwrap();
     }
     let target = |s: &State<Large>, place: usize| s.stack()[place].targets.as_slice()[0];
-    assert!(s.take_ability_off_stack(&mut Sink::off(), 2).is_some());
+    assert!(
+        s.take_ability_off_stack(&mut Sink::off(), 2)
+            .unwrap()
+            .is_some()
+    );
     assert_eq!(target(&s, 0).as_ability(), Some(AbilityTarget::At(2)));
     assert_eq!(target(&s, 1).as_ability(), Some(AbilityTarget::Gone));
     assert!(s.take_top_of_stack().is_some());

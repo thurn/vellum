@@ -4,8 +4,8 @@
 //! earlier scenario numbers stay unchanged.
 
 use vellum_card::{
-    Ability, AbilityKind, CardDef, CostAction, Filter, Governed, Objects, PlayerRules, Seat,
-    TriggerEvent, Types, When,
+    Ability, AbilityKind, CardDef, CostAction, CostedAbilities, Filter, Governed, Objects,
+    PlayerRules, Seat, TriggerEvent, Types, When,
 };
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1};
@@ -43,8 +43,8 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     }) if rule.when == When::Never => {
                         uncounterable_openings(def, place, filter, out);
                     }
-                    Governed::AbilityCosts(_) => {
-                        ability_cost_openings(def, place, out);
+                    Governed::AbilityCosts(cost) => {
+                        ability_cost_openings(def, place, cost.only, out);
                     }
                     _ => {}
                 }
@@ -264,9 +264,39 @@ fn uncounterable_openings(
 
 /// Exercise `Governed::AbilityCosts`: activate a `{3}{U}` creature ability for each player,
 /// `{2}` and `{1}` creature abilities for player 0 (exposing `less` and `min_mana`), and a
-/// `{1}` noncreature artifact ability for player 0 (exposing the source filter).
-fn ability_cost_openings(def: &'static CardDef, place: Place, out: &mut Vec<Opening>) {
-    let cases = [
+/// `{1}` noncreature artifact ability for player 0 (exposing the source filter). `only` says
+/// which abilities the change is about.
+fn ability_cost_openings(
+    def: &'static CardDef,
+    place: Place,
+    only: CostedAbilities,
+    out: &mut Vec<Opening>,
+) {
+    // Exhaust abilities of {3} and {5}, for a change to what those alone cost.
+    let exhausts = [
+        (
+            P0,
+            names::MAI_JADED_EDGE,
+            1u8,
+            3,
+            "activate {3} exhaust ability as P0",
+        ),
+        (
+            P1,
+            names::MAI_JADED_EDGE,
+            1u8,
+            3,
+            "activate {3} exhaust ability as P1",
+        ),
+        (
+            P0,
+            names::HOG_MONKEY,
+            1u8,
+            5,
+            "activate {5} exhaust ability as P0",
+        ),
+    ];
+    let every = [
         (
             P0,
             names::WITNESS_OF_TOMORROWS,
@@ -303,7 +333,13 @@ fn ability_cost_openings(def: &'static CardDef, place: Place, out: &mut Vec<Open
             "activate {1} artifact ability as P0",
         ),
     ];
-    for (player, card, ability_ix, islands, label) in cases {
+    let exhausts = (exhausts.into_iter()).filter(|_| only == CostedAbilities::Exhaust);
+    // An exhaust-only change shows that it spares other abilities with those that ask nothing as
+    // they resolve: XMage has no script for a scry's choice here.
+    let every = (every.into_iter()).filter(|&(_, card, ..)| {
+        only != CostedAbilities::Exhaust || card != names::WITNESS_OF_TOMORROWS
+    });
+    for (player, card, ability_ix, islands, label) in every.chain(exhausts) {
         if def.name == card {
             continue;
         }

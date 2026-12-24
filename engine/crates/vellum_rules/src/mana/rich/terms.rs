@@ -20,6 +20,7 @@ use crate::table::{
 };
 
 use super::super::changes::{self, MatchingChanges, Product};
+use super::super::limits::ExhaustUse;
 use super::super::remembered::{self, Paying};
 use super::super::sources::{allowed, can_tap, may_sacrifice_for_mana};
 use super::super::{KINDS, max_extras};
@@ -67,6 +68,9 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether the ability can be activated only once (exhaust), so a payment spends it only
     /// where no other plan pays ([`super::spends_limited`]).
     pub(super) limited: bool,
+    /// Whether it is an exhaust ability, activated before or not: the order of those matters
+    /// ([`super::unlimited::Budget::exhausting`]).
+    pub(super) exhaust: ExhaustUse,
     /// The kind of counter its cost removes from its source ([`removed_counter`]).
     pub(super) removes: Option<CounterKind>,
     /// Whether an amount it makes is counted from the game, as "for each creature you control"
@@ -243,7 +247,13 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             ability: None,
             intrinsic: 1 << k,
             replacement: None,
-            price: ManaCost::NONE,
+            price: crate::continuous::ability_cost::reduced_mana(
+                s,
+                t,
+                player,
+                slot,
+                &vellum_card::INTRINSIC_MANA[k],
+            ),
             terms: [EvaluatedTerm::default(); 8],
             own_term_count: 0,
             term_count: 0,
@@ -254,6 +264,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             rider: false,
             conditional: false,
             limited: false,
+            exhaust: ExhaustUse::None,
             removes: None,
             counted: false,
             life: 0,
@@ -295,7 +306,8 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             || (a.cost().untaps() && !super::super::sources::can_untap(s, t, player, slot, d))
             || a.timing() == Timing::AsInstant
             || !allowed(s, t, slot, a, player, || s.ability_words(slot, obj_ability))
-            || super::super::limits::used_up(s, slot, obj_ability, a)
+            || super::super::limits::used_up(s, t, slot, obj_ability, a)
+            || (paying.exhausts && ExhaustUse::of(s, slot, obj_ability, a) == ExhaustUse::Again)
         {
             continue;
         }
@@ -417,6 +429,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         repeats: false,
         unlimited: false,
         life_bound: false,
+        ordered: false,
     });
     Ok(has_restricted)
 }
@@ -485,6 +498,7 @@ fn push_repeated<L: Layout>(
         repeats: true,
         unlimited,
         life_bound: false,
+        ordered: false,
     });
     Ok(())
 }
@@ -563,6 +577,7 @@ fn eval_activation<L: Layout>(
         rider,
         conditional: a.condition().is_some(),
         limited: a.limit().is_once(),
+        exhaust: ExhaustUse::of(s, slot, obj_ability, a),
         removes: removed_counter(a),
         counted: (a.product().iter()).any(|term| !matches!(term.amount, Amount::Fixed(_))),
         life: mana_life(a),

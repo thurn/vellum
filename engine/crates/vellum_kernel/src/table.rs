@@ -407,13 +407,7 @@ impl GameTable {
                 .flat_map(|f| f.abilities)
                 .any(|a| a.needs().is_some())
         });
-        let faces: Vec<_> = defs
-            .iter()
-            .map(|d| {
-                let of = |i: usize| d.faces.get(i).map_or(FaceFacts::NONE, FaceFacts::of);
-                [of(0), of(1)]
-            })
-            .collect();
+        let faces = face_facts::of_cards(&defs, capabilities);
         let (face_rules, rules) = rule_changes.of_cards(&defs);
         let face_subtypes = subtypes.of_cards(&defs);
         let layer_faces = (0..defs.len())
@@ -641,7 +635,7 @@ impl GameTable {
     pub fn facts(&self, card: impl CardId, face: FaceIx) -> FaceFacts {
         match self.faces[card.index()].get(usize::from(face.get())) {
             Some(&facts) => facts,
-            None => FaceFacts::of(self.def(card).face(face)),
+            None => FaceFacts::in_game(self.def(card).face(face), self.capabilities),
         }
     }
 

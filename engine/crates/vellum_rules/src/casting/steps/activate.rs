@@ -3,6 +3,7 @@
 //! Implements: none. Starts the casting machine for an activated ability.
 
 use crate::card::ObjectAbility;
+use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -14,7 +15,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::AbilityKey;
 
-use super::super::costs::locked_activation_reduction;
+use super::super::costs::lock_activation_changes;
 use super::super::parts;
 use super::super::phyrexian;
 use super::super::timing::activated;
@@ -45,6 +46,9 @@ pub(crate) fn begin_activate<L: Layout>(
     let (card, face) = source.record(t);
     if a.limit() != crate::card::Limit::None && t.can(Capability::AbilityUsedThisTurn) {
         s.mark_limited_use(slot, a.limit(), AbilityKey::of(ability))?;
+        if a.limit() == crate::card::Limit::Exhaust {
+            rule_change::exhaust_begun(s, t, player)?;
+        }
     }
     if a.is_loyalty()
         && let Some(permanent) = s.permanent_at(slot)
@@ -86,7 +90,7 @@ pub(crate) fn begin_activate<L: Layout>(
     };
     let mut c = Casting::new(player, CastKind::Activation, step);
     if t.can(Capability::AbilityCostReduction) {
-        c.activation_reduction = locked_activation_reduction(s, t, player, slot, a)?;
+        lock_activation_changes(s, t, slot, a, &mut c)?;
     }
     if matches!(c.step, CastStep::Phyrexian) {
         phyrexian::settle(s, t, &mut c)?;

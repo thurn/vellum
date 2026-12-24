@@ -39,7 +39,8 @@ use crate::query::Copiable;
 use crate::replacement::event::{self, Event, EventKind, MatchedEvent, Reason, Sink};
 use crate::resolution::Resolution;
 use crate::state::{
-    AbilityTarget, ObjectRef, Shares, StackEntry, StackItem, State, Target, TargetPlace, Zone,
+    AbilityTarget, DepartedSpell, ObjectRef, Shares, StackEntry, StackItem, State, Target,
+    TargetPlace, Zone,
 };
 use crate::table::Capability;
 use crate::table::GameTable;
@@ -53,8 +54,10 @@ const TARGETED_BATCH_CAP: u64 = 64;
 /// ...]. You may choose new targets for the copies" (CR 707.10). Each spell still on the stack
 /// is copied `count` times, the spells in the order their entries are on the stack, from the
 /// bottom. The ability's own spell that has left the stack, as a storm trigger's countered
-/// spell has, and the spell that made the ability trigger are copied as they last existed there
-/// ([`State::departed_spell`]), since the ability exists independently of them (see [CR 113.7a]) and uses its last known information
+/// spell has, the spell that made the ability trigger, and the ability it triggered on the
+/// activation of are copied as they last existed there ([`State::departed_spell`],
+/// [`State::departed_ability`]), since the ability exists independently of them (see [CR 113.7a])
+/// and uses its last known information
 /// (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
 /// information." The player `controller` names puts the copies on the stack, so controls and
 /// owns them and chooses their new targets ([CR 707.10]): "A copy of a spell is owned by the
@@ -90,11 +93,89 @@ pub(crate) fn instruction<L: Layout>(
     // spell or ability making the copy (see CR 612.1), as they are now.
     let addition = except.map(|ix| Addition::new(entry.card(), entry.face(), ix));
     let words = run.state().entry_words(entry);
-    // The ability's own spell, or the one whose cast made it trigger ("whenever you cast a
-    // spell, copy it"), may have been countered in response.
-    let spell = match spells {
-        Objects::This => entry.source(),
-        Objects::TriggeredOn => entry.info().and_then(|info| info.object),
+    let departed = departed_original(run, spells);
+    let copies = Copies {
+        count,
+        controller,
+        addition,
+        words,
+        new_targets,
+    };
+    let mut made = Bitboard::EMPTY;
+    let divides = run
+        .game()
+        .table
+        .can(crate::table::Capability::DividesDamage);
+    // The copies go on above the entries there now, whose places stay as they are.
+    for place in 0..run.state().stack().len() {
+        let original = run.state().stack()[place].clone();
+        if place < 64 && abilities & (1 << place) != 0 {
+            // "This ability can't be copied": it was a legal target all the same.
+            if !(original.ability_in(run.game().table)).is_some_and(Ability::refuses_copies) {
+                let modes = run.state().entry_modes(&original);
+                let shares = run.state().stack_shares(place);
+                copies.make_ability(run, &original, modes, &shares)?;
+            }
+            continue;
+        }
+        let Some(slot) = (original.spell())
+            .map(|spell| spell.slot)
+            .filter(|&slot| chosen.contains(slot))
+        else {
+            continue;
+        };
+        let what = run.state().copiable(slot);
+        let modes = if run.game().table.can(crate::table::Capability::ModalSpells) {
+            run.state().spell_modes(slot)
+        } else {
+            ModePicks::default()
+        };
+        let shares = if divides {
+            run.state().stack_shares(place)
+        } else {
+            Shares::default()
+        };
+        copies.make(run, &original, what, modes, &shares, &mut made)?;
+    }
+    if let Some(row) = departed {
+        if row.entry.spell().is_none() {
+            copies.make_ability(run, &row.entry, row.modes, &row.damage_shares)?;
+            return Ok(Outcome::acted_on(run.state(), made));
+        }
+        copies.make(
+            run,
+            &row.entry,
+            row.copiable,
+            row.modes,
+            &row.damage_shares,
+            &mut made,
+        )?;
+    }
+    Ok(Outcome::acted_on(run.state(), made))
+}
+
+/// What `spells` names that has left the stack, as it last existed there, for an [`instruction`]
+/// to copy: the ability's own spell, or the ability it triggered on.
+fn departed_original<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    spells: Objects,
+) -> Option<DepartedSpell<L>> {
+    let entry = &run.resolution().entry;
+    match spells {
+        Objects::This => (entry.source())
+            .filter(|&source| run.state().spell(source).is_none())
+            .and_then(|source| run.state().departed_spell(source))
+            .cloned(),
+        // "Whenever you cast a spell, copy it" and "when you next activate an exhaust ability,
+        // copy it", of a spell or an ability that was countered in response.
+        Objects::TriggeredOn => {
+            let info = *entry.info()?;
+            let state = run.state();
+            (info.object.filter(|&spell| state.spell(spell).is_none()))
+                .and_then(|spell| state.departed_spell(spell))
+                .or_else(|| state.departed_ability(info))
+                .cloned()
+        }
         Objects::Target(_)
         | Objects::AttachedTo
         | Objects::Those
@@ -124,63 +205,7 @@ pub(crate) fn instruction<L: Layout>(
         | Objects::Everywhere(_)
         | Objects::Paid(_)
         | Objects::Other(_) => None,
-    };
-    let departed = spell
-        .filter(|&spell| run.state().spell(spell).is_none())
-        .and_then(|spell| run.state().departed_spell(spell))
-        .cloned();
-    let copies = Copies {
-        count,
-        controller,
-        addition,
-        words,
-        new_targets,
-    };
-    let mut made = Bitboard::EMPTY;
-    let divides = run
-        .game()
-        .table
-        .can(crate::table::Capability::DividesDamage);
-    // The copies go on above the entries there now, whose places stay as they are.
-    for place in 0..run.state().stack().len() {
-        let original = run.state().stack()[place].clone();
-        if place < 64 && abilities & (1 << place) != 0 {
-            // "This ability can't be copied": it was a legal target all the same.
-            if !(original.ability_in(run.game().table)).is_some_and(Ability::refuses_copies) {
-                copies.make_ability(run, place, &original)?;
-            }
-            continue;
-        }
-        let Some(slot) = (original.spell())
-            .map(|spell| spell.slot)
-            .filter(|&slot| chosen.contains(slot))
-        else {
-            continue;
-        };
-        let what = run.state().copiable(slot);
-        let modes = if run.game().table.can(crate::table::Capability::ModalSpells) {
-            run.state().spell_modes(slot)
-        } else {
-            ModePicks::default()
-        };
-        let shares = if divides {
-            run.state().stack_shares(place)
-        } else {
-            Shares::default()
-        };
-        copies.make(run, &original, what, modes, &shares, &mut made)?;
     }
-    if let Some(row) = departed {
-        copies.make(
-            run,
-            &row.entry,
-            row.copiable,
-            row.modes,
-            &row.damage_shares,
-            &mut made,
-        )?;
-    }
-    Ok(Outcome::acted_on(run.state(), made))
 }
 
 /// How an [`instruction`] makes the copies of each spell it copies.
@@ -202,11 +227,10 @@ impl<L: Layout> Copies<L> {
     fn make_ability(
         &self,
         run: &mut Run<'_, '_, L>,
-        place: usize,
         original: &StackEntry<L>,
+        modes: ModePicks,
+        shares: &Shares<L>,
     ) -> Result<(), Stop> {
-        let modes = run.state().entry_modes(original);
-        let shares = run.state().stack_shares(place);
         for _ in 0..self.count.to_u64() {
             let (game, resolution) = run.resolving();
             let mut copy = original.clone();

@@ -12,6 +12,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 
+use super::super::limits::ExhaustUse;
 use super::super::sources::Sources;
 use super::super::units::symbol_kinds;
 use super::super::{KINDS, Taps};
@@ -202,12 +203,39 @@ pub(super) fn order_matters<M: UnsignedNumber>(options: &[Priced<M>], chosen: &[
     })
 }
 
+/// Whether the activations `order` of `options` make an exhaust ability activated before again
+/// only as the first exhaust ability of them all (see CR 702.177b).
+pub(super) fn exhausts_in_order<M>(options: &[Priced<M>], order: &[usize]) -> bool {
+    (order.iter())
+        .map(|&i| options[i].exhaust)
+        .filter(|&exhaust| exhaust != ExhaustUse::None)
+        .skip(1)
+        .all(|exhaust| exhaust == ExhaustUse::First)
+}
+
+/// Notes whether `sources` has an exhaust ability that may be activated again, and then which of
+/// its extras have to wait for it ([`Extra::ordered`]).
+#[inline]
+pub(in crate::mana) fn order_exhausts<L: Layout>(sources: &mut Sources<L>) {
+    let has =
+        |e: &Extra<L>, is: fn(ExhaustUse) -> bool| e.activations.iter().any(|a| is(a.exhaust));
+    if !(sources.extras.iter()).any(|e| has(e, |exhaust| exhaust == ExhaustUse::Again)) {
+        return;
+    }
+    sources.reuses = true;
+    for e in &mut sources.extras {
+        e.ordered = has(e, |exhaust| exhaust != ExhaustUse::None);
+    }
+}
+
 /// What the activations a search makes may take together: life, and for a search that asks how
 /// few exchanges pay ([`fewest_exchanges`]), exchanges. `u64::MAX` bounds nothing.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct Budget {
     pub(super) life: u64,
     exchanges: u64,
+    /// Whether an exhaust ability activated before may still be activated again.
+    reuses: bool,
 }
 
 impl Budget {
@@ -215,6 +243,7 @@ impl Budget {
         Budget {
             life: sources.life.unwrap_or(u64::MAX),
             exchanges: sources.exchanges.unwrap_or(u64::MAX),
+            reuses: sources.reuses,
         }
     }
 
@@ -224,7 +253,21 @@ impl Budget {
         Some(Budget {
             life: self.life.checked_sub(life.into())?,
             exchanges: self.exchanges.checked_sub(exchange.into())?,
+            ..self
         })
+    }
+
+    /// What is left after an activation that is `exhaust`, `None` where it would activate an
+    /// exhaust ability again after another was activated (see CR 702.177b).
+    pub(super) fn exhausting(self, exhaust: ExhaustUse) -> Option<Self> {
+        match exhaust {
+            ExhaustUse::None => Some(self),
+            ExhaustUse::Again if !self.reuses => None,
+            ExhaustUse::First | ExhaustUse::Again => Some(Budget {
+                reuses: false,
+                ..self
+            }),
+        }
     }
 }
 

@@ -13,7 +13,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 12] = [
+pub(super) const ALL: [Act; 13] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -26,6 +26,7 @@ pub(super) const ALL: [Act; 12] = [
     Act::Earthbends,
     Act::Firebends,
     Act::Waterbends,
+    Act::ActivatesExhaust,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -84,7 +85,18 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             out.stimuli.push(Stimulus::Keep);
             Some(out)
         }
-        Act::Scry
+        // Mai, Jaded Edge's second ability is an exhaust ability that costs {3}.
+        Act::ActivatesExhaust => {
+            let mai = ("activate an exhaust ability", names::MAI_JADED_EDGE, 1);
+            let mut out = activate_other(def, place, player, mai);
+            for _ in 0..3 {
+                out.permanent(player, names::MOUNTAIN);
+            }
+            Some(out)
+        }
+        // The rules library plays an exhaust mana ability, which a player floats by hand.
+        Act::ActivatesExhaustMana
+        | Act::Scry
         | Act::Surveil
         | Act::SearchOwnLibrary
         | Act::Expend

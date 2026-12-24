@@ -193,7 +193,10 @@ impl Ctx {
                 return abilities_of(&sources, rule.when, mana_abilities);
             }
             Governed::ActivateAbilities {
-                sources: sources @ (AbilitySources::AttachedTo | AbilitySources::Any),
+                sources:
+                    sources @ (AbilitySources::Others(_)
+                    | AbilitySources::AttachedTo
+                    | AbilitySources::Any),
                 mana_abilities,
             } => {
                 let sources = self.activated_abilities_of(sources, &who);

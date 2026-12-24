@@ -21,6 +21,7 @@ use crate::card::CostAction;
 use crate::fixed::Full;
 use crate::layout::Layout;
 
+use super::super::super::limits::ExhaustUse;
 use super::super::super::sources::Sources;
 use super::super::each_units_payment;
 use super::{Position, RichSupply, Search};
@@ -131,7 +132,12 @@ impl<L: Layout> Search<'_, L> {
             return Ok(());
         };
         for act in
-            (extra.activations.iter()).filter(|a| !(a.consumed || extra.life_bound && a.life != 0))
+            // An exhaust ability is left to the other sources where their order matters.
+            (extra.activations.iter()).filter(|a| {
+                !(a.consumed
+                    || extra.life_bound && a.life != 0
+                    || extra.ordered && a.exhaust != ExhaustUse::None)
+            })
         {
             each_units_payment(pool, act.price, &mut |left| {
                 act.each_units_split(&left, restricted, &mut |p, r| {
@@ -156,7 +162,7 @@ impl<L: Layout> Search<'_, L> {
             .extras
             .iter()
             // Where life is short, which activations take it is left to the other sources.
-            .filter(|e| e.repeats && !e.life_bound && e.members.contains(slot))
+            .filter(|e| e.repeats && !e.life_bound && !e.ordered && e.members.contains(slot))
         {
             if extra.count == 0 {
                 continue;

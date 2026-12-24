@@ -1,6 +1,7 @@
 //! Triggers on what a player does: commits a crime, casts or copies a spell, sacrifices a
 //! permanent, cycles a card, and the acts of [`TriggerEvent::Acts`]: scrying, surveilling,
-//! searching one's library, crewing and saddling, day and night changing.
+//! searching one's library, activating an exhaust ability, crewing and saddling, day and night
+//! changing.
 
 use super::{Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
@@ -122,6 +123,18 @@ crate::bit_kinds! {
         ///
         /// [CR 701.67c]: https://yawgatog.com/resources/magic-rules/#R70167c
         Waterbends,
+        /// A player activates an exhaust ability that isn't a mana ability
+        /// ([CR 702.177a]): "'Exhaust — [Cost]: [Effect]' means '[Cost]: [Effect]. Activate only
+        /// once.'" It happens once the costs are paid, so an ability that triggers on it goes on
+        /// the stack above the exhaust ability and resolves first. The trigger records that
+        /// ability, which "copy it" names ([`crate::Objects::TriggeredOn`]).
+        ///
+        /// [CR 702.177a]: https://yawgatog.com/resources/magic-rules/#R702177a
+        ActivatesExhaust,
+        /// A player activates an exhaust ability that is a mana ability. It never uses the stack
+        /// (see CR 605.3b), so there is no ability on it to record, and "an exhaust ability that
+        /// isn't a mana ability" listens for [`Act::ActivatesExhaust`] alone.
+        ActivatesExhaustMana,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u16;
@@ -144,7 +157,9 @@ impl Act {
             | Act::BecomesCrewed
             | Act::BecomesSaddled
             | Act::DayNightChanges
-            | Act::Expend => None,
+            | Act::Expend
+            | Act::ActivatesExhaust
+            | Act::ActivatesExhaustMana => None,
         }
     }
 
@@ -164,7 +179,11 @@ impl Acts {
     pub const PLAYERS: Acts = Acts::of(Act::Scry)
         .or(Acts::of(Act::Surveil))
         .or(Acts::of(Act::SearchOwnLibrary))
+        .or(Acts::EXHAUSTS)
         .or(Acts::BENDS);
+    /// Activating an exhaust ability, a mana ability or not.
+    pub const EXHAUSTS: Acts =
+        Acts::of(Act::ActivatesExhaust).or(Acts::of(Act::ActivatesExhaustMana));
     /// The four bending acts, which "whenever you waterbend, earthbend, firebend, or airbend"
     /// listens for.
     pub const BENDS: Acts = Acts::of(Act::Airbends)
@@ -239,6 +258,19 @@ impl Trigger {
     /// Librarian's "Whenever an opponent searches their library".
     pub const fn searches_library(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::SearchOwnLibrary))
+    }
+
+    /// "Whenever [whose] activate an exhaust ability", mana abilities included: Adrenaline
+    /// Jockey's and Rangers' Refueler's.
+    pub const fn activates_exhaust(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::EXHAUSTS)
+    }
+
+    /// "Whenever [whose] activate an exhaust ability that isn't a mana ability": Pit Automaton's
+    /// "When you next activate an exhaust ability that isn't a mana ability this turn, copy it",
+    /// where "it" is [`crate::Objects::TriggeredOn`].
+    pub const fn activates_exhaust_not_for_mana(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::ActivatesExhaust))
     }
 
     /// "Whenever [whose] expend N" ([`TriggerEvent::Expends`]): Bark-Knuckle Boxer's and

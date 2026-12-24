@@ -690,6 +690,11 @@ vellum_card::bit_kinds! {
         /// payment that its restriction accepts looks for one among each permanent's granted
         /// abilities too.
         GrantsRestrictedMana = 172,
+        /// A static ability makes some activated abilities, mana abilities among them, cost more
+        /// to activate ([`vellum_card::AbilityCost::more`]). A mana ability with no mana in its
+        /// cost may then have a price, so no face is a plain source whatever the game does
+        /// ([`super::FaceFacts::mana`]), and the mana solver reads each permanent's prices.
+        ActivationTax = 173,
     }
     numbers below Capabilities::BITS;
 }

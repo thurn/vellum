@@ -93,6 +93,19 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "search your library"
         });
     }
+    if acts.has(Act::ActivatesExhaustMana) {
+        verbs.push(if third {
+            "activates an exhaust ability"
+        } else {
+            "activate an exhaust ability"
+        });
+    } else if acts.has(Act::ActivatesExhaust) {
+        verbs.push(if third {
+            "activates an exhaust ability that isn't a mana ability"
+        } else {
+            "activate an exhaust ability that isn't a mana ability"
+        });
+    }
     // In the order Avatar Aang names them.
     for (act, you, they) in [
         (Act::Waterbends, "waterbend", "waterbends"),

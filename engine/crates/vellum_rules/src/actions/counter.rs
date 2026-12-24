@@ -52,13 +52,15 @@ pub fn counter<L: Layout>(game: &mut Game<'_, L>, spell: Spell<L>, to: Zone) -> 
 /// (see [CR 603.7b](https://yawgatog.com/resources/magic-rules/#R6037b)): "A delayed triggered
 /// ability will trigger only once—the next time its trigger event occurs—unless it has a
 /// stated duration". Returns whether it was countered.
-pub(crate) fn counter_ability<L: Layout>(game: &mut Game<'_, L>, place: usize) -> bool {
+pub(crate) fn counter_ability<L: Layout>(
+    game: &mut Game<'_, L>,
+    place: usize,
+) -> Result<bool, Full> {
     if L::Batch::SUPPORTED && game.state.decrement_stack_batch(place) {
-        return true;
+        return Ok(true);
     }
-    game.state
-        .take_ability_off_stack(game.sink, place)
-        .is_some()
+    let countered = game.state.take_ability_off_stack(game.sink, place)?;
+    Ok(countered.is_some())
 }
 
 /// The topmost entry on the stack among the spells `spells` and the abilities at the places
@@ -120,7 +122,7 @@ pub(crate) fn into_instruction<L: Layout>(
             let controller = run.state().stack()[place].controller();
             let table = run.game().table;
             if !rule_change::protects_abilities(run.state(), table, controller) {
-                counter_ability(run.game(), place);
+                counter_ability(run.game(), place)?;
             }
         }
     }

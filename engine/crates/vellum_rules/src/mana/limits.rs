@@ -3,12 +3,17 @@
 //!
 //! Implements: none. Reads for the mana solver the limits the casting module implements.
 
-use crate::card::{Ability, Limit, ObjectAbility, Words};
+use crate::card::{Ability, AbilityKind, Act, INTRINSIC_MANA, Limit, ObjectAbility, Words};
+use crate::continuous::ability_cost::is_raised;
+use crate::continuous::rule_change;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::EventKind;
 use crate::state::State;
+#[cfg(doc)]
+use crate::table::Capability;
 use crate::table::GameTable;
 use vellum_kernel::memos::AbilityKey;
 
@@ -52,12 +57,15 @@ pub(super) fn allowed<L: Layout>(
 /// (`crate::table::is_planned`), never a plain source. The use is kept under the
 /// ability's [`AbilityKey`], so a limited ability the permanent was granted, has from a card
 /// under it or was lent is limited as its own is, and apart from its own at the same index.
+/// An exhaust ability that an effect lets the player activate again
+/// ([`rule_change::exhausts_again`]) has not reached its limit.
 ///
 /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
 /// [CR 702.177a]: https://yawgatog.com/resources/magic-rules/#R702177a
 #[inline]
 pub(super) fn used_up<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     slot: L::Slot,
     ability: ObjectAbility,
     a: &Ability,
@@ -67,21 +75,86 @@ pub(super) fn used_up<L: Layout>(
         return false;
     }
     let key = AbilityKey::of(ability);
-    if limit.is_once() {
+    if limit == Limit::Exhaust {
+        s.ability_used_once(slot, key) && !again(s, t, slot)
+    } else if limit.is_once() {
         s.ability_used_once(slot, key)
     } else {
         s.ability_used_this_turn(slot, key)
     }
 }
 
+/// Whether a static ability makes a mana ability of the permanent in `slot`, or an intrinsic one
+/// of its basic land types, cost mana that its card doesn't say, as "Activated abilities of
+/// sources with the chosen name cost {2} more to activate" does. Asked only in a game with
+/// [`Capability::ActivationTax`]: only the planner of priced mana abilities plans such a source.
+#[cold]
+#[inline(never)]
+pub(super) fn is_taxed<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let Some(player) = s.controller_or_owner(slot) else {
+        return false;
+    };
+    let intrinsic = s.intrinsic_mana(t, slot);
+    (s.abilities(t, slot).map(|(_, a)| a))
+        .filter(|a| a.kind() == AbilityKind::Mana)
+        .chain((intrinsic != 0).then_some(&INTRINSIC_MANA[0]))
+        .any(|a| is_raised(s, t, player, slot, a))
+}
+
+/// Whether an effect lets the controller of the permanent in `slot` activate its exhaust
+/// abilities again.
+#[cold]
+#[inline(never)]
+fn again<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    (s.controller_or_owner(slot)).is_some_and(|player| rule_change::exhausts_again(s, t, player))
+}
+
+/// What activating a mana ability does to the exhaust abilities a payment may still activate
+/// where an effect lets the player activate them again as long as they haven't activated one this
+/// turn (see [CR 702.177b]): "Such an effect allows that action only if you haven't begun to
+/// activate an exhaust ability this turn."
+///
+/// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub(super) enum ExhaustUse {
+    /// It is no exhaust ability.
+    #[default]
+    None,
+    /// An exhaust ability not activated before: such an effect lets no other be activated
+    /// again after it.
+    First,
+    /// One activated before, which only such an effect lets be activated again, before any
+    /// other exhaust ability.
+    Again,
+}
+
+impl ExhaustUse {
+    pub(super) fn of<L: Layout>(
+        s: &State<L>,
+        slot: L::Slot,
+        ability: ObjectAbility,
+        a: &Ability,
+    ) -> ExhaustUse {
+        if a.limit() != Limit::Exhaust {
+            ExhaustUse::None
+        } else if s.ability_used_once(slot, AbilityKey::of(ability)) {
+            ExhaustUse::Again
+        } else {
+            ExhaustUse::First
+        }
+    }
+}
+
 /// Records that `ability` of the permanent in `slot`, if it is a mana ability with an activation
 /// limit, began to be activated, so it is not activated again (see [CR 702.177a]): "Activate only
-/// once.", or not again this turn.
+/// once.", or not again this turn. An exhaust ability is counted, and abilities trigger on its
+/// activation.
 ///
 /// [CR 702.177a]: https://yawgatog.com/resources/magic-rules/#R702177a
 #[inline]
 pub(super) fn mark_used<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     slot: L::Slot,
     ability: ObjectAbility,
     a: &Ability,
@@ -89,5 +162,14 @@ pub(super) fn mark_used<L: Layout>(
     if a.limit() == Limit::None {
         return Ok(());
     }
-    s.mark_limited_use(slot, a.limit(), AbilityKey::of(ability))
+    s.mark_limited_use(slot, a.limit(), AbilityKey::of(ability))?;
+    if a.limit() == Limit::Exhaust
+        && let Some(player) = s.controller_or_owner(slot)
+    {
+        rule_change::exhaust_begun(s, t, player)?;
+        if t.listens_anywhere().hears(EventKind::Acted) {
+            crate::stack::trigger::player_acted(s, t, player, Act::ActivatesExhaustMana)?;
+        }
+    }
+    Ok(())
 }

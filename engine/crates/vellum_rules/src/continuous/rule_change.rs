@@ -54,8 +54,8 @@ pub use player::{
     protected_from_opponents,
 };
 pub(crate) use player::{
-    draws_allowed, life_can_change, life_can_rise, limits_draws, player_rule_any, settle_for_draws,
-    unspent_mana,
+    draws_allowed, exhaust_begun, exhausts_again, life_can_change, life_can_rise, limits_draws,
+    player_rule_any, settle_for_draws, unspent_mana,
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
 pub use stations::stations_with_toughness;

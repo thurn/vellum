@@ -44,7 +44,8 @@ pub static CARD: CardDef = Printed::FirionWildRoseWarrior
             mana_abilities: false,
             less: 2,
             min_mana: 0,
-            equip_only: true,
+            more: 0,
+            only: CostedAbilities::Equip,
             targeting: None,
         },
     ))])

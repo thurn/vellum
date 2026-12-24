@@ -1,6 +1,8 @@
 //! Mutations of per-turn casting limits, spell costs and activation costs.
 
-use vellum_card::{AbilityCost, AbilitySources, Filter, Governed, ManaCost, SpellCost, Zone};
+use vellum_card::{
+    AbilityCost, AbilitySources, CostedAbilities, Filter, Governed, ManaCost, SpellCost, Zone,
+};
 
 use super::{Neighbours, costs, filters, leak, operands};
 
@@ -170,18 +172,30 @@ pub(super) fn alternative_cost_neighbours(
     out
 }
 
-/// The neighbours of "[sources'] activated abilities cost {less} less to activate": one less
-/// or one more off, a floor one lower or higher, whether mana abilities cost less too, and
+/// The neighbours of "[sources'] activated abilities cost {less} less to activate", or more: one
+/// less or one more, a floor one lower or higher, whether mana abilities cost less too, and
 /// the sources of a filter's neighbours.
 pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed> {
+    // A change is an increase or a reduction, and only a reduction has a floor.
+    let raises = cost.more > 0;
     let mut out: Neighbours<Governed> = costs::unsigned(cost.less)
+        .filter(|_| !raises)
         .map(|less| (format!("{less} less"), AbilityCost { less, ..cost }))
-        .chain(costs::unsigned(cost.min_mana).map(|min_mana| {
-            (
-                format!("at least {min_mana} mana"),
-                AbilityCost { min_mana, ..cost },
-            )
-        }))
+        .chain(
+            costs::unsigned(cost.more)
+                .filter(|&more| raises && more > 0)
+                .map(|more| (format!("{more} more"), AbilityCost { more, ..cost })),
+        )
+        .chain(
+            costs::unsigned(cost.min_mana)
+                .filter(|_| !raises)
+                .map(|min_mana| {
+                    (
+                        format!("at least {min_mana} mana"),
+                        AbilityCost { min_mana, ..cost },
+                    )
+                }),
+        )
         .chain(std::iter::once((
             if cost.mana_abilities {
                 "not of mana abilities"
@@ -194,18 +208,19 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
                 ..cost
             },
         )))
-        .chain(std::iter::once((
-            if cost.equip_only {
-                "not of equip abilities alone"
-            } else {
-                "of equip abilities alone"
-            }
-            .to_owned(),
-            AbilityCost {
-                equip_only: !cost.equip_only,
-                ..cost
-            },
-        )))
+        .chain(
+            [
+                (CostedAbilities::Any, "of every activated ability"),
+                (CostedAbilities::Equip, "of equip abilities alone"),
+                (CostedAbilities::Exhaust, "of exhaust abilities alone"),
+            ]
+            .into_iter()
+            .filter(|&(only, _)| {
+                only != cost.only
+                    && (only == CostedAbilities::Any || cost.only == CostedAbilities::Any)
+            })
+            .map(|(only, name)| (name.to_owned(), AbilityCost { only, ..cost })),
+        )
         .chain(cost.targeting.map(|_| {
             (
                 "whatever they target".to_owned(),
@@ -217,9 +232,22 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
         }))
         .map(|(name, cost)| (name, Governed::AbilityCosts(cost)))
         .collect();
-    if let AbilitySources::Matching(sources) = cost.sources {
-        out.extend(filters(sources).into_iter().map(|(name, sources)| {
+    let others = matches!(cost.sources, AbilitySources::Others(_));
+    if let AbilitySources::Matching(sources) | AbilitySources::Others(sources) = cost.sources {
+        let of = if others {
+            AbilitySources::Others
+        } else {
+            AbilitySources::Matching
+        };
+        if others {
             let sources = AbilitySources::Matching(sources);
+            out.push((
+                "of its own abilities too".to_owned(),
+                Governed::AbilityCosts(AbilityCost { sources, ..cost }),
+            ));
+        }
+        out.extend(filters(sources).into_iter().map(|(name, sources)| {
+            let sources = of(sources);
             (
                 name,
                 Governed::AbilityCosts(AbilityCost { sources, ..cost }),

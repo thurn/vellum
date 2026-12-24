@@ -19,6 +19,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{
     Ability, AbilityKind, Chosen, CostAction, CostPart, Keywords, ManaCost, Timing, Types,
 };
+use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::Paying;
@@ -255,7 +256,7 @@ fn target_outcome<L: Layout>(
             target_counters.push(0);
             continue;
         }
-        let n = kind.left(after, board.permanents[owner].slot);
+        let n = kind.left(after, t, board.permanents[owner].slot);
         if n > u64::from(board.counters[cix]) {
             return TargetOutcome::Impossible;
         }
@@ -378,7 +379,9 @@ pub(super) fn pool_units<L: Layout>(
             if exclude.contains(slot) {
                 continue;
             }
-            if let Some((_, ability)) = s.abilities(t, slot).find(|&(_, a)| is_hand_mana(a)) {
+            if let Some((_, ability)) = (s.abilities(t, slot))
+                .find(|&(_, a)| is_hand_mana(a) && !is_raised(s, t, player, slot, a))
+            {
                 let mana = ability.produces();
                 let n = usize::from(mana.amount);
                 if n > UNITS - pool.len() {
@@ -426,13 +429,17 @@ fn permanent<L: Layout>(
         let words = s.ability_words(slot, ability);
         if a.kind() != AbilityKind::Mana
             || a.timing() == Timing::AsInstant
-            || super::sequences::used_up(s, slot, ability, a)
+            || crate::reference::limits::used_up(s, t, slot, ability, a)
             || !spendable(s, t, paying, slot, a)
             || !controls(s, t, player, slot, a, &words)
         {
             continue;
         }
         if is_outlet(a) {
+            // A payment activates none whose cost is raised, as its price is paid first.
+            if is_raised(s, t, s.controller(slot), slot, a) {
+                continue;
+            }
             outlets.push(outlet_cost(a, words, &changes)?);
             continue;
         }

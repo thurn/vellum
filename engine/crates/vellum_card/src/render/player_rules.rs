@@ -79,6 +79,7 @@ impl Ctx {
                 "draw more than one card each turn".to_owned()
             }));
         }
+        self.exhausts_again(players, changes, &mut clauses);
         self.unspent_mana_rules(players, changes, &mut clauses);
         if changes.contains(PlayerRules::LOOK_AT_TOP_OF_LIBRARY) {
             let who = self.player(players);
@@ -116,6 +117,22 @@ impl Ctx {
             clauses.push(clause);
         }
         clauses.join(" and ")
+    }
+
+    /// "You may activate exhaust abilities as though they haven't been activated"
+    /// ([`PlayerRules::ACTIVATE_EXHAUST_AGAIN`]).
+    fn exhausts_again(
+        &mut self,
+        players: Players,
+        changes: PlayerRules,
+        clauses: &mut Vec<String>,
+    ) {
+        if changes.contains(PlayerRules::ACTIVATE_EXHAUST_AGAIN) {
+            let who = self.player(players);
+            clauses.push(format!(
+                "{who} may activate exhaust abilities as though they haven't been activated"
+            ));
+        }
     }
 
     /// "You have protection from each of your opponents"

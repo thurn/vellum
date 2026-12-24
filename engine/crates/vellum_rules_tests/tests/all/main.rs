@@ -135,6 +135,7 @@ mod evasion;
 mod events;
 mod every_creature_type;
 mod exert;
+mod exhaust_again;
 mod exile_this_costs;
 mod expend;
 mod face_down;

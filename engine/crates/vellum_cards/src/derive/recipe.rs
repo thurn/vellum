@@ -590,7 +590,9 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                     recipes.push(Recipe::ActivateReduced { attach: true });
                 }
                 AbilitySources::Any => recipes.push(Recipe::ActivateReduced { attach: false }),
-                AbilitySources::Matching(_) | AbilitySources::Named(_) => {}
+                AbilitySources::Matching(_)
+                | AbilitySources::Others(_)
+                | AbilitySources::Named(_) => {}
             },
             Governed::CastSpells(_)
                 if matches!(place, Place::Battlefield(_)) && rule.limits_cast_mana_value() =>

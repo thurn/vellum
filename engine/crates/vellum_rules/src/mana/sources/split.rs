@@ -111,3 +111,16 @@ pub(super) fn link_twins<L: Layout>(classes: &mut [Class<L>]) {
         }
     }
 }
+
+/// The most a source makes that can tap for `kinds` and `amount` or, as its twin, for
+/// `twin`'s kinds and amount, as one count of units of some kinds: the larger amount of one
+/// kind where both make the same kinds, and one amount of either's kinds where they differ.
+/// Where the two differ in both kinds and amount, this is the smaller amount, which never
+/// says that a source pays what it cannot.
+pub(in crate::mana) fn capacity(kinds: u8, amount: u8, twin: Option<(u8, u8)>) -> (u8, u8) {
+    match twin {
+        None => (kinds, amount),
+        Some((k, n)) if k == kinds => (kinds, amount.max(n)),
+        Some((k, n)) => (kinds | k, amount.min(n)),
+    }
+}

@@ -229,18 +229,23 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
 /// [`RuleKind::of`] for a change to what activating the activated abilities of some sources
 /// costs, which changes the cost as the rules already have the abilities activated: of the
 /// permanents a filter accepts, read for the controller of the permanent with the ability, of
-/// the permanent an Aura or Equipment is attached to, or of every source.
+/// the permanent an Aura or Equipment is attached to, of the sources with the name chosen for
+/// the permanent with the ability, or of every source.
 pub(super) fn of_ability_cost(cost: AbilityCost, when: When) -> Result<RuleKind, Unchecked> {
     match (cost.sources, when) {
-        (_, When::Never | When::OnlyAsSorcery | When::AsInstant)
-        | (AbilitySources::Named(_), _) => Err(Unchecked::Rule),
-        (AbilitySources::Matching(filter), _)
+        (_, When::Never | When::OnlyAsSorcery | When::AsInstant) => Err(Unchecked::Rule),
+        (AbilitySources::Matching(filter) | AbilitySources::Others(filter), _)
             if !vellum_card::names_maker(&filter) && !super::of_a_permanent(filter) =>
         {
             Err(Unchecked::Filter)
         }
-        (AbilitySources::Matching(_) | AbilitySources::AttachedTo | AbilitySources::Any, _) => {
-            Ok(RuleKind::AbilityCost)
-        }
+        (
+            AbilitySources::Matching(_)
+            | AbilitySources::Others(_)
+            | AbilitySources::Named(_)
+            | AbilitySources::AttachedTo
+            | AbilitySources::Any,
+            _,
+        ) => Ok(RuleKind::AbilityCost),
     }
 }
