@@ -114,7 +114,13 @@ fn a_work_token_reports_progress_on_itself_stamped_by_the_hub() {
 /// a stopped cloud session landed about 35 minutes after it was stopped.
 #[test]
 fn a_stop_revokes_a_cloud_sessions_work_token() {
-    let hubs = Hubs::start("stop");
+    // The cloud status is empty unless the hub is configured with a cloud pool.
+    let config = format!(
+        "{CONFIG}\n[pool.cloud]\nlauncher = \"m1\"\nenvironment = \"env_test\"\n\
+         repository = \"https://example.com/repository\"\nlistener = \"http://127.0.0.1:0\"\n\
+         offers = []\nlaunch_tier = \"haiku\"\n"
+    );
+    let hubs = Hubs::start_with_config("stop", &config);
     let ticket = hubs.create("Cloud work", None);
     let tokens = hubs.session(&ticket);
     let work = Some(tokens.work.as_str());
@@ -129,7 +135,28 @@ fn a_stop_revokes_a_cloud_sessions_work_token() {
         )
         .unwrap();
 
-    let order = json!({"ticket": ticket, "session": session, "reason": "stopped", "by": "ic"});
+    let checkout = hubs.dir.join("checkout");
+    git(
+        &checkout,
+        &["commit", "--quiet", "--allow-empty", "-m", "work"],
+    );
+    git(
+        &checkout,
+        &[
+            "bundle",
+            "create",
+            "--quiet",
+            "../w.bundle",
+            "origin/main..HEAD",
+        ],
+    );
+    let bundle = std::fs::read(hubs.dir.join("w.bundle")).unwrap();
+    let stored = hubs.cloud("PUT", "/bundle", work, &bundle);
+    assert_eq!(stored.status, 200, "{}", stored.text());
+    let saved = stored.json()["saved"].as_str().unwrap().to_owned();
+    assert_eq!(cloud_sessions(&hubs), 1);
+
+    let order = json!({"ticket": ticket, "session": session, "reason": "it looped", "by": "ic"});
     let stopped = send(
         hubs.private(),
         "POST",
@@ -141,6 +168,34 @@ fn a_stop_revokes_a_cloud_sessions_work_token() {
 
     let reply = hubs.cloud("GET", "/emergency", work, b"");
     assert_eq!(reply.status, 401, "{}", reply.text());
+
+    let held: (String, Option<String>, Option<String>, Option<String>) = hubs
+        .db()
+        .query_row(
+            "SELECT status, session, machine, tree FROM tickets WHERE id = ?1",
+            [&ticket],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(held, ("open".to_owned(), None, None, None));
+    let comment: String = hubs
+        .db()
+        .query_row(
+            "SELECT text FROM comments WHERE ticket = ?1 AND text LIKE 'Released:%'",
+            [&ticket],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(comment.contains("it looped"), "{comment}");
+    assert!(comment.contains(&saved), "{comment}");
+    assert_eq!(cloud_sessions(&hubs), 0);
+}
+
+/// How many sessions the cloud status counts.
+fn cloud_sessions(hubs: &Hubs) -> usize {
+    ignite_hub::routes::dispatch::cloud_status(&hubs.db(), now())
+        .unwrap()
+        .map_or(0, |status| status.sessions.len())
 }
 
 /// A cloud session's landing takes the `staging` lease for its own ticket only, waits while a

@@ -9616,7 +9616,9 @@ through the release ref.
   active, upkeep asks the holding daemon to stop the session, as
   `ignite pool stop` does: the daemon saves the tree's work on the remote and
   releases the ticket with a comment. If the claim names no machine, or is still
-  held 30 minutes after the request, the hub releases it itself. A session is
+  held 30 minutes after the request, the hub releases it itself. It releases a
+  cloud session's claim at once, since no request can reach that session. A
+  session is
   active when the hub has seen a command through Ignite or a transcript line
   from it in the last 30 minutes. The transcript counts because a command run
   without Ignite leaves no record, and a worker waiting on a long one used to be
@@ -10429,9 +10431,11 @@ selected tree without saving its work, and `--park` first sets the ticket's
 allocation to zero so that the pool does not hand it straight back out. A stop
 is refused while the worker is landing, releasing or closing its ticket, is not
 counted against the ticket, and appears in the fleet's recent changes. A cloud
-session sends no heartbeat, so a stop of its ticket also revokes its work token
-at once: its later calls to the hub fail, and its landing is refused because it
-cannot ask the hub about an emergency.
+session sends no heartbeat, so the hub stores no order for it. It revokes the
+session's tokens, so that its later calls to the hub fail and its landing is
+refused, and releases the claim itself, naming the saved-work ref when the
+session pushed work and the stop does not discard it. It closes the ticket
+instead when the session's commit already reached `staging`.
 
 The hub stores versioned settings and an audit log. Each change records the
 actor, time, summary and resulting policy. A new database seeds the machines and

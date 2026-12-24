@@ -129,6 +129,18 @@ pub fn handle(
     now: Timestamp,
     test_paths: &[String],
 ) -> Option<Response> {
+    handle_with_staging(conn, request, None, now, test_paths)
+}
+
+/// Like [`handle`], also checking `staging` for already-landed commits before a stop releases a
+/// cloud session's claim.
+pub fn handle_with_staging(
+    conn: &mut Connection,
+    request: &Request,
+    staging: Option<&crate::staging_landings::StagingRepo>,
+    now: Timestamp,
+    test_paths: &[String],
+) -> Option<Response> {
     let writes = match request.path.as_str() {
         // A machine registering for the first time has no token yet; registration is how it
         // gets one. One that already has a token must present it (see `register`).
@@ -160,7 +172,7 @@ pub fn handle(
     if writes && request.writer.is_none() {
         return Some(failure(401, "writes need a registered machine's token"));
     }
-    Some(route(conn, request, now, test_paths).unwrap_or_else(|response| response))
+    Some(route(conn, request, staging, now, test_paths).unwrap_or_else(|response| response))
 }
 
 /// The ticket's ID, whichever form it was named in: with or without the leading `T`, or by an
@@ -198,6 +210,7 @@ type Answer = Result<Response, Response>;
 fn route(
     conn: &mut Connection,
     request: &Request,
+    staging: Option<&crate::staging_landings::StagingRepo>,
     now: Timestamp,
     test_paths: &[String],
 ) -> Answer {
@@ -292,7 +305,7 @@ fn route(
         // Any machine may order another to shed, as `ignite pool shed --machine` does.
         "/shed" => machines::sheds::order(conn, &body(request)?),
         // Any machine may order a worker on another stopped, as `ignite pool stop` does.
-        "/stop" => machines::sheds::stop(conn, body(request)?, now),
+        "/stop" => machines::sheds::stop(conn, body(request)?, staging, now),
         "/shed/done" => machines::sheds::record(conn, request, &body(request)?, now),
         other => Err(failure(404, &format!("no route {other}"))),
     }

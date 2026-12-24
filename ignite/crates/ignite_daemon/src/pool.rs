@@ -438,6 +438,22 @@ impl PoolVerb {
         }
         match &found.via_hub {
             None => lines.extend(self.headless_dispatch.stop_worker(ctx, &order)?),
+            Some(machine)
+                if machine
+                    .as_str()
+                    .starts_with(ignite_core::config::CLOUD_MACHINE_PREFIX) =>
+            {
+                ctx.hub.stop(&order)?;
+                // The hub released the claim itself, or closed a ticket that had landed.
+                let status = ctx.hub.ticket(&order.ticket)?.ticket.status;
+                lines.push(format!(
+                    "stopped  {} on {}: the cloud session's tokens are revoked and the ticket \
+                     is {}",
+                    order.session,
+                    order.ticket,
+                    format!("{status:?}").to_lowercase()
+                ));
+            }
             Some(machine) => {
                 ctx.hub.stop(&order)?;
                 lines.push(format!(

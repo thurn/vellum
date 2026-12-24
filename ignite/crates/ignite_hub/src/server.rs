@@ -256,6 +256,11 @@ impl HubServer {
                 .publish(&first)
                 .map_err(io::Error::other)?;
             hub::fleet_settings::migrate_pauses(&mut first, now).map_err(io::Error::other)?;
+            routes::dispatch::cloud_launch::publish_saved_prefix(
+                &first,
+                self.config.repository.saved_prefix(),
+            )
+            .map_err(io::Error::other)?;
         }
         // The cloud listener's server listens on the loopback address behind its relay.
         let listen = if listener == Listener::Cloud {
@@ -809,7 +814,10 @@ fn api_route(
         .or_else(|| routes::versions::handle(conn, request, now))
         .or_else(|| routes::emergency_now::handle(conn, request, now))
         .or_else(|| routes::check_state::handle(conn, request, now))
-        .or_else(|| routes::dispatch::handle(conn, request, now, &shared.test_paths))
+        .or_else(|| {
+            let staging = shared.staging.as_ref();
+            routes::dispatch::handle_with_staging(conn, request, staging, now, &shared.test_paths)
+        })
         .or_else(|| routes::commands::handle(conn, request, now))
         .or_else(|| routes::actions::handle(conn, request, &shared.actions, now))
         .or_else(|| routes::reports::handle(conn, request, private, attachments, now))
