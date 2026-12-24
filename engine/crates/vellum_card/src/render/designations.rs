@@ -332,7 +332,11 @@ impl Ctx {
         let speed = self.speed_owner(player);
         if by < 0 {
             // No effect reduces a speed below 1, which Oracle text says after the reduction.
-            let whose = if player == Players::You { "your" } else { "their" };
+            let whose = if player == Players::You {
+                "your"
+            } else {
+                "their"
+            };
             format!(
                 "reduce {speed} speed by {}. this effect can't reduce {whose} speed below 1",
                 by.unsigned_abs()

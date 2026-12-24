@@ -29,6 +29,7 @@ mod library;
 mod life;
 mod mana;
 mod opening;
+mod others_enter;
 mod paid_entry;
 mod paid_kinds;
 mod payments;

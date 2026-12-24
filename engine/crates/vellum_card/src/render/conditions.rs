@@ -484,7 +484,11 @@ impl Ctx {
             // [CR 702.179e]: https://yawgatog.com/resources/magic-rules/#R702179e
             Amount::Speed(players) if comparison == Comparison::AtLeast && n == 4 => {
                 let who = self.player(players);
-                let have = if players == Players::You { "have" } else { "has" };
+                let have = if players == Players::You {
+                    "have"
+                } else {
+                    "has"
+                };
                 Some(format!("{who} {have} max speed"))
             }
             Amount::Counters(objects, kind) => {

@@ -43,9 +43,7 @@ impl Ctx {
         else {
             return None;
         };
-        if **power != **toughness
-            || matches!(**power, Amount::Fixed(_) | Amount::X)
-        {
+        if **power != **toughness || matches!(**power, Amount::Fixed(_) | Amount::X) {
             return None;
         }
         let who = self.objects(objects);
