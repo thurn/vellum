@@ -10,6 +10,8 @@ import pytest
 
 from vellum_tools import phase_draft, render_diff
 from vellum_tools.phase_draft import Build, Unsupported, shapes
+from vellum_tools.phase_draft.node import Node
+from vellum_tools.phase_draft.registry import EFFECTS
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b14-objamount.json"
 CARDS: dict[str, dict[str, object]] = json.loads(FIXTURE.read_text())
@@ -56,18 +58,30 @@ def draft(card: str, field: str) -> str:
             "&Amount::Count(&permanents(Filter::All(&["
             "Filter::Subtype(Subtype::Island), Filter::Whose(&Players::You)])))))",
         ),
-        (
-            "halana, kessig ranger",
-            "triggers",
-            "damage_from(Objects::TriggeredOn, &Recipients::Permanents(target()), "
-            "Amount::Power(Objects::TriggeredOn))",
-        ),
         ("rethink", "abilities", "Amount::ManaValue(target())"),
         ("surrounded by orcs", "abilities", "Amount::Power(those())"),
     ],
 )
 def test_the_named_object_is_read(card: str, field: str, expected: str) -> None:
     assert expected in draft(card, field)
+
+
+def test_the_entering_creature_deals_the_damage() -> None:
+    card = CARDS["halana, kessig ranger"]
+    trigger = cast(list[dict[str, object]], card["triggers"])[0]
+    execute = cast(dict[str, object], trigger["execute"])
+    reflexive = cast(dict[str, object], execute["sub_ability"])
+    build = Build(
+        description=str(trigger["description"]),
+        trigger_mode="ChangesZone",
+        trigger_card=trigger["valid_card"],
+    )
+    node = Node(copy.deepcopy(reflexive["effect"]), "effect")
+    node.take("type")
+    assert EFFECTS.reader("DealDamage")(node, build) == (
+        "damage_from(Objects::TriggeredOn, &Recipients::Permanents(target()), "
+        "Amount::Power(Objects::TriggeredOn))"
+    )
 
 
 def test_the_greatest_toughness_is_refused() -> None:

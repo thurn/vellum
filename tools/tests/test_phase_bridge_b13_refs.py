@@ -133,5 +133,7 @@ def test_an_equal_or_lesser_mana_value_is_refused() -> None:
     assert rejection("Puca's Mischief") == {"properties:CmcLE@wording"}
 
 
-def test_a_discarded_cards_mana_value_is_refused() -> None:
-    assert rejection("Mercurial Chemister") == {"qty:ObjectManaValue.scope"}
+def test_a_discarded_cards_mana_value_is_read() -> None:
+    assert "Amount::ManaValue(Objects::Paid(CostAction::Discard))" in expression(
+        "Mercurial Chemister"
+    )
