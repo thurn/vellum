@@ -335,9 +335,10 @@ wreck the game, such as paying life to death.
 
 > Land early, because other tickets edit the same `match` arms and each hour brings new
 > conflicts. Squash the ticket's work into one commit before the first `ignite land`, so
-> that a rebase meets each conflict once. After a conflict, run the lints and the
-> tests of the files it touched and this ticket's cards, not the engine's whole suite,
-> and land again at once: the landing runs the rest.
+> that a rebase meets each conflict once. In `ignite test`, name the test modules that
+> your change touches, never a whole crate (`rust:vellum_cards::*`) or a whole interface
+> family: the landing chooses the rest. After a conflict, run only the lints, those tests
+> and this ticket's cards, and land again at once.
 >
 > Never change a variant or a struct so that existing card files must be edited: add a
 > variant or a `const fn` beside it. Otherwise every card that another ticket is
@@ -475,10 +476,13 @@ unusual sequence, such as a creature that leaves in response to one trigger, goe
 the Proven epic too. In the first three sets, 11 sweeps filed 33 faults, of which two
 were P1, and most were in shared code and not in the set's cards.
 
-- **A sweep** runs `just set check --moments <cards>`, draws every kind of moment it
-  lists from both seats on desktop and phone, and asks the questions of section 2. It
-  reads them as text with one command for all its cards,
-  `just client spec <card> <card>... --layout both`, never one command per card. It is
+- **A sweep** runs `just set check --moments <cards>` and asks the questions of section 2.
+  It reads every moment as text with one command for all its cards,
+  `just client spec <card> <card>... --layout both`, never one command per card. Then it
+  draws each different prompt, table state and effect once, from both seats on desktop and
+  phone, and not again for each card that shows it, since a picture takes about 30 seconds
+  of CPU. A table state is, for example, an Aura on a land, a land that is also a creature,
+  a hybrid cost or a crowded row: the text does not show what is wrong with those. It is
   `tier:light`, because most of it is looking. It fixes what comes from a card's own files
   or its words. Before it files a fault in shared prompt, layout or animation code, it
   spends a few minutes finding the cause in the code. Then it looks for the same fault in
@@ -510,11 +514,12 @@ the sets by that label. `needs:arena` on tickets that study recordings, and `nee
 run the oracles. Cloud workers offer both. Add no other pin unless the work needs the
 machine. Every ticket has a tier, an `estimate_minutes` and at least one `design:`
 label. From claim to landing, the tickets of Edge of Eternities and Final Fantasy took a
-median of 48 minutes for a batch of 11 to 18 cards, with no relation to its size, 95 for a
-Wordings ticket, 210 for a clause group and 200 for the interface of a mechanic. Estimate
-those numbers. The ordinary batches of the last three sets dropped five of their 342 cards,
-so size the leftovers ticket by the cards it names and not by the drops. Put the likely
-follow-ups of the sweeps in `unfiled_minutes`.
+median of 48 minutes for a batch of 11 to 18 cards, with no relation to its size, 95 for
+a Wordings ticket, 210 for a clause group and 200 for the interface of a mechanic, and
+the 15 sweeps of the first three sets took 190. Estimate those numbers. The ordinary
+batches of the last three sets dropped five of their 342 cards, so size the leftovers
+ticket by the cards it names and not by the drops. Put the likely follow-ups of the
+sweeps in `unfiled_minutes`.
 
 The Playable epic has no acceptance: leave its `acceptance` field empty, and that of
 any child epic you file under it. The hub files a "Verify <epic>'s acceptance" ticket

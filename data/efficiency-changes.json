@@ -3645,5 +3645,10 @@
     "label": "A Python test that reads a file `data/pytest-reads.json` does not list passes or fails on its own assertions, and its result is not reused. One check per test file, `pytest-reads`, fails with the entries to add, and a run in an agent's tree adds them. Two landings that each add an entry merge without a conflict. In the first 5 hours after the record was enforced (December 23, 9:05 PM Pacific), at least 21 pytest checks failed only or also for a missing entry, 10 of them by a false alarm that stopped a cloud landing.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The set-epic skill has a UI sweep draw each different prompt, table state and effect once instead of once per card, and tells engine tickets to name the test modules they changed instead of a whole crate. One sweep of Marvel's Spider-Man drew 1,364 pictures in about 3 hours, and seven wide Rust test runs of that epic took 6.1 hours and gave no verdict.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

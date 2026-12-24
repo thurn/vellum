@@ -229,6 +229,9 @@ Keep the card out of staging until the check passes.
   card, or a prop. If it reports no scenarios before reaching `generated`,
   the card needs a scenario. For an assertion failure, check both the
   scenario and the definition against Oracle text and rulings.
+- `Cost { card, unpayable }` means that the kernel refuses the cost itself
+  (`payable::check` in `engine/crates/vellum_kernel/src/payable.rs`). No
+  scenario or generator change helps: the card needs an engine change.
 - `generated` lists surviving mutants. Use the node named in the output to
   choose what the scenario must observe. This line still describes generated
   coverage alone after you add hand-written scenarios. The card's
