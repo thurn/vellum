@@ -421,6 +421,11 @@ class Listed(Protocol):
     def __len__(self) -> int: ...
 
 
+# A face's rules that Phase's entry does not say: its store record, its drafted abilities and
+# its build, giving the abilities the face lists.
+FaceFinisher = Callable[[Json, list[Ability], Build], list[Ability]]
+FACE_FINISHERS: Ordered[FaceFinisher] = Ordered("face", bridge_only=True)
+
 ALL: dict[str, Listed] = {
     "TARGETS": TARGETS,
     "PROPERTIES": PROPERTIES,
@@ -465,6 +470,7 @@ ALL: dict[str, Listed] = {
     "PLAYER_SCOPES": PLAYER_SCOPES,
     "GENERIC_EFFECT_HEADS": GENERIC_EFFECT_HEADS,
     "SELF_SUBJECTS": SELF_SUBJECTS,
+    "FACE_FINISHERS": FACE_FINISHERS,
 }
 
 # An ability with modes: its raw node, and the builder of the triggered ability it is, or "".

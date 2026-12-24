@@ -7,7 +7,8 @@ own entry, keyed by the face's own name ("delver of secrets" and "insectile aber
 `card_with_shape(Card::X, PrintedShape::X, &[Printed::Front.abilities(..), ..])`, one
 `Printed` face for each of the store's faces in its order. The printed shape, and the rules
 of the layout (transforming, casting an adventure, choosing a split half or a face), come
-from the card store, so the draft says only each face's abilities.
+from the card store, so the draft says only each face's abilities. A Siege's intrinsic ability
+and the fused face of a card with fuse are `phase_draft/bridge/b13_siege.py`'s.
 """
 
 from __future__ import annotations
@@ -19,7 +20,9 @@ from typing import cast
 
 from . import card_store, render_diff, set_groups
 from .draft import Audit, Candidate, Clause, Draft, FaceDraft, compose_face
+from .phase_draft.bridge import b13_siege
 from .phase_draft.hoist import TRIGGER_CONST, referenced
+from .phase_draft.node import Unsupported
 
 Json = card_store.Json
 
@@ -38,9 +41,6 @@ def compose(
     face with none blocks the card as `layout:<layout>.face`. With `phase` None (no Phase
     data, or a parse gap) each face is drafted from `fallback` alone."""
     layout = str(record.get("layout"))
-    blocked = unsupported_shape(record)
-    if blocked:
-        return Draft("", tuple(blocked), source_note)
     parts: list[FaceDraft] = []
     unresolved: list[Clause] = []
     for index, face in enumerate(render_diff.oracle_faces(record)):
@@ -65,13 +65,27 @@ def compose(
     if clash:
         reason = "Two faces define different card-local statics of this name"
         return Draft("", (Clause(clash, reason, f"layout:{layout}.static"),))
-    faces = "".join(f"\n        {part.expression}," for part in parts)
-    front = render_diff.oracle_faces(record)[0].name
+    names = [face.name for face in render_diff.oracle_faces(record)]
+    card = f"Card::{set_groups.camel(set_groups.file_name(record))}"
+    listed = [part.expression for part in parts]
+    if "Fuse" in cast(list[str], record.get("keywords", [])):
+        halves = [
+            b13_siege.Half(name, part.expression, part.abilities, part.build)
+            for name, part in zip(names, parts, strict=True)
+        ]
+        try:
+            constants, fused = b13_siege.fused(card, *halves)
+        except Unsupported as error:
+            clause = Clause(str(record.get("name")), str(error), error.node_kind)
+            return Draft("", (clause,), source_note)
+        statics = [*statics, *constants]
+        listed = ["LEFT_HALF", "RIGHT_HALF", fused]
+    faces = "".join(f"\n        {face}," for face in listed)
     creating = list(dict.fromkeys(t for part in parts for t in part.build.creating))
     expression = (
         "card_with_shape(\n"
-        f"    Card::{set_groups.camel(set_groups.file_name(record))},\n"
-        f"    PrintedShape::{set_groups.camel(front)},\n"
+        f"    {card},\n"
+        f"    PrintedShape::{set_groups.camel(names[0])},\n"
         f"    &[{faces}\n    ],\n)"
     )
     if creating:
@@ -84,32 +98,6 @@ def compose(
         "".join(f"{line}\n" for line in [*uses, *referenced(statics, expression)]),
         front_audits(parts),
     )
-
-
-def unsupported_shape(record: Json) -> list[Clause]:
-    """A card whose layout needs an intrinsic ability or a combined face that this draft
-    does not write. A Siege needs `Ability::siege()` first among its front face's abilities
-    and a fused split card needs `Face::fused(..)` with a combined spell; without them the
-    definition check panics in const evaluation, so each blocks the card with its reason.
-    """
-    faces = cast(list[Json], record.get("faces", []))
-    text = " ".join(str(face.get("oracle_text", "")) for face in faces)
-    types = " ".join(str(face.get("type_line", "")) for face in faces)
-    if "Siege" in types.split():
-        return [
-            Clause(
-                str(record.get("name")),
-                "A Siege needs Ability::siege()",
-                "layout:Siege",
-            )
-        ]
-    if re.search(r"^Fuse\b", text, re.MULTILINE):
-        return [
-            Clause(
-                str(record.get("name")), "A fuse card needs a fused face", "layout:fuse"
-            )
-        ]
-    return []
 
 
 def distinct_triggers(parts: list[FaceDraft]) -> list[FaceDraft]:
