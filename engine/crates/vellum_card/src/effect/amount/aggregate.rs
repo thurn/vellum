@@ -52,6 +52,14 @@ pub enum Quality {
     /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
     /// [CR 202.3a]: https://yawgatog.com/resources/magic-rules/#R2023a
     ManaValue,
+    /// Color pairs: Niv-Mizzet, Guildpact's "the number of different color pairs among
+    /// permanents you control that are exactly two colors". The value of an object of exactly
+    /// two colors is those two; an object of any other number of colors has none to count
+    /// ([CR 105.5]): "If an effect refers to a color pair, it means exactly two of the five
+    /// colors." There are ten.
+    ///
+    /// [CR 105.5]: https://yawgatog.com/resources/magic-rules/#R1055
+    ColorPair,
 }
 
 impl Quality {
@@ -66,6 +74,7 @@ impl Quality {
             Quality::Name => "name",
             Quality::CounterKind => "kind of counter",
             Quality::Controller => "controller",
+            Quality::ColorPair => "color pair",
             Quality::ManaValue => "mana value",
         }
     }

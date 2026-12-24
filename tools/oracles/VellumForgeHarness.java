@@ -2619,6 +2619,10 @@ public final class VellumForgeHarness {
                     keywords.add("HEXPROOF_FROM_MONOCOLORED");
                     continue;
                 }
+                if (original.startsWith("Hexproof:Card.MultiColor")) {
+                    keywords.add("HEXPROOF_FROM_MULTICOLORED");
+                    continue;
+                }
                 if (original.startsWith("Hexproof:Instant")) {
                     keywords.add("HEXPROOF_FROM_INSTANTS");
                     continue;

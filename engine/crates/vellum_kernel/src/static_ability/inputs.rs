@@ -88,6 +88,9 @@ impl Inputs {
     ///
     /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
     pub const ATTACKERS: Inputs = Inputs(2048);
+    /// The number of cards in the controller's library, which an "as long as" compares: "as long
+    /// as there are no cards in your library".
+    pub const LIBRARY: Inputs = Inputs(4096);
 
     /// Both sets' inputs.
     #[inline]
@@ -617,6 +620,13 @@ impl<L: Layout> State<L> {
     /// Whether a card moving into or out of a hand can change a layer result.
     pub(crate) fn layers_read_hands(&self) -> bool {
         self.layer_inputs.contains(Inputs::HAND)
+    }
+
+    /// Whether a card moving into or out of a library can change a layer result
+    /// ([`Inputs::LIBRARY`]).
+    #[inline]
+    pub(crate) fn layers_read_libraries(&self) -> bool {
+        self.layer_inputs.contains(Inputs::LIBRARY)
     }
 
     /// Whether a card joining or leaving the cards exiled with a permanent can change a layer

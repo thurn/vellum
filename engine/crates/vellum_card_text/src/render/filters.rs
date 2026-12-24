@@ -389,6 +389,10 @@ impl Ctx {
                 noun.suffix(self.controls(*players, true));
             }
             Filter::FaceDown => noun.adjectives.push("face-down".to_owned()),
+            Filter::Nameless => noun.numbered_suffix(
+                "that doesn't have a name".to_owned(),
+                "that don't have a name".to_owned(),
+            ),
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
             Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
             Filter::Modal => noun.adjectives.push("modal".to_owned()),
@@ -581,6 +585,7 @@ impl Ctx {
             ),
             Filter::Token => noun.adjectives.push("nontoken".to_owned()),
             Filter::FaceDown => noun.adjectives.push("face-up".to_owned()),
+            Filter::Nameless => noun.suffix("with a name".to_owned()),
             Filter::Commander => noun.adjectives.push("noncommander".to_owned()),
             Filter::Whose(players) => noun.suffix(self.controls(*players, false)),
             Filter::Owned(players) => {

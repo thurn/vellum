@@ -50,6 +50,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal
@@ -125,6 +126,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal

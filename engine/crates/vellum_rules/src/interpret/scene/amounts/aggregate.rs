@@ -1,7 +1,7 @@
 //! "The greatest power among [objects]" and "the number of different [quality] among
 //! [objects]": the two amounts read over a set of objects as a whole.
 //!
-//! Implements: CR 305.6
+//! Implements: CR 105.5, CR 305.6
 
 use vellum_card::{BasicLandTypes, Colors, Objects, Quality, Stat, Types};
 use vellum_kernel::Number as _;
@@ -103,6 +103,22 @@ impl<L: Layout> Scene<'_, L> {
                     colors.union(self.s.colors(self.t, slot))
                 });
                 colors.0.count_ones().into()
+            }
+            // [CR 105.5]: "If an effect refers to a color pair, it means exactly two of the five
+            // colors."
+            //
+            // [CR 105.5]: https://yawgatog.com/resources/magic-rules/#R1055
+            Quality::ColorPair => {
+                // One bit for each value the five colors of an object can have together.
+                let pairs = slots.fold(0u32, |pairs, slot| {
+                    let colors = self.s.colors(self.t, slot).0;
+                    if colors.count_ones() == 2 {
+                        pairs | 1 << colors
+                    } else {
+                        pairs
+                    }
+                });
+                pairs.count_ones().into()
             }
             Quality::Controller => {
                 let n =

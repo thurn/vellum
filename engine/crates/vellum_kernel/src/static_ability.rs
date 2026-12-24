@@ -556,6 +556,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Attacking
         // Turning a permanent face up or face down marks the results stale (see CR 110.5).
         | Filter::FaceDown
+        | Filter::Nameless
         // The mark of a permanent that has dealt damage marks the results stale as it is made
         // ([`crate::memos::ObjectMarks::LAYER_INPUTS`]).
         | Filter::HasDealtDamage

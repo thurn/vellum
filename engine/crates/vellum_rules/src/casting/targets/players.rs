@@ -50,6 +50,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Nameless
             | Filter::Saddled
             | Filter::CrewedByThisThisTurn
             | Filter::CrewedOrSaddledThisThisTurn

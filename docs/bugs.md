@@ -49,6 +49,17 @@ was not found and fixed in the same session. Newest first.
   `a_game_with_x_targets_and_a_price_read_from_targets_ends` plays the game that
   froze.
 
+- **A morph card on top of a library was cast face down by the wrong rule.**
+  With Glarb, Calamity's Augur, whose permission is for spells with mana value 4
+  or greater, Battering Craghorn could be cast face down from the top of the
+  library, though a face-down spell has mana value 0. The permission was asked
+  only of the card's printed faces, and any face it accepted let the face-down
+  cast through; a card none of whose faces it accepted was never offered face
+  down either. `source` in `casting/legal/library_top.rs` and `casts` in
+  `casting/legal/special.rs` now ask the permission about the face-down spell.
+  Guard: the scenarios "Glarb casts no creature face down from the top" and
+  "Assemble the Players casts a creature with power 3 face down".
+
 - **The turn's counts of creatures that died and permanents sacrificed took a
   stack of tokens for one.** In a game large enough to keep identical tokens as
   one stack, three Soldier tokens that died together added 1 to "the number of

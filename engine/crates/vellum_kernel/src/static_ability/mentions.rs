@@ -51,6 +51,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal
@@ -117,6 +118,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal
@@ -186,6 +188,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

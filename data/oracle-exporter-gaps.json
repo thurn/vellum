@@ -2936,5 +2936,19 @@
     "card": "Krenko's Buzzcrusher",
     "scenario": "generated 12: cast from hand with a shield counter",
     "gap": "XMage asks which nonbasic land to destroy even of a player who controls none. Vellum skips that player, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Niv-Mizzet, Guildpact",
+    "scenario": "generated 69: stay back while another creature hits on the battlefield",
+    "failure": "PlayerA - Targets list was setup by addTarget with [Niv-Mizzet, Guildpact], but not used",
+    "gap": "The trigger has two targets, any target and then a player. The exporter queues Niv-Mizzet itself for the first and a player for the second, and XMage's test player ends the scenario with the queued permanent unused. XMage plays the scenarios whose two targets are both players, and Forge plays this one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Assemble the Players",
+    "scenario": "two Assemble the Players cast two creatures in one turn",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks which of the two enchantments permits the first cast. Vellum uses the first unused one without asking, so the exporter has no answer to this extra choice. Forge plays the scenario."
   }
 ]

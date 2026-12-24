@@ -504,6 +504,17 @@ pub enum Governed {
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
     CastFromLibraryTop { spells: Filter, pay_life: bool },
+    /// "Once each turn, you may cast [a filter spell] from the top of your library": as
+    /// [`Governed::CastFromLibraryTop`], for the card's own costs, but each permanent that says it
+    /// lets its controller cast one such spell each turn, whoever's turn it is. Two of them give
+    /// two casts, and one that left and returned is a new object whose permission is unused.
+    /// Besides what the spell is, the filter may compare its power with a number, which is read
+    /// of the card in the library, a characteristic-defining ability included ([CR 604.3]):
+    /// "Characteristic-defining abilities function in all zones." Only a static ability says it.
+    /// Assemble the Players (creature spells with power 2 or less).
+    ///
+    /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
+    CastFromLibraryTopOnceEachTurn { spells: Filter },
     /// "You may cast [filter] spells from your graveyard": each player it applies to may cast the
     /// cards in their graveyard whose face the filter accepts, with their normal timing and
     /// costs, as often as they can pay ([CR 601.3]): "A player can begin to cast a spell only if

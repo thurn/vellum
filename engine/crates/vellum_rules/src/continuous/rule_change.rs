@@ -53,7 +53,7 @@ pub(crate) use hexproof::ignores_hexproof;
 pub use hexproof::ward_never_triggers;
 pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
-pub(crate) use makers::{makers, permissions, unused_this_turn};
+pub(crate) use makers::{makers, permissions, unused_library_maker, unused_this_turn};
 use player::player_rules_of;
 pub(crate) use player::protected_from;
 pub use player::{
@@ -240,6 +240,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
+        | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromGraveyard { .. } => unreachable!("a rule change about casting"),
     }
 }
@@ -290,6 +291,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal

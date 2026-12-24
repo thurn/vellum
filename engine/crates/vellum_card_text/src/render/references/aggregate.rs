@@ -60,6 +60,13 @@ impl Ctx {
             let objects = self.counted_objects(objects);
             return format!("the number of differently named {objects}");
         }
+        // The pairs are counted among the objects that have one.
+        if quality == Quality::ColorPair {
+            let objects = self.counted_objects(objects);
+            return format!(
+                "the number of different color pairs among {objects} that are exactly two colors"
+            );
+        }
         let quality = match quality {
             Quality::CardType => "card types",
             Quality::BasicLandType => "basic land types",
@@ -70,6 +77,7 @@ impl Ctx {
             Quality::CounterKind => "different kinds of counters",
             Quality::Controller => "different controllers",
             Quality::ManaValue => "mana values",
+            Quality::ColorPair => "different color pairs",
         };
         format!(
             "the number of {quality} among {}",
@@ -91,6 +99,7 @@ pub(in crate::render) const fn with_different(quality: Quality) -> Option<&'stat
         | Quality::CreatureType
         | Quality::Color
         | Quality::CounterKind
+        | Quality::ColorPair
         | Quality::ManaValue => None,
     }
 }

@@ -87,6 +87,7 @@ fn hide_face_down<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads the face being cast (see CR 709.3b)"
 )]
+#[allow(clippy::too_many_lines, reason = "one step of the cast after another")]
 pub(crate) fn begin_cast<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -130,6 +131,9 @@ pub(crate) fn begin_cast<L: Layout>(
     // the card there, so what it asks is noted before the card moves (see CR 601.2a).
     let for_life =
         resolving.is_none() && super::life_for_mana::chosen(s, t, player, slot, face, costs);
+    if from == Zone::Library && resolving.is_none() && permission.is_none() && !for_life {
+        super::legal::use_library_permission(s, t, player, slot, face)?;
+    }
     let from_graveyard_permission = from == Zone::Graveyard
         && resolving.is_none()
         && permission.is_none()

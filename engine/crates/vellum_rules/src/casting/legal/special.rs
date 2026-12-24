@@ -9,7 +9,7 @@ use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::state::State;
+use crate::state::{State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::ways::{Ways, can_fuse};
@@ -112,7 +112,13 @@ pub(super) fn casts<L: Layout>(
         && down.is_some()
         // A card that may be cast only for life has no other alternative cost (see CR 118.9a).
         && !(t.can(Capability::CastsExiled)
-            && super::super::exiled::asks_life(s, t, player, slot));
+            && super::super::exiled::asks_life(s, t, player, slot))
+        // The permission to cast it from the top of a library must accept the face-down spell,
+        // a 2/2 creature with no name and no mana cost, whatever the card is (see CR 708.4).
+        && (s.object(slot).zone() != Zone::Library
+            || down.is_some_and(|down| {
+                ways.permitted(s, t, player, slot, def.face(down), Castings::NONE)
+            }));
     let fuse = can_fuse(s, def, player, slot);
     [
         (morph, down.unwrap_or(FaceIx::DOWN), Castings::NONE),
@@ -164,7 +170,7 @@ pub(in crate::casting) fn transformed_casts<L: Layout, const TARGETS: bool>(
 ///
 /// [CR 702.37a]: https://yawgatog.com/resources/magic-rules/#R70237a
 /// [CR 702.168a]: https://yawgatog.com/resources/magic-rules/#R702168a
-fn face_down_face(face: &Face) -> Option<FaceIx> {
+pub(super) fn face_down_face(face: &Face) -> Option<FaceIx> {
     face.casting
         .iter()
         .find_map(|o| o.face_down_cast().map(|(_, face)| face))

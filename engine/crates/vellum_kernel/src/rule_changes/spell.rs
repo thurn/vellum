@@ -164,6 +164,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal
@@ -200,9 +201,26 @@ pub(super) fn of_a_spells_characteristics(filter: Filter) -> bool {
 }
 
 /// [`of_a_spells_characteristics`] for the spells a player may cast from the top of their
-/// library, whose mana value may be compared in any way ("with mana value 4 or greater").
+/// library, whose mana value may be compared in any way ("with mana value 4 or greater"), and
+/// whose power, one part of a conjunction, with a number ("creature spells with power 2 or
+/// less"): the reader has the card to read it of.
 pub(super) fn of_library_casts(filter: Filter) -> bool {
-    of_spell_characteristics(filter, ManaValues::Any)
+    let of_power = |part: &Filter| {
+        matches!(
+            part,
+            Filter::Stat {
+                stat: Stat::Power,
+                value: StatValue::Number(_),
+                ..
+            }
+        )
+    };
+    if let Filter::All(parts) = filter {
+        (parts.iter())
+            .all(|part| of_power(part) || of_spell_characteristics(*part, ManaValues::Any))
+    } else {
+        of_spell_characteristics(filter, ManaValues::Any)
+    }
 }
 
 fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
@@ -245,6 +263,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::WithCounter(_)
         | Filter::Tapped
         | Filter::Token
+        | Filter::Nameless
         | Filter::Commander
         | Filter::Stat { .. }
         | Filter::HasWarp

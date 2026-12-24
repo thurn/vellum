@@ -400,6 +400,7 @@ impl crate::RuleChange {
             }
             Governed::CastSpells(filter)
             | Governed::CastFromLibraryTop { spells: filter, .. }
+            | Governed::CastFromLibraryTopOnceEachTurn { spells: filter }
             | Governed::CastFromZone { spells: filter, .. }
             | Governed::EnterFromZone {
                 objects: filter, ..

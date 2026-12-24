@@ -557,7 +557,7 @@ fn graveyard_permits<L: Layout>(
     costs: Castings,
 ) -> bool {
     if s.object(slot).zone() == Zone::Library {
-        return library_top::permits(s, t, player, face, false);
+        return library_top::permits(s, t, player, slot, face, false);
     }
     // Only for life equal to the spell's mana value, as the permanent that exiled the card asks
     // ([`super::super::exiled::asks_life`]): [`library_top::life_options`] lists those casts.

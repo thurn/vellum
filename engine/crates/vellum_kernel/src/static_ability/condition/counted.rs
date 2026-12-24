@@ -37,6 +37,9 @@ pub(super) enum Counted {
     /// opponents in all.
     UnspentMana(Players),
     Hand,
+    /// The number of cards in the library of the controller of the permanent with the ability:
+    /// "as long as there are no cards in your library".
+    Library,
     GraveyardCards(Filter),
     GraveyardTypes(GraveyardScope),
     /// The number of cards in exile, whoever owns them: "unless there are seven or more cards in
@@ -79,6 +82,10 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             players: Players::You,
             filter: Filter::Any,
         }) => Some(Counted::Hand),
+        Amount::Count(Objects::All {
+            zone: Zone::Library,
+            filter: Filter::Whose(Players::You),
+        }) => Some(Counted::Library),
         Amount::Count(Objects::InZoneOf {
             zone: Zone::Graveyard,
             players: Players::You,

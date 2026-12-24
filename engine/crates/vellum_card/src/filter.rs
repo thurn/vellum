@@ -281,6 +281,14 @@ pub enum Filter {
     ///
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     FaceDown,
+    /// Is a permanent that doesn't have a name, as a face-down one doesn't unless an effect gives
+    /// it one ([CR 708.2a]): "a 2/2 face-down creature with no text, no name, no subtypes, and no
+    /// mana cost". So is a permanent that is a copy of one. Pompous Gadabout's "creatures that
+    /// don't have a name". A token has a name (see CR 111.4), and a card in any other zone never
+    /// passes.
+    ///
+    /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+    Nameless,
     /// Is saddled ([CR 702.171b]): "Saddled is a designation that has no rules meaning other
     /// than to act as a marker that spells and abilities can identify." Only a permanent can
     /// be, until end of turn, as Caustic Bronco's "if this creature isn't saddled", Guardian

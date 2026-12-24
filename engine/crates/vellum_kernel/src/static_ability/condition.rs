@@ -260,6 +260,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::UNSPENT_MANA,
         ),
         (compared(|n| matches!(n, Counted::Hand)), Inputs::HAND),
+        (compared(|n| matches!(n, Counted::Library)), Inputs::LIBRARY),
         (
             compared(|n| matches!(n, Counted::ExiledWithThisTypes)),
             Inputs::LINKED,
@@ -500,6 +501,8 @@ fn read_amount<L: Layout>(
             s.counters(s.battlefield()[at]).total().to_i64()
         }
         Some(Counted::Hand) => i64::from(results.own_hand()),
+        // A library both players share is each player's.
+        Some(Counted::Library) => wide(s.library(results.you()).len()),
         Some(Counted::GraveyardCards(filter)) => wide(results.own_graveyard_cards(filter)),
         Some(Counted::GraveyardTypes(scope)) => {
             i64::try_from(results.graveyard_types(scope)).expect("card types fit in i64")

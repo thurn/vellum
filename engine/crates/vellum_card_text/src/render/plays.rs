@@ -47,6 +47,19 @@ impl Ctx {
         text
     }
 
+    /// "Once each turn, you may cast a creature spell with power 2 or less from the top of your
+    /// library" ([`Governed::CastFromLibraryTopOnceEachTurn`]).
+    pub(super) fn cast_from_library_top_once_each_turn(
+        &mut self,
+        players: Players,
+        spells: Filter,
+    ) -> String {
+        let who = self.player(players);
+        let whose = self.possessive(players);
+        let spell = with_article(&self.noun(spells, Kind::Spell).singular(Kind::Spell));
+        format!("once each turn, {who} may cast {spell} from the top of {whose} library")
+    }
+
     /// A permission to play lands from a zone and one to cast every spell from there, under one
     /// condition, said together: "During your turn, you may play cards from your graveyard.", "As
     /// long as this Vehicle attacked this turn, you may play the top card of your library." To

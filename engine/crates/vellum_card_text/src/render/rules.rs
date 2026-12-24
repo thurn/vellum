@@ -381,6 +381,9 @@ impl Ctx {
             Governed::CastFromLibraryTop { spells, pay_life } => {
                 return self.cast_from_library_top(rule.players, spells, pay_life);
             }
+            Governed::CastFromLibraryTopOnceEachTurn { spells } => {
+                return self.cast_from_library_top_once_each_turn(rule.players, spells);
+            }
             Governed::CastFromGraveyard {
                 spells,
                 parts,
@@ -581,6 +584,7 @@ impl Ctx {
             | Governed::EnteringCausesNoTriggers(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }
+            | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::SpendAsAnyColor(_)
             | Governed::SpendAnyTypeToCast(_)

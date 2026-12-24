@@ -96,6 +96,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Renowned
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

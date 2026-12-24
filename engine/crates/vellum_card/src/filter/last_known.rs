@@ -52,6 +52,7 @@ impl Filter {
             | Filter::PutIntoGraveyardThisTurn
             | Filter::Equipped
             | Filter::FaceDown
+            | Filter::Nameless
             | Filter::GreatestOfController(..)
             | Filter::SharesNameWithAnother(_)
             | Filter::HasWarp

@@ -413,7 +413,11 @@ impl RuleKind {
             (Governed::PlayLandsFrom(Zone::Graveyard | Zone::Library), When::AsUsual) => {
                 for_players(RuleKind::PlayLandsFrom)
             }
-            (Governed::CastFromLibraryTop { spells, .. }, When::AsUsual) => {
+            (
+                Governed::CastFromLibraryTop { spells, .. }
+                | Governed::CastFromLibraryTopOnceEachTurn { spells },
+                When::AsUsual,
+            ) => {
                 if !of_library_casts(spells) {
                     return Err(Unchecked::Filter);
                 }
@@ -468,6 +472,7 @@ impl RuleKind {
                 | Governed::EnteringCausesNoTriggers(_)
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }
+                | Governed::CastFromLibraryTopOnceEachTurn { .. }
                 | Governed::CastFromGraveyard { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::SpendAnyTypeToCast(_)

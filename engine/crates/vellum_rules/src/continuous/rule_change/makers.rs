@@ -80,3 +80,25 @@ pub(crate) fn unused_this_turn<L: Layout>(
             (!s.ability_used_this_turn(maker, ability)).then_some((maker, ability))
         })
 }
+
+/// The first permanent that makes the rule change `id`, a permission for one cast each turn from
+/// the top of a library, for `player` and whose permission is unused this turn, with the key its
+/// use is kept under ([`State::mark_ability_used`]). The use ends with the turn or the object.
+#[cold]
+#[inline(never)]
+pub(crate) fn unused_library_maker<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    id: RuleId,
+) -> Option<(L::Slot, AbilityKey)> {
+    makers(s, t, RuleKind::CastFromLibraryTop)
+        .filter(|&(_, made, controller)| {
+            made == id && filter::is_for(&t.rule(id).players, player, controller)
+        })
+        .find_map(|(maker, ..)| {
+            let (ability, _) = maker_of(s, t, maker, id)?;
+            let key = s.ability_key(t, ability);
+            (!s.ability_used_this_turn(maker, key)).then_some((maker, key))
+        })
+}
