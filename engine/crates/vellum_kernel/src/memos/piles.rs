@@ -71,6 +71,7 @@ impl<L: Layout> State<L> {
                 | Memo::Convoked(_)
                 | Memo::WasAttachedTo(_)
                 | Memo::CrewedBy(_)
+                | Memo::BuriedWith(_)
                 | Memo::CostAttackedPlayer(_)
                 | Memo::CostAttackedPlaneswalker(_)
                 | Memo::PairedWith(_)

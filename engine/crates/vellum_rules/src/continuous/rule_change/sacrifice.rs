@@ -1,6 +1,7 @@
-//! The permanents that can't be sacrificed, as "This token can't be sacrificed." says.
+//! The permanents that can't be sacrificed, as "This token can't be sacrificed." says, and those
+//! that can't be turned face up.
 //!
-//! Implements: none. The sacrifice module declares sacrifice (CR 701.21).
+//! Implements: none. The sacrifice module declares sacrifice (see CR 701.21).
 
 use super::{maker_of, object_rules, own_condition_holds};
 use crate::bitboard::Bitboard;
@@ -47,4 +48,16 @@ fn banned<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, of_kind: Rules)
             (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())
                 && own_condition_holds(s, t, slot, id)
         })
+}
+
+/// Whether the face-down permanent in `slot` can't be turned face up, as an Aura on it says (see
+/// [CR 101.2]): "When a rule or effect allows or directs something to happen, and another effect
+/// states that it can't happen, the "can't" effect takes precedence." One test while no card of
+/// the game says it.
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+#[inline]
+pub(crate) fn cant_turn_face_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let of_kind = t.rules_of(RuleKind::CantTurnFaceUp);
+    !of_kind.is_empty() && crate::continuous::combat_rules::attached_ban(s, t, slot, of_kind)
 }

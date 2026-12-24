@@ -478,9 +478,14 @@ impl<L: Layout> Scene<'_, L> {
             // "A creature card from among them": the members of the set, as the set says them,
             // that pass the filter.
             Objects::Matching(objects, filter) => self.passing(self.objects(*objects), filter),
-            Objects::TriggeredOn => self
-                .triggered_on()
-                .map_or(Bitboard::EMPTY, |object| Bitboard::single(object.slot)),
+            // Both cards of a manifest dread that could manifest neither: the trigger records
+            // one, and the other is linked to it, wherever the first now is.
+            Objects::TriggeredOn => {
+                let buried = (self.subject.info.object)
+                    .map_or(Bitboard::EMPTY, |object| s.linked(LinkKind::Buried, object));
+                self.triggered_on()
+                    .map_or(buried, |object| buried | Bitboard::single(object.slot))
+            }
             Objects::Carried | Objects::CarriedYouControl => {
                 self.carried_objects(objects == Objects::CarriedYouControl)
             }

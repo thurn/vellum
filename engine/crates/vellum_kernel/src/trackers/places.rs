@@ -274,6 +274,7 @@ impl Tallies {
             Count::CreaturesEntered,
             Count::ArtifactsEntered,
             Count::EnteredKinds,
+            Count::FaceDownPlays,
         ]
         .iter()
         .any(|&count| self.place(count, Span::ThisTurn).is_some())

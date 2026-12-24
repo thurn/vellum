@@ -564,6 +564,16 @@ pub enum Governed {
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     BeSacrificed(Objects),
+    /// Turning these permanents face up, by the special action ([CR 116.2b]) or by an effect
+    /// ([`crate::Effect::TurnFaceUp`]). With [`When::Never`], "As long as enchanted creature is
+    /// face down, it can't be turned face up.", as Unable to Scream says of what it enchants
+    /// ([CR 101.2]): "When a rule or effect allows or directs something to happen, and another
+    /// effect states that it can't happen, the "can't" effect takes precedence." A permanent that
+    /// is face up can't be turned face up anyway, so the change needs no condition.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
+    TurnFaceUp(Objects),
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
     /// additional time." ([CR 603.2d]): "An ability may state that a triggered ability triggers
     /// additional times. In this case, rather than simply determining that such an ability has

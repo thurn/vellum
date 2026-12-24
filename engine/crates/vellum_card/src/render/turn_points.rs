@@ -107,6 +107,23 @@ impl Ctx {
         format!("{subject} done all four this turn")
     }
 
+    /// "A permanent entered the battlefield face down under your control this turn or you turned a
+    /// permanent face up this turn" ([`crate::Condition::FaceDownPlay`]).
+    pub(super) fn face_down_play(&mut self, players: Players, holds: bool) -> String {
+        let (whose, who) = (self.possessive(players), self.player(players));
+        if holds {
+            format!(
+                "a permanent entered the battlefield face down under {whose} control this turn or \
+                 {who} turned a permanent face up this turn"
+            )
+        } else {
+            format!(
+                "no permanent entered the battlefield face down under {whose} control this turn \
+                 and {who} didn't turn a permanent face up this turn"
+            )
+        }
+    }
+
     /// The phrase after "Activate only" of a condition that says only when in a turn, or none
     /// for any other condition:
     ///

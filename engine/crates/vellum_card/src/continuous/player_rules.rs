@@ -12,7 +12,8 @@ use super::Governed;
 /// Bits 0 to 15 are the constants below (bits 5 to 9 the colors of hexproof). Bits 16 to 21 and
 /// 22 to 27 say what happens to mana the player would lose as a step or phase ends
 /// ([`PlayerRules::unspent_mana`]). Bit 28 is protection from opponents, bit 29 is
-/// activating exhaust abilities again, and bits 30 and 31 are free.
+/// activating exhaust abilities again, bit 30 is looking at opponents' face-down creatures, and
+/// bit 31 is free.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u32);
 
@@ -118,6 +119,16 @@ impl PlayerRules {
     ///
     /// [CR 401.5]: https://yawgatog.com/resources/magic-rules/#R4015
     pub const LOOK_AT_TOP_OF_LIBRARY: PlayerRules = PlayerRules(1 << 11);
+
+    /// "You may look at face-down creatures your opponents control any time", which lifts a
+    /// prohibition ([CR 708.5]): "You can’t look at face-down cards in any other zone or
+    /// face-down spells or permanents controlled by another player." It covers creatures on the
+    /// battlefield, and no spells. What the player has seen stays known to them for as long as
+    /// the permanent stays face down, after the permission has ended too. As Found Footage and
+    /// Lumbering Laundry say it.
+    ///
+    /// [CR 708.5]: https://yawgatog.com/resources/magic-rules/#R7085
+    pub const LOOK_AT_OPPONENTS_FACE_DOWN: PlayerRules = PlayerRules(1 << 30);
 
     /// "Play with the top card of your library revealed" ([CR 401.5]): "Some effects tell a
     /// player to play with the top card of their library revealed ... If the top card of the

@@ -19,6 +19,11 @@ pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Con
     if *inner == Condition::VOID && matches!(then, Effect::Sacrifice(Objects::This)) {
         return Some(inner);
     }
+    // "Discard a card unless a permanent entered the battlefield face down under your control
+    // this turn or you turned a permanent face up this turn."
+    if matches!(inner, Condition::FaceDownPlay(_)) {
+        return Some(inner);
+    }
     match (inner, then) {
         (
             Condition::Compare(

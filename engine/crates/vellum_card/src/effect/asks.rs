@@ -167,6 +167,7 @@ impl Effect {
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::ChooseFor(_)
@@ -327,6 +328,7 @@ impl Effect {
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }

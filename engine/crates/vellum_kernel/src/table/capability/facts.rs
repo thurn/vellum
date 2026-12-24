@@ -586,6 +586,8 @@ fn tally_reader<'a>(
             }
         } else if let Node::Condition(Condition::DealtCombatDamageBy { .. }) = node {
             read_this_turn(reads, Count::CombatDamagerKinds);
+        } else if let Node::Condition(Condition::FaceDownPlay(_)) = node {
+            read_this_turn(reads, Count::FaceDownPlays);
         } else if let Node::Condition(Condition::BentAll(_)) = node {
             if !reads.contains(&(Count::Bends, Span::ThisTurn)) {
                 reads.push((Count::Bends, Span::ThisTurn));

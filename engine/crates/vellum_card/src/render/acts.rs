@@ -112,6 +112,13 @@ fn player_acts(acts: Acts, third: bool) -> String {
     if acts.has(Act::Forages) {
         verbs.push(if third { "forages" } else { "forage" });
     }
+    if acts.has(Act::ManifestsDread) {
+        verbs.push(if third {
+            "manifests dread"
+        } else {
+            "manifest dread"
+        });
+    }
     // In the order Avatar Aang names them.
     for (act, you, they) in [
         (Act::Waterbends, "waterbend", "waterbends"),

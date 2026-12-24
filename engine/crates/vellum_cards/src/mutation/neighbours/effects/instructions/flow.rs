@@ -77,6 +77,19 @@ pub(super) fn repeat(
             add(Kind::EffectCondition, name, build(changed));
         }
     }
+    if let Stop::Times(times) = stop {
+        for (name, changed) in operands::amounts(*times) {
+            add(
+                Kind::Amount,
+                name,
+                Effect::Repeat {
+                    player,
+                    body,
+                    stop: Stop::Times(leak(changed)),
+                },
+            );
+        }
+    }
     if matches!(stop, Stop::PlayerChooses) {
         for (name, player) in chooser(player) {
             add(

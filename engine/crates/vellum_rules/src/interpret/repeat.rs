@@ -14,6 +14,7 @@ use vellum_card::{Effect, Players, Prompt, Purpose, Stop as Until};
 
 use crate::bitboard::Bitboard;
 use crate::card::Flow;
+use crate::interpret::Outcome;
 use crate::interpret::choices;
 use crate::interpret::run::Run;
 use crate::layout::Layout;
@@ -34,6 +35,9 @@ pub(crate) fn instruction<L: Layout>(
     body: &'static Effect,
     stop: Until,
 ) -> Flow {
+    if let Until::Times(times) = stop {
+        return times_over(run, body, *times);
+    }
     run.carry_out(body)?;
     loop {
         if let Some(condition) = stop.condition()
@@ -59,6 +63,25 @@ pub(crate) fn instruction<L: Layout>(
         }
         run.carry_out(body)?;
     }
+}
+
+/// `body` as many times as `times` says, read once before the first pass, and nothing when it
+/// is 0. The outcome is every pass's together, so "each of those creatures" of "manifest dread
+/// X times" names all that were manifested. Each pass follows what the one before did, as
+/// several cards manifested by one instruction do (see CR 701.40e).
+fn times_over<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    body: &'static Effect,
+    times: vellum_card::Amount,
+) -> Flow {
+    let times = run.scene().count_amount(times)?;
+    let mut outcome = Outcome::NOTHING;
+    for _ in 0..times {
+        run.carry_out(body)?;
+        outcome = outcome.with(run.outcome())?;
+    }
+    run.set_outcome(outcome);
+    Ok(())
 }
 
 /// Whether the first instruction of `effect` names objects to act on and none are there now,

@@ -85,6 +85,8 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
+        | Condition::FaceDownPlay(_)
+        | Condition::CardIs(..)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)

@@ -60,6 +60,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::ChooseFor(_)
         | Effect::Transform(_)
         | Effect::Flip(_)
+        | Effect::TurnFaceUp(_)
         | Effect::Reveal(_)
         | Effect::RevealUntil { .. }
         | Effect::LookAt { .. }

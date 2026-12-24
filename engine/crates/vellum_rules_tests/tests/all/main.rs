@@ -142,6 +142,7 @@ mod exhaust_again;
 mod exile_this_costs;
 mod expend;
 mod face_down;
+mod face_down_effects;
 mod fight;
 mod finality;
 mod firebending;

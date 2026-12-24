@@ -5,10 +5,13 @@
 //! can't look at face-down cards in any other zone or face-down spells or permanents controlled
 //! by another player."
 
-use crate::common::fixtures::{COPY_FACE_DOWN_PERMANENT, OCULUS_MANIFESTS_DREAD};
+use crate::common::fixtures::{
+    COPY_FACE_DOWN_PERMANENT, FOOTAGE_SEES_A_MANIFEST, OCULUS_MANIFESTS_DREAD,
+};
 use vellum_cards::{CARDS, props};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{Observation, Seat, SlotId, Zone, ZoneKey};
+use vellum_scenario::Scenario;
 use vellum_session::StopsSetting;
 use vellum_session::protocol::{
     CardType, Facing, Moment, ObjectId, ObjectView, PowerToughness, Side, player_view,
@@ -17,7 +20,11 @@ use vellum_session::protocol::{
 /// The face-down permanent each player sees once Abhorrent Oculus has manifested
 /// `props::VANILLA`, as player 0 (its controller) and player 1.
 fn seen() -> [ObjectView; 2] {
-    let scenario = OCULUS_MANIFESTS_DREAD;
+    seen_in(OCULUS_MANIFESTS_DREAD)
+}
+
+/// The face-down permanent player 0 and player 1 see at the last decision of `scenario`.
+fn seen_in(scenario: &Scenario) -> [ObjectView; 2] {
     let mut seen = None;
     vellum_scenario::visit(&CARDS, scenario, |t, s, _| {
         let view = |viewer| {
@@ -56,6 +63,21 @@ fn a_face_down_permanent_is_a_nameless_two_two_to_its_opponent() {
         assert_eq!(o.pt, two_two);
         assert_eq!(o.types, [CardType::Creature]);
     }
+}
+
+/// Found Footage's controller sees what an opponent's face-down creature is, as they see their
+/// own ([CR 708.5](https://yawgatog.com/resources/magic-rules/#R7085) forbids it otherwise), so
+/// the preview shows its front. It is still a face-down 2/2.
+#[test]
+fn found_footage_shows_an_opponents_face_down_creature() {
+    let [footage, controller] = seen_in(FOOTAGE_SEES_A_MANIFEST);
+    for o in [&footage, &controller] {
+        assert_eq!(o.name.as_deref(), Some(props::VANILLA.card));
+        assert_eq!(o.facing, Facing::Down);
+        let (power, toughness) = (2, 2);
+        assert_eq!(o.pt, Some(PowerToughness { power, toughness }));
+    }
+    assert_eq!(footage.controller, Side::OPPONENT);
 }
 
 /// Fractured Identity's copy of the face-down creature is a face-up token, since being

@@ -81,13 +81,7 @@ impl Ctx {
         }
         self.exhausts_again(players, changes, &mut clauses);
         self.unspent_mana_rules(players, changes, &mut clauses);
-        if changes.contains(PlayerRules::LOOK_AT_TOP_OF_LIBRARY) {
-            let who = self.player(players);
-            let whose = self.possessive(players);
-            clauses.push(format!(
-                "{who} may look at the top card of {whose} library any time"
-            ));
-        }
+        self.looks_any_time(players, changes, &mut clauses);
         if changes.contains(PlayerRules::TOP_CARD_REVEALED) {
             let clause = match players {
                 Players::You => "play with the top card of your library revealed".to_owned(),
@@ -117,6 +111,31 @@ impl Ctx {
             clauses.push(clause);
         }
         clauses.join(" and ")
+    }
+
+    /// "You may look at the top card of your library any time"
+    /// ([`PlayerRules::LOOK_AT_TOP_OF_LIBRARY`]) and "you may look at face-down creatures your
+    /// opponents control any time" ([`PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`]).
+    fn looks_any_time(
+        &mut self,
+        players: Players,
+        changes: PlayerRules,
+        clauses: &mut Vec<String>,
+    ) {
+        if changes.contains(PlayerRules::LOOK_AT_TOP_OF_LIBRARY) {
+            let who = self.player(players);
+            let whose = self.possessive(players);
+            clauses.push(format!(
+                "{who} may look at the top card of {whose} library any time"
+            ));
+        }
+        if changes.contains(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN) {
+            let who = self.player(players);
+            let whose = self.possessive(players);
+            clauses.push(format!(
+                "{who} may look at face-down creatures {whose} opponents control any time"
+            ));
+        }
     }
 
     /// "You may activate exhaust abilities as though they haven't been activated"

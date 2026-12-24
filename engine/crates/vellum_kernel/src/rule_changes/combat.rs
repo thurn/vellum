@@ -158,6 +158,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BeSacrificed(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
+        | Governed::TurnFaceUp(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => Err(Unchecked::Rule),
     }

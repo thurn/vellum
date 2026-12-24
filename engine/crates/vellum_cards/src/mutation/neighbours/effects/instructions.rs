@@ -706,7 +706,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             faces::turned(effect, &mut add);
             objects_of(o, Effect::Flip, &mut add);
         }
-        Effect::Meld(_) => faces::turned(effect, &mut add),
+        Effect::TurnFaceUp(_) | Effect::Meld(_) => faces::turned(effect, &mut add),
         Effect::ExileLinked(o) => objects_of(o, Effect::ExileLinked, &mut add),
         Effect::Reveal(o) => objects_of(o, Effect::Reveal, &mut add),
         Effect::Explore(o) => objects_of(o, Effect::Explore, &mut add),

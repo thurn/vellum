@@ -48,6 +48,7 @@ impl Governed {
             }
             | Governed::LegendRule(objects)
             | Governed::RemoveDamageInCleanup(objects)
+            | Governed::TurnFaceUp(objects)
             | Governed::BeSacrificed(objects)
             | Governed::UmbraArmor(objects) => Some(objects),
             Governed::CastSpells(_)

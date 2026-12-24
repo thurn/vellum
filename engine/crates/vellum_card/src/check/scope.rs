@@ -300,7 +300,13 @@ impl Scope<'_> {
                 body,
                 condition,
                 action,
+                times,
             } => {
+                if let Some(times) = times
+                    && let Err(malformed) = self.amount(times)
+                {
+                    return Err(malformed);
+                }
                 let mut after = match self.effect(body) {
                     Ok(moved) => Scope { moved, ..self },
                     Err(malformed) => return Err(malformed),
@@ -487,6 +493,7 @@ impl Scope<'_> {
             }
             | Condition::DrewInDrawStep(players)
             | Condition::BentAll(players)
+            | Condition::FaceDownPlay(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
@@ -513,7 +520,7 @@ impl Scope<'_> {
             Condition::Is(objects, Filter::DealtDamageThisTurn | Filter::Attacking) => {
                 self.objects(objects)
             }
-            Condition::Is(objects, filter) => both(
+            Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => both(
                 self.unmoved(objects),
                 both(self.objects(objects), self.filter(filter)),
             ),

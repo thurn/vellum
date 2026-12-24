@@ -7,32 +7,37 @@
 //! read the 2/2 with no text through [`crate::card::CardDef::face`] like any face. What stays
 //! hidden is its card: its controller knows it, the other player doesn't (architecture §13).
 //!
-//! Implements: CR 116.2b, CR 701.40b, CR 701.40c, CR 702.37b, CR 702.37e, CR 712.12a
+//! An effect may also turn a permanent face up with nothing paid ([`turn_up_instruction`]).
+//!
+//! Implements: CR 116.2b, CR 701.40b, CR 701.40c, CR 701.40g, CR 702.37b, CR 702.37e, CR 712.12a
 //!
 //! A face-down permanent an effect cast face down may also be turned face up by a replacement
 //! effect of its own, as it would be used ([`before_use`]).
 
-use vellum_kernel::UnsignedNumber;
+use vellum_card::{Objects, Span};
 use vellum_kernel::reference::Permanent;
+use vellum_kernel::{Number as _, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
 use crate::card::{
-    CastingOption, Chosen, Cost, CostAction, CostPart, Face, ManaCost, Measure, Part, Prompt,
-    Purpose, Types,
+    CardDef, CastingOption, Chosen, Cost, CostAction, CostPart, Face, ManaCost, Measure, Part,
+    Prompt, Purpose, Stop, Types,
 };
 use crate::casting::parts;
 use crate::continuous::layers;
+use crate::continuous::rule_change::cant_turn_face_up;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
+use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue, index};
 use crate::mana;
 use crate::profile::Payment;
 use crate::replacement::event::{Event, Sink};
 use crate::stack::trigger;
-use crate::state::{AbilityMask, FaceUpPayment, PayingObjects, Pending, State};
+use crate::state::{AbilityMask, Count, FaceUpPayment, PayingObjects, Pending, State};
 use crate::table::GameTable;
 
 /// The manifest and face-down-cast costs that can turn this permanent face up, in that order.
@@ -145,7 +150,10 @@ pub(crate) fn face_up_options<L: Layout>(
         return Ok(());
     }
     for &slot in s.battlefield() {
-        if !s.object(slot).face().is_face_down() || s.controller(slot) != player {
+        if !s.object(slot).face().is_face_down()
+            || s.controller(slot) != player
+            || cant_turn_face_up(s, t, slot)
+        {
             continue;
         }
         let permanent = s
@@ -580,15 +588,99 @@ fn pay_other_parts<L: Layout>(
                 crate::zones::counters::Putter::effect(game.state.controller(permanent.slot()));
             crate::zones::counters::add(&mut game, permanent, plus_one, 1u8.into(), by)?;
         }
-        s.turn_face_up(t, permanent);
-        layers::refresh(s, t, sink)?;
-        crate::game::designations::check_permanents(s, t, sink)?;
-        let turned = Event::TurnedFaceUp {
-            object: permanent.into(),
-        };
-        trigger::match_event(s, t, &turned)?;
+        turn_up(s, t, sink, permanent, player)?;
     }
     Ok(())
+}
+
+/// Turns the face-down `permanent` face up, as `by` does with the special action or an effect
+/// they control. It is the same permanent (see [CR 708.8]): "Any abilities relating to the
+/// permanent entering the battlefield don't trigger and don't have any effect, because the
+/// permanent has already entered the battlefield." So only what triggers on its turning face up
+/// does.
+///
+/// [CR 708.8]: https://yawgatog.com/resources/magic-rules/#R7088
+fn turn_up<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    by: Seat,
+) -> Result<(), Full> {
+    s.turn_face_up(t, permanent);
+    note_face_down_play(s, t, by)?;
+    layers::refresh(s, t, sink)?;
+    crate::game::designations::check_permanents(s, t, sink)?;
+    let turned = Event::TurnedFaceUp {
+        object: permanent.into(),
+    };
+    trigger::match_event(s, t, &turned)
+}
+
+/// Notes for the turn that a permanent entered face down under `player`'s control or that
+/// `player` turned one face up ([`Count::FaceDownPlays`]), once however often either happens.
+/// Nothing, in a game with no card that asks.
+pub(crate) fn note_face_down_play<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Result<(), Full> {
+    let noted = s.counted(t, Count::FaceDownPlays, Span::ThisTurn, player);
+    if noted.is_zero() {
+        s.count(t, Count::FaceDownPlays, player)?;
+    }
+    Ok(())
+}
+
+/// Whether an effect that turns the permanent in `slot` face up would do so: it is face down, a
+/// card that isn't an instant or sorcery card represents it (see CR 701.40g), and nothing says
+/// that it can't be turned face up.
+pub(crate) fn can_turn_up<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    s.object(slot).face().is_face_down()
+        && !cant_turn_face_up(s, t, slot)
+        && s.card_def(t, slot)
+            .is_some_and(|card| !is_instant_or_sorcery(card))
+}
+
+/// Whether the front face of `card`, which a face-down permanent turns up with, is an instant or
+/// a sorcery.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a face-down card turns face up with its front face"
+)]
+fn is_instant_or_sorcery(card: &CardDef) -> bool {
+    card.front().is_instant_or_sorcery()
+}
+
+/// [`vellum_card::Effect::TurnFaceUp`]: "turn [permanents] face up", with nothing paid. A
+/// face-down permanent represented by an instant or sorcery card is only revealed ([CR 701.40g]):
+/// "If a manifested permanent that's represented by an instant or sorcery card would turn face up,
+/// its controller reveals it and leaves it face down." The outcome is the permanents turned up.
+///
+/// [CR 701.40g]: https://yawgatog.com/resources/magic-rules/#R70140g
+pub(crate) fn turn_up_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let named = run.permanents(objects).slots();
+    let by = run.you();
+    let mut turned = Bitboard::EMPTY;
+    for &slot in run.in_game_order(named)?.iter() {
+        let (game, _) = run.resolving();
+        let (s, t) = (&mut *game.state, game.table);
+        let down = s.object(slot).face().is_face_down();
+        if can_turn_up(s, t, slot) {
+            let permanent = s.permanent_at(slot).expect("a permanent named");
+            turn_up(s, t, game.sink, permanent, by)?;
+            turned.insert(slot);
+        } else if down
+            && !cant_turn_face_up(s, t, slot)
+            && s.card_def(t, slot).is_some_and(is_instant_or_sorcery)
+        {
+            s.reveal(game.sink, s.controller(slot), slot);
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), turned))
 }
 
 /// Turns the face-down permanent in `slot` face up first if it would now be used and remembers
@@ -627,17 +719,15 @@ fn turn_up_if_used<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
 ) -> Result<(), Full> {
-    if !s.object(slot).face().is_face_down() || !s.turns_up_when_used(slot) {
+    if !s.object(slot).face().is_face_down()
+        || !s.turns_up_when_used(slot)
+        || cant_turn_face_up(s, t, slot)
+    {
         return Ok(());
     }
     let Some(permanent) = s.permanent_at(slot) else {
         return Ok(());
     };
-    s.turn_face_up(t, permanent);
-    layers::refresh(s, t, sink)?;
-    crate::game::designations::check_permanents(s, t, sink)?;
-    let turned = Event::TurnedFaceUp {
-        object: permanent.into(),
-    };
-    trigger::match_event(s, t, &turned)
+    let controller = s.controller(slot);
+    turn_up(s, t, sink, permanent, controller)
 }

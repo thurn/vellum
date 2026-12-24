@@ -2514,5 +2514,11 @@
     "card": "Wickerfolk Indomitable",
     "scenario": "generated 3: cast with options 1 from the graveyard with filter partners",
     "gap": "The card is cast from the graveyard by paying 2 life and sacrificing an artifact or creature. The Forge harness does not pay that additional cost with the sacrifice Vellum's scripted run chose, so the pick is left unused. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Paranormal Analyst",
+    "scenario": "Paranormal Analyst takes one of two cards that couldn't be manifested",
+    "gap": "XMage asks which of two cards to manifest even when neither can enter. The exporter has no answer to this extra choice."
   }
 ]

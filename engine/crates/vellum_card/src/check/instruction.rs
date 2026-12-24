@@ -556,6 +556,7 @@ impl Scope<'_> {
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }

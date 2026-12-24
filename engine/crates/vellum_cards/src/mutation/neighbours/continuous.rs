@@ -533,6 +533,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::RemoveDamageInCleanup(o) => objects_of(o, G::RemoveDamageInCleanup),
         G::BeSacrificed(o) => objects_of(o, G::BeSacrificed),
         G::UntapAtMost { permanents, limit } => untap_limit_neighbours(permanents, limit),
+        G::TurnFaceUp(o) => objects_of(o, G::TurnFaceUp),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),
         G::CrewsWith { creatures, by } => assigns::crewing_neighbours(creatures, by),
         G::UntapDuringUntapStepOf { objects, players } => objects_of(objects, |objects| {

@@ -455,6 +455,14 @@ pub const CANT_BE_SACRIFICED: RuleChange = RuleChange {
     when: When::Never,
 };
 
+/// "As long as enchanted creature is face down, it can't be turned face up."
+/// ([`Governed::TurnFaceUp`]): Unable to Scream's.
+pub const ATTACHED_CANT_BE_TURNED_FACE_UP: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::TurnFaceUp(Objects::AttachedTo),
+    when: When::Never,
+};
+
 /// "[Players] can't gain life [duration]" from a resolving spell or ability: Skullcrack's
 /// "Players can't gain life this turn" ([`Duration::EndOfTurn`]), and Stigma Lasher's and
 /// Screaming Nemesis's "that player can't gain life for the rest of the game"

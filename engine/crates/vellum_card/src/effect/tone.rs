@@ -367,6 +367,7 @@ impl Effect {
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PermitCast { .. }
@@ -592,6 +593,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BeSacrificed(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
+        | Governed::TurnFaceUp(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::CastSpells(_)

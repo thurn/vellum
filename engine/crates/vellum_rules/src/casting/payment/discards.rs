@@ -1,0 +1,169 @@
+//! How many cards an effect has a player discard, for the question that offers to avoid it.
+//!
+//! Implements: none. Reads an effect that its parent module offers to prevent.
+
+use vellum_card::Effect;
+
+use crate::ids::Seat;
+use crate::interpret::Run;
+use crate::layout::Layout;
+
+/// How many cards `effect` has `player` discard, when it is a discard by that player.
+#[expect(
+    clippy::too_many_lines,
+    reason = "the exhaustive match classifies each effect instruction"
+)]
+pub(super) fn discards_of<L: Layout>(
+    run: &Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+) -> Result<Option<u8>, crate::fixed::Full> {
+    Ok(match *effect {
+        Effect::Discard { player: who, count } if run.one(who) == Some(player) => {
+            Some(run.scene().byte_amount(count)?)
+        }
+        Effect::Sequence(_)
+        | Effect::RollDie(vellum_card::Roll { .. })
+        | Effect::If { .. }
+        | Effect::May { .. }
+        | Effect::Unless { .. }
+        | Effect::ForEachPlayer { .. }
+        | Effect::ForEachObject { .. }
+        | Effect::ForEachColor(_)
+        | Effect::Repeat { .. }
+        | Effect::Choose { .. }
+        | Effect::ChooseCards { .. }
+        | Effect::KeepByPowerSacrificeRest { .. }
+        | Effect::KeepByTypeSacrificeRest { .. }
+        | Effect::SacrificeChosen { .. }
+        | Effect::ChooseAtRandom(_)
+        | Effect::ChooseFor(_)
+        | Effect::LookAt { .. }
+        | Effect::ChooseValue { .. }
+        | Effect::Counter(_)
+        | Effect::CounterInto { .. }
+        | Effect::CopySpell { .. }
+        | Effect::Destroy { .. }
+        | Effect::Regenerate(_)
+        | Effect::Tap(_)
+        | Effect::Untap(_)
+        | Effect::SkipNextUntap(_)
+        | Effect::Unattach(_)
+        | Effect::ExiledInstead { .. }
+        | Effect::PhaseOut(_)
+        | Effect::Goad(_)
+        | Effect::SetPrepared { .. }
+        | Effect::Exile(_)
+        | Effect::Airbend(_)
+        | Effect::ExileUntilThisLeaves(_)
+        | Effect::ExileLinked(_)
+        | Effect::Sacrifice(_)
+        | Effect::ReturnToHand(_)
+        | Effect::PutIntoGraveyard(_)
+        | Effect::ReturnToBattlefield(_)
+        | Effect::PutOntoBattlefield(_)
+        | Effect::ReturnTransformed { .. }
+        | Effect::Transform(_)
+        | Effect::Meld(_)
+        | Effect::Flip(_)
+        | Effect::TurnFaceUp(_)
+        | Effect::Reveal(_)
+        | Effect::PutIntoLibrary { .. }
+        | Effect::PutBack { .. }
+        | Effect::PutAnyOnBottom { .. }
+        | Effect::Shuffle { .. }
+        | Effect::ChangeSpeed { .. }
+        | Effect::ShuffleInto { .. }
+        | Effect::Dig { .. }
+        | Effect::ExileUntil { .. }
+        | Effect::RevealUntil { .. }
+        | Effect::Fateseal { .. }
+        | Effect::Wish { .. }
+        | Effect::Search { .. }
+        | Effect::SearchZones { .. }
+        | Effect::Draw { .. }
+        | Effect::Discard { .. }
+        | Effect::DiscardCards(_)
+        | Effect::DiscardUpTo { .. }
+        | Effect::DiscardAtRandom { .. }
+        | Effect::Mill { .. }
+        | Effect::Scry { .. }
+        | Effect::Surveil { .. }
+        | Effect::Explore(_)
+        | Effect::Keyword(_)
+        | Effect::ManifestDread(_)
+        | Effect::Manifest(_)
+        | Effect::Amass { .. }
+        | Effect::Subgame
+        | Effect::FlipCoin(_)
+        | Effect::DealDamage { .. }
+        | Effect::PreventDamage { .. }
+        | Effect::GainLife { .. }
+        | Effect::LoseLife { .. }
+        | Effect::LoseLifeUnlessEach { .. }
+        | Effect::SetLife { .. }
+        | Effect::CreateTokens { .. }
+        | Effect::CreateSizedTokens(_)
+        | Effect::CreateCopies { .. }
+        | Effect::BecomeCopy { .. }
+        | Effect::Mutate(_)
+        | Effect::AddCounters { .. }
+        | Effect::Earthbend { .. }
+        | Effect::AddPlayerCounters { .. }
+        | Effect::DistributeCounters { .. }
+        | Effect::MayPayAnyCounters { .. }
+        | Effect::MayPay { .. }
+        | Effect::RemoveCounters { .. }
+        | Effect::RemoveAllCounters(_)
+        | Effect::DoubleCounters { .. }
+        | Effect::MoveCounter { .. }
+        | Effect::PutCountersOf { .. }
+        | Effect::AddCountersUpTo { .. }
+        | Effect::EntersWithAdditional { .. }
+        | Effect::Monstrosity(_)
+        | Effect::Adapt(_)
+        | Effect::MarkAbilityUsed
+        | Effect::ItBecomes(_)
+        | Effect::Proliferate
+        | Effect::AddMana { .. }
+        | Effect::AddManaOfKind { .. }
+        | Effect::AddManaKept { .. }
+        | Effect::AddManaInAnyCombination { .. }
+        | Effect::AddManaOfOneColor { .. }
+        | Effect::AddProduct { .. }
+        | Effect::Modify { .. }
+        | Effect::ModifyByChoice(_)
+        | Effect::ChangeText { .. }
+        | Effect::ExchangeLife { .. }
+        | Effect::ExchangeControl(..)
+        | Effect::DealDamageSplit { .. }
+        | Effect::DealDamageFrom { .. }
+        | Effect::Fight(..)
+        | Effect::Attach { .. }
+        | Effect::ChangeRule { .. }
+        | Effect::ReplaceDamage { .. }
+        | Effect::ChangeMana { .. }
+        | Effect::GainGraveyardCast { .. }
+        | Effect::PermitCast { .. }
+        | Effect::MayCast { .. }
+        | Effect::UntapUpTo { .. }
+        | Effect::Delay { .. }
+        | Effect::GrantTrigger { .. }
+        | Effect::Reflexive { .. }
+        | Effect::GetEmblem { .. }
+        | Effect::WinGame(_)
+        | Effect::TakeDesignation { .. }
+        | Effect::VentureIntoUndercity { .. }
+        | Effect::Venture { .. }
+        | Effect::RingTempts(_)
+        | Effect::LoseGame(_)
+        | Effect::ControlPlayer(..)
+        | Effect::RestartGame { .. }
+        | Effect::CumulativeUpkeep
+        | Effect::OnStack(_)
+        | Effect::EndTurn
+        | Effect::AdditionalStep(_)
+        | Effect::AdditionalPhases { .. }
+        | Effect::ExtraTurn(..) => None,
+    })
+}

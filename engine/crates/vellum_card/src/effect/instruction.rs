@@ -238,6 +238,8 @@ pub enum Effect {
     Meld(Filter),
     /// Changes a permanent's status to flipped (CR 710.4).
     Flip(Objects),
+    /// "Turn [permanents] face up", with nothing paid ([`super::build::turn_face_up`]).
+    TurnFaceUp(Objects),
     /// Shows cards to every player without moving them (CR 701.20a).
     Reveal(Objects),
     /// "[Player] reveals cards from the top of their library until they reveal a [filter] card",
@@ -758,8 +760,7 @@ pub enum Effect {
     /// "[Permanents] don't untap during their controller's next untap step" (see CR 502.3): a
     /// mark on each, read and cleared in the untap step of whoever controls it then. Sleep.
     SkipNextUntap(Objects),
-    /// An instruction that a keyword or a predefined token type defines, such as bolster
-    /// ([`super::KeywordEffect`]). Held by reference so that `Effect` keeps its size.
+    /// An instruction a keyword or predefined token type defines, by reference to save room.
     Keyword(&'static super::KeywordEffect),
     /// "Proliferate" (see CR 701.34a): one more of each kind of counter on each one chosen.
     Proliferate,
@@ -793,8 +794,7 @@ pub enum Effect {
         amount: Amount,
         until: crate::Duration,
     },
-    /// "If [objects] would die this turn, exile [them] instead" or "If [objects] would leave the
-    /// battlefield, exile [them] instead of putting [them] anywhere else": its rules are on the
-    /// docs of [`Departure`].
+    /// "If [objects] would die this turn, exile [them] instead", or "would leave the battlefield":
+    /// its rules are on the docs of [`Departure`].
     ExiledInstead { objects: Objects, of: Departure },
 }

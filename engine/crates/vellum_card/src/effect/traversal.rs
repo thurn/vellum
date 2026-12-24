@@ -16,11 +16,13 @@ pub(crate) enum Branches<'a> {
     Unless(&'static Effect, &'a Cost),
     ForEachPlayer(&'static Effect),
     ForEachObject(&'static Effect),
-    /// An [`Effect::Repeat`]'s body, with the condition that keeps it going if it has one.
+    /// An [`Effect::Repeat`]'s body, with the condition that keeps it going or the
+    /// number of its passes, if it has one.
     Repeat {
         body: &'static Effect,
         condition: Option<&'static Condition>,
         action: Option<&'static Effect>,
+        times: Option<&'static super::Amount>,
     },
     /// The body of an [`Effect::ExileUntil`] or an [`Effect::ForEachColor`].
     Within(&'static Effect),
@@ -56,6 +58,7 @@ impl Effect {
                 body,
                 condition: stop.condition(),
                 action: stop.action(),
+                times: stop.times(),
             },
             Effect::ExileUntil { when_found, .. } => Branches::Within(when_found),
             Effect::ForEachColor(body) => Branches::Within(body),
@@ -95,6 +98,7 @@ impl Effect {
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }
@@ -295,6 +299,7 @@ impl Effect {
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }
@@ -588,6 +593,7 @@ impl Effect {
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }

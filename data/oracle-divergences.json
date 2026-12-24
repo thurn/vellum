@@ -1286,5 +1286,12 @@
     "scenario": "Sunspine Lynx deals each player damage for their own nonbasic lands",
     "cr": "CR 120.2b (https://yawgatog.com/resources/magic-rules/#R1202b): \"Damage may be dealt as an effect of a spell or ability. The spell or ability will specify which object deals that damage.\"",
     "reason": "XMage looks for the lands in the range of influence of Sunspine Lynx itself rather than of its controller, which finds none in a game with a limited range, so nobody is dealt damage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Paranormal Analyst",
+    "scenario": "Paranormal Analyst triggers on manifesting dread with an empty library",
+    "cr": "CR 701.62b (https://yawgatog.com/resources/magic-rules/#R70162b): \"An ability that triggers whenever a player manifests dread triggers after the process described in rule 701.62a is complete, even if some or all of those actions were impossible.\"",
+    "reason": "XMage doesn't fire the ability when the library is empty, though it triggers after the process is complete even if every action was impossible."
   }
 ]

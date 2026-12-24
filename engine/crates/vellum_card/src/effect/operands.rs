@@ -305,6 +305,7 @@ impl Effect {
             | Effect::ReturnToBattlefield(objects)
             | Effect::Transform(objects)
             | Effect::Flip(objects)
+            | Effect::TurnFaceUp(objects)
             | Effect::Reveal(objects)
             | Effect::GainGraveyardCast { objects, .. }
             | Effect::PutIntoLibrary { objects, .. }
@@ -676,8 +677,13 @@ impl Effect {
                 body,
                 condition,
                 action,
+                times,
             } => {
                 body.names_paid()
+                    || match times {
+                        Some(times) => times.names_paid(),
+                        None => false,
+                    }
                     || match condition {
                         Some(condition) => condition.names_paid(),
                         None => false,

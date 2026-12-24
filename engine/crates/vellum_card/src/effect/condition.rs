@@ -54,6 +54,16 @@ pub enum Condition {
     /// "If it's a [filter]": there is such an object and every one passes the filter, read
     /// for the ability's controller.
     Is(Objects, Filter),
+    /// "If it's a creature card", asked of a permanent that may be face down: there is such an
+    /// object, and the card that represents every one passes the filter, as it would be face up and before
+    /// any effect changes it. [`Condition::Is`] reads a face-down permanent as the 2/2 it is (see
+    /// [CR 708.2]). A double-faced card has only its front
+    /// face's characteristics ([CR 712.6a]). A token is no card, so of one it never holds.
+    /// Hauntwoods Shrieker asks it of the permanent it reveals.
+    ///
+    /// [CR 708.2]: https://yawgatog.com/resources/magic-rules/#R7082
+    /// [CR 712.6a]: https://yawgatog.com/resources/magic-rules/#R7126a
+    CardIs(Objects, Filter),
     /// "If it entered this turn", "as long as this entered this turn": there is such an
     /// object, and every one is a permanent that entered the battlefield this turn.
     EnteredThisTurn(Objects),
@@ -112,6 +122,17 @@ pub enum Condition {
     /// firebent and airbent this turn, whatever was on the battlefield as they did. Avatar
     /// Aang's.
     BentAll(Players),
+    /// "A permanent entered the battlefield face down under your control this turn or you
+    /// turned a permanent face up this turn": one of the two happened for at least one of
+    /// `players`. A manifested or cloaked permanent counts, and so does a face-down spell that
+    /// resolved ([CR 708.3]). A player turns a permanent face up by the special action
+    /// ([CR 116.2b]) or by an effect they control. It holds for the rest of the turn, whatever
+    /// became of the permanent. Kept only in a game with a card that reads it (`vellum_kernel`'s
+    /// `Count::FaceDownPlays`). Oblivious Bookworm's.
+    ///
+    /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
+    /// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
+    FaceDownPlay(Players),
     /// "If it's your turn", "if it's [player]'s turn": the active player ([CR 102.1]: "The
     /// active player is the player whose turn it is.") is one of `players`.
     ///
@@ -408,6 +429,7 @@ impl Condition {
             Condition::MeldPair(partner) => partner.needs_a_resolution(),
             Condition::DrewInDrawStep(players)
             | Condition::BentAll(players)
+            | Condition::FaceDownPlay(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
@@ -429,7 +451,7 @@ impl Condition {
             Condition::PutCounterThisTurn(players, objects, _) => {
                 players.needs_a_resolution() || objects.needs_a_resolution()
             }
-            Condition::Is(objects, filter) => {
+            Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => {
                 objects.needs_a_resolution() || filter.needs_a_resolution()
             }
             Condition::EnteredThisTurn(objects)
@@ -482,6 +504,7 @@ impl Condition {
             },
             Condition::DrewInDrawStep(players)
             | Condition::BentAll(players)
+            | Condition::FaceDownPlay(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
@@ -502,6 +525,7 @@ impl Condition {
                 players.names_paid() || objects.names_paid()
             }
             Condition::Is(objects, _)
+            | Condition::CardIs(objects, _)
             | Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
             | Condition::WasCastWith(objects, _)
@@ -564,6 +588,7 @@ impl Condition {
                 | Condition::ItIs(_)
                 | Condition::Compare(..)
                 | Condition::Is(..)
+                | Condition::CardIs(..)
                 | Condition::EnteredThisTurn(_)
                 | Condition::FirstCountersThisTurn(_)
                 | Condition::PutCounterThisTurn(..)
@@ -582,6 +607,7 @@ impl Condition {
                 | Condition::MeldPair(_)
                 | Condition::DrewInDrawStep(_)
                 | Condition::BentAll(_)
+                | Condition::FaceDownPlay(_)
                 | Condition::TurnOf(_)
                 | Condition::BeenAttackedThisStep(_)
                 | Condition::During { .. }

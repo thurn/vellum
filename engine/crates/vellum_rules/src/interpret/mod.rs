@@ -25,12 +25,10 @@ mod widths;
 
 use vellum_card::{Amount, Condition, Effect, Objects, Players};
 use vellum_kernel::chosen::ChosenValue;
-use vellum_kernel::memos::ObjectMarks;
 
 use crate::bodies::Bodies;
 use crate::card::{Ability, Behavior, FaceIx, Flow, ManaColor, ObjectAbility, Stop, Words};
 use crate::continuous::layers;
-use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -38,11 +36,11 @@ use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
 use crate::state::TriggeredAbility;
-use crate::state::{AbilityRef, PendingTrigger, State, Target, Tracker, TriggerInfo};
+use crate::state::{AbilityRef, PendingTrigger, State, Target, TriggerInfo};
 use crate::table::GameTable;
 
 pub(crate) use keyword::protect_next_spell;
-use own_amount::own_amount;
+pub(crate) use own_amount::without_a_scene;
 pub use run::Run;
 pub(crate) use run::no_primitive;
 pub(crate) use scene::Outcome;
@@ -663,88 +661,6 @@ fn of_player<L: Layout>(
 ) -> PendingTrigger<L> {
     let (card, face) = s.definition(slot).record(t);
     ability_controlled_by(s, slot, card, face, TriggeredAbility::default(), player)
-}
-
-/// Whether `condition` holds for the permanent in `slot` as "this" and its controller as
-/// "you", where that can be read of the permanent and its controller's own zones: what a
-/// scene would answer ([`Scene::holds`]), with none made. None for any other condition. A
-/// static ability's condition is read at every check of what it does, and most are these.
-#[inline]
-pub(crate) fn without_a_scene<L: Layout>(
-    s: &State<L>,
-    slot: L::Slot,
-    condition: &Condition,
-) -> Option<bool> {
-    match *condition {
-        Condition::EnteredThisTurn(Objects::This) => {
-            Some(s.tracked(Tracker::EnteredThisTurn, slot))
-        }
-        Condition::Is(Objects::This, Filter::Tapped) => Some(s.object(slot).is_tapped()),
-        // "As long as equipped creature is attacking".
-        Condition::Is(Objects::AttachedTo, Filter::Attacking) => {
-            Some((s.object(slot).attached_to()).is_some_and(|host| s.object(host).is_attacking()))
-        }
-        Condition::Monstrous(Objects::This) => Some(s.is_monstrous(slot)),
-        Condition::Renowned(Objects::This) => Some(s.marks(slot).contains(ObjectMarks::RENOWNED)),
-        Condition::EchoDue => Some(s.marks(slot).contains(ObjectMarks::ECHO_DUE)),
-        Condition::TributeNotPaid => Some(!s.tribute_paid(slot)),
-        Condition::Is(Objects::This, Filter::Not(&Filter::Tapped)) => {
-            Some(!s.object(slot).is_tapped())
-        }
-        Condition::Compare(left, comparison, right) => {
-            let you = s.controller(slot);
-            let (left, right) = (own_amount(s, you, left)?, own_amount(s, you, right)?);
-            Some(comparison.holds_wide(left, right))
-        }
-        Condition::Did
-        | Condition::DealtDamageToPlayer
-        | Condition::AbilityNotUsedThisTurn
-        | Condition::ItIs(_)
-        | Condition::Paid(_)
-        | Condition::SpentMana(_)
-        | Condition::Is(..)
-        | Condition::WasCastWith(..)
-        | Condition::EnteredThisTurn(_)
-        | Condition::FirstCountersThisTurn(_)
-        | Condition::PutCounterThisTurn(..)
-        | Condition::OnBattlefield(_)
-        | Condition::Token(_)
-        | Condition::Cast(_)
-        | Condition::CastFrom(..)
-        | Condition::YouDiscarded(_)
-        | Condition::Monstrous(_)
-        | Condition::Renowned(_)
-        | Condition::Paired(_)
-        | Condition::WasControlledBy(..)
-        | Condition::HasChosenName(_)
-        | Condition::WonFlip
-        | Condition::WonClash
-        | Condition::DrewInDrawStep(_)
-        | Condition::BentAll(_)
-        | Condition::TurnOf(_)
-        | Condition::BeenAttackedThisStep(_)
-        | Condition::During { .. }
-        | Condition::FirstOfTurn(_)
-        | Condition::StartingPlayer(_)
-        | Condition::Holds(..)
-        | Condition::RingTempted { .. }
-        | Condition::TurnsBegun(..)
-        | Condition::CompletedDungeon(_)
-        | Condition::CompletedDungeonNamed(..)
-        | Condition::CastSpellOfColor(..)
-        | Condition::CastSpellThisTurn(..)
-        | Condition::AttackedWith(..)
-        | Condition::AttackedWithThisCombat(..)
-        | Condition::DealtCombatDamageBy { .. }
-        | Condition::EnteredThisTurnUnder { .. }
-        | Condition::SacrificedThisTurn(..)
-        | Condition::FirstCastThisTurn { .. }
-        | Condition::AsCast(_)
-        | Condition::MeldPair(_)
-        | Condition::Not(_)
-        | Condition::All(_)
-        | Condition::Any(_) => None,
-    }
 }
 
 /// Whether an ability's condition holds, or it has none, read for `subject`: the ability

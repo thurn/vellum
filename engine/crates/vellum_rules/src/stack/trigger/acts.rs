@@ -13,7 +13,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{EventKind, MatchedEvent};
-use crate::state::{Count, LinkKind, Memo, StackEntry, StackItem, State};
+use crate::state::{Count, LinkKind, Memo, ObjectRef, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::{CastingKind, Span};
 use vellum_kernel::Number as _;
@@ -37,6 +37,20 @@ pub(crate) fn player_acted<L: Layout>(
     player: Seat,
     act: Act,
 ) -> Result<(), Full> {
+    player_acted_on(s, t, player, act, None)
+}
+
+/// [`player_acted`] of an act that leaves an object for its triggers to name
+/// ([`vellum_card::Objects::TriggeredOn`]), as manifesting dread leaves a card in the graveyard.
+#[cold]
+#[inline(never)]
+pub(crate) fn player_acted_on<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    act: Act,
+    object: Option<ObjectRef<L>>,
+) -> Result<(), Full> {
     if let Some(bend) = act.bend_bit() {
         let done = s.counted(t, Count::Bends, Span::ThisTurn, player);
         if done.to_i64() & i64::from(bend) == 0 {
@@ -51,7 +65,7 @@ pub(crate) fn player_acted<L: Layout>(
             act,
             player,
             by: None,
-            object: None,
+            object,
             before: L::Count::ZERO,
             after: L::Count::ZERO,
         },

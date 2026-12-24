@@ -129,6 +129,7 @@ impl Effect {
             | Effect::ExtraTurn(..)
             | Effect::Fateseal { .. }
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::FlipCoin(_)
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)

@@ -13,6 +13,7 @@ use crate::effect::{
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::trigger::{Act, TriggerEvent};
 
 impl Ctx {
     /// "Look at the top four cards of your library. Exile one of them face down and put the rest
@@ -153,6 +154,18 @@ impl Ctx {
             && matches!(bounce, Effect::ReturnToHand(Objects::Those))
         {
             return Some("put your commander into your hand from the command zone".to_owned());
+        }
+        // "Whenever you manifest dread, put a card you put into your graveyard this way into your
+        // hand": the trigger records one card, or two.
+        if *among == Objects::TriggeredOn
+            && !optional
+            && matches!(bounce, Effect::ReturnToHand(Objects::Those))
+            && let Some(TriggerEvent::Acts(acts)) = self.trigger.map(|trigger| trigger.event)
+            && acts.has(Act::ManifestsDread)
+        {
+            return Some(
+                "put a card you put into your graveyard this way into your hand".to_owned(),
+            );
         }
         let (among, other) = if let Objects::Other(inner) = *among {
             (*inner, true)

@@ -224,6 +224,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.outcome
     }
 
+    /// Keeps `outcome` as what the instruction carried out last did, for one that carries out
+    /// others several times and names what all of them did.
+    pub(in crate::interpret) fn set_outcome(&mut self, outcome: Outcome<L>) {
+        self.registers.outcome = outcome;
+    }
+
     /// Whether the outcome carried into this instruction came from a hidden pick.
     pub(crate) fn outcome_hidden(&self) -> bool {
         self.registers.outcome.hidden

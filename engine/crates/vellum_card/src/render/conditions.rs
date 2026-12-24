@@ -62,6 +62,7 @@ impl Ctx {
                 format!("{} attacked this turn", self.objects(objects))
             }
             Condition::Is(objects, filter) => self.is_condition(objects, filter),
+            Condition::CardIs(objects, filter) => self.card_is(objects, filter, true),
             Condition::FirstCountersThisTurn(_) => {
                 "it's the first time counters have been put on that creature this turn".to_owned()
             }
@@ -129,6 +130,7 @@ impl Ctx {
                 }
             }
             Condition::BentAll(players) => self.done_all_four(players, true),
+            Condition::FaceDownPlay(players) => self.face_down_play(players, true),
             Condition::DrewInDrawStep(players) => format!(
                 "{} drew a card in their draw step this turn",
                 self.player(players)
@@ -301,6 +303,7 @@ impl Ctx {
                 format!("{} wasn't spent to cast it", super::words::mana_text(cost))
             }
             Condition::Is(objects, filter) => self.is_not_condition(objects, filter),
+            Condition::CardIs(objects, filter) => self.card_is(objects, filter, false),
             Condition::FirstCountersThisTurn(_) => {
                 "it isn't the first time counters have been put on that creature this turn"
                     .to_owned()
@@ -345,6 +348,7 @@ impl Ctx {
             Condition::WonFlip => "you lose the flip".to_owned(),
             Condition::WonClash => "you lose".to_owned(),
             Condition::BentAll(players) => self.done_all_four(players, false),
+            Condition::FaceDownPlay(players) => self.face_down_play(players, false),
             Condition::DrewInDrawStep(players) => format!(
                 "{} didn't draw a card in their draw step this turn",
                 self.player(players)

@@ -69,7 +69,12 @@ impl<L: Layout> State<L> {
                 player,
                 slot,
                 card: object.card,
-                face: object.face(),
+                // What is shown is the card, whichever way up it lies.
+                face: if object.face().is_face_down() {
+                    FaceIx::FRONT
+                } else {
+                    object.face()
+                },
             });
         }
     }

@@ -399,6 +399,7 @@ impl crate::RuleChange {
             | Governed::RemoveDamageInCleanup(objects)
             | Governed::BeSacrificed(objects)
             | Governed::UmbraArmor(objects)
+            | Governed::TurnFaceUp(objects)
             | Governed::StationsWith {
                 creatures: objects, ..
             }
