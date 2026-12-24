@@ -65,7 +65,6 @@ pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,
 };
 pub use check::Malformed;
-pub use continuous::{AddedToken, SourceBound};
 pub use continuous::{
     AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy,
     CANT_BE_COUNTERED, ChosenKind, CrewPower, DamageMatch, Draws, Duration, EntryAction,
@@ -74,6 +73,7 @@ pub use continuous::{
     Replacement, Rewrite, RuleChange, SourceClass, SpellCost, Tapped, TriggerCause, UnspentMana,
     When, names_maker,
 };
+pub use continuous::{AddedToken, SourceBound};
 pub use cost::{
     CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction,
     CostKeyword, CostPart, ESCAPE_EXILES, GrantedKeyword, KeyedGrant, KeyedGrants, Measure,
