@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   counts the cost checks, and
   `a_game_with_x_targets_and_a_price_read_from_targets_ends` plays the game that
   froze.
+
 - **An activated ability with {X} and a target "with mana value X" was offered
   only when 0 was a legal X.** Rydia, Summoner of Mist could not return a Saga
   of mana value 5 with five lands, because the check that offers an ability
