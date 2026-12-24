@@ -59,8 +59,8 @@ pub mod scenarios {
                 ME.casts(TOBY),
                 Resolve,
                 Resolve,
-                ME.controls("Beast", 1),
-                ME.pt("Beast", 4, 4),
+                ME.controls("Beast Token", 1),
+                ME.pt("Beast Token", 4, 4),
             ]),
     ];
 }

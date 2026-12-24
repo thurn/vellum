@@ -6,6 +6,7 @@
 //! {3}{G}{G}: Creatures you control get +X/+X until end of turn, where X is the greatest power
 //! among creatures you control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};
