@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import sys
-import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -94,29 +92,14 @@ def nextest(debug: Path, command: list[str]) -> int:
     if selected and not selected & PACK_READERS:
         return subprocess.run(command, check=False).returncode
 
-    # Each test process opens the pack independently. Keep a private name until
-    # nextest exits so that pruning the shared cache cannot remove its inputs.
-    with tempfile.TemporaryDirectory(prefix="vellum-nextest-") as directory:
-        pinned = Path(directory) / "recordings.bin"
-        source = recordings(debug)
-        try:
-            pin_pack(source, pinned)
-        except FileNotFoundError:
-            # The cache evicted the pack between the recorder returning and our open.
-            recordings.cache_clear()
-            pin_pack(recordings(debug), pinned)
-        env = {**os.environ, pack.PACK_ENV: str(pinned)}
+    def find() -> Path:
+        # A path from an earlier lookup can name a pack that the cache has since evicted.
+        recordings.cache_clear()
+        return recordings(debug)
+
+    with pack.pinned(find) as recorded:
+        env = {**os.environ, pack.PACK_ENV: str(recorded)}
         return subprocess.run(command, env=env, check=False).returncode
-
-
-def pin_pack(source: Path, dest: Path) -> None:
-    try:
-        os.link(source, dest)
-    except FileNotFoundError:
-        raise
-    except OSError:
-        # The cache and the temporary directory can be on different volumes.
-        shutil.copyfile(source, dest)
 
 
 def run_out(

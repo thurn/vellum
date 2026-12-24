@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import subprocess
 import sys
+from contextlib import ExitStack
 from pathlib import Path
 
 from .. import paths, windows_cross
@@ -183,40 +184,46 @@ def run_tests(workspace: Path, checks: list[str]) -> list[Result]:
 
     env = windows_cross.wine_environment(wine, windows_cross.environment())
     env[windows_cross.WINE_RUNNER] = str(wine)
+    recorder = workspace / "target" / "debug" / "record"
     results: list[Result] = []
     for crate in crates:
         # The shared networking crate is a member of the engine workspace.
         cwd = workspace.parent / "engine" if crate == "vellum_net" else workspace
         check = f"{TEST_FAMILY}:{crate}"
         test_env = dict(env)
-        if crate == "vellum_client":
-            try:
-                recorded = pack.record(workspace / "target" / "debug" / "record")
-                test_env[pack.PACK_ENV] = subprocess.check_output(
-                    [str(wine), "winepath", "-w", str(recorded)], env=env, text=True
-                ).strip()
-            except (OSError, subprocess.CalledProcessError, IndexError) as error:
-                results.append(
-                    Result(check, "fail", f"Cannot stage the recordings pack: {error}")
-                )
-                continue
-        output: list[str] = []
-        with subprocess.Popen(
-            test_command(workspace, crate),
-            cwd=cwd,
-            env=test_env,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            errors="replace",
-        ) as process:
-            stdout = process.stdout
-            assert stdout is not None
-            # Keep the test progress in Ignite's log even if Cargo never exits.
-            for line in stdout:
-                print(line, file=sys.stderr, end="", flush=True)
-                output.append(line)
-            returncode = process.wait()
+        with ExitStack() as held:
+            if crate == "vellum_client":
+                try:
+                    recorded = held.enter_context(
+                        pack.pinned(lambda: pack.record(recorder))
+                    )
+                    test_env[pack.PACK_ENV] = subprocess.check_output(
+                        [str(wine), "winepath", "-w", str(recorded)], env=env, text=True
+                    ).strip()
+                except (OSError, subprocess.CalledProcessError, IndexError) as error:
+                    results.append(
+                        Result(
+                            check, "fail", f"Cannot stage the recordings pack: {error}"
+                        )
+                    )
+                    continue
+            output: list[str] = []
+            with subprocess.Popen(
+                test_command(workspace, crate),
+                cwd=cwd,
+                env=test_env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                errors="replace",
+            ) as process:
+                stdout = process.stdout
+                assert stdout is not None
+                # Keep the test progress in Ignite's log even if Cargo never exits.
+                for line in stdout:
+                    print(line, file=sys.stderr, end="", flush=True)
+                    output.append(line)
+                returncode = process.wait()
         results.append(
             Result(check, "pass")
             if returncode == 0

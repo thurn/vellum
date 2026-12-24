@@ -350,9 +350,11 @@ def test_windows_test_runs_the_requested_crates_under_wine(
     seen: list[tuple[str, object]] = []
     recorded: Path = tmp_path / "recordings.bin"
     windows_path: str = r"Z:\tmp\recordings.bin"
+    pinned: list[Path] = []
 
     def fake_record(binary: Path) -> Path:
         assert binary == workspace / "target" / "debug" / "record"
+        recorded.write_bytes(b"recordings")
         return recorded
 
     monkeypatch.setattr(pack, "record", fake_record)
@@ -360,7 +362,8 @@ def test_windows_test_runs_the_requested_crates_under_wine(
     def fake_check_output(
         command: list[str], *, env: dict[str, str], **_options: object
     ) -> str:
-        assert command == [str(wine), "winepath", "-w", str(recorded)]
+        assert command[:3] == [str(wine), "winepath", "-w"]
+        pinned.append(Path(command[3]))
         return f"{windows_path}\n"
 
     class FakePopen:
@@ -397,6 +400,9 @@ def test_windows_test_runs_the_requested_crates_under_wine(
         crate = command[command.index("-p") + 1]
         if crate == "vellum_client":
             assert env[pack.PACK_ENV] == windows_path
+            # Another worktree can prune the shared pack while the tests still read it.
+            recorded.unlink()
+            assert pinned[0].read_bytes() == b"recordings"
         seen.append((crate, options["cwd"]))
         return 1 if crate == "vellum_net" else 0
 
@@ -413,6 +419,7 @@ def test_windows_test_runs_the_requested_crates_under_wine(
         ("vellum_telemetry", workspace),
         ("vellum_client", workspace),
     ]
+    assert not pinned[0].exists()
     assert [json.loads(line) for line in capsys.readouterr().out.splitlines()] == [
         {"check": checks[0], "outcome": "fail", "message": "test output"},
         {"check": checks[1], "outcome": "pass"},

@@ -14,9 +14,12 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import zlib
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -42,6 +45,31 @@ def record(binary: Path, *selection: str) -> Path:
     if done.returncode:
         raise subprocess.CalledProcessError(done.returncode, done.args)
     return Path(done.stdout.strip().splitlines()[-1])
+
+
+@contextmanager
+def pinned(find: Callable[[], Path]) -> Iterator[Path]:
+    """A private name for the pack that `find` returns, kept until the block ends. A test run
+    opens the pack many times, and meanwhile another worktree can prune it from the shared
+    cache."""
+    with tempfile.TemporaryDirectory(prefix="vellum-recordings-") as directory:
+        dest = Path(directory) / "recordings.bin"
+        try:
+            _pin(find(), dest)
+        except FileNotFoundError:
+            # The cache evicted the pack between the recorder returning and our open.
+            _pin(find(), dest)
+        yield dest
+
+
+def _pin(source: Path, dest: Path) -> None:
+    try:
+        os.link(source, dest)
+    except FileNotFoundError:
+        raise
+    except OSError:
+        # The cache and the temporary directory can be on different volumes.
+        shutil.copyfile(source, dest)
 
 
 @dataclass(frozen=True)

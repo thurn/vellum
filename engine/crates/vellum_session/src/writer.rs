@@ -6,6 +6,8 @@
 //! decisions made while a write is in progress is written once, as its last decision. A write
 //! that fails is journaled ([`journal::write_failed`]) and is not retried on its own. The file
 //! stays pending until the next decision submits a newer one, which replaces it and is tried.
+//! On Windows, a rename refused because another program has the file open is first tried again for
+//! about half a second ([`rename_when_free`]).
 //!
 //! Each save keeps [`GENERATIONS`] rolling generations on disk (`<name>.json`, `<name>.1.json`
 //! and `<name>.2.json`). Each write stages the new bytes to `<name>.partial`, fsyncs the file,
@@ -23,6 +25,7 @@
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::time::Duration;
 
 use vellum_threads::{Handle, spawn_named};
 
@@ -70,7 +73,11 @@ impl Disk for RealDisk {
     }
 
     fn rename(&mut self, from: &Path, to: &Path) -> io::Result<()> {
-        std::fs::rename(from, to)
+        if cfg!(windows) {
+            rename_when_free(|| std::fs::rename(from, to))
+        } else {
+            std::fs::rename(from, to)
+        }
     }
 
     fn sync_dir(&mut self, dir: &Path) -> io::Result<()> {
@@ -81,6 +88,27 @@ impl Disk for RealDisk {
         #[cfg(not(unix))]
         let _ = dir;
         Ok(())
+    }
+}
+
+/// The longest pause between two tries of a refused rename. The pauses double from 1 ms.
+const LONGEST_PAUSE: Duration = Duration::from_millis(256);
+
+/// Calls `rename` until it does anything but refuse access, or the pauses run out. Windows can
+/// refuse to rename a file while another program, such as a virus scanner, is reading it, which
+/// is over in moments.
+fn rename_when_free(mut rename: impl FnMut() -> io::Result<()>) -> io::Result<()> {
+    let mut pause = Duration::from_millis(1);
+    loop {
+        match rename() {
+            Err(error)
+                if error.kind() == io::ErrorKind::PermissionDenied && pause <= LONGEST_PAUSE =>
+            {
+                std::thread::sleep(pause);
+                pause *= 2;
+            }
+            result => return result,
+        }
     }
 }
 
@@ -566,6 +594,32 @@ mod tests {
         assert_eq!(disk.files.get(&save).map(Vec::as_slice), Some(&b"v5"[..]));
         assert_eq!(disk.files.get(&gen1).map(Vec::as_slice), Some(&b"v3"[..]));
         assert_eq!(disk.files.get(&gen2).map(Vec::as_slice), Some(&b"v2"[..]));
+    }
+
+    #[test]
+    fn a_rename_refused_while_the_file_is_open_is_tried_again() {
+        let refused = || Err(io::Error::from(io::ErrorKind::PermissionDenied));
+        let mut tries = 0;
+        let renamed = rename_when_free(|| {
+            tries += 1;
+            if tries < 3 { refused() } else { Ok(()) }
+        });
+        assert!(renamed.is_ok());
+        assert_eq!(tries, 3);
+
+        let mut tries = 0;
+        let full = rename_when_free(|| {
+            tries += 1;
+            Err(io::Error::from(io::ErrorKind::StorageFull))
+        });
+        assert_eq!(full.unwrap_err().kind(), io::ErrorKind::StorageFull);
+        assert_eq!(tries, 1, "another error is not retried");
+
+        let kept_open = rename_when_free(refused);
+        assert_eq!(
+            kept_open.unwrap_err().kind(),
+            io::ErrorKind::PermissionDenied
+        );
     }
 
     #[test]
