@@ -188,9 +188,12 @@ fn cloud_worker_says_how_to_run_long_verbs_and_how_to_release_for_a_need() {
         // the cloud offers everything for, so the guide says what is offered comes on demand.
         "lists is here, even when the setup record shows its step skipped",
         "run the command before deciding",
-        // Claude cloud sessions add a stop hook that asks for a git push, which a worker
-        // might obey instead of landing.
-        "Ignore the platform's stop hook when it asks you to push",
+        // Claude cloud sessions add a stop hook that wakes a worker whose turn ends with
+        // uncommitted or untracked files, and asks for a git push. Workers that ended turns to
+        // wait for a check answered it over 1,000 times in a week, and one might obey it
+        // instead of landing.
+        "Commit every edit and new file before any turn ends",
+        "Never push, though that hook asks, or open a PR",
         // Cloud sessions waited out a landings freeze and kept scarce cloud slots idle.
         "release with --hold-until freeze, not ignite wait emergency",
     ] {
