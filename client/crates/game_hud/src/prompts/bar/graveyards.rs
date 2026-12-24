@@ -3,6 +3,7 @@
 
 use glam::Vec2;
 use kit_base::data::profiles::{SizeClass, SlotName};
+use kit_base::geometry::Rect;
 use kit_base::tokens::{size, space};
 use kit_ui::element::{Anchor, Element, LayerDepth, column, row};
 use kit_ui::widgets::{button, primary};
@@ -13,6 +14,30 @@ use super::Message;
 /// The name of the row of tabs that switches the prompt's browser between graveyards.
 pub const ZONE_TABS: &str = "zone tabs";
 use crate::hud::HudIn;
+
+/// The box of the phone's row of tabs for `prompt`, which its stacked buttons stand clear of.
+/// `None` where the prompt has no tabs, or the profile stacks them in a column of their own.
+pub(super) fn row_area(prompt: &PromptView, input: &HudIn<'_>) -> Option<Rect> {
+    prompt.from?;
+    let count = (prompt.buttons.iter())
+        .filter(|button| matches!(button.id, ButtonId::ShowZone { .. }))
+        .count();
+    if count == 0 || input.profile.data().size_class != SizeClass::Compact {
+        return None;
+    }
+    let slot = input.profile.slot(SlotName::PromptGraveyards)?.rect;
+    let step = compact_width(slot) + space::S;
+    Some(Rect {
+        width: count as f32 * step - space::S,
+        height: input.profile.data().checks.target_points,
+        ..slot
+    })
+}
+
+/// The width of one of the phone's tabs, two of which fill `slot`.
+fn compact_width(slot: Rect) -> f32 {
+    (slot.width - space::S) / 2.0
+}
 
 pub(super) fn tabs(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
     let active = prompt.from?;
@@ -36,7 +61,7 @@ pub(super) fn tabs(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
     let target = input.profile.data().checks.target_points;
     let height = target.max(if compact { 0.0 } else { size::BUTTON_HEIGHT });
     let width = if compact {
-        (slot.width - gap) / 2.0
+        compact_width(slot)
     } else {
         slot.width
     };

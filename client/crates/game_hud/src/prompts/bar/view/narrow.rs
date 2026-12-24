@@ -321,7 +321,7 @@ pub(super) fn left_middle(
 
 /// The box the stacked controls `more` take in place `slot` of the candidates that
 /// `stacked_middles` lists after the strip, `placed`: narrowed where they would cover the life
-/// orb (`clear_of_orb`), and with their words wrapped wherever they were narrowed, here or in
+/// orb or the zone tabs (`clear_of_neighbors`), and with their words wrapped wherever they were narrowed, here or in
 /// the last four places, which fit the room beside the cards. In a strip already narrowed
 /// (`strip_beside_rows`), each label shrinks to its button, and wraps only if it must.
 pub(super) fn fit(
@@ -332,7 +332,7 @@ pub(super) fn fit(
     (buttons_only, original_width): (bool, f32),
 ) -> Rect {
     let narrowed = (slot == 0)
-        .then(|| clear_of_orb(slots, placed, buttons_only))
+        .then(|| clear_of_neighbors(slots, placed, buttons_only))
         .flatten();
     if slot >= 7 && !buttons_only {
         // A payment stepper narrows its amount button to the room beside the cards.
@@ -356,22 +356,21 @@ pub(super) fn fit(
     placed
 }
 
-/// The box for stacked buttons that no place could keep clear of the table, so that they stand
-/// in the strip over the dock (slot 0, `placed`), narrowed to the room right of the viewer's
-/// life orb where they would cross it. A long label, as in a locale whose words run longer than
-/// English, would otherwise widen the buttons over the orb and cover the viewer's life total.
-/// `None` where they clear the orb, where the room is narrower than a button's least width, or
+/// The box for stacked buttons in the strip over the dock (slot 0, `placed`), narrowed to the
+/// room right of the viewer's life orb and of the row of zone tabs where they would cross
+/// either. A long label, as in a locale whose words run longer than English, would otherwise
+/// widen the buttons over them and cover the viewer's life total or the end of a tab.
+/// `None` where they clear both, where the room is narrower than a button's least width, or
 /// where the stack holds controls other than buttons, which keep their size.
-fn clear_of_orb(slots: &PromptSlots, placed: Rect, buttons_only: bool) -> Option<Rect> {
-    let orb = slots.scene?.viewer_controls_bounds()?;
-    let orb_right = orb.right();
-    let crosses = placed.y < orb.bottom()
-        && orb.y < placed.bottom()
-        && placed.x < orb_right
-        && orb.x < placed.right();
+fn clear_of_neighbors(slots: &PromptSlots, placed: Rect, buttons_only: bool) -> Option<Rect> {
+    let orb = slots.scene.and_then(PlacementScene::viewer_controls_bounds);
     let right = placed.right();
-    let width = right - orb_right - slots.metrics.gap;
-    (buttons_only && crosses && width >= slots.metrics.button_min_width).then_some(Rect {
+    let width = (orb.into_iter().chain(slots.zone_tabs))
+        .filter(|neighbor| intersection(placed, *neighbor).is_some())
+        .map(|neighbor| right - neighbor.right() - slots.metrics.gap)
+        .filter(|room| *room >= slots.metrics.button_min_width)
+        .reduce(f32::min)?;
+    buttons_only.then_some(Rect {
         x: right - width,
         width,
         ..placed

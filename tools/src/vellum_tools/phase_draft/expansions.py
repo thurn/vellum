@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import cast
 
 from .keywords_params import FIXED_ONE, SPELL
-from .node import Json
+from .node import Json, items
 
 SELF: Json = {"type": "SelfRef"}
 YOU: Json = {"type": "Controller"}
@@ -30,6 +30,26 @@ UPKEEP: Json = {
     "valid_source": None,
     "constraint": None,
     "batched": False,
+}
+
+
+# CR 715.3a: "Each Saga without read ahead has the intrinsic ability 'This Saga enters with
+# a lore counter on it.'" The rules engine applies it to every Saga.
+SAGA_ENTERS: Json = {
+    "event": "Moved",
+    "execute": {
+        **SPELL,
+        "effect": {
+            "type": "PutCounter",
+            "counter_type": "lore",
+            "count": FIXED_ONE,
+            "target": SELF,
+        },
+    },
+    "mode": {"type": "Mandatory"},
+    "valid_card": SELF,
+    "description": "Saga ETB lore counter",
+    "condition": None,
 }
 
 
@@ -118,6 +138,11 @@ def remove(entry: Json, field: str, expected: Json) -> None:
 
 
 def consume(entry: Json) -> None:
+    card_type = entry.get("card_type")
+    if isinstance(card_type, dict) and "Saga" in items(
+        cast(Json, card_type).get("subtypes", [])
+    ):
+        remove(entry, "replacements", SAGA_ENTERS)
     for value in cast(list[object], entry.get("keywords", [])):
         if value == "Devoid":
             remove(

@@ -6694,3 +6694,12 @@ was not found and fixed in the same session. Newest first.
   permission for a face with no mana cost. Guard:
   `a_card_with_no_mana_cost_is_cast_for_flashback_zero_only` in
   `engine/crates/vellum_rules_tests/tests/all/no_mana_cost.rs`.
+
+- The Phase translator drafted every Saga with an extra ability that puts a lore
+  counter on it as it enters. Phase writes that rule of all Sagas (CR 715.3a) as
+  a replacement effect of the card, and the rules engine already applies it, so
+  the Saga would have entered with two lore counters. `consume` in
+  `tools/src/vellum_tools/phase_draft/expansions.py` now removes Phase's copy of
+  the rule. Guard: `test_saga_chapter` and
+  `test_nonconsecutive_saga_chapters_are_rejected` in
+  `tools/tests/test_phase_bridge_b7_triggers_counters.py`.

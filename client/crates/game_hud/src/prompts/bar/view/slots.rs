@@ -34,6 +34,9 @@ pub(super) struct PromptSlots<'a> {
     /// Words the table writes on the shaded table that the pill must stand clear of: the
     /// words for the ends of a pile ordered on the library.
     pub(super) keep_clear: Option<Rect>,
+    /// The row of tabs that switches a browser between zones, which the stacked buttons stand
+    /// clear of.
+    pub(super) zone_tabs: Option<Rect>,
     pub(super) phase: (f32, f32),
     /// The phase button in its own slot (`phase::corner`), where the profile gives it one.
     pub(super) phase_corner: Option<Rect>,
@@ -98,6 +101,7 @@ impl<'a> PromptSlots<'a> {
             opening,
             split_gap: super::piles::split_gap(input, bar, metrics.asked_gap),
             keep_clear: None,
+            zone_tabs: None,
             phase,
             phase_corner: profile.slot(SlotName::PhaseIcon).map(|slot| slot.rect),
             phase_icon,
