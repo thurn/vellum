@@ -476,11 +476,15 @@ fn a_dig_takes_a_card_of_the_chosen_type() {
             apply(&mut s, &t, &mut x, &mut Replay, pass);
             continue;
         }
-        let choice = index_of(&d, Opt::Yes).unwrap_or_else(|| {
-            assert!(d.object_candidates().all(|slot| slot != bear));
+        // "Whether to take a card" is about the cards it could be.
+        let choice = if let Some(yes) = index_of(&d, Opt::Yes) {
+            assert!(d.about.contains(goblin_card), "{d:?}");
+            assert!(!d.about.contains(bear), "{d:?}");
             offered = true;
+            yes
+        } else {
             index_of(&d, Opt::Object(goblin_card)).expect("the Goblin is offered")
-        });
+        };
         apply(&mut s, &t, &mut x, &mut Replay, choice);
     }
     assert!(offered, "the dig asked for no card");
