@@ -200,7 +200,9 @@ def on_it(effect: Json, build: Build) -> str:
     code.take("type")
     code.take("target")
     if kind == "ChangeZone":
-        code.expect("origin", None)
+        origin = code.take("origin")
+        if origin not in (None, "Battlefield"):
+            raise Unsupported(f"{KIND}: exile from {origin!r}", f"{KIND}.effect.origin")
         code.take("destination")
         for flag in (
             "owner_library",
