@@ -50,8 +50,8 @@ was not found and fixed in the same session. Newest first.
   `Large`, even in a game whose table has no batches, so the two layouts asked
   different questions. `queue_batched_zone_trigger` now queues each trigger
   through `queue`, as every other trigger is. Guard: "a one or more ability that
-  a Bird entering caused triggers twice" in
-  `vellum_cards/src/library/again.rs`, which is played in both layouts.
+  a Bird entering caused triggers twice" in `vellum_cards/src/library/again.rs`,
+  which is played in both layouts.
 
 - **A creature spell given haste until end of turn entered without it.** "When
   you next cast a creature spell this turn, it gains haste until end of turn"
