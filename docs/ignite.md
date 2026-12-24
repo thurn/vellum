@@ -1672,17 +1672,23 @@ work lost at release has to be done again from nothing.
   emergency ends; it also ends by itself if the emergency lapses. A hold until a
   ticket closes ends at the first upkeep pass after that ticket closes, and
   after a day if it is still open, so a blocker nobody works on does not hide
-  the held ticket for ever. A train hold ends at the first upkeep pass after the
-  generation has every verdict, the train passes its deadline, moves to another
-  generation or finishes, and by itself at the deadline (a day with no
-  deadline). It replaces holding a saved repair until the deadline: on release
-  train 15 such a repair waited 107 minutes after its generation settled. A
-  later hold with its own time keeps that time. With no emergency in force,
-  `--hold-until freeze` holds nothing, nor does `--hold-until <ticket>` naming a
-  closed ticket, and the release's comment says so. A held release is not
-  counted toward holding the ticket back for a justiciar. Neither is a release
-  from a machine or provider that the ticket's `machine:` or `provider:` pin
-  excludes, since dispatch sent the ticket to the wrong worker.
+  the held ticket for ever. A regression ticket can hold several failing checks.
+  When the held landing's last request to verify `staging` names the ones that
+  stopped it, the hold also ends once each of those has passed at a `staging`
+  commit after the one where the landing saw it fail, whoever fixed it, and a
+  comment names the checks and the commits. Only runs by landings, tip
+  verification and verification requests count, and passes of tickets that have
+  since landed. A train hold ends at the first upkeep pass after the generation
+  has every verdict, the train passes its deadline, moves to another generation
+  or finishes, and by itself at the deadline (a day with no deadline). It
+  replaces holding a saved repair until the deadline: on release train 15 such a
+  repair waited 107 minutes after its generation settled. A later hold with its
+  own time keeps that time. With no emergency in force, `--hold-until freeze`
+  holds nothing, nor does `--hold-until <ticket>` naming a closed ticket, and
+  the release's comment says so. A held release is not counted toward holding
+  the ticket back for a justiciar. Neither is a release from a machine or
+  provider that the ticket's `machine:` or `provider:` pin excludes, since
+  dispatch sent the ticket to the wrong worker.
 - A ticket that waits on another ticket's work is released with a dependency on
   that ticket, never held while its session watches `staging`. It is handed out
   again when the other ticket closes.
