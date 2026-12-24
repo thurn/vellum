@@ -5,8 +5,9 @@ use super::super::filters::{Kind, zone_name};
 use super::super::words::{ordinal, step_name};
 use super::Ctx;
 use crate::continuous::Draws;
-use crate::effect::Players;
-use crate::ids::{TurnStep, Zone};
+use crate::continuous::Duration;
+use crate::effect::{Amount, Comparison, Condition, Players, Span, Tally};
+use crate::ids::{TurnStep, Zone, ZoneSet};
 use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
@@ -344,3 +345,69 @@ pub(in crate::render) fn drawn_card(draws: Draws, whose: Players) -> String {
         }
     }
 }
+
+impl Ctx {
+    /// When a triggered ability triggers: "when this creature enters", "whenever you cast a
+    /// noncreature spell", "at the beginning of your upkeep"
+    /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
+    pub(in crate::render) fn trigger_text(&mut self, trigger: &Trigger) -> String {
+        let text = self.event_text(trigger);
+        let casts = matches!(
+            trigger.event,
+            TriggerEvent::Casts | TriggerEvent::CastsFrom(_) | TriggerEvent::CastsOrCopies
+        );
+        let attacks = matches!(trigger.event, TriggerEvent::PlayerAttacks(_));
+        // A delayed attack trigger that happens once: "when you next attack this turn".
+        if attacks && trigger.delayed && trigger.until.is_none() {
+            let text =
+                text.replacen("whenever ", "when ", 1)
+                    .replacen(" attack", " next attack", 1);
+            let duration = if trigger.this_turn { " this turn" } else { "" };
+            return format!("{text}{duration}");
+        }
+        // One that lasts the turn: "whenever you cast a noncreature spell this turn".
+        if (casts || attacks) && trigger.until == Some(Duration::EndOfTurn) {
+            return format!("{text} this turn");
+        }
+        text
+    }
+
+    /// The intervening condition of `trigger`, in words. A spell's trigger about itself counts
+    /// that spell too: two or more spells cast this turn are "another spell".
+    pub(super) fn intervening_condition(
+        &mut self,
+        trigger: &Trigger,
+        condition: Condition,
+    ) -> String {
+        if trigger.event == TriggerEvent::Casts
+            && matches!(trigger.subject, Subject::This)
+            && condition == ANOTHER_SPELL_BESIDE_THIS
+        {
+            return "you've cast another spell this turn".to_owned();
+        }
+        self.condition(condition)
+    }
+
+    /// What a trigger about another object dying says when it works in the graveyard alone.
+    pub(super) fn while_buried(&self, trigger: &Trigger) -> &'static str {
+        let graveyard_alone = self.ability.is_some_and(|ability| {
+            ability.zones().includes(ZoneSet::GRAVEYARD)
+                && !ability.zones().contains(Zone::Battlefield)
+        });
+        if graveyard_alone
+            && trigger.event == TriggerEvent::Dies
+            && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+        {
+            " while this card is in your graveyard"
+        } else {
+            ""
+        }
+    }
+}
+
+/// Two or more spells cast this turn, as a spell asks it once it has been cast.
+const ANOTHER_SPELL_BESIDE_THIS: Condition = Condition::Compare(
+    Amount::Tally(Players::You, Tally::SpellsCast, Span::ThisTurn),
+    Comparison::AtLeast,
+    Amount::Fixed(2),
+);

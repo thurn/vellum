@@ -73,6 +73,12 @@ impl Ctx {
                 Some(Duration::EndOfTurn),
                 TriggerEvent::CombatDamageBatch
                 | TriggerEvent::Attacks
+                | TriggerEvent::Enters
+                | TriggerEvent::Leaves
+                | TriggerEvent::Casts
+                | TriggerEvent::CastsFrom(_)
+                | TriggerEvent::CastsOrCopies
+                | TriggerEvent::PlayerAttacks(_)
                 | TriggerEvent::DealsDamage { .. },
             )
             | (Some(Duration::Indefinite) | None, _) => return clauses,
@@ -332,6 +338,25 @@ impl Ctx {
             unreachable!("an instruction that adds phases");
         };
         let mut clauses = additional_phases(after, phases);
+        // An ability that has said it is your main phase says "this phase".
+        if after == TurnPhase::Main
+            && let Some((&first, rest)) = phases.split_first()
+            && self
+                .ability
+                .and_then(|ability| ability.condition().copied())
+                == Some(YOUR_MAIN_PHASE)
+        {
+            let mut clause = format!(
+                "there is an additional {} phase after this phase",
+                name(first)
+            );
+            for &phase in rest {
+                clause.push_str(" followed by an additional ");
+                clause.push_str(name(phase));
+                clause.push_str(" phase");
+            }
+            clauses = vec![clause];
+        }
         clauses.extend(only.map(|rule| self.attackers_of_that_phase(rule)));
         clauses
     }
@@ -381,6 +406,12 @@ impl Ctx {
         vec![format!("you control {who} during {when}")]
     }
 }
+
+/// "If it's your main phase".
+const YOUR_MAIN_PHASE: crate::Condition = crate::Condition::During {
+    turn: Some(Players::You),
+    point: crate::TurnPoint::Phase(TurnPhase::Main),
+};
 
 /// "That player gets an additional combat step after this step", or for an end step, "there is
 /// an additional end step after this step".

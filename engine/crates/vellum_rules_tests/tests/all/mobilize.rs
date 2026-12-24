@@ -2,7 +2,7 @@
 
 use vellum_card::effect::build::{gain_life, sequence, you};
 use vellum_card::{
-    Ability, CardDef, Colors, Face, Subtype, SubtypeWords, Subtypes, Trigger, Types,
+    Ability, Amount, CardDef, Colors, Face, Subtype, SubtypeWords, Subtypes, Trigger, Types,
 };
 use vellum_kernel::layout::Layout;
 
@@ -37,7 +37,11 @@ static MOBILIZER: CardDef = vellum_card::definition::card(
         power: Some(1),
         toughness: Some(3),
         abilities: &[
-            Ability::mobilize(&sequence(&Ability::mobilize_steps(2, 1, &WARRIOR))),
+            Ability::mobilize(&sequence(&Ability::mobilize_steps(
+                Amount::Fixed(2),
+                1,
+                &WARRIOR,
+            ))),
             Ability::mobilize_sacrifice(),
         ],
         has_mana_cost: true,

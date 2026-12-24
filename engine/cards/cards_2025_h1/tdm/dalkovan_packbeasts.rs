@@ -14,7 +14,11 @@ pub static WARRIOR: CardDef = Token::WarriorToken.card();
 pub static CARD: CardDef = Printed::DalkovanPackbeasts
     .keywords(Keywords::VIGILANCE)
     .abilities(&[
-        Ability::mobilize(&sequence(&Ability::mobilize_steps(3, 1, &WARRIOR))),
+        Ability::mobilize(&sequence(&Ability::mobilize_steps(
+            Amount::Fixed(3),
+            1,
+            &WARRIOR,
+        ))),
         Ability::mobilize_sacrifice(),
     ])
     .card()

@@ -19,7 +19,11 @@ static OPPONENTS_CANT_CAST: RuleChange = RuleChange {
 
 pub static CARD: CardDef = Printed::VoiceOfVictory
     .abilities(&[
-        Ability::mobilize(&sequence(&Ability::mobilize_steps(2, 2, &WARRIOR))),
+        Ability::mobilize(&sequence(&Ability::mobilize_steps(
+            Amount::Fixed(2),
+            2,
+            &WARRIOR,
+        ))),
         Ability::rule_change(&OPPONENTS_CANT_CAST).only_if(&Condition::TurnOf(Players::You)),
         Ability::mobilize_sacrifice(),
     ])

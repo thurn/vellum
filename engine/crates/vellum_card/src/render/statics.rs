@@ -35,6 +35,13 @@ impl Ctx {
                 text.replace(" each turn costs", " during each of your turns costs"),
             );
         }
+        // "During your turn, spells you cast cost {1} less to cast for each ...".
+        if condition == Some(Condition::TurnOf(Players::You))
+            && matches!(rule.what, Governed::SpellCosts { nth: None, .. })
+            && rule.players == Players::You
+        {
+            return (None, format!("during your turn, {text}"));
+        }
         if matches!(condition, Some(Condition::TurnOf(Players::You)))
             && rule.players == Players::EachOpponent
             && let Some(what) = text.strip_prefix("each opponent can't ")

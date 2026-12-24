@@ -21,19 +21,32 @@ pub fn mobilize_trigger_label(face: &Face, index: AbilityIx) -> Option<String> {
     } else {
         mobilize_parts(ability, Some(face)).map(|(count, _, _)| count)
     }?;
+    let count = printed_count(count);
     Some(format!("Mobilize {count}"))
+}
+
+/// The number of a Mobilize as the keyword prints it: a fixed one in digits, and "X" for one
+/// that the game counts ([CR 702.181a]).
+///
+/// [CR 702.181a]: https://yawgatog.com/resources/magic-rules/#R702181a
+fn printed_count(count: Amount) -> String {
+    if let Amount::Fixed(n) = count {
+        n.to_string()
+    } else {
+        "X".to_owned()
+    }
 }
 
 fn mobilize_parts(
     ability: &Ability,
     face: Option<&Face>,
-) -> Option<(u8, AbilityIx, &'static CardDef)> {
+) -> Option<(Amount, AbilityIx, &'static CardDef)> {
     let Behavior::Data(Effect::Sequence(
         [
             Effect::CreateTokens {
                 player: Players::You,
                 token,
-                count: Amount::Fixed(n),
+                count,
                 arrival:
                     Arrival {
                         tapped: true,
@@ -81,20 +94,36 @@ fn mobilize_parts(
             return None;
         }
     }
-    Some((*n, *sacrifice, token))
+    Some((*count, *sacrifice, token))
 }
 
 impl Ctx {
     pub(super) fn mobilize(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
-        let (n, _, token) = mobilize_parts(ability, self.face)?;
-        if !reminder {
-            return Some(format!("Mobilize {n}"));
+        let (count, _, token) = mobilize_parts(ability, self.face)?;
+        let n = printed_count(count);
+        let mut keyword = format!("Mobilize {n}");
+        let mut created = count;
+        if !matches!(count, Amount::Fixed(_)) {
+            keyword.push_str(", where X is ");
+            keyword.push_str(&self.amount(count));
+            created = Amount::X;
         }
-        let warriors =
-            self.tokens_with_adjectives(token, Amount::Fixed(n), "tapped and attacking ");
-        let object = if n == 1 { "it" } else { "them" };
+        if !reminder {
+            return Some(keyword);
+        }
+        let warriors = self.tokens_with_adjectives(token, created, "tapped and attacking ");
+        let object = if count == Amount::Fixed(1) {
+            "it"
+        } else {
+            "them"
+        };
+        let stop = if matches!(count, Amount::Fixed(_)) {
+            ""
+        } else {
+            "."
+        };
         Some(format!(
-            "Mobilize {n} (Whenever this creature attacks, create {warriors}. \
+            "{keyword}{stop} (Whenever this creature attacks, create {warriors}. \
              Sacrifice {object} at the beginning of the next end step.)"
         ))
     }

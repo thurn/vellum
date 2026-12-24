@@ -156,7 +156,7 @@ impl Ctx {
                 return lead + &when;
             }
             self.this_is_it = matches!(trigger.subject, Subject::This);
-            let condition = self.condition(condition);
+            let condition = self.intervening_condition(trigger, condition);
             self.this_is_it = false;
             lead.push_str(if ability.condition_at_trigger_only() {
                 " while "
@@ -168,11 +168,8 @@ impl Ctx {
         lead
     }
 
-    /// When a triggered ability triggers: "when this creature enters", "whenever you cast a
-    /// noncreature spell", "at the beginning of your upkeep"
-    /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
     #[allow(clippy::too_many_lines)] // One arm per trigger event, each a line or few.
-    pub(super) fn trigger_text(&mut self, trigger: &Trigger) -> String {
+    fn event_text(&mut self, trigger: &Trigger) -> String {
         let (who, third) = self.trigger_player(trigger.whose);
         let player_verb = |base: &str| {
             if third {
@@ -464,10 +461,22 @@ impl Ctx {
 
     /// A trigger whose subject is the object the event happens to or the object that acts.
     pub(super) fn object_trigger_text(&mut self, trigger: &Trigger) -> String {
+        let duration = if matches!(
+            trigger.event,
+            TriggerEvent::Attacks
+                | TriggerEvent::Dies
+                | TriggerEvent::Leaves
+                | TriggerEvent::Enters
+        ) && trigger.until == Some(Duration::EndOfTurn)
+        {
+            " this turn"
+        } else {
+            ""
+        };
         if trigger.batched
             && let Some(subject) = self.batched_subject(trigger, Kind::Permanent)
         {
-            return format!("whenever {subject} {}", self.event_verb(trigger));
+            return format!("whenever {subject} {}{duration}", self.event_verb(trigger));
         }
         let (word, subject) = match trigger.subject {
             Subject::This => (
@@ -537,16 +546,11 @@ impl Ctx {
                 ("whenever", format!("{} or another {other}", self.this))
             }
         };
-        let duration = if matches!(
-            trigger.event,
-            TriggerEvent::Attacks | TriggerEvent::Dies | TriggerEvent::Leaves
-        ) && trigger.until == Some(Duration::EndOfTurn)
-        {
-            " this turn"
-        } else {
-            ""
-        };
-        format!("{word} {subject} {}{duration}", self.event_verb(trigger))
+        let buried = self.while_buried(trigger);
+        format!(
+            "{word} {subject} {}{duration}{buried}",
+            self.event_verb(trigger)
+        )
     }
 
     /// What the trigger event was about: "that card", "that spell", "that creature"

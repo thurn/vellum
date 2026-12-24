@@ -46,7 +46,7 @@ ACCEPTED: tuple[tuple[str, ...], ...] = (
     (
         "stadium headliner",
         "Mobilize",
-        "Ability::mobilize(&sequence(&Ability::mobilize_steps(1, 1, &WARRIOR)))",
+        "Ability::mobilize(&sequence(&Ability::mobilize_steps(Amount::Fixed(1), 1, &WARRIOR)))",
         "Ability::mobilize_sacrifice()",
     ),
     ("batterskull", "LivingWeapon", "living_weapon()"),
@@ -313,16 +313,13 @@ def test_voice_of_victory_mobilize_matches_the_card(phase: dict[str, Json]) -> N
     card = phase["voice of victory"]
     record, build = printed(card)
     source = (paths.REPO / VOICE).read_text(encoding="utf-8")
-    golden = next(
-        line.strip().removesuffix(",")
-        for line in source.splitlines()
-        if "Ability::mobilize(" in line
-    )
+    # rustfmt wraps the card's call, which the translator writes on one line.
+    written = "".join(source.split()).replace(",)", ")")
 
     # In the hand-written definition, the spell restriction is between the two abilities.
     ability = keywords.keyword(entry_for(card, "Mobilize"), build)
     assert isinstance(ability, Ability)
-    assert ability.expression(1) == golden
+    assert "".join(ability.expression(1).split()) in written
     assert tuple(build.following) == ("Ability::mobilize_sacrifice()",)
     assert build.following[0] + "," in source
     assert "pub " + draft.preamble(build).strip() in source
@@ -330,7 +327,10 @@ def test_voice_of_victory_mobilize_matches_the_card(phase: dict[str, Json]) -> N
     # Composition emits the sacrifice immediately after Mobilize, so its index changes.
     proposal = draft.compose(record, card, tuple)
     lines = proposal.expression.splitlines()
-    assert lines[1].strip() == golden.replace("2, 2, &WARRIOR", "2, 1, &WARRIOR") + ","
+    assert lines[1].strip() == (
+        "Ability::mobilize(&sequence(&Ability::mobilize_steps("
+        "Amount::Fixed(2), 1, &WARRIOR))),"
+    )
     assert lines[2].strip() == "Ability::mobilize_sacrifice(),"
     assert ".creating(&[&WARRIOR])" in proposal.expression
     assert ".creating(&[&WARRIOR])" in source

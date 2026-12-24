@@ -6,6 +6,7 @@ use super::words::{be, how_many, list, starting, with_article};
 use crate::effect::{Amount, Comparison, Condition, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::{TurnPhase, TurnPoint};
 use designations::holding;
 pub(super) use designations::{taking, time_of_day};
 use turn_history::cast_zone;
@@ -69,6 +70,8 @@ impl Ctx {
                     be(&what, self.is_plural(objects), true)
                 )
             }
+            // What an earlier instruction moved is asked about as it was: "if it was a token".
+            Condition::Token(Objects::Those) => "it was a token".to_owned(),
             Condition::Token(objects) => {
                 let what = self.objects(objects);
                 format!("{} a token", be(&what, false, true))
@@ -124,6 +127,10 @@ impl Ctx {
             ),
             Condition::TurnOf(players) => format!("it's {} turn", self.possessive(players)),
             Condition::BeenAttackedThisStep(players) => self.been_attacked(players, false),
+            Condition::During {
+                turn: Some(players),
+                point: TurnPoint::Phase(TurnPhase::Main),
+            } => format!("it's {} main phase", self.possessive(players)),
             Condition::During { turn, point } => format!("it's {}", self.during(turn, point)),
             Condition::FirstOfTurn(step) => format!("it's {}", first_of_turn(step)),
             Condition::StartingPlayer(players) => {
@@ -181,6 +188,9 @@ impl Ctx {
         if let Some(clause) = self.same_graveyard(conditions) {
             return clause;
         }
+        if let Some(clause) = self.both_cast(conditions) {
+            return clause;
+        }
         let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
         if let Some(rest) = each
             .iter()
@@ -193,52 +203,6 @@ impl Ctx {
         } else {
             list(&each, "and")
         }
-    }
-
-    /// "There is an instant card and a sorcery card in your graveyard."
-    fn same_graveyard(&mut self, conditions: &[Condition]) -> Option<String> {
-        if conditions.len() < 2 {
-            return None;
-        }
-        let mut filters = Vec::with_capacity(conditions.len());
-        let mut owner = None;
-        for condition in conditions {
-            let Condition::Compare(Amount::Count(objects), Comparison::AtLeast, Amount::Fixed(1)) =
-                *condition
-            else {
-                return None;
-            };
-            let (players, filter) = if let Objects::InZoneOf {
-                zone: Zone::Graveyard,
-                players,
-                filter,
-            } = *objects
-            {
-                (*players, filter)
-            } else if let Objects::Matching(zone, filter) = *objects {
-                let (players, Zone::Graveyard) = whole_zone(*zone)? else {
-                    return None;
-                };
-                (players, filter)
-            } else {
-                return None;
-            };
-            if owner.is_some_and(|previous| previous != players) {
-                return None;
-            }
-            owner = Some(players);
-            filters.push(filter);
-        }
-        let kind = Kind::Card(None);
-        let cards: Vec<_> = filters
-            .into_iter()
-            .map(|filter| self.noun(filter, kind).indefinite(kind))
-            .collect();
-        let whose = self.possessive(owner?);
-        Some(format!(
-            "there is {} in {whose} graveyard",
-            list(&cards, "and")
-        ))
     }
 
     /// What a condition about whether objects are somewhere is about: "it" for the object the
@@ -327,6 +291,7 @@ impl Ctx {
                     be(&what, self.is_plural(objects), false)
                 )
             }
+            Condition::Token(Objects::Those) => "it wasn't a token".to_owned(),
             Condition::Token(objects) => {
                 let what = self.objects(objects);
                 format!("{} a token", be(&what, false, false))
@@ -508,10 +473,11 @@ impl Ctx {
             }
             // "If X is 6 or more", "while its power is 4 or greater".
             Amount::X if comparison == Comparison::AtLeast => Some(format!("X is {n} or more")),
-            // "If creatures you control have total power 10 or greater".
-            Amount::Power(Objects::All { filter, .. }) if comparison == Comparison::AtLeast => {
-                let creatures = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-                Some(format!("{creatures} have total power {n} or greater"))
+            // Of several creatures, what they have together.
+            Amount::Power(objects) | Amount::Toughness(objects)
+                if comparison == Comparison::AtLeast && matches!(objects, Objects::All { .. }) =>
+            {
+                Some(self.total_at_least(left, objects, n))
             }
             Amount::Power(_) | Amount::Toughness(_) if comparison == Comparison::AtLeast => {
                 Some(format!("{} is {n} or greater", self.amount(left)))

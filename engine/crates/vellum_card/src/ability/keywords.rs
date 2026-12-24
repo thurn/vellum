@@ -35,12 +35,12 @@ use crate::cost::{CastingKind, Cost, CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::effect::build::{
-    TypecyclingSearch, create_attacking_tokens, create_copy_except, delay_with, each_opponent,
+    TypecyclingSearch, create_copy_except, create_tokens_arriving, delay_with, each_opponent,
     exile, if_then, is_typecycling_type, noncreature, permit_cast, return_to_hand, sacrifice,
     sequence, those, you,
 };
 use crate::effect::{
-    Amount, Attacking, CastTerms, Comparison, Condition, Effect, ExileMatch, Found,
+    Amount, Arrival, Attacking, CastTerms, Comparison, Condition, Effect, ExileMatch, Found,
     LibraryPosition, Objects, Players, PutOnto, StackEffect,
 };
 use crate::filter::Filter;
@@ -313,12 +313,12 @@ impl Ability {
     /// The two instructions of [`Ability::mobilize`]. `sacrifice_index` identifies
     /// [`Ability::mobilize_sacrifice`] on the same face, counting from zero.
     pub const fn mobilize_steps(
-        n: u8,
+        n: Amount,
         sacrifice_index: u8,
         token: &'static CardDef,
     ) -> [Effect; 2] {
         [
-            create_attacking_tokens(you(), token, n, each_opponent()),
+            create_tokens_arriving(you(), token, n, Arrival::attacking(each_opponent())),
             delay_with(sacrifice_index, those()),
         ]
     }
