@@ -159,6 +159,20 @@ fn graveyard_types<L: Layout>(
 ) -> Option<Counted> {
     let scope = GraveyardScope::of(objects)?;
     let (owners, place) = match scope {
+        GraveyardScope::Opponents => {
+            let opponents = obs.shown().opponents_of(controller);
+            let place = if obs.shares_zones() {
+                Graveyards::Shared
+            } else if opponents == PlayerSet::only(obs.viewer()) {
+                Graveyards::Yours
+            } else if opponents.count() == 1 {
+                Graveyards::Theirs
+            } else {
+                // No message names the graveyards of several players but not all of them.
+                return None;
+            };
+            (opponents, place)
+        }
         GraveyardScope::All => (obs.zone_owners(Zone::Graveyard), Graveyards::All),
         GraveyardScope::Controller => (
             PlayerSet::only(controller),

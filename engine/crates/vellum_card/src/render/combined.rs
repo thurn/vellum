@@ -222,6 +222,46 @@ impl Ctx {
         clauses
     }
 
+    /// Two static abilities of the same paragraph that change the same objects in different layers,
+    /// which Oracle text says as one sentence: "Creatures you control get +2/+2 and have vigilance,
+    /// trample, and indestructible."
+    pub(super) fn two_layers(&mut self, before: &Ability, ability: &Ability) -> Option<String> {
+        let (first, second) = before.layer().zip(ability.layer())?;
+        if first.condition.is_some()
+            || second.condition.is_some()
+            || first.affected != second.affected
+        {
+            return None;
+        }
+        self.joined(before, ability, first.affected)
+    }
+
+    /// A static ability that changes the power and toughness of its own permanent once more, after
+    /// one of the same paragraph that does so: "Elenda gets an additional +5/+5 as long as your
+    /// life total is at least 10 greater than your starting life total."
+    pub(super) fn additional_pt(&mut self, before: &Ability, ability: &Ability) -> Option<String> {
+        let (first, second) = before.layer().zip(ability.layer())?;
+        let condition = second.condition?;
+        let changes_this = first.affected == Objects::This
+            && (first.modifications)
+                .iter()
+                .any(|m| matches!(m, Modification::ModifyPt(..)));
+        if !changes_this
+            || second.affected != Objects::This
+            || !matches!(second.modifications, [Modification::ModifyPt(..)])
+        {
+            return None;
+        }
+        let first = self.paragraph(before);
+        self.begin(&[], None);
+        let text = self
+            .layered(second)
+            .replacen(" gets ", " gets an additional ", 1);
+        let condition = self.lasting_condition(condition);
+        let second = super::words::sentence(&format!("{text} as long as {condition}"));
+        Some(format!("{first} {second}"))
+    }
+
     /// A static ability and a rule change of the same paragraph about the same objects, which
     /// Oracle text says as one sentence: "Spiders you control get +1/+1 and can't be blocked by
     /// creatures with defender."
@@ -230,7 +270,12 @@ impl Ctx {
         if layer.condition.is_some() || ability.condition().is_some() {
             return None;
         }
-        let who = super::words::capitalized(&self.modified_objects(layer.affected));
+        self.joined(before, ability, layer.affected)
+    }
+
+    /// Two abilities about `objects` as one sentence that names them once.
+    fn joined(&mut self, before: &Ability, ability: &Ability, objects: Objects) -> Option<String> {
+        let who = super::words::capitalized(&self.modified_objects(objects));
         let first = self.paragraph(before);
         let second = self.paragraph(ability);
         let rest = second

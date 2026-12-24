@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Filters targets under the rules declared by the parent module.
 
-use vellum_card::{Colors, Keywords, TargetSpec};
+use vellum_card::{Colors, Keywords, TargetSpec, Types};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -21,7 +21,7 @@ use super::{Itself, SpellPreview, player_matches};
 /// permanent's controller ([CR 702.11b]): "“Hexproof” on a permanent means “This permanent
 /// can’t be the target of spells or abilities your opponents control.”"
 ///
-/// For a variant that names a quality, a color or "monocolored" ([CR 702.11d]), "This permanent can’t be the target of [quality]
+/// For a variant that names a quality, a color, "monocolored" or "instants" ([CR 702.11d]), "This permanent can’t be the target of [quality]
 /// spells your opponents control or abilities your opponents control from [quality] sources."
 /// Shroud and ordinary hexproof apply even when the source is unavailable.
 ///
@@ -40,7 +40,7 @@ pub(super) fn targetable_objects<L: Layout>(
 ) -> Bitboard<L::Slot> {
     let cast_face = match itself.preview {
         Some(SpellPreview::Cast(face)) => Some(face),
-        Some(SpellPreview::Copy(_)) | None => None,
+        Some(SpellPreview::Copy(..)) | None => None,
     };
     let objects = protection::targetable_by(s, t, objects, source, itself.spell, cast_face);
     let shroud = t.can(Capability::Shroud);
@@ -66,9 +66,24 @@ pub(super) fn targetable_objects<L: Layout>(
             return true;
         }
         !(keywords.contains(Keywords::HEXPROOF)
-            || keywords.hexproof_from_quality()
-                && keywords.hexproof_from_source(source_colors(s, t, source, itself)))
+            || keywords.hexproof_from_quality() && quality_refuses(s, t, source, &itself, keywords))
     })
+}
+
+/// Whether a "hexproof from [quality]" in `keywords` refuses the spell or ability that is
+/// choosing targets. Out of line, so that the filter above stays small for the permanents
+/// that have no such keyword.
+#[cold]
+#[inline(never)]
+fn quality_refuses<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: Option<ObjectRef<L>>,
+    itself: &Itself<L>,
+    keywords: Keywords,
+) -> bool {
+    let (colors, types) = source_qualities(s, t, source, *itself);
+    keywords.hexproof_from_source(colors, types)
 }
 
 /// The players the target spec and their rules let the spell or ability target.
@@ -102,36 +117,49 @@ pub(super) fn player_targetable<L: Layout>(
         })
 }
 
-/// Reads the ability's source in its original zone, or as it last was there
-/// (see [CR 608.2b]): "If the source of an ability has left the zone it was in, its
-/// last known information is used during this process." A spell is read on the stack
-/// or by the characteristics that its chosen face would have there (see CR 709.3b).
-///
-/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
-#[cold]
-#[inline(never)]
+/// The colors of the spell or ability's source ([`source_qualities`]).
 fn source_colors<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     source: Option<ObjectRef<L>>,
     itself: Itself<L>,
 ) -> Colors {
+    source_qualities(s, t, source, itself).0
+}
+
+/// Reads the colors and card types of the ability's source in its original zone, or as it
+/// last was there (see [CR 608.2b]): "If the source of an ability has left the zone it was in, its
+/// last known information is used during this process." A spell is read on the stack
+/// or by the characteristics that its chosen face would have there (see CR 709.3b).
+///
+/// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+#[cold]
+#[inline(never)]
+fn source_qualities<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    source: Option<ObjectRef<L>>,
+    itself: Itself<L>,
+) -> (Colors, Types) {
     if let Some(source) = source {
         let object = s.object(source.slot);
         return if s.is_current(source) && object.zone() != Zone::Nowhere && !object.is_phased_out()
         {
-            s.colors(t, source.slot)
+            (s.colors(t, source.slot), s.types(t, source.slot))
         } else {
             s.last_known(source)
-                .map_or(Colors::NONE, |row| row.derived.colors)
+                .map_or((Colors::NONE, Types::NONE), |row| {
+                    (row.derived.colors, row.derived.types)
+                })
         };
     }
     match (itself.preview, itself.spell) {
-        (Some(SpellPreview::Copy(colors)), _) => colors,
+        (Some(SpellPreview::Copy(colors, types)), _) => (colors, types),
         (Some(SpellPreview::Cast(face)), Some(slot)) => {
-            s.spell_characteristics(t, slot, face).colors
+            let spell = s.spell_characteristics(t, slot, face);
+            (spell.colors, spell.types)
         }
-        (_, Some(spell)) => s.colors(t, spell),
-        (_, None) => Colors::NONE,
+        (_, Some(spell)) => (s.colors(t, spell), s.types(t, spell)),
+        (_, None) => (Colors::NONE, Types::NONE),
     }
 }

@@ -68,7 +68,8 @@ pub enum Unapplied {
     /// A power or base power and toughness is an amount the layers do not read as they
     /// apply: anything but a number, a count of permanents by their characteristics and
     /// controllers, the colors among such permanents or the counters of a kind on them, the
-    /// cards or the card types in all graveyards or the controller's graveyard, the cards the
+    /// cards or the card types in all graveyards, the controller's graveyard or those of the
+    /// controller's opponents, the cards the
     /// controller owns in exile, the counters
     /// of a kind on the permanent with the ability, and a multiple of one, one plus a number
     /// or one with a maximum.
@@ -169,19 +170,11 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         Objects::This | Objects::AttachedTo | Objects::Pair => true,
         // Everywhere: every permanent the filter accepts. The objects off the battlefield
         // it reaches are the kernel's to read (`crate::query::zone_characteristics`).
-        // "Yuna and enchantment creatures you control": the permanent with the ability and a
-        // group, one set that has it once when the group accepts it too.
-        Objects::All {
-            zone: Zone::Battlefield,
-            filter: Filter::AnyOf(filters),
-        } => filters.iter().all(|&filter| {
-            matches!(filter, Filter::OneOf(Objects::This)) || read_when(filter, settled)
-        }),
+        Objects::Everywhere(filter) => read_when(filter, settled),
         Objects::All {
             zone: Zone::Battlefield,
             filter,
-        }
-        | Objects::Everywhere(filter) => read_when(filter, settled),
+        } => read_beside_this(filter, settled),
         Objects::Other(&objects) => {
             matches!(objects, Objects::All { .. }) && found_by_the_layers(objects, settled)
         }
@@ -211,6 +204,26 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::CardsIn { .. }
         | Objects::All { .. }
         | Objects::Paid(_) => false,
+    }
+}
+
+/// Whether the layers find the permanents `filter` accepts for a static ability, which may also
+/// name the permanent it is on. "Yuna and enchantment creatures you control" is that permanent
+/// and a group, and "Skeletons you control and other Zombies you control" is two groups, the
+/// second without it. Each is one set, which has a permanent of both groups once
+/// (see [CR 611.3a](https://yawgatog.com/resources/magic-rules/#R6113a)): the effect "applies
+/// at any given moment to whatever its text indicates."
+fn read_beside_this(filter: Filter, settled: Settled) -> bool {
+    if let Filter::OneOf(Objects::This) = filter {
+        true
+    } else if let Filter::Not(filter) = filter {
+        read_beside_this(*filter, settled)
+    } else if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
+        filters
+            .iter()
+            .all(|&filter| read_beside_this(filter, settled))
+    } else {
+        read_when(filter, settled)
     }
 }
 

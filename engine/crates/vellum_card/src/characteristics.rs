@@ -291,6 +291,12 @@ bitset! {
         /// [CR 105.2a]: https://yawgatog.com/resources/magic-rules/#R1052a
         /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
         HEXPROOF_FROM_MONOCOLORED = 48,
+        /// Hexproof from sources that are instants ([CR 702.11d]): "This permanent can’t be the
+        /// target of [quality] spells your opponents control or abilities your opponents
+        /// control from [quality] sources." Elenda, Saint of Dusk has it.
+        ///
+        /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+        HEXPROOF_FROM_INSTANTS = 49,
         /// [CR 702.25a](https://yawgatog.com/resources/magic-rules/#R70225a): "'Flanking'
         /// means 'Whenever this creature becomes blocked by a creature without flanking, the
         /// blocking creature gets -1/-1 until end of turn.'" The bit answers "a creature
@@ -357,7 +363,7 @@ impl Keywords {
 const INTRINSIC_MANA_SHIFT: u32 = 24;
 
 impl Keywords {
-    /// Whether a card or permanent has all the named abilities. A card with a color
+    /// Whether a card or permanent has all the named abilities. A card with a
     /// variant of hexproof also matches a search for hexproof (CR 702.11e).
     pub fn matches(self, required: Keywords) -> bool {
         self.contains(required)
@@ -372,26 +378,28 @@ impl Keywords {
     }
 
     /// Every "hexproof from [quality]": from each color ([`Keywords::HEXPROOF_FROM_WHITE`] to
-    /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37), and from monocolored.
-    const HEXPROOF_FROM: Keywords =
-        Keywords::hexproof_from(Colors(0x1f)).union(Keywords::HEXPROOF_FROM_MONOCOLORED);
+    /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37), from monocolored and from instants.
+    const HEXPROOF_FROM: Keywords = Keywords::hexproof_from(Colors(0x1f))
+        .union(Keywords::HEXPROOF_FROM_MONOCOLORED)
+        .union(Keywords::HEXPROOF_FROM_INSTANTS);
 
     /// Hexproof and every "hexproof from [quality]".
     pub const HEXPROOF_FAMILY: Keywords = Keywords::HEXPROOF.union(Keywords::HEXPROOF_FROM);
 
-    /// Whether it has a "hexproof from [quality]", of a color or monocolored.
+    /// Whether it has a "hexproof from [quality]", of a color, monocolored or instants.
     pub const fn hexproof_from_quality(self) -> bool {
         self.0 & Keywords::HEXPROOF_FROM.0 != 0
     }
 
-    /// Whether a "hexproof from [quality]" in it refuses a source of these colors
+    /// Whether a "hexproof from [quality]" in it refuses a source of these colors and card types
     /// ([CR 702.11d]): "This permanent can’t be the target of [quality] spells your opponents
     /// control or abilities your opponents control from [quality] sources."
     ///
     /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
-    pub fn hexproof_from_source(self, colors: Colors) -> bool {
+    pub fn hexproof_from_source(self, colors: Colors, types: Types) -> bool {
         self.hexproof_colors().intersects(colors)
             || (self.0 & Keywords::HEXPROOF_FROM_MONOCOLORED.0 != 0 && colors.0.is_power_of_two())
+            || (self.0 & Keywords::HEXPROOF_FROM_INSTANTS.0 != 0 && types.contains(Types::INSTANT))
     }
 
     /// The keywords an effect that removes `self` takes away: `self`, and with hexproof every

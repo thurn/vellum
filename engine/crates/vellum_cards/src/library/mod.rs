@@ -68,6 +68,7 @@ pub(crate) mod interactions;
 mod kept_and_restricted;
 pub mod keywords;
 pub mod layer_amounts;
+pub mod layer_conditions;
 #[expect(
     clippy::module_inception,
     reason = "the rules library's module for a library, CR 401"
@@ -216,6 +217,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     interactions::BY_CARD,
     kept_and_restricted::BY_CARD,
     layer_amounts::BY_CARD,
+    layer_conditions::BY_CARD,
     library::BY_CARD,
     library_acts::BY_CARD,
     life::BY_CARD,

@@ -50,6 +50,7 @@ import mage.abilities.keyword.HexproofAbility;
 import mage.abilities.keyword.HexproofFromBlackAbility;
 import mage.abilities.keyword.HexproofFromBlueAbility;
 import mage.abilities.keyword.HexproofFromGreenAbility;
+import mage.abilities.keyword.HexproofFromInstantsAbility;
 import mage.abilities.keyword.HexproofFromMonocoloredAbility;
 import mage.abilities.keyword.HexproofFromRedAbility;
 import mage.abilities.keyword.HexproofFromWhiteAbility;
@@ -1944,6 +1945,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_BLACK", HexproofFromBlackAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_BLUE", HexproofFromBlueAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_GREEN", HexproofFromGreenAbility.class);
+        SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_INSTANTS", HexproofFromInstantsAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_MONOCOLORED", HexproofFromMonocoloredAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_RED", HexproofFromRedAbility.class);
         SNAPSHOT_KEYWORDS.put("HEXPROOF_FROM_WHITE", HexproofFromWhiteAbility.class);

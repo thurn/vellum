@@ -54,7 +54,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         match *amount {
             Amount::Distinct(vellum_card::Quality::CardType, objects) => {
                 match GraveyardScope::of(objects) {
-                    Some(GraveyardScope::Controller) => Characteristics::CONTROLLER,
+                    Some(GraveyardScope::Controller | GraveyardScope::Opponents) => {
+                        Characteristics::CONTROLLER
+                    }
                     Some(GraveyardScope::All) | None => Characteristics::NONE,
                 }
             }
@@ -97,7 +99,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             Amount::Count(objects)
                 if matches!(
                     static_ability::graveyard_cards(objects),
-                    Some((GraveyardScope::Controller, _))
+                    Some((GraveyardScope::Controller | GraveyardScope::Opponents, _))
                 ) =>
             {
                 Characteristics::CONTROLLER

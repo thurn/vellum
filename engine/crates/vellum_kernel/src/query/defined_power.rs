@@ -399,6 +399,19 @@ impl<L: Layout> State<L> {
             .count()
     }
 
+    /// The players whose graveyards `scope` names for `you`, the controller of the ability or
+    /// the owner of its card off the battlefield. Nobody's without one, and a shared graveyard,
+    /// which is every player's, once.
+    fn graveyard_owners(&self, scope: GraveyardScope, you: Option<Seat>) -> PlayerSet {
+        match scope {
+            GraveyardScope::All => self.zone_owners(Zone::Graveyard),
+            GraveyardScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
+            GraveyardScope::Opponents => {
+                you.map_or(PlayerSet::NOBODY, |you| self.opponents_of(you))
+            }
+        }
+    }
+
     /// Counts cards in the named graveyards, counting a shared graveyard once.
     /// The ordered piles give the count by length. Only objects in the shared slot pool
     /// can be temporary noncards (see [CR 111.6]: "A token isn't a card").
@@ -407,10 +420,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn cards_in_graveyard_scope(&self, scope: GraveyardScope, you: Option<Seat>) -> usize {
-        let piles = match scope {
-            GraveyardScope::All => self.zone_owners(Zone::Graveyard),
-            GraveyardScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
-        };
+        let piles = self.graveyard_owners(scope, you);
         let len: usize = piles
             .in_seat_order()
             .map(|seat| self.graveyard(seat).len())
@@ -458,10 +468,7 @@ impl<L: Layout> State<L> {
         if matches!(filter, Filter::Any) {
             return self.cards_in_graveyard_scope(scope, you);
         }
-        let piles = match scope {
-            GraveyardScope::All => self.zone_owners(Zone::Graveyard),
-            GraveyardScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
-        };
+        let piles = self.graveyard_owners(scope, you);
         piles
             .in_seat_order()
             .map(|seat| {
@@ -529,10 +536,7 @@ impl<L: Layout> State<L> {
         scope: GraveyardScope,
         you: Option<Seat>,
     ) -> usize {
-        let owners = match scope {
-            GraveyardScope::All => self.zone_owners(Zone::Graveyard),
-            GraveyardScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
-        };
+        let owners = self.graveyard_owners(scope, you);
         usize::try_from(self.graveyard_card_types(t, owners).0.count_ones())
             .expect("a bit count fits in usize")
     }

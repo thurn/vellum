@@ -5,8 +5,8 @@ use crate::words::ColorWords;
 
 /// What a permanent has protection from: the quality of [CR 702.16a], "usually a color (as in
 /// “protection from black”) but can be any characteristic value or information." Colors and
-/// a few classes of source ([`SourceClass`]) are the qualities the engine has; a player or
-/// everything would each be a variant here.
+/// a few classes of source ([`SourceClass`]), everything among them, are the qualities the engine
+/// has; a player would be a variant here.
 ///
 /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -68,6 +68,14 @@ pub enum SourceClass {
     /// Only permanents and cards can have a creature type. A player has none, and a source
     /// with changeling has every creature type.
     Subtype(Subtype),
+    /// "Everything", as Progenitus says ([CR 702.16j]): "Such a permanent or player can’t be
+    /// targeted by spells or abilities and can’t be enchanted by Auras. Such a permanent can’t
+    /// be equipped by Equipment, fortified by Fortifications, or blocked by creatures. All
+    /// damage that would be dealt to such a permanent or player is prevented." A player's is
+    /// [`crate::PlayerRules::PROTECTION_FROM_EVERYTHING`].
+    ///
+    /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
+    Everything,
 }
 
 impl Protection {

@@ -2,7 +2,7 @@
 //! ([`Objects`]), how many ([`Amount`]).
 
 use super::filters::{Kind, zone_name, zone_of};
-use super::words::list;
+use super::words::{list, plural};
 use super::{Attached, Ctx};
 use crate::characteristics::Types;
 use crate::effect::{Amount, Objects, Players};
@@ -189,6 +189,9 @@ impl Ctx {
                 // "Enchantment cards in all graveyards".
                 if *players == Players::EachPlayer {
                     format!("{cards} in all {}s", zone_name(zone))
+                } else if *players == Players::EachOpponent {
+                    // "The number of cards in your opponents' graveyards": all of them together.
+                    format!("{cards} in your opponents' {}", plural(zone_name(zone)))
                 } else {
                     let owner = self.possessive(*players);
                     format!("{cards} in {owner} {}", zone_name(zone))

@@ -27,8 +27,8 @@ impl Protections {
     }
 
     /// Protection from `class`, or `None` for a class with no bit: a subtype, of which there
-    /// are too many, spells, and permanents that were cast this turn. The rules read those from the face
-    /// that prints them, and the card table refuses an effect that gives them to anything else.
+    /// are too many, spells, permanents that were cast this turn, and everything. The rules
+    /// read those from the face that prints them, and the card table refuses an effect that gives them to anything else.
     #[must_use]
     pub const fn from_class(class: SourceClass) -> Option<Protections> {
         match class {
@@ -38,7 +38,8 @@ impl Protections {
             SourceClass::ColoredSpells
             | SourceClass::Spells
             | SourceClass::PermanentsCastThisTurn
-            | SourceClass::Subtype(_) => None,
+            | SourceClass::Subtype(_)
+            | SourceClass::Everything => None,
         }
     }
 

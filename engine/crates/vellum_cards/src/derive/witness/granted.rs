@@ -182,7 +182,9 @@ fn protected_attacker(
 /// A creature in `class` with power and no abilities. No creature is an instant or a spell.
 fn member(def: &CardDef, class: SourceClass) -> Option<&'static str> {
     let types = match class {
-        SourceClass::Creatures => return Some(props::GREEN_CREATURE.card),
+        SourceClass::Creatures | SourceClass::Everything => {
+            return Some(props::GREEN_CREATURE.card);
+        }
         SourceClass::Artifacts => Types::ARTIFACT,
         SourceClass::Instants
         | SourceClass::ColoredSpells

@@ -33,6 +33,8 @@ pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Opti
         return Some(format!("{first} and {second}"));
     }
     if let Some(text) = (ctx.layer_and_rule(before, ability))
+        .or_else(|| ctx.two_layers(before, ability))
+        .or_else(|| ctx.additional_pt(before, ability))
         .or_else(|| ctx.enters_tapped_with_counters(before, ability))
         .or_else(|| ctx.prevented_to_and_by(before, ability))
         .or_else(|| ctx.others_enter_by_mana_value(before, ability))

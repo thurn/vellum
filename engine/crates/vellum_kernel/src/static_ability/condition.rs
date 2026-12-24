@@ -164,7 +164,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
 /// Whether `condition` compares an amount, as a static ability's condition reads it
 /// ([`counted`]), that `read` accepts.
 fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
-    let mentions = |amount: &Amount| counted(amount).is_some_and(|n| read(&n));
+    let mentions = |amount: &Amount| reads_amount(amount, read);
     match condition {
         Condition::Compare(left, _, right) => mentions(left) || mentions(right),
         Condition::Not(condition) => compares(condition, read),
@@ -221,6 +221,13 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_) => false,
     }
+}
+
+/// Whether `amount` is one that `read` accepts, or a number more than one.
+fn reads_amount(amount: &Amount, read: &dyn Fn(&Counted) -> bool) -> bool {
+    counted(amount).is_some_and(|n| {
+        read(&n) || matches!(n, Counted::Plus(_, amount) if reads_amount(amount, read))
+    })
 }
 
 /// What `condition`, an "as long as" or a state trigger's condition, reads that no layer
@@ -442,23 +449,20 @@ pub(crate) fn supported_after_layers(condition: &Condition) -> bool {
     }
 }
 
-/// Whether a static ability's "as long as" holds for the permanent at battlefield position
-/// `at`. The state gives the base values. The layer results so far determine which
-/// permanents pass a filter and how many do.
+/// What `amount` is for the permanent at battlefield position `at`, as [`holds`] compares it.
 ///
 /// # Panics
 ///
-/// If the condition needs a permanent and `at` is outside the battlefield list, or if
-/// [`applied`](super::applied) refuses the condition.
-#[allow(clippy::too_many_lines)] // One arm per condition a static ability may ask.
-pub fn holds<L: Layout>(
+/// As [`holds`] does.
+#[inline]
+fn read_amount<L: Layout>(
     s: &State<L>,
     at: usize,
-    condition: &Condition,
+    amount: &Amount,
     results: &impl LayerResults,
-) -> bool {
+) -> i64 {
     let wide = |count: usize| i64::try_from(count).unwrap_or(i64::MAX);
-    let amount = |amount: &Amount| match counted(amount) {
+    match counted(amount) {
         None if let Some(filter) = different_powers(amount) => {
             wide(results.different_powers(filter))
         }
@@ -480,6 +484,12 @@ pub fn holds<L: Layout>(
             use crate::layout::Number as _;
             s.player(results.you()).life().to_i64()
         }
+        // See CR 103.4: "Each player begins the game with a starting life total of 20.", or of
+        // 40 in a Commander game.
+        Some(Counted::StartingLife) => results.starting_life(),
+        Some(Counted::Plus(more, amount)) => {
+            i64::from(more).saturating_add(read_amount_cold(s, at, amount, results))
+        }
         Some(Counted::LowestOpposingLife) => {
             use crate::layout::Number as _;
             (s.opponents_of(results.you()).in_seat_order())
@@ -495,7 +505,38 @@ pub fn holds<L: Layout>(
         Some(Counted::Tally(players, tally)) => results.tally(players, tally),
         Some(Counted::CounterKinds(filter)) => wide(results.counter_kinds(filter)),
         None => unreachable!("the card table refuses a static ability that compares this"),
-    };
+    }
+}
+
+/// [`read_amount`] out of line, for the amount inside a sum, so that the compiler can still
+/// inline the common case.
+#[cold]
+#[inline(never)]
+fn read_amount_cold<L: Layout>(
+    s: &State<L>,
+    at: usize,
+    amount: &Amount,
+    results: &impl LayerResults,
+) -> i64 {
+    read_amount(s, at, amount, results)
+}
+
+/// Whether a static ability's "as long as" holds for the permanent at battlefield position
+/// `at`. The state gives the base values. The layer results so far determine which
+/// permanents pass a filter and how many do.
+///
+/// # Panics
+///
+/// If the condition needs a permanent and `at` is outside the battlefield list, or if
+/// [`applied`](super::applied) refuses the condition.
+#[allow(clippy::too_many_lines)] // One arm per condition a static ability may ask.
+pub fn holds<L: Layout>(
+    s: &State<L>,
+    at: usize,
+    condition: &Condition,
+    results: &impl LayerResults,
+) -> bool {
+    let amount = |amount: &Amount| read_amount(s, at, amount, results);
     match condition {
         // See CR 702.33d: a permanent remembers each kind of cost its spell paid.
         Condition::Paid(kind) => s.paid(s.battlefield()[at], *kind),

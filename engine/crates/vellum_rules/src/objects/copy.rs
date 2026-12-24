@@ -453,11 +453,11 @@ fn choose_new_targets<L: Layout>(
         costs: copy.costs(),
         paid: copy.paid(),
     };
-    let colors = game
+    let qualities = game
         .table
         .can(Capability::Hexproof)
-        .then(|| what.colors(game.table));
-    retarget_copy(game, resolution, controller, copy, modes, colors)
+        .then(|| (what.colors(game.table), what.types(game.table)));
+    retarget_copy(game, resolution, controller, copy, modes, qualities)
 }
 
 fn retarget_copy<L: Layout>(
@@ -466,7 +466,7 @@ fn retarget_copy<L: Layout>(
     controller: Seat,
     copy: &mut StackEntry<L>,
     modes: ModePicks,
-    colors: Option<vellum_card::Colors>,
+    qualities: Option<(vellum_card::Colors, vellum_card::Types)>,
 ) -> Result<(), Stop> {
     let Some(ability) = copy.ability_in(game.table) else {
         return Ok(());
@@ -491,7 +491,7 @@ fn retarget_copy<L: Layout>(
             copy,
             declaration,
             place,
-            casting::Itself::copy(colors),
+            casting::Itself::copy(qualities),
             i,
         );
         let kept = (crate::stack::retarget::is_empty(&others)
