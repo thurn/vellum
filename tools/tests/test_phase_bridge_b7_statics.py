@@ -392,10 +392,10 @@ def test_set_basic_land_type_with_other_modifications() -> None:
 @pytest.mark.parametrize(
     ("card", "index"), [("gideon, ally of zendikar", 2), ("wrenn and six", 2)]
 )
-def test_emblem_still_has_no_reader(card: str, index: int) -> None:
+def test_an_emblem_needs_its_words(card: str, index: int) -> None:
     with pytest.raises(Unsupported) as error:
         effect(Node(node(card, "abilities", index)["effect"], "effect"), Build(), None)
-    assert error.value.node_kind == "effect:CreateEmblem"
+    assert error.value.node_kind == "effect:CreateEmblem@wording"
 
 
 def test_all_rows_registered() -> None:
