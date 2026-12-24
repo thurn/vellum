@@ -559,7 +559,12 @@ def changes_zone(node: Node, build: Build) -> list[Ability]:
 
         if b13_trigsubj.bare_player(node.fields.get("valid_target")):
             return b13_trigsubj.put_into_graveyard(node, build)
-        return DIES(node, build)
+        outer = build.self_dies
+        build.self_dies = node.fields.get("valid_card") == {"type": "SelfRef"}
+        try:
+            return DIES(node, build)
+        finally:
+            build.self_dies = outer
     raise Unsupported(
         f"trigger.ChangesZone: unsupported zones {pair!r}",
         f"trigger:ChangesZone.zones:{pair[0]}>{pair[1]}",
