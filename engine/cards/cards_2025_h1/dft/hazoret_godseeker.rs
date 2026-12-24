@@ -8,6 +8,7 @@
 //! {1}, {T}: Target creature with power 2 or less can't be blocked this turn.
 //! Hazoret can't attack or block unless you have max speed.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

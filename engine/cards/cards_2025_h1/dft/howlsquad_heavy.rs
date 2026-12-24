@@ -8,6 +8,7 @@
 //! attacks this combat if able.
 //! Max speed — {T}: Add {R} for each Goblin you control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

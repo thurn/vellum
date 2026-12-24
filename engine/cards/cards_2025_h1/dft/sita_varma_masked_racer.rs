@@ -6,6 +6,7 @@
 //! toughness of each other creature you control become equal to Sita Varma's power until end of
 //! turn. (Activate each exhaust ability only once.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
