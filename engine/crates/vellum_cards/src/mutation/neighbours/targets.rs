@@ -494,6 +494,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::DealtDamageAsSourceThisTurn
         | Filter::AttackedThisTurn
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
@@ -729,6 +730,7 @@ fn not_parts(
                 | Filter::DealtDamageAsSourceThisTurn
                 | Filter::AttackedThisTurn
                 | Filter::FaceDown
+                | Filter::Nameless
                 | Filter::HasWarp
                 | Filter::Warped
                 | Filter::Renowned

@@ -505,6 +505,7 @@ pub(in crate::derive) fn printed(
         | Filter::Renowned
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal

@@ -157,6 +157,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal

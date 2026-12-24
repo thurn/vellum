@@ -122,6 +122,7 @@ const fn together(spec: &TargetSpec) -> bool {
             | Quality::Name
             | Quality::CounterKind
             | Quality::Controller
+            | Quality::ColorPair
             | Quality::ManaValue,
         ) => false,
     };

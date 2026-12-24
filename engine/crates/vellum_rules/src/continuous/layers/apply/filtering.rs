@@ -71,6 +71,7 @@ pub(super) fn passes<L: Layout>(
         Filter::Commander => s.is_commander(s.battlefield()[i]),
         // A name is a copiable value, settled before the layers this function serves.
         Filter::Named(name) => s.permanent_name(t, s.battlefield()[i]) == name,
+        Filter::Nameless => s.permanent_name(t, s.battlefield()[i]).is_empty(),
         Filter::Stat {
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,
@@ -235,6 +236,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

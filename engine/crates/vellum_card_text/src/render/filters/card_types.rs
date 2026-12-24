@@ -52,6 +52,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal
@@ -148,6 +149,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn

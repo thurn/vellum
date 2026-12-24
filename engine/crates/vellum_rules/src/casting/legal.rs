@@ -58,7 +58,9 @@ pub use activation::pointless;
 use costed::costed_refusal;
 use free::{discard_options, free_options};
 pub use library_top::life_cost_for_mana;
-pub(super) use library_top::{costs_life, face_costs_life, library_least_x};
+pub(super) use library_top::{
+    costs_life, face_costs_life, library_least_x, use_library_permission,
+};
 pub(super) use payment::permitted_cost;
 use payment::{
     higher_x_is_payable, pays_fallback, pays_with_any_type, pays_without_itself,

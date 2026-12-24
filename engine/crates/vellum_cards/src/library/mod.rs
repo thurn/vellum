@@ -89,6 +89,7 @@ pub mod layer_conditions;
 )]
 pub mod library;
 pub mod library_acts;
+mod library_statics;
 pub mod life;
 pub mod linked;
 pub mod linked_search_and_attached;
@@ -268,6 +269,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     layer_conditions::BY_CARD,
     library::BY_CARD,
     library_acts::BY_CARD,
+    library_statics::BY_CARD,
     life::BY_CARD,
     linked::BY_CARD,
     memory::BY_CARD,

@@ -1,9 +1,11 @@
 //! Casts from the top of a library that a rule change lets a player make
-//! ([`Governed::CastFromLibraryTop`]), for the card's own costs or for life.
+//! ([`Governed::CastFromLibraryTop`]), for the card's own costs or for life, or once each turn
+//! ([`Governed::CastFromLibraryTopOnceEachTurn`]).
 //!
 //! Implements: none. Reads the rule changes that permit a cast (see CR 601.3).
 
-use vellum_card::Governed;
+use vellum_card::{Filter, Governed, Stat, StatValue};
+use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Face, FaceIx};
@@ -12,19 +14,19 @@ use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::state::{RuleKind, State, Zone};
+use crate::state::{RuleId, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
 use super::refusal::{checked, keep_furthest};
 use super::ways::{Ways, free_by_rule};
-use super::{Situation, copies, refused};
+use super::{Situation, copies, refused, special};
 
 /// The top card of `player`'s library, if a rule change in force for them lets them cast a
 /// face of it from there, as "You may cast creature spells from the top of your library."
-/// does (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows
-/// that player to cast it". The rule's filter reads the face's own characteristics. Out of
-/// line: only a game with such a rule comes here.
+/// does, or cast it face down with morph or disguise (see [CR 601.3]): "A player can begin to
+/// cast a spell only if a rule or effect allows that player to cast it". The rule's filter reads
+/// the face's own characteristics. Out of line: only a game with such a rule comes here.
 ///
 /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 #[cold]
@@ -38,10 +40,11 @@ pub(super) fn source<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
         return Bitboard::EMPTY;
     };
     let castable = copies::castable_def(s, t, top, From::Priority).is_some_and(|def| {
+        let permitted = |face| permits(s, t, player, top, face, false);
         def.face_ixs().map(|f| def.face(f)).any(|face| {
-            face.playable()
-                && (permits(s, t, player, face, false) || permits(s, t, player, face, true))
-        })
+            face.playable() && (permitted(face) || permits(s, t, player, top, face, true))
+        }) || t.can(Capability::Morph)
+            && special::face_down_face(def.front()).is_some_and(|down| permitted(def.face(down)))
     });
     if castable {
         Bitboard::single(top)
@@ -50,44 +53,50 @@ pub(super) fn source<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
     }
 }
 
-/// Whether a rule change in force for `player` lets them cast `face` from the top of their
-/// library, for life rather than its mana cost if `pay_life`: its filter accepts the spell's
-/// own characteristics (see CR 601.3). A face with {X} in its mana cost passes if some X makes
-/// the filter accept it ([`library_least_x`]).
+/// Whether a rule change in force for `player` lets them cast `face` of the card in `slot` from
+/// the top of their library, for life rather than its mana cost if `pay_life`: its filter accepts
+/// the spell's own characteristics (see CR 601.3). A face with {X} in its mana cost passes if some
+/// X makes the filter accept it ([`library_least_x`]).
 #[cold]
 #[inline(never)]
 pub(super) fn permits<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     face: &Face,
     pay_life: bool,
 ) -> bool {
     if pay_life {
         // X is 0 when life pays for the spell (see CR 107.3b).
-        rules(s, t, player).any(|(spells, life)| life && rule_change::accepts(spells, face, 0))
+        rules(s, t, player, false)
+            .any(|(spells, life)| life && accepts(s, t, slot, spells, face, 0))
     } else {
-        library_least_x(s, t, player, face).is_some()
+        library_least_x(s, t, player, slot, face, false).is_some()
     }
 }
 
-/// The least X with which a rule change in force for `player` lets them cast `face` from the top
-/// of their library for its costs, or none if no X does. X counts in the mana value of the
-/// spell (see CR 202.3e), so "cast spells with mana value 4 or greater from the top of your
-/// library" asks for a large enough X. A face with no {X} has an X of 0.
+/// The least X with which a rule change in force for `player` lets them cast `face` of the card in
+/// `slot`, which is on top of their library, for its costs, or none if no X does. X counts in the
+/// mana value of the spell (see CR 202.3e), so "cast spells with mana value 4 or greater from the
+/// top of your library" asks for a large enough X. A face with no {X} has an X of 0. Once the cast
+/// has `begun`, the card is on the stack and the cast has used its permission for this turn, so a
+/// used one counts ([`use_library_permission`]).
 #[cold]
 #[inline(never)]
 pub(in crate::casting) fn library_least_x<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     face: &Face,
+    begun: bool,
 ) -> Option<u8> {
-    rules(s, t, player).next()?;
+    rules(s, t, player, begun).next()?;
     let last = if face.cost.x > 0 { u8::MAX } else { 0 };
     (0..=last).find(|&x| {
-        rules(s, t, player)
-            .any(|(spells, life)| !life && rule_change::accepts(spells, face, x.into()))
+        rules(s, t, player, begun)
+            .any(|(spells, life)| !life && accepts(s, t, slot, spells, face, x.into()))
     })
 }
 
@@ -105,26 +114,120 @@ pub(super) fn asked_x<L: Layout>(
     from: From,
 ) -> u8 {
     if from == From::Priority && s.object(slot).zone() == Zone::Library {
-        library_least_x(s, t, player, face).unwrap_or(0)
+        library_least_x(s, t, player, slot, face, false).unwrap_or(0)
     } else {
         0
     }
 }
 
-/// The spells each such rule change in force for `player` accepts, and whether it asks for
-/// life.
-fn rules<'a, L: Layout>(
+/// The power of the card in `slot` as `face`: the object's own, which a characteristic-defining
+/// ability may define in any zone ([`State::power`]), where that is the face it has now, and the
+/// printed one of any other face, face-down ones included.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "asks whether the face is the one the object has"
+)]
+fn power_as<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, face: &Face) -> i64 {
+    if std::ptr::eq(s.copiable(slot).face(t), face) {
+        s.power(t, slot).to_i64()
+    } else {
+        face.power.map_or(0, i64::from)
+    }
+}
+
+/// Whether a permission accepts the card in `slot` cast as `face` with `x` as the value of X: its
+/// filter asks for the spell's own characteristics, among them its power ([`power_as`]).
+fn accepts<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    spells: Filter,
+    face: &Face,
+    x: u64,
+) -> bool {
+    if let Filter::All(parts) = spells {
+        parts.iter().all(|&part| accepts(s, t, slot, part, face, x))
+    } else if let Filter::Stat {
+        stat: Stat::Power,
+        cmp,
+        value: StatValue::Number(n),
+    } = spells
+    {
+        cmp.holds_wide(power_as(s, t, slot, face), i64::from(n))
+    } else {
+        rule_change::accepts(spells, face, x)
+    }
+}
+
+/// The spells the rule change `id` lets a player cast from the top of their library, whether it
+/// asks for life, and whether it lets them cast only one each turn.
+fn permission(t: &GameTable, id: RuleId) -> (Filter, bool, bool) {
+    let what = t.rule(id).what;
+    if let Governed::CastFromLibraryTop { spells, pay_life } = what {
+        (spells, pay_life, false)
+    } else if let Governed::CastFromLibraryTopOnceEachTurn { spells } = what {
+        (spells, false, true)
+    } else {
+        unreachable!("a rule of kind CastFromLibraryTop")
+    }
+}
+
+/// The spells each such rule change in force for `player` accepts, and whether it asks for
+/// life. One for a spell each turn is left out once each permanent that makes it for the player
+/// has been used this turn, unless a cast has `begun`.
+fn rules<'a, L: Layout>(
+    s: &'a State<L>,
     t: &'a GameTable,
     player: Seat,
-) -> impl Iterator<Item = (vellum_card::Filter, bool)> + 'a {
+    begun: bool,
+) -> impl Iterator<Item = (Filter, bool)> + 'a {
     let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
-    in_force.iter().map(|id| {
-        let Governed::CastFromLibraryTop { spells, pay_life } = t.rule(id).what else {
-            unreachable!("a rule of kind CastFromLibraryTop");
-        };
-        (spells, pay_life)
+    in_force.iter().filter_map(move |id| {
+        let (spells, pay_life, once) = permission(t, id);
+        (!once || begun || rule_change::unused_library_maker(s, t, player, id).is_some())
+            .then_some((spells, pay_life))
     })
+}
+
+/// Uses up the permission for one spell each turn that `player` begins to cast `face` of the card
+/// in `slot`, still on top of their library, for its costs. It is chosen before the card
+/// moves, because paying may change the spell's power or remove the permanent that permits the
+/// cast (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows that
+/// player to cast it". A permission that lets the player cast it from there any number of times is
+/// used before one for each turn.
+///
+/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+pub(in crate::casting) fn use_library_permission<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> Result<(), Full> {
+    let face = s.copiable(slot).turned(t, face).face(t);
+    let last = if face.cost.x > 0 { u8::MAX } else { 0 };
+    let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
+    let mut unused = None;
+    for id in in_force.iter() {
+        let (spells, pay_life, once) = permission(t, id);
+        if pay_life || !(0..=last).any(|x| accepts(s, t, slot, spells, face, x.into())) {
+            continue;
+        }
+        if !once {
+            return Ok(());
+        }
+        unused = unused.or_else(|| rule_change::unused_library_maker(s, t, player, id));
+    }
+    if let Some((maker, ability)) = unused {
+        s.mark_ability_used(maker, ability)?;
+    }
+    Ok(())
 }
 
 /// Whether casting `face` of the card in `slot` with [`crate::card::Castings::FREE`], the
@@ -157,7 +260,9 @@ pub(in crate::casting) fn face_costs_life<L: Layout>(
     face: &Face,
 ) -> bool {
     let zone = s.object(slot).zone();
-    zone == Zone::Library && permits(s, t, player, face, true) && !free(s, t, player, slot, face)
+    zone == Zone::Library
+        && permits(s, t, player, slot, face, true)
+        && !free(s, t, player, slot, face)
         || zone == Zone::Exile && super::super::exiled::asks_life(s, t, player, slot)
 }
 
@@ -194,7 +299,7 @@ pub fn life_cost_for_mana<L: Layout>(
 fn free<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot, face: &Face) -> bool {
     t.can(Capability::AlternativeCostRule)
         // X is 0 when the spell is cast for nothing (see CR 107.3b).
-        && library_least_x(s, t, player, face) == Some(0)
+        && library_least_x(s, t, player, slot, face, false) == Some(0)
         && free_by_rule(s, t, player, slot, face)
 }
 

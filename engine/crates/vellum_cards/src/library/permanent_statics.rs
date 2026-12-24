@@ -221,6 +221,18 @@ const AUGUR: &[Scenario] = &[
             card: BEARS,
             available: false,
         })]),
+    // Face down it is a spell with mana value 0, whatever the card's is.
+    Scenario::new("Glarb casts no creature face down from the top")
+        .interaction(&[names::BATTERING_CRAGHORN, names::SPECTRAL_SAILOR])
+        .battlefield(P0, &[GLARB, names::ISLAND, names::ISLAND, names::ISLAND])
+        .hand(P0, &[names::SPECTRAL_SAILOR])
+        .library(P0, &[names::BATTERING_CRAGHORN, names::FOREST])
+        .actions(&[Action::assert(Assertion::CastAvailable {
+            player: P0,
+            zone: Zone::Library,
+            card: names::BATTERING_CRAGHORN,
+            available: false,
+        })]),
     Scenario::new("Glarb plays a land from the top of the library")
         .battlefield(P0, &[GLARB])
         .library(P0, &[names::FOREST, names::ISLAND])

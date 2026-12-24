@@ -212,6 +212,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
+        | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::PlayFromExile { .. }
         | Governed::SpendAnyTypeToCast(_)
@@ -261,6 +262,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::WithCounter(_)
         | Filter::Tapped
         | Filter::Token
+        | Filter::Nameless
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
@@ -561,6 +563,9 @@ impl RuleChange {
                 },
                 _,
             ) => library_top_words(filter, pay_life),
+            (Governed::CastFromLibraryTopOnceEachTurn { spells: filter }, _) => {
+                format!("{} once each turn", library_top_words(filter, false))
+            }
             (Governed::CastFromGraveyard { spells: filter, .. }, _) => {
                 format!("able to cast {} from their graveyard", spells(filter))
             }

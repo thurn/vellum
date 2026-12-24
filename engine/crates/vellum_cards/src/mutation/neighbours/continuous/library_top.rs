@@ -1,5 +1,5 @@
 //! Neighbours of a permission to cast spells from the top of a library
-//! ([`Governed::CastFromLibraryTop`]).
+//! ([`Governed::CastFromLibraryTop`], [`Governed::CastFromLibraryTopOnceEachTurn`]).
 
 use vellum_card::{Filter, Governed};
 
@@ -22,5 +22,22 @@ pub(super) fn neighbours(
         };
         out.push(("paying the mana cost".to_owned(), pays_mana));
     }
+    out
+}
+
+/// The permission for one spell each turn: for another spell, and for any number of them.
+pub(super) fn once_each_turn(
+    filters: Vec<(String, Filter)>,
+    spells: Filter,
+) -> Vec<(String, Governed)> {
+    let mut out: Vec<_> = filters
+        .into_iter()
+        .map(|(name, spells)| (name, Governed::CastFromLibraryTopOnceEachTurn { spells }))
+        .collect();
+    let any_number = Governed::CastFromLibraryTop {
+        spells,
+        pay_life: false,
+    };
+    out.push(("any number of times each turn".to_owned(), any_number));
     out
 }

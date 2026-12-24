@@ -159,6 +159,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
+        | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::SpendAnyTypeToCast(_)

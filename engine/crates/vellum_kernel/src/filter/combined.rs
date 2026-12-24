@@ -57,6 +57,7 @@ pub(super) fn unblocked<L: Layout>(s: &State<L>, o: &crate::object::Object<L>) -
 /// back into `matches_x` keeps its operands in saved registers, and inlined there it made
 /// every call save them, even for the single test most filters are.
 #[inline(never)]
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn combined<L: Layout>(
     filter: &Filter,
     s: &State<L>,
@@ -121,6 +122,9 @@ pub(super) fn combined<L: Layout>(
             let o = s.object(slot);
             (o.on_battlefield() || o.zone == Zone::Exile) && o.face().is_face_down()
         }
+        // Its name after copies and the effects that set one: a face-down permanent has "no text, no
+        // name, no subtypes, and no mana cost" (see CR 708.2a).
+        Filter::Nameless => s.object(slot).on_battlefield() && s.permanent_name(t, slot).is_empty(),
         // See CR 702.171b: "Once a permanent has become saddled, it stays saddled until the end
         // of the turn or it leaves the battlefield." The mark ends with its permanent.
         Filter::Saddled => s.marks(slot).contains(crate::memos::ObjectMarks::SADDLED),
@@ -472,6 +476,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal

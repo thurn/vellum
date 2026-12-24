@@ -4,7 +4,9 @@
 //! library." (`Governed::PlayLandsFrom(Zone::Library)`), "Coven — As long as you control three
 //! or more creatures with different powers, you may cast creature spells from the top of your
 //! library." (`Governed::CastFromLibraryTop`, `Amount::DifferentPowers`) and "the number of
-//! creatures in your party" (`Amount::Party`).
+//! creatures in your party" (`Amount::Party`). Also "Once each turn, you may cast a creature spell
+//! with power 2 or less from the top of your library."
+//! (`Governed::CastFromLibraryTopOnceEachTurn`) beside a permission without that limit.
 
 use vellum_card::prelude::{
     Ability, Amount, CardDef, Comparison, Condition, Effect, Face, Filter, Governed, ManaCost,
@@ -15,7 +17,9 @@ use vellum_card::prelude::{
 use super::LAND;
 use super::cast::{BEAR, Game, PONDER, cast};
 use crate::facade::ids::{Seat, Slot};
+use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
+use crate::facade::zone::Place;
 use crate::facade::{CardTable, Choice, Decklist, Opt, Profile};
 
 const CREATURES_YOU_CONTROL: Objects = Objects::All {
@@ -55,6 +59,24 @@ static AUGUR: CardDef = card(
             ))
             .coven(),
         ])],
+);
+
+/// Assemble the Players' second ability, on a 1/1.
+static ONCE: CardDef = card(
+    "Test Once",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .power_toughness(1, 1)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::CastFromLibraryTopOnceEachTurn {
+                spells: Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    vellum_card::prelude::power_at_most(2),
+                ]),
+            },
+            when: When::AsUsual,
+        })])],
 );
 
 static ONE: CardDef = card(
@@ -135,6 +157,7 @@ static CARDS: CardTable = CardTable::new(&[
     &BEAR,
     &PONDER,
     &AUGUR,
+    &ONCE,
     &ONE,
     &THREE,
     &CLERIC_WIZARD,
@@ -150,6 +173,7 @@ const DECK: &Decklist = &[
     (4, "Test Bear"),
     (4, "Test Ponder"),
     (2, "Test Augur"),
+    (2, "Test Once"),
     (2, "Test One"),
     (2, "Test Three"),
     (2, "Test Cleric Wizard"),
@@ -241,6 +265,39 @@ fn coven_lets_a_creature_on_top_be_cast_and_counts_different_powers() {
     g.give(me, "Test One", Zone::Battlefield);
     g.give(me, "Test Three", Zone::Battlefield);
     assert!(g.offers_cast(bear));
+}
+
+/// A cast that a permission without a limit allows leaves the one for each turn unused, and the
+/// one for each turn is used up once the other ends.
+#[test]
+fn a_permission_without_a_limit_is_used_before_one_for_each_turn() {
+    let mut g = game();
+    let me = g.me;
+    // Powers 1, 2 and 3 with the Augur's own.
+    let augur = g.give(me, "Test Augur", Zone::Battlefield);
+    g.give(me, "Test Once", Zone::Battlefield);
+    g.give(me, "Test Three", Zone::Battlefield);
+    for _ in 0..6 {
+        g.give(me, "Test Land", Zone::Battlefield);
+    }
+    let first = g.on_top(me, "Test Bear");
+    g.pick(cast(first));
+    g.pass_both();
+    (g.s)
+        .move_object(&mut Sink::off(), augur, Zone::Graveyard, Place::Top)
+        .expect("room");
+    let second = g.on_top(me, "Test Bear");
+    assert!(
+        g.offers_cast(second),
+        "the permission for this turn is unused"
+    );
+    g.pick(cast(second));
+    g.pass_both();
+    let third = g.on_top(me, "Test Bear");
+    assert!(
+        !g.offers_cast(third),
+        "the permission for this turn is used"
+    );
 }
 
 #[test]

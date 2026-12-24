@@ -25,9 +25,11 @@ use vellum_card::FaceIx;
 
 mod place;
 mod rebind;
+mod shared;
 mod shuffle;
 
 use place::{place_in_library, place_in_shared_library};
+use shared::{enter_shared, leave_shared};
 
 /// What [`State::signature`] compares two objects by: the object, for a permanent its layer
 /// results and what is tracked of it, and what the stores hold about it: its memos, the
@@ -173,7 +175,10 @@ impl<L: Layout> State<L> {
         }
         match to {
             _ if enters_shared => {}
-            Zone::Library => place_in_library(&mut self.zones.library, owner, slot, place)?,
+            Zone::Library => {
+                place_in_library(&mut self.zones.library, owner, slot, place)?;
+                self.flags.derived_dirty |= self.layers_read_libraries();
+            }
             Zone::Graveyard => {
                 self.zones.graveyard.push(owner, slot)?;
                 self.flags.derived_dirty |= self.layers_read_graveyards();
@@ -682,7 +687,10 @@ fn leave<L: Layout, const SHARED: bool>(s: &mut State<L>, slot: L::Slot, to: Zon
     }
     let owner = o.pile_seat().index();
     match o.zone {
-        Zone::Library => s.zones.library.remove_item(owner, slot),
+        Zone::Library => {
+            s.zones.library.remove_item(owner, slot);
+            s.flags.derived_dirty |= s.layers_read_libraries();
+        }
         Zone::Graveyard => {
             s.zones.graveyard.remove_item(owner, slot);
             s.flags.derived_dirty |= s.layers_read_graveyards();
@@ -745,44 +753,6 @@ fn leave<L: Layout, const SHARED: bool>(s: &mut State<L>, slot: L::Slot, to: Zon
     if (o.zone.index()) < Zone::OWNED {
         s.zones.members[owner][o.zone.index()].remove(slot);
     }
-}
-
-/// Takes a card out of the shared library or graveyard, `zone`, and out of both players' sets
-/// of it.
-#[cold]
-#[inline(never)]
-fn leave_shared<L: Layout>(s: &mut State<L>, slot: L::Slot, zone: Zone) {
-    if zone == Zone::Library {
-        s.zones.library.remove_item(0, slot);
-    } else {
-        s.zones.graveyard.remove_item(0, slot);
-        s.flags.derived_dirty |= s.layers_read_graveyards();
-    }
-    for members in s.zones.members.as_mut_slice() {
-        members[zone.index()].remove(slot);
-    }
-}
-
-/// Puts a card into the shared library, at `place`, or on top of the shared graveyard, `to`,
-/// and into both players' sets of it.
-#[cold]
-#[inline(never)]
-fn enter_shared<L: Layout>(
-    s: &mut State<L>,
-    slot: L::Slot,
-    to: Zone,
-    place: Place,
-) -> Result<(), Full> {
-    if to == Zone::Library {
-        place_in_shared_library(&mut s.zones.library, slot, place)?;
-    } else {
-        s.zones.graveyard.push_shared(slot)?;
-        s.flags.derived_dirty |= s.layers_read_graveyards();
-    }
-    for members in seated_entries(s.seated(), &mut s.zones.members) {
-        members[to.index()].insert(slot);
-    }
-    Ok(())
 }
 
 #[cfg(test)]

@@ -260,6 +260,7 @@ impl Evaluate for Filter {
             | Filter::Renowned
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Nameless
             | Filter::Saddled
             | Filter::HasDealtDamage
             | Filter::DealtDamageAsSourceThisTurn
@@ -472,6 +473,7 @@ fn matches_printed(
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
@@ -693,6 +695,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
+        | Filter::Nameless
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal

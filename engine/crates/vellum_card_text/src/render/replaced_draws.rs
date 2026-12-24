@@ -76,8 +76,20 @@ impl Ctx {
                 "you "
             };
             *first = format!("if {who} would draw {card}{condition}, {you}{first} instead");
+            return instead;
         }
-        instead
+        // See [CR 614.10]: "“Skip [something]” is the same as “Instead of doing [something], do
+        // nothing.”"
+        //
+        // [CR 614.10]: https://yawgatog.com/resources/magic-rules/#R61410
+        let skip = if players == Players::You {
+            "skip"
+        } else {
+            "that player skips"
+        };
+        vec![format!(
+            "if {who} would draw {card}{condition}, {skip} that draw instead"
+        )]
     }
 
     /// The player who would draw, named in the singular.

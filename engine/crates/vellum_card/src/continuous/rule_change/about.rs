@@ -79,6 +79,7 @@ impl Governed {
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_)
             | Governed::CastFromLibraryTop { .. }
+            | Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::TriggersAgain { .. }
             | Governed::EnteringCausesNoTriggers(_)

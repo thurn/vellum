@@ -706,6 +706,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastFromLibraryTop { spells, pay_life } => {
             library_top::neighbours(filters(spells), spells, pay_life)
         }
+        G::CastFromLibraryTopOnceEachTurn { spells } => {
+            library_top::once_each_turn(filters(spells), spells)
+        }
         G::CastFromGraveyard { .. } => graveyard::neighbours(what),
         G::Player(changes) => player_rule_neighbours(changes),
         G::MaximumHandSize(vellum_card::HandSize::Plus(n)) => costs::signed(n)

@@ -45,6 +45,7 @@ impl Filter {
             | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::FaceDown
+            | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::Modal

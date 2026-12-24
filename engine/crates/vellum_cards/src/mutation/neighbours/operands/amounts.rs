@@ -364,6 +364,13 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Quality::ManaValue => {
                     vec![("count, not mana values".to_owned(), Amount::Count(which))]
                 }
+                Quality::ColorPair => vec![
+                    ("count, not color pairs".to_owned(), Amount::Count(which)),
+                    (
+                        "colors, not color pairs".to_owned(),
+                        Amount::Distinct(Quality::Color, which),
+                    ),
+                ],
                 Quality::CardType | Quality::Color => Vec::new(),
                 Quality::Controller => {
                     vec![("count, not controllers".to_owned(), Amount::Count(which))]

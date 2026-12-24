@@ -117,6 +117,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::Others(_)
                 | Counted::ExiledWithThisTypes
                 | Counted::Hand
+                | Counted::Library
                 | Counted::GraveyardCards(_)
                 | Counted::GraveyardTypes(_)
                 | Counted::Life

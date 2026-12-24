@@ -67,6 +67,7 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::WithCounter(_)
         | Filter::Tapped
         | Filter::Token
+        | Filter::Nameless
         | Filter::Commander
         | Filter::Stat { .. }
         | Filter::HasWarp

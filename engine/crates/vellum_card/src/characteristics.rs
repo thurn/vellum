@@ -304,6 +304,13 @@ bitset! {
         ///
         /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
         HEXPROOF_FROM_ABILITIES = 50,
+        /// Hexproof from sources of two or more colors ([CR 105.2b]): "A multicolored object is
+        /// two or more of the five colors." Niv-Mizzet, Guildpact has "hexproof from
+        /// multicolored" ([CR 702.11d]).
+        ///
+        /// [CR 105.2b]: https://yawgatog.com/resources/magic-rules/#R1052b
+        /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+        HEXPROOF_FROM_MULTICOLORED = 51,
         /// [CR 702.25a](https://yawgatog.com/resources/magic-rules/#R70225a): "'Flanking'
         /// means 'Whenever this creature becomes blocked by a creature without flanking, the
         /// blocking creature gets -1/-1 until end of turn.'" The bit answers "a creature
@@ -385,18 +392,19 @@ impl Keywords {
     }
 
     /// Every "hexproof from [quality]": from each color ([`Keywords::HEXPROOF_FROM_WHITE`] to
-    /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37), from monocolored, from instants and
-    /// from activated and triggered abilities.
+    /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37), from monocolored, from instants,
+    /// from activated and triggered abilities, and from multicolored.
     const HEXPROOF_FROM: Keywords = Keywords::hexproof_from(Colors(0x1f))
         .union(Keywords::HEXPROOF_FROM_MONOCOLORED)
         .union(Keywords::HEXPROOF_FROM_INSTANTS)
-        .union(Keywords::HEXPROOF_FROM_ABILITIES);
+        .union(Keywords::HEXPROOF_FROM_ABILITIES)
+        .union(Keywords::HEXPROOF_FROM_MULTICOLORED);
 
     /// Hexproof and every "hexproof from [quality]".
     pub const HEXPROOF_FAMILY: Keywords = Keywords::HEXPROOF.union(Keywords::HEXPROOF_FROM);
 
-    /// Whether it has a "hexproof from [quality]": of a color, monocolored, instants or
-    /// activated and triggered abilities.
+    /// Whether it has a "hexproof from [quality]": of a color, monocolored, instants, activated
+    /// and triggered abilities, or multicolored.
     pub const fn hexproof_from_quality(self) -> bool {
         self.0 & Keywords::HEXPROOF_FROM.0 != 0
     }
@@ -412,6 +420,7 @@ impl Keywords {
         self.hexproof_colors().intersects(colors)
             || (self.0 & Keywords::HEXPROOF_FROM_MONOCOLORED.0 != 0 && colors.0.is_power_of_two())
             || (self.0 & Keywords::HEXPROOF_FROM_INSTANTS.0 != 0 && types.contains(Types::INSTANT))
+            || (self.0 & Keywords::HEXPROOF_FROM_MULTICOLORED.0 != 0 && colors.is_multicolored())
     }
 
     /// The keywords an effect that removes `self` takes away: `self`, and with hexproof every

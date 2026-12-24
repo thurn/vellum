@@ -117,9 +117,7 @@ impl Scope<'_> {
         if let Governed::MaximumHandSize(size) = rule.what {
             return self.hand_size(size, rule.when);
         }
-        // "Can't untap more than no lands" is that they don't untap
-        // ([`Governed::UntapInUntapStep`]), and the untap step asks for at least one.
-        if matches!(rule.what, Governed::UntapAtMost { limit: 0, .. }) {
+        if self.limits_nothing(rule.what) {
             return Err(Malformed::Rules);
         }
         if let Governed::SpellCap { spells, limit } = rule.what {
@@ -208,6 +206,16 @@ impl Scope<'_> {
             return self.check_cast_limits(&filter);
         }
         Ok(())
+    }
+
+    /// Whether `what` is a limit with nothing to limit. "Can't untap more than no lands" is that
+    /// they don't untap ([`Governed::UntapInUntapStep`]), and the untap step asks for at least
+    /// one. A permission for one cast each turn is a static ability's: a cast uses up that of the
+    /// permanent with the ability, and a resolved effect has no permanent.
+    const fn limits_nothing(self, what: Governed) -> bool {
+        matches!(what, Governed::UntapAtMost { limit: 0, .. })
+            || (matches!(what, Governed::CastFromLibraryTopOnceEachTurn { .. })
+                && !matches!(self.ability.kind(), crate::AbilityKind::Static))
     }
 
     const fn check_cast_limits(self, filter: &Filter) -> Checked {

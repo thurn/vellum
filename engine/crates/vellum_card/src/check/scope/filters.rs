@@ -159,6 +159,7 @@ impl Scope<'_> {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
+            | Filter::Nameless
             | Filter::Saddled
             | Filter::HasFlashback
             | Filter::Modal
