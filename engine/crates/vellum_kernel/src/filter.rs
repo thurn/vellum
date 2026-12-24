@@ -248,7 +248,7 @@ impl Evaluate for Filter {
             | Filter::All(_)
             | Filter::AnyOf(_)
             | Filter::Stat { .. }
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unpaired
             | Filter::HasWarp
@@ -461,7 +461,7 @@ fn matches_printed(
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -680,7 +680,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

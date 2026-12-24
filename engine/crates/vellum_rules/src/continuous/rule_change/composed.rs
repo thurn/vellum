@@ -71,7 +71,7 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Saddled

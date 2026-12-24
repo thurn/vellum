@@ -84,7 +84,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -165,7 +165,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -229,7 +229,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -305,7 +305,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -360,7 +360,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
@@ -483,7 +483,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -556,7 +556,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -632,7 +632,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -708,7 +708,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

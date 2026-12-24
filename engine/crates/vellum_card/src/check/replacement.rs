@@ -63,7 +63,14 @@ impl Scope<'_> {
                         crate::Tally::LandsEntered,
                         crate::Span::ThisTurn,
                     )
-                    | Amount::ManaSpent(Objects::This),
+                    | Amount::ManaSpent(Objects::This)
+                    // "The greatest mana value among cards in exile".
+                    | Amount::Greatest(
+                        crate::Stat::ManaValue,
+                        Objects::All {
+                            zone: Zone::Exile, ..
+                        },
+                    ),
                 )
                 | Rewrite::Instead
                 | Rewrite::Also

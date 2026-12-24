@@ -193,7 +193,7 @@ impl RuleKind {
             ) => for_controller(RuleKind::UntapsInOthersStep),
             // "If a triggered ability of an Ally you control triggers, ...": each filter is of a
             // permanent, read for the controller of the one that says it.
-            (Governed::TriggersAgain { sources, cause }, When::AsUsual) => {
+            (Governed::TriggersAgain { sources, cause, .. }, When::AsUsual) => {
                 let entering = match cause {
                     TriggerCause::PermanentEntering(filter) => Some(filter),
                     TriggerCause::Any

@@ -122,6 +122,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::Token(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
+        | Condition::EnteredOrCastFromYour(_)
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)

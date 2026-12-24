@@ -289,6 +289,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }

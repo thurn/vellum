@@ -94,6 +94,8 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                 found | Capability::ClassProtection.bit() | class_capabilities(*class)
             } else if let Modification::GrantMayhem = modification {
                 found | Capability::Mayhem.bit()
+            } else if let Modification::GrantDredge(_) = modification {
+                found | Capability::Dredge.bit()
             } else {
                 found
             }

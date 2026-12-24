@@ -331,6 +331,19 @@ was not found and fixed in the same session. Newest first.
   in `vellum_cards/src/library/memory.rs`. No type yet tells a condition asked
   of an object as it enters from one asked once it is there.
 
+- **Two abilities that said "This ability triggers only once each turn" shared
+  one turn's limit when two permanents granted them to a creature.** The record
+  that such an ability had triggered named it by its place among the abilities
+  its card grants, not by the card, so the first ability of one card used up the
+  limit of the first ability of another, and two permanents that grant the same
+  ability gave one trigger instead of two. `Memo::AbilityTriggered` now names
+  the card as well, and `claim` in
+  `engine/crates/vellum_rules/src/stack/trigger/limits.rs` allows the limit once
+  for each effect that grants the ability. Guard:
+  `an_ability_another_card_grants_has_its_own_limit` and
+  `each_permanent_that_grants_it_grants_two_more` in
+  `engine/crates/vellum_rules_tests/tests/all/twice_each_turn.rs`.
+
 - **Pain for All dealt no damage when its creature was destroyed in response.**
   "When this Aura enters, enchanted creature deals damage equal to its power to
   any other target" found no creature as it resolved, because a permanent that

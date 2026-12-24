@@ -59,11 +59,20 @@ impl Scope<'_> {
     }
 
     /// Whether the filters of "that ability triggers an additional time" can be read.
-    const fn triggers_again(
-        self,
-        sources: crate::TriggerSources,
-        cause: crate::TriggerCause,
-    ) -> Checked {
+    const fn triggers_again(self, what: Governed) -> Checked {
+        let Governed::TriggersAgain {
+            sources,
+            cause,
+            spells,
+            another,
+        } = what
+        else {
+            return Ok(());
+        };
+        // "A spell or another permanent" is said of the permanents a filter accepts.
+        if (spells || another) && !matches!(sources, crate::TriggerSources::Permanents(_)) {
+            return Err(Malformed::Rules);
+        }
         if let Some(filter) = sources.filter()
             && let Err(malformed) = self.filter(filter)
         {
@@ -150,8 +159,8 @@ impl Scope<'_> {
         {
             return Err(Malformed::Rules);
         }
-        if let Governed::TriggersAgain { sources, cause } = rule.what {
-            return self.triggers_again(sources, cause);
+        if let Governed::TriggersAgain { .. } = rule.what {
+            return self.triggers_again(rule.what);
         }
         // A reduction read from the targets has no floor to leave.
         if let Governed::AbilityCosts(cost) = rule.what
@@ -304,6 +313,7 @@ impl Scope<'_> {
                 | Modification::AddProtection(_)
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
+                | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
                 | Modification::GrantFlashback { .. }
@@ -405,6 +415,7 @@ impl Scope<'_> {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }

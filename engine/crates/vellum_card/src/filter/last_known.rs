@@ -51,7 +51,7 @@ impl Filter {
             | Filter::PutIntoGraveyardThisTurn
             | Filter::Equipped
             | Filter::FaceDown
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::HasWarp
             | Filter::InZone(_)
             | Filter::Keywords(_)

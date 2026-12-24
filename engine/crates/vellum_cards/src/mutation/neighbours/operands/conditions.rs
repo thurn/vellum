@@ -1,6 +1,6 @@
 //! Neighbouring values of [`Condition`]s: negation and inner operand mutations.
 
-use vellum_card::{Amount, CastingKind, Comparison, Condition, Filter, Objects, Players};
+use vellum_card::{Amount, CastingKind, Comparison, Condition, Filter, Objects, Players, Zone};
 
 use super::super::targets::{self, Scope};
 use super::super::{Neighbours, here, leak, leak_slice, noted};
@@ -31,6 +31,7 @@ fn build_compound(parts: Vec<Condition>, any: bool) -> Condition {
     }
 }
 
+#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 fn parts_with(
     condition: Condition,
     rebuild: &dyn Fn(Condition) -> Condition,
@@ -106,6 +107,18 @@ fn parts_with(
         Condition::Cast(which) => object_condition(which, Condition::Cast, rebuild, valid),
         Condition::CastFrom(which, zone) => {
             object_condition(which, |o| Condition::CastFrom(o, zone), rebuild, valid)
+        }
+        Condition::EnteredOrCastFromYour(zone) => {
+            let other = if zone == Zone::Hand {
+                Zone::Graveyard
+            } else {
+                Zone::Hand
+            };
+            let changed = Condition::EnteredOrCastFromYour(other);
+            let ok = valid(rebuild(changed));
+            ok.then(|| (format!("from {other:?}"), changed))
+                .into_iter()
+                .collect()
         }
         Condition::YouDiscarded(which) => {
             object_condition(which, Condition::YouDiscarded, rebuild, valid)

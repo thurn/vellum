@@ -535,6 +535,10 @@ impl Scope<'_> {
             | Condition::Monstrous(objects)
             | Condition::Paired(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),
+            Condition::EnteredOrCastFromYour(_) => both(
+                trigger::entered_or_cast(self.ability),
+                self.objects(&Objects::TriggeredOn),
+            ),
             Condition::FirstCountersThisTurn(o) => {
                 both(trigger::first_counters(self.ability, o), self.objects(o))
             }

@@ -102,6 +102,10 @@ impl Ctx {
                 let what = self.condition_subject(objects);
                 format!("you cast {what} from {}", cast_zone(zone))
             }
+            Condition::EnteredOrCastFromYour(zone) => {
+                let from = cast_zone(zone);
+                format!("it entered from {from} or you cast it from {from}")
+            }
             Condition::Any(parts) if cast_from_outside_the_hand(parts) => {
                 if self.is_a_spell() {
                     "this spell was cast from anywhere other than your hand".to_owned()
@@ -345,6 +349,10 @@ impl Ctx {
             Condition::CastFrom(objects, zone) => {
                 let what = self.condition_subject(objects);
                 format!("you didn't cast {what} from {}", cast_zone(zone))
+            }
+            Condition::EnteredOrCastFromYour(zone) => {
+                let from = cast_zone(zone);
+                format!("it didn't enter from {from} and you didn't cast it from {from}")
             }
             Condition::YouDiscarded(objects) => {
                 format!(

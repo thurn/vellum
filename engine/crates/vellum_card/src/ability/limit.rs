@@ -41,6 +41,9 @@ pub enum Limit {
     ///
     /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
     Once,
+    /// Of a triggered ability, "This ability triggers only twice each turn."
+    /// ([`Ability::triggers_twice_each_turn`]), as the one Nadu, Winged Wisdom gives.
+    TwiceEachTurn,
 }
 
 impl Limit {
@@ -55,6 +58,7 @@ impl Limit {
             | Limit::OnceEachTurn
             | Limit::FirstTimeEachTurn
             | Limit::DoOnceEachTurn
+            | Limit::TwiceEachTurn
             | Limit::Once => None,
         }
     }
@@ -63,6 +67,23 @@ impl Limit {
     #[inline]
     pub const fn is_once(self) -> bool {
         matches!(self, Limit::Exhaust | Limit::PowerUp | Limit::Once)
+    }
+
+    /// The most times a triggered ability with this limit triggers in a turn, where it says so:
+    /// "This ability triggers only once each turn" or "only twice each turn".
+    #[inline]
+    pub const fn most_triggers(self) -> Option<u8> {
+        match self {
+            Limit::OnceEachTurn => Some(1),
+            Limit::TwiceEachTurn => Some(2),
+            Limit::None
+            | Limit::Boast
+            | Limit::Exhaust
+            | Limit::PowerUp
+            | Limit::FirstTimeEachTurn
+            | Limit::DoOnceEachTurn
+            | Limit::Once => None,
+        }
     }
 }
 
@@ -108,6 +129,23 @@ impl Ability {
     pub const fn triggers_once_each_turn(self) -> Ability {
         assert!(matches!(self.kind, AbilityKind::Triggered));
         self.limited(Limit::OnceEachTurn)
+    }
+
+    /// "This ability triggers only twice each turn.", as the ability that Nadu, Winged Wisdom
+    /// gives your creatures says: [`Ability::triggers_once_each_turn`] with two. An effect that
+    /// has it trigger an additional time counts toward the two. A new object starts again
+    /// ([CR 400.7]): "An object that moves from one zone to another becomes a new object with no
+    /// memory of, or relation to, its previous existence."
+    ///
+    /// # Panics
+    ///
+    /// If this is not a triggered ability.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    #[must_use]
+    pub const fn triggers_twice_each_turn(self) -> Ability {
+        assert!(matches!(self.kind, AbilityKind::Triggered));
+        self.limited(Limit::TwiceEachTurn)
     }
 
     /// "[Trigger event] for the first time each turn", as Heartfire Hero's "Whenever this
@@ -200,6 +238,17 @@ impl Ability {
             "only an activated ability is a power-up ability"
         );
         self.limited(Limit::PowerUp)
+    }
+
+    /// This ability with "triggers only once each turn" in place of "only twice each turn": the
+    /// neighbouring value that a mutation test tells from it.
+    #[must_use]
+    pub const fn once_instead_of_twice(self) -> Ability {
+        assert!(matches!(self.limit, Limit::TwiceEachTurn));
+        Ability {
+            limit: Limit::OnceEachTurn,
+            ..self
+        }
     }
 
     const fn limited(self, limit: Limit) -> Ability {

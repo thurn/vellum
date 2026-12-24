@@ -539,7 +539,7 @@ pub(in crate::derive) fn printed(
         Filter::Keywords(keywords) => face.keywords.contains(keywords),
         // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)

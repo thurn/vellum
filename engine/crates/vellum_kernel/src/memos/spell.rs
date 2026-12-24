@@ -52,6 +52,20 @@ impl<L: Layout> State<L> {
         self.memos.find(Kinds::CAST, slot, held).unwrap_or(0)
     }
 
+    /// The zone other than the stack that the permanent in `slot` was put onto the battlefield
+    /// from ([`Memo::EnteredFrom`]), in a game with a card that asks. None for one that
+    /// resolved from the stack and for a token, which was in no zone.
+    pub fn entered_from(&self, slot: L::Slot) -> Option<Zone> {
+        let zone = |memo| {
+            if let Memo::EnteredFrom(zone) = memo {
+                Some(zone)
+            } else {
+                None
+            }
+        };
+        self.memos.find(Kinds::CAST, slot, zone)
+    }
+
     /// The number of times the multikicker cost of the spell in `slot` was paid, or of the
     /// spell that became the permanent in `slot` ([`Memo::Kicked`]; see CR 702.33c); 0 without
     /// one. A copy of the spell keeps the count (see CR 707.10).

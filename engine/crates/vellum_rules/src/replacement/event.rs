@@ -34,6 +34,7 @@ use crate::zones::piles;
 mod entry_counters;
 mod leaving;
 mod left;
+mod origin;
 mod prepare;
 mod shared;
 mod shuffled;
@@ -612,11 +613,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         }
         let down = (from == Zone::Stack && entry.face.is_face_down()).then(|| face_down(s, slot));
         // The zone a spell was cast from, which the permanent it becomes remembers too.
-        let cast_from = if from == Zone::Stack && t.can(Capability::RemembersCastZone) {
-            s.cast_from(slot)
-        } else {
-            None
-        };
+        let cast_from = origin::cast_from(s, t, slot, from);
         s.move_object(sink, slot, dest, place)?;
         if dest == Zone::Graveyard && t.can(Capability::ReadsGraveyardArrivals) {
             buried::note(s, slot)?;
@@ -631,15 +628,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             if let Some(memos) = down {
                 memos.remember(s, slot)?;
             }
-            // A permanent spell that resolves becomes the permanent (see CR 608.3), and only
-            // a copy of a spell, which is a token, was not cast (see CR 707.10).
-            if from == Zone::Stack && t.can(Capability::RemembersCast) && !s.object(slot).is_token()
-            {
-                s.remember(slot, Memo::Cast)?;
-            }
-            if let Some(zone) = cast_from {
-                s.remember(slot, Memo::CastFrom(zone))?;
-            }
+            origin::remember(s, t, slot, from, cast_from)?;
             if !sink.copies.is_empty() {
                 start_copy(s, t, sink, permanent)?;
             }

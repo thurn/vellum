@@ -10,16 +10,30 @@ impl Ctx {
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
     /// additional time.", or with a cause, "If a permanent entering the battlefield causes a
     /// triggered ability of a permanent you control to trigger, that ability triggers an
-    /// additional time."
+    /// additional time." With `spells` and `another`, "a triggered ability of a colorless spell
+    /// you control or another colorless permanent you control".
     pub(super) fn triggers_again(
         &mut self,
         sources: TriggerSources,
         cause: TriggerCause,
+        spells: bool,
+        another: bool,
     ) -> String {
         let source = match sources {
-            TriggerSources::Permanents(filter) => self
-                .noun(filter, Kind::Permanent)
-                .indefinite(Kind::Permanent),
+            TriggerSources::Permanents(filter) => {
+                let noun = self.noun(filter, Kind::Permanent);
+                let permanent = if another {
+                    format!("another {}", noun.singular(Kind::Permanent))
+                } else {
+                    noun.indefinite(Kind::Permanent)
+                };
+                if spells {
+                    let spell = self.noun(filter, Kind::Spell).indefinite(Kind::Spell);
+                    format!("{spell} or {permanent}")
+                } else {
+                    permanent
+                }
+            }
             TriggerSources::ThisOrAttached(filter) => {
                 let attached = self
                     .noun(*filter, Kind::Permanent)

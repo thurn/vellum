@@ -132,6 +132,7 @@ impl<L: Layout> State<L> {
                 | Memo::Damaged
                 | Memo::Resolutions(..)
                 | Memo::AbilityUsedThisTurn(_)
+                | Memo::AbilityTriggered { .. }
                 | Memo::CastFromGraveyard
                 | Memo::ManaSpent(_)
                 | Memo::ColorSpent(_, _)
@@ -156,6 +157,7 @@ impl<L: Layout> State<L> {
                 | Memo::Protector(_)
                 | Memo::Manifested
                 | Memo::CastFrom(_)
+                | Memo::EnteredFrom(_)
                 | Memo::Spliced(_)
                 | Memo::Kicked(_)
                 | Memo::Devoured(_)

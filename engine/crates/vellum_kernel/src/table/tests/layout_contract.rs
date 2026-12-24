@@ -194,6 +194,14 @@ fn numbers() {
         (Memo::PutIntoGraveyardThisTurn, 62),
         (Memo::DamagedBy(link), 63),
         (Memo::CombatDamaged(PlayerSet::only(Seat::P0)), 64),
+        (Memo::EnteredFrom(vellum_card::Zone::Graveyard), 65),
+        (
+            Memo::AbilityTriggered {
+                card: crate::ids::CardIx::default(),
+                ability: 0,
+            },
+            66,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -20,6 +20,8 @@ static DYING_TRIGGERS_AGAIN: RuleChange = RuleChange {
     what: Governed::TriggersAgain {
         sources: TriggerSources::ThisOrYourEmblem,
         cause: TriggerCause::CreatureDying,
+        spells: false,
+        another: false,
     },
     when: When::AsUsual,
 };

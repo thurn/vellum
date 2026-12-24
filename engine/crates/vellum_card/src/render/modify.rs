@@ -257,6 +257,7 @@ impl Ctx {
                 | Modification::AddProtection(_)
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
+                | Modification::GrantDredge(_)
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
                 | Modification::GrantFlashback { .. }
@@ -360,6 +361,7 @@ impl Ctx {
             Modification::Grant(ix) => format!("{} {}", verb("gains", "gain"), self.granted(ix)),
             Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType => {

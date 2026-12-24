@@ -243,6 +243,7 @@ impl Ctx {
             Limit::None
             | Limit::OnceEachTurn
             | Limit::FirstTimeEachTurn
+            | Limit::TwiceEachTurn
             | Limit::DoOnceEachTurn
             | Limit::Once => return,
         };

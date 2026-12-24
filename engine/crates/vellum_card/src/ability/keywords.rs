@@ -611,6 +611,43 @@ impl Ability {
         Ability::triggered(&Trigger::ATTACKS).effect(&ANNIHILATOR[n as usize])
     }
 
+    /// Annihilator X with X an amount, as Ulamog, the Defiler's "annihilator X, where X is the
+    /// number of +1/+1 counters on it" ([CR 702.1b]): "the value of that variable is constantly
+    /// reevaluated." So `sacrifice`, "defending player sacrifices X permanents", counts as the
+    /// ability resolves. It fails to build with any other effect.
+    ///
+    /// [CR 702.1b]: https://yawgatog.com/resources/magic-rules/#R7021b
+    pub const fn annihilator_x(sacrifice: &'static Effect) -> Ability {
+        let ability = Ability::triggered(&Trigger::ATTACKS).effect(sacrifice);
+        assert!(
+            ability.annihilator_amount().is_some(),
+            "annihilator has the defending player sacrifice permanents"
+        );
+        ability
+    }
+
+    /// The X of an annihilator ability whose X is an amount ([`Ability::annihilator_x`]), or
+    /// `None` for any other.
+    pub const fn annihilator_amount(&self) -> Option<Amount> {
+        match (self.body(), self.trigger()) {
+            (
+                Behavior::Data(Effect::SacrificeChosen {
+                    player: Players::DefendingPlayer,
+                    filter: Filter::Any,
+                    count: count @ Amount::Counters(..),
+                    distinct_types: Types::NONE,
+                    other: false,
+                }),
+                Some(Trigger {
+                    event: crate::TriggerEvent::Attacks,
+                    subject: crate::Subject::This,
+                    ..
+                }),
+            ) => Some(*count),
+            _ => None,
+        }
+    }
+
     /// The N of an annihilator ability ([`Ability::annihilator`]), or `None` for any other.
     pub const fn annihilator_count(&self) -> Option<u8> {
         match (self.body(), self.trigger()) {

@@ -90,6 +90,19 @@ impl<L: Layout> Scene<'_, L> {
                 let objects = self.objects(names);
                 !objects.is_empty() && objects.all(|slot| self.s.cast_from(slot) == Some(zone))
             }
+            // "If it entered from your graveyard or you cast it from your graveyard": the
+            // permanent remembers where it came from, in a game with a card that asks
+            // (`vellum_kernel`'s `Capability::RemembersEntryZone`). Read as the ability triggers;
+            // what has left since held then, and how it entered does not change (see CR 603.4:
+            // "it checks the stated condition again as it resolves").
+            Condition::EnteredOrCastFromYour(zone) => {
+                let you = self.you();
+                self.objects(Objects::TriggeredOn).all(|slot| {
+                    self.s.object(slot).owner() == Some(you)
+                        && (self.s.entered_from(slot) == Some(zone)
+                            || self.s.was_cast(slot) && self.s.cast_from(slot) == Some(zone))
+                })
+            }
             // "You discarded it this turn": a discarded card remembers its discarder while it
             // stays in the graveyard (see CR 702.187b), in a game with a card that asks
             // (`vellum_kernel`'s `Capability::Mayhem`).

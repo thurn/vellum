@@ -5,7 +5,7 @@ use vellum_card::{
     LayerSpec, ManaCost, Modification, Node, Objects, Players, Subject, TargetKind, Trigger,
     TriggerEvent, Types,
 };
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{Seat, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Scenario};
 
 use super::opening::{Opening, lands_for_mana_spent, matches};
@@ -15,7 +15,7 @@ use crate::derive::position::{LAST_TURN, Place, with_filter_partners};
 use crate::{CARDS, names, props};
 
 /// The recipes of a static ability's parts that give cards in a graveyard a way to be cast
-/// from there: escape, retrace, mayhem and flashback.
+/// from there: escape, retrace, mayhem and flashback; or a way back to the hand: dredge.
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "every other modification grants no way to cast"
@@ -29,6 +29,7 @@ pub(super) fn graveyard_grants(layer: &LayerSpec) -> impl Iterator<Item = Recipe
             Modification::GrantEscape => Some(Recipe::Escape),
             Modification::GrantRetrace => Some(Recipe::Retrace),
             Modification::GrantMayhem => Some(Recipe::Mayhem),
+            Modification::GrantDredge(_) => Some(Recipe::Dredge),
             Modification::GrantFlashback { .. } => match affected {
                 Objects::Everywhere(filter) => Some(Recipe::Flashback(filter)),
                 _ => None,
@@ -64,10 +65,59 @@ pub(super) fn graveyard_recipe(condition: &Condition) -> Option<Recipe> {
     }
 }
 
+/// The opening of a recipe that uses what the source gives cards in a graveyard
+/// ([`graveyard_grants`]), from the one `new` makes with a label.
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "every other recipe uses no such grant"
+)]
+pub(super) fn granted(
+    def: &CardDef,
+    recipe: Recipe,
+    new: impl Fn(&str) -> Opening,
+) -> Option<Opening> {
+    Some(match recipe {
+        Recipe::Escape => new("cast a spell with granted escape").granted_escape(),
+        Recipe::Retrace => new("cast a permanent card with granted retrace").granted_retrace(),
+        Recipe::Mayhem => new("discard a card and cast it with granted mayhem").granted_mayhem(),
+        Recipe::Dredge => new("draw with granted dredge").granted_dredge(def),
+        Recipe::Flashback(of) => new("cast with granted flashback").granted_flashback(def, of)?,
+        _ => return None,
+    })
+}
+
+/// `out`, in which `player` mills two cards the filter accepts together with Mental Note. None if
+/// no prop or Island is such a card.
+pub(super) fn mill_batch(
+    def: &CardDef,
+    player: Seat,
+    filter: Filter,
+    mut out: Opening,
+) -> Option<Opening> {
+    let candidates = props::ALL
+        .iter()
+        .map(|prop| prop.card)
+        .chain([names::ISLAND]);
+    let card = candidates
+        .filter_map(|name| CARDS.get(name))
+        .find(|card| card.name != def.name && matches(filter, card, player, Zone::Graveyard))?;
+    let mut library = vec![card.name; 2];
+    library.extend(&[names::ISLAND; 3]);
+    if player == P1 {
+        // The draw for the turn happens before this player's mill spell.
+        library.insert(0, names::ISLAND);
+    }
+    out.start = out.start.library(player, Vec::leak(library));
+    out.permanent(player, names::ISLAND);
+    out.own_turn(player);
+    out.cast(def, player, names::MENTAL_NOTE);
+    Some(out)
+}
+
 impl Opening {
     /// P0 casts a sorcery from their graveyard with the escape the source grants, exiling
     /// three other cards there.
-    pub(super) fn granted_escape(mut self) -> Self {
+    fn granted_escape(mut self) -> Self {
         let card = props::SORCERY.card;
         self.start.setup.players[P0.index()].hand = &[names::PLAINS];
         self.start.setup.players[P0.index()].graveyard =
@@ -83,7 +133,7 @@ impl Opening {
 
     /// P0 casts a creature card from their graveyard with the retrace the source grants,
     /// discarding the land card in their hand.
-    pub(super) fn granted_retrace(mut self) -> Self {
+    fn granted_retrace(mut self) -> Self {
         let card = props::VANILLA.card;
         self.start.setup.players[P0.index()].hand = &[names::ISLAND];
         self.start.setup.players[P0.index()].graveyard = Vec::leak(vec![card]);
@@ -96,9 +146,19 @@ impl Opening {
         self
     }
 
+    /// P0 draws with Twisted Image on their own turn, with a land card in their graveyard that
+    /// may return to their hand instead.
+    fn granted_dredge(mut self, def: &CardDef) -> Self {
+        self.start.setup.players[P0.index()].graveyard = &[names::ISLAND];
+        self.own_turn(P0);
+        self.cast(def, P0, names::TWISTED_IMAGE);
+        self.aim(P0, props::FLIER.card);
+        self
+    }
+
     /// P0 discards their hand with One with Nothing, then casts a creature card of it from the
     /// graveyard with the mayhem the source grants.
-    pub(super) fn granted_mayhem(mut self) -> Self {
+    fn granted_mayhem(mut self) -> Self {
         let card = props::VANILLA.card;
         let setup = &mut self.start.setup.players[P0.index()];
         setup.hand = Vec::leak(vec![names::ONE_WITH_NOTHING, card]);
@@ -119,7 +179,7 @@ impl Opening {
 
     /// P0 casts from their graveyard an instant or sorcery card that `filter` accepts and that
     /// has no target, with the flashback the source grants it: one of the props if any will do.
-    pub(super) fn granted_flashback(mut self, def: &CardDef, filter: Filter) -> Option<Self> {
+    fn granted_flashback(mut self, def: &CardDef, filter: Filter) -> Option<Self> {
         let castable = |def: &CardDef| {
             let front = def.front();
             def.faces.len() == 1

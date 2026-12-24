@@ -23,6 +23,8 @@ static ENTERING_TRIGGERS_AGAIN: RuleChange = RuleChange {
             Filter::AnyOf(&[land(), BIRD]),
             yours(),
         ])),
+        spells: false,
+        another: false,
     },
     when: When::AsUsual,
 };

@@ -246,9 +246,11 @@ fn limit_allows<L: Layout>(
     // ability at the index of an own ability has a limit of its own.
     let key = s.ability_key(t, ability);
     let allowed = match a.limit() {
-        // Only a triggered ability says "for the first time each turn" or "do this only once
-        // each turn".
-        Limit::None | Limit::FirstTimeEachTurn | Limit::DoOnceEachTurn => true,
+        // Only a triggered ability says "for the first time each turn", "do this only once each
+        // turn" or "triggers only twice each turn".
+        Limit::None | Limit::FirstTimeEachTurn | Limit::DoOnceEachTurn | Limit::TwiceEachTurn => {
+            true
+        }
         Limit::OnceEachTurn => !s.ability_used_this_turn(slot, key),
         // See CR 702.142a: "Activate only if this creature attacked this turn and only once
         // each turn." Only a creature declared as an attacker attacked (see CR 508.4), which

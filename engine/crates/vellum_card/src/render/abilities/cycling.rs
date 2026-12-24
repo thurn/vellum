@@ -83,7 +83,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Warped
         | Filter::ManaCostHasX
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

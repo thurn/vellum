@@ -7,6 +7,7 @@ use vellum_card::{
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands};
 
+#[allow(clippy::too_many_lines, reason = "one arm per modification")]
 pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modification> {
     use Modification as M;
     let mut out = Vec::new();
@@ -60,6 +61,11 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
         M::ControlBy(player) => {
             for (_, player) in operands::players(*player) {
                 add(M::ControlBy(leak(player)));
+            }
+        }
+        M::GrantDredge(n) => {
+            for n in super::super::costs::unsigned(n) {
+                add(M::GrantDredge(n));
             }
         }
         M::GrantFlashback { cost } => {

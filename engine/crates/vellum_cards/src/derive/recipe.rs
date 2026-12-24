@@ -118,6 +118,9 @@ pub(in crate::derive) enum Recipe {
     Escape,
     Retrace,
     Mayhem,
+    /// The player draws a card with a land card in their graveyard, to which the source grants
+    /// dredge.
+    Dredge,
     /// The player casts an instant or sorcery card the filter accepts from their graveyard with
     /// the flashback the source grants it.
     Flashback(Filter),

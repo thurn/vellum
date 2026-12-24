@@ -116,6 +116,10 @@ pub enum LayerChange<L: Layout = Small> {
     /// Layer 6: "has mayhem", of a card in a graveyard ([`Modification::GrantMayhem`]). It
     /// changes nothing of a permanent, as [`LayerChange::GrantEscape`] doesn't.
     GrantMayhem,
+    /// Layer 6: "has dredge N", of a card in a graveyard ([`Modification::GrantDredge`]), whose
+    /// N is read from the modification. It changes nothing of a permanent, as
+    /// [`LayerChange::GrantEscape`] doesn't.
+    GrantDredge,
     /// Layer 4: "is [supertypes] in addition to its other types"
     /// ([`Modification::AddSupertypes`]).
     AddSupertypes(vellum_card::Supertypes),
@@ -298,6 +302,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantEscape => LayerChange::GrantEscape,
             Modification::GrantRetrace => LayerChange::GrantRetrace,
             Modification::GrantMayhem => LayerChange::GrantMayhem,
+            Modification::GrantDredge(_) => LayerChange::GrantDredge,
             Modification::GrantFlashback { .. } => LayerChange::GrantFlashback,
             Modification::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
             Modification::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
@@ -327,6 +332,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::Grant(..)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
             | LayerChange::Lend { .. }
@@ -385,6 +391,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::AddProtection(_)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::AddEveryBasicLandType
             | LayerChange::GrantFlashback
@@ -437,6 +444,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::GrantEscape => LayerChange::GrantEscape,
             LayerChange::GrantRetrace => LayerChange::GrantRetrace,
             LayerChange::GrantMayhem => LayerChange::GrantMayhem,
+            LayerChange::GrantDredge => LayerChange::GrantDredge,
             LayerChange::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
             LayerChange::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
             LayerChange::Lend {
@@ -484,6 +492,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::Grant(..)
                     | LayerChange::GrantEscape
                     | LayerChange::GrantRetrace
+                    | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::AddEveryBasicLandType
                     | LayerChange::GrantFlashback
@@ -534,6 +543,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::Grant(..)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
             | LayerChange::Lend { .. } => Characteristics::ADDS_ABILITIES,
@@ -593,6 +603,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::AddProtection(_)
         | Modification::GrantEscape
         | Modification::GrantRetrace
+        | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
         | Modification::GrantFlashback { .. }

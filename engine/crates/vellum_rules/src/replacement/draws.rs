@@ -303,7 +303,9 @@ fn replaces_this_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, draw
     }
 }
 
-/// N of the card in `slot`'s dredge, with its ability, if it has dredge.
+/// N of the dredge of the graveyard card in `slot`, if it has dredge, and the ability that says
+/// it: its own, or the static ability of a permanent that gives it dredge
+/// ([`State::dredge_from`]).
 fn dredge_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -317,6 +319,31 @@ fn dredge_of<L: Layout>(
             }) => Some((a, n)),
             _ => None,
         })
+        .or_else(|| {
+            // One test in a game where no effect reaches cards off the battlefield.
+            s.reaches_elsewhere()
+                .then(|| granted_dredge(s, t, slot))
+                .flatten()
+        })
+}
+
+/// N of the dredge an effect gives the graveyard card in `slot`, if one does, and the static
+/// ability that gives it. Out of line: only a game with a card that grants dredge has one.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "names the granting ability by its place on the granting permanent's face"
+)]
+fn granted_dredge<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<(&'static crate::card::Ability, u8)> {
+    let card = s.card_in(s.object_ref(slot), vellum_kernel::reference::Graveyard)?;
+    let (reach, n) = s.dredge_from(t, card)?;
+    let face = s.definition(reach.source).face(t);
+    Some((&face.abilities[usize::from(reach.ability)], n))
 }
 
 /// The cards in `player`'s graveyard whose dredge could replace their next draw

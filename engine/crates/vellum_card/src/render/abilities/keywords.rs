@@ -83,8 +83,8 @@ impl Ctx {
             return Some(super::permanent_costs::echo_line(ability, reminder));
         }
 
-        if let Some(n) = ability.annihilator_count() {
-            return Some(annihilator(n, reminder));
+        if let Some(line) = self.annihilator_line(ability, reminder) {
+            return Some(line);
         }
         if let Some(n) = ability.toxic_value() {
             return Some(toxic(n, reminder));
@@ -397,6 +397,20 @@ impl Ctx {
         } else {
             format!("Ward\u{2014}{}.", self.cost_text(&cost))
         })
+    }
+
+    /// "Annihilator 2", or with an amount "Ulamog has annihilator X, where X is the number of
+    /// +1/+1 counters on it."
+    fn annihilator_line(&mut self, ability: &Ability, reminder: bool) -> Option<String> {
+        if let Some(n) = ability.annihilator_count() {
+            return Some(annihilator(n, reminder));
+        }
+        let x = ability.annihilator_amount()?;
+        let before = std::mem::replace(&mut self.this_is_it, true);
+        let x = self.amount(x);
+        self.this_is_it = before;
+        let this = capitalized(&self.this);
+        Some(format!("{this} has annihilator X, where X is {x}."))
     }
 }
 

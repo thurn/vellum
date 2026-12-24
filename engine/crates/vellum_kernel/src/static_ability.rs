@@ -568,7 +568,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn

@@ -567,6 +567,10 @@ vellum_card::bit_kinds! {
         /// ([`crate::Memo::CastFrom`]). Every spell does because a permanent may enter as a copy of
         /// the card that asks.
         RemembersCastZone = 130,
+        /// A card asks which zone a permanent entered from
+        /// ([`Condition::EnteredOrCastFromYour`]), so each permanent that did not enter from the
+        /// stack remembers it ([`crate::Memo::EnteredFrom`]).
+        RemembersEntryZone = 193,
         /// A face has or grants lifelink, so a departing damage source can still give its
         /// last controller life (see CR 702.15c).
         Lifelink = 131,

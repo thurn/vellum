@@ -19,6 +19,7 @@ impl Condition {
             | Condition::EchoDue
             | Condition::TributeNotPaid
             | Condition::ItIs(_)
+            | Condition::EnteredOrCastFromYour(_)
             | Condition::FirstOfTurn(_)
             | Condition::MeldPair(_)
             | Condition::FirstCastThisTurn { .. } => false,

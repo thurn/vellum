@@ -137,6 +137,7 @@ impl<L: Layout> State<L> {
                     | Modification::AddProtection(_)
                     | Modification::GrantEscape
                     | Modification::GrantRetrace
+                    | Modification::GrantDredge(_)
                     | Modification::GrantMayhem
                     | Modification::AddEveryBasicLandType
                     | Modification::GrantFlashback { .. }
@@ -695,7 +696,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

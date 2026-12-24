@@ -183,8 +183,13 @@ impl Ctx {
             }
             // "If a triggered ability of an Ally you control triggers, that ability triggers an
             // additional time."
-            Governed::TriggersAgain { sources, cause } => {
-                return self.triggers_again(sources, cause);
+            Governed::TriggersAgain {
+                sources,
+                cause,
+                spells,
+                another,
+            } => {
+                return self.triggers_again(sources, cause, spells, another);
             }
             Governed::EnteringCausesNoTriggers(filter) => return self.entering_is_silent(filter),
             // "You may cast cards exiled with Azula and you may cast them as though they had

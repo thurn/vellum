@@ -109,7 +109,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::SharesColorWithThis
         | Filter::Commander => (false, true),
         Filter::Stat { .. }
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)
