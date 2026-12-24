@@ -3,6 +3,7 @@
 use serde_json::json;
 use vellum_engine::card::{CardDef, Purpose};
 use vellum_session::prompt::{PartName, PromptView, ShapeBody};
+use vellum_session::protocol::DecisionView;
 use vellum_session::protocol::ObjectId;
 use vellum_session::protocol::{Candidate as Offer, PlayerView, Side, StackItem, Status, ZoneName};
 
@@ -55,24 +56,7 @@ pub fn snapshot(view: &PlayerView, def: &'static CardDef) -> Vec<String> {
         if json!(decision.kind) != json!("priority") {
             out.push(format!("{} candidates", decision.candidates.len()));
         }
-        match &decision.resolving {
-            Some(StackItem::Spell { slot, .. }) => {
-                if let Some(n) = name_of(*slot) {
-                    out.push(format!("resolving {n}"));
-                }
-            }
-            Some(StackItem::Ability { name, .. }) => out.push(format!("resolving {name}")),
-            // A question asked as the card is drawn or discarded is the card's though
-            // nothing resolves: miracle's reveal, madness's cast.
-            None => out.extend(
-                face_names(def)
-                    .find(|&face| {
-                        (decision.prompt.about.iter())
-                            .any(|slot| name_of(*slot).as_deref() == Some(face))
-                    })
-                    .map(|face| format!("asking about {face}")),
-            ),
-        }
+        out.extend(resolving_condition(view, decision, def));
         if matches!(decision.prompt.body, ShapeBody::Divide { .. })
             && let Some(name) = casting_face(view, def)
         {
@@ -122,6 +106,31 @@ pub fn snapshot(view: &PlayerView, def: &'static CardDef) -> Vec<String> {
         "a recorded condition does not hold: {out:?}"
     );
     out
+}
+
+/// What the decision is asked for: the spell or ability resolving, or the card it is about.
+fn resolving_condition(
+    view: &PlayerView,
+    decision: &DecisionView,
+    def: &'static CardDef,
+) -> Option<String> {
+    let name_of = |slot: ObjectId| {
+        view.objects
+            .iter()
+            .find(|o| o.slot == slot)
+            .and_then(|o| o.name.clone())
+    };
+    match &decision.resolving {
+        Some(StackItem::Spell { slot, .. }) => name_of(*slot).map(|n| format!("resolving {n}")),
+        Some(StackItem::Ability { name, .. }) => Some(format!("resolving {name}")),
+        // A question asked as the card is drawn or discarded is the card's though
+        // nothing resolves: miracle's reveal, madness's cast.
+        None => face_names(def)
+            .find(|&face| {
+                (decision.prompt.about.iter()).any(|slot| name_of(*slot).as_deref() == Some(face))
+            })
+            .map(|face| format!("asking about {face}")),
+    }
 }
 
 /// The face of the card that is being cast, if one is.
