@@ -1540,21 +1540,27 @@ Rules for trees:
   they still depend on. Cleanup next removes older profiles, and finally the
   remaining profiles and build directories if more space is needed. It keeps the
   profiles from the last trace, or the newest profile in each output directory
-  without a trace, through the older-profile pass. The daemon logs what it
-  deleted and shows the latest cleanup in `ignite status`. It forgets recorded
-  builds before deleting a stale variant, a profile or a build directory. It
-  holds off cleanup while a command is using the tree. When the tree is busy,
-  cleanup is deferred rather than blocking the build as long as the tree is
-  within 150% of its ceiling and the volume has at least one ceiling of free
-  space; the next build on an idle tree cleans it immediately. Above 150% of the
-  ceiling or under low disk headroom, the build waits for the tree to clear
-  before cleaning. A cloud container waits only when less than 5 GB would be
-  free (see [Cloud workers](#cloud-workers)). A process that only waits on
-  Ignite does not count as using it: an `ignite` client inside the tree, its
-  ancestors, the other processes of its command line (its process group), and
-  the same for the caller of the command that needs the cleanup. A process
-  running an executable from inside the tree always counts. On 2026-11-28 a
-  landing waited ten minutes to clean a tree because the agent waited on it with
+  without a trace, through the older-profile pass. A landing tree that holds a
+  build of the commit it has checked out stops before the stale variants while
+  it is within 150% of its ceiling and the volume has at least one ceiling of
+  free space, because the gate or tip round there may still need that build. Its
+  first build at another commit cleans it in full. On December 24, 2026 a
+  cleanup in the first round of train 35 deleted a test build that the round
+  then spent 330 seconds making again. The daemon logs what it deleted and shows
+  the latest cleanup in `ignite status`. It forgets recorded builds before
+  deleting a stale variant, a profile or a build directory. It holds off cleanup
+  while a command is using the tree. When the tree is busy, cleanup is deferred
+  rather than blocking the build as long as the tree is within 150% of its
+  ceiling and the volume has at least one ceiling of free space; the next build
+  on an idle tree cleans it immediately. Above 150% of the ceiling or under low
+  disk headroom, the build waits for the tree to clear before cleaning. A cloud
+  container waits only when less than 5 GB would be free (see
+  [Cloud workers](#cloud-workers)). A process that only waits on Ignite does not
+  count as using it: an `ignite` client inside the tree, its ancestors, the
+  other processes of its command line (its process group), and the same for the
+  caller of the command that needs the cleanup. A process running an executable
+  from inside the tree always counts. On 2026-11-28 a landing waited ten minutes
+  to clean a tree because the agent waited on it with
   `cd <tree> && ignite wait <handle> | tail`, and the cleanup went ahead only
   when the agent's shell timed out.
 - The hub receives a `tree-create` record when Ignite creates or adopts a tree,
@@ -5503,8 +5509,12 @@ train. Deferred checks run after `master` moves (see
 nightly matrices, fuzzing, generated exploration and audits keep their own
 schedules. While a train verifies on a machine, as its verifier or as a helper,
 the machine starts no idle prebuild, no other idle work, funded audits included,
-and no native sweep that is not overdue. Idle work and such a sweep that were
-already running stop when the train's round begins, and run again later.
+no historical culprit search (see [Finding the culprit](#finding-the-culprit))
+and no native sweep that is not overdue. Such work that was already running
+stops when the train's round begins, and runs again later. A stopped search
+stays queued with the hub, and the probes it finished are answered from the
+results cache when it goes on. On December 24, 2026 searches built for 34
+minutes beside the first round of train 35.
 
 A train requires a family on the platforms its `platforms` names minus its
 `defer_platforms`, as a candidate does; a deferred platform is verified after

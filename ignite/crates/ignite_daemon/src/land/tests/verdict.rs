@@ -498,7 +498,7 @@ pub(super) fn broken_b() -> World {
 }
 
 /// Records another worker's landing and returns the commit and ticket the search will find.
-fn land_on_tip(world: &World, changes: &[(&str, &str)]) -> (Commit, TicketId) {
+pub(super) fn land_on_tip(world: &World, changes: &[(&str, &str)]) -> (Commit, TicketId) {
     let ticket = {
         let mut db = world.hub.regression_db.lock().unwrap();
         let request = BatchRequest {
@@ -554,7 +554,7 @@ fn land_on_tip(world: &World, changes: &[(&str, &str)]) -> (Commit, TicketId) {
     (commit, ticket)
 }
 
-fn search_world() -> World {
+pub(super) fn search_world() -> World {
     let world = broken_b();
     world.enable_regression_routes();
     world.add_landing_tree("landing-2");

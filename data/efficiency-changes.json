@@ -3675,5 +3675,10 @@
     "label": "A landing that changes the translator of Phase's card data runs all of the translator's tests in its first gate, whatever the budget, and runs them again on the replay when another translator change landed meanwhile. The 2,141 tests take 9 CPU seconds in one process. Before, the gate chose among them by their record, which new tests lack, and a replay ran none. From midnight to 3:32 AM Pacific on December 24, 2026, four requests to verify a failure on `staging` named such tests, and each held up a finished landing for up to two hours.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A historical culprit search neither starts nor goes on beside a round that verifies a release train on the same machine, and a landing tree over its ceiling keeps the builds of the commit it has checked out up to 150% of the ceiling. In the first round of train 35 (December 24, 3:13 to 4:21 AM Pacific), searches built `rust-tests` for 34 minutes of wall-clock time beside the round, and a cleanup at 3:33 AM deleted an `ignite-tests` build that took 330 s to make again.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

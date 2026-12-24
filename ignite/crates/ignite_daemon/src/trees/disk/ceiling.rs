@@ -307,6 +307,11 @@ pub(in crate::trees) enum CleanupMode {
     /// Clean down to `ceiling` exactly, used when a single-tree checkout derives its target
     /// size directly from the disk headroom deficit.
     Headroom,
+    /// As `Routine`, but a tree of at most `hard` bytes keeps its recorded builds: only the
+    /// passes that no build has to compile again for are run (see `Trees::builds_in_use`).
+    KeepBuilds {
+        hard: u64,
+    },
 }
 
 pub(in crate::trees) fn clean<E: From<io::Error>>(
@@ -326,12 +331,14 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
     // leave room for the next build to write outputs before cleanup is needed again.
     // Headroom mode already includes its buffer in `ceiling`.
     let target = match mode {
-        CleanupMode::Routine => ceiling.saturating_sub(1),
+        CleanupMode::Routine | CleanupMode::KeepBuilds { .. } => ceiling.saturating_sub(1),
         CleanupMode::DiskPressure => (ceiling - ceiling / 5).saturating_sub(1),
         CleanupMode::Headroom => ceiling,
     };
     let eviction = match mode {
-        CleanupMode::Routine | CleanupMode::DiskPressure => Eviction::Oldest,
+        CleanupMode::Routine | CleanupMode::KeepBuilds { .. } | CleanupMode::DiskPressure => {
+            Eviction::Oldest
+        }
         CleanupMode::Headroom => Eviction::Largest,
     };
     // Keep recorded builds when only replaced outputs or incremental caches are removed.
@@ -357,7 +364,15 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
         Pass::RemainingProfiles,
         Pass::All,
     ] {
-        if before <= target {
+        let keeps_builds = matches!(
+            pass,
+            Pass::Removed | Pass::Replaced | Pass::Sessions | Pass::Incremental
+        );
+        let enough = match mode {
+            CleanupMode::KeepBuilds { hard } if !keeps_builds => hard.max(target),
+            _ => target,
+        };
+        if before <= enough {
             break;
         }
         // Record space recovered even when a pass stops partway through on an error.

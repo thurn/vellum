@@ -56,6 +56,7 @@ use super::{TipOutcome, TipVerifier, TipWork, candidate, families};
 use super::{ancestor, coverage::Scope, meter};
 use crate::handles::Waited;
 use crate::idle::IdleJobVerb;
+use crate::land::attribution;
 use crate::main::NativeSweep;
 use crate::server::{Context, Server, Verb, error_reply};
 use ignite_core::tipround::shared::train::{Pin, TrainId};
@@ -109,8 +110,8 @@ impl TipRoundVerb {
     }
 
     /// Whether a round is verifying a release train here, as its verifier or as a helper that runs
-    /// its portable batches. While one does, the machine starts no idle work and no platform
-    /// sweep that is not overdue. On December 23, 2026 an idle prebuild and such work used 114
+    /// its portable batches. While one does, the machine starts no idle work, no historical
+    /// culprit search and no platform sweep that is not overdue. On December 23, 2026 an idle prebuild and such work used 114
     /// core-minutes of one machine during a round of train 33 that got 67.
     pub fn verifies_train(server: &Server) -> bool {
         server
@@ -432,7 +433,7 @@ impl TipLoop {
             .map(|folder| folder.join("replacement-grace.json"));
         let mut grace = grace_file.as_deref().and_then(candidate::load_grace);
         let reply = loop {
-            self.stop_idle_work();
+            Self::stop_idle_work(&self.server);
             match handles.wait_for(handle, wait, None) {
                 Waited::Running(_) => {
                     wait = self.poll_every;
@@ -501,18 +502,21 @@ impl TipLoop {
         finished
     }
 
-    /// Stops the idle job and the idle platform sweep that were already running when a round
-    /// began to verify a train here, so that neither starts another command beside it. Each
-    /// reports what it finished and is offered again later. On December 23, 2026 a platform build
-    /// of 22 minutes and two client families ran as idle work around the start of a late round of
-    /// train 34. An overdue sweep goes on, on the one core that the round leaves it.
-    fn stop_idle_work(&self) {
-        if !TipRoundVerb::verifies_train(&self.server) {
+    /// Stops the idle job, the idle platform sweep and the historical culprit search that were
+    /// already running when a round began to verify a train here, so that none starts another
+    /// command beside it. Each keeps what it finished and is offered again later: a search's
+    /// finished probes are cached results, and the hub keeps the search queued. On December 23,
+    /// 2026 a platform build of 22 minutes and two client families ran as idle work around the
+    /// start of a late round of train 34. The next morning searches built for 34 minutes beside
+    /// the first round of train 35. An overdue sweep goes on, on the one core that the round
+    /// leaves it.
+    pub(crate) fn stop_idle_work(server: &Server) {
+        if !TipRoundVerb::verifies_train(server) {
             return;
         }
-        let job = self.server.running_internal(IdleJobVerb::NAME);
-        let sweep = self
-            .server
+        let job = server.running_internal(IdleJobVerb::NAME);
+        let search = server.running_internal(attribution::NAME);
+        let sweep = server
             .running_internal(NativeSweep::NAME)
             .filter(|(_, request)| {
                 request
@@ -520,10 +524,11 @@ impl TipLoop {
                     .and_then(NativeSweep::assignment)
                     .is_some_and(|(_, reserve)| !reserve)
             });
-        for (handle, _) in job.into_iter().chain(sweep) {
-            let running = self.server.steps().by_handle(&handle);
-            if running.is_some_and(|activity| !activity.stop_requested()) && self.ask_stop(&handle)
-            {
+        for (handle, _) in job.into_iter().chain(search).chain(sweep) {
+            let running = server.steps().by_handle(&handle);
+            if running.is_some_and(|activity| {
+                !activity.stop_requested() && activity.request_stop().is_ok()
+            }) {
                 eprintln!("ignite: stopped idle work {handle}: a train verifies on this machine");
             }
         }

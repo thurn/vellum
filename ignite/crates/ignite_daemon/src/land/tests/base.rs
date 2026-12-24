@@ -343,7 +343,7 @@ fn a_queued_attribution_waits_for_a_full_emergency_to_end() {
     );
 }
 
-fn attribution_runner(world: &World) -> (Arc<AttributionVerb>, Server) {
+pub(super) fn attribution_runner(world: &World) -> (Arc<AttributionVerb>, Server) {
     let verb = Arc::new(AttributionVerb {
         landing: world.landing.clone(),
         landing_trees: 2,
