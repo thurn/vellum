@@ -65,6 +65,18 @@ impl Inputs {
     /// ([`vellum_card::Condition::During`]): "during your end step, Warrior tokens you control
     /// have ...".
     pub const STEP: Inputs = Inputs(1024);
+    /// The power of the cards exiled with a permanent: which cards those are, and whatever a
+    /// characteristic-defining ability of one of them counts.
+    const LINKED_POWER: Inputs = Inputs(
+        Inputs::LINKED.0
+            | Inputs::GRAVEYARDS.0
+            | Inputs::TAPPED.0
+            | Inputs::LIFE.0
+            | Inputs::HAND.0
+            | Inputs::ANY_COUNTERS.0
+            | Inputs::TURN.0
+            | Inputs::EXILE.0,
+    );
 
     /// Which creatures are attacking, which a filter asks ([`vellum_card::Filter::Attacking`]),
     /// as in "attacking tokens you control have deathtouch", or an "as long as" asks of the
@@ -151,6 +163,12 @@ impl Inputs {
                 })
             }) {
                 inputs = inputs.union(Inputs::EXILE);
+            }
+            // "Power is equal to the total power of the exiled cards used to craft it".
+            for (power, toughness) in spec.modifications.iter().filter_map(|m| m.pt_amounts()) {
+                for amount in [power, toughness].into_iter().flatten() {
+                    inputs = inputs.union(linked_inputs(amount));
+                }
             }
             // "Gets +1/+0 for each tapped creature you control", "power is equal to the number
             // of +1/+1 counters on lands you control": a permanent tapped or untapped, and a
@@ -347,6 +365,25 @@ fn reads_exile(amount: &Amount) -> bool {
         );
     });
     found
+}
+
+/// What the layers read as they read the cards exiled with a permanent in `amount`: which cards
+/// those are, and for their power everything a characteristic-defining ability of one of them
+/// may count, since it works in exile too (see [CR 604.3]): "Characteristic-defining abilities
+/// function in all zones."
+///
+/// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
+fn linked_inputs(amount: &Amount) -> Inputs {
+    let mut inputs = Inputs::NONE;
+    amount.walk(&mut |node| {
+        if let vellum_card::Node::Amount(Amount::Power(Objects::ExiledWithThis)) = node {
+            inputs = inputs.union(Inputs::LINKED_POWER);
+        } else if let vellum_card::Node::Amount(Amount::Distinct(_, Objects::ExiledWithThis)) = node
+        {
+            inputs = inputs.union(Inputs::LINKED);
+        }
+    });
+    inputs
 }
 
 /// Whether the layers' reading of `amount` reads a life total.

@@ -21,7 +21,6 @@ from .mana_symbols import (
     before_short_name,
     SELF_REFERENCE,
     SYMBOLS,
-    has_variable_mana_tap,
     limit_prefix,
     sacrifice_tap_text,
     priced_ability_text,
@@ -29,6 +28,7 @@ from .mana_symbols import (
     removes_counter,
     split_color_tap,
     tap_text,
+    variable_tap_text,
 )
 from .lent_facts import lender
 from .oracle_errors import Unsupported as Unsupported
@@ -225,12 +225,10 @@ class Cards:
             return None
         source = self.written_on(card, how)
         tap_add = [p for p in self.paragraphs(source) if p.startswith("{T}: Add ")]
-        if (
-            how == "Own"
-            and len(tap_add) == 1
-            and has_variable_mana_tap(self.abilities(card))
+        if how == "Own" and (
+            variable := variable_tap_text(self.abilities(card), self.paragraphs(source))
         ):
-            return "{T}: Add"
+            return variable
         text = tap_text(ability, self.abilities(card), tap_add)
         offers = [p for p in tap_add if " or " in p]
         if text is None or any(text[-3:] in p for p in offers):

@@ -115,7 +115,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
     let face = def.face(face);
     let mut ctx = Ctx::of_face(face, name);
     ctx.words = *words;
-    ctx.meld = def.shape.meld_pair();
+    ctx.of_card(def);
     let combined = face.keywords.contains(OBJECT_COST_KEYWORDS);
     // Oracle places haste after the cast trigger on creatures whose other keyword is devoid.
     let trailing_haste = face.keywords == Keywords::DEVOID.union(Keywords::HASTE)
@@ -460,7 +460,7 @@ pub fn render_ability_of_read(
 ) -> String {
     let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
     ctx.words = *words;
-    ctx.meld = def.shape.meld_pair();
+    ctx.of_card(def);
     ctx.paragraph(ability)
 }
 
@@ -485,7 +485,7 @@ pub fn render_mode(
 ) -> String {
     let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
     ctx.words = *words;
-    ctx.meld = def.shape.meld_pair();
+    ctx.of_card(def);
     let text = mode_of_shared(mode, modal.shared.is_some())
         .or_else(|| ctx.mode_draw_and_lose_life(mode))
         .unwrap_or_else(|| ctx.paragraph(&mode.ability()));
@@ -529,7 +529,7 @@ pub fn render_chosen_modes(
     {
         let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
         ctx.words = *words;
-        ctx.meld = def.shape.meld_pair();
+        ctx.of_card(def);
         return ctx.modal(modal, modal.chosen(picks));
     }
     let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
@@ -651,7 +651,7 @@ impl Ctx {
 /// the face's printed text says only as that line. None for an option with no line, as fuse.
 pub fn render_casting_option(def: &CardDef, face: FaceIx, option: CastingOption) -> Option<String> {
     let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
-    ctx.meld = def.shape.meld_pair();
+    ctx.of_card(def);
     let types = def.face(face).types;
     casting_line(&mut ctx, types, option, true)
         .or_else(|| casting_line(&mut ctx, types, option, false))

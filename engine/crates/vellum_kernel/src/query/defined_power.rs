@@ -55,6 +55,20 @@ impl<L: Layout> State<L> {
         &self,
         t: &GameTable,
         slot: L::Slot,
+        record: impl FnMut(vellum_card::Layer, L::Pt, L::Pt),
+    ) -> (L::Pt, L::Pt) {
+        let defined =
+            |amount: &Amount, you, words: &Words| self.defined(t, slot, amount, you, words);
+        self.trace_pt_by(t, slot, defined, record)
+    }
+
+    /// [`State::trace_pt`] with each amount read by `defined`, for the object's owner through
+    /// its text changes: the layers read the battlefield as they have left it so far.
+    fn trace_pt_by(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        defined: impl Fn(&Amount, Option<Seat>, &Words) -> usize,
         mut record: impl FnMut(vellum_card::Layer, L::Pt, L::Pt),
     ) -> (L::Pt, L::Pt) {
         let (power, toughness) = self.copiable_pt(t, slot);
@@ -72,7 +86,7 @@ impl<L: Layout> State<L> {
         let words = self.words_of(slot);
         let number = |amount: &Amount| {
             use crate::layout::Number as _;
-            L::Pt::saturating_from_usize(self.defined(t, slot, amount, you, &words))
+            L::Pt::saturating_from_usize(defined(amount, you, &words))
         };
         for ability in values.face(t).abilities {
             let Some(spec) = ability.layer() else {
@@ -271,6 +285,10 @@ impl<L: Layout> State<L> {
             Amount::Tally(players, tally, span) => you.map_or(0, |you| {
                 usize::try_from(self.tally_for(t, you, players, tally, span)).unwrap_or(0)
             }),
+            Amount::Power(Objects::ExiledWithThis) => self.exiled_power(t, self.object_ref(slot)),
+            Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => {
+                self.exiled_colors_count(t, self.object_ref(slot))
+            }
             // An X/X token's X lasts as long as the permanent (`Ability::sized_by_x`): off the
             // battlefield, until it ceases to exist, it has none.
             Amount::X => 0,
@@ -562,6 +580,59 @@ impl<L: Layout> State<L> {
             });
         }
         types.0.count_ones()
+    }
+
+    /// The total power of the cards exiled with `source` (see [CR 702.167c]): "An ability of a
+    /// permanent may refer to the exiled cards used to craft it." Each has the power it has in
+    /// exile, where its characteristic-defining ability applies (see [CR 604.3]):
+    /// "Characteristic-defining abilities function in all zones." A token is not a card. A total
+    /// below 0 counts as 0, as every [`Amount`] does.
+    ///
+    /// [CR 702.167c]: https://yawgatog.com/resources/magic-rules/#R702167c
+    /// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
+    #[cold]
+    #[inline(never)]
+    pub fn exiled_power(&self, t: &GameTable, source: ObjectRef<L>) -> usize {
+        self.exiled_power_by(t, source, |slot, amount, you, words| {
+            self.defined(t, slot, amount, you, words)
+        })
+    }
+
+    /// [`State::exiled_power`] with the amounts of each card's own abilities read by `defined`,
+    /// which the layers call as they apply.
+    pub fn exiled_power_by(
+        &self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        defined: impl Fn(L::Slot, &Amount, Option<Seat>, &Words) -> usize,
+    ) -> usize {
+        use crate::layout::Number as _;
+        let total = (self.exiled_with(source).iter())
+            .filter(|&slot| !self.object(slot).is_token())
+            .map(|slot| {
+                let read = |amount: &Amount, you, words: &Words| defined(slot, amount, you, words);
+                self.trace_pt_by(t, slot, read, |_, _, _| {}).0.to_i64()
+            })
+            .fold(0, i64::saturating_add);
+        usize::try_from(total).unwrap_or(0)
+    }
+
+    /// The number of colors among the cards exiled with `source`, at most five (see
+    /// [CR 105.1]): "There are five colors in the Magic game: white, blue, black, red, and
+    /// green." A token is not a card. The layers call this as they apply layer 7a, after listing the
+    /// effects that change the colors of cards in other zones ([`State::reaching`]), which apply
+    /// in layer 5.
+    ///
+    /// [CR 105.1]: https://yawgatog.com/resources/magic-rules/#R1051
+    #[cold]
+    #[inline(never)]
+    pub fn exiled_colors_count(&self, t: &GameTable, source: ObjectRef<L>) -> usize {
+        let colors = (self.exiled_with(source).iter())
+            .filter(|&slot| !self.object(slot).is_token())
+            .fold(vellum_card::Colors::NONE, |colors, slot| {
+                colors.union(self.colors(t, slot))
+            });
+        colors.0.count_ones() as usize
     }
 
     /// The card types counted by [`Self::card_types_in_graveyard_scope`], also used by the

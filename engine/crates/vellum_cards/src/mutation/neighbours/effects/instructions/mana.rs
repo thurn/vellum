@@ -167,6 +167,13 @@ pub(in super::super::super) fn ability_products(
     let product = ability.produces();
     if product == ManaSet::NONE {
         let mut out = term_amounts(ability, valid);
+        // One mana of any of the exiled cards' colors, where the ability makes one of each.
+        if ability.product() == Term::EACH_EXILED_COLOR
+            && let Some(changed) = with_terms(ability, &[Term::colors_of_exiled_with_this()])
+            && valid(changed).is_ok()
+        {
+            out.push(("one of the exiled colors".to_owned(), changed));
+        }
         spend_and_control(ability, valid, &mut out);
         return out;
     }

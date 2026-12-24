@@ -3,6 +3,7 @@
 
 mod combination;
 mod counters;
+mod exiled;
 mod tokens;
 
 use super::Ctx;
@@ -462,6 +463,11 @@ impl Ctx {
             };
             return vec![first, second];
         }
+        if let [first, _, ..] = terms
+            && matches!(first.kinds, crate::mana::Kinds::IfExiledWithThis(_))
+        {
+            return vec![self.each_exiled_color(player)];
+        }
         let text = self.product_text(terms.iter().copied());
         vec![self.clause(player, ("add", "adds"), |_| text.clone())]
     }
@@ -544,6 +550,9 @@ impl Ctx {
             }
             crate::mana::Kinds::ColorsOfExiledWithThis => {
                 return format!("{} mana of any of the exiled card's colors", count(self));
+            }
+            crate::mana::Kinds::IfExiledWithThis(color) => {
+                return format!("{} if an exiled card is that color", symbol(color));
             }
             crate::mana::Kinds::CommanderIdentity => {
                 return format!(

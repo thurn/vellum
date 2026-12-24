@@ -110,6 +110,16 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 debug_assert!(bits & (1 << chosen.index()) != 0);
                 chosen
             }
+            vellum_card::Kinds::IfExiledWithThis(color) => {
+                let g = run.game();
+                let bits = source.map_or(0, |source| {
+                    crate::objects::linked::exiled_colors(g.state, g.table, source)
+                });
+                if bits & (1 << color.index()) == 0 {
+                    continue;
+                }
+                color
+            }
             vellum_card::Kinds::Chosen => {
                 let g = run.game();
                 let Some(color) = source

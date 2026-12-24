@@ -110,6 +110,7 @@ import mage.player.ai.PossibleTargetsSelector;
 import mage.players.Player;
 import mage.target.Target;
 import mage.target.TargetCard;
+import mage.target.common.TargetCardInGraveyardBattlefieldOrStack;
 import mage.target.common.TargetSpellOrPermanent;
 import mage.util.CardUtil;
 import mage.util.MultiAmountMessage;
@@ -466,6 +467,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     () -> super.choose(outcome, cards, target, source, game));
         }
 
+        /** Whether the permanent, or else the card, with `id` has that name. */
+        private boolean isNamed(Game game, UUID id, String name) {
+            Permanent permanent = game.getPermanent(id);
+            return hasObjectTargetNameOrAlias(permanent == null ? game.getCard(id) : permanent, name);
+        }
+
         @Override
         public boolean chooseTarget(Outcome outcome, Target target, Ability source, Game game) {
             if (payment != null && payment.choosingObjects > 0 && source != null
@@ -495,6 +502,17 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     getTargets().remove(0);
                     return true;
                 }
+            }
+            if (target.getOriginalTarget() instanceof TargetCardInGraveyardBattlefieldOrStack
+                    && !getTargets().isEmpty() && getTargets().get(0).contains("^")) {
+                // XMage's test player takes the materials of a craft cost from one zone only.
+                for (String name : getTargets().remove(0).split("\\^")) {
+                    UUID material = target.possibleTargets(getId(), source, game).stream()
+                            .filter(id -> !target.contains(id) && isNamed(game, id, name))
+                            .findFirst().orElseThrow(() -> new AssertionError("no material " + name));
+                    target.addTarget(material, source, game);
+                }
+                return true;
             }
             return super.chooseTarget(outcome, target, source, game);
         }

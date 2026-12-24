@@ -69,7 +69,7 @@ pub(crate) fn materials_payable<L: Layout>(
     chosen: &Chosen,
     words: Words,
 ) -> bool {
-    let Measure::Count(n) = chosen.measure else {
+    let (Measure::Count(n) | Measure::AtLeast(n)) = chosen.measure else {
         unreachable!("the card table refuses materials of another measure");
     };
     s.count_objects(candidates(s, t, player, itself, chosen, words)) >= u64::from(n)

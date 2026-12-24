@@ -358,7 +358,10 @@ def record_payment_pick(
             tapped.remove(pick.get("card"))
     if pick["pick"] == "Card":
         picks.append(pick)
-    elif purpose not in ("delve", "crew", "saddle") or pick["pick"] != "Done":
+    elif (
+        purpose not in ("delve", "crew", "saddle", "exile-cost")
+        or pick["pick"] != "Done"
+    ):
         raise Unsupported(f"a {purpose} payment with a pick other than a card")
     return True
 

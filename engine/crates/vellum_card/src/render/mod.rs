@@ -317,6 +317,9 @@ struct Ctx {
     /// Of a meld card, the names of the other card of its pair and of the combined back face
     /// they meld into ([`crate::definition::Shape::Meld`]).
     meld: Option<(&'static str, &'static str)>,
+    /// Whether another face of the card has craft, so that "the cards exiled with this" are "the
+    /// exiled cards used to craft it" (see CR 702.167c).
+    crafted: bool,
     /// The name of the face, for a trigger that names it: "transforms into Moonrage Brute".
     name: String,
 }
@@ -394,6 +397,13 @@ impl Ctx {
         }
     }
 
+    /// Notes what the card's other faces say that this face's text names.
+    fn of_card(&mut self, def: &crate::CardDef) {
+        self.meld = def.shape.meld_pair();
+        self.crafted =
+            (def.faces.iter()).any(|face| face.abilities.iter().any(crate::Ability::is_craft));
+    }
+
     /// A rendering of an ability with no face to read: it refers to itself as "this spell"
     /// or "this permanent".
     fn bare(kind: AbilityKind) -> Ctx {
@@ -466,6 +476,7 @@ impl Ctx {
             sacrificed: None,
             ability: None,
             meld: None,
+            crafted: false,
             name: String::new(),
         }
     }

@@ -65,6 +65,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             Amount::Fixed(_)
             | Amount::X
             | Amount::ManaValue(Objects::Those)
+            // The cards exiled with the permanent, which no layer changes. What a power defined
+            // by one of those cards counts is settled before layer 7a, where this is read.
+            | Amount::Power(Objects::ExiledWithThis)
+            | Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis)
             | Amount::Counters(Objects::This, _) => Characteristics::NONE,
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)

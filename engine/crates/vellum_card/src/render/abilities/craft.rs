@@ -2,6 +2,7 @@
 //! text Oracle prints after it.
 
 use super::{Ability, Ctx, Kind, Measure, capitalized, mana_text};
+use crate::filter::Filter;
 use crate::render::words::{counted, number};
 
 impl Ctx {
@@ -12,6 +13,10 @@ impl Ctx {
         let named = match materials.measure {
             Measure::Count(1) => noun.singular(kind),
             Measure::Count(n) => counted(n, &noun.singular(kind), &noun.plural(kind)),
+            // "Craft with one or more {5}" names no kind of object, so any will do.
+            Measure::AtLeast(n) if matches!(materials.filter, Filter::Any) => {
+                format!("{} or more", number(n))
+            }
             Measure::AtLeast(n) => format!("{} or more {}", number(n), noun.plural(kind)),
             Measure::TotalPower(_)
             | Measure::ForGeneric(_)

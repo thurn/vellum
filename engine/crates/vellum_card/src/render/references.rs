@@ -78,7 +78,7 @@ impl Ctx {
             Objects::ThisIn(_) => "this card".to_owned(),
             // The granting card names itself (see CR 201.5a).
             Objects::Granter => self.name.clone(),
-            Objects::ExiledWithThis => format!("the cards exiled with {}", self.this),
+            Objects::ExiledWithThis => self.exiled_with_this("it"),
             // Soulbond's "each of those creatures": the creature and the one it is paired with.
             Objects::Pair => "each of those creatures".to_owned(),
             // "This card and target land card".
@@ -527,7 +527,7 @@ impl Ctx {
             Amount::Power(Objects::Paid(action @ crate::CostAction::Choose)) => {
                 format!("the power of {}", self.paid_noun(action))
             }
-            Amount::Power(objects @ Objects::All { .. }) => {
+            Amount::Power(objects @ (Objects::All { .. } | Objects::ExiledWithThis)) => {
                 format!("the total power of {}", self.counted_objects(objects))
             }
             Amount::Toughness(objects @ Objects::All { .. }) => {

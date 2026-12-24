@@ -1370,5 +1370,12 @@
     "scenario": "generated 16: destroy a creature on the battlefield",
     "cr": "CR 122.6 (https://yawgatog.com/resources/magic-rules/#R1226): \"Some spells and abilities refer to counters being put on an object. This refers to putting counters on that object while it’s on the battlefield and also to an object that’s given counters as it enters the battlefield.\"",
     "reason": "The card says that it returns with three time counters on it. XMage keeps those counters for the God's half of the card and looks for them by the permanent's own ID, so the temple enters with none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Sunbird Standard",
+    "scenario": "Sunbird Standard crafts with an instant card",
+    "cr": "CR 702.167a (https://yawgatog.com/resources/magic-rules/#R702167a): \"It means “[Cost], Exile this permanent, Exile [materials] from among permanents you control and/or cards in your graveyard: Return this card to the battlefield transformed under its owner’s control. Activate only as a sorcery.”\"",
+    "reason": "Forge lets this craft ability exile only permanent cards from the graveyard. The card says \"one or more other permanents you control and/or cards from your graveyard\", so an instant card is a material too (XMage and Vellum agree)."
   }
 ]

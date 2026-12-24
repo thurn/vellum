@@ -10,6 +10,7 @@ use super::{
     waterbend,
 };
 use super::{OPTIONS, Opt, mana_before_parts, tap_beside_mana};
+use crate::card::Chosen;
 use crate::casting::costs::spent_by_entry;
 use crate::mana;
 use crate::state::CastKind;
@@ -206,12 +207,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         // the end comes first, so that a rollout sacrifices no more than it must.
         Measure::AtLeast(_) => {
             let able = choices(s, t, entry, c)?;
-            // Every permanent that may still be picked, though `able` offers one of each set of
-            // interchangeable ones.
-            let words = s.entry_words(entry);
-            let every = candidates_through(s, t, c.player, itself(entry), action, chosen, words)
-                & !step(c).chosen;
-            let most = u16::try_from(s.count_objects(every)).unwrap_or(u16::MAX);
+            let most = left_to_pick(s, t, entry, c, action, chosen);
             let prompt = prompt.most(most);
             if left > 0 {
                 (
@@ -379,4 +375,24 @@ fn after_waterbend<L: Layout>(
         }
     }
     pay_mana(s, t, sink, c)
+}
+
+/// How many objects may still be picked for the part of a cost that takes "one or more", though
+/// [`choices`] offers one of each set of interchangeable ones. Craft's materials come from the
+/// graveyard too (see CR 702.167a).
+fn left_to_pick<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    action: CostAction,
+    chosen: &Chosen,
+) -> u16 {
+    let words = s.entry_words(entry);
+    let every = if materials::is_materials(part_at(t, entry, step(c).part)) {
+        materials::candidates(s, t, c.player, itself(entry), chosen, words)
+    } else {
+        candidates_through(s, t, c.player, itself(entry), action, chosen, words)
+    };
+    u16::try_from(s.count_objects(every & !step(c).chosen)).unwrap_or(u16::MAX)
 }

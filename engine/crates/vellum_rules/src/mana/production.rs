@@ -70,10 +70,12 @@ pub(super) fn activate_product<L: Layout>(
     } else {
         None
     };
-    let linked_colors = if terms
-        .iter()
-        .any(|term| term.kinds == Kinds::ColorsOfExiledWithThis)
-    {
+    let linked_colors = if terms.iter().any(|term| {
+        matches!(
+            term.kinds,
+            Kinds::ColorsOfExiledWithThis | Kinds::IfExiledWithThis(_)
+        )
+    }) {
         exiled_colors(s, t, source)
     } else {
         0
@@ -246,6 +248,7 @@ fn product_amount<L: Layout>(
             Kinds::Fixed(bits) => bits,
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
             Kinds::ColorsOfExiledWithThis => linked_colors,
+            Kinds::IfExiledWithThis(color) => linked_colors & (1 << color.index()),
             Kinds::CommanderIdentity => t.commander_identity(player),
             Kinds::Chosen => s
                 .is_current(source)
@@ -285,6 +288,7 @@ fn continue_product<L: Layout>(
             Kinds::Fixed(bits) => bits,
             Kinds::CouldProduce(filter) => changes::could_produce(s, t, player, filter, &words),
             Kinds::ColorsOfExiledWithThis => production.exiled_colors,
+            Kinds::IfExiledWithThis(color) => production.exiled_colors & (1 << color.index()),
             Kinds::CommanderIdentity => t.commander_identity(player),
             Kinds::Chosen => s
                 .is_current(source)

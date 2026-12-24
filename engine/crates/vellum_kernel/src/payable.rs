@@ -166,8 +166,11 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             | CostAction::RemoveCounters(..),
         )
         | CostPart::Loyalty(_)
-        // Craft's materials, exactly as many as it says (see CR 702.167a).
-        | CostPart::Materials(Chosen { measure: Measure::Count(_), .. })
+        // Craft's materials (see CR 702.167a), as many as it says or "one or more".
+        | CostPart::Materials(Chosen {
+            measure: Measure::Count(_) | Measure::AtLeast(1..),
+            ..
+        })
         | CostPart::Chosen(
             CostAction::Tap,
             Chosen {
