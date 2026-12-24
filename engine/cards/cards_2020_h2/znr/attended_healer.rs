@@ -8,7 +8,7 @@
 
 use crate::prelude::*;
 
-static CAT: CardDef = Token::CatToken.card();
+static CAT: CardDef = Token::CatTokenW11.card();
 
 pub static CARD: CardDef = Printed::AttendedHealer
     .abilities(&[

@@ -51,6 +51,34 @@ pub const fn deal_damage_to_any_target(amount: u8) -> Effect {
     }
 }
 
+/// [`Effect::DealDamageFrom`]: "[from] deals [amount] damage to [to]", each source dealing
+/// its own ([CR 120.2b](https://yawgatog.com/resources/magic-rules/#R1202b)): "Damage may be
+/// dealt as an effect of a spell or ability."
+pub const fn damage_from(from: Objects, to: &'static Recipients, amount: Amount) -> Effect {
+    Effect::DealDamageFrom { from, to, amount }
+}
+
+/// [`Effect::PreventDamage`] with nothing that follows when damage is prevented: the shield
+/// that "prevent [damage] that would be dealt [side] [recipients] this turn" makes
+/// ([CR 615.1](https://yawgatog.com/resources/magic-rules/#R6151)): "Some continuous effects
+/// are prevention effects."
+pub const fn prevent_damage(
+    to: Recipients,
+    prevention: Prevention,
+    from: Option<&'static Filter>,
+    side: PreventSide,
+    combat_only: bool,
+) -> Effect {
+    Effect::PreventDamage {
+        to,
+        prevention,
+        from,
+        side,
+        combat_only,
+        then: None,
+    }
+}
+
 /// [`Effect::PreventDamage`] of the next `n` damage to the first target, a player or a
 /// permanent: "prevent the next [n] damage that would be dealt to any target this turn", with
 /// [`crate::TargetSpec::any_target`].

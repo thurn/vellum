@@ -10,11 +10,11 @@ property `typed_filters` cannot say are rejected. A move into a library is read 
 
 from __future__ import annotations
 
-from ..build import Build
+from ..build import Build, put_onto
 from ..library_shuffle import MERGED
 from ..node import Node, Unsupported, items, tag
 from ..registry import EFFECTS, Reader
-from ..targets import ANOTHER, typed_filters
+from ..targets import all_of, any_of, ANOTHER, typed_filters
 
 YOURS = "Filter::Whose(&Players::You)"
 OWNED = "Filter::Owned(&Players::You)"
@@ -26,13 +26,7 @@ def reject(detail: str, message: str) -> Unsupported:
     return Unsupported(f"{label}: {message}", label)
 
 
-def joined(kind: str, filters: list[str]) -> str:
-    if len(filters) > 1:
-        return f"Filter::{kind}(&[{', '.join(filters)}])"
-    return filters[0] if filters else "Filter::Any"
-
-
-def typed_cards(value: object, build: Build) -> tuple[bool, str]:
+def typed_cards(value: object, build: Build) -> tuple[bool, list[str]]:
     """Whether a `Typed` filter names only your cards, and its filter without the words that
     say so or say "in a graveyard"."""
     node = Node(value, "ChangeZoneAll.target")
@@ -47,7 +41,7 @@ def typed_cards(value: object, build: Build) -> tuple[bool, str]:
         raise reject("target", "not cards in a graveyard")
     yours = YOURS in filters or OWNED in filters
     rest = [f for f in filters if f not in (YOURS, OWNED, IN_GRAVEYARD)]
-    return yours, joined("All", rest)
+    return yours, rest
 
 
 def graveyard_cards(value: object, build: Build) -> tuple[bool, str]:
@@ -62,9 +56,10 @@ def graveyard_cards(value: object, build: Build) -> tuple[bool, str]:
         if len({yours for yours, _ in members}) != 1:
             raise reject("target.filters", "members of different owners")
         yours = members[0][0]
-        filter_ = joined("AnyOf", [f for _, f in members])
+        filter_ = any_of([f for _, f in members])
     elif tag(value) == "Typed":
-        yours, filter_ = typed_cards(value, build)
+        yours, rest = typed_cards(value, build)
+        filter_ = all_of(rest)
     else:
         raise reject(f"target@{tag(value)}", "unsupported target")
     if not yours:
@@ -99,12 +94,7 @@ def out_of_graveyards(code: Node, build: Build) -> str:
         raise reject("enters_under", f"unsupported value {under!r}")
     if not tapped and under is None:
         return f"return_to_battlefield({objects})"
-    player = "Some(you())" if under else "None"
-    return (
-        f"put_onto_battlefield(&PutOnto {{ objects: {objects}, under: {player}, "
-        f"tapped: {str(tapped).lower()}, linked: false, attacking: None, "
-        "counters: &[], changed: &[], attacking_if: None })"
-    )
+    return put_onto(build, objects, "you()" if under else "", tapped=tapped)
 
 
 def graveyard_moves(previous: Reader) -> Reader:

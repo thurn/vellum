@@ -230,7 +230,7 @@ def taps_for_mana(node: Node, build: Build) -> list[Ability]:
         tapped = _read_tapped(valid_card, valid_target, build)
         return [
             Ability(
-                f"Ability::mana_change(&ManaChange::Adds {{ tapped: {tapped}, added: {added} }})"
+                f"Ability::mana_change(&ManaChange::adds({tapped}, {added}))"
             )
         ]
 
@@ -244,7 +244,7 @@ def taps_for_mana(node: Node, build: Build) -> list[Ability]:
         _expect_plain_execute(Node(execute, "trigger.execute"))
         return [
             Ability(
-                f"Ability::mana_change(&ManaChange::Adds {{ tapped: {tapped_expr}, added: Added::TypeProduced }})"
+                f"Ability::mana_change(&ManaChange::adds({tapped_expr}, Added::TypeProduced))"
             )
         ]
 

@@ -58,6 +58,7 @@ BITES_BACK: re.Pattern[str] = re.compile(
 
 
 def target_of(ix: int) -> str:
+    build.uses.add("use vellum_card::SpecIx;")
     return f"Objects::Target(SpecIx::new({ix}))"
 
 
@@ -150,8 +151,8 @@ def bites_back(older: Reader) -> Reader:
         node.take("target")
         node.expect("amount", ITS_POWER, required=True)
         return (
-            "Effect::DealDamageFrom { from: target(), to: this(), "
-            "amount: Amount::Power(target()) }"
+            "damage_from(target(), &Recipients::Permanents(this()), "
+            "Amount::Power(target()))"
         )
 
     return read

@@ -109,6 +109,12 @@ def casting(name: str) -> KeywordReader:
 
     def read(value: object, build: Build) -> Ability | str:
         cost = printed_cost(name, value, build)
+        # CR 702.37a, 702.168a: a card cast face down with these turns face up as a
+        # creature, so the engine holds them only on a creature card's face.
+        types = build.card_type
+        if name in ("Disguise", "Megamorph") and isinstance(types, dict):
+            if "Creature" not in cast("list[str]", cast(Json, types).get("core_types")):
+                raise reject(name, "noncreature")
         build.casting.append(option.format(cost=cost))
         if name == "Offspring":
             build.excepts.append("CopyException::ONE_ONE")

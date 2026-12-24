@@ -13,7 +13,7 @@ use crate::prelude::*;
 
 pub use crate::tokens::INSECT_TOKEN;
 
-pub static INSECT: CardDef = Token::InsectToken.keywords(Keywords::FLYING).card();
+pub static INSECT: CardDef = Token::InsectTokenW.keywords(Keywords::FLYING).card();
 
 static TWO_INSECTS: Effect = create_tokens(you(), &INSECT, 2);
 

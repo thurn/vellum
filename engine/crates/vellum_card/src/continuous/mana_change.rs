@@ -43,6 +43,21 @@ pub enum ManaChange {
     },
 }
 
+impl ManaChange {
+    /// A [`ManaChange::Adds`] that asks for no particular type of mana from the tap:
+    /// "whenever [tapped] is tapped for mana, add [added]"
+    /// ([CR 106.12a](https://yawgatog.com/resources/magic-rules/#R10612a)): such an ability
+    /// "triggers whenever such a mana ability resolves and produces mana or the specified
+    /// type of mana."
+    pub const fn adds(tapped: Tapped, added: Added) -> ManaChange {
+        ManaChange::Adds {
+            tapped,
+            added,
+            produced: None,
+        }
+    }
+}
+
 /// Which permanent being tapped for mana triggers a [`ManaChange::Adds`].
 #[derive(Clone, Copy, Debug)]
 pub enum Tapped {

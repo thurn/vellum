@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import re
 
-from ..build import Build, Target
+from ..build import Build, Target, put_onto
 from ..effects import change_zone as _  # noqa: F401  (registers `ChangeZone` first)
 from ..node import Node, Unsupported, tag
 from ..registry import EFFECTS, TARGETS, Reader
@@ -159,12 +159,8 @@ def change_zone(code: Node, build: Build) -> str:
             "effect.under_your_control: differs from the text",
             "effect:ChangeZone.under_your_control",
         )
-    build.uses.add("use vellum_card::PutOnto;")
-    under = "Some(you())" if under_yours else "None"
-    return (
-        f"put_onto_battlefield(&PutOnto {{ objects: {subject.objects}, under: {under}, "
-        f"tapped: {str(tapped).lower()}, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None }})"
-    )
+    player = "you()" if under_yours else ""
+    return put_onto(build, subject.objects, player, tapped=tapped)
 
 
 TARGETS.register(KEY, triggering_source)

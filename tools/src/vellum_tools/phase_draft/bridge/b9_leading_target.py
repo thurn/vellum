@@ -157,8 +157,8 @@ def bite(head: Node, child: object, build: Build) -> tuple[str, ...]:
         build.add_target(read.spec + (".distinct()" if distinct else ""))
         to = "nth_target(1)"
     effects = (
-        f"Effect::DealDamageFrom {{ from: target(), to: {to}, "
-        "amount: Amount::Power(target()) }",
+        f"damage_from(target(), &Recipients::Permanents({to}), "
+        "Amount::Power(target()))",
     )
     if following is None:
         return effects

@@ -370,7 +370,7 @@ def restriction(node: Node, build: Build) -> str:
                 "AddRestriction.scope",
             )
         rule.expect("scope", None)
-        players, governed = "EachPlayer", "PreventDamage"
+        players, governed = "EachPlayer", "PreventDamage { combat_only: false }"
     elif kind == "CantCastSpells":
         if rule.take("affected_players") != {"type": "OpponentsOfSourceController"}:
             raise Unsupported(
