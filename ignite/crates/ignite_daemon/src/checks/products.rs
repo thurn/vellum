@@ -217,6 +217,7 @@ impl Checks {
     ) -> std::result::Result<(), (String, PathBuf)> {
         for product in products {
             let asked = super::time_lines::Stopwatch::start(ctx);
+            let _underway = self.asking_for(&tree.id, product);
             // Nextest selects packages from its first product. Other prerequisites, such
             // as tools used by the runner, have no part in the combined build.
             let mut result = if !tree.next_packages.is_empty()

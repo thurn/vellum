@@ -294,3 +294,103 @@ fn a_family_that_compiles_inside_its_resource_leaves_the_tree_to_builds() {
         assert_eq!(*seen.lock().unwrap(), [free], "compile_inside {free}");
     }
 }
+
+/// Builds of `one`, which is ready once `two` has been asked for, and of `two`, which takes until
+/// a listing has started or the command says it waits for `two`.
+struct SlowSecond {
+    launcher: Arc<ScriptLauncher>,
+    work: Arc<crate::steps::Activity>,
+    two_asked: Mutex<bool>,
+    met: Condvar,
+    /// How many listings had started when `two` was built.
+    listed_first: Mutex<Option<usize>>,
+}
+
+impl Builds for SlowSecond {
+    fn ensure(&self, _tree: &TreeId, product: &str, _packages: &[String]) -> BuildResult {
+        if product == "one" {
+            let asked = self.two_asked.lock().unwrap();
+            let (_asked, timeout) = self
+                .met
+                .wait_timeout_while(asked, HANG, |asked| !*asked)
+                .unwrap();
+            assert!(!timeout.timed_out(), "`two` was never asked for");
+            return BuildResult::Current;
+        }
+        if self.listed_first.lock().unwrap().is_some() {
+            return BuildResult::Current;
+        }
+        *self.two_asked.lock().unwrap() = true;
+        self.met.notify_all();
+        let begun = std::time::Instant::now();
+        let listed = || self.launcher.commands("lister").len();
+        let waits = || {
+            let waits = self.work.waits();
+            waits.iter().any(|wait| wait.contains("the build of two"))
+        };
+        while listed() == 0 && !waits() {
+            assert!(begun.elapsed() < HANG, "`alpha` neither listed nor waited");
+            std::thread::yield_now();
+        }
+        *self.listed_first.lock().unwrap() = Some(listed());
+        BuildResult::Current
+    }
+}
+
+/// In the first round of train 37 (December 24, 2026) the listing of `client-interface` started
+/// while the builds of `client` and `client-tests` waited for a directory it reads, and held them
+/// for 230 seconds. A tip round's listing now lets such builds finish first. A landing's listing
+/// starts as before, and so does a tip round's when the builds write other directories.
+#[test]
+fn a_tip_rounds_listing_lets_the_builds_of_what_it_reads_go_first() {
+    let product = |name: &str, used: &str| {
+        format!(
+            "[product.{name}]\ncompiles = true\nbuild = \"make {name}\"\ninputs = [\"src\"]\n\
+             outputs = [\"units\", \"{used}\"]\nused_outputs = [\"{used}\"]\n"
+        )
+    };
+    for (class, second, listings) in [
+        (Class::Tip, "programs", 0),
+        (Class::Tip, "elsewhere", 1),
+        (Class::Land, "programs", 1),
+    ] {
+        let manifest = [
+            product("one", "programs"),
+            product("two", second),
+            family("alpha", "one"),
+            family("beta", "two"),
+        ]
+        .concat();
+        let world = world(&manifest, &[], FakeHistory::default());
+        *world.launcher.listing.lock().unwrap() =
+            "{\"check\": \"alpha:a\"}\n{\"check\": \"beta:b\"}\n".to_owned();
+        let steps = crate::steps::Steps::new(world.ctx.clock.clone());
+        let work = steps.begin(
+            crate::steps::Kind::Verb("tip-round".to_owned()),
+            crate::steps::Work::default(),
+        );
+        let builds = Arc::new(SlowSecond {
+            launcher: world.launcher.clone(),
+            work: work.clone(),
+            two_asked: Mutex::new(false),
+            met: Condvar::new(),
+            listed_first: Mutex::new(None),
+        });
+        let ctx = Context {
+            builds: builds.clone(),
+            ..world.ctx.clone()
+        };
+        let _entered = work.enter();
+        let names = [name("alpha:a"), name("beta:b")];
+        let options = RunOptions {
+            class,
+            ..options(false)
+        };
+        let tree = TreeId::new("tree-01").unwrap();
+        let run = world.checks.run(&ctx, &tree, &names, &options);
+
+        assert!(run.passed(), "{run:?}");
+        let first = *builds.listed_first.lock().unwrap();
+        assert_eq!(first, Some(listings), "{class:?}, {second}");
+    }
+}

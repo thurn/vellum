@@ -328,11 +328,19 @@ pub fn grows_here(grows: bool, compiles: bool) -> bool {
 /// and it is not `idle` work, which must stay stoppable. A command that names Cargo is never
 /// quick: a build that found nothing to compile in its last runs can still have everything to
 /// compile in its next, and on one core.
+///
+/// `cargo tree` compiles nothing, so it is quick without any recorded runs, which its arguments
+/// seldom have: they name the packages of one build. The last 201 runs on one machine used at
+/// most 0.5 CPU-seconds each and waited 85 minutes for cores in all. Three of them held up the
+/// end of the first round of release train 37 (December 24, 2026) for 285 seconds.
 fn is_quick(cpu: &peaks::Peaks, spec: &CommandSpec) -> bool {
+    let reads_graph = spec.args.first().is_some_and(|arg| arg == "cargo")
+        && spec.args.get(1).is_some_and(|arg| arg == "tree");
     spec.resources.is_empty()
         && spec.class != Class::Idle
-        && !spec.args.iter().any(|arg| arg.contains("cargo"))
-        && cpu.all_below(&peaks::key(&spec.args), QUICK_CPU_MS, QUICK_RUNS)
+        && (reads_graph
+            || !spec.args.iter().any(|arg| arg.contains("cargo"))
+                && cpu.all_below(&peaks::key(&spec.args), QUICK_CPU_MS, QUICK_RUNS))
 }
 
 #[cfg(test)]
@@ -392,6 +400,17 @@ mod tests {
             cpu.record(&peaks::key(&build.args), 300);
         }
         assert!(!is_quick(&cpu, &build));
+
+        // `cargo tree` never compiles, so it needs no recorded runs.
+        let tree = spec(&["cargo", "tree", "-e", "features", "-p", "app"]);
+        assert!(is_quick(&cpu, &tree));
+        assert!(!is_quick(
+            &cpu,
+            &CommandSpec {
+                class: Class::Idle,
+                ..tree
+            }
+        ));
         fs::remove_dir_all(&dir).unwrap();
     }
 

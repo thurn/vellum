@@ -3790,5 +3790,10 @@
     "label": "`just client corpus --update` and `describe` stop on a name that matches no card, fixture or story, and record only what several names select, in place of recording the whole catalog.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "In a release train's round, listings start after the round's builds of the directories they read, and `cargo tree` no longer waits for a core. On December 24, 2026 the first round of train 37 took 54 minutes and recorded 1,053 seconds of `tip-round:build-outputs`, all behind its own commands. Judge it by both figures on the next two trains, and by the median and ninth in ten of all landings.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

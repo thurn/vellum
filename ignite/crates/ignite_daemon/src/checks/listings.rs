@@ -508,10 +508,20 @@ impl Checks {
         let who = execute::build_for(options, Some(name));
         let holding = Stopwatch::start(ctx);
         let mut preparing_s = 0.0;
+        let access = self.product_access(&ctx.config.checks, family, needs);
+        if options.class == Class::Tip && matches!(access, super::products::Access::Read(_)) {
+            if tree.listing_expired(ctx) {
+                return Err(ListError::Deadline);
+            }
+            // The builds waited for may clean the tree, so its products are made current below.
+            let built = self.build_products(ctx, tree, needs, &packages, &who, run);
+            built.map_err(|(product, _)| ListError::Build(product))?;
+            self.let_builds_go_first(ctx, tree, &access);
+        }
         let _products = super::products::hold_build_products(
             &tree.path,
             needs,
-            &self.product_access(&ctx.config.checks, family, needs),
+            &access,
             || {
                 if tree.listing_expired(ctx) {
                     return Err(ListError::Deadline);

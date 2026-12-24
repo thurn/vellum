@@ -43,6 +43,7 @@
 pub mod adapters;
 mod baseline;
 mod batches;
+mod builds_first;
 mod rule_sample;
 mod run_named;
 pub use batches::BatchCallbacks;
@@ -487,6 +488,7 @@ pub struct Shared {
     hits: OnceLock<Arc<dyn HitSink>>,
     before_family: OnceLock<BeforeFamily>,
     command_room: OnceLock<Arc<command_room::CommandRoom>>,
+    builds_underway: builds_first::Underway,
     /// The `ignite.toml` current on `staging`, read once for a cloud machine.
     cloud_config: OnceLock<Option<ignite_core::config::Config>>,
 }
@@ -532,6 +534,7 @@ impl Checks {
                 hits: OnceLock::new(),
                 before_family: OnceLock::new(),
                 command_room: OnceLock::new(),
+                builds_underway: builds_first::Underway::default(),
                 cloud_config: OnceLock::new(),
             }),
             fresh_reads: Mutex::default(),

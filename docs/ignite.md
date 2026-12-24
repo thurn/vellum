@@ -1502,6 +1502,11 @@ Rules for trees:
   could write anywhere, so it holds the whole tree. One lock for the whole tree
   made the client's build wait three minutes on release train 32 (December 23)
   for a listing that read only the engine's programs.
+- In a tip round, a listing whose own products are ready first waits for the
+  builds that the round's other families have asked for of the directories it
+  reads (`checks/builds_first.rs`). A build that waits for a listing has already
+  reserved its other directories, so every build that shares one waits with it.
+  A landing's listings do not wait.
 - A build first uses its tree's slot or takes an empty one within its limit.
   When it needs to reclaim a slot, it clears the build directories of the oldest
   free tree whose removal makes room under the limit, and records a `clean` tree
@@ -2028,9 +2033,10 @@ Rules for cores:
 
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no
-  shared resource, is not `idle` work and does not name Cargo. `uv sync`, which
-  builds the Python environment most families list their checks with, used at
-  most 1.2 CPU-seconds in 82 runs but had waited up to 726 s for a core.
+  shared resource, is not `idle` work and does not name Cargo. `cargo tree` only
+  reads the dependency graph, so it is quick from its first run. `uv sync`,
+  which builds the Python environment most families list their checks with, used
+  at most 1.2 CPU-seconds in 82 runs but had waited up to 726 s for a core.
 
 - A machine's derived express reserve is kept for the express lane's commands,
   which run outside the scheduler (see [Express landings](#express-landings)).
@@ -5683,9 +5689,20 @@ waited for it. The `oracle` listing then took 943 seconds, and the build of the
 engine's tests, which replaces files the listing reads, waited for it to end.
 Commands on the reserve now grow into its idle cores (see
 [Cores, memory and shared resources](#cores-memory-and-shared-resources)), and
-the `oracle` listing uses the cores it gains. A round posts the passes of its
-early build checks when the listing ends, because only then does it know its
-obligations.
+the `oracle` listing uses the cores it gains.
+
+The first round of train 37 still took 54 minutes on December 24. The build of
+`client-tests` was asked for at 9:14 AM Pacific and started at 9:36, behind four
+holders in turn, all of them the round's own work. `cargo check` for
+`client-boundary` held the shared `target` until 9:18, on one core. The builds
+of `rust-tests` and `client-headless` held it until 9:26. The build of `client`
+reserved it next, and waited until 9:30 for the listing of `client-interface`.
+The listing of `client-completion` and then a cleanup that waited for the
+listing of `oracle` took the rest. A round's listings now let its builds go
+first.
+
+A round posts the passes of its early build checks when the listing ends,
+because only then does it know its obligations.
 
 Each train round logs its slowest families and steps for each part of the
 listing, and its wall time by phase (listing, selecting, cache lookups,
