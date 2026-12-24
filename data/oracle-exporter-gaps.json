@@ -2592,5 +2592,18 @@
     "card": "Demonic Pact",
     "scenario": "generated 52: wait for a step twice on the battlefield",
     "gap": "The opponent has no more cards than the discard mode asks for, so XMage discards them without asking and the exporter's queued choice of Grizzly Bears is left unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elspeth's Smite",
+    "scenario": "generated 14: bounce a surviving attacker after combat exile-if-would-die from hand",
+    "gap": "The other player attacks, so they receive priority first. The exporter's script has them pass and resolve before the caster has cast Boomerang, so those commands are used up after Elspeth's Smite and Boomerang is never cast (the caster's hand still holds it)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Blasphemous Edict",
+    "scenario": "generated 2: cast from hand with filter partners",
+    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerB",
+    "gap": "XMage asks the opponent which creatures to sacrifice although they control fewer than thirteen. Vellum sacrifices all of them without asking, so the exporter has no answer to this extra choice."
   }
 ]

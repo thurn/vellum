@@ -1505,5 +1505,15 @@
     "extra": [
       "otherwise"
     ]
+  },
+  "Hidetsugu's Second Rite": {
+    "reason": "wording",
+    "note": "\"Target player has exactly 10 life\" and \"target player's life total is equal to 10\" test the same equality as the spell resolves.",
+    "missing": [
+      "exactly"
+    ],
+    "extra": [
+      "total"
+    ]
   }
 }
