@@ -2393,5 +2393,11 @@
     "card": "Kaito, Bane of Nightmares",
     "scenario": "ninjutsu is paid with the mana of the attacker it returns",
     "gap": "XMage pays the {2} of Pili-Pala's mana ability from the pool in its own order and spends the blue mana that ninjutsu needs. The exporter has no way to say which mana pays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "District Mascot",
+    "scenario": "generated 30: cannot pay counters for ability 1 on the battlefield",
+    "gap": "The scenario puts the Mascot onto the battlefield with one +1/+1 counter, and XMage also applies its \"enters with a +1/+1 counter\" effect, so XMage's Mascot has two counters and can pay."
   }
 ]
