@@ -176,9 +176,10 @@ fn a_reporting_row_s_info_button_starts_where_its_caption_ends() {
 }
 
 // At larger text the caption wraps, and the (i) button's 40-point target is taller than the last
-// line it stands beside, so centred on that line it covered the words of the line above.
+// line it stands beside, so centred on that line it covered the words of the line above, and
+// started at that line it reached past the row into the next one.
 #[test]
-fn a_wrapped_reporting_row_s_info_button_keeps_off_its_caption() {
+fn a_wrapped_reporting_row_s_info_button_keeps_off_its_caption_and_the_next_row() {
     use super::flat_layer::edges;
     let mut wrapped = 0;
     for scale in [
@@ -200,6 +201,11 @@ fn a_wrapped_reporting_row_s_info_button_keeps_off_its_caption() {
                 .map(|line| line.rect)
                 .collect();
             wrapped += usize::from(lines.len() > 1);
+            let (_, _, _, row_bottom) = edges(frame, find(frame, Role::Toggle, row));
+            assert!(
+                bottom <= row_bottom + 1.0,
+                "{row} info ends at {bottom}, past its row's end at {row_bottom}, at {scale:?}"
+            );
             for line in lines {
                 let clear = line.right() <= left + 1.0
                     || right <= line.x + 1.0

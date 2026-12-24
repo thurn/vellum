@@ -120,6 +120,21 @@ fn scenario_strings(scenario: &Scenario) -> BTreeSet<String> {
     into
 }
 
+/// Drops from `interaction` each card that the scenario's setup and actions never name.
+pub(crate) fn keep_named_interactions(scenario: &mut Scenario) {
+    if scenario.interaction.is_empty() {
+        return;
+    }
+    let strings = scenario_strings(scenario);
+    let named = |card: &str| strings.contains(card);
+    if !scenario.interaction.iter().all(|card| named(card)) {
+        let kept: Vec<_> = (scenario.interaction.iter().copied())
+            .filter(|card| named(card))
+            .collect();
+        scenario.interaction = Vec::leak(kept);
+    }
+}
+
 /// One line for each way the scenarios of the card called `name` break the rule above, each
 /// saying how to fix it. Empty when they keep it.
 pub fn problems<'a>(name: &str, scenarios: impl IntoIterator<Item = &'a Scenario>) -> Vec<String> {
