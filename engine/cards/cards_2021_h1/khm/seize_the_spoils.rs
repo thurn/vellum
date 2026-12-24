@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::SeizeTheSpoils
 pub mod scenarios {
     use crate::prelude::*;
 
-    static TREASURE_TOKEN: CardDef = Token::TreasureToken.card();
+    use crate::tokens::TREASURE_TOKEN;
 
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "Seize the Spoils discards a card, draws two and creates a Treasure",
