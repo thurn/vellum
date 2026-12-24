@@ -1,0 +1,355 @@
+//! Which kinds of thing happened this turn: one bit for each filter a card of the game asks
+//! about, set as the thing happens, so that the answer survives the object leaving.
+//!
+//! Implements: none. Notes and reads the kinds of thing that card conditions ask about.
+
+use vellum_card::{Filter, Span, Words};
+
+use super::Count;
+use crate::filter::Evaluate;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::{Layout, Number as _};
+use crate::memos::Memo;
+use crate::state::State;
+use crate::table::GameTable;
+
+/// The bit of the kind with this number in a count of kinds, such as
+/// [`Count::SpellKindsCast`], for the numbers a count can hold: 0 to 62.
+fn kind_bit(number: usize) -> Option<i64> {
+    (number < 63).then(|| 1 << number)
+}
+
+/// The bit of `filter` among `filters`, or none when no card of the game asks about it.
+fn bit_of(filters: &[&Filter], filter: &Filter) -> i64 {
+    (filters.iter())
+        .position(|&asked| asked == filter)
+        .and_then(kind_bit)
+        .unwrap_or(0)
+}
+
+impl<L: Layout> State<L> {
+    /// Notes which of the kinds of spell a card of the game asks about
+    /// ([`super::Tallies::cast_filters`]) the spell in `slot` is, as `player` casts it, and
+    /// returns the kinds it is the first of this turn and the kinds it is the second of. The
+    /// second are kept only in a game with [`super::Tallies::ranks_casts`]. In a game whose
+    /// cards ask about none it writes nothing, at the cost of one load of the table.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if a kind's number is past the bits of [`Layout::Count`].
+    #[inline]
+    pub fn note_spell_kinds(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(L::Count, L::Count), Full> {
+        let filters = t.tallies().cast_filters();
+        if filters.is_empty() {
+            return Ok((L::Count::ZERO, L::Count::ZERO));
+        }
+        let kinds = self.kinds_accepting(t, filters, player, slot)?;
+        let again = t
+            .tallies()
+            .ranks_casts()
+            .then_some(Count::SpellKindsCastAgain);
+        self.note_kinds(t, Count::SpellKindsCast, again, player, kinds, false)
+    }
+
+    /// Notes which of the kinds of attacker a card of the game asks about
+    /// ([`super::Tallies::attack_filters`]) the creature in `slot` is, as `player` declares it
+    /// (see CR 508.1k). In a game whose cards ask about none it writes nothing, at the cost of
+    /// one load of the table.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if a kind's number is past the bits of [`Layout::Count`].
+    #[inline]
+    pub fn note_attacker_kinds(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        let filters = t.tallies().attack_filters();
+        if filters.is_empty() {
+            return Ok(());
+        }
+        let kinds = self.kinds_accepting(t, filters, player, slot)?;
+        self.note_kinds(t, Count::AttackerKinds, None, player, kinds, false)?;
+        Ok(())
+    }
+
+    /// Notes which of the kinds of source a card of the game asks about
+    /// ([`super::Tallies::damager_filters`]) the permanent in `slot` is, as it deals `player`
+    /// combat damage. The filters are read for the permanent's controller. [`Full`] as
+    /// [`State::note_attacker_kinds`] is.
+    pub fn note_damager_kinds(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        let filters = t.tallies().damager_filters();
+        if filters.is_empty() {
+            return Ok(());
+        }
+        let kinds = self.kinds_accepting(t, filters, self.controller(slot), slot)?;
+        self.note_kinds(t, Count::CombatDamagerKinds, None, player, kinds, false)?;
+        Ok(())
+    }
+
+    /// The kinds of entry a card of the game asks about ([`super::Tallies::entry_filters`])
+    /// that the permanent in `slot`, which entered under `player`'s control, is. It writes
+    /// nothing, so that every permanent of a batch is read before a count of any is written
+    /// ([`State::note_entry_kinds`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if a kind's number is past the bits of [`Layout::Count`].
+    pub fn entry_kinds_of(
+        &self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<L::Count, Full> {
+        self.kinds_accepting(t, t.tallies().entry_filters(), player, slot)
+    }
+
+    /// Notes that a permanent of the kinds `kinds` ([`State::entry_kinds_of`]) entered under
+    /// `player`'s control, or several identical tokens with `stacked`, and returns the kinds
+    /// that had not entered before this turn and those that now entered a second time. The
+    /// second are kept only in a game with [`super::Tallies::ranks_entries`].
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if a count has no room.
+    pub fn note_entry_kinds(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        kinds: L::Count,
+        stacked: bool,
+    ) -> Result<(L::Count, L::Count), Full> {
+        let again = t
+            .tallies()
+            .ranks_entries()
+            .then_some(Count::EnteredKindsAgain);
+        self.note_kinds(t, Count::EnteredKinds, again, player, kinds, stacked)
+    }
+
+    /// The kinds of sacrifice a card of the game asks about
+    /// ([`super::Tallies::sacrifice_filters`]) that the permanent in `slot`, which `player`
+    /// sacrifices, is, read while it is still on the battlefield.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if a kind's number is past the bits of [`Layout::Count`].
+    pub fn sacrificed_kinds_of(
+        &self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<L::Count, Full> {
+        self.kinds_accepting(t, t.tallies().sacrifice_filters(), player, slot)
+    }
+
+    /// Notes that `player` sacrificed a permanent of the kinds `kinds`
+    /// ([`State::sacrificed_kinds_of`]).
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the count has no room.
+    pub fn note_sacrificed_kinds(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        kinds: L::Count,
+    ) -> Result<(), Full> {
+        self.note_kinds(t, Count::SacrificedKinds, None, player, kinds, false)?;
+        Ok(())
+    }
+
+    /// The bits of the filters of `filters` that accept the object in `slot`, for `player`.
+    #[cold]
+    #[inline(never)]
+    fn kinds_accepting(
+        &self,
+        t: &GameTable,
+        filters: &[&Filter],
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<L::Count, Full> {
+        let mut kinds = 0;
+        for (number, filter) in filters.iter().enumerate() {
+            if filter.matches(self, t, slot, player, &Words::NONE) {
+                kinds |= kind_bit(number).ok_or(Full::here())?;
+            }
+        }
+        L::Count::try_from_i64(kinds).ok_or(Full::here())
+    }
+
+    /// Adds `kinds` to `player`'s `count`, a set of bits, and with `again` adds to it the
+    /// kinds that `count` had already, or every kind of `kinds` for several objects at once
+    /// (`stacked`). Returns the bits newly set in each.
+    #[cold]
+    #[inline(never)]
+    fn note_kinds(
+        &mut self,
+        t: &GameTable,
+        count: Count,
+        again: Option<Count>,
+        player: Seat,
+        kinds: L::Count,
+        stacked: bool,
+    ) -> Result<(L::Count, L::Count), Full> {
+        let kinds = kinds.to_i64();
+        let before = self.counted(t, count, Span::ThisTurn, player).to_i64();
+        let first = self.add_kinds(t, count, player, kinds & !before)?;
+        let second = match again {
+            Some(again) => {
+                let repeated = if stacked { kinds } else { kinds & before };
+                let noted = self.counted(t, again, Span::ThisTurn, player).to_i64();
+                self.add_kinds(t, again, player, repeated & !noted)?
+            }
+            None => L::Count::ZERO,
+        };
+        Ok((first, second))
+    }
+
+    /// Adds the bits `new`, none of them set, to `player`'s `count`, so none carries into
+    /// another.
+    fn add_kinds(
+        &mut self,
+        t: &GameTable,
+        count: Count,
+        player: Seat,
+        new: i64,
+    ) -> Result<L::Count, Full> {
+        let new = L::Count::try_from_i64(new).ok_or(Full::here())?;
+        if new > L::Count::ZERO {
+            self.count_by(t, count, player, new)?;
+        }
+        Ok(new)
+    }
+
+    /// Whether `player` cast a spell this turn that `filter` accepted as it became cast, for a
+    /// filter some card of the game asks about ([`super::Tallies::cast_filters`]).
+    pub fn cast_spell_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> bool {
+        let filters = t.tallies().cast_filters();
+        self.noted_kind(t, Count::SpellKindsCast, filters, filter, player)
+    }
+
+    /// Whether `player` declared an attacker this turn that `filter` accepted as it was
+    /// declared, for a filter some card of the game asks about
+    /// ([`super::Tallies::attack_filters`]).
+    pub fn attacked_with_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> bool {
+        let filters = t.tallies().attack_filters();
+        self.noted_kind(t, Count::AttackerKinds, filters, filter, player)
+    }
+
+    /// Whether a source that `filter` accepted as it dealt the damage dealt `player` combat
+    /// damage this turn, for a filter some card of the game asks about
+    /// ([`super::Tallies::damager_filters`]).
+    pub fn dealt_combat_damage_by_kind(
+        &self,
+        t: &GameTable,
+        filter: &Filter,
+        player: Seat,
+    ) -> bool {
+        let filters = t.tallies().damager_filters();
+        self.noted_kind(t, Count::CombatDamagerKinds, filters, filter, player)
+    }
+
+    /// Whether a permanent that `filter` accepted entered under `player`'s control this turn,
+    /// and whether a second one did, for a filter some card of the game asks about
+    /// ([`super::Tallies::entry_filters`]).
+    pub fn entry_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> (bool, bool) {
+        let filters = t.tallies().entry_filters();
+        (
+            self.noted_kind(t, Count::EnteredKinds, filters, filter, player),
+            self.noted_kind(t, Count::EnteredKindsAgain, filters, filter, player),
+        )
+    }
+
+    /// Whether `player` sacrificed a permanent this turn that `filter` accepted, for a filter
+    /// some card of the game asks about ([`super::Tallies::sacrifice_filters`]).
+    pub fn sacrificed_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> bool {
+        let filters = t.tallies().sacrifice_filters();
+        self.noted_kind(t, Count::SacrificedKinds, filters, filter, player)
+    }
+
+    /// Whether the permanent in `slot` entered under `player`'s control this turn as the
+    /// first permanent that `filter` accepted ([`Memo::FirstEntry`]).
+    pub fn first_to_enter(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        player: Seat,
+        filter: &Filter,
+    ) -> bool {
+        let bit = bit_of(t.tallies().entry_filters(), filter);
+        self.memos(slot).iter().any(|memo| {
+            matches!(memo, Memo::FirstEntry(under, kinds)
+                if under == player && kinds.to_i64() & bit != 0)
+        })
+    }
+
+    /// Whether the spell in `slot` was the first, and whether it was the second, spell that
+    /// `filter` accepted that its caster cast this turn ([`Memo::CastRank`]).
+    pub fn cast_rank(&self, t: &GameTable, slot: L::Slot, filter: &Filter) -> (bool, bool) {
+        let bit = bit_of(t.tallies().cast_filters(), filter);
+        self.cast_rank_memo(slot)
+            .map_or((false, false), |(first, second)| {
+                (first.to_i64() & bit != 0, second.to_i64() & bit != 0)
+            })
+    }
+
+    /// The [`Memo::CastRank`] of the spell in `slot`.
+    fn cast_rank_memo(&self, slot: L::Slot) -> Option<(L::Count, L::Count)> {
+        self.memos(slot).iter().find_map(|memo| {
+            if let Memo::CastRank(first, second) = memo {
+                Some((first, second))
+            } else {
+                None
+            }
+        })
+    }
+
+    /// The kinds of which the spell in `slot` was the first its caster cast this turn
+    /// ([`Memo::CastRank`]), if it was the first of any.
+    pub fn first_cast_kinds(&self, slot: L::Slot) -> Option<L::Count> {
+        self.cast_rank_memo(slot)
+            .and_then(|(first, _)| (first > L::Count::ZERO).then_some(first))
+    }
+
+    /// Whether the permanent in `slot` was a spell `player` cast this turn that was the first
+    /// that `filter` accepted ([`Memo::FirstCast`]).
+    pub fn first_cast_was(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        player: Seat,
+        filter: &Filter,
+    ) -> bool {
+        let bit = bit_of(t.tallies().cast_filters(), filter);
+        self.memos(slot).iter().any(|memo| {
+            matches!(memo, Memo::FirstCast(caster, kinds)
+                if caster == player && kinds.to_i64() & bit != 0)
+        })
+    }
+
+    /// Whether `player`'s `count`, a set of one bit for each of `filters`, has `filter`'s.
+    fn noted_kind(
+        &self,
+        t: &GameTable,
+        count: Count,
+        filters: &[&Filter],
+        filter: &Filter,
+        player: Seat,
+    ) -> bool {
+        let noted = self.counted(t, count, Span::ThisTurn, player).to_i64();
+        noted & bit_of(filters, filter) != 0
+    }
+}

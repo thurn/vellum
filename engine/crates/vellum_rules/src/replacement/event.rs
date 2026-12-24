@@ -573,8 +573,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     } else {
         left::Left::NOBODY
     };
-    if left::counts_sacrifices(t) {
-        left::note_sacrificed(s, t, moves.as_slice(), reasons)?;
+    if left::counts_departures(t) {
+        left::note_departures(s, t, moves.as_slice(), reasons)?;
     }
     if matches!(reasons.ordinary, Reason::Discard | Reason::RandomDiscard)
         && left::counts_discards(t)
@@ -583,9 +583,6 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     }
     if left::counts_leaving_graveyards(t) {
         left::note_left_graveyards(s, t, moves.as_slice())?;
-    }
-    if left::counts_graveyard(t) {
-        left::note_put_into_graveyards(s, t, moves.as_slice())?;
     }
     if !left.is_empty() {
         left::flag_left_battlefield(s, t, left);

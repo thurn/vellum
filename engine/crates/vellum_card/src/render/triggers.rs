@@ -3,6 +3,7 @@
 
 mod steps_player;
 pub(super) use steps_player::names_the_steps_player;
+mod acting;
 mod attackers;
 mod damage;
 mod objects;
@@ -137,7 +138,12 @@ impl Ctx {
             self.this_is_it = matches!(trigger.subject, Subject::This);
             let condition = self.intervening_condition(trigger, condition);
             self.this_is_it = false;
-            lead.push_str(if ability.condition_at_trigger_only() {
+            // A fact of the event that cannot change is said as an "if" all the same.
+            let first_cast = matches!(
+                ability.condition(),
+                Some(crate::Condition::FirstCastThisTurn { .. })
+            );
+            lead.push_str(if ability.condition_at_trigger_only() && !first_cast {
                 " while "
             } else {
                 ", if "
@@ -450,107 +456,6 @@ impl Ctx {
                 )
             }
         }
-    }
-
-    /// A trigger whose subject is the object the event happens to or the object that acts.
-    pub(super) fn object_trigger_text(&mut self, trigger: &Trigger) -> String {
-        let duration = if matches!(
-            trigger.event,
-            TriggerEvent::Attacks
-                | TriggerEvent::Dies
-                | TriggerEvent::Leaves
-                | TriggerEvent::Enters
-        ) && trigger.until == Some(Duration::EndOfTurn)
-        {
-            " this turn"
-        } else {
-            ""
-        };
-        if trigger.batched
-            && let Some(subject) = self.batched_subject(trigger, Kind::Permanent)
-        {
-            return format!("whenever {subject} {}{duration}", self.event_verb(trigger));
-        }
-        let (word, subject) = match trigger.subject {
-            Subject::This => (
-                if matches!(
-                    trigger.event,
-                    TriggerEvent::Attacks
-                        | TriggerEvent::AttacksWith(_)
-                        | TriggerEvent::AttacksWithOther(_)
-                        | TriggerEvent::AttacksAndIsntBlocked
-                        | TriggerEvent::Blocks { .. }
-                        | TriggerEvent::DealsDamage { .. }
-                        | TriggerEvent::BecomesTargetOfSpell
-                        | TriggerEvent::BecomesTargetOfSpellOrAbility
-                        | TriggerEvent::Mutates
-                        | TriggerEvent::BecomesBlocked { .. }
-                        | TriggerEvent::BlocksOrBecomesBlocked { .. }
-                        | TriggerEvent::IsDealtDamage { .. }
-                        | TriggerEvent::BecomesTapped
-                        | TriggerEvent::BecomesUntapped
-                        | TriggerEvent::Transforms
-                        | TriggerEvent::EntersOrTransformsInto
-                        | TriggerEvent::Acts(_)
-                ) {
-                    "whenever"
-                } else {
-                    "when"
-                },
-                self.this.clone(),
-            ),
-            Subject::AttachedTo => (
-                if trigger.event == TriggerEvent::DiesOrExiled
-                    || (trigger.event == TriggerEvent::Dies
-                        && matches!(self.attached, super::Attached::Aura { .. }))
-                {
-                    "when"
-                } else {
-                    "whenever"
-                },
-                self.attached_to(),
-            ),
-            // "When it dies under your control this turn": the spell has just named its target.
-            Subject::Carried(_) if trigger.whose != Players::EachPlayer => {
-                ("when", "it".to_owned())
-            }
-            // "Whenever that creature deals combat damage this turn": only a creature deals
-            // combat damage, and it may do so more than once.
-            Subject::Carried(crate::Filter::Any)
-                if matches!(trigger.event, TriggerEvent::DealsDamage { .. }) =>
-            {
-                ("whenever", "that creature".to_owned())
-            }
-            Subject::Carried(filter) => ("when", self.carried_subject(filter)),
-            Subject::AttackingYouOrYourPlaneswalkers => ("whenever", "a creature".to_owned()),
-            // A spell deals damage too (CR 120.1), so a damage source is no permanent.
-            Subject::A(crate::Filter::Whose(&Players::You))
-                if matches!(trigger.event, TriggerEvent::DealsDamage { .. }) =>
-            {
-                ("whenever", "a source you control".to_owned())
-            }
-            Subject::A(filter) => (
-                "whenever",
-                self.noun(filter, Kind::Permanent)
-                    .indefinite(Kind::Permanent),
-            ),
-            Subject::Another(filter) => (
-                "whenever",
-                format!(
-                    "another {}",
-                    self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
-                ),
-            ),
-            Subject::ThisOr(filter) => {
-                let other = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
-                ("whenever", format!("{} or another {other}", self.this))
-            }
-        };
-        let buried = self.while_buried(trigger);
-        format!(
-            "{word} {subject} {}{duration}{buried}",
-            self.event_verb(trigger)
-        )
     }
 
     /// The noun the trigger's event gives what it is about, before [`Ctx::triggered_on`]

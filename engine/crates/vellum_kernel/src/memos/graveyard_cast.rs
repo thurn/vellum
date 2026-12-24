@@ -255,6 +255,8 @@ impl<L: Layout> State<L> {
                         | Memo::Resolutions(..)
                         | Memo::AbilityUsedThisTurn(_)
                         | Memo::DiscardedOn { .. }
+                        | Memo::FirstCast(..)
+                        | Memo::FirstEntry(..)
                 )
             });
             self.settle_ended(done);

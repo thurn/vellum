@@ -9,10 +9,22 @@ use crate::trigger::{Subject, Trigger, TriggerEvent};
 impl Ctx {
     /// A trigger whose subject is the object the event happens to or the object that acts.
     pub(in crate::render) fn object_trigger_text(&mut self, trigger: &Trigger) -> String {
+        let duration = if matches!(
+            trigger.event,
+            TriggerEvent::Attacks
+                | TriggerEvent::Dies
+                | TriggerEvent::Leaves
+                | TriggerEvent::Enters
+        ) && trigger.until == Some(Duration::EndOfTurn)
+        {
+            " this turn"
+        } else {
+            ""
+        };
         if trigger.batched
             && let Some(subject) = self.batched_subject(trigger, Kind::Permanent)
         {
-            return format!("whenever {subject} {}", self.event_verb(trigger));
+            return format!("whenever {subject} {}{duration}", self.event_verb(trigger));
         }
         let (word, subject) = match trigger.subject {
             Subject::This => (
@@ -57,14 +69,21 @@ impl Ctx {
             Subject::Carried(_) if trigger.whose != Players::EachPlayer => {
                 ("when", "it".to_owned())
             }
-            Subject::Carried(filter) => (
-                "when",
-                format!(
-                    "that {}",
-                    self.noun(filter, Kind::Permanent).singular(Kind::Permanent)
-                ),
-            ),
+            // "Whenever that creature deals combat damage this turn": only a creature deals
+            // combat damage, and it may do so more than once.
+            Subject::Carried(crate::Filter::Any)
+                if matches!(trigger.event, TriggerEvent::DealsDamage { .. }) =>
+            {
+                ("whenever", "that creature".to_owned())
+            }
+            Subject::Carried(filter) => ("when", self.carried_subject(filter)),
             Subject::AttackingYouOrYourPlaneswalkers => ("whenever", "a creature".to_owned()),
+            // A spell deals damage too (CR 120.1), so a damage source is no permanent.
+            Subject::A(crate::Filter::Whose(&Players::You))
+                if matches!(trigger.event, TriggerEvent::DealsDamage { .. }) =>
+            {
+                ("whenever", "a source you control".to_owned())
+            }
             Subject::A(filter) => (
                 "whenever",
                 self.noun(filter, Kind::Permanent)
@@ -82,15 +101,10 @@ impl Ctx {
                 ("whenever", format!("{} or another {other}", self.this))
             }
         };
-        let duration = if matches!(
-            trigger.event,
-            TriggerEvent::Attacks | TriggerEvent::Dies | TriggerEvent::Leaves
-        ) && trigger.until == Some(Duration::EndOfTurn)
-        {
-            " this turn"
-        } else {
-            ""
-        };
-        format!("{word} {subject} {}{duration}", self.event_verb(trigger))
+        let buried = self.while_buried(trigger);
+        format!(
+            "{word} {subject} {}{duration}{buried}",
+            self.event_verb(trigger)
+        )
     }
 }

@@ -36,6 +36,7 @@ impl Count {
             Tally::CombatDamageTaken => Some(Count::CombatDamageTaken),
             Tally::CardsLeftGraveyard => Some(Count::CardsLeftGraveyard),
             Tally::ExhaustActivations => Some(Count::ExhaustActivations),
+            Tally::CreaturesExiled => Some(Count::CreaturesExiled),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -67,11 +68,12 @@ impl TurnFlag {
             | Tally::Crimes
             | Tally::ManaSpentOnSpells
             | Tally::PermanentsSacrificed
+            | Tally::CreaturesExiled
             | Tally::LandsEntered
             | Tally::CardsDiscarded
+            | Tally::CardsLeftGraveyard
             | Tally::ArtifactsEntered
             | Tally::CombatDamageTaken
-            | Tally::CardsLeftGraveyard
             | Tally::ExhaustActivations
             | Tally::CreaturesEntered
             | Tally::EnteredMatching(_) => None,

@@ -67,6 +67,10 @@ pub const SMALL_PLACES: usize = 5;
 /// The place of each count of each span a game keeps, and which places of this turn are
 /// copied to which of last turn as the turn ends: a part of the game's table.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate question of the game's cards"
+)]
 pub struct Tallies {
     /// By [`pair`], the place of the count of the span, if a card of the game reads it.
     places: [Option<u8>; TALLY_PLACES],
@@ -96,6 +100,42 @@ pub struct Tallies {
     /// The filters of the sources the cards of the game ask whether one dealt a player combat
     /// damage this turn ([`Tallies::damager_filters`]).
     damager_filters: Vec<&'static Filter>,
+    /// The filters of the permanents the cards of the game ask whether one entered this turn
+    /// ([`Tallies::entry_filters`]).
+    entry_filters: Vec<&'static Filter>,
+    /// The filters of the permanents the cards of the game ask whether a player sacrificed
+    /// this turn ([`Tallies::sacrifice_filters`]).
+    sacrifice_filters: Vec<&'static Filter>,
+    /// Whether some card asks whether another permanent entered ([`Tallies::ranks_entries`]).
+    ranks_entries: bool,
+    /// Whether some card asks whether a spell was the first of a kind
+    /// ([`Tallies::asks_first_casts`]).
+    first_casts: bool,
+    /// Whether some card asks that without counting the spell it was
+    /// ([`Tallies::ranks_casts`]).
+    ranks_casts: bool,
+}
+
+/// What the cards of a game ask about what happened earlier in the turn: the filters of each
+/// question, each once, in the order the cards name them.
+#[derive(Default)]
+pub(crate) struct HistoryFilters {
+    /// The kinds of spell cast, those of a "first spell" question among them.
+    pub(crate) cast: Vec<&'static Filter>,
+    /// The kinds of attacker declared.
+    pub(crate) attack: Vec<&'static Filter>,
+    /// The kinds of source that dealt a player combat damage.
+    pub(crate) damager: Vec<&'static Filter>,
+    /// The kinds of permanent that entered.
+    pub(crate) entry: Vec<&'static Filter>,
+    /// The kinds of permanent sacrificed.
+    pub(crate) sacrifice: Vec<&'static Filter>,
+    /// Whether some card asks whether another permanent entered.
+    pub(crate) ranks_entries: bool,
+    /// Whether some card asks whether a spell was the first of a kind.
+    pub(crate) first_casts: bool,
+    /// Whether some card asks that without counting the spell it was.
+    pub(crate) ranks_casts: bool,
 }
 
 /// The index of `count` of `span` in [`Tallies::places`]: none for [`Span::ThisGame`], which
@@ -122,14 +162,18 @@ impl Tallies {
         cast_filters: Vec::new(),
         attack_filters: Vec::new(),
         damager_filters: Vec::new(),
+        entry_filters: Vec::new(),
+        sacrifice_filters: Vec::new(),
+        ranks_entries: false,
+        first_casts: false,
+        ranks_casts: false,
     };
 
     /// The places of a game whose cards have `can`'s capabilities and read the counts of
     /// `reads`. Reading a count of last turn reads it of this turn too, since last turn's is
     /// this turn's as the turn ended. `layers` says whether a static ability reads a tally as
-    /// its layer applies, `cast_filters`, `attack_filters` and `damager_filters` are the
-    /// kinds of spell cast, of attacker declared and of source of combat damage that a card asks
-    /// about, and `matching`
+    /// its layer applies, `history` is what the cards ask about earlier in the turn, and
+    /// `matching`
     /// are the rule changes that count the spells their filters accept. `counted_casts` are the
     /// filters of the triggers that do, at most [`CAST_FILTER_PLACES`], and `entered` those of the
     /// permanents a card counts as they enter, at most [`ENTERED_FILTER_PLACES`].
@@ -137,16 +181,21 @@ impl Tallies {
         can: impl Fn(Capability) -> bool,
         reads: &[(Count, Span)],
         layers: bool,
-        [cast_filters, attack_filters, damager_filters]: [Vec<&'static Filter>; 3],
+        history: HistoryFilters,
         matching: Rules,
         counted_casts: Vec<Filter>,
         entered: Vec<&'static Filter>,
     ) -> Tallies {
         let mut tallies = Tallies::NONE;
         tallies.layers = layers;
-        tallies.cast_filters = cast_filters;
-        tallies.attack_filters = attack_filters;
-        tallies.damager_filters = damager_filters;
+        tallies.cast_filters = history.cast;
+        tallies.attack_filters = history.attack;
+        tallies.damager_filters = history.damager;
+        tallies.entry_filters = history.entry;
+        tallies.sacrifice_filters = history.sacrifice;
+        tallies.ranks_entries = history.ranks_entries;
+        tallies.first_casts = history.first_casts;
+        tallies.ranks_casts = history.ranks_casts;
         for count in Count::ALL {
             if count.capability().is_some_and(&can) {
                 tallies.places[2 * count.index()] = Some(place(count.index()));
@@ -216,6 +265,7 @@ impl Tallies {
             Count::LandsEntered,
             Count::CreaturesEntered,
             Count::ArtifactsEntered,
+            Count::EnteredKinds,
         ]
         .iter()
         .any(|&count| self.place(count, Span::ThisTurn).is_some())
@@ -278,8 +328,8 @@ impl Tallies {
     }
 
     /// Whether a card of the game reads how many lands, creatures, artifacts or permanents a
-    /// filter accepts entered the battlefield under a player's control this turn, so that each
-    /// arrival is counted.
+    /// filter accepts entered the battlefield under a player's control this turn, or which
+    /// kinds of permanent did, so that each arrival is noted.
     #[inline]
     pub const fn counts_entered(&self) -> bool {
         self.entered
@@ -315,6 +365,44 @@ impl Tallies {
     #[inline]
     pub fn damager_filters(&self) -> &[&'static Filter] {
         &self.damager_filters
+    }
+
+    /// The filters of the permanents the cards of the game ask whether one entered under a
+    /// player's control this turn (`vellum_card`'s `Condition::EnteredThisTurnUnder`), each
+    /// once. A filter's position is its bit in [`Count::EnteredKinds`].
+    #[inline]
+    pub fn entry_filters(&self) -> &[&'static Filter] {
+        &self.entry_filters
+    }
+
+    /// The filters of the permanents the cards of the game ask whether a player sacrificed
+    /// this turn (`vellum_card`'s `Condition::SacrificedThisTurn`), each once. A filter's
+    /// position is its bit in [`Count::SacrificedKinds`].
+    #[inline]
+    pub fn sacrifice_filters(&self) -> &[&'static Filter] {
+        &self.sacrifice_filters
+    }
+
+    /// Whether a card of the game asks whether another permanent entered, so that each
+    /// permanent remembers which kinds it was the first to enter as.
+    #[inline]
+    pub const fn ranks_entries(&self) -> bool {
+        self.ranks_entries
+    }
+
+    /// Whether a card of the game asks whether a spell was the first of a kind its caster cast
+    /// this turn (`vellum_card`'s `Condition::FirstCastThisTurn`), so that each spell
+    /// remembers which kinds it was.
+    #[inline]
+    pub const fn asks_first_casts(&self) -> bool {
+        self.first_casts
+    }
+
+    /// Whether such a card leaves out the spell it was itself, so that a second spell of a
+    /// kind is noted too and a permanent remembers which kinds its spell was the first of.
+    #[inline]
+    pub const fn ranks_casts(&self) -> bool {
+        self.ranks_casts
     }
 }
 

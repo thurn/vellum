@@ -672,6 +672,11 @@ fn put_copy<L: Layout>(
 ) -> Result<L::Slot, Full> {
     let (s, t) = (&mut *game.state, game.table);
     let original = from.filter(|&original| s.is_current(original));
+    // A spell that has left the stack is copied as it last was there (see CR 608.2h).
+    let departed_gift = from
+        .filter(|_| original.is_none())
+        .and_then(|spell| s.departed_spell(spell))
+        .and_then(|row| row.colors_and_gift.gift_to());
     let kicked = original.map_or(L::Count::ZERO, |original| {
         casting::times_kicked(s, t, original.slot)
     });
@@ -715,6 +720,8 @@ fn put_copy<L: Layout>(
     // And the opponent promised its gift.
     if let Some(original) = original {
         casting::gift::copy(s, t, original.slot, slot)?;
+    } else if let Some(opponent) = departed_gift {
+        s.remember(slot, Memo::GiftTo(opponent))?;
     }
     s.put_on_stack(game.sink, copy)?;
     // CR 707.10: "A copy of a spell or ability copies both the characteristics of the spell

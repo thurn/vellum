@@ -315,6 +315,40 @@ pub enum Condition {
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     YouDiscarded(Objects),
+    /// "If a Bird, Frog, Otter, or Rat entered the battlefield under your control this turn"
+    /// (Lilypad Village), and with `another`, "if another creature entered ..." (Waterspout
+    /// Warden): at least one of `players` had a permanent enter under their control this turn
+    /// that `filter` accepted as it entered, whatever happened to it afterwards
+    /// ([CR 603.6a]): "Enters-the-battlefield abilities trigger when a permanent enters the
+    /// battlefield." `another` does not count the asking object itself. The filter is read as
+    /// the card prints it.
+    ///
+    /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
+    EnteredThisTurnUnder {
+        players: Players,
+        filter: &'static Filter,
+        another: bool,
+    },
+    /// "If you've sacrificed a Food this turn" (Bonecache Overseer): at least one of the
+    /// players sacrificed this turn a permanent that the filter accepted as it last existed on
+    /// the battlefield ([CR 701.21a]): "To sacrifice a permanent, its controller moves it from
+    /// the battlefield directly to its owner's graveyard."
+    ///
+    /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+    SacrificedThisTurn(Players, &'static Filter),
+    /// "If it's the first instant spell, the first sorcery spell, or the first Otter spell other
+    /// than Alania you've cast this turn" (Alania, Divergent Storm): the spell that triggered
+    /// the ability was, for one of `filters`, the first its caster cast this turn that the
+    /// filter accepted as it became cast ([CR 601.2i]): "the spell becomes cast." With
+    /// `besides_this`, the spell that became the asking permanent is not counted. It is a fact
+    /// of the event that cannot change, so the ability says it with
+    /// [`crate::Ability::triggers_while`].
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    FirstCastThisTurn {
+        filters: &'static [Filter],
+        besides_this: bool,
+    },
 }
 
 impl Condition {
@@ -328,7 +362,8 @@ impl Condition {
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
-            | Condition::HasChosenName(_) => true,
+            | Condition::HasChosenName(_)
+            | Condition::FirstCastThisTurn { .. } => true,
             Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::AbilityNotUsedThisTurn
@@ -354,7 +389,9 @@ impl Condition {
             | Condition::CastSpellOfColor(players, _)
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
-            | Condition::DealtCombatDamageBy { players, .. } => players.needs_a_resolution(),
+            | Condition::DealtCombatDamageBy { players, .. }
+            | Condition::EnteredThisTurnUnder { players, .. }
+            | Condition::SacrificedThisTurn(players, _) => players.needs_a_resolution(),
             Condition::Compare(left, _, right) => {
                 left.needs_a_resolution() || right.needs_a_resolution()
             }
@@ -403,7 +440,8 @@ impl Condition {
             | Condition::TributeNotPaid
             | Condition::ItIs(_)
             | Condition::FirstOfTurn(_)
-            | Condition::MeldPair(_) => false,
+            | Condition::MeldPair(_)
+            | Condition::FirstCastThisTurn { .. } => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.names_paid(),
                 None => false,
@@ -421,7 +459,9 @@ impl Condition {
             | Condition::CastSpellOfColor(players, _)
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
-            | Condition::DealtCombatDamageBy { players, .. } => players.names_paid(),
+            | Condition::DealtCombatDamageBy { players, .. }
+            | Condition::EnteredThisTurnUnder { players, .. }
+            | Condition::SacrificedThisTurn(players, _) => players.names_paid(),
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
             Condition::Is(objects, _)
             | Condition::EnteredThisTurn(objects)
@@ -516,7 +556,10 @@ impl Condition {
                 | Condition::CastSpellOfColor(..)
                 | Condition::CastSpellThisTurn(..)
                 | Condition::AttackedWith(..)
-                | Condition::DealtCombatDamageBy { .. } => false,
+                | Condition::DealtCombatDamageBy { .. }
+                | Condition::EnteredThisTurnUnder { .. }
+                | Condition::SacrificedThisTurn(..)
+                | Condition::FirstCastThisTurn { .. } => false,
             }
     }
 }

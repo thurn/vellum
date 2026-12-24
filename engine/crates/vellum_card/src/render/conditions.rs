@@ -10,7 +10,6 @@ use crate::{TurnPhase, TurnPoint};
 use designations::holding;
 pub(super) use designations::{taking, time_of_day};
 use turn_history::cast_zone;
-use without_you::without_you;
 
 /// Echo's intervening "if" (CR 702.30a).
 const ECHO_DUE: &str =
@@ -20,6 +19,7 @@ mod controls;
 mod counters;
 mod designations;
 mod fewest;
+mod has;
 mod is;
 mod moved;
 mod players_who;
@@ -169,6 +169,18 @@ impl Ctx {
             Condition::DealtCombatDamageBy { players, sources } => {
                 self.dealt_combat_damage_by(players, *sources, true)
             }
+            Condition::EnteredThisTurnUnder {
+                players,
+                filter,
+                another,
+            } => self.entered_under(players, *filter, another, true),
+            Condition::SacrificedThisTurn(players, filter) => {
+                self.sacrificed_this_turn(players, *filter, true)
+            }
+            Condition::FirstCastThisTurn {
+                filters,
+                besides_this,
+            } => self.first_cast(filters, besides_this, true),
             Condition::MeldPair(partner) => {
                 let noun = self.noun(partner, Kind::Permanent);
                 format!(
@@ -182,7 +194,14 @@ impl Ctx {
             Condition::All(conditions) => self.all_conditions(conditions),
             Condition::Any(conditions) => {
                 let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();
-                list(&each, "or")
+                // "Activate only if [this] or if you've sacrificed a Food this turn."
+                if let [_, Condition::SacrificedThisTurn(..)] = conditions
+                    && let [first, second] = each.as_slice()
+                {
+                    format!("{first} or if {second}")
+                } else {
+                    list(&each, "or")
+                }
             }
         }
     }
@@ -355,6 +374,18 @@ impl Ctx {
             Condition::DealtCombatDamageBy { players, sources } => {
                 self.dealt_combat_damage_by(players, *sources, false)
             }
+            Condition::EnteredThisTurnUnder {
+                players,
+                filter,
+                another,
+            } => self.entered_under(players, *filter, another, false),
+            Condition::SacrificedThisTurn(players, filter) => {
+                self.sacrificed_this_turn(players, *filter, false)
+            }
+            Condition::FirstCastThisTurn {
+                filters,
+                besides_this,
+            } => self.first_cast(filters, besides_this, false),
             Condition::Not(inner) => self.condition(*inner),
             Condition::Compare(left, comparison, right)
                 if let Some(inverted) = invert_comparison(comparison)
@@ -567,6 +598,13 @@ impl Ctx {
                     "there are {many} different kinds of counters among {among}"
                 ))
             }
+            // "There are four or more card types among cards exiled with this creature".
+            Amount::Distinct(crate::effect::Quality::CardType, &Objects::ExiledWithThis) => {
+                Some(format!(
+                    "there are {many} card types among cards exiled with {}",
+                    self.objects(Objects::This)
+                ))
+            }
             // Coven: "you control three or more creatures with different powers", and Field of
             // the Dead's "seven or more lands with different names".
             Amount::Distinct(quality, objects) => {
@@ -647,88 +685,6 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent => None,
-        }
-    }
-
-    /// What a player has, as "[player] [controls] [lands]" says it, for an amount about
-    /// you: the permanents you control, your life, the cards in your hand.
-    fn holding(&mut self, amount: Amount) -> Option<(&'static str, String)> {
-        match amount {
-            Amount::Count(Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            }) => {
-                let rest = without_you(*filter)?;
-                Some((
-                    "control",
-                    self.noun(rest, Kind::Permanent).plural(Kind::Permanent),
-                ))
-            }
-            Amount::Count(Objects::InZoneOf {
-                zone,
-                players: Players::You,
-                filter,
-            }) => {
-                let noun = self
-                    .noun(*filter, Kind::Card(None))
-                    .plural(Kind::Card(None));
-                Some(("have", format!("{noun} in {}", zone_name(*zone))))
-            }
-            Amount::Count(Objects::All {
-                zone: Zone::Hand,
-                filter,
-            }) => {
-                let rest = without_you(*filter)?;
-                let noun = self.noun(rest, Kind::Card(None)).plural(Kind::Card(None));
-                Some(("have", format!("{noun} in hand")))
-            }
-            Amount::Life(Players::You) => Some(("have", "life".to_owned())),
-            Amount::Fixed(_)
-            | Amount::X
-            | Amount::ThatMany
-            | Amount::Carried
-            | Amount::ThoseOf(_)
-            | Amount::Count(_)
-            | Amount::Times(..)
-            | Amount::DividedBy { .. }
-            | Amount::Half { .. }
-            | Amount::Plus(..)
-            | Amount::Difference(..)
-            | Amount::Sum(..)
-            | Amount::Greatest(..)
-            | Amount::Distinct(..)
-            | Amount::Party(_)
-            | Amount::Power(_)
-            | Amount::Toughness(_)
-            | Amount::Devoured(_)
-            | Amount::Blockers { .. }
-            | Amount::Divided { .. }
-            | Amount::PlayersAttacked
-            | Amount::UnspentMana(_)
-            | Amount::ExcessDamage(_)
-            | Amount::GreatestSharingCreatureType(_)
-            | Amount::ManaValue(_)
-            | Amount::ColorsOf(_)
-            | Amount::CreatureTypesOf(_)
-            | Amount::AtMost(..)
-            | Amount::Counters(..)
-            | Amount::AllCounters(_)
-            | Amount::PlayerCounters(..)
-            | Amount::Life(_)
-            | Amount::Most(..)
-            | Amount::Fewest(..)
-            | Amount::PlayersWho(..)
-            | Amount::Devotion { .. }
-            | Amount::If { .. }
-            | Amount::Speed(_)
-            | Amount::StartingLife(_)
-            | Amount::Tally(..)
-            | Amount::TimesResolvedThisTurn
-            | Amount::SpellsCastBefore
-            | Amount::TimesReplicated
-            | Amount::TimesKicked
-            | Amount::ColorsSpent
-            | Amount::ManaSpent(_) => None,
         }
     }
 }

@@ -12,6 +12,7 @@ use super::super::TableError;
 use super::face::counter_capabilities;
 use super::{Capabilities, Capability};
 use crate::rule_changes::Unchecked;
+use crate::trackers::HistoryFilters;
 use crate::trackers::{Count, TurnFlag};
 
 /// The facts an ability reads and the counter capabilities of any counters it places, whether
@@ -29,7 +30,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     {
         found |= Capability::XTargets.bit();
     }
-    if ability.targets().iter().any(|spec| spec.sharing.is_some()) {
+    if ability.targets().iter().any(|spec| {
+        spec.sharing.is_some() || spec.different == Some(vellum_card::Quality::Controller)
+    }) {
         found |= Capability::SharingTargets.bit();
     }
     // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
@@ -142,7 +145,11 @@ fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
         Limit::PowerUp => {
             used | Capability::AbilityCostReduction.bit() | Capability::EnteredThisTurn.bit()
         }
-        Limit::None | Limit::OnceEachTurn | Limit::DoOnceEachTurn | Limit::Exhaust => used,
+        Limit::None
+        | Limit::OnceEachTurn
+        | Limit::DoOnceEachTurn
+        | Limit::Exhaust
+        | Limit::Once => used,
     }
 }
 
@@ -152,6 +159,7 @@ pub(super) fn facts_read_by_condition(condition: &Condition) -> Capabilities {
     found
 }
 
+#[allow(clippy::too_many_lines, reason = "one arm per entry")]
 fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
     match node {
         Node::Condition(Condition::AbilityNotUsedThisTurn) => Capability::AbilityUsedThisTurn.bit(),
@@ -267,7 +275,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
 fn facts_of_the_turn(condition: &Condition) -> Capabilities {
     if matches!(condition, Condition::CastSpellOfColor(..)) {
         Capability::SpellColorsCast.bit()
-    } else if matches!(condition, Condition::CastSpellThisTurn(..)) {
+    } else if matches!(
+        condition,
+        Condition::CastSpellThisTurn(..) | Condition::FirstCastThisTurn { .. }
+    ) {
         Capability::TracksSpellCasts.bit()
     } else if matches!(condition, Condition::DealtCombatDamageBy { .. }) {
         Capability::CombatDamageDealt.bit()
@@ -353,31 +364,65 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
     (reads, layers)
 }
 
-/// The filters of the spells the cards of `defs` ask whether a player cast this turn
-/// ([`Condition::CastSpellThisTurn`]), those of the attackers they ask whether a player
-/// declared ([`Condition::AttackedWith`]) and those of the sources they ask whether one dealt a
-/// player combat damage ([`Condition::DealtCombatDamageBy`]), each once, in the order the cards name them.
-pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> [Vec<&'static Filter>; 3] {
-    let mut filters = [Vec::new(), Vec::new(), Vec::new()];
+/// What the cards of `defs` ask about what happened earlier in the turn: the filters of the
+/// spells cast ([`Condition::CastSpellThisTurn`], [`Condition::FirstCastThisTurn`]), of the
+/// attackers declared ([`Condition::AttackedWith`]), of the sources that dealt a player combat
+/// damage ([`Condition::DealtCombatDamageBy`]), of the permanents that entered
+/// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
+/// ([`Condition::SacrificedThisTurn`]), each once, in the order the cards name them.
+pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> HistoryFilters {
+    fn add(filters: &mut Vec<&'static Filter>, filter: &'static Filter) {
+        if !filters.contains(&filter) {
+            filters.push(filter);
+        }
+    }
+    let mut found = HistoryFilters::default();
     for def in defs {
-        def.walk(&mut |node| {
-            let (of, filter) = match node {
-                Node::Condition(&Condition::CastSpellThisTurn(_, filter)) => (0, filter),
-                Node::Condition(&Condition::AttackedWith(_, filter)) => (1, filter),
-                Node::Condition(&Condition::DealtCombatDamageBy { sources, .. }) => (2, sources),
-                Node::Filter(_)
-                | Node::Amount(_)
-                | Node::Condition(_)
-                | Node::Objects(_)
-                | Node::Players(_)
-                | Node::PlacedCounter(_) => return,
-            };
-            if !filters[of].contains(&filter) {
-                filters[of].push(filter);
+        def.walk(&mut |node| match node {
+            Node::Condition(&Condition::CastSpellThisTurn(_, filter)) => {
+                add(&mut found.cast, filter);
             }
+            Node::Condition(&Condition::AttackedWith(_, filter)) => {
+                add(&mut found.attack, filter);
+            }
+            Node::Condition(&Condition::DealtCombatDamageBy { sources, .. }) => {
+                add(&mut found.damager, sources);
+            }
+            Node::Condition(&Condition::EnteredThisTurnUnder {
+                filter, another, ..
+            }) => {
+                add(&mut found.entry, filter);
+                found.ranks_entries |= another;
+            }
+            Node::Condition(&Condition::SacrificedThisTurn(_, filter)) => {
+                add(&mut found.sacrifice, filter);
+            }
+            Node::Condition(&Condition::FirstCastThisTurn {
+                filters,
+                besides_this,
+            }) => {
+                for filter in filters {
+                    add(&mut found.cast, filter);
+                }
+                found.first_casts = true;
+                found.ranks_casts |= besides_this;
+            }
+            Node::Filter(_)
+            | Node::Amount(_)
+            | Node::Condition(_)
+            | Node::Objects(_)
+            | Node::Players(_)
+            | Node::PlacedCounter(_) => {}
         });
     }
-    filters
+    found
+}
+
+/// Adds the count of this turn to `reads`, once.
+fn read_this_turn(reads: &mut Vec<(Count, Span)>, count: Count) {
+    if !reads.contains(&(count, Span::ThisTurn)) {
+        reads.push((count, Span::ThisTurn));
+    }
 }
 
 /// The filter of each trigger of the cards of `defs` on the nth spell it accepts that a player
@@ -460,11 +505,20 @@ fn tally_reader<'a>(
             if !reads.contains(&read) {
                 reads.push(read);
             }
-        } else if let Node::Condition(Condition::DealtCombatDamageBy { .. }) = node {
-            let read = (Count::CombatDamagerKinds, Span::ThisTurn);
-            if !reads.contains(&read) {
-                reads.push(read);
+        } else if let Node::Condition(&Condition::EnteredThisTurnUnder { another, .. }) = node {
+            read_this_turn(reads, Count::EnteredKinds);
+            if another {
+                read_this_turn(reads, Count::EnteredKindsAgain);
             }
+        } else if let Node::Condition(Condition::SacrificedThisTurn(..)) = node {
+            read_this_turn(reads, Count::SacrificedKinds);
+        } else if let Node::Condition(&Condition::FirstCastThisTurn { besides_this, .. }) = node {
+            read_this_turn(reads, Count::SpellKindsCast);
+            if besides_this {
+                read_this_turn(reads, Count::SpellKindsCastAgain);
+            }
+        } else if let Node::Condition(Condition::DealtCombatDamageBy { .. }) = node {
+            read_this_turn(reads, Count::CombatDamagerKinds);
         } else if let Node::Condition(Condition::BentAll(_)) = node {
             if !reads.contains(&(Count::Bends, Span::ThisTurn)) {
                 reads.push((Count::Bends, Span::ThisTurn));

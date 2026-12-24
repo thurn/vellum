@@ -17,7 +17,7 @@ use crate::bitboard::Bitboard;
 use vellum_card::definition::Shape;
 
 use crate::PlayerSet;
-use crate::card::{Ability, AbilityKind, CastingKind, CastingOption, Face, FaceIx, Stop};
+use crate::card::{Ability, CastingKind, CastingOption, Face, FaceIx, Stop};
 use crate::casting;
 use crate::chance;
 use crate::decision::{Answers, Choice, Decision, Outcome, StallReason};
@@ -30,10 +30,11 @@ use crate::resolution::Resolution;
 use crate::scratch::Scratch;
 use crate::stack::{batch, trigger};
 use crate::state::{
-    Pending, PendingTrigger, Shares, StackEntry, StackItem, State, TargetPlaces, Zone, placed,
+    Pending, Shares, StackEntry, State, TargetPlaces, Zone,
 };
 use crate::table::{Capability, GameTable};
 use crate::{interpret, replacement};
+use vellum_kernel::memos::Memo;
 use vellum_kernel::stacks::TriggerBatch as _;
 
 mod bestow;
@@ -41,7 +42,11 @@ mod cast_for;
 mod cast_memories;
 mod designations;
 pub(crate) mod immediate;
+mod legality;
 pub(crate) mod restarted;
+
+pub(super) use legality::condition_fails;
+pub use legality::legal_targets;
 
 /// Resolves the top of the stack, or continues a paused resolution with its record.
 ///
@@ -407,67 +412,6 @@ pub(crate) fn replay_to_question<'a, L: Layout>(
     Ok(spare)
 }
 
-/// The targets of `entry` that are still legal as it begins to resolve, by their places in
-/// the entry's list
-/// ([CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)): "If the spell or ability
-/// specifies targets, it checks whether the targets are still legal." Found once: whether it
-/// resolves at all and what effect data may act on both read this.
-pub fn legal_targets<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    entry: &StackEntry<L>,
-    ability: &Ability,
-) -> TargetPlaces<L> {
-    if entry.targets.is_empty() {
-        return TargetPlaces::default();
-    }
-    if t.can(crate::table::Capability::ModalSpells)
-        && let Some(modal) = ability.modes()
-    {
-        return casting::modal::legal_targets(s, t, entry, modal);
-    }
-    let mut legal = TargetPlaces::default();
-    for (place, target) in placed(entry.targets.as_slice()) {
-        if casting::still_legal(s, t, entry, ability, target) {
-            legal.insert(place);
-        }
-    }
-    legal
-}
-
-/// Whether a triggered ability's intervening "if" no longer holds as it resolves
-/// (see [CR 603.4](https://yawgatog.com/resources/magic-rules/#R6034)): "If the ability triggers,
-/// it checks the stated condition again as it resolves. If the condition isn't true at that
-/// time, the ability is removed from the stack and does nothing."
-pub(super) fn condition_fails<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    entry: &StackEntry<L>,
-    ability: &Ability,
-) -> bool {
-    if ability.kind() != AbilityKind::Triggered || ability.condition().is_none() {
-        return false;
-    }
-    // A "while" condition is part of the event that already happened.
-    if ability.condition_settled_at_trigger() {
-        return false;
-    }
-    let StackItem::Triggered { of, info } = entry.item else {
-        unreachable!("a triggered ability's entry");
-    };
-    !interpret::condition_holds(
-        s,
-        t,
-        &PendingTrigger {
-            of,
-            info,
-            words: Some(entry.words),
-            batch: entry.batch,
-        },
-        ability,
-    )
-}
-
 /// Resolves the top of `s`'s stack, answering from `answered`'s record and then
 /// `answers`. Returns the question it paused at, if it did: one its body asked, or a
 /// replacement effect's choice somewhere below it, which stops the run from any depth
@@ -715,6 +659,10 @@ pub(super) fn enter_battlefield<L: Layout>(
     }
     how.kicked = casting::times_kicked(s, t, spell.slot);
     let gift = casting::gift::promised(s, t, spell.slot);
+    // Read while it is still the spell, for the permanent to remember.
+    let first_cast = (t.tallies().ranks_casts())
+        .then(|| s.first_cast_kinds(spell.slot))
+        .flatten();
     if t.can(Capability::SneakWindow) && how.paid.contains(CastingKind::Sneak) {
         crate::zones::sneak_entry(s, spell, entry.controller(), &mut how);
     }
@@ -737,6 +685,12 @@ pub(super) fn enter_battlefield<L: Layout>(
     }
     if let Some(opponent) = gift {
         casting::gift::remember(s, spell.slot, opponent)?;
+    }
+    if let Some(kinds) = first_cast
+        && let Some(permanent) = s.permanent_at(spell.slot)
+    {
+        let caster = entry.controller();
+        s.remember(permanent.slot(), Memo::FirstCast(caster, kinds))?;
     }
     Ok(())
 }
