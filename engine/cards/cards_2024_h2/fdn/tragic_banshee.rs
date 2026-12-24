@@ -5,6 +5,7 @@
 //! Morbid — When this creature enters, target creature an opponent controls gets -1/-1 until end of
 //! turn. If a creature died this turn, that creature gets -13/-13 until end of turn instead.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

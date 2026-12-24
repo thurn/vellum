@@ -7,6 +7,7 @@
 //! graveyard.)
 //! Threshold — This creature gets +2/+1 as long as there are seven or more cards in your graveyard.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! {2}{B}, Sacrifice this enchantment: Target opponent loses X life, where X is the amount of life
 //! you gained this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

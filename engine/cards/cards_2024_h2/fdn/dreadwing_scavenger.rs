@@ -7,6 +7,7 @@
 //! Threshold — This creature gets +1/+1 and has deathtouch as long as there are seven or more cards
 //! in your graveyard.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = sequence(&[draw(you(), 1), discard(you(), 1)]);

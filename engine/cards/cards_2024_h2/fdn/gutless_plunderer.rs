@@ -7,6 +7,7 @@
 //! library. You may put one of those cards back on top of your library. Put the rest into your
 //! graveyard.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

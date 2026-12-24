@@ -5,6 +5,7 @@
 //! This creature doesn't untap during your untap step.
 //! Morbid — At the beginning of each end step, if a creature died this turn, untap this creature.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

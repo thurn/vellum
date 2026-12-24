@@ -6,6 +6,7 @@
 //! • You gain 2 life.
 //! • You draw a card and you lose 1 life.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
