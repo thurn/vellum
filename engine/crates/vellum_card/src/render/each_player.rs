@@ -71,6 +71,7 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer

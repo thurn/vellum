@@ -41,6 +41,7 @@ impl Effect {
             | Effect::PutOntoAttached { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::EachMayPay { .. }
             | Effect::LoseLifeUnlessEach { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
@@ -293,6 +294,7 @@ impl Effect {
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::EachMayPay { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::ForEachPlayer { .. }

@@ -142,11 +142,11 @@ fn put_into_graveyards<L: Layout>(
     Ok([died, descended])
 }
 
-/// Whether a card of the game reads the creatures that died, the descents, the creatures exiled
-/// or the permanents sacrificed this turn: four loads of the table.
+/// Whether a card of the game reads the creatures that died, the descents, the creatures exiled,
+/// the permanents sacrificed or the kinds of creature that died this turn: one load of the table.
 #[inline]
 pub(super) fn counts_departures(t: &GameTable) -> bool {
-    counts_graveyard(t) || counts_exiled(t) || counts_sacrifices(t)
+    t.tallies().notes_departures()
 }
 
 /// Notes the creatures of the batch that die or are exiled, the permanents sacrificed and the
@@ -165,6 +165,17 @@ pub(super) fn note_departures<L: Layout>(
     let sacrificed =
         (counts_sacrifices(t).then(|| sacrificed(s, t, moves, reasons))).transpose()?;
     let buried = (counts_graveyard(t).then(|| put_into_graveyards(s, t, moves))).transpose()?;
+    let died = (!t.tallies().death_filters().is_empty())
+        .then(|| died_kinds(s, t, moves))
+        .transpose()?;
+    if let Some(died) = died {
+        for player in s.players().in_seat_order() {
+            let kinds = died[player.index()];
+            if !kinds.is_zero() {
+                s.note_died_kinds(t, player, kinds)?;
+            }
+        }
+    }
     if let Some(exiled) = exiled {
         write_counts(s, t, Count::CreaturesExiled, &exiled)?;
     }
@@ -182,6 +193,32 @@ pub(super) fn note_departures<L: Layout>(
         write_counts(s, t, Count::Descended, &descended)?;
     }
     Ok(())
+}
+
+/// The kinds of creature the batch puts into a graveyard from the battlefield under each player's
+/// control, of those a card asks about, a bit each (see [CR 700.4]). A token dies too, and each
+/// creature is read as it last existed on the battlefield. `dest` is where replacement effects
+/// send it, so one exiled instead does not die.
+///
+/// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+fn died_kinds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+) -> Result<L::PerPlayer<L::Count>, Full> {
+    let mut died: L::PerPlayer<L::Count> = Table::filled(L::Count::ZERO);
+    for &(slot, from, dest, _, _) in moves {
+        if from == Zone::Battlefield
+            && dest == Zone::Graveyard
+            && s.types(t, slot).intersects(Types::CREATURE)
+        {
+            let controller = s.controller(slot);
+            let kinds = s.died_kinds_of(t, controller, slot)?;
+            let all = &mut died[controller.index()];
+            *all = L::Count::try_from_i64(all.to_i64() | kinds.to_i64()).ok_or(Full::here())?;
+        }
+    }
+    Ok(died)
 }
 
 /// Adds each player's number in `counts` to their `count`.

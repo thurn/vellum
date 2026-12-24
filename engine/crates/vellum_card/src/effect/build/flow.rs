@@ -46,6 +46,24 @@ pub const fn unless_pays(effect: &'static Effect, player: Players, cost: ManaCos
     unless(effect, player, Cost::mana(cost))
 }
 
+/// [`Effect::EachMayPay`]: "Each [player] may [pay `cost`]. Then [effect]", where the last
+/// instruction is about "each [player] who didn't" ([`Players::Unpaid`]). Each player in turn order
+/// chooses what they give, or nothing, and then all of it is given at once ([CR 101.4]): "Then the
+/// actions happen simultaneously." The last instruction follows once for all who did not
+/// ([CR 118.12a]): "[A player may do something else]. If [that player doesn't], [do something]."
+/// `cost` is a sacrifice, a discard or [`crate::CostPart::OneOf`] of those, and a player with
+/// nothing to give has not paid.
+///
+/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+/// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
+pub const fn each_may_pay(players: Players, cost: Cost, then_unpaid: &'static Effect) -> Effect {
+    Effect::EachMayPay {
+        players,
+        cost,
+        then_unpaid,
+    }
+}
+
 /// [`Effect::Unless`]: "[effect] unless [player] [pays a cost]".
 pub const fn unless(effect: &'static Effect, player: Players, cost: Cost) -> Effect {
     Effect::Unless {

@@ -91,6 +91,7 @@ pub(super) fn neighbours(
                 valid,
             ));
         }
+        permission_conditions(face, index, prefix, &node, valid, &mut out);
     }
     if !face.additional_cost.is_empty() {
         out.push((
@@ -152,6 +153,75 @@ fn other_counters(kind: CounterKind) -> [Option<CounterKind>; 2] {
     [None, Some(other)]
 }
 
+/// The other conditions of the permission to cast the card from a graveyard that is the casting
+/// option at `index`, if it has one.
+fn permission_conditions(
+    face: &Face,
+    index: usize,
+    prefix: &str,
+    node: &str,
+    valid: &dyn Fn(Face) -> bool,
+    out: &mut Vec<(String, Kind, String, Face)>,
+) {
+    let CastingOption::FromGraveyard {
+        only_if: Some(condition),
+        parts,
+        enters_with,
+    } = face.casting[index]
+    else {
+        return;
+    };
+    let build = |c| {
+        let mut casting = face.casting.to_vec();
+        casting[index] = CastingOption::FromGraveyard {
+            only_if: Some(leak(c)),
+            parts,
+            enters_with,
+        };
+        Face {
+            casting: leak_slice(casting),
+            ..with(face, face.abilities, face.grants)
+        }
+    };
+    let node = format!("{node}, condition");
+    out.extend(conditions(prefix, &node, *condition, build, valid));
+}
+
+/// The permission to cast the card from a graveyard at `index`, with another counter, or none,
+/// on the permanent.
+fn other_entering_counters(
+    face: &Face,
+    index: usize,
+    node: &str,
+    out: &mut Vec<(String, Kind, String, Face)>,
+) {
+    let CastingOption::FromGraveyard {
+        only_if,
+        parts,
+        enters_with,
+    } = face.casting[index]
+    else {
+        return;
+    };
+    for enters_with in enters_with.into_iter().flat_map(other_counters) {
+        let mut casting = face.casting.to_vec();
+        casting[index] = CastingOption::FromGraveyard {
+            only_if,
+            parts,
+            enters_with,
+        };
+        out.push((
+            node.to_owned(),
+            Kind::CastingOptionPart,
+            format!("enters with {enters_with:?}"),
+            Face {
+                casting: leak_slice(casting),
+                ..with(face, face.abilities, face.grants)
+            },
+        ));
+    }
+}
+
 fn casting_option_parts(
     face: &Face,
     index: usize,
@@ -203,24 +273,17 @@ fn casting_option_parts(
         CastingOption::Flashback { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Flashback { cost, parts });
         }
-        CastingOption::FromGraveyard { parts, enters_with } => {
+        CastingOption::FromGraveyard {
+            only_if,
+            parts,
+            enters_with,
+        } => {
             push_parts(parts, &|parts| CastingOption::FromGraveyard {
+                only_if,
                 parts,
                 enters_with,
             });
-            for enters_with in enters_with.into_iter().flat_map(other_counters) {
-                let mut casting = face.casting.to_vec();
-                casting[index] = CastingOption::FromGraveyard { parts, enters_with };
-                out.push((
-                    node.to_owned(),
-                    Kind::CastingOptionPart,
-                    format!("enters with {enters_with:?}"),
-                    Face {
-                        casting: leak_slice(casting),
-                        ..copy()
-                    },
-                ));
-            }
+            other_entering_counters(face, index, node, out);
         }
         CastingOption::Blitz { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Blitz { cost, parts });
@@ -316,6 +379,10 @@ pub(super) fn face_walk(face: &Face, visit: &mut dyn FnMut(Node<'_>)) {
     for option in face.casting {
         if let vellum_card::CastingOption::Alternative {
             condition: Some(condition),
+            ..
+        }
+        | vellum_card::CastingOption::FromGraveyard {
+            only_if: Some(condition),
             ..
         } = option
         {

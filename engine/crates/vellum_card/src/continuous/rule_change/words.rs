@@ -72,6 +72,10 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             "a prohibition on losing the game",
         ),
         (
+            PlayerRules::DONT_LOSE_AT_ZERO_LIFE,
+            "no loss of the game for having 0 or less life",
+        ),
+        (
             PlayerRules::CANT_WIN_GAME,
             "a prohibition on winning the game",
         ),
@@ -492,6 +496,9 @@ impl RuleChange {
             }
             (Governed::MaximumHandSize(HandSize::Plus(n)), _) => {
                 format!("with a maximum hand size adjusted by {n:+}")
+            }
+            (Governed::MaximumHandSize(HandSize::SevenMinus(_)), _) => {
+                "with a maximum hand size of seven minus a count".to_owned()
             }
             (
                 what @ (Governed::MustBlock(_)

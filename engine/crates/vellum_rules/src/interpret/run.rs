@@ -612,6 +612,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.sacrificed = sacrificed;
     }
 
+    /// Keeps the players who did not pay what an instruction offered each of them, for the rest of
+    /// the effect ([`Players::Unpaid`]).
+    pub(crate) fn keep_unpaid(&mut self, unpaid: PlayerSet) {
+        self.registers.unpaid = unpaid;
+    }
+
     /// Keeps the players an instruction to sacrifice found nothing for, for the rest of the
     /// effect ([`Players::Unable`]).
     pub(crate) fn keep_unable(&mut self, unable: PlayerSet) {

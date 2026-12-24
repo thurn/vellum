@@ -371,6 +371,7 @@ impl crate::RuleChange {
                     visit(Node::PlacedCounter(*kind));
                 }
             }
+            Governed::MaximumHandSize(crate::HandSize::SevenMinus(amount)) => amount.walk(visit),
             Governed::TriggersAgain { sources, cause } => {
                 if let Some(filter) = sources.filter() {
                     filter.walk(visit);
@@ -491,7 +492,7 @@ impl crate::RuleChange {
             | Governed::Goaded
             | Governed::CombatLimit { .. }
             | Governed::AttackCost(_)
-            | Governed::MaximumHandSize(_)
+            | Governed::MaximumHandSize(crate::HandSize::Plus(_) | crate::HandSize::Set(_))
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_) => {}
         }

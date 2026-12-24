@@ -128,6 +128,7 @@ static WURM: CardDef = vellum_card::definition::card(
         power: Some(7),
         toughness: Some(7),
         casting: &[CastingOption::FromGraveyard {
+            only_if: None,
             parts: &[CostPart::remove_any_counters_among(
                 3,
                 Filter::Types(Types::CREATURE),

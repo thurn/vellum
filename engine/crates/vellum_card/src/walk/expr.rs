@@ -151,6 +151,7 @@ impl Players {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient
@@ -293,6 +294,7 @@ impl Condition {
                 players.walk(visit);
                 filter.walk(visit);
             }
+            Condition::CreatureDiedThisTurn(filter) => filter.walk(visit),
             Condition::FirstCastThisTurn { filters, .. } => {
                 for filter in *filters {
                     filter.walk(visit);
@@ -321,6 +323,7 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
+            | Condition::ShareCardType(objects)
             | Condition::HasChosenName(objects) => {
                 objects.walk(visit);
             }

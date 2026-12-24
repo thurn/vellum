@@ -113,6 +113,7 @@ static RETURNING: CardDef = card(
         .types(Types::CREATURE)
         .power_toughness(1, 1)
         .casting(&[CastingOption::FromGraveyard {
+            only_if: None,
             parts: &[CostPart::discard(Filter::Any)],
             enters_with: None,
         }])],

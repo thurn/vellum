@@ -401,6 +401,15 @@ fn rewrite(
             player,
             cost,
         }),
+        Effect::EachMayPay {
+            players,
+            cost,
+            then_unpaid,
+        } => inner(then_unpaid).map(|then_unpaid| Effect::EachMayPay {
+            players,
+            cost,
+            then_unpaid,
+        }),
         Effect::ForEachPlayer {
             players,
             starting_with_you,

@@ -150,6 +150,8 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::DealtCombatDamageBy { .. }
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::CreatureDiedThisTurn(_)
+        | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::MeldPair(_)

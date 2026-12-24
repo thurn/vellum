@@ -240,6 +240,9 @@ struct Ctx {
     /// The players the last [`crate::Effect::SacrificeChosen`] named, among whom are those "who
     /// can't" ([`Players::Unable`]).
     sacrificers: Option<Players>,
+    /// What [`Players::Unpaid`] says: "each opponent who didn't sacrifice a permanent or discard
+    /// a card this way", while the instruction for them is written.
+    unpaid: Option<String>,
     /// What an earlier "if this permanent is attached to a creature you control" called the
     /// permanent it is attached to ("creature"), so later text says "that creature".
     attached_said: Option<String>,
@@ -437,6 +440,7 @@ impl Ctx {
             put_from_hand: None,
             done_this_way: None,
             sacrificers: None,
+            unpaid: None,
             attached_said: None,
             paid_this_way: None,
             paid_x: false,
@@ -492,6 +496,7 @@ impl Ctx {
         self.linked_this_way = false;
         self.done_this_way = None;
         self.sacrificers = None;
+        self.unpaid = None;
         self.paid_this_way = None;
         self.paid_x = false;
         self.lost_this_way = false;

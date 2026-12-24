@@ -189,6 +189,8 @@ impl Ctx {
             Condition::SacrificedThisTurn(players, filter) => {
                 self.sacrificed_this_turn(players, *filter, true)
             }
+            Condition::CreatureDiedThisTurn(filter) => self.creature_died(*filter, true),
+            Condition::ShareCardType(objects) => self.share_card_type(objects, true),
             Condition::FirstCastThisTurn {
                 filters,
                 besides_this,
@@ -406,6 +408,8 @@ impl Ctx {
             Condition::SacrificedThisTurn(players, filter) => {
                 self.sacrificed_this_turn(players, *filter, false)
             }
+            Condition::CreatureDiedThisTurn(filter) => self.creature_died(*filter, false),
+            Condition::ShareCardType(objects) => self.share_card_type(objects, false),
             Condition::FirstCastThisTurn {
                 filters,
                 besides_this,
@@ -496,6 +500,7 @@ impl Ctx {
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
                 | Players::Unable
+                | Players::Unpaid
                 | Players::EachOther(_)) => self.player(other),
             };
             let than = match comparison {

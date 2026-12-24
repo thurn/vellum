@@ -33,6 +33,11 @@ impl Ctx {
                 Some(Players::EachOpponent) => "each opponent who can't".to_owned(),
                 _ => "each player who can't".to_owned(),
             },
+            // Those the choice before was offered to, and what they didn't do.
+            Players::Unpaid => match &self.unpaid {
+                Some(who) => who.clone(),
+                None => "each player who didn't".to_owned(),
+            },
             Players::Enchanted => "enchanted player".to_owned(),
             Players::DefendingPlayer => "defending player".to_owned(),
             // CR 702.174d: "The chosen player", which a gift's reminder text calls "they".
@@ -69,6 +74,7 @@ impl Ctx {
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
                 | Players::Unable
+                | Players::Unpaid
                 | Players::EachOther(_)) => {
                     format!("each player other than {}", self.player(other))
                 }
@@ -108,6 +114,7 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
         }
     }

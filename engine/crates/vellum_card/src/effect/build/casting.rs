@@ -148,6 +148,33 @@ pub const fn may_cast_face_down_within_x(player: Players, card: Objects) -> Effe
     }
 }
 
+/// [`Effect::MayCast`] of copies of several cards, on `terms`: "Copy [cards]. [Player] may cast any
+/// number of the copies" ([CR 707.12]): "the copy is created in the same zone the object is in and
+/// then cast while another spell or ability is resolving." The player casts one after another, in
+/// any order, each following every step of casting before the next is offered, until they stop or
+/// none left can be cast. A copy is made as its card is chosen, so those not cast are never
+/// made, which no player can tell from copies that cease to exist. A copy of a permanent card
+/// becomes a token. The Tale of Tamiyo, whose copies are paid for ([`CastTerms::PLAIN`]).
+///
+/// [CR 707.12]: https://yawgatog.com/resources/magic-rules/#R70712
+pub const fn may_cast_any_number_of_copies(
+    player: Players,
+    cards: Objects,
+    terms: &'static CastTerms,
+) -> Effect {
+    Effect::MayCast {
+        player,
+        card: cards,
+        terms,
+        free_below: None,
+        copy: true,
+        face: CastFace::Up,
+        within_x: false,
+        any_number: true,
+        instead: None,
+    }
+}
+
 /// [`Effect::MayCast`] of several cards: "[player] may cast any number of spells with mana value
 /// less than [below] from among [cards] without paying their mana costs". The player casts one
 /// of the cards after another as the ability resolves, each following every step of casting

@@ -89,6 +89,27 @@ impl Ctx {
         })
     }
 
+    /// "Copy them. You may cast any number of the copies": copies of several cards, offered one
+    /// after another.
+    pub(super) fn cast_copies(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        terms: CastTerms,
+    ) -> Vec<String> {
+        let them = self.objects(cards);
+        self.may = true;
+        let free = if terms.free {
+            " without paying their mana costs"
+        } else {
+            ""
+        };
+        let cast = self.clause(player, ("cast", "casts"), |_| {
+            format!("any number of the copies{free}")
+        });
+        vec![format!("copy {them}"), cast]
+    }
+
     /// Whether `card` is a target in your graveyard, so that the spell it becomes would be put
     /// into yours too, rather than one in any graveyard.
     fn is_in_your_graveyard(&self, card: Objects) -> bool {

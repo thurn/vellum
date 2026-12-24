@@ -87,6 +87,7 @@ impl GraveyardGrant {
             parts => (way == 0).then_some(parts)?,
         };
         Some(CastingOption::FromGraveyard {
+            only_if: None,
             parts,
             enters_with: self.enters_with,
         })
@@ -334,6 +335,7 @@ mod tests {
             assert_eq!(
                 paid,
                 [CastingOption::FromGraveyard {
+                    only_if: None,
                     parts: cost.parts(),
                     enters_with: Some(CounterKind::Finality),
                 }]

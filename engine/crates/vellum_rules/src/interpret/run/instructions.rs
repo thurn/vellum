@@ -114,6 +114,14 @@ impl<L: Layout> Run<'_, '_, L> {
                 payment::unless_instruction(self, effect, player, cost)?;
                 self.registers.outcome
             }
+            Effect::EachMayPay {
+                players,
+                cost,
+                then_unpaid,
+            } => {
+                payment::each_may_pay(self, players, cost, then_unpaid)?;
+                self.registers.outcome
+            }
             Effect::CumulativeUpkeep => {
                 crate::keywords::cumulative_upkeep::instruction(self)?;
                 self.registers.outcome

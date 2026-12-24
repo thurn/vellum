@@ -1342,5 +1342,19 @@
     "scenario": "A tapped Fishing Pole can't be tapped to pay",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
     "reason": "XMage's TapAttachmentCost inherits a check that only looks for the Equipment still being attached, so the creature's ability is offered while Fishing Pole is tapped, and only paying the cost fails."
+  },
+  {
+    "oracle": "forge",
+    "card": "Osseous Sticktwister",
+    "scenario": "Osseous Sticktwister hits an opponent who has nothing to give up",
+    "cr": "CR 118.12a (https://yawgatog.com/resources/magic-rules/#R11812a): \"Some spells, activated abilities, and triggered abilities read, '[Do something] unless [a player does something else].' This means the same thing as '[A player may do something else]. If [that player doesn't], [do something].'\"",
+    "reason": "Forge leaves out a choice whose cost the opponent can't pay, and with no choice left it does nothing, so an opponent with nothing to give up is dealt no damage. That opponent didn't sacrifice a permanent or discard a card, so the damage is dealt."
+  },
+  {
+    "oracle": "forge",
+    "card": "Osseous Sticktwister",
+    "scenario": "Two opponents choose for Osseous Sticktwister before either sacrifices",
+    "cr": "CR 101.4 (https://yawgatog.com/resources/magic-rules/#R1014): \"If multiple players would make choices and/or take actions at the same time, the active player (the player whose turn it is) makes any choices required, then the next player in turn order (usually the player seated to the active player's left) makes any choices required, followed by the remaining nonactive players in turn order. Then the actions happen simultaneously. This rule is often referred to as the 'Active Player, Nonactive Player (APNAP) order' rule.\"",
+    "reason": "Forge carries out the first opponent's sacrifice before it asks the second opponent. Every opponent chooses first, and then all of them act at the same time."
   }
 ]

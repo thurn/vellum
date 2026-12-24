@@ -289,6 +289,7 @@ impl<L: Layout> State<L> {
                             | Duration::EndOfCombat
                             | Duration::WhileSourceHere
                             | Duration::UntilAnotherExiled
+                            | Duration::UntilNextEndStep
                             | Duration::WhileCounter
                             | Duration::WhileHolderAttached => false,
                         }

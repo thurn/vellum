@@ -38,6 +38,10 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         if let CastingOption::Alternative {
             condition: Some(condition),
             ..
+        }
+        | CastingOption::FromGraveyard {
+            only_if: Some(condition),
+            ..
         } = face.casting[option]
             && let Err(malformed) = scope.condition(condition)
         {

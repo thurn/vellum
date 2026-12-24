@@ -517,6 +517,9 @@ impl Scope<'_> {
                 players, filter, ..
             }
             | Condition::SacrificedThisTurn(players, filter) => self.history(players, filter),
+            Condition::CreatureDiedThisTurn(filter) => {
+                self.history(&crate::Players::EachPlayer, filter)
+            }
             Condition::FirstCastThisTurn { filters, .. } => self.first_cast(filters),
             Condition::AsCast(condition) => self.as_cast(condition),
             Condition::Paid(kind) => self.paid(*kind),
@@ -547,7 +550,8 @@ impl Scope<'_> {
             // A moved object is read where it went (CR 701.17c) or as it last was (CR 608.2h).
             Condition::HasChosenName(o)
             | Condition::WasControlledBy(o, _)
-            | Condition::AnyWasControlledBy(o, _) => self.objects(o),
+            | Condition::AnyWasControlledBy(o, _)
+            | Condition::ShareCardType(o) => self.objects(o),
             Condition::MeldPair(partner) => self.filter(partner),
             Condition::Not(condition) => self.condition(condition),
             Condition::All(conditions) | Condition::Any(conditions) => self.conditions(conditions),

@@ -252,6 +252,11 @@ pub(super) fn option_sets_for<
                 {
                     return false;
                 }
+                // "You may cast this card from your graveyard if [condition]."
+                CastingOption::FromGraveyard {
+                    only_if: Some(condition),
+                    ..
+                } if !meets_condition(condition) => return false,
                 CastingOption::Flashback { .. } if !face.is_instant_or_sorcery() => return false,
                 // Only the back face is cast with disturb, which its front prints and it lists
                 // too ([`Face::casts_disturbed`]).

@@ -170,6 +170,43 @@ pub(super) fn lose_life_unless_each(effect: Effect, add: &mut impl FnMut(Kind, S
     );
 }
 
+/// An [`Effect::EachMayPay`]'s neighbours: the offer made to other players, only one of the things
+/// they may give accepted, and what follows happening whatever they gave.
+pub(super) fn each_may_pay(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::EachMayPay {
+        players: who,
+        cost,
+        then_unpaid,
+    } = effect
+    else {
+        return;
+    };
+    for (name, to) in players(who) {
+        add(
+            Kind::EffectPlayers,
+            name,
+            Effect::EachMayPay {
+                players: to,
+                cost,
+                then_unpaid,
+            },
+        );
+    }
+    if let [vellum_card::CostPart::OneOf(alternatives)] = cost.parts() {
+        for (index, &only) in alternatives.iter().enumerate() {
+            add(
+                Kind::Unless,
+                format!("only alternative {index}"),
+                Effect::EachMayPay {
+                    players: who,
+                    cost: only,
+                    then_unpaid,
+                },
+            );
+        }
+    }
+}
+
 /// An [`Effect::ForEachObject`]'s neighbours: the effect done for other objects.
 pub(super) fn for_each_object(
     which: Objects,

@@ -74,6 +74,7 @@ impl Ctx {
                 "no maximum hand size".to_owned()
             }));
         }
+        self.keeps_playing_at_zero(players, changes, &mut clauses);
         if changes.contains(PlayerRules::ONE_DRAW_EACH_TURN) {
             clauses.push(self.stated(players, ("can't", "can't"), |_| {
                 "draw more than one card each turn".to_owned()
@@ -97,6 +98,7 @@ impl Ctx {
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
                 | Players::Unable
+                | Players::Unpaid
                 | Players::EachOther(_)
                 | Players::Enchanted
                 | Players::DefendingPlayer
@@ -136,6 +138,25 @@ impl Ctx {
                 "{who} may look at face-down creatures {whose} opponents control any time"
             ));
         }
+    }
+
+    /// "You have no maximum hand size and don't lose the game for having 0 or less life"
+    /// ([`PlayerRules::DONT_LOSE_AT_ZERO_LIFE`]).
+    fn keeps_playing_at_zero(
+        &mut self,
+        players: Players,
+        changes: PlayerRules,
+        clauses: &mut Vec<String>,
+    ) {
+        const LOSE: &str = "lose the game for having 0 or less life";
+        if !changes.contains(PlayerRules::DONT_LOSE_AT_ZERO_LIFE) {
+            return;
+        }
+        clauses.push(if clauses.is_empty() || players != Players::You {
+            self.stated(players, ("don't", "doesn't"), |_| LOSE.to_owned())
+        } else {
+            format!("don't {LOSE}")
+        });
     }
 
     /// "You may activate exhaust abilities as though they haven't been activated"
@@ -216,6 +237,7 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer
@@ -253,6 +275,7 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::EndOfTurn) => format!("{clause} this turn"),
         Some(Duration::UntilYourNextTurn) => format!("until your next turn, {clause}"),
         Some(Duration::UntilYourNextEndStep) => format!("until your next end step, {clause}"),
+        Some(Duration::UntilNextEndStep) => format!("until the next end step, {clause}"),
         Some(Duration::EndOfYourNextTurn) => {
             format!("until the end of your next turn, {clause}")
         }

@@ -8,6 +8,7 @@ use crate::filter::Filter;
 use crate::mana::ManaCost;
 
 mod comparison;
+mod paid;
 mod turn_point;
 
 pub use comparison::Comparison;
@@ -382,6 +383,20 @@ pub enum Condition {
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     SacrificedThisTurn(Players, &'static Filter),
+    /// "If a non-Zombie creature died this turn": some creature, whoever controlled it and a
+    /// token too, that the filter accepted as it last existed on the battlefield was put into a
+    /// graveyard from there this turn ([CR 700.4]): "The term dies means 'is put into a graveyard
+    /// from the battlefield.'" The filter is read for the player who controlled it.
+    ///
+    /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+    CreatureDiedThisTurn(&'static Filter),
+    /// "If two cards that share a card type were milled this way": two of these objects have a
+    /// card type in common ([CR 205.2b]): "Some objects have more than one card type (for
+    /// example, an artifact creature)." A card is read as it is where it went, and fewer than
+    /// two objects share none.
+    ///
+    /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
+    ShareCardType(Objects),
     /// "If it's the first instant spell, the first sorcery spell, or the first Otter spell other
     /// than Alania you've cast this turn" (Alania, Divergent Storm): the spell that triggered
     /// the ability was, for one of `filters`, the first its caster cast this turn that the
@@ -450,6 +465,7 @@ impl Condition {
             | Condition::DealtCombatDamageBy { players, .. }
             | Condition::EnteredThisTurnUnder { players, .. }
             | Condition::SacrificedThisTurn(players, _) => players.needs_a_resolution(),
+            Condition::CreatureDiedThisTurn(filter) => filter.needs_a_resolution(),
             Condition::Compare(left, _, right) => {
                 left.needs_a_resolution() || right.needs_a_resolution()
             }
@@ -470,6 +486,7 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
+            | Condition::ShareCardType(objects)
             | Condition::WasControlledBy(objects, _)
             | Condition::AnyWasControlledBy(objects, _) => objects.needs_a_resolution(),
             Condition::Not(condition) => condition.needs_a_resolution(),
@@ -477,80 +494,6 @@ impl Condition {
                 let mut i = 0;
                 while i < conditions.len() {
                     if conditions[i].needs_a_resolution() {
-                        return true;
-                    }
-                    i += 1;
-                }
-                false
-            }
-        }
-    }
-}
-
-impl Condition {
-    /// Whether it reads what a cost took ([`Objects::Paid`]).
-    pub const fn names_paid(&self) -> bool {
-        match self {
-            Condition::Did
-            | Condition::DealtDamageToPlayer
-            | Condition::WonFlip
-            | Condition::WonClash
-            | Condition::Paid(_)
-            | Condition::SpentMana(_)
-            | Condition::AbilityNotUsedThisTurn
-            | Condition::EchoDue
-            | Condition::TributeNotPaid
-            | Condition::ItIs(_)
-            | Condition::FirstOfTurn(_)
-            | Condition::MeldPair(_)
-            | Condition::FirstCastThisTurn { .. } => false,
-            Condition::During { turn, .. } => match turn {
-                Some(players) => players.names_paid(),
-                None => false,
-            },
-            Condition::DrewInDrawStep(players)
-            | Condition::BentAll(players)
-            | Condition::FaceDownPlay(players)
-            | Condition::BeenAttackedThisStep(players)
-            | Condition::TurnOf(players)
-            | Condition::StartingPlayer(players)
-            | Condition::Holds(players, _)
-            | Condition::RingTempted { players, .. }
-            | Condition::TurnsBegun(players, ..)
-            | Condition::CompletedDungeon(players)
-            | Condition::CompletedDungeonNamed(players, _)
-            | Condition::CastSpellOfColor(players, _)
-            | Condition::CastSpellThisTurn(players, _)
-            | Condition::AttackedWith(players, _)
-            | Condition::AttackedWithThisCombat(players, _)
-            | Condition::DealtCombatDamageBy { players, .. }
-            | Condition::EnteredThisTurnUnder { players, .. }
-            | Condition::SacrificedThisTurn(players, _) => players.names_paid(),
-            Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
-            Condition::PutCounterThisTurn(players, objects, _) => {
-                players.names_paid() || objects.names_paid()
-            }
-            Condition::Is(objects, _)
-            | Condition::CardIs(objects, _)
-            | Condition::EnteredThisTurn(objects)
-            | Condition::FirstCountersThisTurn(objects)
-            | Condition::WasCastWith(objects, _)
-            | Condition::Token(objects)
-            | Condition::OnBattlefield(objects)
-            | Condition::Cast(objects)
-            | Condition::CastFrom(objects, _)
-            | Condition::YouDiscarded(objects)
-            | Condition::Monstrous(objects)
-            | Condition::Renowned(objects)
-            | Condition::Paired(objects)
-            | Condition::WasControlledBy(objects, _)
-            | Condition::AnyWasControlledBy(objects, _)
-            | Condition::HasChosenName(objects) => objects.names_paid(),
-            Condition::Not(condition) | Condition::AsCast(condition) => condition.names_paid(),
-            Condition::All(conditions) | Condition::Any(conditions) => {
-                let mut i = 0;
-                while i < conditions.len() {
-                    if conditions[i].names_paid() {
                         return true;
                     }
                     i += 1;
@@ -633,6 +576,8 @@ impl Condition {
                 | Condition::DealtCombatDamageBy { .. }
                 | Condition::EnteredThisTurnUnder { .. }
                 | Condition::SacrificedThisTurn(..)
+                | Condition::CreatureDiedThisTurn(_)
+                | Condition::ShareCardType(_)
                 | Condition::FirstCastThisTurn { .. } => false,
             }
     }

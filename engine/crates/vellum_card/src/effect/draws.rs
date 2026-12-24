@@ -196,6 +196,7 @@ impl Effect {
             | Effect::ExiledInstead { .. }
             | Effect::Transform(_)
             | Effect::Unless { .. }
+            | Effect::EachMayPay { .. }
             | Effect::Untap(_)
             | Effect::UntapUpTo { .. }
             | Effect::VentureIntoUndercity { .. }

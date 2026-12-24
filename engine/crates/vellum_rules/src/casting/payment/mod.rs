@@ -30,16 +30,15 @@ use crate::replacement::event::Event;
 use crate::resolution::Resolution;
 use crate::state::{Zone, ZoneKey};
 
-use vellum_kernel::layout::PaymentCost;
-
 use super::waterbend;
+use vellum_kernel::layout::PaymentCost;
 
 mod discards;
 mod either;
 mod optional;
 use discards::discards_of;
 mod together;
-pub(crate) use either::{give_up, lose_life_unless_each};
+pub(crate) use either::{each_may_pay, give_up, lose_life_unless_each};
 pub use optional::forage_objects;
 pub(crate) use optional::{may_pay_any_counters, may_pay_instruction};
 use together::unless_sacrifices;

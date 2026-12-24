@@ -154,6 +154,7 @@ impl<L: Layout> State<L> {
             | Players::MostLife
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_) => self.players(),
         }
     }

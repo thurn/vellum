@@ -1,0 +1,81 @@
+//! Whether a [`Condition`] reads the object a cost took.
+
+use super::Condition;
+#[cfg(doc)]
+use crate::effect::Objects;
+
+impl Condition {
+    /// Whether it reads what a cost took ([`Objects::Paid`]).
+    pub const fn names_paid(&self) -> bool {
+        match self {
+            Condition::Did
+            | Condition::CreatureDiedThisTurn(_)
+            | Condition::DealtDamageToPlayer
+            | Condition::WonFlip
+            | Condition::WonClash
+            | Condition::Paid(_)
+            | Condition::SpentMana(_)
+            | Condition::AbilityNotUsedThisTurn
+            | Condition::EchoDue
+            | Condition::TributeNotPaid
+            | Condition::ItIs(_)
+            | Condition::FirstOfTurn(_)
+            | Condition::MeldPair(_)
+            | Condition::FirstCastThisTurn { .. } => false,
+            Condition::During { turn, .. } => match turn {
+                Some(players) => players.names_paid(),
+                None => false,
+            },
+            Condition::DrewInDrawStep(players)
+            | Condition::BentAll(players)
+            | Condition::FaceDownPlay(players)
+            | Condition::BeenAttackedThisStep(players)
+            | Condition::TurnOf(players)
+            | Condition::StartingPlayer(players)
+            | Condition::Holds(players, _)
+            | Condition::RingTempted { players, .. }
+            | Condition::TurnsBegun(players, ..)
+            | Condition::CompletedDungeon(players)
+            | Condition::CompletedDungeonNamed(players, _)
+            | Condition::CastSpellOfColor(players, _)
+            | Condition::CastSpellThisTurn(players, _)
+            | Condition::AttackedWith(players, _)
+            | Condition::AttackedWithThisCombat(players, _)
+            | Condition::DealtCombatDamageBy { players, .. }
+            | Condition::EnteredThisTurnUnder { players, .. }
+            | Condition::SacrificedThisTurn(players, _) => players.names_paid(),
+            Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
+            Condition::PutCounterThisTurn(players, objects, _) => {
+                players.names_paid() || objects.names_paid()
+            }
+            Condition::Is(objects, _)
+            | Condition::CardIs(objects, _)
+            | Condition::ShareCardType(objects)
+            | Condition::EnteredThisTurn(objects)
+            | Condition::FirstCountersThisTurn(objects)
+            | Condition::WasCastWith(objects, _)
+            | Condition::Token(objects)
+            | Condition::OnBattlefield(objects)
+            | Condition::Cast(objects)
+            | Condition::CastFrom(objects, _)
+            | Condition::YouDiscarded(objects)
+            | Condition::Monstrous(objects)
+            | Condition::Renowned(objects)
+            | Condition::Paired(objects)
+            | Condition::WasControlledBy(objects, _)
+            | Condition::AnyWasControlledBy(objects, _)
+            | Condition::HasChosenName(objects) => objects.names_paid(),
+            Condition::Not(condition) | Condition::AsCast(condition) => condition.names_paid(),
+            Condition::All(conditions) | Condition::Any(conditions) => {
+                let mut i = 0;
+                while i < conditions.len() {
+                    if conditions[i].names_paid() {
+                        return true;
+                    }
+                    i += 1;
+                }
+                false
+            }
+        }
+    }
+}

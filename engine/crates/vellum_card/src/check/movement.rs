@@ -52,6 +52,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::If { .. }
         | Effect::May { .. }
         | Effect::Unless { .. }
+        | Effect::EachMayPay { .. }
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)

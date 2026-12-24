@@ -7,7 +7,7 @@ use crate::continuous::{
     BlockedBy, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
 };
 use crate::effect::Comparison;
-use crate::effect::{Objects, Players, Recipients};
+use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
 
@@ -73,29 +73,43 @@ impl Scope<'_> {
         Ok(())
     }
 
+    /// "Seven minus [amount]" ([`crate::HandSize::SevenMinus`]) needs the permanent of a static
+    /// ability to count for, and an amount that no resolution holds.
+    const fn counted_hand_size(self, amount: &Amount) -> Checked {
+        if !matches!(self.ability.kind(), crate::AbilityKind::Static) || amount.needs_a_resolution()
+        {
+            return Err(Malformed::NotYet(
+                "a hand size counted outside a static ability",
+            ));
+        }
+        self.amount(amount)
+    }
+
     pub(super) const fn rule(self, rule: &RuleChange) -> Checked {
         if !super::valid_rule(Some(rule)) {
             return Err(Malformed::Rules);
         }
         // "You may choose not to untap this artifact during your untap step" is the one
         // choice a player may make not to follow a rule: of the permanent itself.
-        if matches!(rule.when, When::Optionally)
-            && !matches!(rule.what, Governed::UntapInUntapStep(Objects::This))
-        {
-            return Err(Malformed::Rules);
-        }
-        if matches!(rule.what, Governed::MaximumHandSize(_)) && !matches!(rule.when, When::AsUsual)
+        if (matches!(rule.when, When::Optionally)
+            && !matches!(rule.what, Governed::UntapInUntapStep(Objects::This)))
+            || (matches!(rule.what, Governed::MaximumHandSize(_))
+                && !matches!(rule.when, When::AsUsual))
         {
             return Err(Malformed::Rules);
         }
         // "Can't untap more than no lands" is that they don't untap
         // ([`Governed::UntapInUntapStep`]), and the untap step asks for at least one.
         if let Governed::UntapAtMost { permanents, limit } = rule.what {
-            return if limit == 0 {
-                Err(Malformed::Rules)
-            } else {
-                self.filter(&permanents)
+            return match limit {
+                0 => Err(Malformed::Rules),
+                _ => self.filter(&permanents),
             };
+        }
+        // It is read each time the hand size is asked for, of the permanent whose static ability
+        // says it.
+        if let Governed::MaximumHandSize(crate::HandSize::SevenMinus(amount)) = rule.what {
+            return self.counted_hand_size(amount);
         }
         if let Governed::SpellCap { spells, limit } = rule.what {
             return if spell_cap_counted(&spells, limit) {

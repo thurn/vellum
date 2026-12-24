@@ -96,6 +96,41 @@ impl Ctx {
         format!("{each}, {who} loses {life} life unless that player {actions}")
     }
 
+    /// "Each opponent may sacrifice a nonland permanent of their choice or discard a card. Then
+    /// this creature deals damage equal to its power to each opponent who didn't sacrifice a
+    /// permanent or discard a card this way." ([`Effect::EachMayPay`]).
+    pub(super) fn each_may_pay(
+        &mut self,
+        players: Players,
+        cost: Cost,
+        then_unpaid: &Effect,
+    ) -> Vec<String> {
+        let who = self.player(players);
+        let alternatives = match cost.parts() {
+            [CostPart::OneOf(alternatives)] => alternatives,
+            _ => std::slice::from_ref(&cost),
+        };
+        let offered = self.either(alternatives, true, players == Players::You);
+        // What wasn't done names no kind: "didn't sacrifice a permanent or discard a card".
+        let did: Vec<String> = alternatives
+            .iter()
+            .map(|cost| {
+                if matches!(cost.parts(), [CostPart::Chosen(CostAction::Sacrifice, _)]) {
+                    "sacrifice a permanent".to_owned()
+                } else {
+                    words::list(&self.cost_actions(*cost), "and")
+                }
+            })
+            .collect();
+        let did = words::list(&did, "or");
+        self.unpaid = Some(format!("{who} who didn't {did} this way"));
+        let mut then = self.effect(then_unpaid);
+        self.unpaid = None;
+        super::super::clauses::prefix(&mut then, "then ");
+        then.insert(0, format!("{who} may {offered}"));
+        then
+    }
+
     /// "Counter target spell unless its controller pays {3}".
     pub(super) fn unless_clauses(
         &mut self,

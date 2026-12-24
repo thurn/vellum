@@ -583,6 +583,10 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         } => find(then).or_else(|| otherwise.and_then(find)),
         Effect::May { effect, .. }
         | Effect::Unless { effect, .. }
+        | Effect::EachMayPay {
+            then_unpaid: effect,
+            ..
+        }
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
         | Effect::ForEachColor(effect) => find(effect),

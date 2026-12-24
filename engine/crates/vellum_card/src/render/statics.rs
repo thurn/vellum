@@ -1,8 +1,8 @@
 //! Wording for static abilities and their conditions.
 
 use crate::{
-    Ability, Amount, Comparison, Condition, Filter, Governed, LayerSpec, Modification, Objects,
-    PlayerDesignation, Players, RuleChange, Types, When, Zone, ZoneSet,
+    Ability, Amount, Comparison, Condition, Filter, Governed, HandSize, LayerSpec, Modification,
+    Objects, PlayerDesignation, Players, Quality, RuleChange, Types, When, Zone, ZoneSet,
 };
 
 use super::Ctx;
@@ -33,6 +33,22 @@ impl Ctx {
             return (
                 None,
                 text.replace(" each turn costs", " during each of your turns costs"),
+            );
+        }
+        // "As long as there are four or more card types among cards in your graveyard, each
+        // opponent's maximum hand size is equal to seven minus the number of those card types."
+        if let Some(Condition::Compare(among @ Amount::Distinct(Quality::CardType, _), _, _)) =
+            condition
+            && let Governed::MaximumHandSize(HandSize::SevenMinus(amount)) = rule.what
+            && *amount == among
+        {
+            let whose = self.possessive(rule.players);
+            return (
+                condition,
+                format!(
+                    "{whose} maximum hand size is equal to seven minus the number of those card \
+                     types"
+                ),
             );
         }
         // "During your turn, spells you cast cost {1} less to cast for each ...", "During

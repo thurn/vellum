@@ -27,6 +27,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::If { .. }
         | Effect::May { .. }
         | Effect::Unless { .. }
+        | Effect::EachMayPay { .. }
         | Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)

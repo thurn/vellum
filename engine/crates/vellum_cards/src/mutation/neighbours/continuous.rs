@@ -218,6 +218,8 @@ pub(super) fn modify_neighbours(
         | Duration::WhileAffectedHas(_)
         | Duration::WhileAttachedToIt(_)
         | Duration::UntilAnotherExiledWithThis => &[Duration::Indefinite],
+        // Lasting the turn shows in the end step.
+        Duration::UntilNextEndStep => &[Duration::EndOfTurn, Duration::Indefinite],
         Duration::UntilYourNextTurn
         | Duration::UntilYourNextEndStep
         | Duration::Indefinite
@@ -697,6 +699,17 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
                 )
             })
             .collect(),
+        G::MaximumHandSize(vellum_card::HandSize::SevenMinus(amount)) => {
+            super::operands::amounts(*amount)
+                .into_iter()
+                .map(|(name, amount)| {
+                    (
+                        format!("seven minus {name}"),
+                        G::MaximumHandSize(vellum_card::HandSize::SevenMinus(leak(amount))),
+                    )
+                })
+                .collect()
+        }
         G::SpendAsAnyColor(filter) => filters(filter)
             .into_iter()
             .map(|(name, f)| (name, G::SpendAsAnyColor(f)))

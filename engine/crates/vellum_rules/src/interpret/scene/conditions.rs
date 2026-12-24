@@ -362,6 +362,15 @@ impl<L: Layout> Scene<'_, L> {
             Condition::SacrificedThisTurn(players, filter) => self
                 .players(players)
                 .any(|p| self.s.sacrificed_kind(self.t, filter, p)),
+            // Noted as each died (`State::note_died_kinds`), a creature of a player who has left
+            // the game since among them (see CR 800.4i).
+            Condition::CreatureDiedThisTurn(filter) => {
+                let everyone = Players::EachPlayer;
+                let named = self.players(everyone);
+                (self.s.with_departed_actors(everyone, named).in_seat_order())
+                    .any(|p| self.s.died_kind(self.t, filter, p))
+            }
+            Condition::ShareCardType(objects) => self.share_card_type(objects),
             Condition::FirstCastThisTurn {
                 filters,
                 besides_this,
@@ -400,6 +409,16 @@ impl<L: Layout> Scene<'_, L> {
         self.source().is_some_and(|spell| {
             (self.s).held_as_cast(self.t, spell.slot, of.card, of.face, condition)
         })
+    }
+
+    /// Whether two of the objects `names` names have a card type in common. Each token of a
+    /// stack is an object like the others.
+    fn share_card_type(&self, names: Objects) -> bool {
+        let objects = self.objects(names);
+        let types = |slot| self.s.types(self.t, slot);
+        objects.any(|slot| self.s.multiplicity(slot) > 1)
+            || objects
+                .any(|one| objects.any(|other| other != one && types(one).intersects(types(other))))
     }
 
     /// Whether the object the cost took had the card types and subtypes `filter` asks for as it

@@ -306,6 +306,10 @@ impl Effect {
             }
             Effect::May { effect, .. }
             | Effect::Unless { effect, .. }
+            | Effect::EachMayPay {
+                then_unpaid: effect,
+                ..
+            }
             | Effect::ForEachPlayer { effect, .. }
             | Effect::ForEachObject { effect, .. }
             | Effect::ForEachColor(effect) => effect.tone_acc(target, kind),

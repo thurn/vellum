@@ -368,6 +368,10 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
             let condition = if let CastingOption::Alternative {
                 condition: Some(condition),
                 ..
+            }
+            | CastingOption::FromGraveyard {
+                only_if: Some(condition),
+                ..
             } = option
             {
                 Some(*condition)
@@ -428,6 +432,9 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             }
             Node::Condition(&Condition::SacrificedThisTurn(_, filter)) => {
                 add(&mut found.sacrifice, filter);
+            }
+            Node::Condition(&Condition::CreatureDiedThisTurn(filter)) => {
+                add(&mut found.death, filter);
             }
             Node::Condition(&Condition::FirstCastThisTurn {
                 filters,
@@ -586,6 +593,8 @@ fn tally_reader<'a>(
             read_this_turn(reads, Count::AttackerKindsThisCombat);
         } else if let Node::Condition(Condition::SacrificedThisTurn(..)) = node {
             read_this_turn(reads, Count::SacrificedKinds);
+        } else if let Node::Condition(Condition::CreatureDiedThisTurn(_)) = node {
+            read_this_turn(reads, Count::DiedKinds);
         } else if let Node::Condition(&Condition::FirstCastThisTurn { besides_this, .. }) = node {
             read_this_turn(reads, Count::SpellKindsCast);
             if besides_this {

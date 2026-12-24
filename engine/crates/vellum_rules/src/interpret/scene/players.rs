@@ -133,6 +133,7 @@ impl<L: Layout> Scene<'_, L> {
             Players::SubgameNonwinners => self.registers.outcome.subgame_nonwinners,
             // "Each opponent who can't": those the sacrifice before found nothing for.
             Players::Unable => self.registers.unable,
+            Players::Unpaid => self.registers.unpaid,
             // An instruction under "each player" uses that player. Otherwise a cast
             // trigger refers to the player who cast the spell (see CR 601.2a), a discard trigger
             // to the player who discarded the card, and a combat damage trigger to the recipient

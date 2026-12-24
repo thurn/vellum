@@ -80,6 +80,7 @@ pub mod library;
 pub mod library_acts;
 pub mod life;
 pub mod linked;
+mod lose_hold_choose;
 pub mod mana;
 pub mod mana_triggers;
 pub mod modal_triggers;
@@ -268,6 +269,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     this_way::BY_CARD,
     permanent_statics::BY_CARD,
     turn_facts::BY_CARD,
+    lose_hold_choose::BY_CARD,
     punisher::BY_CARD,
     turn_history::BY_CARD,
     odd_costs::BY_CARD,

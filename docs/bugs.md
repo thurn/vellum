@@ -95,6 +95,23 @@ was not found and fixed in the same session. Newest first.
   `Capability::ReadsSourceStats` in
   `vellum_kernel/src/table/capability/face.rs`. Guard: `DEPARTED_SOURCE` in
   `vellum_cards/src/library/damage_and_life.rs`.
+- **"Unless they sacrifice a nonland permanent or discard a card" offered a
+  permanent that can't be sacrificed.** The pick listed every nonland permanent
+  the player controls, so one that an effect says can't be sacrificed (CR 101.2)
+  looked like a way to avoid the loss of life. `choose_either` in
+  `vellum_rules/src/casting/payment/either.rs` now asks
+  `rule_change::sacrificable`, as every other sacrifice of a player's choice
+  does. Guard: the three instructions with this choice share that one function.
+  No test covers it, because the one implemented card that says so protects
+  tokens only in its controller's own end step.
+
+- **"No maximum hand size" won over a later effect that sets one.** A player
+  with Reliquary Tower whose opponent then got an effect that sets their maximum
+  hand size kept every card, because `maximum_hand` returned as soon as it found
+  "no maximum hand size". Both now apply in timestamp order (CR 613.11,
+  `adjusted_hand` in `vellum_rules/src/continuous/rule_change/player.rs`).
+  Guard: `the_latest_of_no_maximum_and_a_set_size_applies` in
+  `vellum_rules_tests/tests/all/hand_size.rs`, both ways round.
 
 - **Damage that two creatures dealt at once made one ability trigger twice.**
   Allies at Last has two creatures deal damage to one creature, and that

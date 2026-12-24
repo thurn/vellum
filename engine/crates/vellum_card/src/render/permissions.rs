@@ -4,7 +4,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{mana_text, number};
+use super::words::{duration_suffix, mana_text, number};
 use crate::CounterKind;
 use crate::characteristics::Keywords;
 use crate::continuous::{
@@ -117,6 +117,7 @@ impl Ctx {
             Duration::EndOfTurn => "until end of turn, ".to_owned(),
             Duration::UntilYourNextTurn => "until your next turn, ".to_owned(),
             Duration::UntilYourNextEndStep => "until your next end step, ".to_owned(),
+            Duration::UntilNextEndStep => "until the next end step, ".to_owned(),
             Duration::EndOfYourNextTurn => "until the end of your next turn, ".to_owned(),
             Duration::WhileControlled => {
                 "until you lose control of the spell or the permanent it becomes, ".to_owned()
@@ -234,7 +235,7 @@ impl Ctx {
             return None;
         };
         let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-        let suffix = super::words::duration_suffix(*duration, &self.this);
+        let suffix = duration_suffix(*duration, &self.this);
         Some(vec![
             format!("tap all other {permanents}"),
             format!("they don't untap during their controllers' untap steps{suffix}"),
@@ -252,7 +253,7 @@ impl Ctx {
         if objects == Objects::This {
             return None;
         }
-        let suffix = super::words::duration_suffix(duration, &self.this);
+        let suffix = duration_suffix(duration, &self.this);
         let text = if self.is_plural(objects) {
             let what = if objects == Objects::Those {
                 "they".to_owned()
@@ -525,9 +526,6 @@ impl Ctx {
                 " this turn".to_owned(),
             ),
             Duration::EndOfTurn => (String::new(), what, " this turn".to_owned()),
-            Duration::UntilYourNextTurn => {
-                (String::new(), what, " until your next turn".to_owned())
-            }
             Duration::UntilYourNextEndStep if what == "it" && cards == Objects::Those => (
                 String::new(),
                 "that card".to_owned(),
@@ -538,8 +536,11 @@ impl Ctx {
                 "those cards".to_owned(),
                 " until your next end step".to_owned(),
             ),
-            Duration::UntilYourNextEndStep => {
-                (String::new(), what, " until your next end step".to_owned())
+            Duration::UntilYourNextTurn
+            | Duration::UntilYourNextEndStep
+            | Duration::UntilNextEndStep => {
+                let suffix = duration_suffix(duration, &self.this);
+                (String::new(), what, suffix)
             }
             // "Until the end of your next turn, you may play that card", ahead of the clause.
             Duration::EndOfYourNextTurn if what == "it" && cards == Objects::Those => (
@@ -691,6 +692,9 @@ impl Ctx {
         any_number: bool,
     ) -> Vec<String> {
         if any_number {
+            if copy {
+                return self.cast_copies(player, card, terms);
+            }
             return vec![self.cast_any_number(player, card, terms, free_below)];
         }
         if within_x || face != CastFace::Up {

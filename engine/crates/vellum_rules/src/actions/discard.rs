@@ -272,7 +272,11 @@ pub(crate) fn instruction<L: Layout>(
     let count = run.scene().count_amount(count)?;
     if matches!(
         players,
-        Players::EachPlayer | Players::EachOpponent | Players::EachOther(_) | Players::Unable
+        Players::EachPlayer
+            | Players::EachOpponent
+            | Players::EachOther(_)
+            | Players::Unable
+            | Players::Unpaid
     ) && run.in_turn_order(players).nth(1).is_some()
     {
         return together(run, players, count);

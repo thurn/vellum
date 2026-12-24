@@ -203,6 +203,7 @@ mod tests {
             Duration::UntilAnotherExiled,
             Duration::WhileCounter,
             Duration::WhileHolderAttached,
+            Duration::UntilNextEndStep,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

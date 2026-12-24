@@ -303,10 +303,13 @@ pub enum CastingOption {
     /// Alien Symbiosis has it, "by discarding a card". With no `parts` it costs nothing more:
     /// "You may cast this card from your graveyard." The permanent a spell cast this way becomes
     /// enters with a counter of the kind `enters_with`, if any: "If you do, it enters with a
-    /// finality counter on it."
+    /// finality counter on it." With `only_if`, the permission is there only while that holds,
+    /// read as the cast begins: "You may cast this card from your graveyard if a non-Zombie
+    /// creature died this turn."
     ///
     /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
     FromGraveyard {
+        only_if: Option<&'static crate::Condition>,
         parts: &'static [CostPart],
         enters_with: Option<CounterKind>,
     },

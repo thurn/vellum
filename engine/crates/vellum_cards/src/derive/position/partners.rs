@@ -4,10 +4,9 @@ use std::collections::BTreeMap;
 
 use vellum_card::words::Words;
 use vellum_card::{
-    CardDef, CastingOption, CostAction, CostPart, Face, FaceIx, Filter, Node, Players, Seat, Stat,
-    StatValue, Subtype, TargetKind, Types, Zone,
+    CardDef, CastingOption, Condition, CostAction, CostPart, CounterKind, Face, FaceIx, Filter,
+    Node, Objects, Players, Seat, Stat, StatValue, Subtype, TargetKind, Types, Zone,
 };
-use vellum_card::{Condition, CounterKind, Objects};
 use vellum_scenario::{P0, P1, Permanent};
 
 use crate::{CARDS, props};
@@ -431,6 +430,7 @@ pub(in crate::derive) fn matches(
             Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

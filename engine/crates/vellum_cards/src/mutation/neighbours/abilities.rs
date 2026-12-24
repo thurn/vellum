@@ -525,7 +525,9 @@ fn trigger_subject(trigger: &Trigger, ability: &Ability) -> Option<Subject> {
 fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> {
     use vellum_card::Duration;
     let other = match trigger.until? {
-        Duration::UntilYourNextTurn | Duration::UntilYourNextEndStep => Duration::EndOfTurn,
+        Duration::UntilYourNextTurn
+        | Duration::UntilYourNextEndStep
+        | Duration::UntilNextEndStep => Duration::EndOfTurn,
         Duration::EndOfTurn | Duration::Indefinite => Duration::UntilYourNextTurn,
         Duration::EndOfYourNextTurn
         | Duration::WhileControlled

@@ -1,6 +1,7 @@
 //! A sacrifice or a discard that a player gives so that an effect does not happen to them:
-//! [`Effect::Unless`] with a choice between the two, and [`Effect::LoseLifeUnlessEach`], which
-//! asks it once for each of a number of times.
+//! [`Effect::Unless`] with a choice between the two, [`Effect::LoseLifeUnlessEach`], which asks
+//! it once for each of a number of times, and [`Effect::EachMayPay`], which has something happen
+//! to those who gave nothing.
 //!
 //! Implements: none. Pays the costs of an effect, whose rule the parent module declares.
 //!
@@ -10,7 +11,7 @@
 //! since the player may always decline, and not at all when they have no permanent the cost
 //! takes and no card in hand.
 
-use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, Effect, Players};
+use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, Effect, Players, Recipients};
 use vellum_kernel::Number as _;
 
 use crate::actions::{discard, sacrifice};
@@ -42,6 +43,9 @@ fn choose_either<L: Layout>(
         .state
         .in_zone(Zone::Battlefield)
         .filter(|slot| game.state.controller(slot) == player);
+    // "Can't be sacrificed" (see CR 118.3).
+    let controlled =
+        crate::continuous::rule_change::sacrificable(game.state, game.table, controlled);
     let words = resolution.words(game);
     let mut candidates = Bitboard::EMPTY;
     for cost in alternatives {
@@ -167,6 +171,63 @@ pub(crate) fn lose_life_unless_each<L: Layout>(
     let done = act_at_once(run, players, chosen, life, &missed);
     run.game().sink.apart();
     done
+}
+
+/// [`Effect::EachMayPay`]: "Each [player] may [pay `cost`]. Then [`then_unpaid`]". Each player in
+/// turn order chooses the one object they give, or nothing, against the same game; then every
+/// sacrifice and discard happens (see [CR 101.4]): "Then the actions happen simultaneously." The
+/// last instruction is carried out once, after them, with those who gave nothing as
+/// [`Players::Unpaid`] (see [CR 118.12a]). A player who can give nothing is not asked and has not
+/// paid, and one who has left the game is no longer a player to whom anything happens.
+///
+/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+/// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
+#[cold]
+#[inline(never)]
+pub(crate) fn each_may_pay<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    cost: Cost,
+    then_unpaid: &'static Effect,
+) -> Flow {
+    // Whose permanents they are comes from the layer results.
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let alternatives: &[Cost] = if let [CostPart::OneOf(alternatives)] = cost.parts() {
+        alternatives
+    } else {
+        std::slice::from_ref(&cost)
+    };
+    // The prompt says what a refusal costs, where that is damage to those who refuse.
+    let damage = if let Effect::DealDamage {
+        to: Recipients::Players(Players::Unpaid),
+        amount,
+    } = *then_unpaid
+    {
+        u16::try_from(run.scene().count_amount(amount)?).unwrap_or(u16::MAX)
+    } else {
+        0
+    };
+    let mut chosen = Bitboard::EMPTY;
+    let mut unpaid = crate::PlayerSet::NOBODY;
+    for player in run.in_turn_order(players) {
+        if has_left(run.state(), player) {
+            continue;
+        }
+        let prompt = Prompt::new(Purpose::SacrificeOrDiscard)
+            .most(1)
+            .count(damage);
+        match choose_either(run, player, alternatives, chosen, prompt)? {
+            Some(slot) => chosen.insert(slot),
+            None => unpaid.insert(player),
+        }
+    }
+    run.keep_unpaid(unpaid);
+    run.game().sink.together();
+    let given = give_up(run, chosen);
+    run.game().sink.apart();
+    given?;
+    run.carry_out(then_unpaid)
 }
 
 /// What [`lose_life_unless_each`] does once every choice is made: the discards and sacrifices

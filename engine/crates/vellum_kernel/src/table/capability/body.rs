@@ -245,23 +245,34 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         | Effect::ReplaceDamage { duration, .. }
         | Effect::BecomeCopy { duration, .. }
         | Effect::PermitCast { duration, .. } = instruction
-            && matches!(
-                duration,
-                vellum_card::Duration::WhileControlled
-                    | vellum_card::Duration::WhileSource(_)
-                    | vellum_card::Duration::WhileAffectedHas(_)
-                    | vellum_card::Duration::WhileAttachedToIt(_)
-                    | vellum_card::Duration::EndOfCombat
-            )
         {
-            // "Until you lose control" (see CR 702.62a), "for as long as [this permanent] ..."
-            // (see CR 611.2b), and "until end of combat" (see CR 500.5a) end at state-based
-            // checks or as the combat phase ends.
-            walked.set(walked.get() | Capability::BoundDurations.bit());
+            walked.set(walked.get() | duration_capabilities(*duration));
         }
         false
     });
     walked.get()
+}
+
+/// What a game needs for an effect that lasts for `duration`. "Until you lose control" (see
+/// CR 702.62a), "for as long as [this permanent] ..." (see CR 611.2b), and "until end of combat"
+/// (see CR 500.5a) end at state-based checks or as the combat phase ends, and "until the next end
+/// step" as any end step begins.
+fn duration_capabilities(duration: vellum_card::Duration) -> Capabilities {
+    use vellum_card::Duration;
+    Capabilities::when(
+        matches!(
+            duration,
+            Duration::WhileControlled
+                | Duration::WhileSource(_)
+                | Duration::WhileAffectedHas(_)
+                | Duration::WhileAttachedToIt(_)
+                | Duration::EndOfCombat
+        ),
+        Capability::BoundDurations,
+    ) | Capabilities::when(
+        duration == Duration::UntilNextEndStep,
+        Capability::UntilNextEndStep,
+    )
 }
 
 /// The capabilities needed by the rule changes `effect` makes: a combat requirement or

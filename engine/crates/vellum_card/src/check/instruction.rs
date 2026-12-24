@@ -290,6 +290,17 @@ impl Scope<'_> {
                 Err(Malformed::EndTurn)
             }
             Effect::LoseLifeUnlessEach { cost, life, .. } => self.cost_each_time(cost, *life),
+            // As that instruction does, it asks each player for one discard or sacrifice.
+            Effect::EachMayPay { cost, .. } => self.cost_each_time(cost, 1),
+            Effect::MayCast {
+                copy: true,
+                any_number: true,
+                face,
+                free_below,
+                ..
+            } if !matches!(face, crate::CastFace::Up) || free_below.is_some() => {
+                Err(Malformed::NotYet("copies of cards cast within a limit"))
+            }
             // Its cost is the ability's, paid for each age counter: mana alone or life alone.
             Effect::CumulativeUpkeep => {
                 let cost = self.ability.cost();

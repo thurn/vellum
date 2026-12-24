@@ -86,6 +86,7 @@ impl Ctx {
             (Some(Duration::EndOfTurn), _) => "until end of turn".to_owned(),
             (Some(Duration::UntilYourNextTurn), _) => "until your next turn".to_owned(),
             (Some(Duration::UntilYourNextEndStep), _) => "until your next end step".to_owned(),
+            (Some(Duration::UntilNextEndStep), _) => "until the next end step".to_owned(),
             (Some(Duration::EndOfYourNextTurn), _) => "until the end of your next turn".to_owned(),
             (Some(Duration::WhileControlled), _) => {
                 "until you lose control of the spell or the permanent it becomes".to_owned()

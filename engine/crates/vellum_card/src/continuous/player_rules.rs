@@ -13,7 +13,7 @@ use super::Governed;
 /// 22 to 27 say what happens to mana the player would lose as a step or phase ends
 /// ([`PlayerRules::unspent_mana`]). Bit 28 is protection from opponents, bit 29 is
 /// activating exhaust abilities again, bit 30 is looking at opponents' face-down creatures, and
-/// bit 31 is free.
+/// bit 31 is not losing for having no life.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u32);
 
@@ -187,6 +187,18 @@ impl PlayerRules {
     ///
     /// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
     pub const ACTIVATE_EXHAUST_AGAIN: PlayerRules = PlayerRules(1 << 29);
+
+    /// "You don't lose the game for having 0 or less life": only that state-based action
+    /// ([CR 704.5a]): "If a player has 0 or less life, that player loses the game." does nothing.
+    /// The player still loses for any other reason, such as a draw from an empty library, ten
+    /// poison counters or an effect that says so, which is where it differs from
+    /// [`PlayerRules::CANT_LOSE_GAME`]. They may pay life only down to 0 ([CR 119.4]): "the
+    /// player may do so only if their life total is greater than or equal to the amount of the
+    /// payment."
+    ///
+    /// [CR 704.5a]: https://yawgatog.com/resources/magic-rules/#R7045a
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    pub const DONT_LOSE_AT_ZERO_LIFE: PlayerRules = PlayerRules(1 << 31);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {
