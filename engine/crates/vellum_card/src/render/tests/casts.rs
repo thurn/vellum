@@ -118,8 +118,8 @@ fn a_creature_a_keyword_cost_returned_renders_as_oracle_text() {
     let text = render(&RETURNED);
     assert!(
         text.ends_with(
-            "cast using web-slinging, this creature enters with X +1/+1 counters on it, where X \
-             is the mana value of the returned creature."
+            "cast using web-slinging, it enters with X +1/+1 counters on it, where X is the mana \
+             value of the returned creature."
         ),
         "{text}"
     );
