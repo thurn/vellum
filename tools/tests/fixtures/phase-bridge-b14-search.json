@@ -1,0 +1,780 @@
+{
+ "Analyze the Pollen": {
+  "condition": null,
+  "cost": null,
+  "description": "Search your library for a basic land card. If evidence was collected, instead search your library for a creature or land card. Reveal that card, put it into your hand, then shuffle.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "filter": {
+    "controller": null,
+    "properties": [
+     {
+      "type": "HasSupertype",
+      "value": "Basic"
+     }
+    ],
+    "type": "Typed",
+    "type_filters": [
+     "Land"
+    ]
+   },
+   "reveal": true,
+   "type": "SearchLibrary"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sub_ability": {
+   "condition": {
+    "type": "AdditionalCostPaidInstead"
+   },
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "count": {
+     "type": "Fixed",
+     "value": 1
+    },
+    "filter": {
+     "filters": [
+      {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ]
+      }
+     ],
+     "type": "Or"
+    },
+    "reveal": true,
+    "type": "SearchLibrary"
+   },
+   "else_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "destination": "Hand",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": "Library",
+     "owner_library": false,
+     "target": {
+      "type": "Any"
+     },
+     "type": "ChangeZone"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Shuffle"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "destination": "Hand",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": "Library",
+     "owner_library": false,
+     "target": {
+      "type": "Any"
+     },
+     "type": "ChangeZone"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Shuffle"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "target_prompt": null
+ },
+ "Boundless Realms": {
+  "condition": null,
+  "cost": null,
+  "description": "Search your library for up to X basic land cards, where X is the number of lands you control, put them onto the battlefield tapped, then shuffle.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "max": {
+     "qty": {
+      "filter": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ]
+      },
+      "type": "ObjectCount"
+     },
+     "type": "Ref"
+    },
+    "type": "UpTo"
+   },
+   "filter": {
+    "controller": null,
+    "properties": [
+     {
+      "type": "HasSupertype",
+      "value": "Basic"
+     }
+    ],
+    "type": "Typed",
+    "type_filters": [
+     "Land"
+    ]
+   },
+   "reveal": false,
+   "type": "SearchLibrary"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sub_ability": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "destination": "Battlefield",
+    "enter_tapped": true,
+    "enter_transformed": false,
+    "enters_attacking": false,
+    "origin": "Library",
+    "owner_library": false,
+    "target": {
+     "type": "Any"
+    },
+    "type": "ChangeZone"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "Controller"
+     },
+     "type": "Shuffle"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "target_prompt": null
+ },
+ "Bribery": {
+  "condition": null,
+  "cost": null,
+  "declares_chosen_group": 2147483648,
+  "description": "Search target opponent's library for a creature card and put that card onto the battlefield under your control. Then that player shuffles.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "filter": {
+    "controller": null,
+    "properties": [],
+    "type": "Typed",
+    "type_filters": [
+     "Creature"
+    ]
+   },
+   "reveal": false,
+   "target_player": {
+    "controller": "Opponent",
+    "properties": [],
+    "type": "Typed",
+    "type_filters": []
+   },
+   "type": "SearchLibrary"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sub_ability": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "destination": "Battlefield",
+    "enter_tapped": false,
+    "enter_transformed": false,
+    "enters_attacking": false,
+    "enters_under": "You",
+    "origin": "Library",
+    "owner_library": false,
+    "target": {
+     "type": "Any"
+    },
+    "type": "ChangeZone"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "target": {
+      "group": 2147483648,
+      "type": "DeclaredPlayer"
+     },
+     "type": "Shuffle"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "sub_link": "SequentialSibling",
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "target_prompt": null
+ },
+ "Conflux": {
+  "condition": null,
+  "cost": null,
+  "description": "Search your library for a white card, a blue card, a black card, a red card, and a green card. Reveal those cards, put them into your hand, then shuffle.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 5
+   },
+   "filter": {
+    "filters": [
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "White",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "Blue",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "Black",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "Red",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "Green",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     }
+    ],
+    "type": "Or"
+   },
+   "reveal": true,
+   "selection_constraint": {
+    "filters": [
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "White",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "Blue",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "Black",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "Red",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     {
+      "controller": null,
+      "properties": [
+       {
+        "color": "Green",
+        "type": "HasColor"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     }
+    ],
+    "type": "MatchEachFilter"
+   },
+   "type": "SearchLibrary"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sub_ability": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "destination": "Hand",
+    "enter_tapped": false,
+    "enter_transformed": false,
+    "enters_attacking": false,
+    "origin": "Library",
+    "owner_library": false,
+    "target": {
+     "type": "Any"
+    },
+    "type": "ChangeZone"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "destination": "Hand",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": null,
+     "owner_library": false,
+     "target": {
+      "id": 0,
+      "type": "TrackedSet"
+     },
+     "type": "ChangeZone"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Shuffle"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "target_prompt": null
+ },
+ "Kodama's Reach": {
+  "condition": null,
+  "cost": null,
+  "description": "Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "max": {
+     "type": "Fixed",
+     "value": 2
+    },
+    "type": "UpTo"
+   },
+   "filter": {
+    "controller": null,
+    "properties": [
+     {
+      "type": "HasSupertype",
+      "value": "Basic"
+     }
+    ],
+    "type": "Typed",
+    "type_filters": [
+     "Land"
+    ]
+   },
+   "reveal": true,
+   "split": {
+    "primary_count": 1,
+    "primary_destination": "Battlefield",
+    "primary_enter_tapped": true,
+    "rest_destination": "Hand"
+   },
+   "type": "SearchLibrary"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sub_ability": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "target": {
+     "type": "Controller"
+    },
+    "type": "Shuffle"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sub_ability": null,
+   "target_prompt": null
+  },
+  "target_prompt": null
+ },
+ "Shaun & Rebecca, Agents": {
+  "condition": null,
+  "cost": null,
+  "description": "When ~ enters, search your graveyard, hand, and library for a card named The Animus and put it onto the battlefield, then shuffle.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "filter": {
+    "controller": null,
+    "properties": [
+     {
+      "name": "the animus",
+      "type": "Named"
+     }
+    ],
+    "type": "Typed",
+    "type_filters": []
+   },
+   "reveal": false,
+   "source_zones": [
+    "Graveyard",
+    "Hand",
+    "Library"
+   ],
+   "type": "SearchLibrary"
+  },
+  "forward_result": false,
+  "kind": "Spell",
+  "optional": false,
+  "optional_targeting": false,
+  "sub_ability": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "destination": "Battlefield",
+    "enter_tapped": false,
+    "enter_transformed": false,
+    "enters_attacking": false,
+    "origin": null,
+    "owner_library": false,
+    "target": {
+     "type": "Any"
+    },
+    "type": "ChangeZone"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "Controller"
+     },
+     "type": "Shuffle"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "target_prompt": null
+ },
+ "Varragoth, Bloodsky Sire": {
+  "ability_tag": {
+   "type": "Boast"
+  },
+  "activation_restrictions": [
+   {
+    "type": "OnlyOnceEachTurn"
+   },
+   {
+    "data": {
+     "condition": {
+      "type": "SourceAttackedThisTurn"
+     }
+    },
+    "type": "RequiresCondition"
+   }
+  ],
+  "condition": null,
+  "cost": {
+   "cost": {
+    "generic": 1,
+    "shards": [
+     "Black"
+    ],
+    "type": "Cost"
+   },
+   "type": "Mana"
+  },
+  "declares_chosen_group": 2147483648,
+  "description": "Boast \u2014 {1}{B}: Target player searches their library for a card, then shuffles and puts that card on top.",
+  "duration": null,
+  "effect": {
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "filter": {
+    "controller": null,
+    "properties": [],
+    "type": "Typed",
+    "type_filters": [
+     "Card"
+    ]
+   },
+   "reveal": false,
+   "target_player": {
+    "type": "Player"
+   },
+   "type": "SearchLibrary"
+  },
+  "forward_result": false,
+  "kind": "Activated",
+  "optional": false,
+  "optional_targeting": false,
+  "sub_ability": {
+   "condition": null,
+   "cost": null,
+   "description": null,
+   "duration": null,
+   "effect": {
+    "target": {
+     "group": 2147483648,
+     "type": "DeclaredPlayer"
+    },
+    "type": "Shuffle"
+   },
+   "forward_result": false,
+   "kind": "Spell",
+   "optional": false,
+   "optional_targeting": false,
+   "sub_ability": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "position": {
+      "type": "Top"
+     },
+     "target": {
+      "type": "Any"
+     },
+     "type": "PutAtLibraryPosition"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   "target_prompt": null
+  },
+  "target_prompt": null
+ }
+}
