@@ -132,7 +132,8 @@ inputs = [
 # pinned Phase JSON downloads it, and reports incomplete when it cannot.
 [family.phase-drafts-compile]
 stage = "gate"
-cpu_minutes = 0.5
+# What the gate's other shares leave of its 12 CPU-minute budget.
+cpu_minutes = 0.4
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
