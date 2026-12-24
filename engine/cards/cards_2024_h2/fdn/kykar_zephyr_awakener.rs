@@ -12,7 +12,7 @@
 
 use crate::prelude::*;
 // Token printings as made by: Kykar, Zephyr Awakener
-static SPIRIT: CardDef = Token::SpiritToken.keywords(Keywords::FLYING).card();
+static SPIRIT: CardDef = Token::SpiritTokenW11.keywords(Keywords::FLYING).card();
 
 static MODES: Modal = Modal::choose_one(&[
     Mode::new(

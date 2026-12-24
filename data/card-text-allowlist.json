@@ -1602,5 +1602,15 @@
       "you"
     ],
     "extra": []
+  },
+  "Victor, Valgavoth's Seneschal": {
+    "reason": "wording",
+    "note": "The one creature card is chosen from among every player's graveyard and put onto the battlefield under its controller's control, as \"put a creature card from a graveyard onto the battlefield\" says; the other differences restate which resolution this is.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [
+      "player"
+    ]
   }
 }
