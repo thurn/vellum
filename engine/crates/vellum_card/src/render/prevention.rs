@@ -5,6 +5,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{list, number};
+use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Rewrite};
 use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
@@ -244,14 +245,22 @@ impl Ctx {
         let damage = damage_kind(matching.combat);
         let to = match matching.to {
             None => "a permanent or player".to_owned(),
+            // "Prevent all damage that would be dealt to creatures you control."
+            Some(crate::Recipients::Permanents(Objects::All { filter, .. })) => {
+                self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
+            }
             Some(to) => self.one_recipient(to),
         };
         let by = if matching.source == Filter::Any {
             String::new()
         } else {
-            let source = self
-                .noun(matching.source, Kind::Source)
-                .plural(Kind::Source);
+            // "By creatures" and "by artifact creatures", but "by artifact sources".
+            let kind = if asks_for_creatures(matching.source) {
+                Kind::Permanent
+            } else {
+                Kind::Source
+            };
+            let source = self.noun(matching.source, kind).plural(kind);
             format!(" by {source}")
         };
         format!("prevent all {damage} that would be dealt to {to}{by}")
@@ -277,6 +286,23 @@ impl Ctx {
             _ => String::new(),
         };
         format!("{prefix}{clause}")
+    }
+}
+
+/// Whether `filter` asks for creatures, whose damage a card says without "sources".
+fn asks_for_creatures(filter: Filter) -> bool {
+    match filter {
+        Filter::Types(types) => types == Types::CREATURE,
+        // "By creatures with first strike": creatures and no other type.
+        Filter::All(each) => {
+            each.contains(&Filter::Types(Types::CREATURE))
+                && each
+                    .iter()
+                    .filter(|one| matches!(one, Filter::Types(_)))
+                    .count()
+                    == 1
+        }
+        _ => false,
     }
 }
 
