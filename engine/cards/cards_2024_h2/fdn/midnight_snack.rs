@@ -28,4 +28,3 @@ pub static CARD: CardDef = Printed::MidnightSnack
     .flavor_words(&[FlavorWord::new(0, "Raid")])
     .card()
     .creating(&[&FOOD]);
-

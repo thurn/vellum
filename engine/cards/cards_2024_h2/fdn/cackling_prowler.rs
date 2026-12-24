@@ -24,4 +24,3 @@ pub static CARD: CardDef = Printed::CacklingProwler
     ])
     .flavor_words(&[FlavorWord::new(1, "Morbid")])
     .card();
-

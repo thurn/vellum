@@ -37,4 +37,3 @@ pub static CARD: CardDef = Printed::TragicBanshee
         ))])
     .flavor_words(&[FlavorWord::new(0, "Morbid")])
     .card();
-

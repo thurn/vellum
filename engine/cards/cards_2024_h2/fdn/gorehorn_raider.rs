@@ -16,4 +16,3 @@ pub static CARD: CardDef = Printed::GorehornRaider
         .effect(&deal_damage_to_any_target(2))])
     .flavor_words(&[FlavorWord::new(0, "Raid")])
     .card();
-

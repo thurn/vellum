@@ -14,4 +14,3 @@ pub static CARD: CardDef = Printed::StormFleetSpy
         .effect(&draw(you(), 1))])
     .flavor_words(&[FlavorWord::new(0, "Raid")])
     .card();
-

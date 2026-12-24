@@ -22,15 +22,10 @@ pub static CARD: CardDef = Printed::AleshaWhoLaughsAtFate
                 Filter::All(&[
                     Filter::Types(Types::CREATURE),
                     Filter::Whose(&Players::You),
-                    Filter::stat(
-                        Stat::ManaValue,
-                        Comparison::AtMost,
-                        StatValue::SourcePower,
-                    ),
+                    Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::SourcePower),
                 ]),
             ))
             .effect(&return_to_battlefield(target())),
     ])
     .flavor_words(&[FlavorWord::new(1, "Raid")])
     .card();
-

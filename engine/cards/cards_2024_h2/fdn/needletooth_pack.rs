@@ -25,4 +25,3 @@ pub static CARD: CardDef = Printed::NeedletoothPack
     ])
     .flavor_words(&[FlavorWord::new(0, "Morbid")])
     .card();
-

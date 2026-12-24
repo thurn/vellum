@@ -27,4 +27,3 @@ pub static CARD: CardDef = Printed::BillowingShriekmass
     ])
     .flavor_words(&[FlavorWord::new(1, "Threshold")])
     .card();
-
