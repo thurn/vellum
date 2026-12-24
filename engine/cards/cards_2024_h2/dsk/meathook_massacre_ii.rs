@@ -8,6 +8,7 @@
 //! Whenever a creature an opponent controls dies, they may pay 3 life. If they don't, return that
 //! card under your control with a finality counter on it.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

@@ -2580,5 +2580,11 @@
     "card": "Riptide Gearhulk",
     "scenario": "generated 48: cast from hand with no targets",
     "gap": "XMage asks for the opponent's target though the opponent controls only lands. Vellum asks nothing, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vile Mutilator",
+    "scenario": "generated 5: cast from hand with two extra creatures",
+    "gap": "XMage asks the opponent which enchantment to sacrifice even when they control exactly one. Vellum sacrifices it without asking, so the exporter's next answer, which creature, reaches the wrong question."
   }
 ]

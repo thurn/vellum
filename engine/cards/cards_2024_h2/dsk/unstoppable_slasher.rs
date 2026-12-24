@@ -7,6 +7,7 @@
 //! When this creature dies, if it had no counters on it, return it to the battlefield tapped under
 //! its owner's control with two stun counters on it.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

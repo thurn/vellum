@@ -7,6 +7,7 @@
 //! Creatures you control are the chosen type in addition to their other types. The same is true for
 //! creature spells you control and creature cards you own that aren't on the battlefield.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
