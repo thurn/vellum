@@ -18,7 +18,7 @@ def candidates(card: str) -> draft.PhaseCandidates:
     name = cast(str, entry["name"])
     context = render_diff.context_of(name, [name], card == "reiterate")
     oracle = render_diff.Face(name, cast(str, entry["oracle_text"]), False)
-    return draft.phase_candidates(entry, oracle, context, set())
+    return draft.phase_candidates(entry, oracle, context, set(), lambda: [], name)
 
 
 def reasons(drafted: draft.PhaseCandidates) -> list[str]:

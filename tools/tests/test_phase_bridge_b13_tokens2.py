@@ -1,5 +1,6 @@
 """A token's owner, keywords and mana ability, and instructions about it."""
 
+import copy
 import json
 from pathlib import Path
 from typing import cast
@@ -53,9 +54,27 @@ def test_counters_go_on_the_token_just_created() -> None:
     )
 
 
-def test_a_delayed_ability_cannot_name_the_token() -> None:
+def test_a_delayed_ability_sacrifices_the_token() -> None:
+    result, build = spell("Balduvian Dead")
+    assert "create_tokens(you(), &GRAVEBORN, 1), delay_with($DELAYED0, those())" in (
+        result
+    )
+    assert build.delayed == [
+        "Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())"
+        ".effect(&sacrifice(carried_objects_you_control()))"
+    ]
+
+
+def test_a_delayed_ability_cannot_return_the_token() -> None:
+    ability = copy.deepcopy(node("Balduvian Dead", "abilities"))
+    delayed = cast(Json, cast(Json, ability["sub_ability"])["effect"])
+    cast(Json, delayed["effect"])["effect"] = {
+        "type": "ChangeZone",
+        "destination": "Battlefield",
+        "target": {"type": "LastCreated"},
+    }
     with pytest.raises(Unsupported) as error:
-        spell("Balduvian Dead")
+        compose.ability(ability, made("Balduvian Dead"))
     assert error.value.node_kind == "CreateDelayedTrigger.effect@carried"
 
 
