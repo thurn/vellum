@@ -198,7 +198,11 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     let bare = parts.iter().all(|part| matches!(part, CostPart::Life(_)))
         && !(parts.is_empty() && a.cost().mana.is_zero() && a.limit() == crate::card::Limit::None);
     let payable = bare
-        || (tapped || a.cost().mana.is_zero() || a.cost().untaps())
+        // A mana price beside {T}, {Q} or the loss of the source, which each end its use.
+        || (tapped
+            || a.cost().mana.is_zero()
+            || a.cost().untaps()
+            || a.consumes_permanent())
             && !a.cost().parts().is_empty()
             && a.cost().parts().iter().all(|part| {
                 matches!(

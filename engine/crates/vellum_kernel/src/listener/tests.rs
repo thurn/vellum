@@ -201,13 +201,35 @@ fn a_filtered_creature_dealing_combat_damage_is_matched() {
     assert_eq!(listens_to(&trigger, B), Ok(Some(EventKind::Damage)));
 }
 
+/// "Whenever a creature attacks you" is about the player attacked. A delayed ability can't ask.
+#[test]
+fn an_attack_may_name_the_player_attacked() {
+    let creature = Subject::A(Filter::Types(Types::CREATURE));
+    let attacks = Trigger::of(TriggerEvent::Attacks, creature);
+    for players in [Players::You, Players::EachOpponent] {
+        assert_eq!(
+            listens_to(&attacks.whose(players), B),
+            Ok(Some(EventKind::Attack))
+        );
+    }
+    assert_eq!(
+        listens_to(
+            &attacks
+                .whose(Players::You)
+                .until(vellum_card::Duration::EndOfTurn),
+            B
+        ),
+        Err(Unmatched::Whose)
+    );
+}
+
 #[test]
 fn players_the_engine_does_not_match_are_refused() {
     for trigger in [
         // An event no player does.
         Trigger::ENTERS.whose(Players::You),
         Trigger::DIES.whose(Players::EachOpponent),
-        Trigger::ATTACKS.whose(Players::You),
+        Trigger::ATTACKS.whose(Players::ThatPlayer),
         // Players a trigger event cannot be read for.
         Trigger::casts(Players::ThatPlayer, Filter::Any),
         Trigger::draws(Players::ControllerOf(Objects::This)),

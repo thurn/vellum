@@ -199,6 +199,16 @@ pub(in crate::derive) fn pick_graveyard_target(
     def: &CardDef,
     filter: Filter,
 ) -> Option<(Seat, &'static str)> {
+    pick_unused_graveyard_target(def, filter, &|_| false)
+}
+
+/// [`pick_graveyard_target`] among the cards whose name `used` refuses, for a position that
+/// needs several.
+pub(in crate::derive) fn pick_unused_graveyard_target(
+    def: &CardDef,
+    filter: Filter,
+    used: &impl Fn(&str) -> bool,
+) -> Option<(Seat, &'static str)> {
     let candidates = || {
         props::ALL
             .iter()
@@ -209,6 +219,7 @@ pub(in crate::derive) fn pick_graveyard_target(
     for player in [P1, P0] {
         let fits = |card: &&CardDef| {
             card.name != def.name
+                && !used(card.name)
                 && matches(filter, player, &|part| {
                     printed(
                         part,

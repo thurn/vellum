@@ -49,7 +49,8 @@ pub(super) use opening::{
     Opening, cast_partner, colorless_ability_spender, commander_mana, lands_for_mana_spent,
     last_mana_openings, late_mana_openings, make_token_beside, mana_payment, one_colored_spell,
     priced_mana_openings, product_openings, restricted_card, source_name, spent_kind_openings,
-    spent_mana_openings, token_activation_openings, unblocked_return_openings,
+    spent_mana_openings, tapped_sacrifice_openings, token_activation_openings,
+    unblocked_return_openings,
 };
 pub(in crate::derive) use opening::{matches, open_recipe};
 pub(super) use permanents::{

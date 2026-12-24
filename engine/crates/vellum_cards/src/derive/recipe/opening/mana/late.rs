@@ -99,14 +99,32 @@ pub(in crate::derive) fn late_mana_openings(
             }
         }
     }
-    tapped_openings(cards, def, &mut openings);
+    tapped_openings(cards, def, false, &mut openings);
+    openings
+}
+
+/// [`tapped_openings`] for the mana abilities that also sacrifice their source, as "{1}, {T},
+/// Sacrifice this artifact: Add one mana of any color" does. They come after every other mana
+/// opening, so no scenario's number changes.
+pub(in crate::derive) fn tapped_sacrifice_openings(
+    cards: &CardTable,
+    def: &'static CardDef,
+) -> Vec<Opening> {
+    let mut openings = Vec::new();
+    tapped_openings(cards, def, true, &mut openings);
     openings
 }
 
 /// For each mana ability that costs mana and {T}, as "{1}, {T}: Add {W}{U}." does, a position with
 /// its source tapped and the lands that pay its price, where the spell its mana would pay for
-/// can't be cast. Without the {T} the ability could still be activated.
-fn tapped_openings(cards: &CardTable, def: &'static CardDef, openings: &mut Vec<Opening>) {
+/// can't be cast. Without the {T} the ability could still be activated. With `sacrifices`, for
+/// each whose cost is the sacrifice of its source as well.
+fn tapped_openings(
+    cards: &CardTable,
+    def: &'static CardDef,
+    sacrifices: bool,
+    openings: &mut Vec<Opening>,
+) {
     for place in Place::of(def) {
         let Place::Battlefield(f) = place else {
             continue;
@@ -117,7 +135,13 @@ fn tapped_openings(cards: &CardTable, def: &'static CardDef, openings: &mut Vec<
                 || price.is_zero()
                 || price.x != 0
                 || ability.spend().is_some()
-                || *ability.cost().parts() != [CostPart::TAP]
+                || !match ability.cost().parts() {
+                    [CostPart::TAP] => !sacrifices,
+                    [CostPart::TAP, CostPart::SACRIFICE] | [CostPart::SACRIFICE, CostPart::TAP] => {
+                        sacrifices
+                    }
+                    _ => false,
+                }
             {
                 continue;
             }

@@ -724,7 +724,9 @@ use pick::{Wanted, pick, pick_wanted};
 
 #[path = "partners_search.rs"]
 mod search;
-pub(in crate::derive) use search::{library_matches, pick_graveyard_target, search_near_misses};
+pub(in crate::derive) use search::{
+    library_matches, pick_graveyard_target, pick_unused_graveyard_target, search_near_misses,
+};
 
 #[cfg(test)]
 #[path = "partners_tests.rs"]

@@ -549,6 +549,10 @@ fn push_search_trigger(
     }
 }
 
+/// The most distinct cards a generated library holds beside the rest of its position: a game
+/// numbers 255.
+const MOST_MATCHES: usize = 200;
+
 /// Build library positions with at least `requested + 1` distinct legal matches (so searching up
 /// to the permitted maximum separates `requested` from `requested - 1` and `requested + 1` and
 /// rejects type-swapped filter mutants) plus a near-miss library containing only cards that fail
@@ -575,7 +579,14 @@ fn search_boundary_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     continue;
                 }
                 let need = requested + 1;
-                let matches = partners::library_matches(def, filter, need);
+                let mut matches = partners::library_matches(def, filter, need);
+                // "Any number of" cards, where more match than a game holds: a few show it.
+                let need = if matches.len() > MOST_MATCHES {
+                    matches.truncate(3);
+                    3
+                } else {
+                    need
+                };
                 if !matches.is_empty() {
                     let mut hit = Opening::new(
                         def,

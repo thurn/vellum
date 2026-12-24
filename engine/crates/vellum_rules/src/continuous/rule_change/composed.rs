@@ -25,6 +25,7 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         // X is the colors of the spell the filter is part of (see CR 702.78a).
         Filter::SharesColorWithThis => u64::from(face.defined_colors().0) & x != 0,
         Filter::Colored => !face.defined_colors().is_empty(),
+        Filter::Multicolored => face.defined_colors().is_multicolored(),
         Filter::Not(filter) => !accepts_composed(*filter, face, x),
         Filter::All(filters) => filters
             .iter()
@@ -87,7 +88,6 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
-        | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::NoAbilities
         | Filter::Targets { .. }

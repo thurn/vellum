@@ -6,9 +6,10 @@
 
 use vellum_card::effect::build::{gain_life, return_to_hand, search, target, you};
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, CounterKind, Face, Filter, Found, LayerSpec, ManaColor,
-    ManaCost, ManaSet, Modal, Mode, ModeCount, Modification, ObjectAbility, Objects, Players,
-    Purpose, Replacement, RuleChange, SpellCost, TargetKind, TargetSpec, Types,
+    Ability, Amount, CardDef, Comparison, Cost, CounterKind, Face, Filter, Found, LayerSpec,
+    ManaColor, ManaCost, ManaSet, Modal, Mode, ModeCount, Modification, ObjectAbility, Objects,
+    Players, Purpose, Replacement, RuleChange, SpellCost, Stat, StatValue, TargetKind, TargetSpec,
+    Types,
 };
 
 use super::LAND;
@@ -229,6 +230,20 @@ static REDUCER: CardDef = CardDef {
         .abilities(&[Ability::rule_change(&REDUCTION)])],
     ..LAND
 };
+/// The same discount, said as "with mana value 7 or greater".
+static AT_LEAST_REDUCTION: RuleChange = RuleChange::spell_costs(
+    Players::You,
+    Filter::stat(Stat::ManaValue, Comparison::AtLeast, StatValue::Number(7)),
+    SpellCost::Less(1),
+);
+static AT_LEAST_REDUCER: CardDef = CardDef {
+    name: "Test Discount From Seven",
+    faces: &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::rule_change(&AT_LEAST_REDUCTION)])],
+    ..LAND
+};
 static COLORLESS_LAND: CardDef = CardDef {
     name: "Test Colorless Land",
     faces: &[Face::EMPTY
@@ -257,11 +272,18 @@ static GENERIC_X: CardDef = CardDef {
     ..COLORLESS_X
 };
 
-static DISCOUNT_CARDS: CardTable =
-    CardTable::new(&[&LAND, &REDUCER, &COLORLESS_LAND, &COLORLESS_X, &GENERIC_X]);
+static DISCOUNT_CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &REDUCER,
+    &AT_LEAST_REDUCER,
+    &COLORLESS_LAND,
+    &COLORLESS_X,
+    &GENERIC_X,
+]);
 const DISCOUNT_DECK: &Decklist = &[
     (12, LAND.name),
     (2, REDUCER.name),
+    (2, AT_LEAST_REDUCER.name),
     (6, COLORLESS_LAND.name),
     (1, COLORLESS_X.name),
     (1, GENERIC_X.name),
@@ -490,14 +512,17 @@ fn a_spell_with_only_x_or_only_modes_is_asked_as_before() {
 /// X of 5 turns on both reductions even though X of 4 cannot be paid.
 #[test]
 fn mana_value_discounts_can_make_x_payable_after_a_gap() {
-    for (reducers, lands, offered) in [
+    for ((reducers, lands, offered), reducer) in [
         (1, 5, &[0, 1, 2, 3][..]),
         (1, 6, &[0, 1, 2, 3, 4, 5][..]),
         (2, 5, &[0, 1, 2, 3, 5][..]),
-    ] {
+    ]
+    .into_iter()
+    .flat_map(|case| [REDUCER.name, AT_LEAST_REDUCER.name].map(|reducer| (case, reducer)))
+    {
         let mut g = Game::with(&DISCOUNT_CARDS, DISCOUNT_DECK, Profile::EXACT);
         for _ in 0..reducers {
-            g.give(g.me, REDUCER.name, Zone::Battlefield);
+            g.give(g.me, reducer, Zone::Battlefield);
         }
         for _ in 0..lands {
             g.give(g.me, COLORLESS_LAND.name, Zone::Battlefield);
@@ -513,7 +538,7 @@ fn mana_value_discounts_can_make_x_payable_after_a_gap() {
                 other => panic!("expected X, got {other:?}"),
             })
             .collect();
-        assert_eq!(options, offered);
+        assert_eq!(options, offered, "{reducer}");
 
         g.pick(Opt::Number(*offered.last().unwrap()));
         assert_eq!(g.s.stack().last().unwrap().x, *offered.last().unwrap());
@@ -524,14 +549,16 @@ fn mana_value_discounts_can_make_x_payable_after_a_gap() {
 
 #[test]
 fn a_discount_can_make_a_spell_castable_only_above_its_minimum_x() {
-    let mut g = Game::with(&DISCOUNT_CARDS, DISCOUNT_DECK, Profile::EXACT);
-    for _ in 0..2 {
-        g.give(g.me, REDUCER.name, Zone::Battlefield);
+    for reducer in [REDUCER.name, AT_LEAST_REDUCER.name] {
+        let mut g = Game::with(&DISCOUNT_CARDS, DISCOUNT_DECK, Profile::EXACT);
+        for _ in 0..2 {
+            g.give(g.me, reducer, Zone::Battlefield);
+        }
+        lands(&mut g, 5);
+        let spell = g.give(g.me, GENERIC_X.name, Zone::Hand);
+        g.pick(cast(spell));
+        assert_eq!(g.s.stack().last().unwrap().x, 1, "{reducer}");
+        g.pass_both();
+        assert_eq!(g.s.player(g.me).life(), 21, "{reducer}");
     }
-    lands(&mut g, 5);
-    let spell = g.give(g.me, GENERIC_X.name, Zone::Hand);
-    g.pick(cast(spell));
-    assert_eq!(g.s.stack().last().unwrap().x, 1);
-    g.pass_both();
-    assert_eq!(g.s.player(g.me).life(), 21);
 }

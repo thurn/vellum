@@ -1,8 +1,8 @@
 //! Afflict, melee, dethrone, training, ingest and poisonous: the six triggered combat
 //! keywords, tested across every edge case of their rules.
 
-use vellum_card::effect::build::{create_attacking_tokens, defending_player};
-use vellum_card::{CounterKind, Players, Trigger};
+use vellum_card::effect::build::{create_attacking_tokens, defending_player, gain_life, you};
+use vellum_card::{CounterKind, Filter, Players, Subject, Trigger, TriggerEvent};
 
 use super::LAND;
 use super::attack_keywords::Game;
@@ -78,6 +78,25 @@ static POISONER: CardDef = creature!(
 );
 static BEAR: CardDef = creature!("Test Bear", 2, 2, Keywords::NONE, &[]);
 static HILL_GIANT: CardDef = creature!("Test Giant", 3, 3, Keywords::NONE, &[]);
+/// "Whenever a creature attacks you, you gain 1 life."
+static BRIAR: CardDef = vellum_card::definition::card(
+    "Test Briar",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        has_mana_cost: true,
+        abilities: &[Ability::triggered(
+            &const {
+                Trigger::of(
+                    TriggerEvent::Attacks,
+                    Subject::A(Filter::Types(Types::CREATURE)),
+                )
+                .whose(Players::You)
+            },
+        )
+        .effect(&gain_life(you(), 1))],
+        ..Face::EMPTY
+    }],
+);
 static WALKER: CardDef = CardDef {
     name: "Test Walker",
     shape: vellum_card::definition::Shape::Single,
@@ -103,6 +122,7 @@ static CARDS: CardTable = CardTable::new(&[
     &BEAR,
     &HILL_GIANT,
     &WALKER,
+    &BRIAR,
 ]);
 
 const DECK: &Decklist = &[
@@ -117,6 +137,7 @@ const DECK: &Decklist = &[
     (4, BEAR.name),
     (4, HILL_GIANT.name),
     (4, WALKER.name),
+    (1, BRIAR.name),
 ];
 
 fn game() -> Game {
@@ -472,4 +493,38 @@ fn poisonous_gives_poison_counters_on_player_damage_and_ten_loses_game() {
     let outcome = pass_through_combat(&mut g);
     assert_eq!(poison_of(&g, them), 10);
     assert!(outcome.is_some(), "ten poison counters lose the game");
+}
+
+/// "Whenever a creature attacks you" triggers once for each creature that attacks its
+/// controller, and not for one that attacks their planeswalker or is their own (see CR 508.3b).
+#[test]
+fn a_creature_attacking_you_triggers_once_for_each_that_attacks_the_player() {
+    let mut g = game();
+    let (me, them) = (g.me, g.me.other());
+    let bear = g.put(me, BEAR.name);
+    let giant = g.put(me, HILL_GIANT.name);
+    let other_bear = g.put(me, BEAR.name);
+    let walker = g.put(them, WALKER.name);
+    let cur = g.s.current(g.s.object_ref(walker)).unwrap();
+    g.s.add_counters(cur, CounterKind::Loyalty, 4, false)
+        .unwrap();
+    g.put(them, BRIAR.name);
+    declare_attackers_at(
+        &mut g,
+        &[
+            (bear, AttackTarget::Player(them)),
+            (giant, AttackTarget::Player(them)),
+            (other_bear, AttackTarget::Planeswalker(walker)),
+        ],
+    );
+    assert_eq!(g.s.stack().len(), 2);
+    resolve_all(&g.t, &mut g.s, &mut g.x);
+    assert_eq!(i64::from(g.s.player(them).life()), 22);
+
+    let mut g = game();
+    let (me, them) = (g.me, g.me.other());
+    let bear = g.put(me, BEAR.name);
+    g.put(me, BRIAR.name);
+    declare_attackers_at(&mut g, &[(bear, AttackTarget::Player(them))]);
+    assert_eq!(g.s.stack().len(), 0, "the bear attacks another player");
 }

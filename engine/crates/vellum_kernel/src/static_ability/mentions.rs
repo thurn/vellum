@@ -142,6 +142,15 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
     }
 }
 
+/// Whether `filter` asks if a permanent entered this turn.
+pub(super) fn mentions_entered(filter: Filter) -> bool {
+    let mut found = false;
+    filter.walk(&mut |node| {
+        found |= matches!(node, vellum_card::Node::Filter(Filter::EnteredThisTurn));
+    });
+    found
+}
+
 /// Whether `filter` asks if a permanent has a counter of some kind.
 pub(super) fn mentions_counter(filter: Filter) -> bool {
     match filter {

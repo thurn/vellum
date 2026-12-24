@@ -159,9 +159,15 @@ static FIXTURES: &[&CardDef] = &[
 /// what the oracles compare.
 #[test]
 fn cards_once_without_a_playable_scenario_have_no_survivors() {
-    let cards: &'static CardTable = Box::leak(Box::new(CardTable::overriding(&CARDS, FIXTURES)));
+    assert_told_apart(FIXTURES);
+}
+
+/// Asserts that the generated scenarios of each of `fixtures` all play, and tell every mutant of
+/// it from the card by what the oracles compare.
+pub(super) fn assert_told_apart(fixtures: &'static [&'static CardDef]) {
+    let cards: &'static CardTable = Box::leak(Box::new(CardTable::overriding(&CARDS, fixtures)));
     let mut wrong = Vec::new();
-    for &def in FIXTURES {
+    for &def in fixtures {
         let generated = derive::for_card_with(cards, def);
         wrong.extend((generated.failures.iter()).map(|f| format!("{}: {f}", def.name)));
         let mut baseline = Vec::new();

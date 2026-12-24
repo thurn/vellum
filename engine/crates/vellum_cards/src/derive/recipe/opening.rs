@@ -24,7 +24,8 @@ pub(in crate::derive) use mana::lands_for_mana_spent;
 pub(in crate::derive) use mana::{
     colorless_ability_spender, commander_mana, last_mana_openings, late_mana_openings,
     make_token_beside, mana_payment, one_colored_spell, priced_mana_openings, product_openings,
-    restricted_card, spent_kind_openings, spent_mana_openings, token_activation_openings,
+    restricted_card, spent_kind_openings, spent_mana_openings, tapped_sacrifice_openings,
+    token_activation_openings,
 };
 pub(in crate::derive) use unblocked::unblocked_return_openings;
 

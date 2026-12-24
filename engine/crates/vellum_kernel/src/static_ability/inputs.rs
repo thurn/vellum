@@ -12,7 +12,7 @@ use crate::state::State;
 use crate::table::GameTable;
 
 use super::condition::inputs_read;
-use super::mentions::{mentions_attacking, mentions_counter, mentions_tapped};
+use super::mentions::{mentions_attacking, mentions_counter, mentions_entered, mentions_tapped};
 use super::{
     GraveyardScope, HandScope, exiled_you_own, graveyard_cards, reads_counters, state_condition,
 };
@@ -111,6 +111,7 @@ impl Inputs {
     /// conditions of its state triggers read ([`state_condition`]): a state trigger whose
     /// condition is [`super::watched`] is matched only after the layer results were stored,
     /// so a change in what it reads must mark them stale as a change in an "as long as" does.
+    #[allow(clippy::too_many_lines, reason = "one check for each input")]
     pub fn of(face: &Face) -> Inputs {
         let mut inputs = Inputs::NONE;
         for spec in face
@@ -216,6 +217,9 @@ impl Inputs {
             if reads_attackers(spec) {
                 inputs = inputs.union(Inputs::ATTACKERS);
             }
+            if reads_entries(spec) {
+                inputs = inputs.union(Inputs::TURN);
+            }
         }
         for ability in face.abilities {
             if let Some(condition) =
@@ -251,6 +255,19 @@ pub(super) fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
             .flat_map(|(power, toughness)| [power, toughness])
             .flatten()
             .any(|amount| amount_mentions(amount, mentions_attacking))
+}
+
+/// Whether the layers read which permanents entered this turn as they apply `spec`: to find what
+/// it affects, for its "as long as" or for an amount. The beginning of a turn changes the answer.
+pub(super) fn reads_entries(spec: &vellum_card::LayerSpec) -> bool {
+    affected_mentions(spec.affected, mentions_entered)
+        || (spec.condition.as_ref())
+            .is_some_and(|condition| super::condition::reads_filter(condition, mentions_entered))
+        || (spec.modifications.iter())
+            .filter_map(|m| m.pt_amounts())
+            .flat_map(|(power, toughness)| [power, toughness])
+            .flatten()
+            .any(|amount| amount_mentions(amount, mentions_entered))
 }
 
 /// Whether `affected`'s filter satisfies `mentions`.

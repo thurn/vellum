@@ -19,7 +19,7 @@ mod late;
 mod tokens;
 
 pub(in crate::derive) use last::{commander_mana, last_mana_openings};
-pub(in crate::derive) use late::late_mana_openings;
+pub(in crate::derive) use late::{late_mana_openings, tapped_sacrifice_openings};
 
 use tokens::{append_extra_token_product_openings, token_opening};
 pub(in crate::derive) use tokens::{

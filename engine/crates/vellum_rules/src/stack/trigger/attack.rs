@@ -62,14 +62,15 @@ pub(super) fn attack_trigger<L: Layout>(
             // CR 702.105a: "'Dethrone' means 'Whenever this creature attacks the player with
             // the most life or tied for most life, put a +1/+1 counter on this creature.'"
             // Attacking a planeswalker or battle never matches.
-            if trigger.whose == Players::MostLife && !attacks_most_life(s, slot) {
-                return Ok(None);
-            }
-            // See CR 508.3a: "'Whenever [a creature] attacks [a player, planeswalker, or battle],
-            // . . .' triggers if that creature is declared as an attacker attacking that player
-            // or permanent." "Attacks an opponent" is a player alone, not a planeswalker.
-            if trigger.whose == Players::EachOpponent && !attacks_an_opponent(s, slot, you) {
-                return Ok(None);
+            if trigger.whose != Players::EachPlayer {
+                let attacks_them = if trigger.whose == Players::MostLife {
+                    attacks_most_life(s, slot)
+                } else {
+                    attacks_one_of(s, slot, &trigger.whose, you)
+                };
+                if !attacks_them {
+                    return Ok(None);
+                }
             }
             // The player the creature attacks, or the controller of the planeswalker it attacks,
             // is recorded now for `vellum_card::Players::DefendingPlayer`: see CR 508.5, by which
@@ -325,11 +326,17 @@ fn attacks_most_life<L: Layout>(s: &State<L>, attacker: L::Slot) -> bool {
         .all(|p| s.player(p).life().to_i64() <= target_life)
 }
 
-/// Whether the creature in `attacker` attacks a player who is an opponent of `you`.
-fn attacks_an_opponent<L: Layout>(s: &State<L>, attacker: L::Slot, you: Seat) -> bool {
+/// Whether `attacker` is attacking a player `whose` names for `you`, the controller of the
+/// ability: "Whenever a creature attacks you", "whenever this creature attacks an opponent". See
+/// CR 508.3a: "'Whenever [a creature] attacks [a player, planeswalker, or battle], . . .'
+/// triggers if that creature is declared as an attacker attacking that player or permanent." A
+/// creature attacking a planeswalker the player controls or a battle they protect is none.
+#[cold]
+#[inline(never)]
+fn attacks_one_of<L: Layout>(s: &State<L>, attacker: L::Slot, whose: &Players, you: Seat) -> bool {
     matches!(
         s.object(attacker).attack_target(),
-        Some(AttackTarget::Player(target)) if is_an_opponent(target, you)
+        Some(AttackTarget::Player(target)) if is_for(whose, target, you)
     )
 }
 

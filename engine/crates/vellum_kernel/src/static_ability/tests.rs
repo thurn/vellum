@@ -146,9 +146,55 @@ fn a_granted_ability_or_an_emblem_cannot_ask_which_creatures_attack() {
         faces,
         tokens: &[],
     };
-    assert_eq!(check(&card(GRANTS)), Err(Unapplied::UnwatchedAttackers));
+    assert_eq!(check(&card(GRANTS)), Err(Unapplied::Unwatched));
     assert_eq!(check(&card(HAS)), Ok(()));
-    assert_eq!(check_emblem(&card(HAS)), Err(Unapplied::UnwatchedAttackers));
+    assert_eq!(check_emblem(&card(HAS)), Err(Unapplied::Unwatched));
+}
+
+/// A turn that begins marks the layer results stale only for the abilities of the faces on the
+/// battlefield, so an ability a card grants, or an emblem's, can't ask which permanents entered
+/// this turn.
+#[test]
+fn a_granted_ability_or_an_emblem_cannot_ask_which_permanents_entered() {
+    static SPEC: LayerSpec = LayerSpec {
+        affected: Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(&[Filter::Types(Types::CREATURE), Filter::EnteredThisTurn]),
+        },
+        condition: None,
+        modifications: &[GAINS_FLYING],
+    };
+    static ABILITIES: &[vellum_card::Ability] = &[vellum_card::Ability::static_ability(&SPEC)];
+    static GRANTS: &[Face] = &[Face::EMPTY.grants(ABILITIES)];
+    static HAS: &[Face] = &[Face::EMPTY.abilities(ABILITIES)];
+    let card = |faces| CardDef {
+        name: "Test",
+        shape: vellum_card::definition::Shape::Single,
+        faces,
+        tokens: &[],
+    };
+    assert_eq!(check(&card(GRANTS)), Err(Unapplied::Unwatched));
+    assert_eq!(check(&card(HAS)), Ok(()));
+    assert_eq!(Inputs::of(&HAS[0]), Inputs::TURN);
+    assert_eq!(check_emblem(&card(HAS)), Err(Unapplied::Unwatched));
+}
+
+/// "As long as you've cast an instant or sorcery spell this turn" is read as the layer applies,
+/// and the beginning of a turn changes it.
+#[test]
+fn a_condition_may_ask_what_a_player_cast_this_turn() {
+    const SPELL: Filter = Filter::Types(Types::INSTANT.union(Types::SORCERY));
+    let cast = |players| Condition::CastSpellThisTurn(players, &SPELL);
+    for players in [Players::You, Players::EachOpponent] {
+        let condition = cast(players);
+        assert_eq!(applied(&spec(Objects::This, Some(condition))), Ok(()));
+        assert!(reads_results(&condition));
+        assert_eq!(super::condition::inputs_read(&condition), Inputs::TURN);
+    }
+    assert_eq!(
+        applied(&spec(Objects::This, Some(cast(Players::Chosen)))),
+        Err(Unapplied::Condition)
+    );
 }
 
 /// "Creatures you control with flying get +1/+1" finds its set in layer 7, after every keyword

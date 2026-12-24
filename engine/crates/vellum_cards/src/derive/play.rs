@@ -38,6 +38,10 @@ const LAST_DELAYED_TURN: u16 = LAST_TURN + 2;
 /// of the answer.
 pub(super) type Answers = BTreeSet<(String, usize)>;
 
+/// How the failure of a run begins when a question offers no object that a script can name: each
+/// shares its name with another one.
+pub(super) const NO_ANSWER: &str = "no scripted answer";
+
 /// One thing a run does when no question is open.
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Stimulus {
@@ -572,7 +576,7 @@ pub(super) fn walk(
             }
             if picks.is_empty() {
                 return Err(format!(
-                    "no scripted answer to a {:?} decision among {}",
+                    "{NO_ANSWER} to a {:?} decision among {}",
                     d.kind,
                     candidates(&walk.live, &d)
                 ));

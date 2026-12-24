@@ -343,6 +343,10 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         (self.s).tally_happened_for(self.t, self.by.you, players, tally, span)
     }
 
+    fn cast_spell_kind(&self, players: crate::card::Players, filter: &Filter) -> bool {
+        (self.s).cast_spell_kind_for(self.t, self.by.you, players, filter)
+    }
+
     fn own_hand(&self) -> u32 {
         self.s.hand_size(self.by.you)
     }

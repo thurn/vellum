@@ -327,25 +327,38 @@ fn last_drop_in_filter(
     match filter {
         Filter::Stat {
             stat: Stat::ManaValue,
-            cmp: Comparison::AtMost,
+            cmp,
             value: StatValue::Number(n),
         } => {
-            let remaining = u64::try_from(n)
-                .ok()?
-                .checked_sub(face.cost.mana_value_with_x(0))?;
-            let x = remaining / u64::from(face.cost.x) + 1;
-            let before = accepts(whole, face, x - 1);
-            let after = accepts(whole, face, x);
-            match change {
-                SpellCost::Less(_)
-                | SpellCost::LessBy(_)
-                | SpellCost::LessMana(_)
-                | SpellCost::LessManaForEach(_) => (!before && after).then_some(x),
-                SpellCost::More(_)
-                | SpellCost::MoreBy(_)
-                | SpellCost::AtLeast(_)
-                | SpellCost::PerExtraTarget(_) => (before && !after).then_some(x),
-            }
+            let least = face.cost.mana_value_with_x(0);
+            // The mana values at which the comparison starts or stops holding.
+            let n = u64::try_from(n).ok()?;
+            let changes: &[u64] = match cmp {
+                Comparison::AtLeast | Comparison::LessThan => &[n],
+                Comparison::AtMost | Comparison::MoreThan => &[n + 1],
+                Comparison::Equal => &[n, n + 1],
+                Comparison::Prime => {
+                    unreachable!("the card table refuses a cost change for a prime mana value")
+                }
+            };
+            let drops = |x: &u64| {
+                let (before, after) = (accepts(whole, face, x - 1), accepts(whole, face, *x));
+                match change {
+                    SpellCost::Less(_)
+                    | SpellCost::LessBy(_)
+                    | SpellCost::LessMana(_)
+                    | SpellCost::LessManaForEach(_) => !before && after,
+                    SpellCost::More(_)
+                    | SpellCost::MoreBy(_)
+                    | SpellCost::AtLeast(_)
+                    | SpellCost::PerExtraTarget(_) => before && !after,
+                }
+            };
+            (changes.iter())
+                .filter_map(|value| value.checked_sub(least).filter(|&more| more > 0))
+                .map(|more| more.div_ceil(u64::from(face.cost.x)))
+                .filter(drops)
+                .max()
         }
         Filter::Not(inner) => last_drop_in_filter(*inner, whole, face, change),
         Filter::All(filters) | Filter::AnyOf(filters) => filters

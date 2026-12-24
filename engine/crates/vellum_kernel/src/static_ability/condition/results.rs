@@ -19,6 +19,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         // layers 2 and 4 settle.
         Condition::Is(..)
         | Condition::TurnOf(_)
+        | Condition::CastSpellThisTurn(..)
         | Condition::During { .. }
         | Condition::Paired(_)
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
@@ -65,7 +66,6 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
-        | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
