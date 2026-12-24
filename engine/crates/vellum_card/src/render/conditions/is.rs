@@ -83,7 +83,7 @@ impl Ctx {
                 || objects == Objects::This
                     && self
                         .trigger
-                        .is_some_and(|trigger| trigger.subject == Subject::This))
+                        .is_some_and(|trigger| matches!(trigger.subject, Subject::This)))
             && matches!(
                 self.trigger.map(|trigger| trigger.event),
                 Some(TriggerEvent::Dies | TriggerEvent::Leaves)
