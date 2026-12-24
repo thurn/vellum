@@ -33,8 +33,10 @@ MOVE = re.compile(
 SELF = re.compile(r"(?:~|it|her|him|this (?:creature|permanent|equipment|aura))", re.I)
 ENTERS = re.compile(r"^When(?:ever)? [^,]+? enters\b", re.I)
 UP_TO = "up to one "
-CALL = re.compile(r"^(?:return_to_battlefield\((?P<owned>.*)\)|"
-                  r"put_onto_battlefield\(&(?P<put>onto_battlefield\w*\(.*\))\))$")
+CALL = re.compile(
+    r"^(?:return_to_battlefield\((?P<owned>.*)\)|"
+    r"put_onto_battlefield\(&(?P<put>onto_battlefield\w*\(.*\))\))$"
+)
 
 
 def refused(why: str, what: str = KIND) -> Unsupported:
@@ -130,10 +132,9 @@ class Attaching:
         kind = tag(value)
         if kind is None:
             if words == "it" and not (
-                ENTERS.match(build.description)
-                and tag(build.trigger_card) == "SelfRef"
+                ENTERS.match(build.description) and tag(build.trigger_card) == "SelfRef"
             ):
-                raise refused("which object \"it\" is")
+                raise refused('which object "it" is')
             if words != "it" and not SELF.fullmatch(words):
                 raise refused(f"the sentence attaches {words!r}")
             return "this()"
