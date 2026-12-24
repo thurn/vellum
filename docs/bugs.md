@@ -6377,3 +6377,20 @@ was not found and fixed in the same session. Newest first.
   phasing permanent holds. Guard:
   `an_effect_bound_to_a_permanent_ends_as_that_permanent_phases_out` in
   `engine/crates/vellum_rules_tests/tests/all/phasing.rs`.
+
+- The Phase translator drafted Broodcaller Scourge's "mana value less than or
+  equal to that damage" as a limit of the source's mana value, because Phase
+  records that damage as the source's mana value. `mana_value_limit` in
+  `tools/src/vellum_tools/phase_draft/bridge/b13_refs.py` now takes such a limit
+  only when the words say "mana value". Guard:
+  `test_an_amount_on_a_target_is_rejected` in
+  `tools/tests/test_phase_bridge_b1_stat_filter.py`.
+
+- The Phase translator stopped reading "If this spell was kicked, instead
+  search ..." (Primal Growth) as one choice between two searches: the reader of a
+  search followed by more instructions took the first search and left the second
+  on its own. `search_prefix` in
+  `tools/src/vellum_tools/phase_draft/bridge/b13_search.py` now leaves such a
+  chain to the reader of kicked alternatives. Guard:
+  `test_primal_growth_is_rejected_on_its_search_not_its_kicker` in
+  `tools/tests/test_phase_bridge_b1_cost_slots.py`.

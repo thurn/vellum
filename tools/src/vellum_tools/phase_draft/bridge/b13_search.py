@@ -283,6 +283,11 @@ def search_prefix(
         link = cast(Json, link).get("sub_ability")
     if not links:
         return None
+    # "If this spell was kicked, instead search ..." replaces the search, so
+    # `b1_cost_slots.kicked_instead` must read the whole chain.
+    instead = {"type": "AdditionalCostPaidInstead"}
+    if any(cast(Json, item).get("condition") == instead for item in links):
+        return None
     if not parent:
         chain = [{"effect": dict(body.fields), "duration": duration}, *links]
         try:

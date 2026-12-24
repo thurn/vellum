@@ -402,6 +402,13 @@ def mana_value_limit(older: Reader) -> Reader:
         said = r"\bless than or equal to\b|\bmana value X or less\b[^.]*\bwhere X is\b"
         if not re.search(said, words(build), re.I):
             raise reject("properties:CmcLE@wording", "another comparison")
+        # Phase writes "that damage" (Broodcaller Scourge) as the source's mana value.
+        if tag(quantity) == "EventContextSourceManaValue" and not re.search(
+            r"\b(?:less than or equal to|where X is)\b[^.,]*\bmana value\b",
+            words(build),
+            re.I,
+        ):
+            raise reject("properties:CmcLE@target-amount", "not a mana value")
         before = list(build.targets)
         limit = amount(node.take("value"), build)
         if build.targets != before:
