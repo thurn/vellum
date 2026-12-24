@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import zlib
 from collections.abc import Callable, Iterable, Iterator
@@ -23,18 +24,20 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from .. import cache_prune
 from . import paths
 
 # The pack format this reader knows, `vellum_inspect::pack::VERSION`.
 VERSION = 2
 PACK_ENV = "VELLUM_CLIENT_PACK"
+# The recorder's switch, and the inspector's option, for part of the corpus
+# (`vellum_inspect::full_pack::GROUPS`).
+GROUPS = "--groups"
 
 
 def record(binary: Path, *selection: str) -> Path:
     """Build the selected pack and read the path the recorder prints. Before it, evicts old
     cache entries (`cache_prune`), at most once an hour."""
-    cache_prune.prune_hourly()
+    _prune()
     done = subprocess.run(
         [str(binary), *selection],
         cwd=paths.WORKSPACE,
@@ -45,6 +48,33 @@ def record(binary: Path, *selection: str) -> Path:
     if done.returncode:
         raise subprocess.CalledProcessError(done.returncode, done.args)
     return Path(done.stdout.strip().splitlines()[-1])
+
+
+def _prune() -> None:
+    """Evict old cache entries. This is housekeeping: whatever it does, and also when it fails,
+    the recorder that runs next builds a pack that is missing. So the checks that play a pack
+    do not have `cache_prune` among their inputs, and it is imported here, where a fault in it
+    cannot end them."""
+    try:
+        from .. import cache_prune
+
+        cache_prune.prune_hourly()
+    except Exception as error:
+        print(f"the cache was not pruned: {error!r}", file=sys.stderr)
+
+
+@contextmanager
+def using(pack_file: Path) -> Iterator[None]:
+    """Have the inspector play `pack_file` instead of the full pack until the block ends."""
+    before = os.environ.get(PACK_ENV)
+    os.environ[PACK_ENV] = str(pack_file)
+    try:
+        yield
+    finally:
+        if before is None:
+            del os.environ[PACK_ENV]
+        else:
+            os.environ[PACK_ENV] = before
 
 
 @contextmanager
@@ -151,6 +181,47 @@ def names_in(text: str, names: Iterable[str]) -> set[str]:
     return set(names) & set(text.split('"'))
 
 
+def deck_cards(text: str, by_module: dict[str, str]) -> set[str]:
+    """The card files of the cards a decklist names, as `4 Counterspell`."""
+    # Imported here because the Windows builds read a pack and never a deck.
+    from .. import set_groups
+
+    found: set[str] = set()
+    for line in text.splitlines():
+        match = re.match(r"^\s*\d+\s+(.+?)\s*$", line)
+        if match:
+            module = set_groups.card_module(match.group(1))
+            if module in by_module:
+                found.add(by_module[module])
+    return found
+
+
+def fixture_decks(
+    defined: list[dict[str, object]], decks: dict[str, str], files: Iterable[str]
+) -> dict[str, set[str]]:
+    """The card files each fixture's decks hold, by fixture, for the fixtures that play from a
+    deck: `decks` (agents' games, a `TEST_DECKS` key or `fuzz:<seed>`). `decks` maps a deck's name (a `TEST_DECKS` key or a file under docs/sample-decks) to
+    its list. An agent's choices depend on the cards it cannot see, which no view names, so its
+    whole deck is read. A fuzz deck may hold any card, so it reads every card file."""
+    files = list(files)
+    by_module = {Path(f).stem: f for f in files}
+    found: dict[str, set[str]] = {}
+    for fixture in defined:
+        names: list[str] = []
+        listed_decks = fixture.get("decks")
+        if isinstance(listed_decks, list):
+            names += [str(d) for d in listed_decks]
+        cards: set[str] = set()
+        for name in names:
+            if name.startswith("fuzz:"):
+                cards |= set(files)
+            elif name in decks:
+                cards |= deck_cards(decks[name], by_module)
+        if cards:
+            found[str(fixture["name"])] = cards
+    return found
+
+
 # The card names each recording's messages spell, kept across packs in The client's cache by a
 # digest of the recording's compressed messages and of every card name. An edit to a card file
 # names a new pack, but the edit changes only the recordings that play that card, so only those
@@ -160,9 +231,12 @@ SEEN_KEPT = "ignite-cards-seen.json"
 SEEN_MOST = 20_000
 
 
-def names_seen(entries: list[Entry], names: Iterable[str]) -> dict[str, set[str]]:
+def names_seen(
+    entries: list[Entry], names: Iterable[str], keep: bool = True
+) -> dict[str, set[str]]:
     """[`names_in`] of each recording's messages from both seats, by recording, reusing what
     [`SEEN_KEPT`] holds for a recording whose messages and card names it has seen before.
+    Without `keep`, which suits a pack of a few recordings, it leaves that file as it is.
     """
     names = sorted(names)
     known = hashlib.blake2b("\n".join(names).encode()).digest()
@@ -182,6 +256,8 @@ def names_seen(entries: list[Entry], names: Iterable[str]) -> dict[str, set[str]
             kept[key] = sorted(names_in(entry.messages(), names))
         present[key] = kept[key]
         spelled |= set(kept[key])
+    if not keep:
+        return seen
     if len(kept) > SEEN_MOST:
         kept = present
     partial = kept_file.with_name(f"{kept_file.name}.{os.getpid()}.tmp")

@@ -174,9 +174,18 @@ fn unknown_warning(unknown: &[String]) -> Option<String> {
 /// lacks is reported and left out, because one such name once stopped the interface checks in
 /// every checkout. The `client-validation:corpus` check fails for it.
 pub(crate) fn read() -> Result<BTreeSet<String>, String> {
+    read_groups(None)
+}
+
+/// [`read`] for the recordings of `groups` alone when it is given, from a pack that may hold no
+/// others.
+pub(crate) fn read_groups(groups: Option<&BTreeSet<String>>) -> Result<BTreeSet<String>, String> {
     let available = recordings::entries()?;
     let mut listed = names(&recordings::root())?;
     listed.extend(fixtures()?);
+    if let Some(groups) = groups {
+        listed.retain(|name| groups.contains(crate::full_pack::group(name)));
+    }
     let selected = stand_ins(&listed, available.iter().map(|entry| entry.name));
     for warning in [
         stale_warning(&selected.stale),

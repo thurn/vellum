@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import Listed, listed, stage_history
 from .client_profile_digests import PROFILE_FILES, window_key
+from .rust import asked
 
 
 @dataclass(frozen=True)
@@ -193,3 +194,45 @@ def commit_day(root: Path) -> int:
         check=True,
     ).stdout.strip()
     return int(stamp) // 86400
+
+
+# A test's group is the first part of its recording's name: a card's slug, or a fixture's name.
+# These two hold the scenes that the inspector makes itself, which are in no list.
+MADE_GROUPS: tuple[str, ...] = ("screen", "story")
+# The stress boards, which the inspector also makes (`vellum_inspect::stress::Board`).
+STRESS_GROUPS: tuple[str, ...] = ("stress-1024", "stress-stack", "stress-verbs")
+# A run of tests from more groups than this plays them from the full pack.
+MOST_GROUPS = 32
+
+
+def group_of(name: str) -> str:
+    return name.partition("/")[0]
+
+
+def interface_groups(root: Path) -> dict[str, list[str]]:
+    """The groups of the interface tests, read from the lists of the full pack
+    (`vellum_inspect::full_pack`) without building or playing anything."""
+    data = root / "data" / "client"
+    names = (data / "corpus.txt").read_text(encoding="utf-8").split()
+    for file in sorted((data / "conventions").glob("*.json")):
+        entries = json.loads(file.read_text(encoding="utf-8"))["entries"].values()
+        names += [entry["recording"] for entry in entries if entry.get("recording")]
+    fixtures = json.loads((data / "fixtures.json").read_text(encoding="utf-8"))
+    names += [fixture["name"] for fixture in fixtures["fixtures"]]
+    groups = {group_of(name) for name in names} - set(STRESS_GROUPS)
+    return {
+        "groups": sorted(groups | set(MADE_GROUPS)),
+        "reserved": list(STRESS_GROUPS),
+    }
+
+
+def requested_groups(args: list[str]) -> tuple[str, ...]:
+    """The groups that a `list` or `run` command of an interface family needs, or `()` when it
+    needs the full pack: a listing names its groups, and a run names its tests."""
+    family, verb, *names = args
+    if names[:1] == ["--stage"]:
+        names = names[2:]
+    if verb == "list":
+        return tuple(name for name in names if not name.startswith("--"))
+    groups = tuple(sorted({group_of(name) for name in asked(family, names)}))
+    return groups if verb == "run" and len(groups) <= MOST_GROUPS else ()

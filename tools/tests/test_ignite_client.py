@@ -15,7 +15,7 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import calibration, paths
+from vellum_tools import cache_prune, calibration, paths
 from vellum_tools.system import WINDOWS
 from vellum_tools.client import frame_profiles, gate, pack
 from vellum_tools.ignite import Listed, RESULTS_ENV, Result
@@ -765,7 +765,7 @@ def test_frame_trend_discovery_needs_no_recorder(
 def test_a_pack_failure_stops_replay_before_check_results(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    def fail(binary: Path) -> Path:
+    def fail(binary: Path, *_: str) -> Path:
         raise subprocess.CalledProcessError(1, [str(binary)])
 
     monkeypatch.setattr(pack, "record", fail)
@@ -825,7 +825,7 @@ def test_only_rust_packages_reading_the_pack_keep_one_for_the_run(
         return subprocess.CompletedProcess[str](args, 0, "", "")
 
     monkeypatch.setattr(subprocess, "run", run)
-    monkeypatch.setattr(pack.cache_prune, "prune_hourly", lambda: None)
+    monkeypatch.setattr(cache_prune, "prune_hourly", lambda: None)
     assert adapter.main(["tests", *command]) == 0
     if packages == ["-p", "kit_ui"]:
         assert seen == [command]
@@ -861,8 +861,9 @@ def test_replay_output_forwards_progress_while_running(
     worker = threading.Thread(target=lambda: found.append(adapter.replay_output([])))
     worker.start()
     seen = ""
-    deadline = time.monotonic() + 10
-    while "replayed 1/2" not in seen and time.monotonic() < deadline:
+    # The stub gives up by itself after 10 s, counted from its start. macOS can take longer than that
+    # to start a file it has not seen before.
+    while "replayed 1/2" not in seen and worker.is_alive():
         seen += capfd.readouterr().err
         time.sleep(0.05)
     still_running = worker.is_alive()

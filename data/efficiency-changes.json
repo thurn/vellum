@@ -3615,5 +3615,10 @@
     "label": "`client/AGENTS.md` and the `set-epic` skill tell agents to run `client-clippy` at most once before landing, for the crates they edited, because `ignite check` and `ignite land` run it too. From December 17 to 24, agents built it 572 times on 313 tickets (16.3 hours), 259 of them repeats, and 192 of the builds were in cloud containers (9.2 hours).",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's recheck that runs one named `client-interface` check lists only that card's group, instead of recording every recording and listing about 371,000 checks. On December 23 each such listing took 45 to 312 s in the rechecks of three landings, to run checks of 1 to 3 s.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

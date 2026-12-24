@@ -14,8 +14,10 @@ use serde_json::{Value, json};
 
 use super::frame_sample::frame_limits;
 use super::options::{self, Options, Usage};
+use super::selected::chosen_tests;
 use super::{Printed, milliseconds};
 use crate::faults::{Changes, Comparison, Listed};
+use crate::full_pack::GROUPS;
 use crate::locale::Locale;
 use crate::pages::{self, Windows};
 use crate::runner::{self, Frames, Limits, Outcome, Test};
@@ -104,6 +106,11 @@ pub(super) fn test(options: &Options) -> Result<Printed, Usage> {
             "{VARIANTS} needs {LIST} without {FRAME_LIMITS}"
         )));
     }
+    if options.value(GROUPS).is_some()
+        && (!options.switch(LIST) || !prefix.is_empty() || options.value(TESTS_FILE).is_some())
+    {
+        return Err(Usage(format!("{GROUPS} needs {LIST} without a prefix")));
+    }
     if options.switch(FRAME_LIMITS) {
         frame_limits(options, prefix)
     } else {
@@ -137,6 +144,10 @@ fn audit(options: &Options, prefix: &str) -> Result<Printed, Usage> {
     let stop = stop(options)?;
     let all = options.switch(ALL);
     let named = options.value(TESTS_FILE);
+    let groups: Option<BTreeSet<String>> = options
+        .value(GROUPS)
+        .map(|groups| groups.split(',').map(str::to_owned).collect());
+    let groups = groups.as_ref();
     if options.value(VARIANTS).is_some()
         && (named.is_some() || locale != Locale::English || font_scale != FontScale::Normal)
     {
@@ -146,7 +157,7 @@ fn audit(options: &Options, prefix: &str) -> Result<Printed, Usage> {
     }
     let mut tests = match named {
         Some(path) => named_tests(path)?,
-        None => selected_tests(prefix, windows, all, locale, font_scale)?,
+        None => chosen_tests(prefix, groups, windows, all, locale, font_scale)?,
     };
     if let Some(variants) = options.value(VARIANTS) {
         for suffix in variants.split(',') {
@@ -158,7 +169,9 @@ fn audit(options: &Options, prefix: &str) -> Result<Printed, Usage> {
             } else {
                 (Locale::parse(suffix).map_err(Usage)?, FontScale::Normal)
             };
-            tests.extend(selected_tests(prefix, windows, all, language, scale)?);
+            tests.extend(chosen_tests(
+                prefix, groups, windows, all, language, scale,
+            )?);
         }
     }
     if options.switch(LIST) {
@@ -378,29 +391,6 @@ fn named_tests(path: &str) -> Result<Vec<Test>, Usage> {
                 .collect::<Vec<_>>()
                 .join("\n")
         )));
-    }
-    Ok(tests)
-}
-
-/// The interface tests requested by the prefix, full-pack flag or default corpus.
-pub(super) fn selected_tests(
-    prefix: &str,
-    windows: Windows,
-    all: bool,
-    locale: Locale,
-    font_scale: FontScale,
-) -> Result<Vec<Test>, Usage> {
-    let mut tests =
-        runner::tests_with_options(prefix, None, windows, locale, font_scale).map_err(Usage)?;
-    if prefix.is_empty() && !all && !matches!(windows, Windows::Profile(_)) {
-        let corpus = crate::corpus::read().map_err(Usage)?;
-        tests.retain(|test| {
-            corpus.contains(&test.recording)
-                || (locale == Locale::English && crate::recordings::standalone(&test.recording))
-        });
-    }
-    if tests.is_empty() {
-        return Err(nothing_matches(prefix)?);
     }
     Ok(tests)
 }
@@ -752,7 +742,7 @@ fn log(outcomes: &[Outcome], failing: &BTreeSet<String>) {
 }
 
 /// The error for a prefix no test's name starts with, naming the nearest recordings.
-fn nothing_matches(prefix: &str) -> Result<Usage, Usage> {
+pub(super) fn nothing_matches(prefix: &str) -> Result<Usage, Usage> {
     let names = crate::scene::names(prefix.trim_start_matches(runner::PREFIX)).map_err(Usage)?;
     let mut unique: Vec<&str> = names.iter().map(|(n, _)| n.as_str()).collect();
     unique.dedup();

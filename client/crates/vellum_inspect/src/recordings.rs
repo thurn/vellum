@@ -395,7 +395,7 @@ pub fn status(message: &str, otherwise: u8) -> u8 {
 pub const PACK_ENV: &str = "VELLUM_CLIENT_PACK";
 
 /// The path of the corpus pack for the present sources, whether or not it has been built.
-fn current() -> Result<PathBuf, String> {
+pub(crate) fn current() -> Result<PathBuf, String> {
     if let Some(path) = std::env::var_os(PACK_ENV) {
         return Ok(path.into());
     }
@@ -411,7 +411,7 @@ fn pack_hash(selection: &[String]) -> Result<String, String> {
 fn pack_sources(selection: &[String]) -> Result<(PathBuf, Vec<PathBuf>), String> {
     let root = root();
     let mut files = pack::sources::sources(&root)?;
-    if selection.is_empty() {
+    if crate::full_pack::reads_lists(selection) {
         files.extend(crate::full_pack::files(&root)?);
     }
     Ok((root, files))

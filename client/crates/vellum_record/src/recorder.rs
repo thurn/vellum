@@ -39,6 +39,8 @@ pub struct Cli {
 /// Which fixtures and card spec moments an invocation records.
 pub enum Selection {
     Corpus(BTreeSet<String>),
+    /// The part of the corpus that these groups make up (`full_pack::group`), and the groups.
+    Groups(BTreeSet<String>, BTreeSet<String>),
     All,
     Prefix(String),
     Cards(BTreeSet<String>),
@@ -49,19 +51,29 @@ impl Selection {
         match arguments {
             [] => full_pack::names(root).map(Self::Corpus),
             [all] if all == "--all" => Ok(Self::All),
+            [switch, groups @ ..] if switch == full_pack::GROUPS && !groups.is_empty() => {
+                let groups: BTreeSet<String> = groups.iter().cloned().collect();
+                let mut names = full_pack::names(root)?;
+                names.retain(|name| groups.contains(full_pack::group(name)));
+                Ok(Self::Groups(names, groups))
+            }
             [switch, prefix] if switch == "--prefix" && !prefix.is_empty() => Ok(Self::Prefix(
                 prefix.trim_start_matches("client:").to_owned(),
             )),
             [switch, cards @ ..] if switch == "--cards" => {
                 Ok(Self::Cards(cards.iter().cloned().collect()))
             }
-            _ => Err("usage: record [--all | --prefix <recording> | --cards <card>...]".into()),
+            _ => Err(
+                "usage: record [--all | --groups <group>... | --prefix <recording> | --cards <card>...]"
+                    .into(),
+            ),
         }
     }
 
     fn fixture(&self, name: &str) -> bool {
         match self {
             Self::All | Self::Corpus(_) => true,
+            Self::Groups(_, groups) => groups.contains(full_pack::group(name)),
             Self::Prefix(prefix) => matches_prefix(name, prefix),
             Self::Cards(_) => false,
         }
@@ -70,7 +82,7 @@ impl Selection {
     fn card(&self, spec: &specs::Spec) -> bool {
         match self {
             Self::All => true,
-            Self::Corpus(names) => {
+            Self::Corpus(names) | Self::Groups(names, _) => {
                 let prefix = format!("{}/", spec.slug);
                 names
                     .range(prefix.clone()..)
@@ -89,7 +101,7 @@ impl Selection {
 
     fn moment(&self, name: &str) -> bool {
         match self {
-            Self::Corpus(names) => names.contains(name),
+            Self::Corpus(names) | Self::Groups(names, _) => names.contains(name),
             Self::Prefix(prefix) => matches_prefix(name, prefix),
             Self::All | Self::Cards(_) => true,
         }
@@ -176,7 +188,7 @@ impl Recorder for Cli {
         });
         // A listed generated name that no card makes any more is stood in for.
         let listed = match &self.selection {
-            Selection::Corpus(names) => {
+            Selection::Corpus(names) | Selection::Groups(names, _) => {
                 let played: Vec<(&str, Vec<String>)> = cards
                     .iter()
                     .map(|spec| {

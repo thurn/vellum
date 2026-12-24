@@ -5,6 +5,7 @@ from __future__ import annotations
 import fnmatch
 import hashlib
 import json
+import os
 import re
 import subprocess
 import tomllib
@@ -13,10 +14,11 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import paths
+from vellum_tools import cache_prune, paths
 from vellum_tools.client import pack, trend
 from vellum_tools.ignite import RESULTS_ENV, Result
 from vellum_tools.ignite import client as adapter
+from vellum_tools.ignite import interface_matrix
 
 MANIFEST: Path = paths.REPO / "ignite" / "checks" / "client.toml"
 
@@ -27,7 +29,7 @@ def manifest() -> dict[str, dict[str, dict[str, object]]]:
 
 @pytest.fixture(autouse=True)
 def fake_pack_for_replay_commands(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(pack, "record", lambda _: Path("stub-pack"))
+    monkeypatch.setattr(pack, "record", lambda *_: Path("stub-pack"))
     # A listing builds the headless binaries when `record` is missing. No test compiles them.
     monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
 
@@ -122,7 +124,7 @@ def test_an_agents_fixture_reads_its_whole_deck_and_a_fuzz_deck_every_card() -> 
     decks = {
         "legacy-jeskai-control": "Deck\n4 Counterspell\n",
     }
-    found = adapter.fixture_decks(defined, decks, files)
+    found = pack.fixture_decks(defined, decks, files)
     assert found == {
         "opening-play": {"engine/cards/a/lea/counterspell.rs"},
         "fuzzed": set(files),
@@ -647,3 +649,112 @@ def test_one_client_batch_groups_the_same_recording_and_seat(
     result = adapter.interface_run(checks, adapter.NIGHTLY_INTERFACE, group=True)
     assert calls == [[names[0], names[2], names[1]]]
     assert [item.check for item in result] == checks
+
+
+def test_a_command_that_names_checks_records_and_lists_only_their_groups(
+    interface_checkout: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    recorded: list[tuple[str, ...]] = []
+    asked: list[tuple[tuple[str, ...], str | None]] = []
+
+    def record(_: Path, *selection: str) -> Path:
+        recorded.append(selection)
+        return Path("part-pack")
+
+    def names(*groups: str) -> list[str]:
+        asked.append((groups, os.environ.get(pack.PACK_ENV)))
+        return list(INTERFACE_TESTS)
+
+    def cards(*groups: str) -> dict[str, list[str]]:
+        asked.append((groups, os.environ.get(pack.PACK_ENV)))
+        return {}
+
+    monkeypatch.delenv(pack.PACK_ENV, raising=False)
+    monkeypatch.setattr(pack, "record", record)
+    monkeypatch.setattr(adapter, "test_names", names)
+    monkeypatch.setattr(adapter, "cards_by_recording", cards)
+    for stage in ("author", "legacy"):
+        listing = ["client-interface", "list", "--stage", stage, "spec"]
+        assert adapter.main(listing) == 0
+    rows = [json.loads(line)["check"] for line in capsys.readouterr().out.splitlines()]
+    assert rows == 2 * [f"client-interface:{name}" for name in INTERFACE_TESTS]
+    assert recorded == 2 * [("--groups", "spec")]
+    assert asked == 4 * [(("spec",), "part-pack")]
+    assert pack.PACK_ENV not in os.environ
+
+    # A run finds the groups in the names of its checks.
+    played: list[str | None] = []
+
+    def replay(*_: object, **__: object) -> dict[str, object]:
+        played.append(os.environ.get(pack.PACK_ENV))
+        return {"results": []}
+
+    monkeypatch.setattr(adapter, "replay_output", replay)
+    run = ["client-interface", "run", "--stage", "author"]
+    few = ["client-interface:b/moment/you/375x647", "client-interface:a/you/375x647"]
+    many = [
+        f"client-interface:card-{n}/moment/you/375x647"
+        for n in range(interface_matrix.MOST_GROUPS + 1)
+    ]
+    assert adapter.main([*run, *few]) == 0
+    assert adapter.main([*run, *many]) == 0
+    assert recorded[2:] == [("--groups", "a", "b"), ()]
+    assert played == ["part-pack", None]
+
+
+def test_the_interface_groups_cover_every_list_of_the_full_pack(tmp_path: Path) -> None:
+    data = tmp_path / "data/client"
+    (data / "conventions").mkdir(parents=True)
+    (data / "corpus.txt").write_text("fork/copy\nfork/generated-0\n")
+    (data / "conventions/pay.json").write_text(
+        json.dumps({"entries": {"a": {"recording": "opt/scry"}, "b": {"open": "x"}}})
+    )
+    (data / "fixtures.json").write_text(
+        json.dumps({"fixtures": [{"name": "verbs-zones"}]})
+    )
+    assert interface_matrix.interface_groups(tmp_path) == {
+        "groups": ["fork", "opt", "screen", "story", "verbs-zones"],
+        "reserved": ["stress-1024", "stress-stack", "stress-verbs"],
+    }
+
+
+def test_changes_to_cache_and_corpus_tools_select_no_interface_check() -> None:
+    """Neither how old packs are evicted nor how the corpus list is updated can change what a
+    replay finds."""
+    checks = manifest()
+    family = checks["family"]["client-interface"]
+    # `python-env`, the other product it needs, reads only the Python project files.
+    products = [checks["product"]["client-headless"]]
+    patterns = [
+        pattern
+        for entry in [family, *products]
+        for pattern in cast(list[str], entry["inputs"])
+    ]
+    changed = [
+        "tools/src/vellum_tools/cache_prune.py",
+        "tools/src/vellum_tools/client/corpus.py",
+        "tools/tests/test_cache_prune.py",
+        "data/efficiency-changes.json",
+    ]
+    assert [
+        (path, p) for path in changed for p in patterns if fnmatch.fnmatch(path, p)
+    ] == []
+    assert "tools/src/vellum_tools/client/pack.py" in patterns
+
+
+def test_a_failure_to_prune_the_cache_does_not_end_a_recording(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken() -> None:
+        raise ValueError("no such limit")
+
+    monkeypatch.undo()
+    monkeypatch.setattr(cache_prune, "prune_hourly", broken)
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda args, **_: subprocess.CompletedProcess(args, 0, "made.bin\n", ""),
+    )
+    assert pack.record(tmp_path / "record") == Path("made.bin")

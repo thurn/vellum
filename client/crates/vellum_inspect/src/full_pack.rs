@@ -1,4 +1,9 @@
-//! Which recordings the full pack holds, the one an empty selection builds.
+//! Which recordings the full pack holds, the one an empty selection builds, and the part of it
+//! that some groups make up.
+//!
+//! A recording's group is the first part of its name: a card's slug, or a fixture's whole name.
+//! Recording the full pack takes several hundred CPU-seconds after a change to the engine, so a
+//! caller that needs a few named recordings asks for their groups alone ([`GROUPS`]).
 
 use std::collections::BTreeSet;
 use std::fs;
@@ -34,6 +39,36 @@ pub(crate) fn files(root: &Path) -> Result<Vec<PathBuf>, String> {
     let mut files = vec![PathBuf::from(corpus::PATH)];
     files.extend(convention_files(root)?);
     Ok(files)
+}
+
+/// The recorder's switch, and the inspector's option for `test --list`, that keeps only the
+/// groups it names.
+pub const GROUPS: &str = "--groups";
+
+/// The group of the recording `name`.
+#[must_use]
+pub fn group(name: &str) -> &str {
+    name.split_once('/').map_or(name, |(group, _)| group)
+}
+
+/// Whether the recorder arguments `selection` choose from the lists in [`files`], so that the
+/// pack's hash has to cover them.
+pub(crate) fn reads_lists(selection: &[String]) -> bool {
+    selection.first().is_none_or(|first| first == GROUPS)
+}
+
+/// The full pack for the present sources, if it is already built. It holds every group.
+///
+/// # Errors
+///
+/// When the sources cannot be read.
+pub fn present() -> Result<Option<PathBuf>, String> {
+    let path = crate::recordings::current()?;
+    if !path.is_file() {
+        return Ok(None);
+    }
+    crate::pack::mark_used(&path);
+    Ok(Some(path))
 }
 
 /// The recordings of the full pack: the default corpus, and every recording that a conventions

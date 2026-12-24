@@ -504,3 +504,73 @@ fn the_corpus_and_an_on_demand_pack_are_separate() {
     );
     assert!(String::from_utf8(output.stdout).unwrap().contains("view "));
 }
+
+/// A command that names its tests records and lists only their groups. What it finds must be what
+/// the full pack holds of them, or a check would be judged on another recording or be missing.
+#[test]
+fn a_group_holds_what_the_full_pack_holds_of_it() {
+    // A card with a generated moment, a fixture, and scenes that no pack holds.
+    let groups = ["rolling-thunder", "verbs-zones", "story", "screen"];
+    let bin = Path::new(env!("CARGO_BIN_EXE_client"));
+    let recorder = bin.with_file_name(format!("record{}", std::env::consts::EXE_SUFFIX));
+    // A cache of its own has no full pack, which would serve the groups instead.
+    let cache = scratch("groups");
+    let record = |arguments: &[&str], cache: Option<&Path>| {
+        let mut command = Command::new(&recorder);
+        command
+            .args(arguments)
+            .env_remove(vellum_inspect::recordings::PACK_ENV);
+        if let Some(cache) = cache {
+            command.env("VELLUM_CACHE", cache);
+        }
+        let output = command.output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        PathBuf::from(String::from_utf8(output.stdout).unwrap().trim())
+    };
+    let arguments: Vec<&str> = std::iter::once("--groups").chain(groups).collect();
+    let full = record(&[], None);
+    let part = record(&arguments, Some(&cache));
+    assert_ne!(part, full);
+    // With the full pack built, no other is made.
+    assert_eq!(record(&arguments, None), full);
+
+    let of_groups = |path: &Path| -> Vec<(String, Seat, Vec<u8>)> {
+        let bytes = std::fs::read(path).unwrap();
+        pack::read(&bytes)
+            .unwrap()
+            .iter()
+            .filter(|entry| groups.contains(&vellum_inspect::full_pack::group(entry.name)))
+            .map(|entry| {
+                (
+                    entry.name.to_owned(),
+                    entry.seat(),
+                    entry.messages.unwrap().to_vec(),
+                )
+            })
+            .collect()
+    };
+    let recordings = of_groups(&part);
+    assert!(recordings.len() > 2, "{}", recordings.len());
+    assert_eq!(recordings, of_groups(&full));
+
+    let list = |pack: &Path, more: &[&str]| {
+        let output = Command::new(bin)
+            .args(["test", "--list", "--variants", "doubled,@150"])
+            .args(more)
+            .env(vellum_inspect::recordings::PACK_ENV, pack)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let all = list(&full, &[]);
+    let expected: Vec<&str> = all
+        .lines()
+        .filter(|test| {
+            let name = test.strip_prefix("client:").unwrap();
+            groups.contains(&vellum_inspect::full_pack::group(name))
+        })
+        .collect();
+    let listed = list(&part, &["--groups", &groups.join(",")]);
+    assert_eq!(listed.lines().collect::<Vec<_>>(), expected);
+}

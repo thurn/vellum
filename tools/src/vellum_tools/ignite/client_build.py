@@ -78,10 +78,12 @@ def build(to_stderr: bool = False, *, headless: bool = False) -> int:
 
 
 @cache
-def recordings(debug: Path) -> Path:
-    """Share one lookup per command. The recorder locks each source hash across processes."""
+def recordings(debug: Path, *groups: str) -> Path:
+    """Share one lookup per command. The recorder locks each source hash across processes.
+    With `groups`, the pack needs to hold only the recordings in them."""
+    selection = [pack.GROUPS, *groups] if groups else []
     with timed("recording pack"):
-        return pack.record(exe(debug / "record"))
+        return pack.record(exe(debug / "record"), *selection)
 
 
 def nextest(debug: Path, command: list[str]) -> int:

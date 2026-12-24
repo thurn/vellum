@@ -8,11 +8,14 @@ mod recorder;
 
 use std::process::ExitCode;
 
+use vellum_inspect::full_pack::GROUPS;
+
 fn main() -> ExitCode {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     if arguments == ["--help"] || arguments == ["-h"] {
-        println!("just client record [--all | --prefix <recording> | --cards <card>...]");
+        println!("just client record [--all | --groups <group>... | --prefix <recording> | --cards <card>...]");
         println!("With no arguments, record the checked-in corpus and every fixture.");
+        println!("--groups records the part of that whose names start with a group.");
         return ExitCode::SUCCESS;
     }
     if let Err(why) = vellum_inspect::data::checkout() {
@@ -20,6 +23,20 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     }
     let root = vellum_inspect::recordings::root();
+    // The full pack holds every group, so one that is built already serves.
+    if arguments.first().is_some_and(|first| first == GROUPS) {
+        match vellum_inspect::full_pack::present() {
+            Ok(Some(path)) => {
+                println!("{}", path.display());
+                return ExitCode::SUCCESS;
+            }
+            Ok(None) => {}
+            Err(why) => {
+                eprintln!("record: {why}");
+                return ExitCode::FAILURE;
+            }
+        }
+    }
     let selection = match recorder::Selection::parse(&root, &arguments) {
         Ok(selection) => selection,
         Err(why) => {

@@ -20,6 +20,7 @@ pub use moment::internal_tests as moment_tests;
 pub mod options;
 mod records;
 mod relabel;
+mod selected;
 mod story;
 mod test;
 mod timeline;
@@ -348,6 +349,7 @@ const COMMANDS: &[Command] = &[
                 options::PROFILE,
                 test::TESTS_FILE,
                 test::VARIANTS,
+                crate::full_pack::GROUPS,
             ],
             switches: &[
                 test::EVERY_TICK,
@@ -400,6 +402,10 @@ const COMMANDS: &[Command] = &[
             (
                 "--variants <suffixes>",
                 "with --list, append each variant in order (for example doubled,japanese,@150)",
+            ),
+            (
+                "--groups <groups>",
+                "with --list, only the recordings whose names start with one of these parts (for example counterspell,verbs-zones)",
             ),
         ],
         run: test::test,

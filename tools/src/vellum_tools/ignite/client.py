@@ -8,10 +8,10 @@ import shutil
 import subprocess
 import sys
 import tomllib
-from collections.abc import Callable, Sequence, Iterable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from .. import card_files, card_store, paths, set_groups, workspace
+from .. import card_files, card_store, paths, workspace
 from ..client import gate, pack, purity
 from ..client import paths as client_paths
 from ..system import WINDOWS, exe, write_atomic_text
@@ -99,51 +99,13 @@ def card_names() -> dict[str, str]:
     return found
 
 
-def deck_cards(text: str, by_module: dict[str, str]) -> set[str]:
-    """The card files of the cards a decklist names, as `4 Counterspell`."""
-    found: set[str] = set()
-    for line in text.splitlines():
-        match = re.match(r"^\s*\d+\s+(.+?)\s*$", line)
-        if match:
-            module = set_groups.card_module(match.group(1))
-            if module in by_module:
-                found.add(by_module[module])
-    return found
-
-
-def fixture_decks(
-    defined: list[dict[str, object]], decks: dict[str, str], files: Iterable[str]
-) -> dict[str, set[str]]:
-    """The card files each fixture's decks hold, by fixture, for the fixtures that play from a
-    deck: `decks` (agents' games, a `TEST_DECKS` key or `fuzz:<seed>`). `decks` maps a deck's name (a `TEST_DECKS` key or a file under docs/sample-decks) to
-    its list. An agent's choices depend on the cards it cannot see, which no view names, so its
-    whole deck is read. A fuzz deck may hold any card, so it reads every card file."""
-    files = list(files)
-    by_module = {Path(f).stem: f for f in files}
-    found: dict[str, set[str]] = {}
-    for fixture in defined:
-        names: list[str] = []
-        listed_decks = fixture.get("decks")
-        if isinstance(listed_decks, list):
-            names += [str(d) for d in listed_decks]
-        cards: set[str] = set()
-        for name in names:
-            if name.startswith("fuzz:"):
-                cards |= set(files)
-            elif name in decks:
-                cards |= deck_cards(decks[name], by_module)
-        if cards:
-            found[str(fixture["name"])] = cards
-    return found
-
-
 def recording_cards(
     seen: dict[str, set[str]], names: dict[str, str], decks: dict[str, set[str]]
 ) -> dict[str, list[str]]:
     """The card files each recording plays, by recording: those whose card a message of it
     names, from either seat (`seen` holds the names each recording's messages spell, from
     [`pack.names_in`]), and those of the decks its fixture plays from (`decks`, from
-    [`fixture_decks`])."""
+    [`pack.fixture_decks`])."""
     found: dict[str, list[str]] = {}
     for recording, spelled in seen.items():
         cards = set(decks.get(recording, set()))
@@ -152,9 +114,10 @@ def recording_cards(
     return found
 
 
-def pack_path() -> Path:
-    """The present recordings pack, whose path `record` prints last."""
-    return recordings(DEBUG)
+def pack_path(*groups: str) -> Path:
+    """The present recordings pack, whose path `record` prints last: the full one, or with
+    `groups` one that holds at least those."""
+    return recordings(DEBUG, *groups)
 
 
 def pack_name() -> str:
@@ -162,14 +125,14 @@ def pack_name() -> str:
     return pack_path().name
 
 
-def cards_by_recording() -> dict[str, list[str]]:
-    """[`recording_cards`] for every recording in the present pack. The pack's name is a hash
+def cards_by_recording(*groups: str) -> dict[str, list[str]]:
+    """[`recording_cards`] for every recording in the pack [`pack_path`] gives. The pack's name is a hash
     of everything a recording reads, so the result is kept beside it in The client's cache, as
     `ignite-cards-<pack>.json`. The pack is read here rather than through `client export`, which
     wrote 450 MB of files and took 8 CPU-seconds, run on few threads while the machine is busy.
     The screens and stress boards that `client` makes itself are not in the pack, so they read no
     card file: `vellum_inspect` links no card crate."""
-    path = pack_path()
+    path = pack_path(*groups)
     kept = client_paths.cache() / f"ignite-cards-{path.name}.json"
     if kept.exists():
         return json.loads(kept.read_text())
@@ -180,12 +143,14 @@ def cards_by_recording() -> dict[str, list[str]]:
     for key in TEST_DECKS:
         decks[key] = (DECKS / f"{key}.txt").read_text(encoding="utf-8")
     names = card_names()
-    by_deck = fixture_decks(defined, decks, sorted(set(names.values())))
+    by_deck = pack.fixture_decks(defined, decks, sorted(set(names.values())))
     try:
         entries = pack.read(path.read_bytes())
     except ValueError as error:
         raise SystemExit(f"{path}: {error}") from error
-    found = recording_cards(pack.names_seen(entries, names), names, by_deck)
+    found = recording_cards(
+        pack.names_seen(entries, names, keep=not groups), names, by_deck
+    )
     try:
         write_atomic_text(kept, json.dumps(found))
     except PermissionError:
@@ -213,9 +178,12 @@ INTERFACE_VARIANTS: dict[str, tuple[str, ...]] = {
 }
 
 
-def test_names() -> list[str]:
+def test_names(*groups: str) -> list[str]:
     """List variants together so they share the inspector's recording seat counts."""
-    output = client_text(["test", "--list", "--variants", ",".join(INTERFACE_VARIANTS)])
+    command = ["test", "--list", "--variants", ",".join(INTERFACE_VARIANTS)]
+    if groups:
+        command += [pack.GROUPS, ",".join(groups)]
+    output = client_text(command)
     return [name.removeprefix("client:") for name in output.split()]
 
 
@@ -246,17 +214,20 @@ def load_test_faults(root: Path | None = None) -> dict[str, object]:
 
 
 def interface_list(
-    stage: str = "legacy", family: str = INTERFACE_FAMILY
+    stage: str = "legacy", family: str = INTERFACE_FAMILY, groups: Sequence[str] = ()
 ) -> list[Listed]:
-    """List each scene with its card inputs and a digest of its allowance and layout."""
+    """List each scene, or each one in `groups`, with its card inputs and a digest of its
+    allowance and layout."""
     from .client_profile_digests import ProfileDigests
     from .interface_matrix import Replay, select
 
-    cards = cards_by_recording()
+    cards = cards_by_recording(*groups)
     faults = load_test_faults()
     profiles = ProfileDigests(paths.REPO / "data/client/profiles")
     rows: list[Listed] = []
-    for name, required in select(test_names(), stage, paths.REPO, split_variant, cards):
+    for name, required in select(
+        test_names(*groups), stage, paths.REPO, split_variant, cards
+    ):
         recording, _, window = split_variant(name)[0].rsplit("/", 2)
         rows.append(
             Replay(
@@ -717,12 +688,29 @@ def dispatch(args: list[str]) -> int:
             built = build(to_stderr=True, headless=True)
             if built != 0:
                 return built
+        groups: tuple[str, ...] = ()
+        if args[0] in (INTERFACE_FAMILY, NIGHTLY_INTERFACE):
+            from .interface_matrix import requested_groups
+
+            groups = requested_groups(args)
         try:
-            pack_path()
+            selected = pack_path(*groups)
         except (OSError, subprocess.CalledProcessError, IndexError) as error:
             print(f"Cannot prepare recordings: {error}", file=sys.stderr)
             return 1
+        if groups:
+            with pack.using(selected):
+                return command(args)
+    return command(args)
+
+
+def command(args: list[str]) -> int:
     match args:
+        case ["client-interface", "groups"]:
+            from .interface_matrix import interface_groups
+
+            print(json.dumps(interface_groups(paths.REPO)))
+            return 0
         case ["headless"]:
             return build(headless=True)
         case ["tests", "cargo", "nextest", "run", *rest]:
@@ -760,12 +748,15 @@ def dispatch(args: list[str]) -> int:
             INTERFACE_FAMILY,
             NIGHTLY_INTERFACE,
         ):
-            if stage == "legacy" and family == INTERFACE_FAMILY:
-                return dispatch([family, verb, *names])
+            from .interface_matrix import requested_groups
+
+            groups = requested_groups(args) if verb == "list" else ()
+            if stage == "legacy" and family == INTERFACE_FAMILY and not groups:
+                return command([family, verb, *names])
             if verb == "list":
                 from .interface_matrix import commit_day, daily_slice, emit
 
-                rows = interface_list(stage, family)
+                rows = interface_list(stage, family, groups)
                 if family == NIGHTLY_INTERFACE and names != ["--all"]:
                     rows = daily_slice(rows, commit_day(paths.REPO), recording_of)
                 emit(rows)
