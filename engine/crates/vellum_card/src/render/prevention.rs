@@ -58,10 +58,7 @@ impl Ctx {
         let damage = if let Amount::Count(objects) = amount
             && !self.where_x
         {
-            format!(
-                "damage equal to the number of {}",
-                self.tallied(*objects)
-            )
+            format!("damage equal to the number of {}", self.tallied(*objects))
         } else {
             self.quantity(amount, "damage")
         };
