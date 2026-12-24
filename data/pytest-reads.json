@@ -454,6 +454,7 @@
       "tools/tests"
     ],
     "tools/tests/test_ignite_interface.py": [
+      "client/crates/game_probe/src/agent",
       "data/client",
       "ignite.toml",
       "ignite/checks/client.toml",

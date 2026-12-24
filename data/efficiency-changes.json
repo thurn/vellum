@@ -3665,5 +3665,10 @@
     "label": "`just card recall` drafts in one process per granted core, renders with the `engine-bins` binary Ignite builds, and builds nothing when no draft borrows. On 10 cores with 6,681 drafts it took 542 s before (150 s in its own `cargo run`, about 380 s drafting one file at a time) and 26 s after with `engine-bins` built.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing that changes an interface rule plays every recording at the plain desktop and phone windows in its first gate, about 11 CPU-minutes, so a rule that existing recordings fail is refused there instead of by a release train. On December 23 one such rule held train 34 for 99 minutes, and four sessions worked on the faults of two rules at once.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]
