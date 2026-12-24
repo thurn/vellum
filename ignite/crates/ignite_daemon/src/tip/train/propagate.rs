@@ -4,10 +4,16 @@
 //! The copy never delays a verdict on the repaired train. On December 23 train 32 took a repair
 //! at 10:11 AM Pacific, and its only verifier gated two copies for `staging` until about 10:35 AM
 //! before it verified the repaired head. Nothing in a copy changes what the train contains, so a
-//! platform verifies the head first ([`copy_waits`]), and a copy's gate ends as soon as the train
-//! needs the machine or `staging` leaves the commit the copy was built on ([`TipVerifier::copy_ended`]). A machine
-//! runs one round at a time, so a copy only uses cores that no round of the train wants. The hub
-//! still promotes nothing until every repair's copy is settled.
+//! platform verifies the head first ([`copy_waits`]). A machine runs one round at a time, so a copy
+//! only uses cores that no round of the train wants: once the train needs the machine, the copy
+//! ends its gate, stops waiting for the `staging` lease, and gives the lease back if it holds it
+//! ([`TipVerifier::train_takes`]). The hub still promotes nothing until every repair's copy is
+//! settled.
+//!
+//! On December 23 train 33 waited more than an hour for a copy whose patch applied and whose gate
+//! passed, because the copy asked for the `staging` lease once and landings held it nearly all the
+//! time. A copy now waits for the lease ahead of the queued landings, and gates again while it
+//! holds the lease if the tip moved (see `turn`).
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
@@ -16,9 +22,9 @@ use ignite_core::tipround::shared::train::{Action, Append, Lease, Mutation, Oper
 use ignite_core::traits::{Error, Push, Rebase, Result};
 use serde::{Deserialize, Serialize};
 
-use super::watch::unless_ended;
+use super::turn::{NoTurn, StagingTurn, Turn};
 use super::{Claim, candidate, remote, require_running, send};
-use crate::land::lease::try_acquire;
+use crate::land::LONGEST_TURN_S;
 use crate::server::Context;
 use crate::steps;
 use crate::tip::{ListingPhase, TipOutcome, TipVerifier, touches};
@@ -26,33 +32,24 @@ use crate::tip::{ListingPhase, TipOutcome, TipVerifier, touches};
 /// Every this many reads, the watcher asks the hub whether the train needs this machine.
 const TRAIN_EVERY: u32 = if cfg!(test) { 1 } else { 3 };
 
-/// Why the gate of a repair's copy ended before its result.
-enum Ended {
-    /// `staging` left the commit the copy was built on, so the copy can no longer be pushed.
-    StagingMoved,
-    /// The train at this head needs this machine, or moved on and took the copy's lease.
-    TrainNeeds(Commit),
-}
-
 /// Whether the recovery the hub offers is the staging copy of a repair, with its push not yet
 /// begun. An unfinished push must be observed first, because its outcome is unknown.
 pub(super) fn copy_waits(response: &Response) -> bool {
     matches!(response.recovery, Some(Operation::Propagate(_))) && response.effect.is_none()
 }
 
-/// Consecutive rounds where `staging` moved or its lease was busy while gating the same repair
-/// replay. Persisted in `tip_state` across separate round processes so repeated races hand off
-/// to a `train-adaptation` ticket instead of livelocking the canonical verifier.
+/// How many rounds in a row the copy of one repair ran out of time: it waited for the `staging`
+/// lease as long as a landing's turn may last, or its gate outlasted its own turn. Kept in
+/// `tip_state`, because each round is a separate process.
 #[derive(Clone, Serialize, Deserialize)]
-pub(in crate::tip) struct PropagateRaces {
+pub(in crate::tip) struct CopyOverruns {
     source: Commit,
-    misses: u8,
+    rounds: u8,
 }
 
-/// After this many consecutive rounds losing the `staging` race while gating the same repair,
-/// hand the replay off to a `train-adaptation` ticket (whose ordinary `ignite land` rebases
-/// incrementally on a moving `staging` branch) so the train verifier is not starved.
-const MAX_STAGING_RACES: u8 = 2;
+/// After this many rounds in a row that ran out of time, a `train-adaptation` ticket gets the
+/// repair, so that the copy does not hold up every landing again and again.
+const MAX_OVERRUNS: u8 = 2;
 
 struct Gated {
     target: Commit,
@@ -98,7 +95,7 @@ impl TipVerifier {
                 ));
             }
             let outcome = observe(ctx, lease, &effect.intent, None)?;
-            if self.propagate_races.take().is_some() {
+            if self.copy_overruns.take().is_some() {
                 self.save(ctx);
             }
             return Ok(outcome);
@@ -127,87 +124,91 @@ impl TipVerifier {
         let renew_every = self.renew_every;
         claim.renewing(ctx, renew_every, || {
             ctx.git.fetch_commit(source)?;
-            let base = ctx.git.tip(staging)?;
-            if !ctx.git.is_ancestor(&record.cut, &base)?
-                || remote(ctx)?.as_ref() != Some(&record.pin.head)
-            {
-                return Err(Error::Conflict(
-                    "the staging or train history changed".into(),
-                ));
-            }
-            let gated = match unless_ended(
-                "a repair's staging copy",
-                |reads| self.copy_ended(ctx, &claim, &base, reads.is_multiple_of(TRAIN_EVERY)),
-                || self.gate_repair(ctx, repair, &base, &decision.evidence),
-            ) {
-                Ok(gated) => gated?,
-                Err(Ended::StagingMoved) => {
-                    return self.record_staging_race(ctx, &claim, source, base, true);
+            let require_history = |base: &Commit| {
+                if !ctx.git.is_ancestor(&record.cut, base)?
+                    || remote(ctx)?.as_ref() != Some(&record.pin.head)
+                {
+                    return Err(Error::Conflict(
+                        "the staging or train history changed".into(),
+                    ));
                 }
-                // The repair stays pending, and this does not count as a lost race.
-                Err(Ended::TrainNeeds(by)) => return Ok(TipOutcome::Superseded { by }),
+                Ok(())
+            };
+            let turn = StagingTurn {
+                ctx,
+                what: "a repair's staging copy",
+                unwanted: |asked: u32| {
+                    self.train_takes(ctx, &claim, asked.is_multiple_of(TRAIN_EVERY))
+                },
+            };
+            let gate = |base: &Commit| {
+                require_history(base)?;
+                self.gate_repair(ctx, repair, base, &decision.evidence)
+            };
+            let ahead = match turn.ahead(gate)? {
+                Ok(ahead) => ahead,
+                Err(NoTurn::Unwanted(by)) => return Ok(TipOutcome::Superseded { by }),
+                Err(NoTurn::OutOfTime) => return Ok(TipOutcome::Recovered),
             };
             require_running()?;
             self.require_machine_on()?;
-            if ctx.git.tip(staging)? != base {
-                return self.record_staging_race(ctx, &claim, source, base, true);
-            }
-            let payload =
-                serde_json::json!({"machine":ctx.machine, "ticket":repair.ticket, "source":source, "class":"train"});
-            let Ok(held) = try_acquire(ctx, &holder, payload)? else {
-                return self.record_staging_race(ctx, &claim, source, base, false);
+            let payload = serde_json::json!({
+                "machine": ctx.machine, "ticket": repair.ticket, "source": source, "class": "train",
+            });
+            let taken = turn.take(ahead, &holder, &payload, LONGEST_TURN_S, gate)?;
+            let Turn { held, base, gated } = match taken {
+                Ok(turn) => turn,
+                // The repair stays pending, and this does not count as an overrun.
+                Err(NoTurn::Unwanted(by)) => return Ok(TipOutcome::Superseded { by }),
+                Err(NoTurn::OutOfTime) => return self.record_overrun(ctx, &claim, source),
             };
-            if ctx.git.tip(staging)? != base {
-                drop(held);
-                return self.record_staging_race(ctx, &claim, source, base, true);
-            }
+            require_running()?;
+            self.require_machine_on()?;
             candidate::require_current_policy(ctx)?;
-            if remote(ctx)?.as_ref() != Some(&record.pin.head) || !held.confirmed() {
+            if ctx.git.tip(staging)? != base
+                || remote(ctx)?.as_ref() != Some(&record.pin.head)
+                || !held.confirmed()
+            {
                 return Err(Error::Conflict(
-                    "the staging lease or train head changed".into(),
+                    "the staging tip, its lease or the train head changed".into(),
                 ));
             }
             let result = claim.with_lease(ctx, |lease| {
                 finish_propagate(ctx, lease, operation, staging, base, gated)
             });
-            if result.is_ok() && self.propagate_races.take().is_some() {
+            if result.is_ok() && self.copy_overruns.take().is_some() {
                 self.save(ctx);
             }
             result
         })
     }
 
-    fn record_staging_race(
+    /// Counts a round whose copy ran out of time, and hands the repair to a ticket after
+    /// [`MAX_OVERRUNS`] of them.
+    fn record_overrun(
         &mut self,
         ctx: &Context,
         claim: &Claim,
         source: &Commit,
-        base: Commit,
-        staging_moved: bool,
     ) -> Result<TipOutcome> {
-        let misses = self
-            .propagate_races
+        let rounds = self
+            .copy_overruns
             .take()
             .filter(|r| r.source == *source)
-            .map_or(1, |r| r.misses.saturating_add(1));
-        if misses < MAX_STAGING_RACES {
-            self.propagate_races = Some(PropagateRaces {
+            .map_or(1, |r| r.rounds.saturating_add(1));
+        if rounds < MAX_OVERRUNS {
+            self.copy_overruns = Some(CopyOverruns {
                 source: source.clone(),
-                misses,
+                rounds,
             });
             self.save(ctx);
             return Ok(TipOutcome::Recovered);
         }
-        let reason = if staging_moved {
-            format!(
-                "Staging moved during {misses} consecutive gate runs while replaying this repair."
-            )
-        } else {
-            format!(
-                "The staging lease stayed busy across {misses} consecutive gate runs while \
-                 replaying this repair."
-            )
-        };
+        let base = ctx.git.tip(&ctx.config.repository.staging)?;
+        let reason = format!(
+            "The copy ran out of time in {rounds} consecutive rounds, while it waited for the \
+             staging lease or gated this repair again while it held the lease."
+        );
         let result = claim.with_lease(ctx, |lease| {
             send(
                 ctx,
@@ -217,7 +218,7 @@ impl TipVerifier {
                     target: None,
                     remote: base,
                     reason,
-                    // The replay applied each time, so no file needs its checks again.
+                    // No replay conflicted, so no file needs its checks again.
                     conflicts: Some(Vec::new()),
                 },
             )?;
@@ -319,24 +320,21 @@ impl TipVerifier {
 }
 
 impl TipVerifier {
-    /// Why the gate of a copy built on `base` must end. A remote or hub that cannot answer proves
-    /// nothing, so the gate goes on.
-    fn copy_ended(
+    /// The head of the train at which this machine is needed, or to which the train moved when it
+    /// took the copy's train lease. A remote or hub that cannot answer proves nothing, so the
+    /// copy goes on.
+    fn train_takes(
         &self,
         ctx: &Context,
         claim: &Claim,
-        base: &Commit,
         ask_hub: bool,
-    ) -> Option<(Ended, &'static str)> {
+    ) -> Option<(Commit, &'static str)> {
         if claim.is_lost() {
             let head = remote(ctx).ok().flatten()?;
-            return Some((Ended::TrainNeeds(head), "the train moved on"));
+            return Some((head, "the train moved on"));
         }
-        if ask_hub && let Some(head) = self.train_needs(ctx, false) {
-            return Some((Ended::TrainNeeds(head), "the train needs this machine"));
-        }
-        let tip = ctx.git.tip(&ctx.config.repository.staging).ok()?;
-        (tip != *base).then_some((Ended::StagingMoved, "staging moved"))
+        let head = ask_hub.then(|| self.train_needs(ctx, false)).flatten()?;
+        Some((head, "the train needs this machine"))
     }
 }
 

@@ -122,7 +122,7 @@ const SHORT_RECHECK_S: f64 = 4.0 * 60.0;
 pub(super) const TURN_LIMIT_S: f64 = 8.0 * 60.0;
 
 /// The longest a turn may last, however long the landing's passes take.
-const LONGEST_TURN_S: f64 = 15.0 * 60.0;
+pub(crate) const LONGEST_TURN_S: f64 = 15.0 * 60.0;
 
 /// How much longer than the pass it is measured by a turn may last.
 const MARGIN: f64 = 1.25;

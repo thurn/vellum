@@ -103,14 +103,16 @@ impl Fleet {
 
     /// Runs the staging copy on Linux in a round whose commands can be stopped.
     /// Its verifier keeps its memory in the database at `memory`.
-    fn copy_in_a_round(&self, memory: &std::path::Path) -> TipOutcome {
+    pub(super) fn copy_in_a_round(&self, memory: &std::path::Path) -> TipOutcome {
         use crate::steps::{Kind, Steps, Work};
         let steps = Steps::new(self.world.clock.clone());
         let activity = steps.begin(Kind::Verb(ROUND_VERB.into()), Work::default());
         let _entered = activity.enter();
-        let outcome = self
+        let mut verifier = self
             .local()
-            .with_memory(ignite_store::local::open(memory).unwrap())
+            .with_memory(ignite_store::local::open(memory).unwrap());
+        verifier.renew_every = std::time::Duration::from_millis(1);
+        let outcome = verifier
             .verify_selected(&self.linux, &self.copying())
             .unwrap();
         assert!(!activity.stop_requested(), "the round answers for itself");
@@ -202,13 +204,10 @@ fn a_peer_verifies_the_head_while_another_host_replays_onto_staging() {
 fn staging_moves_during_the_gate_and_only_the_fresh_replay_lands() {
     let fleet = queued();
     replay(&fleet, CUT, COPY);
+    replay(&fleet, LATER, "aaaa007");
     let git = fleet.world.git.clone();
     *fleet.world.work.during_gate.lock().unwrap() =
         Some(Box::new(move || git.set_tip("staging", commit(LATER))));
-    assert_eq!(fleet.copy(), TipOutcome::Recovered);
-    assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
-    fleet.land(LATER, false);
-    replay(&fleet, LATER, "aaaa007");
     assert_eq!(fleet.copy(), TipOutcome::Recovered);
     assert_eq!(
         *fleet.world.work.gated.lock().unwrap(),
@@ -513,59 +512,6 @@ fn verification_finishing_before_propagation_waits_then_promotes() {
     }
 }
 
-#[test]
-fn repeated_staging_moves_hand_off_to_adaptation_so_verification_runs() {
-    let fleet = queued();
-    let memory = ignite_core::test_files::temp_dir().join("propagate-races.db");
-    let run_round = || {
-        let mut verifier = fleet
-            .local()
-            .with_memory(ignite_store::local::open(&memory).unwrap());
-        verifier
-            .verify_selected(&fleet.linux, &fleet.copying())
-            .unwrap()
-    };
-
-    // First staging race during gate_repair keeps the repair pending for one retry.
-    replay(&fleet, CUT, COPY);
-    let git = fleet.world.git.clone();
-    *fleet.world.work.during_gate.lock().unwrap() =
-        Some(Box::new(move || git.set_tip("staging", commit(LATER))));
-    assert_eq!(run_round(), TipOutcome::Recovered);
-    assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
-
-    // Second consecutive staging race hands off to a train-adaptation ticket instead of
-    // livelocking the canonical verifier.
-    fleet.land(LATER, false);
-    replay(&fleet, LATER, "aaaa007");
-    let git = fleet.world.git.clone();
-    *fleet.world.work.during_gate.lock().unwrap() =
-        Some(Box::new(move || git.set_tip("staging", commit("bbbb008"))));
-    assert_eq!(run_round(), TipOutcome::Recovered);
-    let Branch::Adaptation(owner) = fleet.decisions().remove(0).staging else {
-        panic!("expected adaptation ticket after repeated staging races");
-    };
-    {
-        let db = fleet.db.lock().unwrap();
-        let ticket = tickets::load(&db, owner.as_str()).unwrap().unwrap();
-        assert_eq!(ticket.priority, 0);
-        assert_eq!(ticket.status, Status::Open);
-        assert!(ticket.body.contains("2 consecutive gate runs"));
-        assert_eq!(ticket.metadata["train_adaptation"]["conflicts"], json!([]));
-    }
-
-    // With propagation handed off, the next poll verifies the train head instead of looping.
-    fleet.land("bbbb008", false);
-    let next = fleet
-        .local()
-        .with_memory(ignite_store::local::open(&memory).unwrap())
-        .next_candidate(&fleet.linux)
-        .unwrap()
-        .unwrap();
-    assert_eq!(next.commit, commit(FIX));
-    assert_eq!(next.recovery, None);
-}
-
 /// On December 23 train 32 got no verdict on its repaired head for 24 minutes, because its only
 /// verifier gated the repair's copies for `staging` first.
 #[test]
@@ -604,33 +550,6 @@ fn a_verified_train_does_not_ship_before_its_repairs_copy_is_settled() {
     assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
     assert_eq!(fleet.recover(), TipOutcome::Recovered);
     assert_eq!(fleet.active().phase, Phase::Promoting);
-}
-
-#[test]
-fn the_copys_gate_ends_when_staging_moves() {
-    let fleet = queued();
-    // Linux has finished the head, so only `staging` can end the gate.
-    let mut fixed = check("a", 'f');
-    fixed.kind = TipCheckKind::Build;
-    fleet.world.work.set_checks(&commit(FIX), vec![fixed]);
-    assert_eq!(fleet.recover(), TipOutcome::TrainChecked);
-    let memory = ignite_core::test_files::temp_dir().join("copy-races.db");
-    let mut base = CUT;
-    for (target, moved) in [(COPY, LATER), ("aaaa007", "bbbb008")] {
-        replay(&fleet, base, target);
-        assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
-        let git = fleet.world.git.clone();
-        fleet.hold_the_gate_after(move || git.set_tip("staging", commit(moved)));
-        assert_eq!(fleet.copy_in_a_round(&memory), TipOutcome::Recovered);
-        fleet.land(moved, false);
-        base = moved;
-    }
-    // The second lost race hands the repair to a ticket, so it is never dropped.
-    assert!(matches!(
-        fleet.decisions()[0].staging,
-        Branch::Adaptation(_)
-    ));
-    assert_eq!(fleet.world.git.pushes().len(), 1);
 }
 
 #[test]

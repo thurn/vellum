@@ -36,7 +36,7 @@ pub(super) struct Memory {
     retry_for_stall: Option<(Commit, Timestamp)>,
     fleet_version: Option<u64>,
     train_conflicts: Option<super::train::ConflictStreak>,
-    propagate_races: Option<super::train::PropagateRaces>,
+    copy_overruns: Option<super::train::CopyOverruns>,
     searched: Option<super::train::Searched>,
     train_idle: Option<super::train::IdleBackoff>,
     train_spent: Option<super::train::Spent>,
@@ -149,7 +149,7 @@ impl TipVerifier {
         self.retry_for_stall = memory.retry_for_stall;
         self.fleet_version = memory.fleet_version;
         self.train_conflicts = memory.train_conflicts;
-        self.propagate_races = memory.propagate_races;
+        self.copy_overruns = memory.copy_overruns;
         self.searched = memory.searched;
         self.train_idle = memory.train_idle;
         self.train_spent = memory.train_spent;
@@ -182,7 +182,7 @@ impl TipVerifier {
             retry_for_stall: self.retry_for_stall.clone(),
             fleet_version: self.fleet_version,
             train_conflicts: self.train_conflicts.clone(),
-            propagate_races: self.propagate_races.clone(),
+            copy_overruns: self.copy_overruns.clone(),
             searched: self.searched.clone(),
             train_idle: self.train_idle.clone(),
             train_spent: self.train_spent.clone(),

@@ -322,7 +322,9 @@ impl TipWork for FakeWork {
 
     fn staging_gate(&self, _ctx: &Context, commit: &Commit) -> Result<Option<Vec<CheckName>>> {
         self.gated.lock().unwrap().push(commit.clone());
-        if let Some(race) = self.during_gate.lock().unwrap().take() {
+        // Unlocked before it runs, so an event can say what happens during the next gate.
+        let race = self.during_gate.lock().unwrap().take();
+        if let Some(race) = race {
             race();
         }
         Ok((!*self.gate_fails.lock().unwrap()).then(Vec::new))

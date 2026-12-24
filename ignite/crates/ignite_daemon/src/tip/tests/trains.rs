@@ -554,6 +554,9 @@ mod replaced;
 #[path = "train_propagation.rs"]
 mod propagation;
 
+#[path = "train_copy_turn.rs"]
+mod copy_turn;
+
 #[path = "train_delivery.rs"]
 mod delivery;
 
