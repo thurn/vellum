@@ -212,7 +212,8 @@ pub(super) fn draw_modes(
         draw_lines(canvas, text, room, style.size, &lines);
         return;
     }
-    let mut matched = !picks.is_empty();
+    // Nothing announced leaves every option dimmed, as on a Siege that chose no word of its own.
+    let mut matched = announced.is_empty() || !picks.is_empty();
     for (line, ink, fade) in &mut lines {
         if line.starts_with("• ") || line.starts_with("+ ") {
             ink.color = faint;

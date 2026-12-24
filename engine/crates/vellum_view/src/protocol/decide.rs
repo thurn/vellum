@@ -11,12 +11,13 @@ use vellum_engine::layout::Queue;
 use vellum_engine::state::{CastStep, Pending, StackEntry, TurnStep};
 use vellum_engine::{
     Candidates, Decision, DecisionKind, GameTable, Layout, NextStop, Observation, Opt, Refusal,
-    SlotId, Zone, ZoneKey, attack_refusal, can_declare_blockers, next_step_stop, next_stop,
-    refusal,
+    SlotId, UnsignedNumber as _, Zone, ZoneKey, attack_refusal, can_declare_blockers,
+    next_step_stop, next_stop, refusal,
 };
 use vellum_messages::Msg;
 
 use super::asker::{any_number_what, decision_does};
+use super::candidates::{additional_cost_label, asks_additional_cost};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
     Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, name, shown, side,
@@ -51,7 +52,12 @@ fn decision_candidates<L: Layout>(
                 .options()
                 .map(|o| {
                     let mut view = candidate(t, obs, o);
-                    if let Some(label) = catalog_label(t, obs, d, o) {
+                    if asks_additional_cost(obs, d)
+                        && let Opt::Number(index) = o
+                        && let Some(label) = additional_cost_label(t, obs, index.to_u8_saturating())
+                    {
+                        view.label = label;
+                    } else if let Some(label) = catalog_label(t, obs, d, o) {
                         view.label = Msg::literal(label);
                     }
                     view

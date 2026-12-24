@@ -7,6 +7,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::replacement::event::Event;
 use crate::state::{Zone, ZoneKey};
 
 /// The objects the controller may behold: the cards in their hand and the permanents they
@@ -43,6 +44,14 @@ pub(super) fn instruction<L: Layout>(
     })?;
     if game.state.object(slot).zone() == Zone::Hand {
         crate::actions::reveal::reveal(game, you, slot);
+    } else if game.sink.records() {
+        // Nothing happens to a permanent, so only this tells the other player which it was.
+        game.sink.note(Event::PermanentAffected {
+            object: game.state.object_ref(slot),
+            controller: you,
+            source_controller: you,
+            impact: None,
+        });
     }
     Ok(Outcome::acted_on(run.state(), Bitboard::single(slot)))
 }

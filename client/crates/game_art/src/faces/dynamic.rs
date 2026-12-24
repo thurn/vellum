@@ -116,11 +116,12 @@ pub(super) struct CustomPlate {
 }
 
 /// The chooser shows one option in isolation. The stack emphasizes the announced
-/// modes among all the printed options, even when only one was chosen.
+/// modes among all the printed options, even when only one was chosen, as a permanent does the
+/// paragraph of the anchor word it chose.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ModeDisplay {
     Chooser,
-    Stack,
+    Announced,
 }
 
 /// What a changed face prints in place of the printed name, type line, rules or cost.
@@ -140,10 +141,15 @@ impl<'a> Changed<'a> {
         Self {
             name: object.copy_name.as_deref(),
             type_line: object.type_line.as_deref(),
-            rules: object.text.as_deref(),
+            rules: object.text.as_deref().or(object.anchored.as_deref()),
             cost: object.cost.as_deref(),
-            mode: (object.zone == ZoneName::Stack && object.text.is_some())
-                .then_some(ModeDisplay::Stack),
+            // A permanent that chose an anchor word shows its whole text with the other word's
+            // paragraph dimmed, as a modal spell on the stack shows the modes not chosen.
+            mode: (match &object.text {
+                Some(_) => object.zone == ZoneName::Stack,
+                None => object.anchored.is_some(),
+            })
+            .then_some(ModeDisplay::Announced),
             declared_x,
         }
     }
@@ -433,6 +439,7 @@ impl FaceList {
         if object.type_line.is_some()
             || object.copy_name.is_some()
             || object.text.is_some()
+            || object.anchored.is_some()
             || object.cost.is_some()
             || declared_x.is_some()
         {
@@ -455,6 +462,7 @@ impl FaceList {
         if object.type_line.is_none()
             && object.copy_name.is_none()
             && object.text.is_none()
+            && object.anchored.is_none()
             && object.cost.is_none()
             && declared_x.is_none()
         {
@@ -603,7 +611,7 @@ impl FaceList {
             // The view supplies the announced instructions. Keep the whole printed list
             // alongside them for the stack. Spree prints a plus sign instead of a bullet.
             // A spell whose gift was not promised says its printed lines but one.
-            let stack_modes = mode == Some(ModeDisplay::Stack)
+            let stack_modes = mode == Some(ModeDisplay::Announced)
                 && printed.text.rules.as_deref().is_some_and(|text| {
                     text.lines()
                         .any(|line| line.starts_with("• ") || line.starts_with("+ "))

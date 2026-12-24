@@ -142,6 +142,7 @@ adaptive-automaton/choosing-goblin-buffs-other-goblins-and-not-another-construct
 adaptive-automaton/choosing-goblin-buffs-other-goblins-and-not-another-construct-0
 adaptive-automaton/offers-only-creature-types-as-it-enters
 adaptive-shimmerer/generated-1-cast-from-hand
+additional-cost
 adeline-resplendent-cathar/a-token-created-attacking-deals-combat-damage
 adeline-resplendent-cathar/adeline-triggers-when-another-creature-attacks-without-her
 adeline-resplendent-cathar/adelines-attacking-human-token-does-not-stop-exalted
@@ -1009,6 +1010,12 @@ battlewise-valor/s-bonus-ends-with-the-turn
 battlewise-valor/s-bonus-ends-with-the-turn-0
 bayou/pays-for-black-and-green-spells
 bayou/pays-for-black-and-green-spells-1
+behold-from-hand
+behold-from-hand-opponent
+behold-on-table
+behold-on-table-opponent
+behold-optional
+behold-pick
 beseech-the-mirror/a-found-card-of-mana-value-five-goes-to-hand-even-when-bargained
 beseech-the-mirror/bargain-beseech-the-mirror-sacrifices-an-artifact-and-casts-the-found-card-for-free
 beseech-the-mirror/bargained-beseech-the-mirror-casts-the-found-card-for-free-0
@@ -6608,6 +6615,9 @@ sidisi-undead-vizier/sidisi-bounced-in-response-to-exploit-does-not-tutor-ask-2
 sidisi-undead-vizier/sidisi-declining-to-exploit-searches-for-nothing
 sidisi-undead-vizier/sidisi-exploiting-another-creature-tutors-a-card-to-hand-0
 sidisi-undead-vizier/sidisi-exploiting-another-creature-tutors-a-card-to-hand-ask-2
+siege-chooser
+siege-chosen-opponent
+sieges-chosen
 signals
 signals-full-control
 silent-arbiter/no-more-than-one-creature-can-attack-each-combat

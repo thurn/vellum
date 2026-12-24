@@ -18,7 +18,8 @@ pub(super) fn lie_in_sight<L: Layout>(
     offered.iter().all(|&slot| {
         object(&table.view.objects, slot).is_some_and(|o| match o.zone {
             ZoneName::Battlefield | ZoneName::Stack => true,
-            ZoneName::Hand => purpose == Purpose::SacrificeOrDiscard,
+            // Arena picks what to behold where it lies (`g_Oit-lEcs4` 12:08.0, 20:49.0).
+            ZoneName::Hand => matches!(purpose, Purpose::SacrificeOrDiscard | Purpose::Behold),
             ZoneName::Exile => fan && (o.castable_from_exile || o.castable_from_exile_later),
             _ => false,
         })

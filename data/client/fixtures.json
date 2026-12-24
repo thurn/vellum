@@ -19,7 +19,8 @@
     "casting-plot": "card \"Slickshot Show-Off\"",
     "ways-dual-kicker": "card \"Wastescape Battlemage\"",
     "gift-chooser": "card \"Nocturnal Hunger\"",
-    "omen-chooser": "card \"Dirgur Island Dragon\""
+    "omen-chooser": "card \"Dirgur Island Dragon\"",
+    "behold-optional": "card \"Osseous Exhale\""
   },
   "fixtures": [
     {
@@ -1835,6 +1836,67 @@
       "board": "omen-resolves",
       "until": "first priority decision for seat 0",
       "where": ["tapped Island", "not spell on the stack"]
+    },
+    {
+      "name": "behold-optional",
+      "board": "behold-optional",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Osseous Exhale"],
+      "clicks": ["Osseous Exhale"]
+    },
+    {
+      "name": "behold-pick",
+      "board": "behold-pick",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt behold"]
+    },
+    {
+      "name": "behold-from-hand",
+      "board": "behold-from-hand",
+      "until": "first priority decision for seat 1",
+      "where": ["targeted spell on the stack"]
+    },
+    {
+      "name": "behold-on-table",
+      "board": "behold-on-table",
+      "until": "first priority decision for seat 1",
+      "where": ["targeted spell on the stack"]
+    },
+    {
+      "name": "behold-from-hand-opponent",
+      "board": "behold-from-hand-opponent",
+      "until": "first priority decision for seat 0",
+      "where": ["opponent's spell on the stack", "targeted spell on the stack"]
+    },
+    {
+      "name": "behold-on-table-opponent",
+      "board": "behold-on-table-opponent",
+      "until": "first priority decision for seat 0",
+      "where": ["opponent's spell on the stack", "targeted spell on the stack"]
+    },
+    {
+      "name": "additional-cost",
+      "board": "additional-cost",
+      "until": "first mode decision for seat 0",
+      "where": ["prompt cost-choice"]
+    },
+    {
+      "name": "siege-chooser",
+      "board": "siege-chooser",
+      "until": "first mode decision for seat 0",
+      "where": ["prompt anchor"]
+    },
+    {
+      "name": "sieges-chosen",
+      "board": "sieges-chosen",
+      "until": "first priority decision for seat 0",
+      "where": ["not castable Hollowmurk Siege", "not spell on the stack"]
+    },
+    {
+      "name": "siege-chosen-opponent",
+      "board": "siege-chosen-opponent",
+      "until": "first priority decision for seat 0",
+      "where": ["not spell on the stack"]
     },
     {
       "name": "casting-aftermath",

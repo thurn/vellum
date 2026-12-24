@@ -39,6 +39,7 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
         CastingName::Harmonize => Msg::prompt_way_harmonize(),
         CastingName::Cleave => Msg::prompt_way_cleave(),
         CastingName::Conspire => Msg::prompt_way_conspire(),
+        CastingName::Behold => Msg::prompt_way_behold(),
         // A cast without paying under a rule is an alternative cost (CR 118.9).
         CastingName::Alternative | CastingName::WithoutPaying | CastingName::ForLife => {
             Msg::prompt_way_alternative()

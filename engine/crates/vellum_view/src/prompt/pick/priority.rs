@@ -261,7 +261,14 @@ impl Priority {
                     if card.omen {
                         (prompt.title, prompt.subtitle) = omen_words();
                     }
-                    let mode = Mode::act(&self.offered, slot, &card.ways, &prompt.words.cancel);
+                    let mode = if let Some((asks, mode)) =
+                        Mode::whether_to_behold(&self.offered, slot, &card.ways)
+                    {
+                        (prompt.title, prompt.subtitle) = (asks, Msg::default());
+                        mode
+                    } else {
+                        Mode::act(&self.offered, slot, &card.ways, &prompt.words.cancel)
+                    };
                     let trade = (card.slot != card.offered).then_some((card.slot, card.offered));
                     self.acting = Some(Acting {
                         prompt,

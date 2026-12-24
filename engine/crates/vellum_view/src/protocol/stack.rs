@@ -48,6 +48,12 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             CastingOption::Squad(_) => Some(PaidCost::Squad),
             CastingOption::Gift => Some(PaidCost::Gift),
             CastingOption::Conspire => Some(PaidCost::Conspire),
+            // Without the article: "Dragon beheld".
+            CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. } => {
+                super::rules_text::optionally_beheld(option).map(|what| PaidCost::Beheld {
+                    what: (what.split_once(' ')).map_or(what.clone(), |(_, noun)| noun.to_owned()),
+                })
+            }
             CastingOption::Keyed { keyword, .. } => Some(match keyword {
                 CostKeyword::Spectacle => PaidCost::Spectacle,
                 CostKeyword::Surge => PaidCost::Surge,
@@ -91,8 +97,6 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Bargain
             | CastingOption::Casualty(_)
             | CastingOption::Evidence(_)
-            | CastingOption::Additional { .. }
-            | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)

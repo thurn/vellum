@@ -342,7 +342,7 @@ pub(super) struct OnStack {
     /// Its costs include a waterbend cost.
     pub(super) waterbends: bool,
     /// The cost with a badge of its own (web-slinging, mayhem or a promised gift) that it was cast for.
-    pub(super) cast_for: Option<PaidCost>,
+    pub(super) cast_for: Option<&'static PaidCost>,
 }
 
 impl OnStack {
@@ -372,11 +372,11 @@ impl OnStack {
         OnStack {
             x: stepped.map(|_| *x).or_else(|| views.find_map(card)),
             waterbends: *taps_to_pay == Some(true),
-            cast_for: (paid.iter().copied()).find(|cost| {
-                matches!(
-                    cost,
-                    PaidCost::WebSlinging | PaidCost::Mayhem | PaidCost::Gift
-                )
+            cast_for: paid.iter().find_map(|cost| match cost {
+                PaidCost::WebSlinging => Some(&PaidCost::WebSlinging),
+                PaidCost::Mayhem => Some(&PaidCost::Mayhem),
+                PaidCost::Gift => Some(&PaidCost::Gift),
+                _ => None,
             }),
         }
     }

@@ -13,7 +13,7 @@ impl Badges {
         &self,
         object: &ObjectView,
         face: Option<&ListedFace>,
-        cast_for: Option<PaidCost>,
+        cast_for: Option<&PaidCost>,
     ) -> Option<&Option<Sprite>> {
         match (object.zone, object.exile_cast_kind) {
             (ZoneName::Exile, Some(ExileCastKind::Adventure)) => Some(&self.book),
@@ -30,9 +30,9 @@ impl Badges {
             (ZoneName::Graveyard, _) if object.cost.is_some() && !object.costs_life() => {
                 Some(&self.mayhem)
             }
-            (ZoneName::Stack, _) if cast_for == Some(PaidCost::WebSlinging) => Some(&self.web),
-            (ZoneName::Stack, _) if cast_for == Some(PaidCost::Mayhem) => Some(&self.mayhem),
-            (ZoneName::Stack, _) if cast_for == Some(PaidCost::Gift) => Some(&self.gift),
+            (ZoneName::Stack, _) if cast_for == Some(&PaidCost::WebSlinging) => Some(&self.web),
+            (ZoneName::Stack, _) if cast_for == Some(&PaidCost::Mayhem) => Some(&self.mayhem),
+            (ZoneName::Stack, _) if cast_for == Some(&PaidCost::Gift) => Some(&self.gift),
             _ => None,
         }
     }

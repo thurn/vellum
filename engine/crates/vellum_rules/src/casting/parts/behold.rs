@@ -18,7 +18,7 @@ use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::Sink;
+use crate::replacement::event::{Event, Sink};
 use crate::state::{CastStep, Casting, Pending, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
 
@@ -135,6 +135,14 @@ pub(super) fn perform<L: Layout>(
     let slot = object.expect("an object to behold");
     if s.object(slot).zone() == Zone::Hand {
         s.reveal(sink, c.player, slot);
+    } else if sink.records() {
+        // Nothing happens to a permanent, so only this tells the other player which it was.
+        sink.note(Event::PermanentAffected {
+            object: s.object_ref(slot),
+            controller: c.player,
+            source_controller: c.player,
+            impact: None,
+        });
     }
     let next = step(&c).part + 1;
     super::pay(s, t, sink, c, next)

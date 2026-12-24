@@ -44,6 +44,8 @@ pub struct Mode {
     spree: bool,
     selection: Option<ModeSelection>,
     displays: Vec<WayDisplay>,
+    /// It is a yes or no written over the table, not a chooser: whether to behold.
+    question: bool,
 }
 
 /// The projection of a candidate needed when the player asks how to use a card.
@@ -156,6 +158,8 @@ impl Mode {
         };
         // A yes or no shown as a chooser names its answers by what they do, not "Yes" and "No",
         // and puts neither forward: the player weighs the counters against the tokens.
+        // Nor is one of several additional costs put forward (`g_Oit-lEcs4` 12:05.5).
+        let which_cost = purpose == Purpose::CostChoice;
         let answers = matches!(purpose, Purpose::Fabricate | Purpose::Endure);
         let answer = |index: u16| {
             (selection.iter().flat_map(|selection| &selection.options))
@@ -186,7 +190,7 @@ impl Mode {
                     true,
                     // Neither pile is put forward over the other (`QPaMM489gGE 1:01:24`).
                     purpose == Purpose::ChoosePile
-                        || (end.is_none() && !answers && first == Some(i)),
+                        || (end.is_none() && !answers && !which_cost && first == Some(i)),
                 );
                 button.kind = match candidate.option {
                     Candidate::Mulligan => ButtonKind::Mulligan,
@@ -227,6 +231,7 @@ impl Mode {
             spree,
             selection,
             displays,
+            question: false,
         }
     }
 
@@ -317,11 +322,62 @@ impl Mode {
             spree: false,
             selection: None,
             displays,
+            question: false,
             buttons: buttons
                 .into_iter()
                 .chain([labelled(ButtonId::Decline, cancel.clone(), true, false)])
                 .collect(),
         }
+    }
+
+    /// The choice of whether to behold as the card in `slot` is cast, where that is all that
+    /// tells its two ways apart, and its question: "Behold a Dragon?" with "Behold" and
+    /// "Decline" (`SsXhLYvN2gk` 21:09.5). None for any other ways.
+    pub(super) fn whether_to_behold(
+        offered: &[Offered],
+        slot: ObjectId,
+        ways: &[Way],
+    ) -> Option<(Msg, Mode)> {
+        let cast = |way: &Way| match *way {
+            Way::Offered { index, .. } => {
+                let costs = offered[usize::from(index)].casting.as_ref()?;
+                Some((index, costs))
+            }
+            Way::Unusable { .. } | Way::UnusableFace { .. } => None,
+        };
+        let [one, other] = ways else {
+            return None;
+        };
+        let (one, other) = (cast(one)?, cast(other)?);
+        let ((plain, _), (beholds, costs)) = if one.1.len() < other.1.len() {
+            (one, other)
+        } else {
+            (other, one)
+        };
+        let is_behold = |cost: &&CastingCost| cost.kind == CastingName::Behold;
+        let what = &costs.iter().find(is_behold)?.mana;
+        let others = costs.iter().filter(|cost| !is_behold(cost));
+        let plain_costs = offered[usize::from(plain)].casting.iter().flatten();
+        if !others.eq(plain_costs) {
+            return None;
+        }
+        let answer =
+            |index, label, primary| labelled(ButtonId::Option { index }, label, true, primary);
+        let mode = Mode {
+            answers: Purpose::Priority,
+            about: vec![slot],
+            confirm: None,
+            spree: false,
+            selection: None,
+            displays: Vec::new(),
+            piles: Vec::new(),
+            question: true,
+            buttons: vec![
+                answer(beholds, Msg::prompt_behold_whether_yes(), true),
+                answer(plain, Msg::prompt_decline(), false),
+            ],
+        };
+        Some((Msg::prompt_behold_whether_title(what.as_str()), mode))
     }
 
     /// A payment choice returns to the cost with one of the permanent's roles selected.
@@ -340,6 +396,7 @@ impl Mode {
                 captions: vec![improvise_caption()],
                 level: None,
             }],
+            question: false,
             buttons: vec![
                 labelled(improvise, Msg::prompt_way_tap_for_improvise(), true, false),
                 labelled(mana_option, mana, true, false),
@@ -407,6 +464,14 @@ impl Mode {
             })
         {
             view.subtitle = Msg::prompt_way_options();
+        }
+        if self.question {
+            // The card asked about waits beside the table, so none is held up.
+            view.body = ShapeBody::YesNo {
+                about: Vec::new(),
+                places: None,
+            };
+            return;
         }
         view.body = ShapeBody::Mode {
             about: self.about.clone(),

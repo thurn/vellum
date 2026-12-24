@@ -18,6 +18,8 @@ use super::{
     face_name, name, side,
 };
 
+mod additional;
+pub use additional::{additional_cost_label, asks_additional_cost};
 mod division;
 pub use division::division_targets;
 mod triggers;
