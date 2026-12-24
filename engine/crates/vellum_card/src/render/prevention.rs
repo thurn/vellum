@@ -14,6 +14,8 @@ impl Ctx {
     /// "This creature deals 3 damage to any target", or "deals 2 damage divided as you choose
     /// among one or two targets".
     pub(super) fn deal_damage(&mut self, to: Recipients, amount: Amount) -> Vec<String> {
+        // The object is the source, so an amount read from it is read from "it".
+        self.this_named.set(true);
         if let Amount::Divided { spec, total } = amount {
             let damage = match total {
                 DividedTotal::Fixed(n) => format!("{n} damage"),

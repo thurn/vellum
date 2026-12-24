@@ -365,7 +365,7 @@ impl Ctx {
             return vec![clause];
         }
         let mut clauses: Vec<String> = Vec::new();
-        clauses.extend(self.choose_unmentioned_target(effects));
+        clauses.extend(self.choose_before_first(effects));
         let mut previous: Option<&Effect> = None;
         let mut remaining = effects;
         while let [effect, rest @ ..] = remaining {
@@ -407,6 +407,7 @@ impl Ctx {
             // "Create a token, then you gain 1 life": gaining life names you again.
             self.continued = ((then && !matches!(effect, Effect::GainLife { .. })) || joined_gain)
                 && previous.and_then(subject_of) == subject_of(effect);
+            self.new_sentence(previous, then || and);
             let mut more = self.sequence_step(previous, effect, clauses.is_empty());
             self.continued = false;
             self.state_you = false;
@@ -577,18 +578,15 @@ impl Ctx {
                     otherwise,
                 },
             ) => self.conditional(*condition, then, *otherwise, previous),
-            // "Untap that creature." names the creature just taken or given a bonus.
+            // "Untap that creature." names the creature just taken or changed.
             (
                 Some(Effect::Modify {
                     objects: Objects::Target(taken),
-                    modifications:
-                        [crate::Modification::Control | crate::Modification::ModifyPt(..)],
+                    modifications: [change],
                     ..
                 }),
                 Effect::Untap(Objects::Target(untapped)),
-            ) if taken == untapped
-                && self.targets.get(taken.index()) == Some(&crate::TargetSpec::creature()) =>
-            {
+            ) if taken == untapped && self.untaps_that_creature(*taken, change) => {
                 vec!["untap that creature".to_owned()]
             }
             _ => self.effect_after(previous, effect),

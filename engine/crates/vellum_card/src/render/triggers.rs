@@ -534,9 +534,9 @@ impl Ctx {
         )
     }
 
-    /// What the trigger event was about: "that card", "that spell", "that creature"
-    /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
-    pub(super) fn triggered_on(&self) -> String {
+    /// The noun the trigger's event gives what it is about, before [`Ctx::triggered_on`]
+    /// decides whether "it" will do.
+    pub(super) fn triggered_noun(&self) -> String {
         let Some(trigger) = self.trigger else {
             return "it".to_owned();
         };

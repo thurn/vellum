@@ -80,6 +80,7 @@ mod phases;
 mod player_rules;
 mod plays;
 mod prevention;
+mod pronouns;
 mod references;
 mod removals;
 mod replacements;
@@ -179,6 +180,16 @@ struct Ctx {
     /// Whether the object is "it" in the text being written: in the condition of its own
     /// trigger, "when this creature dies, if it isn't a token".
     this_is_it: bool,
+    /// Whether the next mention of the object is "it": the first instruction of its own
+    /// trigger acts on it ([`Ctx::lead_names_the_actor`]).
+    it_next: std::cell::Cell<bool>,
+    /// Whether the text of this ability has named the object, by "it" or its name.
+    this_named: std::cell::Cell<bool>,
+    /// The targets named before a sentence whose first back-reference to a creature says
+    /// "that creature" ([`Ctx::pronoun`]).
+    that_creature: std::cell::Cell<Vec<bool>>,
+    /// Whether the text is saying what a filter leaves out: "other than that creature".
+    excluding: bool,
     /// Whether the instruction that set "those" discarded them, and whether that was several
     /// cards.
     discarded: Option<bool>,
@@ -392,6 +403,10 @@ impl Ctx {
             those_yours: false,
             each: None,
             this_is_it: false,
+            it_next: std::cell::Cell::default(),
+            this_named: std::cell::Cell::default(),
+            that_creature: std::cell::Cell::default(),
+            excluding: false,
             discarded: None,
             taken_this_way: false,
             milled_this_way: false,
@@ -446,6 +461,9 @@ impl Ctx {
         self.those_yours = false;
         self.each = None;
         self.this_is_it = false;
+        self.it_next.set(false);
+        self.this_named.set(false);
+        self.that_creature.take();
         self.discarded = None;
         self.taken_this_way = false;
         self.milled_this_way = false;

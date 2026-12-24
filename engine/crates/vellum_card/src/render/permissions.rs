@@ -357,13 +357,16 @@ impl Ctx {
                 attackers: attackers @ Objects::Target(_),
                 unless_defender_controls: None,
             },
-            Duration::UntilYourNextTurn,
+            Duration::UntilYourNextTurn | Duration::EndOfTurn,
         ) = (rule.what, duration)
+            && rule.when == When::Never
         {
-            return vec![format!(
-                "{} can't attack until your next turn",
-                self.objects(attackers)
-            )];
+            let until = if duration == Duration::EndOfTurn {
+                "this turn"
+            } else {
+                "until your next turn"
+            };
+            return vec![format!("{} can't attack {until}", self.objects(attackers))];
         }
         // "Players can't gain life this turn", "they can't gain life for the rest of the game".
         if let Governed::Player(changes) = rule.what

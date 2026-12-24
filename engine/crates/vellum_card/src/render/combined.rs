@@ -183,14 +183,30 @@ impl Ctx {
         {
             return vec!["untap them".to_owned()];
         }
-        if let (
-            Some(Effect::Untap(Objects::This)),
-            Effect::Modify {
-                objects: Objects::This,
-                ..
-            },
-        ) = (previous, effect)
-        {
+        if matches!(
+            (previous, effect),
+            (
+                Some(Effect::Untap(Objects::This)),
+                Effect::Modify {
+                    objects: Objects::This,
+                    ..
+                },
+            ) | (
+                // "This creature gets +1/+1 until end of turn. Untap it."
+                Some(Effect::Modify {
+                    objects: Objects::This,
+                    ..
+                }),
+                Effect::Untap(Objects::This),
+            ) | (
+                // "Put a +1/+1 counter on this creature. It deals 2 damage to each opponent."
+                Some(Effect::AddCounters {
+                    objects: Objects::This,
+                    ..
+                }),
+                Effect::DealDamage { .. },
+            )
+        ) {
             self.effect_on_it(effect)
         } else {
             self.effect(effect)

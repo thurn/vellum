@@ -10,7 +10,7 @@ use crate::prelude::{
     deal_damage_to_any_target, mana, modify, permanents, return_to_hand, sacrifice, sequence,
     target, this, unless_pays, when_enters, whenever_attacks, you,
 };
-use crate::{CounterKind, Filter, SpecIx};
+use crate::{CounterKind, Filter, SpecIx, Subject, TriggerEvent};
 
 #[test]
 fn an_attack_trigger_that_pumps_its_creature_says_it() {
@@ -170,5 +170,77 @@ fn a_granted_ability_says_the_name_of_what_granted_it() {
             &crate::Words::NONE,
         ),
         "{1}, {T}: Return Trusty Boomerang to its owner's hand."
+    );
+}
+
+/// Firemaw Kavu: the trigger has named the creature, so what it does says "it".
+#[test]
+fn a_leaves_trigger_about_its_creature_deals_damage_as_it() {
+    static DAMAGE: Effect = Effect::DealDamage {
+        to: Recipients::Permanents(target()),
+        amount: Amount::Fixed(4),
+    };
+    static SPEC: TargetSpec = TargetSpec::creature();
+    static LEAVES: Trigger = Trigger::of(TriggerEvent::Leaves, Subject::This);
+    static CARD: CardDef = one_face(
+        "Test Kavu",
+        &[Face::EMPTY
+            .types(Types::CREATURE)
+            .abilities(&[Ability::triggered(&LEAVES).target(&SPEC).effect(&DAMAGE)])],
+    );
+    assert_eq!(
+        render(&CARD),
+        "When this creature leaves the battlefield, it deals 4 damage to target creature."
+    );
+}
+
+/// Aether Flash: nothing else is named that "it" could mean.
+#[test]
+fn a_trigger_about_any_creature_entering_calls_it_it() {
+    static DAMAGE: Effect = Effect::DealDamage {
+        to: Recipients::Permanents(Objects::TriggeredOn),
+        amount: Amount::Fixed(2),
+    };
+    static ENTERS: Trigger = Trigger::of(
+        TriggerEvent::Enters,
+        Subject::A(Filter::Types(Types::CREATURE)),
+    );
+    static CARD: CardDef = one_face(
+        "Test Flash",
+        &[Face::EMPTY
+            .types(Types::ENCHANTMENT)
+            .abilities(&[Ability::triggered(&ENTERS).effect(&DAMAGE)])],
+    );
+    assert_eq!(
+        render(&CARD),
+        "Whenever a creature enters, this enchantment deals 2 damage to it."
+    );
+}
+
+/// Mugging: the sentence after damage to a creature calls it "that creature", and Armored
+/// Armadillo's amount, read after the ability names the object, is "its".
+#[test]
+fn a_named_creature_is_that_creature_after_damage_and_its_after_its_name() {
+    static SPEC: TargetSpec = TargetSpec::creature();
+    static SEQ: Effect = sequence(&[
+        Effect::DealDamage {
+            to: Recipients::Permanents(target()),
+            amount: Amount::Fixed(2),
+        },
+        Effect::Untap(target()),
+    ]);
+    assert_eq!(
+        render_ability(&Ability::spell().target(&SPEC).effect(&SEQ)),
+        "This spell deals 2 damage to target creature. Untap that creature."
+    );
+    static PUMP: Effect = modify(
+        Objects::This,
+        &[Modification::ModifyPt(1, 0)],
+        Duration::EndOfTurn,
+    );
+    static SELF: Effect = sequence(&[PUMP, Effect::Untap(Objects::This)]);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&SELF)),
+        "This spell gets +1/+0 until end of turn. Untap it."
     );
 }
