@@ -174,6 +174,14 @@ pub fn has_browser(prompt: &PromptView) -> bool {
         || matches!(prompt.purpose, Purpose::CardName | Purpose::CardNameOfKind)
 }
 
+/// Whether the marks of `prompt` stay on the table while its chooser is put aside. A chooser of
+/// modes marks nothing that can be pressed, only the permanent it is about, which the player puts
+/// the chooser aside to look at.
+#[must_use]
+pub fn keeps_marks(prompt: &PromptView) -> bool {
+    modal_selection(prompt).is_some()
+}
+
 fn modal_selection(prompt: &PromptView) -> Option<&vellum_protocol::prompt::ModeSelection> {
     match &prompt.body {
         ShapeBody::Mode {

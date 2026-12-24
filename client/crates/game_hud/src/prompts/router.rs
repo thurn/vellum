@@ -103,7 +103,7 @@ impl Router {
         }
         let decision = self.prompt.as_ref().map(|(decision, _)| *decision);
         if let Some((_, closed)) = self.was.take_if(|(was, _)| Some(*was) != decision) {
-            if !self.presented_hidden {
+            if !self.presented_hidden || prompts::keeps_marks(&closed) {
                 self.own_beat(
                     (now, self.was_view),
                     None,
@@ -126,11 +126,11 @@ impl Router {
             (now, views),
             shown
                 .as_ref()
-                .filter(|_| !self.browser_hidden)
-                .map(|(_, prompt)| prompt),
+                .map(|(_, prompt)| prompt)
+                .filter(|prompt| !self.browser_hidden || prompts::keeps_marks(prompt)),
             was.as_ref()
-                .filter(|_| !self.presented_hidden)
-                .map(|(_, prompt)| prompt),
+                .map(|(_, prompt)| prompt)
+                .filter(|prompt| !self.presented_hidden || prompts::keeps_marks(prompt)),
             self.browser_hidden != self.presented_hidden,
             show,
             timings,
