@@ -1,0 +1,1435 @@
+{
+ "abattoir ghoul": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "FirstStrike"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "43297ddd-276f-4d2d-9d9c-937603d0e376",
+    "59cf0906-04fa-4b30-a7a6-3d117931154f"
+   ]
+  },
+  "name": "Abattoir Ghoul",
+  "non_ability_text": null,
+  "oracle_text": "First strike\nWhenever a creature dealt damage by this creature this turn dies, you gain life equal to that creature's toughness.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "DDQ",
+   "ISD"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2011-09-22",
+    "text": "You'll gain life equal to the creature's last known toughness before it died. For example, if Abattoir Ghoul deals 3 first-strike damage to a 7/7 creature and then you give the creature -5/-5 before the regular combat damage step, you'll gain 2 life."
+   }
+  ],
+  "scryfall_oracle_id": "2b211adb-de44-4468-b65d-907a09aa7e9d",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "type": "DealtDamageBySourceThisTurn"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a creature dealt damage by ~ this turn dies, you gain life equal to that creature's toughness.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "scope": {
+         "type": "Demonstrative"
+        },
+        "type": "Toughness"
+       },
+       "type": "Ref"
+      },
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "angelic field marshal": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "116b9c34-48f1-475c-81f8-a74672ed5c89",
+    "496e9fe2-843c-4dfe-b94a-b542a2ddaae4",
+    "4e8185b9-f559-47e8-ae90-d62396b4aa6b",
+    "a1996f78-6752-4c1c-b74f-ccd8e632a987",
+    "b4f751ad-336d-479a-b63c-d2d193a42ccf"
+   ]
+  },
+  "name": "Angelic Field Marshal",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nLieutenant — As long as you control your commander, this creature gets +2/+2 and creatures you control have vigilance.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "C14",
+   "CMM",
+   "FDC",
+   "PLST"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2014-11-07",
+    "text": "If a triggered ability granted by a lieutenant ability triggers, and in response to that trigger you lose control of your commander (causing the lieutenant to lose that ability), that triggered ability will still resolve."
+   },
+   {
+    "date": "2014-11-07",
+    "text": "If you gain control of a creature with a lieutenant ability owned by another player, that ability will check to see if you control your commander and will apply if you do. It won’t check whether its owner controls their commander."
+   },
+   {
+    "date": "2014-11-07",
+    "text": "If you lose control of your commander, lieutenant abilities of creatures you control will immediately stop applying. If this causes a creature’s toughness to become less than or equal to the amount of damage marked on it, the creature will be destroyed."
+   },
+   {
+    "date": "2014-11-07",
+    "text": "Lieutenant abilities apply only if your commander is on the battlefield and under your control."
+   },
+   {
+    "date": "2014-11-07",
+    "text": "Lieutenant abilities refer only to whether you control your commander, not any other player’s commander."
+   }
+  ],
+  "scryfall_oracle_id": "502575f4-7c56-44bc-a77f-ae28d66c8e1f",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "ownership": "Own",
+     "type": "ControlsCommander"
+    },
+    "description": "Lieutenant — As long as you control your commander, ~ gets +2/+2 and creatures you control have vigilance.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 2
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     }
+    ]
+   },
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "ownership": "Own",
+     "type": "ControlsCommander"
+    },
+    "description": "Lieutenant — As long as you control your commander, ~ gets +2/+2 and creatures you control have vigilance.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "keyword": "Vigilance",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": []
+ },
+ "beasts of bogardan": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Protection": {
+     "Color": "Red"
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Beasts of Bogardan",
+  "non_ability_text": null,
+  "oracle_text": "Protection from red\nThis creature gets +1/+1 as long as an opponent controls a nontoken white permanent.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "BCHR",
+   "CHR",
+   "LEG"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "9b0bc2d3-d64b-455a-a258-d3c91892f1a7",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "filter": {
+      "controller": "Opponent",
+      "properties": [
+       {
+        "type": "NonToken"
+       },
+       {
+        "color": "White",
+        "type": "HasColor"
+       },
+       {
+        "type": "InZone",
+        "zone": "Battlefield"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Permanent"
+      ]
+     },
+     "type": "IsPresent"
+    },
+    "description": "~ gets +1/+1 as long as an opponent controls a nontoken white permanent.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": []
+ },
+ "belladonna took": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Halfling",
+    "Citizen"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "0ff767b1-b04d-4d1d-bc91-3bd1361c5ee8",
+    "88f0c189-c9ed-4ea3-ae62-3d8ac6c7fecf",
+    "f2522398-39d2-43d3-9019-349e22438f65"
+   ]
+  },
+  "name": "Belladonna Took",
+  "non_ability_text": null,
+  "oracle_text": "Whenever a token you control enters, you gain 1 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, put a +1/+1 counter on each creature you control.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "HOB"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2026-06-29",
+    "text": "Belladonna Took's ability has no effect each time beyond the third it resolves in a turn."
+   }
+  ],
+  "scryfall_oracle_id": "011da9c5-aa8a-4fa0-b1f2-62b9f3760476",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a token you control enters, you gain 1 life if this is the first time this ability has resolved this turn. If it's the second time, draw a card. If it's the third time, put a +1/+1 counter on each creature you control.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": {
+      "n": 1,
+      "type": "AbilityUseCountThisTurn"
+     },
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "n": 2,
+       "type": "AbilityUseCountThisTurn"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": {
+        "n": 3,
+        "type": "AbilityUseCountThisTurn"
+       },
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "counter_type": "P1P1",
+        "target": {
+         "controller": "You",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "type": "PutCounterAll"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "sub_link": "SequentialSibling",
+       "target_prompt": null
+      },
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Token"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": []
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "biowaste blob": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Ooze"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "cf04eb05-5d99-5015-921c-d7df230b0341"
+   ],
+   "source_printing_ids": [
+    "699ee8a9-a06c-4f95-9308-f8f7fb272568",
+    "8bbf476f-ccc8-42ac-8d01-64bb85552acd"
+   ]
+  },
+  "name": "Biowaste Blob",
+  "non_ability_text": null,
+  "oracle_text": "Oozes you control get +1/+1.\nAt the beginning of your upkeep, if you control a commander, create a token that's a copy of this creature.",
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "printings": [
+   "CMR",
+   "PRM"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2020-11-10",
+    "text": "Biowaste Blob's first ability affects itself."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "Biowaste Blob's second ability doesn't trigger if you don't control a commander immediately as your upkeep begins. Players can't choose to take actions during your turn before your upkeep begins. If you don't control a commander when the trigger resolves, it won't create a token. These don't have to be the same commander at both times, however, and it doesn't have to be your commander."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "If Biowaste Blob leaves the battlefield before its triggered ability resolves, the token will still enter the battlefield as a copy of Biowaste Blob, using Biowaste Blob's copiable values from when it was last on the battlefield."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "The token copy will have Biowaste Blob's abilities, including the ability to create token copies of itself."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "The token copy won't copy counters or damage marked on Biowaste Blob, nor will it copy other effects that have changed Biowaste Blob's power, toughness, types, color, and so on. Normally, this means the token will simply be a Biowaste Blob, but if any copy effects have affected the original Biowaste Blob, the token will take those into account."
+   }
+  ],
+  "scryfall_oracle_id": "7fa8647a-7668-4db9-a77d-87e004b160e1",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature",
+      {
+       "Subtype": "Ooze"
+      }
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Oozes you control get +1/+1.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "ownership": "Any",
+     "type": "ControlsCommander"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, if you control a commander, create a token that's a copy of ~.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "owner": {
+       "type": "Controller"
+      },
+      "tapped": false,
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "CopyTokenOf"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "coal stoker": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "59871c54-7873-4fc5-8084-55918a11e6f4",
+    "67c8578e-052f-4182-9bb1-fb35450d22c0",
+    "eea8624b-10fb-40ed-b771-90cc73abe676"
+   ]
+  },
+  "name": "Coal Stoker",
+  "non_ability_text": null,
+  "oracle_text": "When this creature enters, if you cast it from your hand, add {R}{R}{R}.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "DDK",
+   "DMR",
+   "TSP",
+   "TSR"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-12-08",
+    "text": "Coal Stoker's ability isn't a mana ability. It uses the stack and can be responded to."
+   },
+   {
+    "date": "2022-12-08",
+    "text": "If a nontoken creature enters the battlefield as a copy of this creature, the copy's enters-the-battlefield ability will still trigger as long as you cast the spell that became that nontoken creature from your hand."
+   },
+   {
+    "date": "2022-12-08",
+    "text": "If a token is created that's a copy of Coal Stoker, the token wasn't cast, and Coal Stoker's ability won't trigger. Similarly, if an effect copies Coal Stoker while it's on the stack, the copy becomes a token, but the copy was created on the stack and not cast from your hand, so the ability won't trigger in that case either."
+   }
+  ],
+  "scryfall_oracle_id": "7f3f7fb0-da18-467b-bf57-2ded458fda4d",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "controller": "You",
+     "owner": "You",
+     "type": "WasCast",
+     "zone": "Hand"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, if you cast it from your hand, add {R}{R}{R}.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "produced": {
+       "colors": [
+        "Red",
+        "Red",
+        "Red"
+       ],
+       "type": "Fixed"
+      },
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "is_mana_ability": true,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "ghostly prison": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "00e7e279-c11b-4978-b75e-9912d08590d2",
+    "0736e2ae-92dd-458b-a42a-d41abe14b27a",
+    "1132a103-3dd7-4a17-afdc-27200b8cfbfc",
+    "1a43d9e8-3320-4873-b322-b323c792ce5e",
+    "33d9f600-095e-4f3c-bec0-177e8aeb2422",
+    "6ef870ec-5dc4-4d50-8d8f-31839758fa57",
+    "8169d44d-b15a-47e0-b417-24f2f4945d0f",
+    "c601064b-9edd-4c7b-aea2-782ae63851ce",
+    "da3b83cb-f778-4096-9022-b1d6637354ff",
+    "daeca212-3a70-470e-a934-9cd7e0ebf7eb",
+    "e1f723a8-0be9-4270-b451-a52d6b2fda4e",
+    "eea3623d-1d39-4045-acdb-f0fb184ccbc8",
+    "f4cfcecf-621f-4664-9b1f-65ce4f0f8ab0",
+    "f66cce50-ce75-4fa4-9d2d-85694e5938cf",
+    "fdb77ed7-ee6e-4198-b724-774e0f4874ed"
+   ]
+  },
+  "name": "Ghostly Prison",
+  "non_ability_text": null,
+  "oracle_text": "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+  "power": null,
+  "printings": [
+   "C16",
+   "C19",
+   "C21",
+   "CHK",
+   "CMD",
+   "CN2",
+   "F10",
+   "KHC",
+   "MKC",
+   "ONC",
+   "PC2",
+   "PCA",
+   "PLST",
+   "PRM",
+   "PZ1",
+   "SLD",
+   "SOC",
+   "SPG",
+   "TD0",
+   "TDC",
+   "VOC"
+  ],
+  "rarities": [
+   "uncommon",
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2007-02-01",
+    "text": "In the Two-Headed Giant format, you still only have to pay once per creature."
+   },
+   {
+    "date": "2014-02-01",
+    "text": "Unless some effect explicitly says otherwise, a creature that can't attack you can still attack a planeswalker you control."
+   }
+  ],
+  "scryfall_oracle_id": "e828b189-0e8f-43b8-b909-4c23e742e028",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "Opponent",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "cost": {
+      "generic": 2,
+      "shards": [],
+      "type": "Cost"
+     },
+     "defended": "Player",
+     "scaling": {
+      "type": "PerAffectedCreature"
+     },
+     "type": "UnlessPay"
+    },
+    "description": "Creatures can't attack you unless their controller pays {2} for each creature they control that's attacking you.",
+    "effect_zone": null,
+    "mode": "CantAttack",
+    "modifications": []
+   }
+  ],
+  "toughness": null,
+  "triggers": []
+ },
+ "knight of malice": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Knight"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "FirstStrike",
+   {
+    "HexproofFrom": {
+     "data": "White",
+     "type": "Color"
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "b45266f0-eb4f-4a06-bc64-8c2d774b4cc5",
+    "bb678e10-e5a4-4143-8e49-7b523118674e"
+   ]
+  },
+  "name": "Knight of Malice",
+  "non_ability_text": null,
+  "oracle_text": "First strike (This creature deals combat damage before creatures without first strike.)\nHexproof from white (This creature can't be the target of white spells or abilities your opponents control.)\nThis creature gets +1/+0 as long as any player controls a white permanent.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "DOM",
+   "FDN"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-04-27",
+    "text": "\"Hexproof from [quality]\" is a variant of the hexproof ability. \"Hexproof from white\" means \"This permanent can't be the target of white spells your opponents control or abilities of white sources your opponents control.\""
+   },
+   {
+    "date": "2018-04-27",
+    "text": "If an effect says that a creature loses hexproof or can be targeted as though it didn't have hexproof, this applies to hexproof from white as well."
+   },
+   {
+    "date": "2018-04-27",
+    "text": "Knight of Malice only gets +1/+0 if any player controls a white permanent, no matter how many white permanents players control."
+   }
+  ],
+  "scryfall_oracle_id": "b89d912a-65a0-4bc9-9e1d-ff8317458a72",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "filter": {
+      "controller": null,
+      "properties": [
+       {
+        "color": "White",
+        "type": "HasColor"
+       },
+       {
+        "type": "InZone",
+        "zone": "Battlefield"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Permanent"
+      ]
+     },
+     "type": "IsPresent"
+    },
+    "description": "~ gets +1/+0 as long as any player controls a white permanent.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 0
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": []
+ },
+ "moonlit scavengers": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Rogue"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "6a658bbd-8d64-460b-87ae-ec8054204794"
+   ]
+  },
+  "name": "Moonlit Scavengers",
+  "non_ability_text": null,
+  "oracle_text": "When this creature enters, if you control an artifact or enchantment, return target creature an opponent controls to its owner's hand.",
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "printings": [
+   "ELD"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-10-04",
+    "text": "Moonlit Scavengers's ability doesn't return multiple creatures if you control multiple artifacts and/or enchantments."
+   },
+   {
+    "date": "2019-10-04",
+    "text": "Moonlit Scavengers's ability won't trigger at all if you don't control an artifact or enchantment immediately after it enters the battlefield. If you don't control an artifact or enchantment as the ability resolves, the ability has no effect. These don't have the be the same artifact or enchantment at both times, however."
+   },
+   {
+    "date": "2019-10-04",
+    "text": "You still control Auras that you put onto the battlefield attached to a permanent you don't control."
+   }
+  ],
+  "scryfall_oracle_id": "8403ea46-e6ac-458c-9c17-4c8a81f21659",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "filter": {
+      "filters": [
+       {
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Battlefield"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ]
+       },
+       {
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Battlefield"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Enchantment"
+        ]
+       }
+      ],
+      "type": "Or"
+     },
+     "type": "ControlsType"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, if you control an artifact or enchantment, return target creature an opponent controls to its owner's hand.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": null,
+      "target": {
+       "controller": "Opponent",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Bounce"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "plunder the trollshaws": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Draw a card. If this spell was cast from a graveyard, draw two cards instead.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     },
+     "type": "Draw"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": {
+      "inner": {
+       "type": "WasCast",
+       "zone": "Graveyard"
+      },
+      "type": "ConditionInstead"
+     },
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Flashback": {
+     "data": {
+      "generic": 3,
+      "shards": [
+       "Blue"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "afb73190-b9bd-4744-a011-a37cd9c0148d"
+   ]
+  },
+  "name": "Plunder the Trollshaws",
+  "non_ability_text": null,
+  "oracle_text": "Draw a card. If this spell was cast from a graveyard, draw two cards instead.\nFlashback {3}{U} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "power": null,
+  "printings": [
+   "HOB"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2026-06-29",
+    "text": "\"Flashback [cost]\" means \"You may cast this card from your graveyard by paying [cost] rather than paying its mana cost\" and \"If the flashback cost was paid, exile this card instead of putting it anywhere else any time it would leave the stack.\""
+   },
+   {
+    "date": "2026-06-29",
+    "text": "A spell cast using flashback will always be exiled afterward, whether it resolves, is countered, or leaves the stack in some other way."
+   },
+   {
+    "date": "2026-06-29",
+    "text": "If a card with flashback is put into your graveyard during your turn, you can cast it if it's legal to do so before any other player can take any actions."
+   },
+   {
+    "date": "2026-06-29",
+    "text": "You must still follow any timing restrictions and permissions, including those based on the card's type. For instance, you can cast a sorcery using flashback only when you could normally cast a sorcery."
+   }
+  ],
+  "scryfall_oracle_id": "526f520e-b4bb-4215-9c6b-afc298744f06",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ }
+}

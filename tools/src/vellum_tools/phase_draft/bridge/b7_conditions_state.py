@@ -21,6 +21,7 @@ from ..node import (
 )
 from ..registry import CONDITIONS, GATES
 from ..targets import filter_of
+from . import b13_conds, b14_conds
 
 MAX_SPEED_LINE: re.Pattern[str] = re.compile(r"Max speed — (.+)")
 GRAVEYARD = "graveyard_of(&you())"
@@ -111,6 +112,10 @@ def controls_type(node: Node, build: Build) -> str:
     text must say "you control" for the branches to be yours."""
     kind = "condition:ControlsType.filter"
     target = Node(node.take("filter"), kind)
+    if b14_conds.yours_either(target):
+        if "you control" not in build.description.casefold():
+            raise Unsupported("ControlsType: Or without 'you control'", f"{kind}:Or")
+        return b13_conds.present_either(target, build)
     shape = target.take("type")
     if shape == "Typed":
         expression, other = controlled_typed(target, build, kind)
