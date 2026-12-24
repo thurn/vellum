@@ -82,6 +82,11 @@ impl Ctx {
             // The object deals the damage, so it is dealt to "itself", as Stuffy Doll's
             // "{T}: This creature deals 1 damage to itself."
             "itself".to_owned()
+        } else if let Recipients::Permanents(Objects::Target(n)) = to
+            && self.targets.get(n.index()).is_some_and(|spec| spec.up_to_x)
+        {
+            // "Deals X damage to each of up to X target creatures": each takes all of it.
+            format!("each of {}", self.recipients(to))
         } else {
             self.recipients(to)
         };

@@ -1,14 +1,17 @@
-//! A fight whose two creatures are chosen in a sentence of their own, because what comes
-//! between is done to one of them only if something was paid: "Choose target creature you
-//! control and target creature you don't control. Put a +1/+1 counter on the creature you
-//! control if the gift was promised. Then those creatures fight each other."
+//! Two creatures chosen in a sentence of their own, because what comes between is done to one
+//! of them only under a condition: "Choose target creature you control and target creature you
+//! don't control. Put a +1/+1 counter on the creature you control if the gift was promised.
+//! Then those creatures fight each other.", or "... If there are four or more card types among
+//! cards in your graveyard, put two +1/+1 counters on the creature you control. The creature
+//! you control deals damage equal to its power to the creature an opponent controls."
 
 use super::Ctx;
-use crate::effect::{Amount, Condition, Effect, Objects};
+use super::words::number;
+use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::index::SpecIx;
 
 impl Ctx {
-    /// The clauses of such a fight ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a):
+    /// The clauses of such a fight, or of such a bite ([CR 701.14a](https://yawgatog.com/resources/magic-rules/#R70114a):
     /// "A spell or ability may instruct a creature to fight another creature").
     pub(super) fn fight_named_before(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         // The gift is given before the other effects, and its keyword line says it (CR 702.174j).
@@ -18,33 +21,74 @@ impl Ctx {
         };
         let [
             Effect::If {
-                condition: condition @ Condition::Paid(_),
+                condition,
                 then:
                     &Effect::AddCounters {
                         objects: Objects::Target(countered),
                         kind,
-                        count: Amount::Fixed(1),
+                        count: Amount::Fixed(count),
                     },
                 otherwise: None,
             },
-            Effect::Fight(Objects::Target(first), Objects::Target(second)),
+            last,
         ] = *effects
         else {
             return None;
         };
+        let paid = matches!(condition, Condition::Paid(_));
+        let (first, second, fights) =
+            if let Effect::Fight(Objects::Target(first), Objects::Target(second)) = last
+                && paid
+                && count == 1
+            {
+                (first, second, true)
+            } else if let Effect::DealDamageFrom {
+                from: Objects::Target(first),
+                to: &Recipients::Permanents(Objects::Target(second)),
+                amount: Amount::Power(Objects::Target(power)),
+            } = last
+                && !paid
+                && power == first
+            {
+                (first, second, false)
+            } else {
+                return None;
+            };
         if countered != first || first != SpecIx::new(0) || self.mentioned.contains(&true) {
             return None;
         }
+        let mentioned = self.mentioned.clone();
         let one = self.target(first)?;
         let other = self.target(second)?;
         let condition = self.condition(condition);
+        let choose = format!("choose {one} and {other}");
+        if fights {
+            return Some(vec![
+                choose,
+                format!(
+                    "put a {} counter on the creature you control if {condition}",
+                    kind.name()
+                ),
+                "then those creatures fight each other".to_owned(),
+            ]);
+        }
+        // "Up to one target creature" is not "the creature": leave such a pair to the general
+        // wording, which has yet to name its targets.
+        let (Some(one), Some(other)) = (one.strip_prefix("target "), other.strip_prefix("target "))
+        else {
+            self.mentioned = mentioned;
+            return None;
+        };
+        let (one, other) = (format!("the {one}"), format!("the {other}"));
+        let counters = if count == 1 {
+            format!("a {} counter", kind.name())
+        } else {
+            format!("{} {} counters", number(count), kind.name())
+        };
         Some(vec![
-            format!("choose {one} and {other}"),
-            format!(
-                "put a {} counter on the creature you control if {condition}",
-                kind.name()
-            ),
-            "then those creatures fight each other".to_owned(),
+            choose,
+            format!("if {condition}, put {counters} on {one}"),
+            format!("{one} deals damage equal to its power to {other}"),
         ])
     }
 }
