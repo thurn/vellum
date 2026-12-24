@@ -312,6 +312,8 @@ MANY_FROM_HAND: re.Pattern[str] = re.compile(
     r"onto the battlefield",
     re.I,
 )
+# The `Build` attribute that holds how many cards a choice from a hand may take.
+HAND_MOST: str = "hand_most"
 HAND_FILTERS: tuple[str, ...] = (
     "Filter::Whose(&Players::You)",
     "Filter::InZone(Zone::Hand)",
@@ -354,10 +356,10 @@ def from_hand(code: Node, build: Build) -> str:
         word = many["most"]
         if word is None:
             pick = "any_number()"
-            build.hand_most = None
+            vars(build)[HAND_MOST] = None
         elif word.lower() in NUMBERS:
             pick = f"most({NUMBERS[word.lower()]})"
-            build.hand_most = NUMBERS[word.lower()]
+            vars(build)[HAND_MOST] = NUMBERS[word.lower()]
         else:
             raise refused("an unread number", "effect.up_to")
     elif build.optional and ONE_FROM_HAND.search(text) and not build.scope.up_to:
@@ -442,10 +444,9 @@ def hand_counts(previous: SetCounts) -> SetCounts:
     """A choice of several cards from a hand has no target for its counts to bound."""
 
     def counted(build: Build, before: int, counts: TargetCounts) -> None:
-        if len(build.targets) == before and hasattr(build, "hand_most"):
-            if counts.most != build.hand_most or counts.least:
+        if len(build.targets) == before and HAND_MOST in vars(build):
+            if counts.most != vars(build).pop(HAND_MOST) or counts.least:
                 raise refused("the counts differ from the text", "effect.up_to")
-            del build.hand_most
             return
         previous(build, before, counts)
 
