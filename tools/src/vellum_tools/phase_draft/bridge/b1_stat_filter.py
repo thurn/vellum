@@ -2,7 +2,7 @@
 
 Phase writes "with mana value 4 or greater" as a target or card property
 `{"type": "CmcGE", "value": {"type": "Fixed", "value": 4}}`, and likewise `CmcLE`, `CmcEQ`,
-`PowerLE`, `PowerGE`, `ToughnessLE` and `ToughnessGE`. Vellum states each as a
+`PowerLE`, `PowerGE`, `PowerEQ`, `ToughnessLE`, `ToughnessGE` and `ToughnessEQ`. Vellum states each as a
 `Filter::Stat`, through the prelude constructors where one exists.
 
 - `Fixed n`, 0 <= n <= 127: `StatValue::Number(n)` ("with mana value 2", Spell Snare).
@@ -34,6 +34,9 @@ KINDS: dict[str, tuple[str, str, str]] = {
     "PowerGE": ("Power", "AtLeast", "power_at_least"),
     "ToughnessLE": ("Toughness", "AtMost", "toughness_at_most"),
     "ToughnessGE": ("Toughness", "AtLeast", "toughness_at_least"),
+    # The prelude has no constructor for these: "a creature with power 2".
+    "PowerEQ": ("Power", "Equal", ""),
+    "ToughnessEQ": ("Toughness", "Equal", ""),
 }
 # The prelude constructors of a comparison with X.
 X_CONSTRUCTORS: dict[tuple[str, str], str] = {
@@ -57,6 +60,9 @@ def stat_property(kind: str) -> Reader:
         if tag == "Fixed":
             n = number(value.take("value"), 0, 127)
             value.finish()
+            if not constructor:
+                number_value = f"StatValue::Number({n})"
+                return f"Filter::stat(Stat::{stat}, Comparison::{comparison}, {number_value})"
             return f"{constructor}({n})"
         if tag != "Ref":
             raise Unsupported(

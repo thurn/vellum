@@ -31,6 +31,8 @@ class Conditions:
     follows: str = ""
     # The raw `condition` field.
     raw: object = None
+    # A top-level condition that is no gate, read once the effect has its targets.
+    late: object = None
 
 
 def read_conditions(
@@ -46,8 +48,8 @@ def read_conditions(
     if parent or otherwise is not None:
         test = link_condition(condition, otherwise, build)
         return Conditions(test=test, raw=condition)
-    if condition is not None:
-        gate(condition, "ability")
+    if condition is not None and tag(condition) not in GATES:
+        return Conditions(raw=condition, late=condition)
     return Conditions(gate=condition, raw=condition)
 
 

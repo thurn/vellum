@@ -30,7 +30,9 @@ from .player_scopes import acting_players
 from .registry import (
     CHAIN_SPANS,
     EFFECTS,
+    INTERVENING_IFS,
     JOINS,
+    LATE_CONDITIONS,
     MODAL_ABILITIES,
     REPLACEMENTS,
     TARGET_HEADS,
@@ -225,6 +227,11 @@ def ability(
             )
     if effect_type == "TargetOnly" and not parent:
         wrappers.refuse("TargetOnly")
+        if conditions.late is not None:
+            raise Unsupported(
+                "ability.condition: over a target and its chain",
+                "ability.condition@TargetOnly",
+            )
         drafted = target_head(
             body, build, child, duration, counts, optional, conditions.test
         )
@@ -261,6 +268,10 @@ def ability(
                 )
             says_you_may(build)
             expression = f"may(you(), &{expression})"
+        if conditions.late is not None:
+            raise Unsupported(
+                "ability.condition: over a folded chain", "ability.condition@fold"
+            )
         if conditions.test:
             raise Unsupported(
                 "ability.else_ability: an Otherwise after a folded chain",
@@ -269,6 +280,7 @@ def ability(
         effects: tuple[str, ...] = (expression,)
     else:
         targets_before = len(build.targets)
+        earlier = list(build.chain)
         build.optional, build.chose_itself = optional, False
         if read is None:
             expression = effect(
@@ -287,6 +299,15 @@ def ability(
             expression = later_target(value, expression, targets_before, build)
         expression = wrappers.around(expression)
         test = conditions.test
+        if conditions.late is not None:
+            test = LATE_CONDITIONS.reader("ability")(conditions.late, build, earlier)
+            if INTERVENING_IFS.reader("ability")(trigger, build):
+                if parent or ".only_if(" in builder or otherwise is not None:
+                    raise Unsupported(
+                        "ability.condition: two intervening ifs",
+                        "ability.condition@intervening",
+                    )
+                builder, test = f"{builder}.only_if(&{test})", ""
         span = 0
         if optional:
             says_you_may(build)

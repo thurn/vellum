@@ -140,6 +140,8 @@ def fold_clash(chain: list[Node], build: Build) -> str | None:
         tail = chain[-1]
         tail.expect("sub_ability", None)
         tail.expect("description", None)
+        if tail.fields.get("condition") == {"type": "EventOutcomeWon"}:
+            tail.take("condition")
         tail.expect("condition", None)
         prefix: list[str] = []
         if index:

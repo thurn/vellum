@@ -302,6 +302,15 @@ CHAIN_SPANS: Registry[Callable[..., int]] = Registry(
 JOINS: Registry[Callable[..., tuple[str, ...]]] = Registry(
     "sub_ability", "ability.instruction_join", bridge_only=True
 )
+# The `Condition` expression of a top-level ability's `condition` that is no gate, keyed
+# by "ability".
+LATE_CONDITIONS: Registry[Callable[..., str]] = Registry(
+    "condition", "late_condition", bridge_only=True
+)
+# Whether that condition is a triggered ability's intervening "if", keyed by "ability".
+INTERVENING_IFS: Registry[Callable[[str, Build], bool]] = Registry(
+    "condition", "intervening_if", bridge_only=True
+)
 # `OncePerTurn` is keyed by its wording: `OncePerTurn:only-once`,
 # `OncePerTurn:first-time` or `OncePerTurn:do-once` (see `triggers.constraint_key`).
 CONSTRAINTS: Registry[Modifier] = Registry("constraint", bridge_only=True)
@@ -425,6 +434,8 @@ ALL: dict[str, Listed] = {
     "TRIGGERS": TRIGGERS,
     "CHAIN_SPANS": CHAIN_SPANS,
     "JOINS": JOINS,
+    "LATE_CONDITIONS": LATE_CONDITIONS,
+    "INTERVENING_IFS": INTERVENING_IFS,
     "CONSTRAINTS": CONSTRAINTS,
     "TRIGGER_QUALIFIERS": TRIGGER_QUALIFIERS,
     "REPLACEMENTS": REPLACEMENTS,
