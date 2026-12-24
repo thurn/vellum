@@ -37,7 +37,7 @@ impl Ctx {
         {
             return rider;
         }
-        let only = self.spend_only_on(restriction);
+        let only = self.spend_only_on(restriction, made);
         match named {
             Some(rider) => format!("{only} {rider}"),
             None => only,
@@ -99,7 +99,7 @@ impl Ctx {
     }
 
     /// [`Ctx::spend_only`] less a rider that names the spells it is about.
-    fn spend_only_on(&mut self, restriction: &'static ManaRestriction) -> String {
+    fn spend_only_on(&mut self, restriction: &'static ManaRestriction, made: &str) -> String {
         if restriction.also == AlsoPays::Everything {
             let spell = self
                 .noun(Filter::Not(&restriction.cast), Kind::Spell)
@@ -187,7 +187,7 @@ impl Ctx {
         }
         // "Spend this mana only to cast Dragon spells": mana made two or more at a time may
         // pay for several.
-        if rider.is_empty() && adds_several(made) {
+        if restriction.rider.is_none() && adds_several(made) {
             let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
             return format!("Spend this mana only to cast {spells}.");
         }
