@@ -1,0 +1,1552 @@
+{
+ "Hunting Moa": {
+  "record": {
+   "name": "Hunting Moa",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Hunting Moa",
+     "oracle_text": "Echo {2}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters or dies, put a +1/+1 counter on target creature.",
+     "type_line": "Creature — Bird Beast",
+     "mana_cost": "{2}{G}",
+     "power": "3",
+     "toughness": "2"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Hunting Moa",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Green"
+    ],
+    "generic": 2
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Bird",
+     "Beast"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Echo {2}{G} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters or dies, put a +1/+1 counter on target creature.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    {
+     "Echo": {
+      "type": "Mana",
+      "data": {
+       "type": "Cost",
+       "shards": [
+        "Green"
+       ],
+       "generic": 2
+      }
+     }
+    }
+   ],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "P1P1",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ enters, put a +1/+1 counter on target creature.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    },
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "P1P1",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": "Battlefield",
+     "destination": "Graveyard",
+     "trigger_zones": [
+      "Graveyard"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ dies, put a +1/+1 counter on target creature.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    },
+    {
+     "mode": "PayEcho",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": null,
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [],
+     "phase": "Upkeep",
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": {
+      "type": "Controller"
+     },
+     "valid_source": null,
+     "description": "CR 702.30a: At the beginning of your upkeep, sacrifice this permanent unless you pay its echo cost.",
+     "constraint": null,
+     "condition": {
+      "type": "EchoDue"
+     },
+     "unless_pay": {
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Green"
+        ],
+        "generic": 2
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Green"
+   ],
+   "scryfall_oracle_id": "102d73bc-94ed-4a57-9872-6f7b9bf282f9",
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "premodern": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "ARC",
+    "TSB",
+    "UDS"
+   ],
+   "rulings": [
+    {
+     "date": "2004-10-04",
+     "text": "You get a +1/+1 counter both when it enters and when it goes to a graveyard from the battlefield."
+    }
+   ]
+  }
+ },
+ "Patron of the Arts": {
+  "record": {
+   "name": "Patron of the Arts",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Patron of the Arts",
+     "oracle_text": "When this creature enters or dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+     "type_line": "Creature — Dragon Noble",
+     "mana_cost": "{2}{R}",
+     "power": "3",
+     "toughness": "1"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Patron of the Arts",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Red"
+    ],
+    "generic": 2
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Dragon",
+     "Noble"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "When this creature enters or dies, create a Treasure token. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Token",
+       "name": "Treasure",
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "types": [
+        "Artifact",
+        "Treasure"
+       ],
+       "colors": [],
+       "keywords": [],
+       "tapped": false,
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ enters, create a Treasure token.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    },
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Token",
+       "name": "Treasure",
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "types": [
+        "Artifact",
+        "Treasure"
+       ],
+       "colors": [],
+       "keywords": [],
+       "tapped": false,
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": "Battlefield",
+     "destination": "Graveyard",
+     "trigger_zones": [
+      "Graveyard"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ dies, create a Treasure token.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Red"
+   ],
+   "scryfall_oracle_id": "47f8df80-abc9-4d46-8078-8fbc23430259",
+   "metadata": {
+    "related_token_ids": [
+     "7fb44e8f-f3f6-5834-b4ef-a0249adacc31"
+    ],
+    "source_printing_ids": [
+     "10b2b8ca-7433-4bfe-abab-e19128e46a1d"
+    ]
+   },
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "CLB"
+   ],
+   "rarities": [
+    "common"
+   ]
+  }
+ },
+ "Crack in Time": {
+  "record": {
+   "name": "Crack in Time",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Crack in Time",
+     "oracle_text": "Vanishing 3 (This enchantment enters with three time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)\nWhen this enchantment enters and at the beginning of your first main phase, exile target creature an opponent controls until this enchantment leaves the battlefield.",
+     "type_line": "Enchantment",
+     "mana_cost": "{3}{W}"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Crack in Time",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "White"
+    ],
+    "generic": 3
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Enchantment"
+    ],
+    "subtypes": []
+   },
+   "power": null,
+   "toughness": null,
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Vanishing 3 (This enchantment enters with three time counters on it. At the beginning of your upkeep, remove a time counter from it. When the last is removed, sacrifice it.)\nWhen this enchantment enters and at the beginning of your first main phase, exile target creature an opponent controls until this enchantment leaves the battlefield.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    {
+     "Vanishing": 3
+    }
+   ],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": null,
+       "destination": "Exile",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "Opponent",
+        "properties": []
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilHostLeavesPlay",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ enters, exile target creature an opponent controls until ~ leaves the battlefield.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    },
+    {
+     "mode": "Phase",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": null,
+       "destination": "Exile",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "Opponent",
+        "properties": []
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilHostLeavesPlay",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": null,
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": "PreCombatMain",
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "At the beginning of your first main phase, exile target creature an opponent controls until ~ leaves the battlefield.",
+     "constraint": {
+      "type": "OnlyDuringYourTurn"
+     },
+     "condition": null,
+     "batched": false
+    },
+    {
+     "mode": "Phase",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "RemoveCounter",
+       "counter_type": "time",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "SelfRef"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [],
+     "phase": "Upkeep",
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "CR 702.63a: At the beginning of your upkeep, remove a time counter from this permanent.",
+     "constraint": {
+      "type": "OnlyDuringYourTurn"
+     },
+     "condition": {
+      "type": "HasCounters",
+      "counters": {
+       "type": "OfType",
+       "data": "time"
+      },
+      "minimum": 1
+     },
+     "batched": false
+    },
+    {
+     "mode": "CounterRemoved",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "CR 702.63a: When the last time counter is removed from this permanent, sacrifice it.",
+     "constraint": null,
+     "condition": null,
+     "counter_filter": {
+      "counter_type": "time",
+      "threshold": 0
+     },
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [
+    {
+     "event": "Moved",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "time",
+       "count": {
+        "type": "Fixed",
+        "value": 3
+       },
+       "target": {
+        "type": "SelfRef"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": "This permanent enters with 3 time counters on it",
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "mode": {
+      "type": "Mandatory"
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "description": "CR 702.63a: this permanent enters with 3 time counters on it.",
+     "condition": null,
+     "destination_zone": "Battlefield"
+    }
+   ],
+   "color_override": null,
+   "color_identity": [
+    "White"
+   ],
+   "scryfall_oracle_id": "a3099143-0146-435f-8d29-cd364aefbc2b",
+   "metadata": {
+    "source_printing_ids": [
+     "53c9f47c-be91-4d77-a76e-2963a6d75864",
+     "559e77be-42a2-47cf-a2cf-057b37384cb4",
+     "5cca38da-6278-4ebe-8b62-a457876a2669",
+     "dae92a01-7bba-4f11-a88d-b34e18363da1"
+    ]
+   },
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "WHO"
+   ],
+   "rulings": [
+    {
+     "date": "2023-10-13",
+     "text": "If Crack in Time leaves the battlefield before its triggered ability resolves, the target creature won't be exiled."
+    }
+   ],
+   "rarities": [
+    "rare"
+   ]
+  }
+ },
+ "Goblin Marshal": {
+  "record": {
+   "name": "Goblin Marshal",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Goblin Marshal",
+     "oracle_text": "Echo {4}{R}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters or dies, create two 1/1 red Goblin creature tokens.",
+     "type_line": "Creature — Goblin Warrior",
+     "mana_cost": "{4}{R}{R}",
+     "power": "3",
+     "toughness": "3"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Goblin Marshal",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Red",
+     "Red"
+    ],
+    "generic": 4
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Goblin",
+     "Warrior"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Echo {4}{R}{R} (At the beginning of your upkeep, if this came under your control since the beginning of your last upkeep, sacrifice it unless you pay its echo cost.)\nWhen this creature enters or dies, create two 1/1 red Goblin creature tokens.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    {
+     "Echo": {
+      "type": "Mana",
+      "data": {
+       "type": "Cost",
+       "shards": [
+        "Red",
+        "Red"
+       ],
+       "generic": 4
+      }
+     }
+    }
+   ],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Token",
+       "name": "Goblin",
+       "power": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "types": [
+        "Creature",
+        "Goblin"
+       ],
+       "colors": [
+        "Red"
+       ],
+       "keywords": [],
+       "tapped": false,
+       "count": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ enters, create two 1/1 red Goblin creature tokens.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    },
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Token",
+       "name": "Goblin",
+       "power": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "types": [
+        "Creature",
+        "Goblin"
+       ],
+       "colors": [
+        "Red"
+       ],
+       "keywords": [],
+       "tapped": false,
+       "count": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": "Battlefield",
+     "destination": "Graveyard",
+     "trigger_zones": [
+      "Graveyard"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ dies, create two 1/1 red Goblin creature tokens.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    },
+    {
+     "mode": "PayEcho",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": null,
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [],
+     "phase": "Upkeep",
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": {
+      "type": "Controller"
+     },
+     "valid_source": null,
+     "description": "CR 702.30a: At the beginning of your upkeep, sacrifice this permanent unless you pay its echo cost.",
+     "constraint": null,
+     "condition": {
+      "type": "EchoDue"
+     },
+     "unless_pay": {
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Red",
+         "Red"
+        ],
+        "generic": 4
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Red"
+   ],
+   "scryfall_oracle_id": "4bc91d7d-37aa-475c-8fe9-763975d51add",
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "premodern": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "UDS"
+   ]
+  }
+ },
+ "Pelt Collector": {
+  "record": {
+   "name": "Pelt Collector",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Pelt Collector",
+     "oracle_text": "Whenever another creature you control enters or dies, if that creature's power is greater than this creature's, put a +1/+1 counter on this creature.\nAs long as this creature has three or more +1/+1 counters on it, it has trample.",
+     "type_line": "Creature — Elf Warrior",
+     "mana_cost": "{G}",
+     "power": "1",
+     "toughness": "1"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Pelt Collector",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Green"
+    ],
+    "generic": 0
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Elf",
+     "Warrior"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Whenever another creature you control enters or dies, if that creature's power is greater than this creature's, put a +1/+1 counter on this creature.\nAs long as this creature has three or more +1/+1 counters on it, it has trample.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "P1P1",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "SelfRef"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ]
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "Whenever another creature you control enters, if that creature's power is greater than ~'s, put a +1/+1 counter on ~.",
+     "constraint": null,
+     "condition": {
+      "type": "ZoneChangeObjectMatchesFilter",
+      "destination": "Battlefield",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "PtComparison",
+         "stat": "Power",
+         "scope": "Current",
+         "comparator": "GT",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "Power",
+           "scope": {
+            "type": "Source"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     "batched": false
+    },
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "P1P1",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "SelfRef"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ]
+     },
+     "origin": "Battlefield",
+     "destination": "Graveyard",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "Whenever another creature you control dies, if that creature's power is greater than ~'s, put a +1/+1 counter on ~.",
+     "constraint": null,
+     "condition": {
+      "type": "ZoneChangeObjectMatchesFilter",
+      "origin": "Battlefield",
+      "destination": "Graveyard",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "PtComparison",
+         "stat": "Power",
+         "scope": "Current",
+         "comparator": "GT",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "Power",
+           "scope": {
+            "type": "Source"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     "batched": false
+    }
+   ],
+   "static_abilities": [
+    {
+     "mode": "Continuous",
+     "affected": {
+      "type": "SelfRef"
+     },
+     "modifications": [
+      {
+       "type": "AddKeyword",
+       "keyword": "Trample"
+      }
+     ],
+     "condition": {
+      "type": "HasCounters",
+      "counters": {
+       "type": "OfType",
+       "data": "P1P1"
+      },
+      "minimum": 3
+     },
+     "affected_zone": null,
+     "effect_zone": null,
+     "active_zones": [],
+     "characteristic_defining": false,
+     "description": "As long as ~ has three or more +1/+1 counters on it, it has trample."
+    }
+   ],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Green"
+   ],
+   "scryfall_oracle_id": "2348f3d4-02cc-4611-a7e0-b77604d5f2e8",
+   "metadata": {
+    "source_printing_ids": [
+     "bee125cb-12b9-4f78-8e1d-6018d9c52275"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "GRN",
+    "PGRN"
+   ],
+   "rulings": [
+    {
+     "date": "2018-10-05",
+     "text": "As Pelt Collector’s first ability resolves, if the entering creature’s power is no longer greater than Pelt Collector’s power, or if Pelt Collector’s power has been raised to greater than or equal to the power of the creature that died, Pelt Collector doesn’t get a +1/+1 counter. Notably, this means that if Pelt Collector is still a 1/1 creature and two 2/2 creatures die, it only gets one +1/+1 counter as the first triggered ability resolves, and it will be too big to get a counter as the second triggered ability resolves."
+    },
+    {
+     "date": "2018-10-05",
+     "text": "If Pelt Collector is dealt lethal damage at the same time as a larger creature you control, they’re destroyed at the same time. Pelt Collector won’t get an additional +1/+1 from its ability in time to save it."
+    },
+    {
+     "date": "2018-10-05",
+     "text": "If Pelt Collector’s power becomes less than 0, a creature with 0 power (or with power less than 0 but still greater than Pelt Collector’s power) entering the battlefield or dying will cause its first ability to trigger."
+    },
+    {
+     "date": "2018-10-05",
+     "text": "If a creature with power less than or equal to Pelt Collector’s power enters the battlefield or dies, Pelt Collector’s first ability doesn’t trigger at all. You can’t try to raise that creature’s power or lower Pelt Collector’s to get a counter."
+    },
+    {
+     "date": "2018-10-05",
+     "text": "If the entering creature leaves the battlefield while Pelt Collector’s triggered ability is on the stack, use its power as it last existed on the battlefield to determine whether Pelt Collector gets a +1/+1 counter."
+    },
+    {
+     "date": "2018-10-05",
+     "text": "To determine if Pelt Collector’s first ability triggers when a creature dies, use its power as it last existed on the battlefield."
+    },
+    {
+     "date": "2018-10-05",
+     "text": "To determine if Pelt Collector’s first ability triggers when a creature enters the battlefield, use the creature’s power after applying any static abilities (such as that of Trostani Discordant) that modify its power."
+    }
+   ],
+   "rarities": [
+    "rare"
+   ]
+  }
+ },
+ "Shield Mare": {
+  "record": {
+   "name": "Shield Mare",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Shield Mare",
+     "oracle_text": "This creature can't be blocked by red creatures.\nWhen this creature enters or becomes the target of a spell or ability an opponent controls, you gain 3 life.",
+     "type_line": "Creature — Horse",
+     "mana_cost": "{1}{W}{W}",
+     "power": "2",
+     "toughness": "3"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Shield Mare",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "White",
+     "White"
+    ],
+    "generic": 1
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Horse"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "This creature can't be blocked by red creatures.\nWhen this creature enters or becomes the target of a spell or ability an opponent controls, you gain 3 life.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GainLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 3
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ enters, you gain 3 life.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    },
+    {
+     "mode": "BecomesTarget",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GainLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 3
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": "Opponent",
+          "properties": []
+         }
+        ]
+       },
+       {
+        "type": "StackAbility",
+        "controller": "Opponent"
+       }
+      ]
+     },
+     "description": "When ~ becomes the target of a spell or ability an opponent controls, you gain 3 life.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    }
+   ],
+   "static_abilities": [
+    {
+     "mode": {
+      "CantBeBlockedBy": {
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "HasColor",
+          "color": "Red"
+         }
+        ]
+       }
+      }
+     },
+     "affected": {
+      "type": "SelfRef"
+     },
+     "modifications": [],
+     "condition": null,
+     "affected_zone": null,
+     "effect_zone": null,
+     "active_zones": [],
+     "characteristic_defining": false,
+     "description": "~ can't be blocked by red creatures."
+    }
+   ],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "White"
+   ],
+   "scryfall_oracle_id": "e07b6988-9ee7-4f20-8aa5-7dfa87ff507b",
+   "metadata": {
+    "source_printing_ids": [
+     "d21e0516-4430-4292-850b-f5c524d7f8f8"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "J25",
+    "M19"
+   ],
+   "rarities": [
+    "uncommon"
+   ]
+  }
+ }
+}
