@@ -190,6 +190,13 @@ pub enum RuleKind {
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     CreaturesCantAttack,
+    /// The creatures a filter accepts can't attack the controller of the permanent with the
+    /// ability, nor a planeswalker that player controls (see [CR 508.1c]): "The active player
+    /// checks each creature they control to see whether it's affected by any restrictions". The
+    /// declaration of attackers asks it of each creature and each player it could attack.
+    ///
+    /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+    CantAttackYou,
     /// Some players can't cast the spells with the card name the permanent that makes the
     /// change chose as it entered (see [CR 601.3]): "A player can begin to cast a spell only if
     /// a rule or effect allows that player to cast it and no rule or effect prohibits that
@@ -571,6 +578,20 @@ impl RuleKind {
                 },
                 When::Never,
             ) => for_controller(RuleKind::CreaturesCantAttack),
+            // "Each creature that's enchanted by an Aura you control can't attack you or
+            // planeswalkers you control": the filter is read for the player protected.
+            (
+                Governed::AttackYouOrYourPlaneswalkers(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                }),
+                When::Never,
+            ) => {
+                if !of_a_permanent(filter) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::CantAttackYou)
+            }
             (
                 Governed::ActivateAbilities {
                     sources: AbilitySources::Named(Named::Chosen),
@@ -713,6 +734,7 @@ impl RuleKind {
                 | Governed::BlockAnyNumber(_)
                 | Governed::Attack { .. }
                 | Governed::AttackOrBlock(_)
+                | Governed::AttackYouOrYourPlaneswalkers(_)
                 | Governed::ActivateAbilities { .. }
                 | Governed::CastNamed(_)
                 | Governed::CastFromZone { .. }

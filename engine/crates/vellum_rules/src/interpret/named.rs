@@ -226,6 +226,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }

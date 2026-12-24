@@ -389,6 +389,7 @@ impl Ctx {
             Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
             | Filter::Multicolored => modified::add(noun, filter),
             Filter::Targets { what, only } => self.add_targets(noun, *what, only),
             // Amplify's "that share a creature type with it" (CR 702.38a).
@@ -613,6 +614,7 @@ impl Ctx {
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
+            | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
             | Filter::SameNameAs(_)

@@ -51,6 +51,23 @@ pub(super) fn either_ban(objects: Objects) -> Neighbours<Governed> {
     out
 }
 
+/// The neighbours of "can't attack you or planeswalkers you control": a ban on attacking anyone,
+/// and the same ban of other creatures.
+pub(super) fn ban_on_attacking_you(attackers: Objects) -> Neighbours<Governed> {
+    let mut out = vec![(
+        "can't attack at all".to_owned(),
+        Governed::Attack {
+            attackers,
+            unless_defender_controls: None,
+        },
+    )];
+    out.extend(objects_of(
+        attackers,
+        Governed::AttackYouOrYourPlaneswalkers,
+    ));
+    out
+}
+
 /// Neighbours of the `attackers` field on [`Governed::Attack`].
 pub(super) fn attack_objects(
     attackers: Objects,

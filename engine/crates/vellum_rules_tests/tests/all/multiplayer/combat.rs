@@ -29,6 +29,8 @@ use vellum_card::FaceIx;
 use vellum_kernel::Number as _;
 use vellum_kernel::format::Format;
 
+mod barred;
+
 type Slot = <Large as crate::facade::Layout>::Slot;
 
 static BEAR: CardDef = CardDef {
@@ -152,7 +154,20 @@ static BATTLE: CardDef = vellum_card::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &RAIDER, &GOADER, &INCITER, &BANNER, &WALKER, &BATTLE, &HUMAN,
+    &LAND,
+    &BEAR,
+    &RAIDER,
+    &GOADER,
+    &INCITER,
+    &BANNER,
+    &WALKER,
+    &BATTLE,
+    &HUMAN,
+    &barred::WARDER,
+    &barred::HEDGE,
+    &barred::CHARM,
+    &barred::TOLL,
+    &barred::BANDER,
 ]);
 
 const DECK: &Decklist = &[
@@ -164,6 +179,11 @@ const DECK: &Decklist = &[
     (1, "Test Banner"),
     (1, "Test Walker"),
     (1, "Test Battle"),
+    (1, "Test Warder"),
+    (1, "Test Hedge"),
+    (1, "Test Charm"),
+    (1, "Test Toll"),
+    (1, "Test Bander"),
 ];
 
 struct Pod {

@@ -271,6 +271,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
+        | Filter::EnchantedByYou
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Targets { .. } => true,

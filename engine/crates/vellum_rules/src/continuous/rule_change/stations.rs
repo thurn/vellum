@@ -136,6 +136,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesColorWithThis
         | Filter::SharesCreatureTypeWithThis => {

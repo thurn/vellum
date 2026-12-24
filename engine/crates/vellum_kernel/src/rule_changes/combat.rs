@@ -133,6 +133,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BlockAnyNumber(_)
         | Governed::Attack { .. }
         | Governed::AttackOrBlock(_)
+        | Governed::AttackYouOrYourPlaneswalkers(_)
         | Governed::ActivateAbilities { .. }
         | Governed::Counter(_)
         | Governed::CounterAny

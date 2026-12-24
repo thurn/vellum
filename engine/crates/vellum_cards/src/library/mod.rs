@@ -14,6 +14,7 @@ pub mod amounts;
 pub mod attached_bans;
 pub mod attackers_count;
 pub mod attacking;
+pub mod barred_attacks;
 pub mod battlefield_or_hand;
 pub mod becoming_attached;
 pub mod behold_and_anchors;
@@ -163,6 +164,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     attached_bans::BY_CARD,
     attackers_count::BY_CARD,
     attacking::BY_CARD,
+    barred_attacks::BY_CARD,
     battlefield_or_hand::BY_CARD,
     bending::BY_CARD,
     blighted_lands::BY_CARD,

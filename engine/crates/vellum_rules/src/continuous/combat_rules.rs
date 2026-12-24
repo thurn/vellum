@@ -415,6 +415,40 @@ fn forbidden_by_makers<L: Layout>(
     })
 }
 
+/// The players whose permanents say that the creature in `slot` can't attack them or their
+/// planeswalkers ([`RuleKind::CantAttackYou`], see [CR 508.1c]): the controllers of the
+/// permanents whose static abilities make one of `of_kind`, not empty, whose condition holds
+/// and whose filter, read for that controller, accepts the creature.
+///
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+#[cold]
+#[inline(never)]
+pub(crate) fn players_barring<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+) -> crate::PlayerSet {
+    let lost = s.any_abilities_lost();
+    let mut barring = crate::PlayerSet::default();
+    for (maker, d) in s.permanents_with_derived() {
+        let bars = object_rules(s, t, maker).common(of_kind).iter().any(|id| {
+            let Governed::AttackYouOrYourPlaneswalkers(Objects::All { filter, .. }) =
+                t.rule(id).what
+            else {
+                unreachable!("a rule change of the kind that keeps creatures from attacking you");
+            };
+            (!lost || maker_of(s, t, maker, id).is_some())
+                && own_condition_holds(s, t, maker, id)
+                && filter.matches(s, t, slot, d.controller, &s.words_of(maker))
+        });
+        if bars {
+            barring.insert(d.controller);
+        }
+    }
+    barring
+}
+
 /// `cost` paid `n` times: what `n` creatures attacking the same player cost. [`Full`] if the
 /// total has more of a symbol than a cost holds.
 pub(crate) fn times<N: vellum_kernel::UnsignedNumber>(

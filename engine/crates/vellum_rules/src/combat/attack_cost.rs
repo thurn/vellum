@@ -323,7 +323,22 @@ fn keep_payable_players<L: Layout>(
     else {
         return Ok(());
     };
-    let attackers = attacking(s);
+    keep_players_payable_for(s, t, chosen, targets)
+}
+
+/// Of the players in `targets`, keeps those the active player can pay for the creature in
+/// `chosen` to attack, whether it is declared yet or not, with the other attackers attacking
+/// what they attack now ([`keep_payable_players`]).
+#[cold]
+#[inline(never)]
+pub(super) fn keep_players_payable_for<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    chosen: L::Slot,
+    targets: &mut L::Queue<Opt<L>, OPTIONS>,
+) -> Result<(), Full> {
+    let mut attackers = attacking(s);
+    attackers.insert(chosen);
     let funds = Funds::<L>::of(s, t, s.turn().active())?;
     let mut kept: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for &opt in targets.as_slice() {

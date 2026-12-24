@@ -509,6 +509,7 @@ pub(in crate::derive) fn printed(
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         // A permanent a position starts with is no spell.
         | Filter::Targets { .. }
         | Filter::Commander => false,
@@ -742,58 +743,9 @@ fn pick(
         })
 }
 
-/// Pick a graveyard card matching `filter`, preferring the opponent's graveyard and an
-/// exclusive type match (such as a noncreature artifact over an artifact creature) so a
-/// swapped `Types` leaf rejects it.
-pub(in crate::derive) fn pick_graveyard_target(
-    def: &CardDef,
-    filter: Filter,
-) -> Option<(Seat, &'static str)> {
-    let candidates = || {
-        props::ALL
-            .iter()
-            .filter_map(|prop| CARDS.get(prop.card))
-            .chain(CARDS.cards().iter().copied())
-    };
-    let swapped = type_swapped(filter);
-    for player in [P1, P0] {
-        let fits = |card: &&CardDef| {
-            card.name != def.name
-                && matches(filter, player, &|part| {
-                    printed(
-                        part,
-                        Permanent::new(card.name),
-                        card.front(),
-                        Zone::Graveyard,
-                    )
-                }) == Some(true)
-        };
-        let exclusive = |card: &&CardDef| {
-            fits(card)
-                && swapped.iter().all(|&alt| {
-                    matches(alt, player, &|part| {
-                        printed(
-                            part,
-                            Permanent::new(card.name),
-                            card.front(),
-                            Zone::Graveyard,
-                        )
-                    }) != Some(true)
-                })
-        };
-        if let Some(card) = candidates()
-            .find(exclusive)
-            .or_else(|| candidates().find(fits))
-        {
-            return Some((player, card.name));
-        }
-    }
-    None
-}
-
 #[path = "partners_search.rs"]
 mod search;
-pub(in crate::derive) use search::{library_matches, search_near_misses};
+pub(in crate::derive) use search::{library_matches, pick_graveyard_target, search_near_misses};
 
 #[cfg(test)]
 #[path = "partners_tests.rs"]

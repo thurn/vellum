@@ -98,4 +98,27 @@ impl Ctx {
             }
         }
     }
+
+    /// "Each creature that's enchanted by an Aura you control can't attack you or planeswalkers
+    /// you control.": of the creatures, and of `who` as what they may not attack.
+    pub(super) fn attack_you_restriction(
+        &mut self,
+        attackers: Objects,
+        who: &str,
+        when: When,
+    ) -> String {
+        let creatures = if let Objects::All { filter, .. } = attackers {
+            let each = self.noun(filter, Kind::Permanent).each_one(Kind::Permanent);
+            format!("each {each}")
+        } else {
+            self.objects(attackers)
+        };
+        let attacked = format!("{who} or planeswalkers {who} control");
+        match when {
+            When::Never => format!("{creatures} can't attack {attacked}"),
+            When::OnlyAsSorcery | When::AsInstant | When::AsUsual | When::Optionally => {
+                format!("{creatures} can attack {attacked} only at a changed time")
+            }
+        }
+    }
 }

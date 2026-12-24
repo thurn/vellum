@@ -13,7 +13,7 @@ use vellum_card::{GOADED, Objects};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::combat::{attacks_others, attacks_player};
+use crate::combat::{attackable, attacks_others, attacks_player};
 use crate::continuous::combat_rules::{attack_cost, combat_rules_on};
 use crate::continuous::start;
 use crate::decision::{OPTIONS, Opt};
@@ -109,7 +109,8 @@ fn goaders_by<L: Layout>(s: &State<L>, slot: L::Slot, goaded: crate::state::Rule
 /// attacking a given player obeys (encore's "attacks that opponent this turn if able"), which
 /// add to those. A player that costs mana to attack obeys none of either kind (see CR 508.1d:
 /// "If a creature can't attack unless a player pays a cost, that player is not required to pay
-/// that cost").
+/// that cost"). Nor does one the creature can't attack, since requirements are obeyed "without
+/// disobeying any restrictions" (see CR 508.1d).
 ///
 /// [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
 /// [CR 701.15c]: https://yawgatog.com/resources/magic-rules/#R70115c
@@ -118,11 +119,16 @@ fn goaders_by<L: Layout>(s: &State<L>, slot: L::Slot, goaded: crate::state::Rule
 pub(crate) fn obeyed_by_attacking<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    attacker: L::Slot,
     goaders: PlayerSet,
     toward: impl Fn(Seat) -> u32,
 ) -> Result<u32, Full> {
+    let barred = attackable::barred(s, t, attacker);
     let mut best = 0;
     for player in s.defending_players().in_seat_order() {
+        if barred.contains(player) {
+            continue;
+        }
         best = best.max(of_a_player(s, t, goaders, player, &toward)?);
     }
     Ok(goaders.count() + best)

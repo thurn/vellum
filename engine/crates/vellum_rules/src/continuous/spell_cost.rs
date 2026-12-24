@@ -24,9 +24,11 @@ use crate::table::{Capability, GameTable};
 mod changes;
 mod chosen;
 mod nth;
+mod raises;
 use changes::CostChanges;
 use chosen::has_chosen_value;
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
+pub(crate) use raises::targets_only_raise;
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
@@ -360,6 +362,7 @@ fn last_drop_in_filter(
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
@@ -713,6 +716,7 @@ fn targeted<L: Layout>(
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::ManaCostIs(_)
@@ -782,18 +786,4 @@ pub(crate) fn target_raise<L: Layout>(
     }
     let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
     Ok(wide(changes.more).saturating_sub(wide(changes.less_in_all())))
-}
-
-/// Whether every rule in the game that changes what a spell costs by what it targets can only
-/// raise the cost ([`target_raise`]), so an unpayable partial target choice cannot become
-/// payable by choosing more targets.
-#[cold]
-#[inline(never)]
-pub(crate) fn targets_only_raise(t: &GameTable) -> bool {
-    t.rules_of(RuleKind::SpellCost).iter().all(|id| {
-        let Governed::SpellCosts { spells, change, .. } = t.rule(id).what else {
-            return true;
-        };
-        !spells.reads_spell_targets() || matches!(change, SpellCost::More(_) | SpellCost::MoreBy(_))
-    })
 }

@@ -1,0 +1,227 @@
+//! A creature that some players' permanents keep from attacking them or their planeswalkers
+//! (`Governed::AttackYouOrYourPlaneswalkers`, CR 508.1c), in a game with other players to
+//! attack: what is left for it to attack, and how the ban meets goad, a cost to attack, bands
+//! and creatures put onto the battlefield attacking.
+
+use super::*;
+use crate::facade::card::{ManaCost, Subtypes};
+use crate::facade::reference::verify_all_paths;
+use vellum_card::{Keywords, Subtype};
+
+/// "Each creature that's enchanted by an Aura you control can't attack you or planeswalkers you
+/// control."
+static ENCHANTED_CANT: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::AttackYouOrYourPlaneswalkers(permanents(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::EnchantedByYou,
+    ]))),
+    when: When::Never,
+};
+pub(super) static WARDER: CardDef = vellum_card::card(
+    "Test Warder",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::rule_change(&ENCHANTED_CANT)])],
+);
+
+/// "Creatures can't attack you or planeswalkers you control."
+static CREATURES_CANT: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::AttackYouOrYourPlaneswalkers(permanents(Filter::Types(Types::CREATURE))),
+    when: When::Never,
+};
+pub(super) static HEDGE: CardDef = vellum_card::card(
+    "Test Hedge",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::rule_change(&CREATURES_CANT)])],
+);
+
+/// An Aura with no abilities.
+pub(super) static CHARM: CardDef = vellum_card::card(
+    "Test Charm",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .subtypes(Subtypes::of(&[Subtype::Aura]))],
+);
+
+/// "Creatures can't attack you unless their controller pays {2} for each creature they control
+/// that's attacking you."
+static TWO_EACH: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::AttackCost(ManaCost::generic(2)),
+    when: When::AsUsual,
+};
+pub(super) static TOLL: CardDef = vellum_card::card(
+    "Test Toll",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&TWO_EACH)])],
+);
+
+pub(super) static BANDER: CardDef = vellum_card::card(
+    "Test Bander",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .keywords(Keywords::BANDING)
+        .power_toughness(1, 1)],
+);
+
+/// P0's bear, enchanted by P1's Aura while P1 has the Warder, in a game of `seats` seats.
+fn enchanted_bear(seats: usize) -> (Pod, Slot) {
+    let mut g = pod(seats);
+    let bear = g.put(Seat::P0, "Test Bear");
+    g.put(Seat::P1, "Test Warder");
+    let charm = g.put(Seat::P1, "Test Charm");
+    let aura = g.s.permanent(g.s.object_ref(charm)).unwrap();
+    let host = g.s.permanent(g.s.object_ref(bear)).unwrap();
+    g.s.attach(aura, host);
+    crate::facade::rederive(&mut g.s, &g.t).unwrap();
+    (g, bear)
+}
+
+fn options(d: &Decision<Large>) -> Vec<Opt<Large>> {
+    d.candidates.options().collect()
+}
+
+/// CR 508.1c: P1's own planeswalker and P1 leave the list. P2, their planeswalker and a battle
+/// P1 protects stay, and another creature may attack all of them.
+#[test]
+fn a_barred_creature_is_offered_other_players_and_battles() {
+    let (mut g, bear) = enchanted_bear(4);
+    let other = g.put(Seat::P0, "Test Raider");
+    let barred_walker = g.enter(Seat::P1, "Test Walker");
+    let walker = g.enter(Seat::P2, "Test Walker");
+    // A battle that is no Siege is protected by its controller.
+    let battle = g.enter(Seat::P1, "Test Battle");
+    let d = g.pass_until(DecisionKind::Attacker);
+    verify_all_paths(&g.s, &g.t);
+    g.pick(&d, Opt::attack(bear));
+    let aim = g.decide();
+    let offered = options(&aim);
+    for opt in [
+        Opt::AttackPlayer(Seat::P2),
+        Opt::AttackPlayer(Seat::P3),
+        Opt::Defender(Some(walker)),
+        Opt::Defender(Some(battle)),
+    ] {
+        assert!(offered.contains(&opt), "{opt:?} in {offered:?}");
+    }
+    assert_eq!(offered.len(), 4, "{offered:?}");
+    g.pick(&aim, Opt::Defender(Some(battle)));
+    let d = g.decide();
+    g.pick(&d, Opt::attack(other));
+    let aim = g.decide();
+    let offered = options(&aim);
+    assert!(offered.contains(&Opt::AttackPlayer(Seat::P1)));
+    assert!(offered.contains(&Opt::Defender(Some(barred_walker))));
+}
+
+/// CR 508.1d: goaded by P2, the bear would attack P1 if it could. It can't, and it still
+/// attacks if able, so it attacks P2, since requirements are obeyed "without disobeying any
+/// restrictions".
+#[test]
+fn a_barred_creature_goaded_by_the_only_other_player_attacks_them() {
+    let (mut g, bear) = enchanted_bear(3);
+    let other = g.put(Seat::P0, "Test Raider");
+    let goader = g.put(Seat::P2, "Test Goader");
+    g.resolve(goader, &GOAD, Some(bear));
+    let d = g.pass_until(DecisionKind::Attacker);
+    verify_all_paths(&g.s, &g.t);
+    assert!(!options(&d).contains(&Opt::Done), "{d:?}");
+    g.pick(&d, Opt::attack(bear));
+    // P2 is the one target, applied without asking.
+    let d = g.decide();
+    assert_eq!(d.kind, DecisionKind::Attacker);
+    assert_eq!(g.s.defending_player(bear), Some(Seat::P2));
+    assert_eq!(options(&d), [Opt::Done, Opt::attack(other)]);
+}
+
+/// CR 508.1d with CR 508.1h: P1 bars the bear and P2 taxes attacks, so the bear has to pay to
+/// attack at all, though the Raider may attack P1 for free. Without two lands the bear is not
+/// offered. With them it may attack P2, but not even goad makes P0 pay.
+#[test]
+fn a_barred_creature_is_offered_only_while_the_other_player_can_be_paid_for() {
+    for (lands, goaded) in [(0, false), (1, true), (2, false), (2, true)] {
+        let (mut g, bear) = enchanted_bear(3);
+        let raider = g.put(Seat::P0, "Test Raider");
+        g.put(Seat::P2, "Test Toll");
+        for _ in 0..lands {
+            g.put(Seat::P0, "Test Land");
+        }
+        if goaded {
+            let goader = g.put(Seat::P1, "Test Goader");
+            g.resolve(goader, &GOAD, Some(bear));
+        }
+        let d = g.pass_until(DecisionKind::Attacker);
+        verify_all_paths(&g.s, &g.t);
+        let offered = options(&d);
+        assert!(offered.contains(&Opt::Done), "{offered:?}");
+        assert!(offered.contains(&Opt::attack(raider)), "{offered:?}");
+        assert_eq!(
+            offered.contains(&Opt::attack(bear)),
+            lands == 2,
+            "with {lands} lands"
+        );
+        if lands == 2 {
+            g.pick(&d, Opt::attack(bear));
+            let d = g.decide();
+            assert_eq!(d.kind, DecisionKind::Attacker);
+            assert_eq!(g.s.defending_player(bear), Some(Seat::P2));
+            verify_all_paths(&g.s, &g.t);
+        }
+    }
+}
+
+/// CR 702.22d: a band attacks one player, so the bear joins a band that attacks P2 and not one
+/// that attacks P1.
+#[test]
+fn a_barred_creature_joins_only_a_band_that_attacks_someone_else() {
+    for (attacked, joins) in [(Seat::P1, false), (Seat::P2, true)] {
+        let (mut g, bear) = enchanted_bear(3);
+        let bander = g.put(Seat::P0, "Test Bander");
+        let d = g.pass_until(DecisionKind::Attacker);
+        g.pick(
+            &d,
+            Opt::Attack {
+                slot: bander,
+                band: Some(bander),
+            },
+        );
+        let aim = g.decide();
+        g.pick(&aim, Opt::AttackPlayer(attacked));
+        let d = g.decide();
+        let offered = options(&d);
+        assert!(offered.contains(&Opt::attack(bear)), "{offered:?}");
+        let joining = Opt::Attack {
+            slot: bear,
+            band: Some(bander),
+        };
+        assert_eq!(offered.contains(&joining), joins, "{offered:?}");
+    }
+}
+
+/// CR 508.4c: "A creature that's put onto the battlefield attacking or that is stated to be
+/// attacking isn't affected by requirements or restrictions that apply to the declaration of
+/// attackers." P1 bars every creature, and a token still enters attacking P1.
+#[test]
+fn a_token_created_attacking_ignores_the_ban() {
+    let mut g = pod(3);
+    let banner = g.put(Seat::P0, "Test Banner");
+    g.put(Seat::P1, "Test Hedge");
+    // P1 declares blockers only if something attacks them.
+    g.put(Seat::P1, "Test Bear");
+    let d = g.pass_until(DecisionKind::Attacker);
+    g.pick(&d, Opt::attack(banner));
+    let d = g.pass_until(DecisionKind::Blocker);
+    assert_eq!(d.player, Seat::P1);
+    assert_eq!(g.s.defending_player(banner), Some(Seat::P2));
+    let mut attacked: Vec<_> =
+        crate::fixture_slots(g.s.zone(ZoneKey::Of(Seat::P0, Zone::Battlefield)))
+            .filter(|&slot| g.s.definition_name(&g.t, slot) == "Test Human")
+            .map(|human| g.s.defending_player(human))
+            .collect();
+    attacked.sort_unstable();
+    assert_eq!(attacked, [Some(Seat::P1), Some(Seat::P2)]);
+}

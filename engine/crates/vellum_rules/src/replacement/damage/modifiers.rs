@@ -221,6 +221,7 @@ fn departed<L: Layout>(
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
+        | Filter::EnchantedByYou
         | Filter::SharesColorWithThis
         | Filter::SharesCreatureTypeWithThis => filter.matches(s, t, slot, you, words),
     }

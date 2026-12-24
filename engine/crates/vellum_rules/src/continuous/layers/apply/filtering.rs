@@ -98,11 +98,14 @@ pub(super) fn passes<L: Layout>(
         // controlled by that permanent's controller (see rule 303.4)."
         Filter::Modified => {
             s.counters(s.battlefield()[i]).any()
-                || attached(s, t, i, Subtype::Equipment, false)
-                || attached(s, t, i, Subtype::Aura, true)
+                || attached(s, t, i, Subtype::Equipment, None)
+                || attached(s, t, i, Subtype::Aura, Some(d.controller))
         }
-        Filter::Equipped => attached(s, t, i, Subtype::Equipment, false),
-        Filter::Enchanted { ours } => attached(s, t, i, Subtype::Aura, ours),
+        Filter::Equipped => attached(s, t, i, Subtype::Equipment, None),
+        Filter::Enchanted { ours } => {
+            attached(s, t, i, Subtype::Aura, ours.then_some(d.controller))
+        }
+        Filter::EnchantedByYou => attached(s, t, i, Subtype::Aura, Some(by.you)),
         // The card table admits it only in an effect that begins in layer 7, once layer 6 has
         // given and taken every keyword (see CR 613.1f).
         Filter::Keywords(keywords) => d.keywords.matches(keywords),
@@ -148,13 +151,13 @@ pub(super) fn passes<L: Layout>(
 
 /// Whether a permanent with `subtype` in the layer results so far is attached to the permanent
 /// at battlefield position `i`: an Equipment for "equipped", an Aura for "enchanted". With
-/// `ours`, only one controlled by the permanent's controller so far counts.
+/// `whose`, only one that player controls so far counts.
 fn attached<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
     i: usize,
     subtype: Subtype,
-    ours: bool,
+    whose: Option<Seat>,
 ) -> bool {
     let has = t.subtypes().has(subtype);
     let host = s.battlefield()[i];
@@ -162,7 +165,7 @@ fn attached<L: Layout>(
     s.battlefield().iter().enumerate().any(|(j, &other)| {
         s.object(other).attached_to() == Some(host)
             && has.of(rows[j].subtypes)
-            && (!ours || rows[j].controller == rows[i].controller)
+            && whose.is_none_or(|player| rows[j].controller == player)
     })
 }
 
@@ -252,9 +255,9 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Multicolored
         | Filter::Chosen(ChosenKind::Color) => Characteristics::COLORS,
         // The subtypes of what is attached, and for an Aura whether its controller is the
-        // permanent's.
+        // permanent's or the reader.
         Filter::Equipped | Filter::Enchanted { ours: false } => Characteristics::SUBTYPES,
-        Filter::Modified | Filter::Enchanted { ours: true } => {
+        Filter::Modified | Filter::Enchanted { ours: true } | Filter::EnchantedByYou => {
             Characteristics::SUBTYPES.union(Characteristics::CONTROLLER)
         }
         Filter::Whose(_) | Filter::OwnedByController | Filter::RingBearer(_) => {

@@ -89,7 +89,7 @@ pub(super) fn modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     def.walk(&mut |node| match node {
         Node::Filter(Filter::Modified) => modified = true,
         Node::Filter(Filter::Equipped) => equipped = true,
-        Node::Filter(Filter::Enchanted { .. }) => enchanted = true,
+        Node::Filter(Filter::Enchanted { .. } | Filter::EnchantedByYou) => enchanted = true,
         Node::Filter(Filter::Multicolored) => multicolored = true,
         _ => {}
     });
@@ -126,7 +126,9 @@ const COUNTER_AND_LARGE_CREATURE: Witness = Witness {
 pub(super) fn late_modified_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let (mut already, mut has_plus_one) = (false, false);
     def.walk(&mut |node| match node {
-        Node::Filter(Filter::Modified | Filter::Equipped | Filter::Enchanted { .. }) => {
+        Node::Filter(
+            Filter::Modified | Filter::Equipped | Filter::Enchanted { .. } | Filter::EnchantedByYou,
+        ) => {
             already = true;
         }
         Node::Filter(Filter::WithCounter(Some(CounterKind::PlusOne))) => has_plus_one = true,

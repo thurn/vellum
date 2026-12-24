@@ -91,6 +91,9 @@ impl Ctx {
                     }
                 };
             }
+            Governed::AttackYouOrYourPlaneswalkers(attackers) => {
+                return self.attack_you_restriction(attackers, &who, rule.when);
+            }
             // "You may choose not to untap this artifact during your untap step."
             Governed::UntapInUntapStep(objects) if rule.when == When::Optionally => {
                 return format!(
@@ -488,6 +491,7 @@ impl Ctx {
             | Governed::BlockAnyNumber(_)
             | Governed::Attack { .. }
             | Governed::AttackOrBlock(_)
+            | Governed::AttackYouOrYourPlaneswalkers(_)
             | Governed::ActivateAbilities { .. }
             | Governed::Counter(_)
             | Governed::CounterAny
