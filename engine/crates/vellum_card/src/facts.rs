@@ -6,6 +6,8 @@
 //! Each fact looks through [`Effect::any`]: every instruction a resolution could come to,
 //! inside sequences, conditions and choices.
 
+mod linked;
+
 use std::cell::Cell;
 
 use crate::continuous::Modification;

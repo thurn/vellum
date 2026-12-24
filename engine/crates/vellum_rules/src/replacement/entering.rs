@@ -289,6 +289,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndMill(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_)
             | Rewrite::MayCreateCopiesOf(_) => continue,
@@ -435,6 +436,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndMill(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_)
             | Rewrite::MayCreateCopiesOf(_)
@@ -602,6 +604,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndMill(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_)
             | Rewrite::MayCreateCopiesOf(_)

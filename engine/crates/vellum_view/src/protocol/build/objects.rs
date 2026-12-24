@@ -1,6 +1,6 @@
 //! Per-object subviews: hand costs, combat roles, counters, and whether it stays tapped.
 
-use vellum_card::{Amount, Designation, Node, Players};
+use vellum_card::{Amount, Designation, FaceIx, Node, Players};
 use vellum_engine::state::{
     AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
 };
@@ -22,11 +22,14 @@ pub(super) fn cost_to_cast<L: Layout>(
     slot: L::Slot,
 ) -> Option<String> {
     let object = obs.object(slot);
-    // A card the viewer may cast from the top of their library for life rather than its mana
-    // cost (see CR 118.9) shows the life: "4 life".
-    if object.zone() == Zone::Library && obs.knows(slot) {
-        return vellum_engine::library_life_cost(obs.shown(), t, obs.viewer(), slot)
-            .map(|life| format!("{life} life"));
+    // A card the viewer may cast from the top of their library, or from exile, for life rather
+    // than its mana cost (see CR 118.9) shows the life: "4 life".
+    if matches!(object.zone(), Zone::Library | Zone::Exile) && obs.knows(slot) {
+        let life =
+            vellum_engine::life_cost_for_mana(obs.shown(), t, obs.viewer(), slot, FaceIx::FRONT);
+        if life.is_some() || object.zone() == Zone::Library {
+            return life.map(|life| format!("{life} life"));
+        }
     }
     // A card the viewer may cast from their graveyard for life beside its other costs (see
     // CR 118.8) shows both: "{2}, 3 life".

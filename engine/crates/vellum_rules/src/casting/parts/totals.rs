@@ -239,5 +239,6 @@ pub(super) fn perform<L: Layout>(
         }
     }
     pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
+    super::object_picks::link_paid(s, t, sink, action, paying.chosen)?;
     pay(s, t, sink, c, paying.part + 1)
 }

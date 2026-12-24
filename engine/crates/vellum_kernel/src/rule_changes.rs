@@ -172,7 +172,8 @@ impl RuleChanges {
                 .union(vellum_card::PlayerRules::TOP_CARD_REVEALED),
         ));
         self.changes_land_plays |=
-            matches!(kind, RuleKind::ExtraLandPlays | RuleKind::PlayLandsFrom);
+            matches!(kind, RuleKind::ExtraLandPlays | RuleKind::PlayLandsFrom)
+                || matches!(rule.what, Governed::CastExiledWithThis { lands: true, .. });
         if matches!(
             kind,
             RuleKind::CantActivateNamed

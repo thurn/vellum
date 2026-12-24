@@ -35,7 +35,9 @@ impl<L: Layout> Policy<'_, L> {
             Some(match self.damage_change(slot) {
                 // A permanent that counts what it prevents gets the most counters last.
                 Some(Rewrite::PreventAndAddCounters(_)) => -1,
-                None => 2,
+                None => 3,
+                // It deals nothing, but has the player mill what a shield did not prevent.
+                Some(Rewrite::PreventAndMill(_)) => 2,
                 Some(Rewrite::Multiply(_)) => 1,
                 Some(_) => 0,
             })
@@ -58,7 +60,10 @@ impl<L: Layout> Policy<'_, L> {
             .find_map(|r| match (r.replaces, r.rewrite) {
                 (
                     Replaced::Damage(_),
-                    rewrite @ (Rewrite::Multiply(_) | Rewrite::PlusAmount(_) | Rewrite::Plus(_)),
+                    rewrite @ (Rewrite::Multiply(_)
+                    | Rewrite::PlusAmount(_)
+                    | Rewrite::Plus(_)
+                    | Rewrite::PreventAndMill(_)),
                 )
                 | (Replaced::DamageToThis, rewrite @ Rewrite::PreventAndAddCounters(_)) => {
                     Some(rewrite)

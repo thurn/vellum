@@ -1,6 +1,7 @@
 //! Paying life equal to a spell's mana value rather than its mana cost, as a permission to cast
-//! it from the top of a library asks (`vellum_card`'s
-//! [`Governed::CastFromLibraryTop`](vellum_card::Governed) with `pay_life`).
+//! it from the top of a library, or from among the cards a permanent exiled, asks (`vellum_card`'s
+//! [`Governed::CastFromLibraryTop`](vellum_card::Governed) and `CastExiledWithThis` with
+//! `pay_life`).
 //!
 //! Implements: none. Pays an alternative cost the rule change names (see CR 118.9).
 //!
@@ -33,7 +34,7 @@ pub(super) fn chosen<L: Layout>(
     costs: Castings,
 ) -> bool {
     costs.is_free()
-        && t.can(Capability::LibraryTop)
+        && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
         && super::legal::costs_life(s, t, player, slot, face)
 }
 
@@ -50,7 +51,8 @@ pub(super) fn begin<L: Layout>(s: &mut State<L>, spell: Spell<L>) -> Result<(), 
 /// for its mana value, beside the life its other costs take (see CR 119.4): "the player may do
 /// so only if their life total is greater than or equal to the amount of the payment." It is
 /// true of a cast that pays no life for its mana. Asked only in a game with a rule
-/// about the top of a library ([`Capability::LibraryTop`]).
+/// about the top of a library ([`Capability::LibraryTop`]) or the cards a permanent exiled
+/// ([`Capability::CastsExiled`]).
 #[cold]
 #[inline(never)]
 pub(super) fn payable<L: Layout>(
@@ -66,11 +68,10 @@ pub(super) fn payable<L: Layout>(
     }
     let owed = match s.object(slot).zone() {
         Zone::Stack => s.has_cost_change(s.object_ref(slot), CostChange::LifeForMana),
-        Zone::Library => super::legal::face_costs_life(s, t, player, slot, face),
+        Zone::Library | Zone::Exile => super::legal::face_costs_life(s, t, player, slot, face),
         Zone::Hand
         | Zone::Battlefield
         | Zone::Graveyard
-        | Zone::Exile
         | Zone::Nowhere
         | Zone::Merged
         | Zone::Command => false,

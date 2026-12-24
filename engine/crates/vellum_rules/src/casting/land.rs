@@ -33,7 +33,7 @@ use vellum_card::Governed;
 /// total is greater than or equal to the amount of the payment."
 ///
 /// The land is in its owner's hand, in exile under a permission to play it
-/// ([`permitted_lands`]), in a graveyard or on top of a library under a rule change
+/// ([`permitted_lands`], [`super::exiled::lands`]), in a graveyard or on top of a library under a rule change
 /// ([`rule_lands`]), or in a graveyard under its own permission ([`self_permitted_lands`]).
 pub(crate) fn play_land<L: Layout>(
     s: &mut State<L>,

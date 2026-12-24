@@ -500,6 +500,8 @@ pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
             crate::Modification::AddSubtypeWord(_)
                 | crate::Modification::AddKeywords(_)
                 | crate::Modification::LoseAllAbilities
+                | crate::Modification::SetTypes(_)
+                | crate::Modification::SetBasePt(&Amount::Fixed(_), &Amount::Fixed(_))
         ) {
             return false;
         }

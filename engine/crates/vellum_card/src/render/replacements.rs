@@ -216,6 +216,9 @@ impl Ctx {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::PlusAmount(*amount))]
             }
             (Replaced::Damage(matching), Rewrite::PreventAll) => vec![self.prevented(*matching)],
+            (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
+                vec![self.prevented_to_mill(*matching, players)]
+            }
             (Replaced::DamageTo(players), Rewrite::PreventAll) => {
                 vec![self.prevented_to(players)]
             }
@@ -278,6 +281,7 @@ impl Ctx {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndMill(_)
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_),
             ) => self.body(ability.body()),
@@ -382,6 +386,17 @@ impl Ctx {
                         ]
                     )
             );
+        // "If a card you didn't control would be put into an opponent's graveyard" (Valgavoth,
+        // Terror Eater).
+        let not_controlled = zone == Zone::Graveyard
+            && matches!(
+                objects,
+                Filter::All(&[
+                    Filter::Owned(&Players::EachOpponent),
+                    Filter::Not(&Filter::Token),
+                    Filter::Not(&Filter::Whose(&Players::You)),
+                ])
+            );
         // "If a card or token would be put into your graveyard from anywhere": a graveyard holds
         // what its player owns, so the owner says whose it is (Hades, Sorcerer of Eld).
         let your_graveyard = zone == Zone::Graveyard && objects == Filter::Owned(&Players::You);
@@ -405,12 +420,16 @@ impl Ctx {
             "a card or token".to_owned()
         } else if opponents_graveyard {
             "a card".to_owned()
+        } else if not_controlled {
+            "a card you didn't control".to_owned()
         } else {
             let kind = Kind::Card(None);
             with_article(&self.noun(objects, kind).singular(kind))
         };
         let place = match zone {
-            Zone::Graveyard if opponents_graveyard => "an opponent's graveyard".to_owned(),
+            Zone::Graveyard if opponents_graveyard || not_controlled => {
+                "an opponent's graveyard".to_owned()
+            }
             Zone::Graveyard if your_graveyard => "your graveyard".to_owned(),
             Zone::Exile => "exile".to_owned(),
             zone @ (Zone::Library
@@ -681,6 +700,7 @@ impl Count {
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndMill(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)

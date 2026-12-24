@@ -25,7 +25,7 @@ use crate::state::{
 };
 use crate::table::{Capability, GameTable};
 
-use vellum_card::{Filter, Objects, Recipients, Words};
+use vellum_card::{Filter, Objects, Players, Recipients, Words};
 
 pub(crate) mod lasting;
 mod modifiers;
@@ -52,7 +52,8 @@ pub(crate) struct Damage<L: Layout> {
     /// shields won’t be reduced by damage that can’t be prevented." Two prevention effects
     /// here have an additional effect, which applies even to a permanent dealt damage that
     /// can't be prevented: a shield counter's, which removes a shield counter
-    /// ([`Change::ShieldCounter`]), and [`Change::PreventForCounters`], which puts counters.
+    /// ([`Change::ShieldCounter`]), and [`Change::PreventForCounters`], which puts counters. So
+    /// does [`Change::PreventForMill`], which mills cards.
     ///
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     pub preventable: bool,
@@ -225,6 +226,10 @@ enum Change {
     /// dealt to ([`prevented`]). With `prevents` unset the damage can't be prevented, and only
     /// the counters are put (see CR 615.12).
     PreventForCounters { kind: CounterKind, prevents: bool },
+    /// Prevents all of it, and these players, read for the controller of the permanent with the
+    /// ability, each mill that many cards ([`prevented`]). With `prevents` unset the damage can't
+    /// be prevented, and the cards are milled all the same (see CR 615.12).
+    PreventForMill { players: Players, prevents: bool },
 }
 
 /// An effect that applies to the damage now: where it comes from, what it does, the shield's
@@ -303,6 +308,18 @@ fn replaced<L: Layout>(
             Change::PreventForCounters { kind, prevents } => {
                 if let (Recipient::Permanent(on), Key::Ability(_, ability)) = (p.to, c.key) {
                     counters.add(on, ability, kind, p.amount)?;
+                }
+                if prevents {
+                    L::Count::default()
+                } else {
+                    p.amount
+                }
+            }
+            Change::PreventForMill { players, prevents } => {
+                if let Key::Ability(by, ability) = c.key {
+                    let s = game.state();
+                    let by = (s.object_ref(by), s.controller(by));
+                    counters.mill(by, ability, players, p.amount)?;
                 }
                 if prevents {
                     L::Count::default()

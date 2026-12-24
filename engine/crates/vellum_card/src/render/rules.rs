@@ -165,13 +165,14 @@ impl Ctx {
             }
             // "You may cast cards exiled with Azula and you may cast them as though they had
             // flash." The mana that may be spent is its own sentence ([`Self::static_clauses`]).
-            Governed::CastExiledWithThis { flash, .. } => {
+            Governed::CastExiledWithThis { flash, lands, .. } => {
                 let as_flash = if flash {
                     format!(" and {who} may cast them as though they had flash")
                 } else {
                     String::new()
                 };
-                return format!("{who} may cast cards exiled with {}{as_flash}", self.this);
+                let play = if lands { "play" } else { "cast" };
+                return format!("{who} may {play} cards exiled with {}{as_flash}", self.this);
             }
             Governed::BlockAnyNumber(objects) => {
                 return format!(

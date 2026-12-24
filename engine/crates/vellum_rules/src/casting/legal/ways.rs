@@ -73,7 +73,8 @@ pub(super) struct Ways {
     pub(super) printed_graveyard: bool,
     /// A plain cast must use a graveyard permission from the card or a permanent, or, of the
     /// top card of a library, a rule change that lets the caster cast it from there
-    /// ([`Ways::permitted`]).
+    /// ([`Ways::permitted`]). No plain cast is permitted of a card in exile that may be cast only
+    /// for life.
     graveyard: bool,
     /// The back needs a separate permission lookup when the front's permission came
     /// from resolving an Adventure (see [CR 716.3d]).
@@ -147,6 +148,8 @@ impl Ways {
                 let library_top = permission.is_none()
                     && t.can(Capability::LibraryTop)
                     && s.object(slot).zone() == Zone::Library;
+                let for_life = t.can(Capability::CastsExiled)
+                    && super::super::exiled::asks_life(s, t, player, slot);
                 let (graveyard, printed_graveyard) =
                     if t.can_either(Capability::CastsFromGraveyard, Capability::GraveyardCasts) {
                         graveyard_ways(s, t, player, slot, permission.is_none())
@@ -182,7 +185,7 @@ impl Ways {
                     granted_harmonize,
                     by_objects,
                     printed_graveyard,
-                    graveyard: graveyard || library_top,
+                    graveyard: graveyard || library_top || for_life,
                     on_adventure: permission.is_some_and(|p| p.terms.on_adventure),
                     only: None,
                 }
@@ -555,6 +558,11 @@ fn graveyard_permits<L: Layout>(
 ) -> bool {
     if s.object(slot).zone() == Zone::Library {
         return library_top::permits(s, t, player, face, false);
+    }
+    // Only for life equal to the spell's mana value, as the permanent that exiled the card asks
+    // ([`super::super::exiled::asks_life`]): [`library_top::life_options`] lists those casts.
+    if s.object(slot).zone() == Zone::Exile {
+        return false;
     }
     (t.can(Capability::GraveyardCasts)
         && self_graveyard_permission(s, t, player, slot, face).is_some())

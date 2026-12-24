@@ -611,7 +611,9 @@ pub struct PutOnto {
     /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
     pub counters: &'static [(CounterKind, u8)],
     /// "It's a Skeleton in addition to its other types and has no abilities": changes each
-    /// permanent enters with and keeps as long as it stays. It never has what they take away on
+    /// permanent enters with and keeps as long as it stays. "It's an enchantment" sets its card
+    /// types, and "each of them is a 1/1 Spirit in addition to its other types" sets base power
+    /// and toughness and adds a subtype. It never has what they take away on
     /// the battlefield, so nothing that says about entering happens
     /// ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)): "check the
     /// characteristics of the permanent as it would exist on the battlefield". Empty for none.

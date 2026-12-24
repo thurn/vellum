@@ -177,12 +177,17 @@ def object_only_payment(who: str, payment: ObjectPayment) -> list[str]:
 
 def asked_costs(cards: Cards, costs: int) -> int:
     """The casting options among `costs` that XMage asks about. A spell cast from the top of a
-    library for life rather than its mana cost has no other way to be cast from there, so XMage
+    library, or from among the cards a permanent exiled, for life rather than its mana cost has no
+    other way to be cast from there, so XMage
     pays the life without offering a menu, where Vellum names the cost as it does any that a rule
     gives (`Castings::FREE`)."""
     for_life = any(
-        i.get("rule") == "CastFromLibraryTopForLife"
+        a.get("casts_for_life")
+        or any(
+            i.get("rule") == "CastFromLibraryTopForLife"
+            for i in cast(list[Json], a.get("instructions", []))
+        )
         for card in cards.faces
-        for i in cards.instructions(card)
+        for a in cards.abilities(card)
     )
     return costs & ~FREE if for_life else costs

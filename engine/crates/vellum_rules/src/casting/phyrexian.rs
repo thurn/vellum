@@ -209,7 +209,9 @@ fn lose_life<L: Layout>(
 ) -> Result<(), Full> {
     // A cast for life has no Phyrexian symbol, as its mana cost is not paid: its count marks
     // the life to pay instead.
-    if t.can(Capability::LibraryTop) && super::life_for_mana::pay(s, t, sink)? {
+    if t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+        && super::life_for_mana::pay(s, t, sink)?
+    {
         return Ok(());
     }
     let player = top(s).controller();

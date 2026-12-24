@@ -24,6 +24,19 @@ impl Replacement {
         }
     }
 
+    /// "If [a source] would deal damage to [a recipient], prevent that damage and [players] each
+    /// mill that many cards" ([`Rewrite::PreventAndMill`]), of the damage `matching` accepts, as
+    /// The Mindskinner says of a source you control and an opponent.
+    pub const fn prevents_damage_to_mill(
+        matching: &'static DamageMatch,
+        players: Players,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Damage(matching),
+            rewrite: Rewrite::PreventAndMill(players),
+        }
+    }
+
     /// "All damage that would be dealt to [players] is dealt to [objects] instead"
     /// ([`Rewrite::DealtTo`]), "you" being the permanent's controller: With Great Power's
     /// "All damage that would be dealt to you is dealt to enchanted creature instead."

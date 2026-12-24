@@ -1464,9 +1464,9 @@ public final class VellumForgeHarness {
                 if (withoutManaCost) {
                     CardPlayOption permission = sa.getMayPlayOption();
                     // A permission to cast it from the top of the library for life, as Gwenom's,
-                    // names the life as the cost paid instead of the mana cost.
+                    // or from exile for life, as Valgavoth's, names the life as the cost paid instead of the mana cost.
                     boolean forLife = permission != null && permission.getAltManaCost() != null
-                            && card.isInZone(ZoneType.Library);
+                            && (card.isInZone(ZoneType.Library) || card.isInZone(ZoneType.Exile));
                     if (permission != null && (forLife || permission.getPayManaCost() == CardPlayOption.PayManaCost.NO)
                             && sa.getAlternativeCost() == null && sa.canPlay()) {
                         chosen = sa;
@@ -2020,8 +2020,14 @@ public final class VellumForgeHarness {
         PaymentDecision scriptedCostCards(CostPartWithList cost, SpellAbility ability, CardCollection candidates,
                 ArrayDeque<JsonObject> picks) {
             CardCollection chosen = new CardCollection();
-            for (int i = 0; i < cost.getAbilityAmount(ability); i++) {
+            int amount = cost.getAbilityAmount(ability);
+            for (int i = 0; i < amount; i++) {
                 JsonObject pick = picks.poll();
+                // Vellum asks nothing about the last cards when every candidate left must pay.
+                if (pick == null && candidates.size() == amount - i) {
+                    chosen.addAll(candidates);
+                    break;
+                }
                 if (pick == null) {
                     throw new StepFailed("missing scripted pick for " + cost);
                 }
@@ -4298,8 +4304,12 @@ public final class VellumForgeHarness {
             if (cost.getCostParts().size() == 1 && cost.getCostParts().get(0) instanceof CostSacrifice sacrifice) {
                 JsonObject permanent = run.takeFollowingFor(player, "sacrifice");
                 if (permanent != null) {
+                    // "Sacrifice three nonland permanents" is asked one pick at a time.
                     ArrayDeque<JsonObject> picks = new ArrayDeque<>();
-                    picks.add(permanent);
+                    for (int left = sacrifice.getAbilityAmount(sa); permanent != null; permanent =
+                            --left > 0 ? run.takeFollowingFor(player, "sacrifice") : null) {
+                        picks.add(permanent);
+                    }
                     cost = cost.copy();
                     cost.getCostParts().set(0, run.new ScriptedSacrifice(sacrifice, picks));
                 }

@@ -309,6 +309,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndMill(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_)
             | Rewrite::EntersUnless { .. }
@@ -417,8 +418,13 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
             }
         }
     }
-    // The cards a permanent exiled and lets the player cast.
+    // The cards a permanent exiled and lets the player cast, but not one it asks life for.
     ahead = crate::casting::castable_from_exile(s, t, player).fold(ahead, |mut ahead, slot| {
+        if crate::casting::life_cost_for_mana(s, t, player, slot, crate::card::FaceIx::FRONT)
+            .is_some()
+        {
+            return ahead;
+        }
         for face in s.card_def(t, slot).into_iter().flat_map(|def| def.faces) {
             if castable(slot, face) {
                 ahead.add(face.cost, None);

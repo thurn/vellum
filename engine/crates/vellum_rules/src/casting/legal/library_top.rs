@@ -130,7 +130,8 @@ fn rules<'a, L: Layout>(
 /// Whether casting `face` of the card in `slot` with [`crate::card::Castings::FREE`], the
 /// alternative cost a rule change gives, costs `player` life equal to its mana value: a rule
 /// change lets them cast it from the top of their library for that life, and none lets them
-/// cast it from there and also pays for it with nothing, which costs less.
+/// cast it from there and also pays for it with nothing, which costs less. So does the
+/// permission of a permanent that exiled the card and asks for that life.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -155,29 +156,37 @@ pub(in crate::casting) fn face_costs_life<L: Layout>(
     slot: L::Slot,
     face: &Face,
 ) -> bool {
-    s.object(slot).zone() == Zone::Library
-        && permits(s, t, player, face, true)
-        && !free(s, t, player, slot, face)
+    let zone = s.object(slot).zone();
+    zone == Zone::Library && permits(s, t, player, face, true) && !free(s, t, player, slot, face)
+        || zone == Zone::Exile && super::super::exiled::asks_life(s, t, player, slot)
 }
 
-/// The life `player` would pay to cast the card in `slot` from the top of their library now
-/// rather than its mana cost, whatever its timing: its mana value, where a rule change asks for
-/// it. None for any other card. The card in the player's view shows it in place of the mana cost.
+/// The life `player` would pay to cast the card in `slot` from the top of their library, or from
+/// exile as the permanent that exiled it lets them, now rather than its mana cost, whatever its
+/// timing: the mana value of `face`, the one cast, where a rule change asks for it. None for any
+/// other card. The card in the player's view shows it, for its front, in place of the mana cost.
 #[allow(
     clippy::disallowed_methods,
-    reason = "the card shows the cost of its face up, the one the client draws"
+    reason = "reads the face that would be cast (see CR 709.3b)"
 )]
-pub fn library_life_cost<L: Layout>(
+pub fn life_cost_for_mana<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
+    face: FaceIx,
 ) -> Option<u8> {
-    if !t.can(Capability::LibraryTop) || s.library_cards_from_top(player).next() != Some(slot) {
+    let on_top =
+        t.can(Capability::LibraryTop) && s.library_cards_from_top(player).next() == Some(slot);
+    let exiled = t.can(Capability::CastsExiled) && s.object(slot).zone() == Zone::Exile;
+    if !on_top && !exiled {
         return None;
     }
-    let face = s.copiable(slot).face(t);
-    (face.playable() && face_costs_life(s, t, player, slot, face)).then(|| face.cost.mana_value())
+    let face = s.copiable(slot).turned(t, face).face(t);
+    (face.playable()
+        && !face.types.intersects(vellum_card::Types::LAND)
+        && face_costs_life(s, t, player, slot, face))
+    .then(|| face.cost.mana_value())
 }
 
 /// Whether `player` may cast `face` of the top card of their library in `slot` for nothing: by
@@ -189,8 +198,8 @@ fn free<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot, fac
         && free_by_rule(s, t, player, slot, face)
 }
 
-/// Appends the casts of `face`, which [`costs_life`], from the top of the library for life equal to its mana value
-/// rather than its mana cost, with any of the face's additional costs and none of its
+/// Appends the casts of `face`, which [`costs_life`], from the top of the library or from exile
+/// for life equal to its mana value rather than its mana cost, with any of the face's additional costs and none of its
 /// alternative costs (see CR 118.9a). X is 0 (see CR 107.3b), and a player without the life is
 /// offered none (see CR 119.4), which `parts::spell_payable` checks.
 #[cold]

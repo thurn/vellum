@@ -141,6 +141,7 @@ impl Change {
             | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
+            | Rewrite::PreventAndMill(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::MayCreateCopiesOf(_) => None,

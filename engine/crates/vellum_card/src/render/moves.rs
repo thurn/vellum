@@ -252,6 +252,13 @@ impl Ctx {
         exiles.get() > 1
     }
 
+    /// Whether an additional cost of the face exiles an object, which is exiled with the permanent
+    /// its spell becomes (see CR 607.2q).
+    fn cost_exiles(&self) -> bool {
+        (self.face.into_iter().flat_map(|face| face.additional_cost))
+            .any(|part| matches!(part, crate::CostPart::Chosen(crate::CostAction::Exile, _)))
+    }
+
     /// "Return target creature to its owner's hand".
     pub(super) fn return_to_hand(&mut self, objects: Objects) -> Vec<String> {
         // "Return this card from your graveyard to your hand": a card goes to its
@@ -271,6 +278,10 @@ impl Ctx {
         // "Return the exiled card to its owner's hand", as Ugin's Labyrinth says of the card its
         // imprint ability exiled.
         if objects == Objects::ExiledWithThis {
+            // Its cost exiled one of them (Fear of Abduction).
+            if self.cost_exiles() {
+                return vec!["put each card exiled with it into its owner's hand".to_owned()];
+            }
             if self.exiles_several() {
                 return vec!["return the exiled cards to their owners' hands".to_owned()];
             }

@@ -337,6 +337,12 @@ vellum_card::bit_kinds! {
         /// A card being discarded because of an opponent's spell or ability (`vellum_card`'s
         /// `Replaced::DiscardedByOpponent`). The card's ability works in its owner's hand.
         Discard,
+        /// A move replacement that exiles a card instead and links it to its permanent, one of
+        /// whose abilities refers to the cards "exiled with" it (`vellum_card`'s
+        /// `Rewrite::ToZone` of exile on a face that
+        /// [reads them](vellum_card::Face::reads_exiled_with)). Each such card also has
+        /// [`ReplacementKind::Move`] and [`ReplacementKind::MoveChoice`].
+        ExileLink,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

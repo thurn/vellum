@@ -161,7 +161,7 @@ enum Source<S> {
 /// The new destination, the counter the move itself puts on the object, whether the
 /// object is revealed and its new zone, its owner's library, shuffled
 /// ([`Rewrite::RevealAndShuffleIntoLibrary`]), and the permanent whose ability does something
-/// more once it is exiled ([`Rewrite::ExileLinked`]).
+/// more once it is exiled ([`Rewrite::ExileLinked`]), or only links the card to its permanent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Destination<S> {
     zone: Zone,
@@ -506,7 +506,12 @@ fn static_destinations<'a, L: Layout>(
             }
             crate::coverage::hit(a);
             // Each such ability exiles it with its own permanent, so each is another result.
-            let linked = matches!(a.replacement(), Some(r) if r.rewrite == Rewrite::ExileLinked);
+            // So does "exile it instead" of a permanent with an ability about "cards exiled
+            // with" it (see CR 607.2b).
+            let rewrite = a.replacement().map(|r| r.rewrite);
+            let linked = rewrite == Some(Rewrite::ExileLinked)
+                || rewrite == Some(Rewrite::ToZone(Zone::Exile))
+                    && may_replace(s, t, p, ReplacementKind::ExileLink);
             let then = linked.then_some((p, ability));
             Some((p, ability, Destination { then, ..instead }))
         },

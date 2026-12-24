@@ -65,11 +65,13 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
     {
         return None;
     }
-    // A cast for life from the top of a library is held back as a costly Phyrexian payment is.
-    if p.t.can(Capability::LibraryTop)
-        && let Opt::Cast { slot, costs, .. } = o
+    // A cast for life from the top of a library, or of a card a permanent exiled, is held back
+    // as a costly Phyrexian payment is.
+    if p.t
+        .can_either(Capability::LibraryTop, Capability::CastsExiled)
+        && let Opt::Cast { slot, face, costs } = o
         && costs.is_free()
-        && let Some(life) = vellum_engine::library_life_cost(p.obs.shown(), p.t, p.me, slot)
+        && let Some(life) = vellum_engine::life_cost_for_mana(p.obs.shown(), p.t, p.me, slot, face)
         && p.obs.player(p.me).life().quantity_i64() - i64::from(life) <= 5
     {
         return None;

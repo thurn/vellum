@@ -1286,5 +1286,19 @@
     "scenario": "Sunspine Lynx deals each player damage for their own nonbasic lands",
     "cr": "CR 120.2b (https://yawgatog.com/resources/magic-rules/#R1202b): \"Damage may be dealt as an effect of a spell or ability. The spell or ability will specify which object deals that damage.\"",
     "reason": "XMage looks for the lands in the range of influence of Sunspine Lynx itself rather than of its controller, which finds none in a game with a limited range, so nobody is dealt damage."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Enduring Courage",
+    "scenario": "an artifact that died as a copy of the creature returns as an enchantment",
+    "cr": "CR 603.10a (https://yawgatog.com/resources/magic-rules/#R60310a): \"Some zone-change triggers look back in time. These are leaves-the-battlefield abilities, abilities that trigger when a player sacrifices a permanent, abilities that trigger when a card leaves a graveyard, and abilities that trigger when an object that all players can see is put into a hand or library.\"",
+    "reason": "XMage does not return a permanent that died as a copy of Enduring Courage: Mirage Mirror stays in the graveyard, although the permanent had the ability and was a creature as it last existed on the battlefield (the ruling of 2024-09-20 says that it returns)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Mindskinner",
+    "scenario": "damage that can't be prevented is dealt, and the cards are milled",
+    "cr": "CR 615.12 (https://yawgatog.com/resources/magic-rules/#R61512): \"Some effects state that damage 'can't be prevented.' If unpreventable damage would be dealt, any applicable prevention effects are still applied to it. Those effects won't prevent any damage, but any additional effects they have will take place. Existing damage prevention shields won't be reduced by damage that can't be prevented.\"",
+    "reason": "XMage's effect for The Mindskinner drops the damage event whether or not it could be prevented, so Frenzied Baloth's combat damage, which can't be prevented, is never dealt."
   }
 ]

@@ -129,6 +129,7 @@ pub(super) fn pay_with_object<L: Layout>(
                     record_paid(s, t, sink, action, paying.chosen)?;
                 }
                 pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
+                link_paid(s, t, sink, action, paying.chosen)?;
                 paying.chosen = Bitboard::EMPTY;
             }
         }
@@ -175,5 +176,24 @@ fn pay_at_least<L: Layout>(
         s.announce_x(count);
     }
     pay_with_all(s, t, sink, action, chosen, c.player, paying.chosen)?;
+    link_paid(s, t, sink, action, paying.chosen)?;
     pay(s, t, sink, c, paying.part + 1)
+}
+
+/// Links the objects that a cost of the spell on top of the stack has just exiled to that spell,
+/// as [`link_exiled`](super::super::delve::link_exiled) does those delve exiles: "As an additional
+/// cost to cast this spell, exile a creature you control", and then "each card exiled with it"
+/// (see CR 607.2q). One test of the action for any other cost.
+#[inline]
+pub(super) fn link_paid<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    action: CostAction,
+    objects: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    if action == CostAction::Exile {
+        super::super::delve::link_exiled(s, t, sink, objects)?;
+    }
+    Ok(())
 }

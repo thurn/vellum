@@ -8,8 +8,8 @@ use crate::mana::Hybrid;
 use crate::{
     Ability, Amount, Assigns, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart,
     CrewPower, Duration, Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost,
-    Modification, Objects, PlayerRules, Players, Prompt, Purpose, RuleChange, Span, SpecIx,
-    Subtype, SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
+    Modification, Objects, PlayerRules, Players, Prompt, Purpose, PutOnto, RuleChange, Span,
+    SpecIx, Subtype, SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
 };
 
 /// The creature subtype and the printed 0/0 black Army token for an amass instruction.
@@ -757,4 +757,28 @@ pub const fn werewolf_back() -> Ability {
     Ability::triggered(&UPKEEP)
         .effect(&TRANSFORM)
         .only_if(&TWO_SPELLS)
+}
+
+/// The card a permanent became as it died, returned as an enchantment and nothing else.
+static AS_AN_ENCHANTMENT: Effect = Effect::PutOntoBattlefield(&PutOnto {
+    objects: Objects::TriggeredOnIn(Zone::Graveyard),
+    under: None,
+    tapped: false,
+    linked: false,
+    attacking: None,
+    counters: &[],
+    changed: &[Modification::SetTypes(Types::ENCHANTMENT)],
+    attacking_if: None,
+});
+
+/// "When this dies, if it was a creature, return it to the battlefield under its owner's control.
+/// It's an enchantment. (It's not a creature.)" Enduring Courage and the other Glimmers of its
+/// cycle say it. It keeps its abilities, and dying as an enchantment later it doesn't return.
+pub const fn returns_as_an_enchantment() -> Ability {
+    Ability::triggered(&Trigger::DIES)
+        .only_if(&Condition::Is(
+            Objects::TriggeredOn,
+            Filter::Types(Types::CREATURE),
+        ))
+        .effect(&AS_AN_ENCHANTMENT)
 }

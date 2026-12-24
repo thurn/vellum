@@ -11,6 +11,7 @@ mod assigns;
 mod blocked_by;
 mod combat;
 mod counter_events;
+mod exiled;
 mod graveyard;
 mod keyed;
 mod library_top;
@@ -625,22 +626,12 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             nth,
         } => spell_cost_neighbours(spells, change, nth),
         G::TriggersAgain { sources, cause } => triggers_again(sources, cause),
-        G::CastExiledWithThis { flash, any_mana } => vec![
-            (
-                format!("flash {}", !flash),
-                G::CastExiledWithThis {
-                    flash: !flash,
-                    any_mana,
-                },
-            ),
-            (
-                format!("any type of mana {}", !any_mana),
-                G::CastExiledWithThis {
-                    flash,
-                    any_mana: !any_mana,
-                },
-            ),
-        ],
+        G::CastExiledWithThis {
+            flash,
+            any_mana,
+            lands,
+            pay_life,
+        } => exiled::neighbours(flash, any_mana, lands, pay_life),
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
         G::AlternativeCost {
             spells,

@@ -21,7 +21,8 @@ use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types, Words
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
 /// ([`Rewrite::Plus`]), or prevent it ("prevent all combat damage that would be dealt to this",
-/// [`Rewrite::PreventAll`]) if it is `preventable`, each where its [`DamageMatch`] accepts the
+/// [`Rewrite::PreventAll`]) if it is `preventable`, or prevent it and have players mill cards
+/// ([`Rewrite::PreventAndMill`]), each where its [`DamageMatch`] accepts the
 /// source, the recipient and whether it is combat damage (see CR 614.1a). Out of line: only a
 /// game with such a card or one that prevents damage to players comes here.
 #[cold]
@@ -40,7 +41,8 @@ pub(super) fn changed<L: Layout>(
                 change @ (Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusAmount(_)
-                | Rewrite::PreventAll),
+                | Rewrite::PreventAll
+                | Rewrite::PreventAndMill(_)),
         } if a.kind() == AbilityKind::Replacement
             && (preventable || change != Rewrite::PreventAll) =>
         {
@@ -65,6 +67,11 @@ pub(super) fn changed<L: Layout>(
                 Change::Plus(n)
             } else if rewrite == Rewrite::PreventAll {
                 Change::PreventAll
+            } else if let Rewrite::PreventAndMill(players) = rewrite {
+                Change::PreventForMill {
+                    players,
+                    prevents: preventable,
+                }
             } else {
                 unreachable!("only damage modifiers were selected")
             };
@@ -383,6 +390,11 @@ pub(super) fn redirected_to<L: Layout>(
 /// leave it less or nothing to count. Against a multiplier or an addition the order changes how
 /// many counters it puts, so the player chooses, offered the ability last.
 ///
+/// An ability that prevents the damage and has players mill that many cards
+/// ([`Change::PreventForMill`]) comes after an effect that prevents all of it, which spares the
+/// affected player the cards. Against a shield of an amount, a multiplier or an addition the
+/// order changes how many cards are milled or what is left of the shield, so the player chooses.
+///
 /// Two redirections send the damage to different permanents, and the one applied last decides
 /// which is dealt it, so the first two are both offered. A third is offered next with whichever
 /// of them was not chosen.
@@ -407,11 +419,13 @@ pub(super) fn choose<L: Layout>(
     let shield = found()
         .find(|c| c.change == Change::PreventSome)
         .filter(|_| for_counters.is_none());
+    let for_mill = found().find(|c| matches!(c.change, Change::PreventForMill { .. }));
     let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
     let kinds = [
         prevention,
         shield,
+        for_mill,
         multiplier,
         plus,
         for_counters,

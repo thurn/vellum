@@ -1,5 +1,7 @@
-//! Damage prevented by an ability of the permanent it would be dealt to, which puts that many
-//! counters on the permanent ([`Replaced::DamageToThis`]).
+//! Damage prevented by an ability with an additional effect that counts it: one of the permanent
+//! it would be dealt to, which puts that many counters on the permanent
+//! ([`Replaced::DamageToThis`]), or one of any permanent, which has players mill that many cards
+//! ([`Rewrite::PreventAndMill`]).
 //!
 //! Implements: CR 615.5
 //!
@@ -8,6 +10,7 @@
 //! The prevention takes place at the time the original event would have happened; the rest of
 //! the effect takes place immediately afterward."
 
+use vellum_card::Players;
 use vellum_kernel::Number as _;
 
 use super::{Candidate, Change, Key};
@@ -15,6 +18,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
 use crate::fixed::Full;
 use crate::game::Game;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::state::{CounterKind, ObjectRef, State};
@@ -34,21 +38,39 @@ pub(crate) struct Row<L: Layout> {
     amount: L::Count,
 }
 
-/// The counters to put for damage dealt at one time. The damage of several sources is one
+/// The cards that one ability has players mill, for the damage it prevented so far.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub(crate) struct Mill<L: Layout> {
+    /// The permanent with the ability, which may leave before the cards are milled.
+    by: ObjectRef<L>,
+    /// Its controller, for whom `players` are read.
+    you: Seat,
+    ability: ObjectAbility,
+    players: Players,
+    amount: L::Count,
+}
+
+/// The counters to put, and the cards to mill, for damage dealt at one time. The damage of several sources is one
 /// event (see CR 510.2), so each ability puts one total once all of it has been dealt or
 /// prevented ([`Prevented::put`]), and a replacement of counters applies to that total once.
 pub(crate) struct Prevented<L: Layout> {
     rows: L::Queue<Option<Row<L>>, MOST>,
+    mills: L::Queue<Option<Mill<L>>, MOST>,
     /// The permanents whose shield counters' prevention effect removed a counter for this damage
     /// ([`super::Damage::shielded`]), which a redirection may send more of it to.
     shielded: Bitboard<L::Slot>,
+    /// The tokens of the stack that is dealing the damage now, each of which would deal the
+    /// amount being replaced, or 1.
+    tokens: u64,
 }
 
 impl<L: Layout> Prevented<L> {
     pub(crate) fn new() -> Self {
         Self {
             rows: Default::default(),
+            mills: Default::default(),
             shielded: Bitboard::EMPTY,
+            tokens: 1,
         }
     }
 
@@ -59,6 +81,12 @@ impl<L: Layout> Prevented<L> {
         s.replacing()
             .is_some_and(|r| r.replaces(ReplacementKind::Damage))
             .then(Self::new)
+    }
+
+    /// Counts the damage prevented from now on once for each of `tokens`, which one replacement of
+    /// the damage of a stack of tokens stands for.
+    pub(crate) fn of_tokens(&mut self, tokens: u64) {
+        self.tokens = tokens;
     }
 
     /// Notes that the shield counters of `on` prevented some of the damage.
@@ -93,7 +121,33 @@ impl<L: Layout> Prevented<L> {
         }))
     }
 
-    /// Puts each ability's counters on its permanent, if it is still on the battlefield.
+    /// Adds `amount` damage that `ability` of the permanent `by.0`, which `by.1` controls, applied
+    /// to, for `players` to mill that many cards. Damage that can't be prevented counts too (see
+    /// CR 615.12).
+    pub(super) fn mill(
+        &mut self,
+        (by, you): (ObjectRef<L>, Seat),
+        ability: ObjectAbility,
+        players: Players,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        let amount = crate::combat::stacks::scale_damage::<L>(amount, self.tokens);
+        let mut mills = self.mills.as_mut_slice().iter_mut().flatten();
+        if let Some(mill) = mills.find(|mill| (mill.by, mill.ability) == (by, ability)) {
+            mill.amount = mill.amount.checked_add(amount).ok_or_else(Full::here)?;
+            return Ok(());
+        }
+        self.mills.push(Some(Mill {
+            by,
+            you,
+            ability,
+            players,
+            amount,
+        }))
+    }
+
+    /// Puts each ability's counters on its permanent, if it is still on the battlefield, and has
+    /// the players of each ability that mills cards mill them, in turn order (see CR 101.4).
     #[cold]
     #[inline(never)]
     pub(crate) fn put(self, game: &mut Game<'_, L>) -> Result<(), Full> {
@@ -102,6 +156,15 @@ impl<L: Layout> Prevented<L> {
                 // The permanent's own ability puts them, so its controller does (see CR 109.5).
                 let by = counters::Putter::effect(game.state.controller(permanent.slot()));
                 counters::add(game, permanent, row.kind, row.amount, by)?;
+            }
+        }
+        for mill in self.mills.iter().flatten() {
+            let each = game.state.players_in_turn_order(game.state.players());
+            for player in each.filter(|&p| crate::filter::is_for(&mill.players, p, mill.you)) {
+                game.sink.enter_source(|| mill.by);
+                let milled = crate::actions::mill::mill(game, player, mill.amount);
+                game.sink.leave();
+                milled?;
             }
         }
         Ok(())

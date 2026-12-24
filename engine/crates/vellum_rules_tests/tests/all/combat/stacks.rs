@@ -6,8 +6,9 @@ use crate::Other as _;
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{draw, gain_life, you};
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, CostPart, Effect, Face, Filter, Governed, Keywords, ManaColor,
-    ManaCost, ManaSet, Players, RuleChange, Subject, Trigger, TriggerEvent, Types, When,
+    Ability, Amount, CardDef, Cost, CostPart, DamageMatch, Effect, Face, Filter, Governed,
+    Keywords, ManaColor, ManaCost, ManaSet, Players, Recipients, Replacement, RuleChange, Subject,
+    Trigger, TriggerEvent, Types, When,
 };
 use vellum_kernel::event::Sink;
 use vellum_kernel::format::Format;
@@ -236,6 +237,38 @@ static RAID_CHECKER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "If a source you control would deal damage to an opponent, prevent that damage and each opponent
+/// mills that many cards", "it deals that much damage plus 2 instead" and "Combat damage can't be
+/// prevented", all on one permanent, so that no order is asked for.
+static MILLER: CardDef = CardDef {
+    name: "Mill Field",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::replacing(&Replacement::prevents_damage_to_mill(
+                &TO_AN_OPPONENT,
+                Players::EachOpponent,
+            )),
+            Ability::replacing(&vellum_card::phrases::damage_plus(&TO_AN_OPPONENT, 2)),
+            Ability::rule_change(&RuleChange {
+                players: Players::EachPlayer,
+                what: Governed::PreventDamage { combat_only: true },
+                when: When::Never,
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static TO_AN_OPPONENT: DamageMatch = DamageMatch {
+    source: Filter::Whose(&Players::You),
+    to: Some(Recipients::Players(Players::EachOpponent)),
+    combat: None,
+};
+
 static TABLE: CardTable = CardTable::new(&[
     &LAND,
     &SOLDIER,
@@ -250,6 +283,7 @@ static TABLE: CardTable = CardTable::new(&[
     &ATTACK_AND_BATCH_WATCHER,
     &PRISON,
     &RAID_CHECKER,
+    &MILLER,
 ]);
 
 const DECK: &Decklist = &[
@@ -261,6 +295,7 @@ const DECK: &Decklist = &[
     (4, "Battle Watcher"),
     (4, "Tax Prison"),
     (4, "Raid Checker"),
+    (4, "Mill Field"),
 ];
 
 struct LargeGame {
@@ -738,4 +773,22 @@ fn trampler_and_deathtouch_scale_lethal_and_kill_exact_count_of_stacked_blockers
     assert_eq!(g.s.multiplicity(blk), 3);
     assert_eq!(g.s.object(blk).damage(), 0);
     assert_eq!(g.s.object(atk).zone(), Zone::Graveyard);
+}
+
+/// Each of five 1/1 tokens is a source of its own: each deals 1 damage plus 2, and the cards
+/// milled for the damage of all five are one total.
+#[test]
+fn damage_milled_for_and_added_to_counts_each_token_of_a_stack() {
+    let mut g = LargeGame::new(8);
+    let (a, d) = (g.attacker, g.defender());
+    g.put_card(a, "Mill Field");
+    let stack = g.put_token_stack(a, &SOLDIER, 5);
+    let library = g.s.library(d).len();
+
+    g.pass_to_attackers();
+    g.pick(DecisionKind::Attacker, Opt::AttackAll(stack));
+    g.finish_attackers();
+    assert!(g.pass_until_end_of_combat_or_over().is_none());
+    assert_eq!(g.s.player(d).life(), 20 - 15);
+    assert_eq!(g.s.library(d).len(), library - 5);
 }

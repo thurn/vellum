@@ -53,6 +53,7 @@ pub mod emblems;
 pub mod entering_ways;
 pub mod equip_costs;
 pub mod exhaust;
+pub mod exiled_and_returned;
 pub mod exiled_by_type;
 pub mod expend;
 pub mod first_of_turn;
@@ -198,6 +199,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     equip_costs::BY_CARD,
     emblems::BY_CARD,
     exhaust::BY_CARD,
+    exiled_and_returned::BY_CARD,
     exiled_by_type::BY_CARD,
     expend::BY_CARD,
     first_of_turn::BY_CARD,

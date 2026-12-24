@@ -11,6 +11,7 @@ use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::Prevented;
 use crate::state::ObjectRef;
 
 /// The lifelink of one source's damage to several recipients at once, gained as one life gain
@@ -30,6 +31,9 @@ pub(crate) struct OneGain<L: Layout> {
     /// The damage, replaced but not yet dealt, while a permanent is dealt damage in place of
     /// others.
     gathered: Option<Box<Gathered<L>>>,
+    /// What abilities count of the damage they prevented, one total for all of it (see CR 615.5),
+    /// while a permanent replaces damage.
+    prevented: Option<Box<Prevented<L>>>,
 }
 
 impl<L: Layout> OneGain<L> {
@@ -45,8 +49,45 @@ impl<L: Layout> OneGain<L> {
                 .hears(crate::replacement::event::EventKind::DealtTotal)
                 .then_some((None, L::Count::ZERO)),
             gain: None,
-            gathered: Gathered::while_redirecting(game, false),
+            gathered: None,
+            prevented: None,
         }
+        .while_replacing(game)
+    }
+
+    /// Keeps the lists that a permanent that replaces damage needs, while there is one.
+    #[inline]
+    fn while_replacing(self, game: &Game<'_, L>) -> Self {
+        if crate::replacement::may_replace_damage(game.state()) {
+            return self.replacing(game);
+        }
+        self
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn replacing(self, game: &Game<'_, L>) -> Self {
+        Self {
+            gathered: Gathered::while_redirecting(game, false),
+            prevented: Prevented::while_replacing(game.state()).map(Box::new),
+            ..self
+        }
+    }
+
+    /// Goes on with what was prevented of another source's damage dealt at the same time
+    /// ([`OneGain::take_prevented`]).
+    #[inline]
+    pub(crate) fn after(&mut self, prevented: Option<Box<Prevented<L>>>) {
+        if prevented.is_some() {
+            self.prevented = prevented;
+        }
+    }
+
+    /// What was prevented, for a caller that deals the damage of several sources at the same time
+    /// and has [`Prevented::put`] done once.
+    #[inline]
+    pub(crate) fn take_prevented(&mut self) -> Option<Box<Prevented<L>>> {
+        self.prevented.take()
     }
 
     /// What is lethal to `to` before the damage of [`OneGain::deal`], for [`Excess::note`]. While
@@ -81,7 +122,8 @@ impl<L: Layout> OneGain<L> {
         } else if self.keeps {
             self.deal_keeping(game, source, to, amount)?
         } else {
-            let (dealt, to, _) = dealt(game, source, to, amount, false, false, None)?;
+            let together = self.prevented.as_deref_mut();
+            let (dealt, to, _) = dealt(game, source, to, amount, false, false, together)?;
             (dealt, to)
         };
         if let Some((from, total)) = &mut self.total {
@@ -100,8 +142,9 @@ impl<L: Layout> OneGain<L> {
         to: Recipient<L>,
         amount: L::Count,
     ) -> Result<(L::Count, Recipient<L>), Full> {
+        let together = self.prevented.as_deref_mut();
         let (dealt, to, _, lifelink) =
-            dealt_gaining::<L, false>(game, source, to, amount, false, false, None)?;
+            dealt_gaining::<L, false>(game, source, to, amount, false, false, together)?;
         if let Some(controller) = lifelink {
             let (_, total) = self.gain.get_or_insert((controller, L::Count::ZERO));
             *total = total.checked_add(dealt).ok_or_else(Full::here)?;
@@ -147,6 +190,9 @@ impl<L: Layout> OneGain<L> {
     ) -> Result<(), Full> {
         if let Some(mut gathered) = self.gathered.take() {
             self.deal_gathered(game, &mut gathered, excess)?;
+        }
+        if let Some(prevented) = self.prevented.take() {
+            prevented.put(game)?;
         }
         if let Some((controller, amount)) = self.gain {
             life::gain(game, controller, amount.to_layout().ok_or_else(Full::here)?)?;

@@ -7,9 +7,7 @@
 //! [CR 702.66a]: https://yawgatog.com/resources/magic-rules/#R70266a
 
 use crate::bitboard::Bitboard;
-use crate::card::{
-    Castings, Chosen, CostAction, CostPart, Face, FaceIx, Keywords, Measure, Objects,
-};
+use crate::card::{Castings, Chosen, CostAction, CostPart, Face, FaceIx, Keywords, Measure};
 use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -20,7 +18,6 @@ use crate::objects::linked::link;
 use crate::replacement::event::Sink;
 use crate::state::{Casting, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
-use vellum_card::Node;
 use vellum_card::mana::HybridCounts as _;
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::LinkKind;
@@ -285,8 +282,8 @@ pub(super) fn delve_most<S: SlotId>(
     u8::try_from(cards.count().saturating_sub(held)).unwrap_or(u8::MAX)
 }
 
-/// Links `cards`, which delve has just exiled for the spell on top of the stack, to that
-/// spell, so that the spell, and the permanent it becomes, can read them as the cards
+/// Links `cards`, which delve or a cost to exile objects has just exiled for the spell on top of
+/// the stack, to that spell, so that the spell, and the permanent it becomes, can read them as the cards
 /// "exiled with" it ([`Objects::ExiledWithThis`]), as Murktide Regent's "enters with a +1/+1
 /// counter on it for each instant and sorcery card exiled with it" does
 /// ([CR 607.2q](https://yawgatog.com/resources/magic-rules/#R6072q)): "If a permanent spell has
@@ -311,7 +308,7 @@ pub(super) fn link_exiled<L: Layout>(
         return Ok(());
     };
     let face = t.def(entry.card()).face(entry.face());
-    if !t.can(Capability::PaysWithObjects) || !reads_exiled_with(face) {
+    if !t.can(Capability::PaysWithObjects) || !face.reads_exiled_with() {
         return Ok(());
     }
     let exiled = cards & s.in_zone(Zone::Exile);
@@ -321,15 +318,4 @@ pub(super) fn link_exiled<L: Layout>(
         spell,
         LinkKind::ExiledWith,
     )
-}
-
-/// Whether an ability of `face`, or one it grants, refers to the cards exiled with its object.
-fn reads_exiled_with(face: &Face) -> bool {
-    let mut reads = false;
-    for ability in face.abilities.iter().chain(face.grants) {
-        ability.walk(&mut |node| {
-            reads |= matches!(node, Node::Objects(Objects::ExiledWithThis));
-        });
-    }
-    reads
 }

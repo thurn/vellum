@@ -254,6 +254,11 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 if zone == Zone::Battlefield {
                     mask = mask | ReplacementKind::Entry;
                 }
+                // The card exiled is linked to this permanent (see CR 607.2b), so this exile
+                // differs from another permanent's.
+                if instead == Zone::Exile && def.faces.iter().any(vellum_card::Face::reads_exiled_with) {
+                    mask = mask | ReplacementKind::ExileLink | ReplacementKind::MoveChoice;
+                }
             }
             (Replaced::PutInto(_, zone), Rewrite::ToZoneWithCounter(Zone::Exile, _))
                 if zone != Zone::Exile =>
@@ -331,6 +336,11 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
                 damage_recipients(matching.to)?;
+                mask = mask | ReplacementKind::Damage;
+            }
+            (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
+                damage_recipients(matching.to)?;
+                reads_players(players)?;
                 mask = mask | ReplacementKind::Damage;
             }
             // A redirection (see CR 614.9) is to the permanent with the ability or its host.
@@ -436,6 +446,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
+                | Rewrite::PreventAndMill(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary
