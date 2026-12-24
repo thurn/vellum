@@ -342,7 +342,11 @@
     "Endure and fabricate": {
       "recording": "endure-another",
       "at": "end",
-      "shows": "button \"Put 3 +1/+1 counters on Grizzly Bears.\""
+      "do": [
+        "press button \"View Battlefield\"",
+        "step 600ms"
+      ],
+      "shows": "mark \"selected\""
     },
     "Tiered modes": {
       "recording": "fire-magic/firaga-costs-six-mana-and-deals-three-to-each-creature-0",
