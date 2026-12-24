@@ -405,7 +405,11 @@ def discard(node: Node, build: Build) -> tuple[str, list[str]]:
     count = costs.count_of(node)
     value = node.take("filter")
     if value is None:
-        raise Unsupported("cost: discard of several cards", "Discard.count")
+        if count != 1:
+            raise Unsupported("cost: discard of several cards", "Discard.count")
+        raise Unsupported(
+            'cost: the Oracle text does not say "Discard a card"', "Discard@wording"
+        )
     read = read_filter(value, build, "cost filter", "Hand")
     confirm(build, "Discard", count, read, "cost filter")
     if count == 1:
