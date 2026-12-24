@@ -138,6 +138,7 @@ pub const TWO_KINDS_ON_ARRIVAL: &[Scenario] = &[
 /// controller of the source.
 pub const PREVENTED_THIS_WAY: &[Scenario] = &[
     Scenario::new("Damage a shield prevents is dealt to its source's controller and drawn")
+        .interaction(&[BOLT])
         .at(2, P1, TurnStep::PrecombatMain)
         .hand(P0, &[FORWARD])
         .hand(P1, &[BOLT])
@@ -180,6 +181,7 @@ pub const PREVENTED_THIS_WAY: &[Scenario] = &[
             stack(0),
         ]),
     Scenario::new("Damage that can't be prevented is dealt, and the shield answers nothing")
+        .interaction(&[UNPREVENTABLE])
         .at(2, P1, TurnStep::PrecombatMain)
         .hand(P0, &[FORWARD])
         .library(P0, &[names::ISLAND; 5])
