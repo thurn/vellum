@@ -2,10 +2,10 @@
 //! ([`Objects`]), how many ([`Amount`]).
 
 use super::filters::{Kind, zone_name, zone_of};
-use super::words::{counted, list};
+use super::words::list;
 use super::{Attached, Ctx};
 use crate::characteristics::Types;
-use crate::effect::{Amount, Objects, Players, Span, Tally};
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::SpecIx;

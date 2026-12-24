@@ -2,14 +2,19 @@
 //! control".
 
 use super::super::Ctx;
-use super::super::words::counted;
+use super::super::super::words::counted;
 use crate::effect::{Amount, Players, Span, Tally};
 
 impl Ctx {
     /// A number of things: "a card", "two cards", "X cards", "that many cards", "a card for
     /// each creature you control".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
-    pub(in crate::render) fn count_of(&mut self, amount: Amount, singular: &str, plural: &str) -> String {
+    pub(in crate::render) fn count_of(
+        &mut self,
+        amount: Amount,
+        singular: &str,
+        plural: &str,
+    ) -> String {
         if self.says_x(amount) {
             return format!("X {plural}");
         }
@@ -28,7 +33,7 @@ impl Ctx {
             // counters on this creature" after "whenever you gain life".
             Amount::ThatMany | Amount::Carried => format!("that many {plural}"),
             Amount::Plus(n, Amount::ThatMany) => {
-                format!("that many {plural} plus {}", super::words::number(n))
+                format!("that many {plural} plus {}", super::super::words::number(n))
             }
             Amount::ThoseOf(players) => {
                 let who = match players {
@@ -56,12 +61,12 @@ impl Ctx {
                 };
                 format!(
                     "{} for each of those permanents {who} controlled",
-                    super::words::with_article(singular)
+                    super::super::words::with_article(singular)
                 )
             }
             Amount::Count(objects) => format!(
                 "{} for each {}",
-                super::words::with_article(singular),
+                super::super::words::with_article(singular),
                 self.one_of_counted(*objects)
             ),
             // "Create two 1/1 green Saproling creature tokens for each card of the chosen type
@@ -74,38 +79,38 @@ impl Ctx {
             // "For each creature blocking it beyond the first" (rampage's count).
             Amount::Blockers { of, beyond } => format!(
                 "{} for each creature {}",
-                super::words::with_article(singular),
+                super::super::words::with_article(singular),
                 self.blocking(of, beyond)
             ),
             Amount::PlayersAttacked => format!(
                 "{} for each opponent you attacked with a creature this combat",
-                super::words::with_article(singular),
+                super::super::words::with_article(singular),
             ),
             // Skullmulcher's "draw a card for each creature it devoured".
             Amount::Devoured(objects) => format!(
                 "{} for each creature {} devoured",
-                super::words::with_article(singular),
+                super::super::words::with_article(singular),
                 self.objects(objects)
             ),
             // "Draw a card for each card you've discarded this turn."
             Amount::Tally(Players::You, Tally::CardsDiscarded, Span::ThisTurn) => format!(
                 "{} for each card you've discarded this turn",
-                super::words::with_article(singular)
+                super::super::words::with_article(singular)
             ),
             // Season of Loss's "Draw a card for each creature that died under your control this
             // turn."
             Amount::Tally(Players::You, Tally::CreaturesDied, Span::ThisTurn) => format!(
                 "{} for each creature that died under your control this turn",
-                super::words::with_article(singular)
+                super::super::words::with_article(singular)
             ),
             Amount::PlayersWho(players, condition) => format!(
                 "{} for each {}",
-                super::words::with_article(singular),
+                super::super::words::with_article(singular),
                 self.players_who(players, *condition).0
             ),
             Amount::TimesKicked => format!(
                 "{} for each time it was kicked",
-                super::words::with_article(singular)
+                super::super::words::with_article(singular)
             ),
             // Fungal Sprouting's "create X 1/1 green Saproling creature tokens, where X is the
             // greatest power among creatures you control".
