@@ -231,6 +231,7 @@ impl Ctx {
 
     /// What a resolving spell's continuous effect does, its parts in one sentence with its
     /// subject once ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)).
+    #[allow(clippy::too_many_lines)] // One pass over the parts of one sentence.
     pub(super) fn modify(&mut self, objects: Objects, modifications: &[Modification]) -> String {
         // A group gaining keywords and a bonus based on its own size names the group twice.
         if let [

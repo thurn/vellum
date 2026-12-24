@@ -18,10 +18,17 @@ impl Ctx {
     ) -> Option<(String, usize)> {
         let mut words = Vec::new();
         for (at, modification) in modifications.iter().enumerate() {
-            let word = match modification {
-                Modification::SetSubtypeWord(word) if at == 0 => word,
-                Modification::AddSubtypeWord(word) if at > 0 => word,
-                _ => break,
+            // The first replaces the creature types, and the rest are added to it.
+            let word = if at == 0
+                && let Modification::SetSubtypeWord(word) = modification
+            {
+                word
+            } else if at > 0
+                && let Modification::AddSubtypeWord(word) = modification
+            {
+                word
+            } else {
+                break;
             };
             let subtype = word.read(&self.words);
             if !subtype.card_type().contains(Types::CREATURE) {
