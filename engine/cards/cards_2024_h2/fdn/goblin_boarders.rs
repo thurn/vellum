@@ -4,6 +4,7 @@
 //!
 //! Raid — This creature enters with a +1/+1 counter on it if you attacked this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

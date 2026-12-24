@@ -5,6 +5,7 @@
 //! Raid — When this creature enters, if you attacked this turn, this creature deals 2 damage to any
 //! target.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

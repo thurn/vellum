@@ -5,6 +5,7 @@
 //! Raid — When this creature enters, if you attacked this turn, exile the top two cards of your
 //! library. Choose one of them. Until the end of your next turn, you may play that card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

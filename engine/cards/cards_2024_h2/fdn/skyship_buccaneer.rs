@@ -5,6 +5,7 @@
 //! Flying
 //! Raid — When this creature enters, if you attacked this turn, draw a card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
