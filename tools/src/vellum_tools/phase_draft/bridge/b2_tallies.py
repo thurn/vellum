@@ -33,6 +33,8 @@ this turn") are the tally compared with 1.
 
 from __future__ import annotations
 
+import re
+
 from ..build import Build
 from ..node import Node, Unsupported
 from ..registry import CONDITIONS, GATES, QUANTITIES, Modifier, Reader
@@ -140,6 +142,11 @@ def spells_cast_this_turn(node: Node, build: Build) -> str:
     return tally("You", "SpellsCast", "ThisTurn")
 
 
+ONE_OPPONENT_HOLDS: re.Pattern[str] = re.compile(
+    r"\ban opponent controls (?:\w+ or more|at least|no |\w+ or fewer)", re.IGNORECASE
+)
+
+
 def compared(node: Node, build: Build) -> str:
     """`QuantityComparison`: one amount held against another."""
     cast = b13_tallies.cast_of_kind(node, build)
@@ -156,6 +163,14 @@ def compared(node: Node, build: Build) -> str:
         )
     lhs = b13_amounts.side(node.take("lhs"), build)
     rhs = b13_amounts.side(node.take("rhs"), build)
+    # "An opponent controls four or more lands" asks it of one opponent, and a count of
+    # every opponent's lands adds them up.
+    if lhs.startswith("Amount::Count(") and "Players::EachOpponent" in lhs:
+        if ONE_OPPONENT_HOLDS.search(build.description):
+            raise Unsupported(
+                "QuantityComparison: what one opponent controls",
+                "condition.lhs:an_opponent_controls",
+            )
     return f"Condition::Compare({lhs}, Comparison::{COMPARATORS[comparator]}, {rhs})"
 
 

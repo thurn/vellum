@@ -15,11 +15,15 @@ impl Ctx {
                 zone: Zone::Battlefield,
                 filter,
             }) => {
-                let rest = without_you(*filter)?;
-                Some((
-                    "control",
-                    self.noun(rest, Kind::Permanent).plural(Kind::Permanent),
-                ))
+                let noun = self.noun_without_you(*filter, Kind::Permanent)?;
+                Some(("control", noun.plural(Kind::Permanent)))
+            }
+            Amount::Count(&Objects::Other(&Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            })) => {
+                let noun = self.noun_without_you(filter, Kind::Permanent)?;
+                Some(("control", format!("other {}", noun.plural(Kind::Permanent))))
             }
             Amount::Count(Objects::InZoneOf {
                 zone,

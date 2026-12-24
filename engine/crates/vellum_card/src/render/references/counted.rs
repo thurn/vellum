@@ -2,12 +2,50 @@
 //! control".
 
 use super::super::Ctx;
-use super::super::filters::{Kind, zone_name};
+use super::super::filters::{Kind, Noun, zone_name};
 use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::ids::Zone;
 
+/// Whether `filter` says where or whose the permanents it accepts are, or what they are doing
+/// there, so that a count of them needs no "on the battlefield".
+fn says_where(filter: Filter) -> bool {
+    if let Filter::All(parts) | Filter::AnyOf(parts) = filter {
+        parts.iter().any(|&p| says_where(p))
+    } else if let Filter::Not(inner) = filter {
+        !matches!(inner, Filter::OneOf(_)) && says_where(*inner)
+    } else {
+        matches!(
+            filter,
+            Filter::Whose(_)
+                | Filter::Owned(_)
+                | Filter::Attacking
+                | Filter::Blocking
+                | Filter::Blocked
+                | Filter::Unblocked
+                | Filter::AttackedThisTurn
+                | Filter::EnteredThisTurn
+                | Filter::DealtDamageThisTurn
+                | Filter::AttachedTo(_)
+                | Filter::OneOf(_)
+                | Filter::RingBearer(_)
+                | Filter::CrewedByThisThisTurn
+                | Filter::Targets { .. }
+        )
+    }
+}
+
 impl Ctx {
+    /// The noun of what a count counts in `zone`: "Bird on the battlefield", where the
+    /// filter doesn't say whose the Birds are.
+    pub(in crate::render) fn counted_noun(&mut self, zone: Zone, filter: Filter) -> Noun {
+        let mut noun = self.noun(filter, Kind::of_zone(zone));
+        if zone == Zone::Battlefield && !says_where(filter) {
+            noun.before_with("on the battlefield".to_owned());
+        }
+        noun
+    }
+
     /// "For each charge counter on this artifact", as mana is counted by counters: "Add {C}
     /// for each charge counter on this artifact" (Everflowing Chalice).
     pub(in crate::render) fn for_each_counter(
@@ -27,13 +65,14 @@ impl Ctx {
         match objects {
             Objects::All { zone, filter } => {
                 let kind = Kind::of_zone(zone);
-                self.noun(filter, kind).singular_counted(kind)
+                self.counted_noun(zone, filter).singular_counted(kind)
             }
             // "For each other creature you control": `objects` would say "each other
             // creature", and "for each each other creature" repeats the word.
             Objects::Other(&Objects::All { zone, filter }) => {
                 let kind = Kind::of_zone(zone);
-                format!("other {}", self.noun(filter, kind).singular_counted(kind))
+                let noun = self.counted_noun(zone, filter);
+                format!("other {}", noun.singular_counted(kind))
             }
             Objects::InZoneOf {
                 zone,
@@ -107,6 +146,27 @@ impl Ctx {
             | Objects::Everywhere(_)
             | Objects::Paid(_)
             | Objects::Other(_)) => self.objects(other),
+        }
+    }
+
+    /// The objects whose number is taken: "creatures on the battlefield".
+    pub(in crate::render) fn tallied(&mut self, objects: Objects) -> String {
+        if let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+        {
+            let noun = self.counted_noun(Zone::Battlefield, filter);
+            noun.plural(Kind::Permanent)
+        } else if let Objects::Other(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = objects
+        {
+            let noun = self.counted_noun(Zone::Battlefield, filter);
+            format!("other {}", noun.plural(Kind::Permanent))
+        } else {
+            self.counted_objects(objects)
         }
     }
 }

@@ -183,7 +183,7 @@ impl Ctx {
     pub(super) fn each_of(&mut self, objects: Objects) -> String {
         if let Objects::All { zone, filter } = objects {
             let kind = Kind::of_zone(zone);
-            format!("each {}", self.noun(filter, kind).singular(kind))
+            format!("each {}", self.noun(filter, kind).each_one(kind))
         } else {
             self.objects(objects)
         }

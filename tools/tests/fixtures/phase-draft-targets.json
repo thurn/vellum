@@ -189,7 +189,7 @@
     "target_prompt": null
    }
   ],
-  "oracle_text": "Choose one \u2014\n\u2022 Destroy target blue permanent.\n\u2022 Return target Island to its owner's hand.",
+  "oracle_text": "Choose one —\n• Destroy target blue permanent.\n• Return target Island to its owner's hand.",
   "static_abilities": [],
   "triggers": []
  },
@@ -235,6 +235,108 @@
    }
   ],
   "oracle_text": "{4}{W}: Return another target creature you control to its owner's hand.",
+  "static_abilities": [],
+  "triggers": []
+ },
+ "amrou scout": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 4,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "type": "Tap"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{4}, {T}: Search your library for a Rebel permanent card with mana value 3 or less, put it onto the battlefield, then shuffle.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "filter": {
+      "controller": null,
+      "properties": [
+       {
+        "comparator": "LE",
+        "type": "Cmc",
+        "value": {
+         "type": "Fixed",
+         "value": 3
+        }
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Permanent",
+       {
+        "Subtype": "Rebel"
+       }
+      ]
+     },
+     "reveal": false,
+     "type": "SearchLibrary"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": "Library",
+      "owner_library": false,
+      "target": {
+       "type": "Any"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Shuffle"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "oracle_text": "{4}, {T}: Search your library for a Rebel permanent card with mana value 3 or less, put it onto the battlefield, then shuffle.",
   "static_abilities": [],
   "triggers": []
  },
@@ -796,7 +898,7 @@
    },
    {
     "date": "2008-05-01",
-    "text": "If an effect reduces the cost to cast a spell by an amount of generic mana, it applies to a monocolored hybrid spell only if you\u2019ve chosen a method of paying for it that includes generic mana."
+    "text": "If an effect reduces the cost to cast a spell by an amount of generic mana, it applies to a monocolored hybrid spell only if you’ve chosen a method of paying for it that includes generic mana."
    }
   ],
   "scryfall_oracle_id": "cf94cafc-527e-4b27-8a28-7807435aaccf",
@@ -1188,6 +1290,63 @@
   "static_abilities": [],
   "triggers": []
  },
+ "clot sliver": {
+  "abilities": [],
+  "oracle_text": "All Slivers have \"{2}: Regenerate this permanent.\"",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature",
+      {
+       "Subtype": "Sliver"
+      }
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "All Slivers have \"{2}: Regenerate ~.\"",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "definition": {
+       "condition": null,
+       "cost": {
+        "cost": {
+         "generic": 2,
+         "shards": [],
+         "type": "Cost"
+        },
+        "type": "Mana"
+       },
+       "description": "{2}: Regenerate ~.",
+       "duration": null,
+       "effect": {
+        "target": {
+         "type": "SelfRef"
+        },
+        "type": "Regenerate"
+       },
+       "forward_result": false,
+       "kind": "Activated",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "type": "GrantAbility"
+     }
+    ]
+   }
+  ],
+  "triggers": []
+ },
  "crush": {
   "abilities": [
    {
@@ -1380,6 +1539,44 @@
     "modifications": []
    }
   ],
+  "triggers": []
+ },
+ "pounce": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Target creature you control fights target creature you don't control.",
+    "duration": null,
+    "effect": {
+     "subject": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "target": {
+      "controller": "Opponent",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Fight"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "oracle_text": "Target creature you control fights target creature you don't control. (Each deals damage equal to its power to the other.)",
+  "static_abilities": [],
   "triggers": []
  },
  "raise dead": {
@@ -1597,6 +1794,118 @@
     ]
    }
   ],
+  "triggers": []
+ },
+ "tectonic edge": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "type": "Tap"
+    },
+    "description": "{T}: Add {C}.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Colorless"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "is_mana_ability": true,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "data": {
+       "condition": {
+        "comparator": "GE",
+        "lhs": {
+         "qty": {
+          "filter": {
+           "controller": "Opponent",
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            "Land"
+           ]
+          },
+          "type": "ObjectCount"
+         },
+         "type": "Ref"
+        },
+        "rhs": {
+         "type": "Fixed",
+         "value": 4
+        },
+        "type": "QuantityComparison"
+       }
+      },
+      "type": "RequiresCondition"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 1,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "count": 1,
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{1}, {T}, Sacrifice ~: Destroy target nonbasic land. Activate only if an opponent controls four or more lands.",
+    "duration": null,
+    "effect": {
+     "cant_regenerate": false,
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "NotSupertype",
+        "value": "Basic"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ]
+     },
+     "type": "Destroy"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "oracle_text": "{T}: Add {C}.\n{1}, {T}, Sacrifice this land: Destroy target nonbasic land. Activate only if an opponent controls four or more lands.",
+  "static_abilities": [],
   "triggers": []
  },
  "terror": {

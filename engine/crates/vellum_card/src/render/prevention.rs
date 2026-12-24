@@ -60,7 +60,7 @@ impl Ctx {
         {
             format!(
                 "damage equal to the number of {}",
-                self.counted_objects(*objects)
+                self.tallied(*objects)
             )
         } else {
             self.quantity(amount, "damage")
@@ -165,7 +165,8 @@ impl Ctx {
                 self.objects(Objects::Target(b))
             }
             Recipients::Both(players, objects) => {
-                format!("{} and {}", self.objects(objects), self.player(players))
+                // "Each creature and each player".
+                format!("{} and {}", self.each_of(objects), self.player(players))
             }
             Recipients::PlayersWho(players, condition) => {
                 let (one, _) = self.players_who(players, *condition);

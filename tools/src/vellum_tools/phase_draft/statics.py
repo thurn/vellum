@@ -13,13 +13,14 @@ from __future__ import annotations
 
 import re
 from functools import cache
+from typing import cast
 
 from .. import catalogs
 from .amounts import condition as read_condition
 from .build import Ability, Build
 from .compose import ability as read_ability
 from .ability_conditions import gate, gated
-from .node import COLORS, TYPES, Node, Unsupported, items, node_kind, number, tag
+from .node import COLORS, TYPES, Json, Node, Unsupported, items, node_kind, number, tag
 from .registry import (
     CONDITIONS,
     DURATIONS,
@@ -242,6 +243,17 @@ def permanent_filter(node: Node, build: Build, kind: str) -> str:
     return parts[0] if len(parts) == 1 else f"Filter::All(&[{', '.join(parts)}])"
 
 
+def every_one(node: Node, description: str) -> None:
+    """ "All Slivers" is every Sliver, where Phase also asks for a creature: drops that."""
+    types = items(node.fields.get("type_filters", []))
+    if len(types) != 2 or types[0] != "Creature" or tag(types[1]) == "Non":
+        return
+    entry = types[1]
+    named = cast(Json, entry).get("Subtype") if isinstance(entry, dict) else None
+    if isinstance(named, str) and re.search(rf"\b[Aa]ll {named}s\b", description):
+        node.fields["type_filters"] = types[1:]
+
+
 def static_objects(value: object, build: Build) -> str:
     """The `Objects` a static ability's `affected` names, all the time and never a target:
     `SelfRef` is the permanent itself, a `Typed` filter the permanents it accepts (less
@@ -270,6 +282,7 @@ def static_objects(value: object, build: Build) -> str:
         node.take("properties")
         node.finish()
         return "Objects::AttachedTo"
+    every_one(node, build.description)
     other = {"type": "Another"} in properties
     node.fields["properties"] = [p for p in properties if p != {"type": "Another"}]
     objects = f"permanents({permanent_filter(node, build, 'static_affected')})"

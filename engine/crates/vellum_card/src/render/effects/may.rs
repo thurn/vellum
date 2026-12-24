@@ -79,10 +79,8 @@ impl Ctx {
             // Only the main verb: a quoted ability keeps its own.
             if matches!(effect, Effect::Modify { .. })
                 && let Some(first) = clauses.first_mut()
-                && let Some(verb) = first.find(" becomes ")
-                && first.find('"').is_none_or(|quote| verb < quote)
             {
-                *first = first.replacen(" becomes ", " become ", 1);
+                *first = bare_verbs(first);
             }
         } else if player != Players::You
             && matches!(
@@ -119,4 +117,21 @@ impl Ctx {
         }
         clauses
     }
+}
+
+/// The verbs of "may have it ..." in their bare form: "you may have target creature get +2/+0
+/// and gain deathtouch". A quoted ability keeps its own.
+fn bare_verbs(clause: &str) -> String {
+    let (said, quoted) = clause.split_at(clause.find('"').unwrap_or(clause.len()));
+    let mut said = said.to_owned();
+    for (verb, bare) in [
+        (" becomes ", " become "),
+        (" gets ", " get "),
+        (" gains ", " gain "),
+        (" has ", " have "),
+        (" loses ", " lose "),
+    ] {
+        said = said.replacen(verb, bare, 1);
+    }
+    said + quoted
 }
