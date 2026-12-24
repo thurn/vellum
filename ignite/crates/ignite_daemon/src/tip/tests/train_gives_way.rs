@@ -7,6 +7,7 @@ use super::deferred::{promoting, round, ship};
 use super::undo::UNDO;
 use super::*;
 use crate::idle::IdleJobVerb;
+use crate::land::attribution;
 use crate::main::NativeSweep;
 use crate::steps::{Activity, Kind, Steps, Work};
 use ignite_core::protocol::client::{Reply, Request};
@@ -212,8 +213,16 @@ fn idle_work_starts_no_command_while_a_train_verifies_on_the_machine() {
             args: vec!["explore".into(), "seeds".into()],
             ..sweep.clone()
         };
+        let search = Request {
+            verb: attribution::NAME.into(),
+            ..job.clone()
+        };
         let mut handles = Vec::new();
-        for (name, request) in [(NativeSweep::NAME, sweep), (IdleJobVerb::NAME, job)] {
+        for (name, request) in [
+            (NativeSweep::NAME, sweep),
+            (IdleJobVerb::NAME, job),
+            (attribution::NAME, search),
+        ] {
             let verb = Busy {
                 name,
                 started: Mutex::new(started.clone()),
@@ -223,7 +232,7 @@ fn idle_work_starts_no_command_while_a_train_verifies_on_the_machine() {
             starts.recv_timeout(HANG).unwrap();
         }
         // The round's checks do not finish before the idle work has stopped.
-        let expected = if overdue { 1 } else { 2 };
+        let expected = if overdue { 2 } else { 3 };
         let seen = Arc::new(Mutex::new(Vec::new()));
         let (during, stops) = (seen.clone(), Mutex::new(stops));
         work.before_batches.lock().unwrap().insert(
@@ -241,8 +250,8 @@ fn idle_work_starts_no_command_while_a_train_verifies_on_the_machine() {
 
         let mut seen = seen.lock().unwrap().clone();
         seen.sort_unstable();
-        let both = [IdleJobVerb::NAME, NativeSweep::NAME];
-        assert_eq!(seen, both[..expected]);
+        let all = [IdleJobVerb::NAME, attribution::NAME, NativeSweep::NAME];
+        assert_eq!(seen, all[..expected]);
         let sweep = server.steps().by_handle(&handles[0]);
         assert_eq!(sweep.is_some_and(|a| !a.stop_requested()), overdue);
         server.stop_internal(&handles[0]);

@@ -7,9 +7,9 @@ use std::thread;
 use ignite_core::capacity::BYTES_PER_GB;
 use ignite_core::ids::TreeId;
 use ignite_core::traits::{Error, Result};
-use ignite_store::local::{rows, trees as store};
+use ignite_store::local::{builds, rows, trees as store};
 
-use super::super::{Seeding, Trees, disk, store_error};
+use super::super::{Kind, Seeding, Trees, disk, head, store_error};
 use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive, volume_space};
 
 /// Minimum free disk space a single-tree checkout (`checkout_only`, such as a cloud container)
@@ -172,7 +172,16 @@ impl Trees {
             .deferred
             .entry(tree.clone())
             .or_insert(now);
-        let may_defer = now.seconds_since(since) < DEFERRAL_SECONDS;
+        // A cleanup that would keep the builds in use is not worth waiting for either.
+        let keep_builds = matches!(mode, disk::CleanupMode::Routine) && self.builds_in_use(&row)?;
+        let mode = if keep_builds {
+            disk::CleanupMode::KeepBuilds {
+                hard: hard_ceiling(limit),
+            }
+        } else {
+            mode
+        };
+        let may_defer = keep_builds || now.seconds_since(since) < DEFERRAL_SECONDS;
         let may_defer = bytes <= hard_ceiling(limit) && has_headroom && may_defer;
         let Some(mut guard) = self.guard_for_cleanup(tree, &row, may_defer, room, stopped)? else {
             return Ok(());
@@ -187,16 +196,18 @@ impl Trees {
         }
         let step_label = match mode {
             disk::CleanupMode::Headroom => format!("cleaning {tree} under disk pressure"),
-            disk::CleanupMode::Routine | disk::CleanupMode::DiskPressure => {
+            disk::CleanupMode::Routine
+            | disk::CleanupMode::KeepBuilds { .. }
+            | disk::CleanupMode::DiskPressure => {
                 format!("cleaning {tree} under its build ceiling")
             }
         };
         let _step = crate::steps::during(step_label);
         let reason = match mode {
             disk::CleanupMode::Headroom => "to restore disk headroom",
-            disk::CleanupMode::Routine | disk::CleanupMode::DiskPressure => {
-                "to enforce the build ceiling"
-            }
+            disk::CleanupMode::Routine
+            | disk::CleanupMode::KeepBuilds { .. }
+            | disk::CleanupMode::DiskPressure => "to enforce the build ceiling",
         };
         let mut passes = Vec::new();
         let mut released = 0_u64;
@@ -216,9 +227,32 @@ impl Trees {
             },
         );
         let family = (!passes.is_empty()).then(|| passes.join(","));
-        self.record_tree_event(&self.lock(), tree, "clean", family, Some(released), None);
+        // A tree that keeps its builds can have nothing left to trim at each of a round's builds.
+        if family.is_some() || !keep_builds {
+            self.record_tree_event(&self.lock(), tree, "clean", family, Some(released), None);
+        }
         result?;
         Ok(())
+    }
+
+    /// Whether `row` is a landing tree that holds a build of the commit it has checked out, which
+    /// the gate or tip round there may still need. On December 24, 2026 the first round of train
+    /// 35 built a test product at 3:20 AM Pacific, a cleanup at 3:33 AM deleted it, and the round
+    /// spent 330 seconds building it again at 4:18 AM, before the one check that used it. The
+    /// first build at another commit cleans the tree in full.
+    fn builds_in_use(&self, row: &rows::Tree) -> Result<bool> {
+        if row.kind != Kind::Landing.as_str() {
+            return Ok(false);
+        }
+        let Some(at) = head::commit_at(Path::new(&row.path)) else {
+            return Ok(false);
+        };
+        let recorded = builds::all(&self.lock().db).map_err(|error| store_error(&error))?;
+        Ok(recorded.iter().any(|build| {
+            build.tree == row.id
+                && build.outcome == builds::HELD
+                && build.built_commit.as_deref() == Some(at.as_str())
+        }))
     }
 
     /// The exclusive command lock for a cleanup, or `None` when the build goes ahead without one

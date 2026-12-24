@@ -2,6 +2,11 @@
 //! tip failure whose slow reporter handed the search to this faster machine. The hub keeps the
 //! pending search and says which machine runs it. Each attempt runs as an internal verb with
 //! its own tree leases.
+//!
+//! No search runs beside a round that verifies a release train on this machine: none starts,
+//! and the tip loop stops one that was running (`TipLoop::stop_idle_work`). The hub keeps a
+//! stopped search queued. This machine takes it up again after the round, or another does once
+//! a pooled claim lapses, and the probes that had finished are answered from the results cache.
 
 use ignite_core::protocol::hub::RunStage;
 use std::sync::Arc;
@@ -18,7 +23,7 @@ use crate::checks::RunOptions;
 use crate::handles::Waited;
 use crate::server::{Context, Server, Verb, error_reply};
 use crate::steps;
-use crate::tip::{Fresh, bisect, ticketed_landings, with_culprit};
+use crate::tip::{Fresh, TipRoundVerb, bisect, ticketed_landings, with_culprit};
 
 pub(crate) const NAME: &str = "landing-attribution";
 
@@ -74,7 +79,12 @@ impl AttributionVerb {
                     handles.delivered(&search.handle);
                     let retired = search.retired;
                     *active = None;
-                    if reply.exit != Exit::Success && !retired {
+                    // The tip loop stops a search when a train needs the machine.
+                    let stopped = reply
+                        .json
+                        .as_ref()
+                        .is_some_and(|json| json["stopped"] == true);
+                    if reply.exit != Exit::Success && !retired && !stopped {
                         return Err(Error::Io(reply.text));
                     }
                 }
@@ -84,6 +94,10 @@ impl AttributionVerb {
         // A full emergency pauses heavy work, and a search builds and runs checks in landing
         // trees. The hub keeps the search queued until the emergency ends.
         if server.emergency_pausing_loops().is_some() {
+            return Ok(());
+        }
+        // Not asking also leaves a pooled search for another machine to claim.
+        if TipRoundVerb::verifies_train(server) {
             return Ok(());
         }
         *active = match ctx.hub.next_landing_attribution()? {

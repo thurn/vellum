@@ -3690,5 +3690,10 @@
     "label": "A release train puts all of a generation's failures on one repair ticket, also those traced to a landing. On December 24, 2026 train 35 had ten repair tickets, and six repairs landed one at a time from 4:41 to 5:41 AM Pacific, each with a verification of its own, while finished repairs were refused and copied each other's commits.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A historical culprit search neither starts nor goes on beside a round that verifies a release train on the same machine, and a landing tree over its ceiling keeps the builds of the commit it has checked out up to 150% of the ceiling. In the first round of train 35 (December 24, 3:13 to 4:21 AM Pacific), searches built `rust-tests` for 34 minutes of wall-clock time beside the round, and a cleanup at 3:33 AM deleted an `ignite-tests` build that took 330 s to make again.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

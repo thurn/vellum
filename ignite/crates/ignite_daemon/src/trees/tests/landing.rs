@@ -62,10 +62,14 @@ fn with_no_free_landing_tree_the_ticket_tree_is_not_preferred() {
 }
 
 fn hold_build(f: &Fixture, product: &str, updated_at: &str, at: &Commit) {
+    hold_build_in(f, "tree-01", product, updated_at, at);
+}
+
+fn hold_build_in(f: &Fixture, tree: &str, product: &str, updated_at: &str, at: &Commit) {
     ignite_store::local::builds::set(
         &f.trees.lock().db,
         &ignite_store::local::rows::Build {
-            tree: "tree-01".to_owned(),
+            tree: tree.to_owned(),
             product: product.to_owned(),
             packages: "[]".to_owned(),
             hash: "h1".to_owned(),
@@ -349,4 +353,53 @@ fn a_waiting_join_gets_a_released_tree_beside_a_waiting_replay() {
     f.trees.release_landing(&second.tree, Some(&tip)).unwrap();
     assert!(!f.trees.replay_waits());
     assert_eq!(ask("local:T1:replay", "L-40"), Some(second.tree));
+}
+
+/// A round's later checks still need what its first ones built. On December 24, 2026 a cleanup
+/// in the middle of a train's round deleted a test build that the round then made again.
+#[test]
+fn a_landing_tree_over_its_ceiling_keeps_the_builds_of_the_commit_it_holds() {
+    // The commit a build was made at, the bytes in the tree, and whether the build is kept.
+    for (landing, current, bytes, kept) in [
+        (true, true, 140, true),
+        // Past one and a half times the ceiling, even a build in use goes.
+        (true, true, 160, false),
+        // A build of an earlier commit is not in use.
+        (true, false, 140, false),
+        (false, true, 140, false),
+    ] {
+        let f = Fixture::new(1, 2);
+        let (tree, path) = if landing {
+            let lease = f.trees.lease_landing("tip verification", &f.tip());
+            let lease = lease.unwrap().unwrap();
+            (lease.tree, lease.path)
+        } else {
+            let lease = f.lease("T.1", false);
+            (lease.tree, lease.path)
+        };
+        let profile = path.join("out/debug");
+        write(&profile, ".fingerprint/pkg-aaaa/lib-pkg", "1234567890");
+        write(&profile, "deps/libpkg-aaaa.rlib", &"x".repeat(bytes - 10));
+        let cache = "incremental/pkg-aaaa/s-session/query-cache.bin";
+        write(&profile, cache, &"x".repeat(50));
+        let at = if current {
+            f.tip()
+        } else {
+            f.commits[0].clone()
+        };
+        hold_build_in(&f, tree.as_str(), "tests", "2026-12-24T11:20:00.000Z", &at);
+        let clean = |has_headroom| {
+            let size = disk::Size::Logical;
+            f.trees
+                .prepare_build_with_headroom(&tree, 100, has_headroom, size, &|| false)
+                .unwrap();
+        };
+        clean(true);
+        let case = (landing, current, bytes);
+        assert!(!profile.join(cache).exists(), "{case:?}");
+        assert_eq!(profile.join("deps").exists(), kept, "{case:?}");
+        // A volume without room for another build takes the outputs back all the same.
+        clean(false);
+        assert!(!profile.exists(), "{case:?}");
+    }
 }
