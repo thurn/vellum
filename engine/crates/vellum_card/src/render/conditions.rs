@@ -407,6 +407,17 @@ impl Ctx {
                 "the amount of mana spent to cast {subject} was less than its mana value"
             );
         }
+        // "That opponent's speed is greater than each other player's speed".
+        if let (
+            Amount::Speed(player),
+            Comparison::MoreThan,
+            Amount::Most(Players::EachOther(other), &Amount::Speed(Players::You)),
+        ) = (left, comparison, right)
+            && *other == player
+        {
+            let whose = self.speed_owner(player);
+            return format!("{whose} speed is greater than each other player's speed");
+        }
         let phrase = self.tally_condition(left, comparison, right);
         if let Some(phrase) = phrase.or_else(|| self.put_on_this_way(left, comparison, right)) {
             return phrase;
@@ -468,6 +479,14 @@ impl Ctx {
     fn compare_fixed(&mut self, left: Amount, comparison: Comparison, n: u8) -> Option<String> {
         let many = how_many(comparison, n);
         match left {
+            // "Max speed" is speed 4 ([CR 702.179e]).
+            //
+            // [CR 702.179e]: https://yawgatog.com/resources/magic-rules/#R702179e
+            Amount::Speed(players) if comparison == Comparison::AtLeast && n == 4 => {
+                let who = self.player(players);
+                let have = if players == Players::You { "have" } else { "has" };
+                Some(format!("{who} {have} max speed"))
+            }
             Amount::Counters(objects, kind) => {
                 Some(self.counter_condition(objects, kind, comparison, n))
             }

@@ -50,6 +50,10 @@ impl Ctx {
         if let AlsoPays::AbilitiesOfSources(&abilities) = restriction.also
             && matches!(restriction.cast, Filter::AnyOf([]))
         {
+            // "Spend this mana only to activate abilities."
+            if abilities == Filter::Any {
+                return format!("Spend this mana only to activate abilities{rider}.");
+            }
             // "Spend this mana only to activate abilities of artifact sources."
             let sources = self.noun(abilities, Kind::Source).plural(Kind::Source);
             return format!("Spend this mana only to activate abilities of {sources}{rider}.");

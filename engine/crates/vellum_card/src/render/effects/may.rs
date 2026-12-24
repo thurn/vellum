@@ -3,8 +3,9 @@
 
 use super::super::Ctx;
 use super::super::clauses::prefix;
+use crate::continuous::{Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart};
-use crate::effect::{Effect, Players};
+use crate::effect::{Amount, Effect, Players};
 
 impl Ctx {
     /// "You may pay {1}", "you may collect evidence 3" (CR 701.59a), "you may tap two untapped
@@ -30,9 +31,40 @@ impl Ctx {
         vec![self.clause(player, verb, |_| what)]
     }
 
+    /// "You may have the base power and toughness of each other creature you control become
+    /// equal to this creature's power until end of turn": one amount sets both numbers of
+    /// several creatures ([CR 613.4b](https://yawgatog.com/resources/magic-rules/#R6134b)).
+    fn may_have_base_pt_become(&mut self, effect: &Effect) -> Option<String> {
+        let Effect::Modify {
+            objects,
+            modifications: [Modification::SetBasePt(power, toughness)],
+            duration: Duration::EndOfTurn,
+        } = *effect
+        else {
+            return None;
+        };
+        if **power != **toughness
+            || matches!(**power, Amount::Fixed(_) | Amount::X)
+            || !self.is_plural(objects)
+        {
+            return None;
+        }
+        let who = self.objects(objects);
+        let amount = self.amount(**power);
+        Some(format!(
+            "you may have the base power and toughness of {who} become equal to {amount} \
+             until end of turn"
+        ))
+    }
+
     /// "You may draw a card", or "you may have target player draw a card" where the
     /// instruction's own clause did not take the "may".
     pub(super) fn may(&mut self, player: Players, effect: &Effect) -> Vec<String> {
+        if player == Players::You
+            && let Some(clause) = self.may_have_base_pt_become(effect)
+        {
+            return vec![clause];
+        }
         self.may = true;
         let mut clauses = self.effect(effect);
         if std::mem::take(&mut self.may) {

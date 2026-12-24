@@ -3,23 +3,25 @@
 mod casting;
 mod cleave;
 mod intrinsic;
+mod merged;
 use casting::casting_line;
 pub(super) use casting::dashed_cost;
 use intrinsic::{adds_lost_intrinsic_mana, intrinsic_line};
+use merged::merged;
 
 use super::Ctx;
-use super::abilities::{mode_of_shared, part_of_keyword, permissions_using, sentences};
+use super::abilities::{mode_of_shared, part_of_keyword, permissions_using};
 use super::effects::says_nothing;
 use super::identity::ATTACHED_IDENTITY;
 use super::words::{capitalized, keywords, list, mana_set, mana_text};
 use crate::CastingIx;
-use crate::ability::{Ability, AbilityKind, Behavior};
+use crate::ability::{Ability, AbilityKind};
 use crate::characteristics::{Keywords, Types};
 use crate::cost::{CastingOption, Castings, Cost};
 use crate::definition::{CardDef, Face, FaceIx};
 use crate::effect::{Amount, Effect, Players};
 use crate::mana::ManaSet;
-use crate::trigger::{Subject, TriggerEvent};
+use crate::trigger::Subject;
 use crate::words::Words;
 
 const OBJECT_COST_KEYWORDS: Keywords = Keywords::CONVOKE.union(Keywords::DELVE);
@@ -676,116 +678,4 @@ fn printed(ability: &Ability) -> bool {
         || part_of_keyword(ability)
         || delayed
         || silent)
-}
-
-/// Two abilities printed as one paragraph: two triggered abilities of the object with one
-/// effect, "Whenever this permanent enters or attacks, create two ...", or "enters tapped" and
-/// "enters with counters", "This creature enters tapped with a stun counter on it."
-/// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
-fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
-    if before.rule().is_some() && ability.rule().is_some() {
-        if let Some(text) = ctx.combat_only_with(before, ability) {
-            return Some(text);
-        }
-        if let Some(text) = ctx.plays_from_zone(before, ability) {
-            return Some(text);
-        }
-        let first = ctx.paragraph(before);
-        let first = first.trim_end_matches('.');
-        let second = super::words::uncapitalized(&ctx.paragraph(ability));
-        // "Enchanted permanent doesn't untap ... and its activated abilities can't be activated."
-        let second = match second.split_once("'s ") {
-            Some((whose, rest))
-                if super::words::uncapitalized(first).starts_with(&format!("{whose} ")) =>
-            {
-                format!("its {rest}")
-            }
-            _ => second,
-        };
-        return Some(format!("{first} and {second}"));
-    }
-    if let Some(text) = (ctx.layer_and_rule(before, ability))
-        .or_else(|| ctx.enters_tapped_with_counters(before, ability))
-        .or_else(|| ctx.chooses_then_may_pay_life(before, ability))
-        .or_else(|| ctx.looks_then_chooses(before, ability))
-    {
-        return Some(text);
-    }
-    let (Some(first), Some(second)) = (before.trigger(), ability.trigger()) else {
-        return None;
-    };
-    // Two triggers choosing among the same modes are one "Whenever this creature enters or
-    // attacks, choose one —".
-    let same_modes = match (before.modes(), ability.modes()) {
-        (Some(a), Some(b)) => std::ptr::eq(a, b),
-        (None, None) => true,
-        (Some(_), None) | (None, Some(_)) => false,
-    };
-    let same_effect = match (before.body(), ability.body()) {
-        (Behavior::Data(a), Behavior::Data(b)) => std::ptr::eq(a, b),
-        (Behavior::Data(_), Behavior::Custom(_))
-        | (Behavior::Custom(_), Behavior::Data(_) | Behavior::Custom(_)) => false,
-    };
-    let of_this = matches!(first.subject, Subject::This) && matches!(second.subject, Subject::This);
-    let same_other = !of_this
-        && matches!(
-            (first.subject, second.subject),
-            (Subject::Another(_), Subject::Another(_)) | (Subject::A(_), Subject::A(_))
-        )
-        && ctx.trigger_text(first).strip_suffix(&ctx.event_verb(first))
-            == ctx
-                .trigger_text(second)
-                .strip_suffix(&ctx.event_verb(second));
-    if !same_effect
-        || !same_modes
-        || before.targets() != ability.targets()
-        || before.condition().is_some()
-        || ability.condition().is_some()
-    {
-        return None;
-    }
-    // "When this enchantment enters and at the beginning of your upkeep, ..."
-    let enters_and_later = first.is_this(TriggerEvent::Enters)
-        && matches!(second.event, TriggerEvent::Draws(_) | TriggerEvent::Step(_));
-    if !same_other && !enters_and_later && !of_this {
-        return None;
-    }
-    ctx.begin(ability.targets(), ability.trigger());
-    let of_this = of_this && !enters_and_later;
-    let lead = if of_this {
-        let word = if ctx.trigger_text(first).starts_with("whenever ")
-            || ctx.trigger_text(second).starts_with("whenever ")
-        {
-            "whenever"
-        } else {
-            "when"
-        };
-        let (one, other) = (ctx.event_verb(first), ctx.event_verb(second));
-        format!("{word} {} {one} or {other}", ctx.this)
-    } else if same_other {
-        format!("{} or {}", ctx.trigger_text(first), ctx.event_verb(second))
-    } else {
-        format!(
-            "{} and {}",
-            ctx.trigger_text(first),
-            ctx.trigger_text(second)
-        )
-    };
-    // The lead names the object, so the damage it deals is "it" that deals it: "When this
-    // creature enters or leaves the battlefield, it deals 1 damage to target player".
-    ctx.this_is_it = of_this
-        && matches!(
-            ability.body(),
-            Behavior::Data(crate::Effect::DealDamage { .. })
-        );
-    if let Some(modal) = ability.modes() {
-        return Some(ctx.modal_after(&lead, ability, modal));
-    }
-    let mut clauses = ctx.body(ability.body());
-    ctx.this_is_it = false;
-    match clauses.first_mut() {
-        Some(clause) => *clause = format!("{lead}, {clause}"),
-        None => clauses.push(lead),
-    }
-    Some(sentences(&clauses))
 }
