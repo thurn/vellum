@@ -31,6 +31,15 @@ from typing import cast
 
 from . import card, card_store, paths, workspace
 from .render_counters import drop_additional_counter
+from .render_amounts import (
+    bonus_before_keyword,
+    count_cost_change,
+    count_mana,
+    count_one_side,
+    count_tokens_last,
+    say_the_amount,
+    share_where_x,
+)
 from .render_order import (
     drop_doubled_duration,
     drop_idle_words,
@@ -492,6 +501,13 @@ NORMALIZATIONS: list[Normalization] = [
     name_lone_attacker,
     name_card_cast_free,
     count_bonus_as_x,
+    count_mana,
+    count_cost_change,
+    bonus_before_keyword,
+    count_one_side,
+    say_the_amount,
+    count_tokens_last,
+    share_where_x,
     sort_mana_choices,
     unify_mana_symbols,
     lower_sentence_starts,
