@@ -14,6 +14,8 @@
 //!   hub makes that claim when the session is registered, so a session that never ran
 //!   `ignite start` is released with [`ReleaseCause::NotStarted`], which is not counted against
 //!   the ticket.
+//!
+//! A stop of a cloud claim, by `ignite pool stop` or by upkeep, goes through [`release_stopped`].
 //! - `GET` and `PUT /cloud/routines/<tier>` read and record the routine a tier's sessions start
 //!   from, kept in the hub setting `cloud.routines.<tier>` with the model it was made for.
 
@@ -255,30 +257,13 @@ fn release(
                     return Ok(released(false));
                 }
             }
-            let saved = match body.saved {
-                Some(saved)
-                    if cloud_tokens::session_bundle_pushed(conn, &ticket, session)
-                        .map_err(|e| store_failure(&e))? =>
-                {
-                    Some(saved)
-                }
-                _ => None,
-            };
-            let reason = match &saved {
-                Some(saved) => format!(
-                    "{} Its last committed work, sent after an `ignite check` or a refused \
-                     landing, is saved in {saved}, and `ignite start` resumes from it.",
-                    body.reason.trim_end()
-                ),
-                None => body.reason,
-            };
             let release = Release {
                 ticket,
                 machine: machine_id,
                 session: session_id,
-                reason,
+                reason: body.reason,
                 needs: None,
-                branch: saved,
+                branch: None,
                 // The hub did not diff the bundle it pushed, so the ticket keeps whatever saved
                 // files an earlier release recorded.
                 files: Vec::new(),
@@ -293,7 +278,7 @@ fn release(
                 recovery: None,
                 hold: None,
             };
-            super::releasing::release(conn, &release, now)?;
+            release_claim(conn, Some(session), body.saved, release, now)?;
             return Ok(released(true));
         }
     }
@@ -317,6 +302,118 @@ fn release(
     }
     tx.commit().map_err(sql_failure)?;
     Ok(released(dropped > 0))
+}
+
+/// Releases the claim of a cloud session's machine. When `session` pushed a bundle of its work,
+/// the release records `saved`, the ref it was pushed to, and its note says so.
+fn release_claim(
+    conn: &mut Connection,
+    session: Option<&CloudSessionId>,
+    saved: Option<String>,
+    mut release: Release,
+    now: Timestamp,
+) -> Answer {
+    if let (Some(session), Some(saved)) = (session, saved)
+        && cloud_tokens::session_bundle_pushed(conn, &release.ticket, session)
+            .map_err(|e| store_failure(&e))?
+    {
+        release.reason = format!(
+            "{} Its last committed work, sent after an `ignite check` or a refused landing, is \
+             saved in {saved}, and `ignite start` resumes from it.",
+            release.reason.trim_end()
+        );
+        release.branch = Some(saved);
+    }
+    super::releasing::release(conn, &release, now)
+}
+
+/// A claim a cloud session holds that is to be stopped.
+pub(crate) struct CloudStop<'a> {
+    pub ticket: &'a TicketId,
+    /// The session ID in the holding machine's ID, `cloud-<session>`.
+    pub cloud: &'a str,
+    /// The ticket's assignee.
+    pub holder: &'a str,
+    /// The release comment.
+    pub reason: String,
+    /// Leave the work the session pushed unrecorded.
+    pub discard: bool,
+}
+
+/// Stops a cloud session's claim at once. A cloud session's machine sends no heartbeat, so no
+/// order can reach it: its work token and launch code are revoked, so that its later calls to
+/// the hub fail and its landing is refused, and the hub releases the claim itself. When its
+/// commit already reached `staging`, the ticket is closed instead. Returns what became of the
+/// ticket, for the fleet's recent changes.
+pub(crate) fn release_stopped(
+    conn: &mut Connection,
+    staging: Option<&StagingRepo>,
+    stop: CloudStop<'_>,
+    now: Timestamp,
+) -> Result<&'static str, Response> {
+    let invalid = |e: &dyn std::fmt::Display| failure(500, &e.to_string());
+    let machine = format!("{CLOUD_MACHINE_PREFIX}{}", stop.cloud);
+    let machine = MachineId::new(&machine).map_err(|e| invalid(&e))?;
+    let holder = SessionId::new(stop.holder).map_err(|e| invalid(&e))?;
+    conn.execute(
+        "UPDATE cloud_tokens SET revoked_at = ?3
+         WHERE ticket = ?1 AND session = ?2 AND scope IN ('code', 'work') AND revoked_at IS NULL",
+        params![stop.ticket.as_str(), stop.cloud, now.to_string()],
+    )
+    .map_err(sql_failure)?;
+    if let Some(repo) = staging {
+        let mut check = StagingCheck::new(repo);
+        if close_if_landed(conn, &mut check, stop.ticket, &machine, &holder, now)
+            .map_err(|e| failure(502, &e.to_string()))?
+        {
+            return Ok("its commit had reached staging, so the ticket is closed");
+        }
+    }
+    let saved = if stop.discard {
+        None
+    } else {
+        saved_prefix(conn)?.map(|prefix| format!("{prefix}{}", stop.ticket))
+    };
+    let release = Release {
+        ticket: stop.ticket.clone(),
+        machine,
+        session: holder,
+        reason: stop.reason,
+        needs: None,
+        branch: None,
+        files: Vec::new(),
+        saved_commits: None,
+        cause: ReleaseCause::Stopped,
+        recovery: None,
+        hold: None,
+    };
+    let session = CloudSessionId::new(stop.cloud).ok();
+    release_claim(conn, session.as_ref(), saved, release, now)?;
+    Ok("the ticket is open")
+}
+
+/// The `meta` key holding the prefix of the saved-work refs.
+const SAVED_PREFIX: &str = "cloud.saved_prefix";
+
+/// Records the prefix of the saved-work refs, such as `refs/ignite/tickets/`, for
+/// [`release_stopped`] to name a stopped session's work.
+pub(crate) fn publish_saved_prefix(conn: &Connection, prefix: &str) -> rusqlite::Result<()> {
+    conn.execute(
+        "INSERT INTO meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![SAVED_PREFIX, prefix],
+    )?;
+    Ok(())
+}
+
+fn saved_prefix(conn: &Connection) -> Result<Option<String>, Response> {
+    conn.query_row(
+        "SELECT value FROM meta WHERE key = ?1",
+        [SAVED_PREFIX],
+        |row| row.get(0),
+    )
+    .optional()
+    .map_err(sql_failure)
 }
 
 /// Gives back the ticket the hub claimed for `session` at its launch, while the session has not

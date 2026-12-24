@@ -2,7 +2,7 @@
 //! machine's build tickets and the workers to stop (see `ignite_core::protocol::hub::shed` and
 //! `ignite_core::protocol::hub::stop`).
 
-use rusqlite::{Connection, TransactionBehavior, params};
+use rusqlite::{Connection, TransactionBehavior};
 
 use ignite_core::protocol::hub::shed::{BuildHoldings, ShedDone, ShedOrder};
 use ignite_core::protocol::hub::stop::StopOrder;
@@ -12,7 +12,9 @@ use ignite_core::protocol::tickets::Status;
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{fleet, shed, tickets};
 
+use super::super::cloud_launch::{CloudStop, release_stopped};
 use super::super::{Answer, Request, done, failure, same_machine, sql_failure, store_failure};
+use crate::staging_landings::StagingRepo;
 
 /// The machine's build tickets and limit, or `None` when they cannot be counted. A failure
 /// must not cost the machine its heartbeat, so it is logged and the next sample tries again.
@@ -58,14 +60,13 @@ pub(in crate::routes) fn take_stops(conn: &Connection, beat: &Heartbeat) -> Vec<
 /// Keeps an `ignite pool stop` order for the machine that holds the ticket, until that
 /// machine's next heartbeat. The ticket must be in progress with the order's session.
 ///
-/// A cloud session's machine (`cloud-<session>`) sends no heartbeat, so the order alone never
-/// reaches it. Its work token and launch code are revoked at once instead, so its later calls to
-/// the hub fail and its landing is refused: the push-time emergency check refuses a landing that
-/// cannot ask the hub. Before this, a cloud session landed about 35 minutes after an incident
-/// commander had stopped it.
+/// A cloud session's machine (`cloud-<session>`) sends no heartbeat, so no order is stored for
+/// it: [`release_stopped`] revokes its tokens and releases its claim at once. On 2026-12-24 an
+/// order stored for a cloud session left its ticket in progress, holding a cloud slot.
 pub(in crate::routes) fn stop(
     conn: &mut Connection,
     mut order: StopOrder,
+    staging: Option<&StagingRepo>,
     now: Timestamp,
 ) -> Answer {
     let tx = conn
@@ -85,23 +86,35 @@ pub(in crate::routes) fn stop(
             ),
         )
     })?;
+    if let Some(cloud) = machine
+        .as_str()
+        .strip_prefix(super::cloud::CLOUD_MACHINE_PREFIX)
+    {
+        // The release takes its own transaction.
+        drop(tx);
+        let claim = CloudStop {
+            ticket: &order.ticket,
+            cloud,
+            holder: ticket.assignee.as_deref().unwrap_or(order.session.as_str()),
+            reason: order.comment(),
+            discard: order.discard,
+        };
+        let result = release_stopped(conn, staging, claim, now)?;
+        let summary = format!(
+            "stopped {} on {}, {result}; by {}: {}",
+            order.session,
+            order.ticket,
+            order.by,
+            order.reason.trim()
+        );
+        shed::record(conn, machine.as_str(), &summary, now).map_err(|e| store_failure(&e))?;
+        return Ok(done());
+    }
     order.claim = ticket.tree.map(|tree| ClaimRecovery {
         tree,
         version: ticket.version,
     });
     shed::order_stop(&tx, machine.as_str(), &order).map_err(|e| store_failure(&e))?;
-    if let Some(cloud) = machine
-        .as_str()
-        .strip_prefix(super::cloud::CLOUD_MACHINE_PREFIX)
-    {
-        tx.execute(
-            "UPDATE cloud_tokens SET revoked_at = ?3
-             WHERE ticket = ?1 AND session = ?2 AND scope IN ('code', 'work')
-               AND revoked_at IS NULL",
-            params![order.ticket.as_str(), cloud, now.to_string()],
-        )
-        .map_err(sql_failure)?;
-    }
     tx.commit().map_err(sql_failure)?;
     Ok(done())
 }

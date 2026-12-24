@@ -15,7 +15,7 @@ use ignite_store::hub::{self, fleet, tickets};
 use rusqlite::{Connection, params};
 
 use super::Upkeep;
-use super::stuck::{HELD_SECONDS, STOPPED_SECONDS};
+use super::stuck::HELD_SECONDS;
 use super::tests::{apply, create};
 use crate::routes::Request;
 use crate::routes::dispatch::Routing;
@@ -183,14 +183,9 @@ fn a_stale_cloud_claim_with_no_commit_on_staging_is_still_released() {
 
     clock.advance(HELD_SECONDS + 1.0);
     let mut upkeep = Upkeep::new(None).unwrap().with_staging(repos.staging());
-    let first = upkeep.pass(&mut conn, clock.now()).unwrap();
-    assert!(first.landed_claims.is_empty(), "{first:?}");
-    assert!(first.released_claims.is_empty(), "{first:?}");
-
-    clock.advance(STOPPED_SECONDS);
-    let second = upkeep.pass(&mut conn, clock.now()).unwrap();
-    assert!(second.landed_claims.is_empty(), "{second:?}");
-    assert_eq!(second.released_claims, vec![id.to_string()]);
+    let report = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert!(report.landed_claims.is_empty(), "{report:?}");
+    assert_eq!(report.released_claims, vec![id.to_string()]);
 
     let loaded = tickets::load(&conn, id.as_str()).unwrap().unwrap();
     assert_eq!(loaded.status, Status::Open);

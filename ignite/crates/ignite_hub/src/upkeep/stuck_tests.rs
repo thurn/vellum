@@ -832,9 +832,17 @@ fn a_cloud_session_sending_records_or_transcript_lines_is_active_past_six_hours(
             .is_empty()
     );
 
-    // Silent for over 30 minutes, it is asked to stop.
+    // Silent for over 30 minutes, it is released on the first pass. No order is stored,
+    // because its machine sends no heartbeat to collect one.
     clock.advance(31.0 * 60.0);
-    assert_quiet(&upkeep.pass(&mut conn, clock.now()).unwrap());
-    let ordered = hub::shed::take_stops(&conn, "cloud-s-1").unwrap();
-    assert_eq!(ordered.len(), 1, "{ordered:?}");
+    let report = upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(report.released_claims, std::slice::from_ref(&held));
+    assert!(
+        hub::shed::take_stops(&conn, "cloud-s-1")
+            .unwrap()
+            .is_empty()
+    );
+    let ticket = hub::tickets::load(&conn, &held).unwrap().unwrap();
+    assert_eq!(ticket.status, Status::Open);
+    assert_eq!((ticket.session, ticket.machine), (None, None));
 }

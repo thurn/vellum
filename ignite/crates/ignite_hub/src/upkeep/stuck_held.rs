@@ -7,7 +7,8 @@
 //! `ignite pool stop` does: the daemon ends the worker, saves its tree's work on the remote and
 //! releases the ticket with a comment. When there is no session and machine to ask, or the
 //! daemon has not released the claim 30 minutes after the request, the hub releases the claim
-//! itself, and the daemon's next heartbeat finds its ticket gone.
+//! itself, and the daemon's next heartbeat finds its ticket gone. A cloud session's machine
+//! sends no heartbeat, so its stale claim is released at once.
 //!
 //! These claims used to be reported in tickets for the justiciar, who released them by hand.
 //! On 2026-12-03 that became a loop on the machine cygnus: a stopped session's claim was
@@ -41,11 +42,12 @@ use ignite_core::protocol::hub::ClaimRecovery;
 use ignite_core::protocol::hub::stop::StopOrder;
 use ignite_core::protocol::tickets::{Status, Ticket, TicketQuery};
 use ignite_core::time::Timestamp;
-use ignite_store::Result;
 use ignite_store::hub::shed::{self, UpkeepStop};
 use ignite_store::hub::{fleet, session_titles, ticket_operations, tickets};
+use ignite_store::{Result, StoreError};
 
 use crate::routes::dispatch::CLOUD_MACHINE_PREFIX;
+use crate::routes::dispatch::cloud_launch::{CloudStop, release_stopped};
 use crate::staging_landings::{StagingCheck, close_if_landed};
 use crate::upkeep::offline::{self, Claim};
 use crate::upkeep::parse_time;
@@ -263,6 +265,15 @@ pub(in crate::upkeep) fn release_held_checking(
                 }
             }
         }
+        if let Some(result) = release_cloud(conn, held, now) {
+            match result {
+                Ok(()) => released.push(id),
+                Err(error) => {
+                    first_err.get_or_insert(error);
+                }
+            }
+            continue;
+        }
         let earlier = shed::upkeep_stop(conn, &id)?.filter(|stop| stop.claimed_at == held.claimed);
         let text = match (&ticket.session, &ticket.machine, earlier) {
             (Some(session), Some(machine), None) => {
@@ -316,6 +327,35 @@ pub(in crate::upkeep) fn release_held_checking(
         return Err(error);
     }
     Ok(released)
+}
+
+/// Releases `held`'s claim at once when a cloud session holds it, or returns `None`.
+fn release_cloud(conn: &mut Connection, held: &Held, now: Timestamp) -> Option<Result<()>> {
+    let ticket = &held.ticket;
+    let session = ticket.session.as_ref()?;
+    let cloud = ticket
+        .machine
+        .as_ref()?
+        .as_str()
+        .strip_prefix(CLOUD_MACHINE_PREFIX)?;
+    let claim = CloudStop {
+        ticket: &ticket.id,
+        cloud,
+        holder: ticket.assignee.as_deref().unwrap_or(session.as_str()),
+        reason: format!(
+            "Released by the hub: {}. The hub revoked the cloud session's tokens. The ticket is \
+             back in the queue.",
+            held.why()
+        ),
+        discard: false,
+    };
+    let released = release_stopped(conn, None, claim, now);
+    Some(released.map(|_| ()).map_err(|response| {
+        StoreError::Invalid(format!(
+            "releasing the cloud claim of {} failed with status {}",
+            ticket.id, response.status
+        ))
+    }))
 }
 
 /// Releases `held`'s claim at the hub if the ticket still has the same claim.
