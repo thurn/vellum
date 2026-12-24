@@ -712,6 +712,10 @@ vellum_card::bit_kinds! {
         /// ([`Condition::PutCounterThisTurn`]), so the Saga and the cards exiled with it
         /// remember each such player for the turn ([`crate::Memo::LorePutBy`]).
         LorePutBy = 178,
+        /// A spell's ability asks whether a condition held as the spell was cast
+        /// ([`Condition::AsCast`]), so such a spell remembers it as it becomes cast
+        /// ([`crate::Memo::HeldAsCast`]).
+        HeldAsCast = 179,
     }
     numbers below Capabilities::BITS;
 }

@@ -505,6 +505,7 @@ impl Scope<'_> {
             }
             | Condition::SacrificedThisTurn(players, filter) => self.history(players, filter),
             Condition::FirstCastThisTurn { filters, .. } => self.first_cast(filters),
+            Condition::AsCast(condition) => self.as_cast(condition),
             Condition::Paid(kind) => self.paid(*kind),
             Condition::Compare(left, comparison, right) => self.compared(left, *comparison, right),
             Condition::Is(Objects::Paid(_), filter) => super::costs::paid_kind(filter),
@@ -626,6 +627,7 @@ impl Scope<'_> {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

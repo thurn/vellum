@@ -198,6 +198,7 @@ impl Ctx {
                     self.meld.map_or("[its meld partner]", |(with, _)| with)
                 )
             }
+            Condition::AsCast(inner) => self.as_cast(*inner, true),
             Condition::Not(inner) => self.negated(*inner),
             Condition::All(conditions) => self.all_conditions(conditions),
             Condition::Any(conditions) => {
@@ -400,6 +401,7 @@ impl Ctx {
                 filters,
                 besides_this,
             } => self.first_cast(filters, besides_this, false),
+            Condition::AsCast(inner) => self.as_cast(*inner, false),
             Condition::Not(inner) => self.condition(*inner),
             Condition::Compare(left, comparison, right)
                 if let Some(inverted) = invert_comparison(comparison)
@@ -696,6 +698,7 @@ impl Ctx {
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent => None,

@@ -154,6 +154,7 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
@@ -313,6 +314,7 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped

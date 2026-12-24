@@ -17,7 +17,14 @@ def answered(exporter: Exporter, who: str, action: Json, p: Position) -> bool:
     whether the action was either."""
     pick = cast(Json, action["pick"])
     mode = printed_mode(action)
+    passes = action.get("kind") == "Mode" and pick["pick"] == "Pass"
+    # The modes of a modal ability that triggered on a modal spell are asked for right after
+    # the spell's, with one more object on the stack. XMage asks for each object's apart.
+    another = bool(exporter.modes) and exporter.mode_depth != len(p.stack)
+    if another and (mode is not None or passes):
+        exporter.queue_modes()
     if mode is not None:
+        exporter.mode_depth = len(p.stack)
         # XMage numbers only the modes that haven't been chosen, where the ability says so.
         gone = cast("list[int]", action.get("modes_gone", p.modes_gone))
         exporter.modes.append((who, mode - sum(1 for g in gone if g < mode)))
@@ -33,9 +40,10 @@ def answered(exporter: Exporter, who: str, action: Json, p: Position) -> bool:
             # XMage asks for a spree's modes until told to stop, even after the last one.
             exporter.mode_max = max(exporter.mode_max, max_modes + bool(p.mode_costs))
         return True
-    if action.get("kind") == "Mode" and pick["pick"] == "Pass":
-        if p.mode_pawprints and not exporter.modes:
-            # A budget of pawprints may be spent on no mode at all, which XMage asks about too.
+    if passes:
+        if not exporter.modes:
+            # A budget of pawprints may be spent on no mode at all, and "choose up to X" may
+            # choose none, which XMage asks about too.
             exporter.emit(f"setModeChoice({who}, TestPlayer.MODE_SKIP);")
         exporter.queue_modes(skip=True)
         return True

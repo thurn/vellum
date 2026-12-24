@@ -174,6 +174,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::PlayersAttacked => self.subject.info.amount.to_i64(),
             // The times the source, a spell or the permanent it became, was kicked: what it

@@ -81,6 +81,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::CrewedByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

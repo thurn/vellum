@@ -461,6 +461,7 @@ impl Ctx {
             Amount::SpellsCastBefore => {
                 "the number of other spells cast before it this turn".to_owned()
             }
+            Amount::ModesChosen => "the number of times you chose a mode for that spell".to_owned(),
             Amount::TimesReplicated => "the number of times its replicate cost was paid".to_owned(),
             Amount::TimesKicked => "the number of times it was kicked".to_owned(),
             Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),

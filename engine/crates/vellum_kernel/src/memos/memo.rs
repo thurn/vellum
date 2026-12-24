@@ -3,15 +3,16 @@
 
 use vellum_card::{CastingKinds, ManaColor, ModeIx, ModePicks};
 
-use super::{Kinds, Layout, Link, ObjectMarks, Small, Zone, slot};
+use super::{Kinds, Layout, Link, ObjectMarks, Small, Zone};
 use crate::chosen::ChosenValue;
 use crate::ids::Seat;
 use crate::layout::Number;
 use crate::player_set::PlayerSet;
-use crate::relayout::number;
 
 #[cfg(doc)]
 use super::State;
+
+mod variant;
 
 /// One thing an object remembers. A new kind is a variant here, its arm in each of the
 /// methods below and its reader: the store's own code names no kind.
@@ -352,6 +353,11 @@ pub enum Memo<L: Layout = Small> {
     /// turn" ([`vellum_card::ModeCount::ONE_UNCHOSEN_THIS_TURN`]): it ends as the next turn
     /// begins ([`State::forget_used_this_turn`]).
     ModeChosenThisTurn { ability: u8, mode: ModeIx },
+    /// Which of the conditions this spell's face asks "as you cast this spell"
+    /// ([`vellum_card::Condition::AsCast`]) held as it became cast, a bit each
+    /// ([`crate::GameTable::asked_as_cast`]). Never 0. A copy of the spell has none (see
+    /// CR 707.10), and neither has the permanent a spell becomes.
+    HeldAsCast(u8),
 }
 
 impl<L: Layout> Memo<L> {
@@ -374,7 +380,7 @@ impl<L: Layout> Memo<L> {
             Memo::FaceDownUnder(_) => Kinds::FACE_DOWN_UNDER,
             Memo::Morphed | Memo::Manifested => Kinds::MORPHED,
             Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
-            Memo::Cast | Memo::CastFrom(_) | Memo::TributePaid => Kinds::CAST,
+            Memo::Cast | Memo::CastFrom(_) | Memo::TributePaid | Memo::HeldAsCast(_) => Kinds::CAST,
             Memo::ClassLevel(_) => Kinds::CLASS_LEVEL,
             Memo::Solved | Memo::Monstrous | Memo::Marks(_) | Memo::RingBearer(_) => Kinds::SOLVED,
             Memo::CombatBand(_) => Kinds::COMBAT_BAND,
@@ -456,9 +462,11 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledFromPileOf(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
             Memo::DiscardedOn { .. } => Zone::Graveyard,
-            Memo::Modes(_) | Memo::ColorsSpent(_) | Memo::Spliced(_) | Memo::CastRank(..) => {
-                Zone::Stack
-            }
+            Memo::Modes(_)
+            | Memo::ColorsSpent(_)
+            | Memo::Spliced(_)
+            | Memo::CastRank(..)
+            | Memo::HeldAsCast(_) => Zone::Stack,
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand
             }
@@ -551,7 +559,8 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
-            | Memo::FirstEntry(..) => false,
+            | Memo::FirstEntry(..)
+            | Memo::HeldAsCast(_) => false,
         }
     }
 
@@ -604,7 +613,8 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid
             | Memo::CastRank(..)
             | Memo::FirstCast(..)
-            | Memo::FirstEntry(..) => None,
+            | Memo::FirstEntry(..)
+            | Memo::HeldAsCast(_) => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)
@@ -632,6 +642,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Kicked(x)
             | Memo::Devoured(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
+            Memo::HeldAsCast(held) => held != 0,
             Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
             Memo::FirstCast(_, kinds) | Memo::FirstEntry(_, kinds) => !kinds.is_zero(),
             Memo::Paid(paid) => !paid.is_empty(),
@@ -695,103 +706,6 @@ impl<L: Layout> Memo<L> {
             Memo::Prepared(copy) => {
                 copy.is_none_or(|copy| matches!(zone(copy), Zone::Exile | Zone::Stack))
             }
-        }
-    }
-
-    /// The memo in layout `M`: a slot it names at the same number.
-    pub(super) fn relayout<M: Layout>(self) -> Memo<M> {
-        match self {
-            Memo::Paid(paid) => Memo::Paid(paid),
-            Memo::X(x) => Memo::X(number(x)),
-            Memo::ExiledWith(link) => Memo::ExiledWith(link.relayout()),
-            Memo::LastChosenBy(link) => Memo::LastChosenBy(link.relayout()),
-            Memo::ExiledUntil(by) => Memo::ExiledUntil(by.relayout()),
-            Memo::Chosen(value) => Memo::Chosen(value.relayout()),
-            Memo::Really(card) => Memo::Really(crate::relayout::card(card)),
-            Memo::PutOntoBattlefieldWith(link) => Memo::PutOntoBattlefieldWith(link.relayout()),
-            Memo::PhasedOutUnder(player) => Memo::PhasedOutUnder(player),
-            Memo::ControlledBy(player) => Memo::ControlledBy(player),
-            Memo::PartOf(of) => Memo::PartOf(slot(of)),
-            Memo::ExiledFromPileOf(by) => Memo::ExiledFromPileOf(by.relayout()),
-            Memo::FaceDownUnder(knew) => Memo::FaceDownUnder(knew),
-            Memo::Morphed => Memo::Morphed,
-            Memo::TurnsUpWhenUsed => Memo::TurnsUpWhenUsed,
-            Memo::Cast => Memo::Cast,
-            Memo::ClassLevel(level) => Memo::ClassLevel(level),
-            Memo::Solved => Memo::Solved,
-            Memo::Monstrous => Memo::Monstrous,
-            Memo::Marks(marks) => Memo::Marks(marks),
-            Memo::CombatBand(band) => Memo::CombatBand(slot(band)),
-            Memo::Prepared(copy) => Memo::Prepared(copy.map(slot)),
-            Memo::CastFromGraveyard => Memo::CastFromGraveyard,
-            Memo::Damaged => Memo::Damaged,
-            Memo::Resolutions(k, n) => Memo::Resolutions(k, number(n)),
-            Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability),
-            Memo::Convoked(link) => Memo::Convoked(link.relayout()),
-            Memo::WasAttachedTo(link) => Memo::WasAttachedTo(link.relayout()),
-            Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
-            Memo::Modes(picks) => Memo::Modes(picks),
-            Memo::ColorsSpent(colors) => Memo::ColorsSpent(colors),
-            Memo::ManaSpent(total) => Memo::ManaSpent(number(total)),
-            Memo::ColorSpent(color, count) => Memo::ColorSpent(color, number(count)),
-            Memo::Drawn => Memo::Drawn,
-            Memo::CostAttackedPlayer(player) => Memo::CostAttackedPlayer(player),
-            Memo::CostAttackedPlaneswalker(link) => Memo::CostAttackedPlaneswalker(link.relayout()),
-            Memo::PairedWith(link) => Memo::PairedWith(link.relayout()),
-            Memo::RingBearer(player) => Memo::RingBearer(player),
-            Memo::Protector(player) => Memo::Protector(player),
-            Memo::PairedUnder(player) => Memo::PairedUnder(player),
-            Memo::Manifested => Memo::Manifested,
-            Memo::CastFrom(zone) => Memo::CastFrom(zone),
-            Memo::Spliced(card) => Memo::Spliced(crate::relayout::card(card)),
-            Memo::Kicked(times) => Memo::Kicked(number(times)),
-            Memo::Devoured(count) => Memo::Devoured(number(count)),
-            Memo::GiftTo(player) => Memo::GiftTo(player),
-            Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability),
-            Memo::ModeChosen { ability, mode } => Memo::ModeChosen { ability, mode },
-            Memo::ModeChosenThisTurn { ability, mode } => {
-                Memo::ModeChosenThisTurn { ability, mode }
-            }
-            Memo::ReducedWith(link) => Memo::ReducedWith(link.relayout()),
-            Memo::Holds(timestamp) => Memo::Holds(timestamp),
-            Memo::TributePaid => Memo::TributePaid,
-            Memo::DiscardedOn { turn, by } => Memo::DiscardedOn { turn, by },
-            Memo::LorePutBy(player) => Memo::LorePutBy(player),
-            Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
-            Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
-            Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
-        }
-    }
-
-    /// Whether `other` duplicates this memo on the same object. A permanent can use
-    /// several different abilities or convoke several different spells in a turn.
-    #[inline]
-    pub(super) fn same_variant(self, other: Memo<L>) -> bool {
-        match (self, other) {
-            (Memo::Convoked(a), Memo::Convoked(b))
-            | (Memo::CrewedBy(a), Memo::CrewedBy(b))
-            | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
-            (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
-            (Memo::LorePutBy(a), Memo::LorePutBy(b)) => a == b,
-            (Memo::Resolutions(a, _), Memo::Resolutions(b, _)) => a == b,
-            (Memo::AbilityUsedThisTurn(a), Memo::AbilityUsedThisTurn(b))
-            | (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,
-            // Several cards may be spliced onto one spell, two copies of one card among them
-            // (see CR 702.47b: "You can't splice any one card onto the same spell more than
-            // once", which says nothing of another card with the same name).
-            (Memo::Spliced(_), Memo::Spliced(_)) => false,
-            // A source may hold several effects, one memo for each timestamp.
-            (Memo::Holds(a), Memo::Holds(b)) => a == b,
-            // An object may have had several modes chosen, one memo for each.
-            (Memo::ModeChosen { .. }, Memo::ModeChosen { .. })
-            | (Memo::ModeChosenThisTurn { .. }, Memo::ModeChosenThisTurn { .. }) => self == other,
-            // A card remembers one thing its cost's creature attacked, a player or a
-            // planeswalker.
-            (
-                Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_),
-                Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_),
-            ) => true,
-            _ => std::mem::discriminant(&self) == std::mem::discriminant(&other),
         }
     }
 }

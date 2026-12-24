@@ -49,6 +49,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
@@ -107,6 +108,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
@@ -177,6 +179,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Chosen(_)
         | Filter::Targets { .. }
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::InZone(_) => false,
     }
 }

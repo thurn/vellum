@@ -215,6 +215,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped

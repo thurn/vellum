@@ -2,11 +2,10 @@
 
 use super::{Checked, Malformed, Scope};
 use crate::Players;
+use crate::ability::AbilityKind;
+use crate::effect::Condition;
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
-
-#[cfg(doc)]
-use crate::effect::Condition;
 
 /// Why a filter of a history question may not need a resolution: it is read as the thing
 /// happens, when nothing is resolving for it.
@@ -43,5 +42,30 @@ impl Scope<'_> {
             i += 1;
         }
         self.filters(filters)
+    }
+
+    /// The checks of [`Condition::AsCast`], which the table keeps for the ability of a spell
+    /// ([`AbilityKind::Spell`]) and reads as the spell becomes cast, when nothing is resolving
+    /// and no target is an instruction's yet.
+    pub(super) const fn as_cast(self, condition: &Condition) -> Checked {
+        if !matches!(self.ability.kind(), AbilityKind::Spell) {
+            return Err(Malformed::NotYet(
+                "Condition::AsCast outside the ability of a spell",
+            ));
+        }
+        // The text spliced onto another spell would ask it of that spell.
+        let mut i = 0;
+        while i < self.face.abilities.len() {
+            if self.face.abilities[i].splice().is_some() {
+                return Err(Malformed::NotYet("Condition::AsCast on a card with splice"));
+            }
+            i += 1;
+        }
+        if condition.needs_a_resolution() || condition.names_paid() {
+            return Err(Malformed::NotYet(
+                "Condition::AsCast of something only a resolving spell has",
+            ));
+        }
+        self.condition(condition)
     }
 }

@@ -268,6 +268,11 @@ impl FaceIx {
     /// [`FaceIx::is_face_down`], which this face and [`FaceIx::DOWN`] both answer.
     pub const DOWN_WARD: FaceIx = FaceIx(u8::MAX - 1);
 
+    /// The face at `index` of [`CardDef::faces`].
+    pub const fn of_index(index: u8) -> FaceIx {
+        FaceIx(index)
+    }
+
     /// Whether this is a face-down face, [`FaceIx::DOWN`] or [`FaceIx::DOWN_WARD`].
     #[inline]
     pub const fn is_face_down(self) -> bool {

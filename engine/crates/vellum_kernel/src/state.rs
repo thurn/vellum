@@ -589,6 +589,11 @@ impl<L: Layout> State<L> {
     /// # Panics
     ///
     /// If `slot` is not on the battlefield, or, in debug builds, if `derived` is stale.
+    #[allow(
+        clippy::inline_always,
+        reason = "every filter test of a permanent reads it, the champion's hottest match"
+    )]
+    #[inline(always)]
     pub fn derived(&self, slot: L::Slot) -> &Derived<L> {
         debug_assert!(!self.flags.derived_dirty, "derived read while dirty");
         let i = self

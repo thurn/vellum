@@ -306,6 +306,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::ModeChosen { .. }
             | Memo::ModeChosenThisTurn { .. }
             | Memo::CastRank(..)
+            | Memo::HeldAsCast(_)
             | Memo::FirstCast(..)
             | Memo::FirstEntry(..) => true,
         });

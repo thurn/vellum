@@ -74,6 +74,7 @@ impl Ctx {
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)) => format!("{unit} equal to {}", self.amount(other)),

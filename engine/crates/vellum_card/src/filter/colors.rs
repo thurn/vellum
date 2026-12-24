@@ -62,6 +62,7 @@ impl Filter {
             | Filter::CrewedByThisThisTurn
             | Filter::Targets { .. }
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

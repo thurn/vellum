@@ -33,8 +33,8 @@ pub(super) fn passes<L: Layout>(
         Filter::ColorWords(colors) => d.colors.intersects(colors.read(&by.words)),
         Filter::Colorless => d.colors.is_empty(),
         // Only a spell's cost reads the colors, never a layer, and a permanent is no card
-        // in a graveyard or exile that could flash back.
-        Filter::SharesColorWithThis | Filter::HasFlashback => false,
+        // in a graveyard or exile that could flash back, nor a modal spell.
+        Filter::SharesColorWithThis | Filter::HasFlashback | Filter::Modal => false,
         Filter::Colored => !d.colors.is_empty(),
         Filter::Multicolored => d.colors.is_multicolored(),
         Filter::Whose(vellum_card::Players::Chosen) => {
@@ -230,6 +230,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::Anchor,
         )
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::InZone(_) => Characteristics::NONE,
         // Layer 6 gives and takes keywords.
         Filter::Keywords(_) => {

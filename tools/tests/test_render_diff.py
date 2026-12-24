@@ -55,6 +55,14 @@ def test_legendary_epithet_can_be_omitted_from_self_reference() -> None:
     assert not render_diff.compare(name, [Face(name, oracle[0].text)], rendered).matches
 
 
+def test_legendary_name_before_of_can_stand_alone_in_a_self_reference() -> None:
+    name = "Kara of Many Paths"
+    oracle = [Face(name, "Put a +1/+1 counter on Kara.", legendary=True)]
+    rendered = [Face(name, "Put a +1/+1 counter on Kara of Many Paths.")]
+    assert render_diff.compare(name, oracle, rendered).matches
+    assert not render_diff.compare(name, [Face(name, oracle[0].text)], rendered).matches
+
+
 def test_unify_punctuation_writes_minus_signs_quotes_and_em_dashes_plainly() -> None:
     text = "−3: You get an emblem with “Draw.”\nEvoke — Exile"
     assert render_diff.unify_punctuation(text, PLAIN) == (

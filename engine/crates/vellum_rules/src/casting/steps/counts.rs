@@ -13,14 +13,19 @@ use crate::table::{Capability, GameTable};
 
 use super::top;
 
-/// Updates the facts as the spell becomes cast (see [CR 601.2i](https://yawgatog.com/resources/magic-rules/#R6012i)).
+/// Updates the facts as the spell, cast from the zone `from`, becomes cast (see
+/// [CR 601.2i](https://yawgatog.com/resources/magic-rules/#R6012i)).
 #[cold]
 #[inline(never)]
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the announced spell face from its stack entry"
 )]
-pub(super) fn count_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+pub(super) fn count_spell<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    from: Zone,
+) -> Result<(), Full> {
     let StackItem::Spell {
         controller,
         card,
@@ -74,7 +79,39 @@ pub(super) fn count_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<
         s.remember(object.slot, Memo::CastRank(first, second))?;
     }
     s.count_cast_filters(t, controller, object.slot)?;
+    if (t.tally_place(Count::SpellsCastFromHand, vellum_card::Span::ThisTurn)).is_some()
+        && !from_elsewhere(s, controller, object.slot, from)
+    {
+        s.count(t, Count::SpellsCastFromHand, controller)?;
+    }
+    if t.can(Capability::HeldAsCast) {
+        remember_held(s, t, controller, object.slot, card, face)?;
+    }
     Ok(())
+}
+
+/// Has the spell in `slot`, just cast as `face` of `card`, remember which of the conditions that
+/// face asks "as you cast this spell" hold now (see [CR 601.2i]): "the spell becomes cast." Its
+/// costs have been paid, so a permanent sacrificed for one is gone.
+///
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+#[cold]
+#[inline(never)]
+fn remember_held<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    caster: Seat,
+    slot: L::Slot,
+    card: L::Card,
+    face: vellum_card::FaceIx,
+) -> Result<(), Full> {
+    let mut held = 0;
+    for (bit, condition) in t.asked_as_cast::<L>(card, face) {
+        if crate::interpret::holds_for(s, t, slot, caster, condition) {
+            held |= bit;
+        }
+    }
+    s.remember_held_as_cast(slot, held)
 }
 
 /// Notes that `player` plays the card in `slot`, as a land or a spell, from the zone `from`,

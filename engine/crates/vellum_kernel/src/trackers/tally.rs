@@ -15,7 +15,8 @@ use crate::table::GameTable;
 
 impl Count {
     /// The count that keeps `tally`, or `None` for a tally kept as a flag
-    /// ([`TurnFlag::of_tally`]) or by its filter ([`State::entered_matching`]).
+    /// ([`TurnFlag::of_tally`]) or by its filter ([`State::entered_matching`],
+    /// [`State::casts_matching`]).
     #[inline]
     pub const fn of_tally(tally: Tally) -> Option<Count> {
         match tally {
@@ -37,12 +38,14 @@ impl Count {
             Tally::CardsLeftGraveyard => Some(Count::CardsLeftGraveyard),
             Tally::ExhaustActivations => Some(Count::ExhaustActivations),
             Tally::CreaturesExiled => Some(Count::CreaturesExiled),
+            Tally::SpellsCastFromHand => Some(Count::SpellsCastFromHand),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
             | Tally::DealtDamage
             | Tally::PlayedFromElsewhere
-            | Tally::EnteredMatching(_) => None,
+            | Tally::EnteredMatching(_)
+            | Tally::SpellsCastMatching(_) => None,
         }
     }
 }
@@ -76,7 +79,9 @@ impl TurnFlag {
             | Tally::CombatDamageTaken
             | Tally::ExhaustActivations
             | Tally::CreaturesEntered
-            | Tally::EnteredMatching(_) => None,
+            | Tally::SpellsCastFromHand
+            | Tally::EnteredMatching(_)
+            | Tally::SpellsCastMatching(_) => None,
         }
     }
 }
@@ -85,11 +90,13 @@ impl<L: Layout> State<L> {
     /// `player`'s `tally` of `span`: the count kept for it, or 1 or 0 for a tally kept as a
     /// flag. Zero, in a game no card of which reads it.
     pub fn tallied(&self, t: &GameTable, tally: Tally, span: Span, player: Seat) -> i64 {
-        if let Tally::EnteredMatching(filter) = tally {
-            return if span == Span::ThisTurn {
-                self.entered_matching(t, filter, player).to_i64()
-            } else {
+        if let Tally::EnteredMatching(filter) | Tally::SpellsCastMatching(filter) = tally {
+            return if span != Span::ThisTurn {
                 0
+            } else if let Tally::SpellsCastMatching(_) = tally {
+                self.casts_matching(t, filter, player).to_i64()
+            } else {
+                self.entered_matching(t, filter, player).to_i64()
             };
         }
         match Count::of_tally(tally) {

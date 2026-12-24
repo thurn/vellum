@@ -325,6 +325,8 @@ impl<L: Layout> Scene<'_, L> {
                 filters,
                 besides_this,
             } => self.first_cast(filters, besides_this),
+            // Remembered by the spell as it became cast (`casting::steps::counts`).
+            Condition::AsCast(condition) => self.held_as_cast(condition),
             // See CR 701.42a (`actions::meld`).
             Condition::MeldPair(partner) => self.meld_pair(partner).is_some(),
             Condition::HasChosenName(names) => self.has_chosen_name(names),
@@ -345,6 +347,17 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 false
             }
+        })
+    }
+
+    /// Whether `condition` held as the resolving spell became cast. A copy of a spell remembers
+    /// nothing, since it was not cast (see CR 707.10).
+    #[cold]
+    #[inline(never)]
+    fn held_as_cast(&self, condition: &Condition) -> bool {
+        let of = &self.subject.of;
+        self.source().is_some_and(|spell| {
+            (self.s).held_as_cast(self.t, spell.slot, of.card, of.face, condition)
         })
     }
 

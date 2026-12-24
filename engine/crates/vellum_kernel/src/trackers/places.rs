@@ -16,7 +16,7 @@
 
 use vellum_card::{Filter, Span, Words};
 
-use super::Count;
+use super::{AsCast, Count};
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -80,7 +80,8 @@ pub struct Tallies {
     /// with the place of the count of those spells.
     matching: Vec<(RuleId, u8)>,
     /// Each filter of a trigger on the nth spell it accepts that a player casts each turn
-    /// ([`CastNumber::ByCasterMatching`]), with the place of the count of those spells.
+    /// ([`CastNumber::ByCasterMatching`]) or of a tally ([`Tally::SpellsCastMatching`]), with
+    /// the place of the count of those spells.
     counted_casts: Vec<(Filter, u8)>,
     /// Each filter whose matching permanents a card counts as they enter the battlefield
     /// ([`Tally::EnteredMatching`]), with the place of their count.
@@ -114,6 +115,9 @@ pub struct Tallies {
     /// Whether some card asks that without counting the spell it was
     /// ([`Tallies::ranks_casts`]).
     ranks_casts: bool,
+    /// The conditions the cards of the game ask as their spells become cast
+    /// ([`GameTable::asked_as_cast`]).
+    pub(super) as_cast: Vec<AsCast>,
 }
 
 /// What the cards of a game ask about what happened earlier in the turn: the filters of each
@@ -136,6 +140,8 @@ pub(crate) struct HistoryFilters {
     pub(crate) first_casts: bool,
     /// Whether some card asks that without counting the spell it was.
     pub(crate) ranks_casts: bool,
+    /// The conditions each face asks as its spell becomes cast.
+    pub(crate) as_cast: Vec<AsCast>,
 }
 
 /// The index of `count` of `span` in [`Tallies::places`]: none for [`Span::ThisGame`], which
@@ -167,6 +173,7 @@ impl Tallies {
         ranks_entries: false,
         first_casts: false,
         ranks_casts: false,
+        as_cast: Vec::new(),
     };
 
     /// The places of a game whose cards have `can`'s capabilities and read the counts of
@@ -175,7 +182,7 @@ impl Tallies {
     /// its layer applies, `history` is what the cards ask about earlier in the turn, and
     /// `matching`
     /// are the rule changes that count the spells their filters accept. `counted_casts` are the
-    /// filters of the triggers that do, at most [`CAST_FILTER_PLACES`], and `entered` those of the
+    /// filters of the triggers and tallies that do, at most [`CAST_FILTER_PLACES`], and `entered` those of the
     /// permanents a card counts as they enter, at most [`ENTERED_FILTER_PLACES`].
     pub(crate) fn assign(
         can: impl Fn(Capability) -> bool,
@@ -196,6 +203,7 @@ impl Tallies {
         tallies.ranks_entries = history.ranks_entries;
         tallies.first_casts = history.first_casts;
         tallies.ranks_casts = history.ranks_casts;
+        tallies.as_cast = history.as_cast;
         for count in Count::ALL {
             if count.capability().is_some_and(&can) {
                 tallies.places[2 * count.index()] = Some(place(count.index()));
@@ -437,8 +445,8 @@ impl GameTable {
 
 impl<L: Layout> State<L> {
     /// Counts the spell in `slot`, which `player` just cast, for each trigger's filter that
-    /// accepts it ([`CastNumber::ByCasterMatching`]), read for `player`. In a game whose cards
-    /// have none it writes nothing, at the cost of one load of the table. [`Full`] as
+    /// accepts it ([`CastNumber::ByCasterMatching`]) and each tally's
+    /// ([`Tally::SpellsCastMatching`]), read for `player`. In a game whose cards have none it writes nothing, at the cost of one load of the table. [`Full`] as
     /// [`State::count_by`] is.
     #[inline]
     pub fn count_cast_filters(
@@ -468,11 +476,13 @@ impl<L: Layout> State<L> {
                 *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
             }
         }
+        self.tally_changed(t);
         Ok(())
     }
 
     /// How many spells `filter` accepts `player` cast this turn, each judged as it became
-    /// cast, for the filter of a trigger that counts them ([`State::count_cast_filters`]).
+    /// cast, for the filter of a trigger or a tally that counts them
+    /// ([`State::count_cast_filters`]).
     pub fn casts_matching(&self, t: &GameTable, filter: &Filter, player: Seat) -> L::Count {
         (t.tallies().counted_casts.iter())
             .find(|(counted, _)| counted == filter)

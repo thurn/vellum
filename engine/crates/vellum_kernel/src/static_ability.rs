@@ -453,6 +453,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::StartingLife(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn | Amount::SpellsCastBefore
+        | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::Difference(..)
@@ -493,6 +494,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // An attachment's change marks the layers' results stale (`State::attach_to` and
         // `State::unattach`), and a counter's change is an input ([`Inputs::ANY_COUNTERS`]).
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

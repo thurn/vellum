@@ -98,6 +98,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::FirstCastThisTurn { .. }
+        | Condition::AsCast(_)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)

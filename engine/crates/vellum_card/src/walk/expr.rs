@@ -44,6 +44,7 @@ impl Filter {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
@@ -170,6 +171,7 @@ impl Amount {
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent
@@ -202,7 +204,7 @@ impl Amount {
             | Amount::Party(players) => players.walk(visit),
             Amount::Tally(players, tally, _) => {
                 players.walk(visit);
-                if let Tally::EnteredMatching(filter) = tally {
+                if let Tally::EnteredMatching(filter) | Tally::SpellsCastMatching(filter) = tally {
                     filter.walk(visit);
                 }
             }
@@ -323,7 +325,7 @@ impl Condition {
                 players.walk(visit);
             }
             Condition::MeldPair(partner) => partner.walk(visit),
-            Condition::Not(condition) => condition.walk(visit),
+            Condition::Not(condition) | Condition::AsCast(condition) => condition.walk(visit),
             Condition::All(conditions) | Condition::Any(conditions) => {
                 for condition in *conditions {
                     condition.walk(visit);

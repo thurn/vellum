@@ -35,6 +35,7 @@
 //! `max > 0`. A game whose cards have no replicate option never reaches any of this
 //! ([`Capability::Replicate`]).
 
+use vellum_card::Amount;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::memos::Memo;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -297,7 +298,22 @@ fn is_trigger<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) ->
         .is_replicate()
 }
 
-/// The count carried by a cast trigger, in a game where either count can be read.
+/// Whether `of` says "choose up to X" by the modes chosen for the spell it triggers on
+/// ([`Amount::ModesChosen`]).
+#[cold]
+#[inline(never)]
+fn counts_modes<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> bool {
+    (crate::stack::trigger::ability(t, of).modes())
+        .is_some_and(|modal| modal.choose.up_to == Some(&Amount::ModesChosen))
+}
+
+/// The count carried by a cast trigger, in a game where one of the counts can be read: the
+/// times its replicate cost was paid, the modes chosen for the spell, or the spells cast before
+/// it. A mode chosen several times counts each time (see [CR 700.2d]): "If a particular mode is
+/// chosen multiple times, the spell is treated as if that mode appeared that many times in
+/// sequence."
+///
+/// [CR 700.2d]: https://yawgatog.com/resources/magic-rules/#R7002d
 #[cold]
 #[inline(never)]
 pub(crate) fn cast_amount<L: Layout>(
@@ -313,6 +329,8 @@ pub(crate) fn cast_amount<L: Layout>(
         } else {
             L::Count::ZERO
         })
+    } else if counts_modes(t, of) {
+        Ok(L::Count::from(s.spell_modes(spell.slot).len()))
     } else {
         super::steps::cast_before(s, t)
     }

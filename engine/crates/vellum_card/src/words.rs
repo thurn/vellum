@@ -409,7 +409,11 @@ impl SubtypeWord {
     }
 
     /// The subtype this word names on an object with `words`.
-    #[inline]
+    #[allow(
+        clippy::inline_always,
+        reason = "the kernel's filters read it in the champion's hottest match"
+    )]
+    #[inline(always)]
     pub fn read(self, words: &Words) -> Subtype {
         if words.changes_subtypes() {
             words.subtype(self.0)

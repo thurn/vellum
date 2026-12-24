@@ -2952,6 +2952,11 @@ public final class VellumForgeHarness {
             return true;
         }
 
+        /** How many objects were on Vellum's stack as it asked for the mode `step` chooses. */
+        private static int modeDepth(JsonObject step) {
+            return step.has("mode_depth") ? step.get("mode_depth").getAsInt() : 0;
+        }
+
         @Override
         public List<AbilitySub> chooseModeForAbility(SpellAbility sa, List<AbilitySub> possible,
                 int min, int max, boolean allowRepeat) {
@@ -2966,7 +2971,11 @@ public final class VellumForgeHarness {
             // out illegal choices. Forge sorts and copies the chosen modes before targeting.
             List<AbilitySub> printed = sa.getAdditionalAbilityList("Choices");
             List<AbilitySub> chosen = new ArrayList<>();
-            while (run.isAnswer(run.peekPastAsserts(), player, MODE_ANSWERS)) {
+            // The next modes in the script may be those of an ability that triggered on this
+            // spell, which Vellum asked for with one more object on the stack.
+            int depth = modeDepth(run.peekPastAsserts());
+            while (run.isAnswer(run.peekPastAsserts(), player, MODE_ANSWERS)
+                    && modeDepth(run.peekPastAsserts()) == depth) {
                 JsonObject pick = run.take(player, MODE_ANSWERS, "choose a mode");
                 if ("Pass".equals(pick.get("pick").getAsString())) {
                     break;

@@ -1279,5 +1279,29 @@
     "extra": [
       "source"
     ]
+  },
+  "Emergent Haunting": {
+    "reason": "wording",
+    "note": "\"Becomes a 3/3 Spirit creature with flying in addition to its other types\" adds the creature type and the Spirit subtype, sets the base power and toughness and gives flying, which the renderer lists one by one.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Steer Clear": {
+    "reason": "wording",
+    "note": "The renderer words the one damage instruction as an amount of 4 if you controlled a Mount as you cast the spell or 2 otherwise, which is the same single damage event the card's \"instead\" makes.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
   }
 }

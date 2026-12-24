@@ -98,11 +98,13 @@ impl Ctx {
                     "you've played a land or cast a spell {when} from anywhere other than your hand"
                 ));
             }
-            // "As long as you haven't activated an exhaust ability this turn".
-            (Tally::ExhaustActivations, Some(false))
-                if players == Players::You && span == Span::ThisTurn =>
+            // "You haven't activated an exhaust ability this turn".
+            (_, Some(false))
+                if players == Players::You
+                    && span == Span::ThisTurn
+                    && let Some(what) = not_done_yet(tally) =>
             {
-                return Some(format!("you haven't activated an exhaust ability {when}"));
+                return Some(format!("you haven't {what} {when}"));
             }
             // "No spells were cast last turn", "no creatures died this turn": of every player.
             (Tally::SpellsCast, Some(false)) if players == Players::EachPlayer => {
@@ -221,6 +223,13 @@ impl Ctx {
                 let cast = has_done(you, span, "cast", "cast");
                 format!("{who}{cast} {many} spells {when}")
             }
+            Tally::SpellsCastFromHand => {
+                let cast = has_done(you, span, "cast", "cast");
+                format!(
+                    "{who}{cast} {many} spells from {} hand {when}",
+                    whose(who, you)
+                )
+            }
             Tally::CardsDrawn => {
                 let drew = has_done(you, span, "drew", "drawn");
                 format!("{who}{drew} {many} cards {when}")
@@ -266,7 +275,8 @@ impl Ctx {
             | Tally::SpellsWarped
             | Tally::DealtDamage
             | Tally::PlayedFromElsewhere
-            | Tally::EnteredMatching(_) => return None,
+            | Tally::EnteredMatching(_)
+            | Tally::SpellsCastMatching(_) => return None,
         })
     }
     /// "[A|No] permanent left the battlefield under [whose] control this turn" (revolt).
@@ -321,6 +331,15 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
                 has_done(you, span, "cast", "cast")
             )
         }
+        Tally::SpellsCastFromHand => format!(
+            "{who}{} a spell from {} hand {when}",
+            has_done(you, span, "cast", "cast"),
+            whose(who, you)
+        ),
+        Tally::SpellsCastMatching(_) => format!(
+            "{who}{} one of those spells {when}",
+            has_done(you, span, "cast", "cast")
+        ),
         Tally::CardsDrawn => {
             format!(
                 "{who}{} a card {when}",
@@ -385,10 +404,23 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
     }
 }
 
+/// The words after "you haven't" for the tallies that Oracle text says so of, as long as the turn
+/// goes on; the others say "you didn't" ([`base_verb`]).
+const fn not_done_yet(tally: Tally) -> Option<&'static str> {
+    if matches!(tally, Tally::ExhaustActivations) {
+        Some("activated an exhaust ability")
+    } else if matches!(tally, Tally::SpellsCastFromHand) {
+        Some("cast a spell from your hand")
+    } else {
+        None
+    }
+}
+
 /// The verb after "you didn't": "gain life", "descend", "cast a spell".
 const fn base_verb(tally: Tally) -> Option<&'static str> {
     Some(match tally {
         Tally::SpellsCast => "cast a spell",
+        Tally::SpellsCastFromHand => "cast a spell from hand",
         Tally::CardsDrawn => "draw a card",
         Tally::AttackersDeclared => "attack",
         Tally::LifeLost => "lose life",
@@ -411,7 +443,8 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::LandsEntered
         | Tally::ArtifactsEntered
         | Tally::CreaturesEntered
-        | Tally::EnteredMatching(_) => return None,
+        | Tally::EnteredMatching(_)
+        | Tally::SpellsCastMatching(_) => return None,
     })
 }
 
