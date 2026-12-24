@@ -6,8 +6,9 @@
 //! cost increases, and minus all cost reductions."
 
 use vellum_engine::card::ManaColor;
+use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -17,6 +18,13 @@ const TOME: &str = names::JAYEMDAE_TOME;
 const MILLSTONE: &str = names::MILLSTONE;
 const PRISM: &str = names::CELESTIAL_PRISM;
 const BEARS: &str = props::GREEN_CREATURE.card;
+const AGATHA: &str = names::AGATHA_OF_THE_VILE_CAULDRON;
+const CORALSMITH: &str = names::MERFOLK_CORALSMITH;
+const HELLKITE: &str = names::STEEL_HELLKITE;
+const MERFOLK: &str = names::MINDSPRING_MERFOLK;
+const FOREST: &str = names::FOREST;
+const ISLAND: &str = names::ISLAND;
+const MOUNTAIN: &str = names::MOUNTAIN;
 
 /// Power Artifact's reduction of what the enchanted artifact's activated abilities cost, its
 /// floor of one mana, and its reduction of a mana ability's cost.
@@ -95,6 +103,90 @@ pub const SCENARIOS: &[Scenario] = &[
             ME.tapped(PRISM, 1),
         ]),
 ];
+
+/// Agatha of the Vile Cauldron's "Activated abilities of creatures you control cost {X} less to
+/// activate, where X is Agatha's power. This effect can't reduce the mana in that cost to less
+/// than one mana."
+pub const LESS_BY_POWER: &[Scenario] = &[
+    Scenario::new("Agatha's own ability costs {1} less while her power is 1")
+        .battlefield(
+            P0,
+            &[AGATHA, BEARS, FOREST, FOREST, FOREST, MOUNTAIN, MOUNTAIN],
+        )
+        .actions(&[
+            ME.activates(AGATHA, 1),
+            ME.tapped(FOREST, 3),
+            ME.tapped(MOUNTAIN, 2),
+            Resolve,
+            ME.pt(AGATHA, 1, 1),
+            ME.pt(BEARS, 3, 3),
+        ]),
+    // The reduction reads her power as it is now, counters and all.
+    Scenario::new("Agatha's ability costs {3} less while her power is 3")
+        .battlefield(P0, &[BEARS, FOREST, FOREST, MOUNTAIN])
+        .permanents(P0, STRONG)
+        .actions(&[
+            ME.activates(AGATHA, 1),
+            ME.tapped(FOREST, 2),
+            ME.tapped(MOUNTAIN, 1),
+            Resolve,
+            ME.pt(BEARS, 3, 3),
+        ]),
+    Scenario::new("Agatha leaves one mana in the cost of a creature's {1} ability")
+        .interaction(&[CORALSMITH])
+        .battlefield(P0, &[CORALSMITH, ISLAND, ISLAND])
+        .permanents(P0, STRONG)
+        .hand(P0, &[ISLAND])
+        .actions(&[
+            ME.activates(CORALSMITH, 0),
+            ME.tapped(ISLAND, 1),
+            Resolve,
+            ME.pt(CORALSMITH, 3, 2),
+        ]),
+    // An X of 2 costs {U}{U} and one more mana, where the printed cost is {2}{U}{U}.
+    Scenario::new("Agatha's reduction takes from the mana of X")
+        .interaction(&[MERFOLK])
+        .battlefield(P0, &[AGATHA, MERFOLK, ISLAND, ISLAND, ISLAND])
+        .library(P0, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.activates(MERFOLK, 0),
+            ME.x(2),
+            ME.tapped(ISLAND, 3),
+            Resolve,
+            ME.has(Zone::Hand, ISLAND, 2),
+        ]),
+    // {X} with an X of 3 is three mana, of which her power of 3 leaves one.
+    Scenario::new("Agatha leaves one mana in a cost that is X alone")
+        .interaction(&[HELLKITE])
+        .battlefield(P0, &[HELLKITE, ISLAND, ISLAND])
+        .permanents(P0, STRONG)
+        .hand(P0, &[ISLAND])
+        .actions(&[
+            ME.activates(HELLKITE, 1),
+            ME.x(3),
+            ME.tapped(ISLAND, 1),
+            Resolve,
+        ]),
+    Scenario::new("Agatha doesn't make an artifact's ability cost less")
+        .interaction(&[TOME])
+        .battlefield(P0, &[AGATHA, TOME, ISLAND, ISLAND, ISLAND])
+        .hand(P0, &[ISLAND])
+        .actions(&[ME.can_activate(TOME, false)]),
+    Scenario::new("Agatha doesn't make an opponent's creature's ability cost less")
+        .interaction(&[HELLKITE])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[AGATHA])
+        .battlefield(P1, &[HELLKITE, ISLAND])
+        .hand(P1, &[ISLAND])
+        .actions(&[
+            THEM.can_activate(HELLKITE, true),
+            THEM.activates(HELLKITE, 1),
+            THEM.x(1),
+        ]),
+];
+
+/// Agatha of the Vile Cauldron with a power of 3.
+const STRONG: &[Permanent] = &[Permanent::new(AGATHA).counters(CounterKind::PlusOne, 2)];
 
 /// [CR 702.29a] “Cycling [cost]” means “[Cost], Discard this card: Draw a card.”
 ///
@@ -184,6 +276,7 @@ pub const MILL: &[Scenario] = &[
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::POWER_ARTIFACT, SCENARIOS),
+    (AGATHA, LESS_BY_POWER),
     (names::SPARAS_HEADQUARTERS, CYCLING),
     (names::SILKBIND_FAERIE, UNTAP),
     (names::MILLIKIN, MILL),

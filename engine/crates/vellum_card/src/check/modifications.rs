@@ -162,13 +162,8 @@ impl Scope<'_> {
         if let Governed::TriggersAgain { .. } = rule.what {
             return self.triggers_again(rule.what);
         }
-        // A reduction read from the targets has no floor to leave.
-        if let Governed::AbilityCosts(cost) = rule.what
-            && ((cost.targeting.is_some() && cost.min_mana > 0)
-                // One change is a reduction or an increase, and only a reduction reads targets
-                // or has a floor.
-                || (cost.more > 0
-                    && (cost.less > 0 || cost.min_mana > 0 || cost.targeting.is_some())))
+        if let Some((cost, by)) = rule.what.ability_cost()
+            && !cost.is_one_change(by.is_some())
         {
             return Err(Malformed::Rules);
         }

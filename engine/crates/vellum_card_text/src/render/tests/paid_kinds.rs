@@ -7,7 +7,9 @@
 
 use crate::effect::build::{draw, you};
 use crate::render::render_ability_read;
-use crate::{Ability, CastingKind, Condition, Effect, Trigger, Words};
+use crate::{
+    Ability, CastingKind, Condition, Effect, Filter, Players, RuleChange, SpellCost, Trigger, Words,
+};
 
 static DRAW: Effect = draw(you(), 1);
 
@@ -120,6 +122,24 @@ fn the_later_casting_kinds_render_in_oracle_wording() {
             render_ability_read(if_unpaid, &Words::NONE),
             format!("When you cast this spell, if {unpaid}, draw a card."),
             "{kind:?}"
+        );
+    }
+}
+
+#[test]
+fn a_spells_own_cost_asks_whether_it_is_bargained_as_it_is_cast() {
+    static LESS: RuleChange =
+        RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::Less(2));
+    static BARGAINED: Ability = Ability::rule_change(&LESS)
+        .on_the_stack()
+        .only_if(&Condition::Paid(CastingKind::Bargain));
+    static NOT: Ability = Ability::rule_change(&LESS)
+        .on_the_stack()
+        .only_if(&Condition::Not(&Condition::Paid(CastingKind::Bargain)));
+    for (ability, asked) in [(&BARGAINED, "it's bargained"), (&NOT, "it isn't bargained")] {
+        assert_eq!(
+            render_ability_read(ability, &Words::NONE),
+            format!("This spell costs {{2}} less to cast if {asked}.")
         );
     }
 }

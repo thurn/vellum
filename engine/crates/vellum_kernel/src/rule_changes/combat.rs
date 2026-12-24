@@ -145,6 +145,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::PreventDamage { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
+        | Governed::AbilityCostsBy { .. }
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }

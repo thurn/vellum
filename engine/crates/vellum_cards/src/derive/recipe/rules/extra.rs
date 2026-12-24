@@ -43,7 +43,7 @@ pub(super) fn openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     }) if rule.when == When::Never => {
                         uncounterable_openings(def, place, filter, out);
                     }
-                    Governed::AbilityCosts(cost) => {
+                    Governed::AbilityCosts(cost) | Governed::AbilityCostsBy { cost, .. } => {
                         ability_cost_openings(def, place, cost.only, out);
                     }
                     _ => {}

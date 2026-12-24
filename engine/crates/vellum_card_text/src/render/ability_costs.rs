@@ -5,13 +5,19 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{mana_text, number};
-use crate::{AbilityCost, AbilitySources, CostedAbilities, Objects};
+use crate::{AbilityCost, AbilitySources, Amount, CostedAbilities, Objects};
 
 impl Ctx {
     /// A change to what other sources' activated abilities cost: "Enchanted artifact's
     /// activated abilities cost {2} less to activate. This effect can't reduce the mana in that
-    /// cost to less than one mana." `who` names the players who activate them.
-    pub(super) fn ability_cost_change(&mut self, cost: AbilityCost, who: &str) -> String {
+    /// cost to less than one mana." With `by`, they cost that amount less: "{X} less to activate,
+    /// where X is Agatha's power". `who` names the players who activate them.
+    pub(super) fn ability_cost_change(
+        &mut self,
+        cost: AbilityCost,
+        by: Option<Amount>,
+        who: &str,
+    ) -> String {
         use std::fmt::Write as _;
         let mut abilities = self.activated_abilities_of(cost.sources, who);
         let kind = match cost.only {
@@ -37,13 +43,17 @@ impl Ctx {
         if !cost.mana_abilities && cost.only != CostedAbilities::Equip {
             abilities.push_str(" that aren't mana abilities");
         }
-        let (change, way) = if cost.more > 0 {
-            (cost.more, "more")
+        let mut text = if let Some(amount) = by {
+            format!("{abilities} cost {}", self.less_by(amount, "activate"))
         } else {
-            (cost.less, "less")
+            let (change, way) = if cost.more > 0 {
+                (cost.more, "more")
+            } else {
+                (cost.less, "less")
+            };
+            let change = mana_text(crate::ManaCost::generic(change));
+            format!("{abilities} cost {change} {way} to activate")
         };
-        let change = mana_text(crate::ManaCost::generic(change));
-        let mut text = format!("{abilities} cost {change} {way} to activate");
         if cost.min_mana > 0 {
             let mana = number(cost.min_mana);
             let _ = write!(

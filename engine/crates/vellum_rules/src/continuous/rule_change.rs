@@ -202,6 +202,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::SpellCap { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
+        | Governed::AbilityCostsBy { .. }
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }

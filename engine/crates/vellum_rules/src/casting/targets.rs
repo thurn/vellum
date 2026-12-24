@@ -125,6 +125,11 @@ impl<L: Layout> Itself<L> {
         }
     }
 
+    /// The options the spell is or would be cast with; none for an ability.
+    fn costs(&self) -> Castings {
+        self.cast.map_or(Castings::NONE, |(_, costs)| costs)
+    }
+
     /// What `entry`, the top of the stack, chooses targets for.
     pub(super) fn top(entry: &StackEntry<L>) -> Itself<L> {
         Self::of_entry(entry, true)

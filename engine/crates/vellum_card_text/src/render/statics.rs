@@ -230,7 +230,8 @@ impl Ctx {
                 }) && ability.zones().includes(ZoneSet::STACK)
                     && !ability.zones().contains(Zone::Battlefield) =>
             {
-                let condition = self.condition(condition);
+                let condition = (super::paid::while_casting(&condition))
+                    .map_or_else(|| self.condition(condition), str::to_owned);
                 vec![format!("{text} if {condition}")]
             }
             // See `sets_base_pt_alone` for the exception.

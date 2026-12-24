@@ -66,6 +66,7 @@ impl Governed {
             | Governed::PreventDamage { .. }
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
+            | Governed::AbilityCostsBy { .. }
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
             | Governed::KeyedCost { .. }

@@ -8,10 +8,23 @@ use crate::CounterKind;
 use crate::ability::AbilityKind;
 use crate::characteristics::Types;
 use crate::cost::{CastingKind, CastingOption, CostAction, CostPart};
-use crate::effect::{Amount, Objects};
+use crate::effect::{Amount, Condition, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::words::Words;
+
+/// The words of a condition on a spell's own cost where they are not those it has once the spell
+/// is cast: "This spell costs {2} less to cast if it's bargained." is said while its caster still
+/// chooses, and "if it was bargained" after.
+pub(super) const fn while_casting(condition: &Condition) -> Option<&'static str> {
+    if let Condition::Paid(CastingKind::Bargain) = condition {
+        Some("it's bargained")
+    } else if let Condition::Not(Condition::Paid(CastingKind::Bargain)) = condition {
+        Some("it isn't bargained")
+    } else {
+        None
+    }
+}
 
 impl Ctx {
     /// An object of the `quality` a cost beholds, a card or a permanent alike: "a Dragon".

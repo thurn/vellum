@@ -6,7 +6,7 @@
 
 use crate::state::Target;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Amount, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
+use vellum_card::{Amount, Castings, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
 use vellum_card::{Comparison, Stat, StatValue};
 use vellum_kernel::layout::UnsignedNumber as _;
 use vellum_kernel::layout::{Layout, Queue};
@@ -24,18 +24,21 @@ use crate::table::{Capability, GameTable};
 mod changes;
 mod chosen;
 mod nth;
+mod own;
 mod raises;
 mod started;
 use changes::CostChanges;
 use chosen::has_chosen_value;
 pub(crate) use nth::{count_matching_casts, would_be_the_nth};
+use own::own_changes;
 use raises::targeted;
 pub(crate) use raises::{TargetPrices, targets_only_raise};
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
 /// leave it, as "Noncreature spells cost {1} more to cast." does. `spell` is the card being
-/// cast, "this" of its own abilities. While the game's cards make no such change, one test
+/// cast, "this" of its own abilities, and `costs` the options it is or would be cast with, which
+/// "if it's bargained" of one of them asks for. While the game's cards make no such change, one test
 /// and `cost` as it was.
 #[inline]
 #[allow(clippy::too_many_arguments)]
@@ -45,6 +48,7 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     player: Seat,
     spell: L::Slot,
     face: &Face,
+    costs: Castings,
     x: u64,
     cost: ManaCost<u64, S>,
 ) -> Result<ManaCost<u64, S>, Full> {
@@ -52,7 +56,7 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     let cost = if of_kind.is_empty() {
         cost
     } else {
-        changed_cost(s, t, of_kind, player, spell, face, x, cost, 0)?
+        changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, 0)?
     };
     // "Mana of any type can be spent to cast those spells", of the total as it stands. A cost
     // whose Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana
@@ -82,6 +86,7 @@ pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
     player: Seat,
     spell: L::Slot,
     face: &Face,
+    costs: Castings,
     x: u64,
     mut cost: ManaCost<u64, S>,
     less: u64,
@@ -95,7 +100,7 @@ pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
             cost
         }
     } else {
-        changed_cost(s, t, of_kind, player, spell, face, x, cost, less)?
+        changed_cost(s, t, of_kind, player, spell, face, costs, x, cost, less)?
     };
     // "Mana of any type can be spent to cast those spells", of the total as it stands. A cost
     // whose Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana
@@ -247,12 +252,13 @@ impl<L: Layout> SpellCosts<L> {
         player: Seat,
         spell: L::Slot,
         face: &Face,
+        costs: Castings,
         x: u64,
         cost: ManaCost<u64>,
     ) -> Result<ManaCost<u64>, Full> {
         if self.overflow {
             let rules = t.rules_of(RuleKind::SpellCost);
-            return changed_cost(s, t, rules, player, spell, face, x, cost, 0);
+            return changed_cost(s, t, rules, player, spell, face, costs, x, cost, 0);
         }
         let mut changes = self.any;
         let own = t.can(Capability::SelfCostReduction);
@@ -263,7 +269,7 @@ impl<L: Layout> SpellCosts<L> {
             started::add(s, t, self.started, player, spell, face, x, &mut changes);
         }
         if own {
-            own_changes(s, t, player, spell, face, x, &mut changes)?;
+            own_changes(s, t, player, spell, face, costs, x, &mut changes)?;
         }
         for (id, source) in self.active[..usize::from(self.len)].iter().flatten() {
             let Governed::SpellCosts { spells, change, .. } = t.rule(*id).what else {
@@ -453,74 +459,6 @@ fn count_of<L: Layout>(
     }
 }
 
-/// Adds the changes the spell's own static abilities make to what it costs, as affinity does
-/// (see [CR 702.41a]): "Affinity is a static ability that functions while the spell with
-/// affinity is on the stack." The spell is on the stack as its cost is determined (see
-/// [CR 601.2a]): "a player first moves that card (or that copy of a card) from where it is to
-/// the stack." A check of whether it could be cast reads them of the card where it is, as it
-/// would be read there. They count as the cost is determined and are locked in with it (see
-/// [CR 601.2f]): "Then the resulting total cost becomes “locked in.” If effects would change
-/// the total cost after this time, they have no effect."
-///
-/// [CR 702.41a]: https://yawgatog.com/resources/magic-rules/#R70241a
-/// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
-/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-#[cold]
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
-fn own_changes<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    spell: L::Slot,
-    face: &Face,
-    x: u64,
-    changes: &mut CostChanges,
-) -> Result<(), Full> {
-    for ability in face.abilities {
-        let Some(rule) = ability.rule() else {
-            continue;
-        };
-        let Governed::SpellCosts { spells, change, .. } = rule.what else {
-            continue;
-        };
-        // Only an ability that functions on the stack changes its own spell's cost. A
-        // permanent's rule about other spells may have a filter that means nothing here, as
-        // "Spells with the chosen name cost {3} more to cast." has before a name is chosen
-        // (see CR 113.6: "Abilities of all other objects usually function only while that
-        // object is on the battlefield.").
-        if !ability.zones().contains(Zone::Stack) {
-            continue;
-        }
-        // A reduction for a cost the caster chose is applied from the choice.
-        if matches!(ability.condition(), Some(vellum_card::Condition::Paid(_))) {
-            continue;
-        }
-        // "If it targets a creature with flying" asks for the targets chosen so far, none
-        // before the spell is cast ([`TargetPrices`] finds what choosing some would change).
-        let applies = if spells.reads_spell_targets() {
-            targeted(s, t, spells, face, x, spell, player, chosen(s, spell))
-        } else {
-            accepts(spells, face, x)
-        };
-        let applies = applies && cast_from_its_zone(s, t, player, spell, spells);
-        if !filter::is_for(&rule.players, player, player)
-            || !applies
-            || !t
-                .rule_id(rule)
-                .is_none_or(|id| would_be_the_nth(s, t, id, player))
-            || !interpret::condition_holds_for(s, t, spell, player, ability)
-        {
-            continue;
-        }
-        #[cfg(debug_assertions)]
-        crate::coverage::hit(ability);
-        let by = count_of(s, t, spell, player, player, change)?;
-        changes.add(change, by);
-    }
-    Ok(())
-}
-
 #[inline]
 fn cost_rule_holds<L: Layout>(
     s: &State<L>,
@@ -593,6 +531,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     player: Seat,
     spell: L::Slot,
     face: &Face,
+    costs: Castings,
     x: u64,
     cost: ManaCost<u64, S>,
     less: u64,
@@ -600,7 +539,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     let mut changes = CostChanges::default();
     changes.less = less;
     if t.can(Capability::SelfCostReduction) {
-        own_changes(s, t, player, spell, face, x, &mut changes)?;
+        own_changes(s, t, player, spell, face, costs, x, &mut changes)?;
     }
     let started = s.started_rules_for(player).common(rules);
     if !started.is_empty() {

@@ -6739,3 +6739,16 @@ was not found and fixed in the same session. Newest first.
   permission for a face with no mana cost. Guard:
   `a_card_with_no_mana_cost_is_cast_for_flashback_zero_only` in
   `engine/crates/vellum_rules_tests/tests/all/no_mana_cost.rs`.
+
+- An activated ability could cost no mana although the reduction says "This
+  effect can't reduce the mana in that cost to less than one mana." (Power
+  Artifact, Agatha of the Vile Cauldron). The reduction was fixed as the
+  activation started, from the printed cost, so a Phyrexian symbol later paid
+  with life, or a power-up ability's lower cost in the turn its creature
+  entered, was counted as mana that was left. The reduction is now found from
+  the cost as announced so far, again after X and after the Phyrexian choice
+  (`lock_reduction` in
+  `engine/crates/vellum_rules/src/casting/costs/activations.rs`). Guard:
+  `one_mana_is_left_beside_a_phyrexian_symbol_paid_with_life` and
+  `one_mana_is_left_of_a_power_up_cost_in_the_turn_its_creature_entered` in
+  `engine/crates/vellum_rules_tests/tests/all/reduced_costs.rs`.

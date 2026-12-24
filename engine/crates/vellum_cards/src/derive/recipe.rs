@@ -609,7 +609,11 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             Governed::UntapDuringUntapStepOf { .. } => {
                 recipes.push(Recipe::BeginOpponentsTurnWithTappedSource);
             }
-            Governed::AbilityCosts(AbilityCost { sources, .. }) => match sources {
+            Governed::AbilityCosts(AbilityCost { sources, .. })
+            | Governed::AbilityCostsBy {
+                cost: AbilityCost { sources, .. },
+                ..
+            } => match sources {
                 AbilitySources::AttachedTo => {
                     recipes.push(Recipe::ActivateReduced { attach: true });
                 }

@@ -320,7 +320,10 @@ impl Ctx {
             } => {
                 return self.spell_cost_change(spells, change, nth, rule.players, &who);
             }
-            Governed::AbilityCosts(cost) => return self.ability_cost_change(cost, &who),
+            Governed::AbilityCosts(cost) => return self.ability_cost_change(cost, None, &who),
+            Governed::AbilityCostsBy { cost, less } => {
+                return self.ability_cost_change(cost, Some(*less), &who);
+            }
             Governed::MaximumHandSize(size) => {
                 let whose = self.possessive(rule.players);
                 let change = match size {
@@ -541,6 +544,7 @@ impl Ctx {
             | Governed::PreventDamage { .. }
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
+            | Governed::AbilityCostsBy { .. }
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
             | Governed::KeyedCost { .. }

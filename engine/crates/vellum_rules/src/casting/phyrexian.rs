@@ -113,6 +113,7 @@ pub(super) fn settle<L: Layout>(
         c.phyrexian_life = vellum_kernel::UnsignedNumber::to_u8_saturating(life);
     }
     c.step = super::replicate::after_phyrexian(s, t, top(s));
+    super::costs::lock_reduction(s, t, c)?;
     if matches!(c.step, CastStep::Replicate { .. }) {
         super::replicate::settle(s, t, c)?;
     }
@@ -139,11 +140,12 @@ fn options<L: Layout>(
         if owed > 0 && !life::can_pay(s, t, c.player, (2 * life).saturating_add(owed)) {
             break;
         }
-        let chosen = Casting {
+        let mut chosen = Casting {
             step: CastStep::TargetCount,
             phyrexian_life: life,
             ..*c
         };
+        super::costs::lock_reduction(s, t, &mut chosen)?;
         let cost = total_cost(s, t, entry, &chosen)?;
         if payability.covers(s, t, &chosen, entry, cost)? {
             out.push(Opt::Number(L::Count::from(life)))?;

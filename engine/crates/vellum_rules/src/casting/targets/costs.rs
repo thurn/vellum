@@ -68,7 +68,7 @@ pub(super) fn affordable<L: Layout>(
     let face = t.def(entry.card()).face(entry.face());
     let x = entry.x.to_u64();
     let itself = Itself::top(entry);
-    let prices = TargetPrices::of(s, t, c.player, itself.spell, face, x)?;
+    let prices = TargetPrices::of(s, t, c.player, itself.spell, face, itself.costs(), x)?;
     let only_raise = targets_only_raise(t);
     // The cost before a target is chosen was payable only where no target lowers it.
     if prices.is_empty() && only_raise {
@@ -208,7 +208,7 @@ pub(in crate::casting) fn some_payable<L: Layout>(
             Ok(true)
         };
     }
-    let prices = TargetPrices::of(s, t, you, itself.spell, face, x)?;
+    let prices = TargetPrices::of(s, t, you, itself.spell, face, itself.costs(), x)?;
     if prices.is_empty() {
         // Every choice leaves the cost as it is, and the caller found that there is one.
         return payable(0);
