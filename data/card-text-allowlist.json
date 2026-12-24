@@ -1242,5 +1242,29 @@
       "otherwise"
     ],
     "order": "mill 5, create, sacrifice, add, exile -> mill 5, create, sacrifice, sacrifice, add, add, add, add, add, exile"
+  },
+  "Armament Dragon": {
+    "reason": "wording",
+    "note": "Each target must receive at least one of the three counters, so \"any number of\" targets allows exactly one, two, or three.",
+    "missing": [
+      "1",
+      "2",
+      "3"
+    ],
+    "extra": [
+      "any"
+    ]
+  },
+  "Kishla Trawlers": {
+    "reason": "wording",
+    "note": "Choosing up to one creature card to exile is the same choice as \"you may exile a creature card\": choosing none declines.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "up"
+    ]
   }
 }
