@@ -68,6 +68,16 @@
     ],
     "extra": []
   },
+  "Demolition Field": {
+    "reason": "wording",
+    "note": "\"That player\" after \"that land's controller\" is named again by the renderer as the player, and it is the controller of the destroyed land.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
   "Doomsday": {
     "reason": "wording",
     "note": "The cards put on top first are the chosen ones, so exiling the library and graveyard \"other than those\" exiles the rest. The cards' owner is the caster.",
@@ -97,6 +107,14 @@
     ],
     "extra": []
   },
+  "Grow from the Ashes": {
+    "reason": "wording",
+    "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",
+    "missing": [],
+    "extra": [
+      "up"
+    ]
+  },
   "Illvoi Infiltrator": {
     "reason": "wording",
     "note": "A static restriction that applies \"if\" you have cast two spells applies exactly as long as you have.",
@@ -122,6 +140,15 @@
       "type"
     ],
     "order": "surveil 2, draw -> lose, surveil 2, draw"
+  },
+  "Koma, World-Eater": {
+    "reason": "wording",
+    "note": "The token record gives the token its name, Koma's Coil, and the renderer describes the token without repeating it. The renderer also lists trample before the first ability.",
+    "missing": [
+      "coil",
+      "named"
+    ],
+    "extra": []
   },
   "Kyoshi Island Plaza": {
     "reason": "wording",
@@ -166,6 +193,15 @@
     "extra": [
       "stack"
     ]
+  },
+  "Loot, Exuberant Explorer": {
+    "reason": "wording",
+    "note": "A card put from the library onto the battlefield is seen by every player, so leaving out \"reveal\" changes nothing.",
+    "missing": [
+      "reveal"
+    ],
+    "extra": [],
+    "order": "look, reveal -> look"
   },
   "Mana Drain": {
     "reason": "wording",
