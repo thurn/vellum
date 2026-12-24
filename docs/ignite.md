@@ -10842,8 +10842,8 @@ because a session reports only when each request was made. The hub deletes a
 session's tokens about eight days after it ends, so a longer period misses the
 older ones.
 
-A part whose
-queries fail prints `unavailable:` and the error, and the others still print.
+A part whose queries fail prints `unavailable:` and the error, and the others
+still print.
 
 `ignite ledger --cloud [--hours <n>]` prints one part instead, **cloud**: each
 landing a cloud session made in the period (`GET /ledger?part=cloud`), with the
