@@ -27,6 +27,8 @@ mod host_dies;
 #[cfg(unix)]
 mod newest;
 mod skips;
+#[cfg(unix)]
+mod unleased;
 
 const SESSION: &str = "cse_0123456789abcdefghijKLMN";
 const OTHER_SESSION: &str = "cse_9876543210abcdefghijKLMN";
@@ -76,6 +78,9 @@ environment = "env_test"
 repository = "https://example.invalid/repo"
 skips = {{ native = "runs only on the fleet" }}
 launch_tier = "light"
+
+[capabilities]
+fleet = "what only a fleet machine has"
 "#
     )
 }

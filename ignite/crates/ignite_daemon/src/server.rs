@@ -518,7 +518,7 @@ impl Server {
     /// The refusal for a request from inside a tree that the local database knows and has not
     /// leased to the asking session: free, being reset, landing, or held by another session.
     /// A tree the database has no row for, or a server without a database, refuses nothing.
-    fn refuse_without_lease(&self, ctx: &Context) -> Option<Reply> {
+    pub(crate) fn refuse_without_lease(&self, ctx: &Context) -> Option<Reply> {
         let id = ctx.tree.as_ref()?;
         let db = self.db.as_ref()?;
         let tree = match trees::get(&lock(db), id.as_str()) {

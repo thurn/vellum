@@ -18,25 +18,27 @@
 //!   listener's release route with its tree's work saved and the worker's last message as the
 //!   note, as `ignite release` in the container does.
 //!
+//! The session holds its ticket from the launch, so these rules also apply when its
+//! `ignite start` failed before it leased a tree. The release then saves no work
+//! ([`super::cloud_release`]).
+//!
 //! Titles do not apply: a cloud session has no desktop app metadata to read a ⛔ title from.
 
 use std::sync::{Arc, OnceLock, Weak};
 
 use ignite_core::cli::decide::{block_text, release_reason};
-use ignite_core::ids::{SessionId, TicketId};
+use ignite_core::ids::TicketId;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::hub::ReleaseCause;
 
+use super::cloud_release::CloudHolding;
 use crate::claim::Claims;
 use crate::server::{Context, Server, Verb};
-use crate::trees::{Kind, Trees};
 
 /// `ignite turn-ended --session <id> [--again] [--note <text>] [--parent <pid>]` in a cloud
 /// session's daemon.
 pub struct CloudTurnEndedVerb {
-    /// The container's own session, from its session file.
-    pub session: SessionId,
-    pub trees: Trees,
+    pub holding: Arc<CloudHolding>,
     pub claims: Arc<Claims>,
     /// Set once the server exists, to read the session's running verbs.
     pub server: Arc<OnceLock<Weak<Server>>>,
@@ -76,30 +78,19 @@ fn unattended(ticket: &TicketId) -> String {
 }
 
 impl CloudTurnEndedVerb {
-    /// The ticket the session holds a tree for.
-    fn held(&self) -> Option<TicketId> {
-        self.trees
-            .status()
-            .ok()?
-            .trees
-            .into_iter()
-            .filter(|tree| tree.kind == Kind::Ticket && tree.state == "leased")
-            .find(|tree| tree.session.as_deref() == Some(self.session.as_str()))
-            .and_then(|tree| TicketId::new(tree.ticket?).ok())
-    }
-
     /// The first verb of the session still running in this daemon.
     fn running_verb(&self) -> Option<String> {
+        let session = &self.holding.session;
         let server = self.server.get().and_then(Weak::upgrade)?;
         let live = server.steps().live().into_iter().find_map(|activity| {
             let crate::steps::Kind::Verb(verb) = activity.kind() else {
                 return None;
             };
-            (activity.work().session.as_ref() == Some(&self.session)).then(|| verb.clone())
+            (activity.work().session.as_ref() == Some(session)).then(|| verb.clone())
         });
         live.or_else(|| {
             server
-                .current_command(&self.session)
+                .current_command(session)
                 .filter(|command| command.ended_at.is_none())
                 .map(|command| command.verb)
         })
@@ -107,11 +98,18 @@ impl CloudTurnEndedVerb {
 
     fn decide(&self, ctx: &Context, ended: &Ended, asker: Option<u32>) -> Reply {
         let pass = |why: &str| Reply::text(Exit::Success, format!("pass     {why}"));
-        if ended.session.as_deref() != Some(self.session.as_str()) {
+        let session = &self.holding.session;
+        if ended.session.as_deref() != Some(session.as_str()) {
             return pass("not this container's cloud session");
         }
-        let Some(ticket) = self.held() else {
-            return pass("holds no ticket");
+        let (ticket, leased) = match self.holding.in_tree() {
+            Ok(Some(ticket)) => (ticket, true),
+            Ok(None) => match self.holding.unleased() {
+                Ok(Some(ticket)) => (ticket, false),
+                Ok(None) => return pass("holds no ticket"),
+                Err(error) => return pass(&format!("cannot tell what it holds: {error}")),
+            },
+            Err(error) => return pass(&format!("cannot read its tree: {error}")),
         };
         let descendants = ended.parent.and_then(|parent| {
             use ignite_os::occupants::Occupants as _;
@@ -138,19 +136,24 @@ impl CloudTurnEndedVerb {
             return Reply::text(Exit::Success, format!("block    {}", block_text(&ticket)));
         }
         let reason = release_reason(ended.note.as_deref());
-        match self.claims.release_session(
-            ctx,
-            &self.session,
-            &ticket,
-            &reason,
-            ReleaseCause::TakenBack,
-        ) {
+        let (released, saved) = if leased {
+            let cause = ReleaseCause::TakenBack;
+            let released = self
+                .claims
+                .release_session(ctx, session, &ticket, &reason, cause);
+            (released, "its work is saved on the remote")
+        } else {
+            let released = self
+                .claims
+                .release_unleased(ctx, session, &ticket, &reason, None, None);
+            (released, "no tree held it, so there was no work to save")
+        };
+        match released {
             Ok(()) => Reply::text(
                 Exit::Success,
                 format!(
-                    "released {ticket} from {}; its work is saved on the remote. Stop now: do \
-                     not claim it or any other ticket and do not restart its commands.",
-                    self.session
+                    "released {ticket} from {session}; {saved}. Stop now: do not claim it or any \
+                     other ticket and do not restart its commands."
                 ),
             ),
             Err(error) => pass(&format!("could not release {ticket}: {error}")),

@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use ignite_core::ids::{SessionId, TicketId, TreeId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
-use ignite_core::protocol::hub::{ClaimRecovery, ReleaseCause};
+use ignite_core::protocol::hub::{ClaimRecovery, ReleaseCause, ReleaseHold};
 use ignite_core::protocol::returning::awaits_return;
 use ignite_core::protocol::reverted::Mark;
 use ignite_core::protocol::tickets::{Status, Ticket};
@@ -155,6 +155,59 @@ impl Claims {
             }) => brief::released(&held.ticket, &held.tree, &saved, &title, reset),
             Err(error) => failure(&error, &format!("{} is still yours", held.ticket)),
         }
+    }
+
+    /// `ignite release` of `ticket`, which the hub holds for the cloud session `session`
+    /// although no tree does: `ignite start` failed before it leased one.
+    pub(crate) fn release_unleased_command(
+        &self,
+        ctx: &Context,
+        req: &Request,
+        session: &SessionId,
+        ticket: &TicketId,
+    ) -> Reply {
+        let args = match parse_release(req) {
+            Ok(parsed) => parsed,
+            Err(reply) => return reply,
+        };
+        let needs = match resolve_needs(&ctx.config, args.needs) {
+            Ok(needs) => needs,
+            Err(reply) => return reply,
+        };
+        match self.release_unleased(ctx, session, ticket, &args.note, needs, args.hold) {
+            Ok(()) => Reply::text(
+                Exit::Success,
+                format!(
+                    "released {ticket}; no tree held it, so there is no work to save. Stop now: \
+                     do not claim it or any other ticket."
+                ),
+            ),
+            Err(error) => failure(&error, &format!("{ticket} is still yours")),
+        }
+    }
+
+    /// Returns the hub's lease of a ticket that no tree holds, with no saved work. The cause
+    /// says that the cloud environment, not the work, made the session give it back.
+    pub(crate) fn release_unleased(
+        &self,
+        ctx: &Context,
+        session: &SessionId,
+        ticket: &TicketId,
+        note: &str,
+        needs: Option<String>,
+        hold: Option<ReleaseHold>,
+    ) -> Result<()> {
+        self.desk.release(&ReleaseRequest {
+            ticket: ticket.clone(),
+            machine: ctx.machine.clone(),
+            session: session.clone(),
+            note: note.to_owned(),
+            needs,
+            saved: Saved::default(),
+            cause: ReleaseCause::CloudEnvironment,
+            recovery: None,
+            hold,
+        })
     }
 
     /// Gives back `session`'s ticket without saving its tree's work, and resets the tree, for
