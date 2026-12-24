@@ -418,7 +418,7 @@ Children of the Playable epic, directly under it, in the order they can start:
 
 | Ticket | Depends on | Tier | Size |
 | --- | --- | --- | --- |
-| Foundation | nothing | high | one: shared types, purposes and prompt shapes, and the plainest case of each new mechanic with one card |
+| Foundation | nothing | high | one for each new mechanic, or for several that share new types: types, purposes and prompt shapes, and the plainest case of each mechanic with one card |
 | Wordings | nothing | sonnet | one per ten phrases that the renderer says in other words than Oracle text, with the cards that need only that |
 | Ingest | nothing | light | one: `just card ingest --manifest` over the groups `passes` and `provisional`, whose cards land unread. A card that it rejects goes to the leftovers ticket |
 | Routine cards | nothing | light | 15 to 20 cards each, from the `composed` tier and the `rework` group |
@@ -482,9 +482,15 @@ Children of the Playable epic, directly under it, in the order they can start:
   so the group's other four waited 10 hours more than they had to, and the set with them.
 - **Do not wait for another epic's ingest** to land this set's drafts. The set lands
   its own, and the batch loop skips a card that has a file by then.
-- **Keep the critical path at three**: foundation, mechanic, its cards. Land the
-  foundation small, since most of the graph waits for it. Accept merge conflicts
-  rather than adding an edge. An edge needs a result, not a shared file.
+- **Keep the critical path at three**: foundation, mechanic, its cards. Accept merge
+  conflicts rather than adding an edge. An edge needs a result, not a shared file.
+- **Land each foundation small and at once**, since most of the graph waits for it. It
+  lands when its checks pass, and leaves the pictures of its prompts to the UI ticket.
+  Never put two mechanics that share no type in one: in Tarkir: Dragonstorm such a
+  foundation took 9.6 hours, and five tickets waited for both of its mechanics.
+- **Split a batch by what it waits for**, even into batches of fewer than 15 cards. In the
+  same set, seven cards whose foundation had landed waited 6.3 hours more, because three
+  cards of their batch needed the other foundation.
 - **A card with two new mechanics** goes with the one that lands last.
 - **The UI ticket does not wait for its engine ticket.** Specs and films need a real
   card, so the foundation gives a new mechanic its plainest case and lands one card

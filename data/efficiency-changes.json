@@ -3725,5 +3725,10 @@
     "label": "`just card ingest` lands a drafted card that is only not fully proven, as a set epic's cards do, and writes what it owes on the `// Provisional` line of its file. Before, a surviving mutant, a node with no mutant or a scenario that no oracle could play kept it out until an agent wrote it. Of 1,772 drafts of round 7 that compiled and matched their Oracle text, 479 met the old rule and 931 more owed only such debts.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A set epic files one foundation ticket for each new mechanic that shares no type with another and splits a batch of cards by the ticket it waits for. In Tarkir: Dragonstorm a foundation of two unrelated mechanics took 9.6 hours while five tickets waited for it, and seven cards waited 6.3 hours for a mechanic they did not use.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
