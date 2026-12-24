@@ -97,6 +97,16 @@ impl Ctx {
         let mut x = None;
         let mut dealt = Vec::new();
         for &(to, amount) in parts {
+            // "3 damage to each of up to two other targets": several targets each take it.
+            let each = match to {
+                Recipients::Permanents(Objects::Target(n))
+                | Recipients::Both(_, Objects::Target(n))
+                    if self.target_is_plural(n) =>
+                {
+                    "each of "
+                }
+                _ => "",
+            };
             let to = match to {
                 Recipients::Permanents(objects) if objects == from => "itself".to_owned(),
                 Recipients::Players(Players::ControllerOf(Objects::Target(n)))
@@ -120,7 +130,7 @@ impl Ctx {
                 });
                 "X damage".to_owned()
             };
-            dealt.push(format!("{damage} to {to}"));
+            dealt.push(format!("{damage} to {each}{to}"));
         }
         let x = x.map_or_else(String::new, |x| format!(", where X is {x}"));
         vec![format!("{source} deals {}{x}", list(&dealt, "and"))]
@@ -369,6 +379,12 @@ impl Ctx {
                     .indefinite(Kind::Permanent)
             } else if objects == Objects::This {
                 self.this_word()
+            } else if let Objects::Other(&Objects::All { filter, .. }) = objects {
+                // "Other creatures you control", all of them.
+                format!(
+                    "other {}",
+                    self.noun(filter, Kind::Permanent).plural(Kind::Permanent)
+                )
             } else {
                 "a permanent".to_owned()
             }

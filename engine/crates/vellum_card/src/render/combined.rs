@@ -106,6 +106,7 @@ impl Ctx {
     pub(super) fn whole_layer(&mut self, layer: &LayerSpec) -> Option<String> {
         self.below_devotion(layer)
             .or_else(|| self.typed_with_base_pt(layer))
+            .or_else(|| self.attached_becomes(layer))
             .or_else(|| self.types_and_ability(layer))
     }
 

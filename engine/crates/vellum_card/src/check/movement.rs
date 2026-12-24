@@ -432,7 +432,9 @@ pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
     while i < changed.len() {
         if !matches!(
             changed[i],
-            crate::Modification::AddSubtypeWord(_) | crate::Modification::LoseAllAbilities
+            crate::Modification::AddSubtypeWord(_)
+                | crate::Modification::AddKeywords(_)
+                | crate::Modification::LoseAllAbilities
         ) {
             return false;
         }

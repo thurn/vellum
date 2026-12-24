@@ -524,6 +524,12 @@ impl Ctx {
             }
             Subject::Carried(filter) => ("when", self.carried_subject(filter)),
             Subject::AttackingYouOrYourPlaneswalkers => ("whenever", "a creature".to_owned()),
+            // A spell deals damage too (CR 120.1), so a damage source is no permanent.
+            Subject::A(crate::Filter::Whose(&Players::You))
+                if matches!(trigger.event, TriggerEvent::DealsDamage { .. }) =>
+            {
+                ("whenever", "a source you control".to_owned())
+            }
             Subject::A(filter) => (
                 "whenever",
                 self.noun(filter, Kind::Permanent)

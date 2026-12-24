@@ -1,0 +1,154 @@
+//! What a permanent becomes: "this land becomes a 2/2 creature with all creature types", "it
+//! becomes a Human Faerie Detective".
+
+use super::super::Ctx;
+use super::super::words::{color_words, keywords, list, types, with_article};
+use crate::characteristics::Types;
+use crate::continuous::Modification;
+use crate::effect::{Amount, Objects};
+
+impl Ctx {
+    /// "Becomes a 3/2 Human Faerie Rogue": the creature type that replaces the old ones
+    /// ([CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a)) and those added after
+    /// it, with a set base power and toughness before them. Also returns how many
+    /// modifications at the start are the creature types. `None` when no type is added.
+    pub(in crate::render::modify) fn joined_creature_types(
+        &self,
+        modifications: &[Modification],
+    ) -> Option<(String, usize)> {
+        let mut words = Vec::new();
+        for (at, modification) in modifications.iter().enumerate() {
+            let word = match modification {
+                Modification::SetSubtypeWord(word) if at == 0 => word,
+                Modification::AddSubtypeWord(word) if at > 0 => word,
+                _ => break,
+            };
+            let subtype = word.read(&self.words);
+            if !subtype.card_type().contains(Types::CREATURE) {
+                break;
+            }
+            words.push(subtype.name().to_owned());
+        }
+        let count = words.len();
+        if count < 2 {
+            return None;
+        }
+        for modification in modifications {
+            if let Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)) =
+                modification
+            {
+                words.insert(0, format!("{power}/{toughness}"));
+            }
+        }
+        Some((format!("becomes {}", with_article(&words.join(" "))), count))
+    }
+
+    /// A permanent that becomes a creature with a fixed power and toughness, said in one
+    /// sentence: "this land becomes a 2/2 creature with all creature types" (Mutavault),
+    /// "this artifact becomes a 2/2 white and blue Bird artifact creature with flying"
+    /// (Azorius Keyrune). The types are added to the permanent's own
+    /// ([CR 205.1b](https://yawgatog.com/resources/magic-rules/#R2051b): "these effects also
+    /// allow the object to retain all of its prior card types and subtypes"), and a set
+    /// creature type replaces its creature types
+    /// ([CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a): "the new subtype(s)
+    /// replaces any existing subtypes from the appropriate set"). Without a set creature type,
+    /// only this land is said this way. The flag asks the caller to add "It's still a land".
+    /// `None` for any other effect.
+    pub(in crate::render) fn animate(
+        &mut self,
+        objects: Objects,
+        modifications: &[Modification],
+    ) -> Option<(String, bool)> {
+        let is_land = objects == Objects::This
+            && self
+                .face
+                .is_some_and(|face| face.types.contains(Types::LAND));
+        let mut creature = None;
+        let mut base = None;
+        let mut colors = None;
+        let mut subtypes = Vec::new();
+        let mut gained = None;
+        let mut all_types = false;
+        for &modification in modifications {
+            match modification {
+                Modification::AddTypes(set) if creature.is_none() => creature = Some(set),
+                Modification::SetBasePt(Amount::Fixed(p), Amount::Fixed(t)) if base.is_none() => {
+                    base = Some((*p, *t));
+                }
+                Modification::SetColorWords(set) if colors.is_none() => {
+                    colors = Some(color_words(set.read(&self.words)));
+                }
+                Modification::SetSubtypeWord(word) if subtypes.is_empty() => {
+                    subtypes.push(word.read(&self.words).name());
+                }
+                Modification::AddSubtypeWord(word) if !subtypes.is_empty() => {
+                    subtypes.push(word.read(&self.words).name());
+                }
+                Modification::AddKeywords(set) if gained.is_none() => gained = Some(set),
+                Modification::AddEveryCreatureType if !all_types => all_types = true,
+                Modification::Control
+                | Modification::AddTypes(_)
+                | Modification::AddSupertypes(_)
+                | Modification::RemoveTypes(_)
+                | Modification::SetTypes(_)
+                | Modification::AddSubtypeWord(_)
+                | Modification::SetSubtypeWord(_)
+                | Modification::SetLandTypeWords(_)
+                | Modification::AddKeywords(_)
+                | Modification::Grant(_)
+                | Modification::DefinePt { .. }
+                | Modification::ModifyPt(..)
+                | Modification::ModifyPtLarge(..)
+                | Modification::MultiplyPt { .. }
+                | Modification::ModifyPtBy { .. }
+                | Modification::LoseAllAbilities
+                | Modification::LoseLandTypes
+                | Modification::LoseAbility(_)
+                | Modification::LoseKeywords(_)
+                | Modification::CantHaveKeywords(_)
+                | Modification::SetColorWords(_)
+                | Modification::AddColorWords(_)
+                | Modification::Chosen { .. }
+                | Modification::SetBasePt(..)
+                | Modification::SwitchPt
+                | Modification::AddProtection(_)
+                | Modification::GrantEscape
+                | Modification::GrantRetrace
+                | Modification::GrantMayhem
+                | Modification::GrantFlashback { .. }
+                | Modification::SetName(_)
+                | Modification::ControlBy(_)
+                | Modification::SetBasePower(_)
+                | Modification::Lend(_)
+                | Modification::AddEveryBasicLandType
+                | Modification::GrantOthers
+                | Modification::AddEveryCreatureType => return None,
+            }
+        }
+        let (creature, (power, toughness)) = creature.zip(base)?;
+        let plain = colors.is_none() && gained.is_none();
+        // "This land becomes a 3/3 creature with vigilance and all creature types."
+        let only_has = colors.is_none() && all_types;
+        if !creature.contains(Types::CREATURE)
+            || (subtypes.is_empty() && !(is_land && (plain || only_has)))
+            || self.is_plural(objects)
+        {
+            return None;
+        }
+        let who = self.objects(objects);
+        let mut words = vec![format!("{power}/{toughness}")];
+        words.extend(colors);
+        words.extend(subtypes.into_iter().map(str::to_owned));
+        words.extend(types(creature).iter().map(ToString::to_string));
+        let mut text = format!("{who} becomes {}", with_article(&words.join(" ")));
+        let mut has = gained.map(keywords).unwrap_or_default();
+        if all_types {
+            has.push("all creature types".into());
+        }
+        if !has.is_empty() {
+            text.push_str(" with ");
+            text.push_str(&list(&has, "and"));
+        }
+        Some((text, is_land))
+    }
+}

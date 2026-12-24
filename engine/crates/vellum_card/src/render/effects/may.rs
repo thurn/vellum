@@ -38,6 +38,12 @@ impl Ctx {
         if std::mem::take(&mut self.may) {
             let who = self.player(player);
             prefix(&mut clauses, &format!("{who} may have "));
+            // "You may have it become a 0/0 Elemental creature".
+            if matches!(effect, Effect::Modify { .. })
+                && let Some(first) = clauses.first_mut()
+            {
+                *first = first.replacen(" becomes ", " become ", 1);
+            }
         } else if player != Players::You
             && matches!(
                 effect,

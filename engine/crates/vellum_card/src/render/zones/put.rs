@@ -8,7 +8,7 @@ use super::super::Ctx;
 use super::super::arrival::arrival_counters;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
-use super::super::words::{number, possessive};
+use super::super::words::{keywords, list, number, possessive, with_article};
 use super::owners;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed};
@@ -318,24 +318,36 @@ impl Ctx {
     /// "It's a Skeleton in addition to its other types and has no abilities", what a permanent put
     /// onto the battlefield enters changed to.
     fn changed_as_entering(&self, changed: &[Modification], plural: bool) -> Option<String> {
-        let parts: Vec<String> = changed
-            .iter()
-            .filter_map(|&modification| {
-                if let Modification::AddSubtypeWord(word) = modification {
-                    let word = word.read(&self.words).name();
-                    Some(if plural {
-                        format!("they're {word}s in addition to their other types")
-                    } else {
-                        format!("it's a {word} in addition to its other types")
-                    })
-                } else if matches!(modification, Modification::LoseAllAbilities) {
-                    let has = if plural { "have" } else { "has" };
-                    Some(format!("{has} no abilities"))
+        // Only the first part names the permanent: "it has flying and is an Angel in addition
+        // to its other types".
+        let mut parts: Vec<String> = Vec::new();
+        for &modification in changed {
+            let first = parts.is_empty();
+            if let Modification::AddSubtypeWord(word) = modification {
+                let word = word.read(&self.words).name();
+                parts.push(match (first, plural) {
+                    (true, true) => format!("they're {word}s in addition to their other types"),
+                    (true, false) => {
+                        format!("it's {} in addition to its other types", with_article(word))
+                    }
+                    (false, true) => format!("are {word}s in addition to their other types"),
+                    (false, false) => {
+                        format!("is {} in addition to its other types", with_article(word))
+                    }
+                });
+            } else if let Modification::AddKeywords(set) = modification {
+                let (who, has) = if plural {
+                    ("they ", "have")
                 } else {
-                    None
-                }
-            })
-            .collect();
+                    ("it ", "has")
+                };
+                let who = if first { who } else { "" };
+                parts.push(format!("{who}{has} {}", list(&keywords(set), "and")));
+            } else if matches!(modification, Modification::LoseAllAbilities) {
+                let has = if plural { "have" } else { "has" };
+                parts.push(format!("{has} no abilities"));
+            }
+        }
         (!parts.is_empty()).then(|| parts.join(" and "))
     }
 }

@@ -5,14 +5,11 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{plural, sentence, types};
+use super::words::{colors_in_pair_order, list, plural, sentence, types, with_article};
 use crate::ability::Ability;
 use crate::characteristics::Colors;
 use crate::continuous::{LayerSpec, Modification};
 use crate::effect::Objects;
-
-/// How many abilities [`Ctx::attached_identity`] says.
-pub(super) const ATTACHED_IDENTITY: usize = 4;
 
 /// The modifications of a static ability of the attached permanent with no condition.
 fn attached(ability: &Ability) -> Option<&'static [Modification]> {
@@ -22,42 +19,86 @@ fn attached(ability: &Ability) -> Option<&'static [Modification]> {
 }
 
 impl Ctx {
-    /// The paragraph that the first [`ATTACHED_IDENTITY`] of `abilities` say together when
-    /// they make the attached permanent colorless, set its card type and subtype, and replace
-    /// its abilities with one. Setting a subtype or a card type replaces the old ones
+    /// The paragraph that the first of `abilities` say together when they make the attached
+    /// permanent colorless, set its card type and perhaps its subtype, and replace its
+    /// abilities with one, and how many abilities that is. Setting a subtype or a card type
+    /// replaces the old ones
     /// ([CR 205.1a](https://yawgatog.com/resources/magic-rules/#R2051a): "the new subtype(s)
     /// replaces any existing subtypes from the appropriate set").
-    pub(super) fn attached_identity(&mut self, abilities: &[Ability]) -> Option<String> {
-        let [color, kind, subtype, lose, ..] = abilities else {
+    pub(super) fn attached_identity(&mut self, abilities: &[Ability]) -> Option<(String, usize)> {
+        let [color, kind, rest @ ..] = abilities else {
             return None;
         };
-        let (
-            [Modification::SetColorWords(colors)],
-            [Modification::SetTypes(set)],
-            [Modification::SetSubtypeWord(word)],
-            [Modification::LoseAllAbilities, Modification::Grant(ix)],
-        ) = (
-            attached(color)?,
-            attached(kind)?,
-            attached(subtype)?,
-            attached(lose)?,
-        )
+        let ([Modification::SetColorWords(colors)], [Modification::SetTypes(set)]) =
+            (attached(color)?, attached(kind)?)
         else {
             return None;
         };
         if colors.read(&self.words) != Colors::NONE {
             return None;
         }
+        let (subtype, lose, said) = match rest {
+            [subtype, lose, ..]
+                if let Some([Modification::SetSubtypeWord(word)]) = attached(subtype) =>
+            {
+                (Some(*word), lose, 4)
+            }
+            [lose, ..] => (None, lose, 3),
+            [] => return None,
+        };
+        let [Modification::LoseAllAbilities, Modification::Grant(ix)] = attached(lose)? else {
+            return None;
+        };
         self.begin(&[], None);
         let who = self.modified_objects(Objects::AttachedTo);
-        let subtype = word.read(&self.words).name();
-        let types = types(*set).join(" ");
+        let mut words: Vec<String> = subtype
+            .map(|word| word.read(&self.words).name().to_owned())
+            .into_iter()
+            .collect();
+        words.extend(types(*set).iter().map(ToString::to_string));
+        let types = words.join(" ");
         // The quoted ability is inside the sentence, so it ends with no period of its own.
         let granted = self.granted(*ix).replace(".\"", "\"");
-        Some(sentence(&format!(
-            "{who} is a colorless {subtype} {types} with {granted} and loses all other card \
-             types and abilities"
-        )))
+        let text = sentence(&format!(
+            "{who} is a colorless {types} with {granted} and loses all other card types and \
+             abilities"
+        ));
+        Some((text, said))
+    }
+
+    /// "Enchanted creature loses all abilities and is a green and white Citizen creature with
+    /// base power and toughness 1/1 named Legitimate Businessperson": one static ability that
+    /// takes the abilities and sets the color, card type, creature type and base stats. The
+    /// creature's other card types and creature types go (CR 205.1a).
+    pub(super) fn attached_becomes(&mut self, layer: &LayerSpec) -> Option<String> {
+        let [
+            Modification::LoseAllAbilities,
+            Modification::SetColorWords(colors),
+            Modification::SetTypes(set),
+            Modification::SetSubtypeWord(word),
+            Modification::SetBasePt(power, toughness),
+            rest @ ..,
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        if layer.affected != Objects::AttachedTo || layer.condition.is_some() {
+            return None;
+        }
+        let named = match rest {
+            [] => String::new(),
+            [Modification::SetName(name)] => format!(" named {name}"),
+            _ => return None,
+        };
+        let colors = list(&colors_in_pair_order(colors.read(&self.words)), "and");
+        let subtype = word.read(&self.words).name();
+        let types = types(*set).join(" ");
+        let who = self.modified_objects(layer.affected);
+        let base = self.base_pt(**power, **toughness);
+        Some(format!(
+            "{who} loses all abilities and is {} with {base}{named}",
+            with_article(&format!("{colors} {subtype} {types}"))
+        ))
     }
 
     /// "Other creatures are Food artifacts in addition to their other types and have "..."":

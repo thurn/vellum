@@ -2,6 +2,7 @@
 //! permanent", or the bare noun after "Enchant".
 
 use super::super::Ctx;
+use super::super::words::number;
 use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
 use crate::effect::{Amount, Quality};
 
@@ -125,6 +126,11 @@ impl Ctx {
             || spec.kind == TargetKind::PermanentOrPlayer && spec.filter.excludes_attached_host()
         {
             return Some("any other target".to_owned());
+        }
+        // "Up to two other targets": any targets, so no noun for the filter, which would
+        // leave out players (CR 115.4).
+        if spec.count > 1 && spec == TargetSpec::any_target().distinct().range(0, spec.count) {
+            return Some(format!("up to {} other targets", number(spec.count)));
         }
         if let Some(listed) = spells_or_triggered_ability(spec) {
             return Some(format!("target {listed}"));
