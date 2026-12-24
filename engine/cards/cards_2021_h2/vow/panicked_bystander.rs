@@ -12,10 +12,17 @@
 //! Whenever this creature or another creature you control dies, you gain 1 life.
 //! {1}{B}: This creature gains deathtouch until end of turn.
 // End of the generated card header.
-// Phase draft 5965bb1f4f13: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 9929efa1efda: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
+    vellum_card::TriggerEvent::Dies,
+    vellum_card::Subject::ThisOr(Filter::All(&[
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::You),
+    ])),
+);
+const TRIGGER_100: Trigger = Trigger::of(
     vellum_card::TriggerEvent::Dies,
     vellum_card::Subject::ThisOr(Filter::All(&[
         Filter::Types(Types::CREATURE),
@@ -38,7 +45,7 @@ pub static CARD: CardDef = card_with_shape(
                 .effect(&transform(this())),
         ]),
         Printed::CacklingCulprit.abilities(&[
-            Ability::triggered(&TRIGGER_0).effect(&gain_life(you(), 1)),
+            Ability::triggered(&TRIGGER_100).effect(&gain_life(you(), 1)),
             Ability::activated(Cost::mana(mana("{1}{B}"))).effect(&modify(
                 this(),
                 &[Modification::AddKeywords(Keywords::DEATHTOUCH)],
