@@ -1,0 +1,401 @@
+{
+ "skittering cicada": {
+  "oracle_text": "Flash\nYou may cast colorless spells as though they had flash.\nWhenever you cast a colorless spell, until end of turn, this creature gains trample and gets +X/+X, where X is that spell's mana value.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Insect"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": "CastWithFlash",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "ColorCount",
+       "comparator": "EQ",
+       "count": 0
+      }
+     ]
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [
+     "Battlefield"
+    ],
+    "characteristic_defining": false,
+    "description": "You may cast colorless spells as though they had flash."
+   }
+  ]
+ },
+ "tidal barracuda": {
+  "oracle_text": "Any player may cast spells as though they had flash.\nYour opponents can't cast spells during your turn.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Fish"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": "CastWithFlash",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [
+     "Battlefield"
+    ],
+    "characteristic_defining": false,
+    "description": "Any player may cast spells as though they had flash."
+   }
+  ]
+ },
+ "chief engineer": {
+  "oracle_text": "Artifact spells you cast have convoke. (Your creatures can help cast those spells. Each creature you tap while casting an artifact spell pays for {1} or one mana of that creature's color.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Vedalken",
+    "Artificer"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "CastWithKeyword": {
+      "keyword": "Convoke"
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Artifact"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [
+     "Battlefield"
+    ],
+    "characteristic_defining": false,
+    "description": "Artifact spells you cast have convoke."
+   }
+  ]
+ },
+ "gravecrawler": {
+  "oracle_text": "This creature can't block.\nYou may cast this card from your graveyard as long as you control a Zombie.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "GraveyardCastPermission": {
+      "frequency": "Unlimited",
+      "play_mode": "Cast"
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": {
+     "type": "IsPresent",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Zombie"
+       }
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Battlefield"
+       }
+      ]
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [
+     "Graveyard"
+    ],
+    "characteristic_defining": false,
+    "description": "You may cast this card from your graveyard as long as you control a Zombie."
+   }
+  ]
+ },
+ "misthollow griffin": {
+  "oracle_text": "Flying\nYou may cast this card from exile.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Griffin"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "GraveyardCastPermission": {
+      "frequency": "Unlimited",
+      "play_mode": "Cast"
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [
+     "Exile"
+    ],
+    "characteristic_defining": false,
+    "description": "You may cast this card from exile."
+   }
+  ]
+ },
+ "danitha, new benalia's light": {
+  "oracle_text": "Vigilance, trample, lifelink\nOnce during each of your turns, you may cast an Aura or Equipment spell from your graveyard.",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Knight"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "GraveyardCastPermission": {
+      "frequency": "OncePerTurn",
+      "play_mode": "Cast"
+     }
+    },
+    "affected": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Aura"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Equipment"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      }
+     ]
+    },
+    "modifications": [],
+    "condition": {
+     "type": "DuringYourTurn"
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Once during each of your turns, you may cast an Aura or Equipment spell from your graveyard."
+   }
+  ]
+ },
+ "ramunap excavator": {
+  "oracle_text": "You may play lands from your graveyard.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Snake",
+    "Cleric"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "GraveyardCastPermission": {
+      "frequency": "Unlimited",
+      "play_mode": "Play"
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "You may play lands from your graveyard."
+   }
+  ]
+ },
+ "hunting velociraptor": {
+  "oracle_text": "First strike\nDinosaur spells you cast have prowl {2}{R}. (You may cast a spell for its prowl cost if you dealt combat damage to a player this turn with a creature with any of its creature types.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dinosaur"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "CastWithKeyword": {
+      "keyword": {
+       "Prowl": {
+        "type": "Cost",
+        "shards": [
+         "Red"
+        ],
+        "generic": 2
+       }
+      }
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Dinosaur"
+      }
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [
+     "Battlefield"
+    ],
+    "characteristic_defining": false,
+    "description": "Dinosaur spells you cast have prowl {2}{R}."
+   }
+  ]
+ },
+ "kess, dissident mage": {
+  "oracle_text": "Flying\nOnce during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "GraveyardCastPermission": {
+      "frequency": "OncePerTurn",
+      "play_mode": "Cast",
+      "graveyard_destination_replacement": "Exile"
+     }
+    },
+    "affected": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Instant"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Sorcery"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     ]
+    },
+    "modifications": [],
+    "condition": {
+     "type": "DuringYourTurn"
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead."
+   }
+  ]
+ }
+}
