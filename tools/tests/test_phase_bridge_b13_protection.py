@@ -70,12 +70,26 @@ def test_one_line_is_one_static_ability(
     assert written(phase[card]) == [(line, protection(source))]
 
 
+def test_each_subtype_of_a_line_is_one_modification(
+    phase: dict[str, Json],
+) -> None:
+    demons, dragons = (
+        f"Protection::From(SourceClass::Subtype(Subtype::{name}))"
+        for name in ("Demon", "Dragon")
+    )
+    assert written(phase["baneslayer angel"]) == [
+        (
+            "protection from Demons and from Dragons",
+            protection(f"{demons}), Modification::AddProtection({dragons}"),
+        )
+    ]
+
+
 @pytest.mark.parametrize(
     ("card", "kind"),
     (
         ("phyrexian crusader", "order"),
-        ("kitsune riftwalker", "several"),
-        ("baneslayer angel", "several"),
+        ("kitsune riftwalker", "quality"),
         ("iridescent angel", "each"),
         ("ronom hulk", "Filter"),
     ),

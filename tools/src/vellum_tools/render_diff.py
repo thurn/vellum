@@ -283,7 +283,9 @@ KEYWORD_LINE: re.Pattern[str] = re.compile(
     rf"^{KEYWORD_PART}(?:[,;] (?!or ){KEYWORD_PART})*$"
 )
 # "Suspend 4—{U}", a keyword line that no full stop ends.
-SUSPEND_LINE: re.Pattern[str] = re.compile(r"^suspend (?:\d+|x)—\{[^}]+\}(?: ?\{[^}]+\})*$")
+SUSPEND_LINE: re.Pattern[str] = re.compile(
+    r"^suspend (?:\d+|x)—\{[^}]+\}(?: ?\{[^}]+\})*$"
+)
 
 
 def sort_keyword_lines(text: str, context: Context) -> str:
