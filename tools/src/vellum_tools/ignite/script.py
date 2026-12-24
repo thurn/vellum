@@ -7,7 +7,8 @@ Run from the repository's root as `python -m vellum_tools.ignite.script <verb> <
   <seat>", "digest": "<hex>"}` for a card's moment, and `{"check": "script:fixtures/<fixture>/
   <seat>", "inputs": [...]}` for a fixture recording, whose inputs are the paths it reads in
   addition to the family's own `inputs` in the manifest. For `script`, naming cards (by name or
-  slug; `fixtures` for the fixture recordings) lists only theirs.
+  slug; `fixtures` for the fixture recordings) lists only theirs. `IGNITE_GATE_PATHS`, the card
+  files a gate's change edits, lists those cards beside the ones named.
 - `run <family> <check>...` runs the checks named and writes one JSON line per check that reached
   a verdict to the file named by `IGNITE_RESULTS`: `{"check", "outcome"}` and, for a failure,
   `message`. A check the tool ended without judging gets no line, so Ignite records it as
@@ -451,13 +452,12 @@ def main(argv: Sequence[str]) -> int:
     verb, rest = argv[0], list(argv[2:])
     if verb == "list":
         if (selected := os.environ.get("IGNITE_GATE_PATHS")) is not None:
-            if rest:
-                raise ValueError("pass card names or IGNITE_GATE_PATHS separately")
+            # The gate names the cards of the checks it must run beside those the change edits.
+            cards = [*edited_cards(root, selected), *map(slug, rest)]
             # An empty argument list asks specs-check to play every moment.
-            cards = edited_cards(root, selected)
             if cards:
-                for check, digest in moments(root, cards).items():
-                    print(json.dumps({"check": f"script:{check}", "digest": digest}))
+                for line in script_checks(root, list(dict.fromkeys(cards))):
+                    print(json.dumps(line))
             return 0
         for line in script_checks(root, rest):
             print(json.dumps(line))

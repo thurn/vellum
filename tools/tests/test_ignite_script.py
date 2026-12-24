@@ -447,6 +447,12 @@ def test_only_live_edited_modules_play_in_a_scoped_gate(
     assert adapter.main(["list", "script"]) == 0
     actual = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert actual == adapter.script_checks(repo, ["Alpha", "Fire // Ice"])
+    # The gate can name cards, or the fixtures, beside the ones the change edits.
+    assert adapter.main(["list", "script", "alpha", "beta", "fixtures"]) == 0
+    actual = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert actual == adapter.script_checks(
+        repo, ["Alpha", "Fire // Ice", "Beta", "fixtures"]
+    )
     monkeypatch.setenv("IGNITE_GATE_PATHS", "[]")
     assert adapter.main(["list", "script"]) == 0
     assert capsys.readouterr().out == ""
