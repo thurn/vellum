@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A target "attached to that creature" stayed legal when the creature target had
+  become illegal: Fiery Annihilation at a creature that gained protection from
+  red in response dealt no damage and still exiled its Equipment. The check on
+  resolution asked only that the Equipment was attached to the same object, not
+  that the object was still a legal target. `still_legal_for_spec` now asks both
+  (`host_legal`). Guard: the scenario "Fiery Annihilation leaves the Equipment
+  of a creature that gained protection".
+
 - A look at the top cards of a library for a card "of the chosen type" never
   found one: Icon of Ancestry with Bear chosen offered nothing with Grizzly
   Bears among the three cards. The dig applied its filter to the cards directly,

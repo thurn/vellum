@@ -42,4 +42,14 @@ pub enum Quality {
     /// Controllers: "two target creatures controlled by different players"
     /// ([`crate::TargetSpec::different`]). One value for each permanent.
     Controller,
+    /// Mana values: "for each different mana value among nonland permanents you control"
+    /// (Lunar Insight). [CR 202.3]: "The mana value of an object is a number equal to the total
+    /// amount of mana in its mana cost, regardless of color." [CR 202.3a]: "The mana value of
+    /// an object with no mana cost is 0, unless that object is the back face of a nonmodal
+    /// double-faced permanent or spell, or it is a melded permanent." So tokens with no cost
+    /// share the value 0.
+    ///
+    /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
+    /// [CR 202.3a]: https://yawgatog.com/resources/magic-rules/#R2023a
+    ManaValue,
 }

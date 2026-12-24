@@ -82,6 +82,7 @@ pub mod library;
 pub mod library_acts;
 pub mod life;
 pub mod linked;
+pub mod linked_search_and_attached;
 mod lose_hold_choose;
 pub mod mana;
 pub mod mana_triggers;
@@ -286,6 +287,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     targets_and_piles::BY_CARD,
     targets_filter::BY_CARD,
     targets_together::BY_CARD,
+    linked_search_and_attached::BY_CARD,
     tokens::BY_CARD,
     tokens_pay::BY_CARD,
     transforming::BY_CARD,

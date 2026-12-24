@@ -255,7 +255,9 @@ impl Ctx {
         for ability in self.face.into_iter().flat_map(|face| face.abilities) {
             if let crate::Behavior::Data(effect) = ability.body() {
                 effect.any(&|instruction| {
-                    if matches!(instruction, Effect::ExileLinked(_)) {
+                    if matches!(instruction, Effect::ExileLinked(_))
+                        || exiles_by_search(instruction)
+                    {
                         exiles.set(exiles.get() + 1);
                     }
                     false
@@ -263,6 +265,14 @@ impl Ctx {
             }
         }
         exiles.get() > 1
+    }
+
+    /// Whether a search of the face exiles a card with this object ([`Found::ExileWithThis`]).
+    fn searches_into_exile(&self) -> bool {
+        let mut abilities = self.face.into_iter().flat_map(|face| face.abilities);
+        abilities.any(|ability| {
+            matches!(ability.body(), crate::Behavior::Data(effect) if effect.any(&exiles_by_search))
+        })
     }
 
     /// Whether an additional cost of the face exiles an object, which is exiled with the permanent
@@ -294,6 +304,10 @@ impl Ctx {
             // Its cost exiled one of them (Fear of Abduction).
             if self.cost_exiles() {
                 return vec!["put each card exiled with it into its owner's hand".to_owned()];
+            }
+            if self.searches_into_exile() {
+                let rest = |_: &mut Self| "the exiled card into its owner's hand".to_owned();
+                return vec![self.clause(Players::You, ("put", "puts"), rest)];
             }
             if self.exiles_several() {
                 return vec!["return the exiled cards to their owners' hands".to_owned()];
@@ -444,7 +458,7 @@ impl Ctx {
     ) -> Vec<String> {
         let several = !matches!(count, Amount::Fixed(1));
         let optional = self.may;
-        self.exiled_one = !several && matches!(found, Found::Exile | Found::ExileFaceDown);
+        self.exiled_one = !several && exiles(found);
         // A player searches their own library, so what you find is yours.
         self.those_yours = player == Players::You;
         vec![self.clause(player, ("search", "searches"), |c| {
@@ -521,7 +535,9 @@ impl Ctx {
                     let two = matches!(count, Amount::Fixed(2));
                     c.found_split(player, (first, rest), put, two)
                 }
-                Found::Exile => format!("{} {it}", verb("exile", "exiles")),
+                Found::Exile | Found::ExileWithThis => {
+                    format!("{} {it}", verb("exile", "exiles"))
+                }
                 Found::ExileFaceDown => format!("{} {it} face down", verb("exile", "exiles")),
                 Found::TappedWithCounters { kind, count } => {
                     let name = kind.name();
@@ -585,6 +601,7 @@ impl Ctx {
             | Found::OnTopAfterShuffle
             | Found::RevealOnTopAfterShuffle
             | Found::Exile
+            | Found::ExileWithThis
             | Found::Split { .. }
             | Found::Sorted { .. }
             | Found::ExileFaceDown
@@ -606,6 +623,7 @@ impl Ctx {
     /// "Search its owner's graveyard, hand, and library for any number of cards with the same
     /// name as that card and exile them. Then that player shuffles." A search of the
     /// searcher's own zones reads as [`Ctx::search`] does: "exile them, then shuffle".
+    #[allow(clippy::too_many_lines, reason = "one arm per destination")]
     #[allow(clippy::too_many_arguments)]
     pub(super) fn search_zones(
         &mut self,
@@ -644,7 +662,9 @@ impl Ctx {
                 | Found::OneOfEach(_)
                 | Found::Sorted { .. }
                 | Found::TappedWithCounters { .. } => unreachable!("library search only"),
-                Found::Exile => format!("{} {it}", c.verb("exile", "exiles")),
+                Found::Exile | Found::ExileWithThis => {
+                    format!("{} {it}", c.verb("exile", "exiles"))
+                }
                 Found::ExileFaceDown => format!("{} {it} face down", c.verb("exile", "exiles")),
                 Found::ToHand | Found::ItToHand => {
                     format!("{} {it} into {whose} hand", c.verb("put", "puts"))
@@ -751,4 +771,26 @@ pub(super) fn dig_rest_place(rest: LibraryRest, library: &str) -> String {
         LibraryRest::Exile => "into exile".to_owned(),
         LibraryRest::Shuffled => format!("back into {library} library"),
     }
+}
+
+/// Whether `instruction` is a search that exiles what it finds with its source.
+fn exiles_by_search(instruction: &Effect) -> bool {
+    matches!(
+        instruction,
+        Effect::Search {
+            found: Found::ExileWithThis,
+            ..
+        } | Effect::SearchZones {
+            found: Found::ExileWithThis,
+            ..
+        }
+    )
+}
+
+/// Whether what is found goes to exile.
+const fn exiles(found: Found) -> bool {
+    matches!(
+        found,
+        Found::Exile | Found::ExileWithThis | Found::ExileFaceDown
+    )
 }

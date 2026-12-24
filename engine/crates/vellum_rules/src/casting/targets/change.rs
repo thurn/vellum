@@ -81,6 +81,21 @@ pub(crate) fn new_targets<L: Layout>(
     if !set.players.is_empty() {
         super::restricted::narrow_owner(s, t, entry, spec_ix, &mut set);
     }
+    if !set.objects.is_empty() {
+        let candidates = |later: &TargetSpec| {
+            candidates_through(
+                s,
+                t,
+                later,
+                entry.controller(),
+                itself,
+                vellum_kernel::UnsignedNumber::to_u64(entry.x),
+                source,
+                words,
+            )
+        };
+        super::restricted::narrow_host(s, t, entry, spec_ix, place, candidates, &mut set);
+    }
     set
 }
 

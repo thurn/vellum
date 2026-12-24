@@ -244,6 +244,9 @@ pub struct TargetSpec {
     /// "Cards from their graveyard": only cards owned by the player who is the target of the
     /// spec at this index ([`TargetSpec::owned_by_target`]).
     pub owned_by_target: Option<u8>,
+    /// "Attached to that creature": only permanents attached to the object chosen for the spec
+    /// at this index ([`TargetSpec::attached_to_target`]).
+    pub attached_to_target: Option<u8>,
 }
 
 impl TargetSpec {
@@ -272,6 +275,7 @@ impl TargetSpec {
             same_owner: false,
             per: PerPlayer::No,
             owned_by_target: None,
+            attached_to_target: None,
         }
     }
 
@@ -290,6 +294,24 @@ impl TargetSpec {
     pub const fn owned_by_target(self, spec: u8) -> TargetSpec {
         TargetSpec {
             owned_by_target: Some(spec),
+            ..self
+        }
+    }
+
+    /// The same spec for "attached to that creature" after "target creature": only permanents
+    /// attached to the object chosen for the earlier spec at `spec`. It is part of what makes a
+    /// target legal, so it is tested as targets are chosen ([CR 601.2c]): "The same target
+    /// can't be chosen multiple times for any one instance of the word "target"", and again as
+    /// the spell resolves ([CR 608.2b]): "Illegal targets, if any, won't be affected by parts
+    /// of a resolving spell's effect for which they're illegal." Fiery Annihilation's "Exile
+    /// up to one target Equipment attached to that creature."
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn attached_to_target(self, spec: u8) -> TargetSpec {
+        TargetSpec {
+            attached_to_target: Some(spec),
             ..self
         }
     }

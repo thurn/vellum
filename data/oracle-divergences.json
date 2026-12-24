@@ -1370,5 +1370,12 @@
     "scenario": "generated 16: destroy a creature on the battlefield",
     "cr": "CR 122.6 (https://yawgatog.com/resources/magic-rules/#R1226): \"Some spells and abilities refer to counters being put on an object. This refers to putting counters on that object while it’s on the battlefield and also to an object that’s given counters as it enters the battlefield.\"",
     "reason": "The card says that it returns with three time counters on it. XMage keeps those counters for the God's half of the card and looks for them by the permanent's own ID, so the temple enters with none."
+  },
+  {
+    "oracle": "forge",
+    "card": "Fiery Annihilation",
+    "scenario": "Fiery Annihilation leaves the Equipment of a creature that gained protection",
+    "cr": "CR 608.2b (https://yawgatog.com/resources/magic-rules/#R6082b): \"Illegal targets, if any, won't be affected by parts of a resolving spell's effect for which they're illegal.\"",
+    "reason": "The card's ruling says that if the target creature is illegal as Fiery Annihilation resolves, the target Equipment isn't exiled. Forge exiles the Equipment all the same."
   }
 ]
