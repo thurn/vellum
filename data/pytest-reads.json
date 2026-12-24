@@ -1101,6 +1101,10 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-faces.json"
     ],
+    "tools/tests/test_phase_draft_put_onto.py": [
+      "engine/crates/vellum_card/src/effect/terms.rs",
+      "tools/src/vellum_tools/phase_draft"
+    ],
     "tools/tests/test_phase_draft_release.py": [
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
