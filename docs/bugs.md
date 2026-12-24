@@ -33,6 +33,7 @@ was not found and fixed in the same session. Newest first.
   701.17b says they can't choose that. `interpret/may.rs` in `vellum_rules`
   listed `Effect::Mill` among the effects it asks about without a test. Guard:
   `MAY_MILL` in `engine/crates/vellum_cards/src/library/library_acts.rs`.
+
 - **Two creatures that can block any number of creatures counted as blocking an
   attacker that only one may block.** The search for the most blocking
   requirements a declaration can obey asked whether each kind of such a blocker
