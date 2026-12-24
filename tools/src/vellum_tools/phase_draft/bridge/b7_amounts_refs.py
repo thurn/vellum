@@ -8,7 +8,7 @@ from functools import cache
 from ... import catalogs, render_diff
 from ..amounts import amount
 from ..build import Build, Scope
-from ..node import COLORS, TYPES, Node, Unsupported, items, node_kind, tag
+from ..node import COLORS, TYPES, Node, Unsupported, color_list, items, node_kind, tag
 from ..registry import EFFECTS, QUANTITIES
 from ..targets import filter_of, target
 from . import b14_aggregate
@@ -40,7 +40,7 @@ def union(terms: list[str]) -> str:
 
 
 def devotion(node: Node, build: Build) -> str:
-    colors = items(node.take("colors"))
+    colors = color_list(node.take("colors"))
     if len(colors) not in (1, 2) or len(colors) == 2 and colors[0] == colors[1]:
         raise reject("qty:Devotion.colors", "expected one or two different colors")
     terms: list[str] = []

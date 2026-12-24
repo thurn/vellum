@@ -11,7 +11,7 @@ from itertools import groupby
 from .. import compose_mana, effects_players  # noqa: F401  (registers the readers)
 from ..amounts import amount as read_amount
 from ..build import Build
-from ..node import COLORS, Node, Unsupported, fixed, items, node_kind
+from ..node import COLORS, Node, Unsupported, color_list, fixed, items, node_kind
 from ..registry import EFFECTS, PRODUCED, ProducedReader, Reader
 
 # `Ability::tap_for_mana` makes at most this many mana of one kind, and `Ability::mana_of`
@@ -22,7 +22,7 @@ MOST_TERMS = 5
 
 def fixed_list(node: Node, build: Build, payment: str) -> str:
     """ "Add {C}{C}", "Add {W}{B}": each run of one symbol is a term."""
-    colors = items(node.take("colors"))
+    colors = color_list(node.take("colors"))
     names = [c for c in colors if isinstance(c, str) and c in COLORS]
     if not names or len(names) != len(colors):
         raise Unsupported(

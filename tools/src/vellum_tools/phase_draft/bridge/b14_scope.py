@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 
 from ..build import Build
-from ..node import Json, Node, Unsupported, fixed, items, tag
+from ..node import Json, Node, Unsupported, color_list, fixed, tag
 from ..registry import (
     CONTROLLERS,
     EFFECTS,
@@ -206,7 +206,7 @@ class Adding:
             raise reject("effect:Mana.expiry", f"unsupported {kept!r}")
         produced = Node(code.take("produced"), "Mana.produced")
         produced.expect("type", "Fixed", required=True)
-        colors = items(produced.take("colors"))
+        colors = color_list(produced.take("colors"))
         produced.finish()
         if not colors or len(set(map(str, colors))) != 1 or colors[0] not in COLORS:
             raise reject("effect:Mana.produced@colors", "not one color")

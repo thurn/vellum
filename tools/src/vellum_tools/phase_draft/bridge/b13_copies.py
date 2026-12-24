@@ -17,7 +17,7 @@ import re
 from typing import cast
 
 from ..build import Build
-from ..node import Json, Node, Unsupported, items, tag
+from ..node import Json, Node, Unsupported, color_list, items, tag
 from ..registry import DURATIONS, EFFECTS, Reader, duration_key
 from ..targets import filter_of, target
 
@@ -68,7 +68,7 @@ def changes_of(value: object) -> list[str]:
             continue
         elif kind == "SetColor":
             node.take("type")
-            colors = items(node.take("colors"))
+            colors = color_list(node.take("colors"))
             node.finish()
             if not colors or any(color not in COLORS for color in colors):
                 raise Unsupported(f"{COPY}: colors", f"{COPY}:SetColor")

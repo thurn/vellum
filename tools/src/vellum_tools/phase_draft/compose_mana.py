@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from .amounts import amount as read_amount
 from .build import Build
-from .node import COLORS, Node, Unsupported, fixed, items, node_kind, tag
+from .node import COLORS, Node, Unsupported, color_list, fixed, node_kind, tag
 from .registry import PRODUCED
 
 
@@ -28,7 +28,7 @@ def is_counted(value: object) -> bool:
 
 
 def fixed_color(node: Node, build: Build, payment: str) -> str:
-    colors = items(node.take("colors"))
+    colors = color_list(node.take("colors"))
     if len(colors) != 1 or not isinstance(colors[0], str) or colors[0] not in COLORS:
         raise Unsupported(
             "mana produced.colors: expected one mana of one color",
@@ -54,7 +54,7 @@ def colorless(node: Node, build: Build, payment: str) -> str:
 
 def any_one_color(node: Node, build: Build, payment: str) -> str:
     raw = node.take("count")
-    options = items(node.take("color_options"))
+    options = color_list(node.take("color_options"))
     if not options or any(not isinstance(c, str) or c not in COLORS for c in options):
         raise Unsupported(
             "mana produced.color_options: unknown mana symbol",

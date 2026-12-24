@@ -1463,6 +1463,10 @@
     "tools/tests/test_phase_bridge_b14_casttrig.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-casttrig.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_colors.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b14-colors.json"
     ]
   }
 }
