@@ -27,7 +27,7 @@ from .library_shuffle import merged_shuffle
 from .mana_abilities import mana_ability, refuse
 from .node import Json, Node, Unsupported, items, node_kind, tag
 from .player_scopes import acting_players
-from .registry import EFFECTS, MODAL_ABILITIES, REPLACEMENTS, TARGET_HEADS
+from .registry import EFFECTS, JOINS, MODAL_ABILITIES, REPLACEMENTS, TARGET_HEADS
 from .rider import drops_rider
 from .target_counts import TargetCounts, target_counts
 from .target_numbers import later_target, named_targets
@@ -284,7 +284,7 @@ def ability(
             expression = tested(conditions.test, expression, alternative)
         effects = (expression,)
         if child is not None:
-            effects += ability(child, build, parent=True).effects
+            effects = joined(expression, effect_type, child, build)
     if not parent or folded is not None:
         builder = build.graveyard_zone(builder, kind, trigger)
     drafted = Ability(builder, effects, tuple(build.targets))
@@ -293,6 +293,21 @@ def ability(
     if not parent:
         named_targets(drafted, description)
     return drafted
+
+
+def joined(
+    expression: str, effect_type: object, child: object, build: Build
+) -> tuple[str, ...]:
+    """The effects of a link drafted as `expression` and of the chain `child` after it."""
+    following = ability(child, build, parent=True).effects
+    join = cast(Json, child).get("instruction_join")
+    if join is None:
+        return (expression, *following)
+    return JOINS.reader(join)(expression, effect_type, child, following)
+
+
+def sequence(effects: tuple[str, ...]) -> str:
+    return effects[0] if len(effects) == 1 else f"sequence(&[{', '.join(effects)}])"
 
 
 def takes_up_to(added: list[str]) -> None:
