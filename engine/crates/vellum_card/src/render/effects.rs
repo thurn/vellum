@@ -200,7 +200,11 @@ impl Ctx {
             Effect::Destroy {
                 objects,
                 regeneration,
-            } => self.destroy(objects, regeneration),
+            } => {
+                let clauses = self.destroy(objects, regeneration);
+                self.note_destroyed(objects);
+                clauses
+            }
             Effect::Exile(objects) | Effect::ExileLinked(objects) => self.exile_clauses(objects),
             Effect::ExileUntilThisLeaves(objects) => {
                 let until = format!(" until {} leaves the battlefield", self.this);
@@ -481,10 +485,17 @@ impl Ctx {
                     format!("life equal to {cards}")
                 })]
             }
+            Effect::GainLife {
+                player,
+                amount: Amount::ThatMany,
+            } if let Some(cause) = self.life_cause() => {
+                vec![self.stated(player, ("gain", "gains"), |_| cause)]
+            }
             Effect::GainLife { player, amount } => {
                 vec![self.stated(player, ("gain", "gains"), |c| c.quantity(amount, "life"))]
             }
             Effect::LoseLife { player, amount } => {
+                self.lost_this_way = true;
                 vec![self.stated(player, ("lose", "loses"), |c| {
                     if matches!(amount, Amount::Count(_)) {
                         format!("life equal to {}", c.amount(amount))
@@ -560,7 +571,10 @@ impl Ctx {
                 self.paid_this_way = Some(format!("{counted} paid this way"));
                 vec![self.clause(player, ("pay", "pays"), |_| paid)]
             }
-            Effect::MayPay { player, cost } => self.may_pay(player, cost),
+            Effect::MayPay { player, cost } => {
+                self.paid_x |= cost.mana.x > 0;
+                self.may_pay(player, cost)
+            }
             Effect::RemoveCounters {
                 objects,
                 kind: Some(kind),
@@ -734,8 +748,16 @@ impl Ctx {
             } => self.delay(ability, object, None),
             Effect::GrantTrigger { ability } => self.grant_trigger(ability),
             Effect::Reflexive {
-                condition, ability, ..
-            } => self.reflexive(condition, ability),
+                condition,
+                ability,
+                carrying,
+                ..
+            } => {
+                self.carried_x = self.paid_x && carrying == Some(&Amount::ThatMany);
+                let clauses = self.reflexive(condition, ability);
+                self.carried_x = false;
+                clauses
+            }
             Effect::GetEmblem { player, emblem } => self.get_emblem(player, emblem),
             Effect::WinGame(player) => {
                 vec![self.stated(player, ("win", "wins"), |_| "the game".to_owned())]

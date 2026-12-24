@@ -626,11 +626,10 @@ impl Ctx {
                 toughness,
                 signs,
             } => {
-                format!(
-                    "{} {}",
-                    verb("gets", "get"),
-                    self.pt_by(*power, *toughness, signs)
-                )
+                let change = self
+                    .static_power_for_each(*power, *toughness, signs)
+                    .unwrap_or_else(|| self.pt_by(*power, *toughness, signs));
+                format!("{} {change}", verb("gets", "get"))
             }
             Modification::LoseAllAbilities => format!("{} all abilities", verb("loses", "lose")),
             Modification::LoseLandTypes => format!("{} all land types", verb("loses", "lose")),

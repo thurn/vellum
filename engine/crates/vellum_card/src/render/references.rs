@@ -509,6 +509,12 @@ impl Ctx {
             Amount::Power(Objects::Paid(action @ crate::CostAction::Choose)) => {
                 format!("the power of {}", self.paid_noun(action))
             }
+            Amount::Power(objects @ Objects::All { .. }) => {
+                format!("the total power of {}", self.counted_objects(objects))
+            }
+            Amount::Toughness(objects @ Objects::All { .. }) => {
+                format!("the total toughness of {}", self.counted_objects(objects))
+            }
             Amount::Power(objects) => format!("{} power", self.objects_possessive(objects)),
             Amount::Toughness(objects) => {
                 format!("{} toughness", self.objects_possessive(objects))

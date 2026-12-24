@@ -57,12 +57,15 @@ impl Ctx {
         count: Amount,
         arrival: Arrival,
     ) -> String {
+        if let Some(clause) = self.tokens_for_milled(player, token, count, arrival) {
+            return clause;
+        }
         self.clause(player, ("create", "creates"), |c| {
             c.created_tokens(token, count, arrival)
         })
     }
 
-    fn created_tokens(
+    pub(super) fn created_tokens(
         &mut self,
         token: &'static CardDef,
         count: Amount,

@@ -959,16 +959,6 @@
       "was"
     ]
   },
-  "Zell Dincht": {
-    "reason": "wording",
-    "note": "+X/+0 where X is the number of lands you control is +1/+0 for each, and you choose a land you control as the ability resolves and return it, with no target.",
-    "missing": [
-      "+1/+0"
-    ],
-    "extra": [
-      "+x/+0"
-    ]
-  },
   "Ignis Scientia": {
     "reason": "wording",
     "note": "\"If it was a creature card\" asks about the one card the ability just exiled, which is what \"if a creature card was exiled this way\" asks.",
@@ -1198,14 +1188,6 @@
       "battlefield"
     ]
   },
-  "Esper Origins // Summon: Esper Maduin": {
-    "reason": "wording",
-    "note": "Oracle says \"if this spell was cast from a graveyard\"; the renderer says \"if you cast it from your graveyard\". The condition reads only the zone the spell was cast from.",
-    "missing": [
-      "was"
-    ],
-    "extra": []
-  },
   "Summon: Fenrir": {
     "reason": "wording",
     "note": "Oracle says \"if you control the creature with the greatest power or tied for the greatest power\"; the definition compares the greatest power among your creatures with the greatest among all creatures, and asks that you control one.",
@@ -1334,6 +1316,17 @@
     ],
     "extra": [
       "player"
+    ]
+  },
+  "Deadly Brew": {
+    "reason": "wording",
+    "note": "The permanent card is chosen from your graveyard as the spell resolves, with no target, from those other than what was just sacrificed, and returns to its owner's hand, which is yours.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "other",
+      "owner"
     ]
   }
 }

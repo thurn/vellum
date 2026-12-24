@@ -16,6 +16,21 @@ use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, Put
 use crate::ids::Zone;
 use crate::trigger::{DamageTaker, Dealing, DealtTo, Subject, Trigger, TriggerEvent};
 
+/// Whether an instruction of `ability`, or one in its sequence, is carried out for each player
+/// in turn.
+fn loops_over_players(ability: &crate::Ability) -> bool {
+    let crate::Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    let steps = match effect {
+        Effect::Sequence(steps) => steps,
+        _ => std::slice::from_ref(effect),
+    };
+    steps
+        .iter()
+        .any(|step| matches!(step, Effect::ForEachPlayer { .. }))
+}
+
 /// Whether `ability` triggers at a step of each player's turn and its effect refers to the
 /// active player as "that player".
 pub(super) fn names_the_steps_player(ability: &crate::Ability) -> bool {
@@ -29,6 +44,8 @@ pub(super) fn names_the_steps_player(ability: &crate::Ability) -> bool {
         || trigger.delayed
         || trigger.next_turn
         || trigger.exact_turn
+        // Inside a loop over players, "that player" is the one whose turn at the loop it is.
+        || loops_over_players(ability)
     {
         return false;
     }

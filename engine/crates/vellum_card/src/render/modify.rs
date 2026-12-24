@@ -19,6 +19,7 @@ use crate::ids::Zone;
 mod animated;
 mod by_amount;
 mod doubled;
+mod raised;
 
 /// One part of the effect in words: a whole clause, or what the objects do, said after them.
 enum Said {

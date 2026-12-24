@@ -8,6 +8,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
     match *effect {
         Effect::Keyword(keyword) => keyword.subject(),
         Effect::Sequence(effects) => effects.first().and_then(subject_of),
+        Effect::DiscardCards(cards) => crate::render::Ctx::whole_hands(cards),
         Effect::May { effect, .. } | Effect::Unless { effect, .. } => subject_of(effect),
         Effect::If { then, .. } => subject_of(then),
         Effect::Repeat { body, .. } => subject_of(body),
@@ -112,7 +113,6 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Meld(_)
         | Effect::Flip(_)
         | Effect::Reveal(_)
-        | Effect::DiscardCards(_)
         | Effect::PutIntoLibrary { .. }
         | Effect::Explore(_)
         | Effect::Mutate(_)

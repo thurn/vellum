@@ -156,6 +156,9 @@ impl Ctx {
             if condition == Condition::TurnOf(Players::You) {
                 return Some(" during your turn".to_owned());
             }
+            if condition == Condition::TurnOf(Players::EachOpponent) {
+                return Some(" during an opponent's turn".to_owned());
+            }
             self.turn_point(condition).map(|when| format!(" {when}"))
         } else {
             None

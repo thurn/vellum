@@ -150,6 +150,17 @@ impl Ctx {
 
     /// "That player discards that card" when the choice named the hand's owner.
     pub(super) fn discard_named(&mut self, cards: Objects, player: Option<Players>) -> String {
+        if player.is_none()
+            && let Some(players) = Self::whole_hands(cards)
+        {
+            let clause = self.clause(players, ("discard", "discards"), |_| {
+                "their hand".to_owned()
+            });
+            self.plural = true;
+            self.discarded = Some(true);
+            self.those_named = None;
+            return clause;
+        }
         let plural = self.is_plural(cards);
         let object = match (cards, self.those_named, plural) {
             (Objects::Those, None, false) => "that card".to_owned(),
