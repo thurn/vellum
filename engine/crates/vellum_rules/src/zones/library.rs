@@ -414,7 +414,7 @@ fn may_take_from_look<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     // Read by the resolution, so that a filter naming a chosen value, another object or an
     // amount finds it (see [CR 607.2d](https://yawgatog.com/resources/magic-rules/#R6072d)):
-    // "they're linked. The second refers only to choices made as a result of the first".
+    // "The second ability refers only to a choice made as a result of the first ability."
     let accepted = run.scene().passing(looked, filter);
     let (game, resolution) = run.resolving();
     let look = Prompt::new(Purpose::Look)
