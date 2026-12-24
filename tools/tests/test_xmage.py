@@ -4532,3 +4532,8 @@ def test_a_card_cast_only_for_life_leaves_xmage_no_cost_to_choose(
         }
     )
     assert xmage_exile.asked_costs(cards, card_facts.FREE) == asked
+
+
+def test_a_name_starting_with_a_digit_still_names_a_java_class() -> None:
+    name = xmage_java.class_name("70,000 Light-Years from Home")
+    assert name == "Card70000LightYearsFromHomeVellumTest"

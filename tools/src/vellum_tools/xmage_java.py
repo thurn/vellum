@@ -281,7 +281,10 @@ def java_string(text: str) -> str:
 
 
 def class_name(card: str) -> str:
-    return xmage_classes.card_class(card.split(" // ")[0]) + "VellumTest"
+    """The generated test's class for `card`. A Java identifier can't start with a digit, so
+    "70,000 Light-Years from Home" takes a `Card` prefix."""
+    name = xmage_classes.card_class(card.split(" // ")[0])
+    return ("Card" if name[:1].isdigit() else "") + name + "VellumTest"
 
 
 def method_name(index: int, scenario: str) -> str:
