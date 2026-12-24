@@ -1,8 +1,12 @@
-"""The file-length check: no source file over 800 lines.
+"""The file-length check: write source files under 800 lines; a landing is refused above 860.
 
-A file over the limit is on `data/file-length-allowlist.json` with its length, the burn-down
+The 60 lines between are slack, so that a few lines do not force a split that conflicts with
+every other ticket editing the file: do not split a file someone else is editing in passing.
+`--due` prints the files of 801 to 860 lines, to be split together at a quiet time.
+
+A file over 860 lines is on `data/file-length-allowlist.json` with its length, the burn-down
 list of splits: a listed file may not grow, and the check fails when one is shorter than its
-entry (lower the number) or under the limit (remove the entry). Tests, generated code and
+entry (lower the number) or at most 800 lines (remove the entry). Tests, generated code and
 frozen code are exempt.
 """
 
@@ -14,7 +18,8 @@ from pathlib import Path
 
 from . import paths
 
-LIMIT = 800
+LIMIT = 800  # The length a file should have.
+REFUSED = 860  # A file longer than this fails unless it is listed.
 ALLOWLIST: Path = paths.REPO / "data" / "file-length-allowlist.json"
 
 SCOPE = (
@@ -63,9 +68,13 @@ def problems(over: dict[str, int], allowed: dict[str, int]) -> list[str]:
     found = []
     for path, count in sorted(over.items()):
         if path not in allowed:
-            found.append(
-                f"{path}: {count} lines, over {LIMIT} and not on the allowlist: split it"
-            )
+            if count > REFUSED:
+                found.append(
+                    f"{path}: {count} lines, over {REFUSED} and not on the allowlist: "
+                    f"split it. Write files under {LIMIT} lines; a landing is refused "
+                    f"above {REFUSED}. Do not split a file someone else is editing in "
+                    "passing"
+                )
         elif count > allowed[path]:
             found.append(
                 f"{path}: {count} lines, up from {allowed[path]} on the allowlist: "
@@ -96,8 +105,19 @@ def check(root: Path, allowlist: Path, shrink: bool = False) -> list[str]:
     return problems(over, allowed)
 
 
+def due(root: Path) -> list[tuple[str, int]]:
+    """The files over the limit that the check still passes, longest first."""
+    found = [(p, c) for p, c in lengths(root).items() if c <= REFUSED]
+    return sorted(found, key=lambda entry: (-entry[1], entry[0]))
+
+
 def step(*args: str) -> int:
-    """The `file-length` check; `--shrink` also lowers the allowlist to the files' lengths."""
+    """The `file-length` check; `--shrink` also lowers the allowlist to the files' lengths,
+    and `--due` only lists the files due a split."""
+    if "--due" in args:
+        for path, count in due(paths.REPO):
+            print(f"{count} {path}")
+        return 0
     found = check(paths.REPO, ALLOWLIST, "--shrink" in args)
     for line in found:
         print(f"file-length: {line}")

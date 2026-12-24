@@ -10,7 +10,7 @@ def write(root: Path, rel: str, lines: int) -> None:
 
 
 def test_the_check_over_a_tree(tmp_path: Path) -> None:
-    long = file_length.LIMIT + 2
+    long = file_length.REFUSED + 2
     write(tmp_path, "engine/crates/vellum_rules/src/cast.rs", long)
     write(tmp_path, "engine/crates/vellum_rules/src/short.rs", file_length.LIMIT)
     allowlist = tmp_path / "allowlist.json"
@@ -38,3 +38,26 @@ def test_the_check_over_a_tree(tmp_path: Path) -> None:
     # Shrinking rewrites the file to match.
     assert file_length.check(tmp_path, allowlist, shrink=True) == []
     assert json.loads(allowlist.read_text()) == {}
+
+
+def test_a_file_a_little_over_the_limit_passes_and_is_due(tmp_path: Path) -> None:
+    allowlist = tmp_path / "allowlist.json"
+    allowlist.write_text("{}")
+    write(tmp_path, "tools/src/at_limit.py", 800)
+    write(tmp_path, "tools/src/over.py", 801)
+    write(tmp_path, "tools/src/edge.py", 860)
+    assert file_length.check(tmp_path, allowlist) == []
+    assert file_length.due(tmp_path) == [
+        ("tools/src/edge.py", 860),
+        ("tools/src/over.py", 801),
+    ]
+    write(tmp_path, "tools/src/refused.py", 861)
+    [refused] = file_length.check(tmp_path, allowlist)
+    assert "refused.py: 861 lines" in refused
+    assert len(file_length.due(tmp_path)) == 2
+    # A listed file may not grow, even below the refused length.
+    (tmp_path / "tools/src/refused.py").unlink()
+    allowlist.write_text(json.dumps({"tools/src/over.py": 801}))
+    write(tmp_path, "tools/src/over.py", 802)
+    [grew] = file_length.check(tmp_path, allowlist)
+    assert "up from" in grew

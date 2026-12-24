@@ -3815,5 +3815,10 @@
     "label": "Two changes that each add a variant, a match arm, a function or a test at the same place of an engine Rust file merge in a landing's replay instead of conflicting, so the ticket tree keeps its base and its builds. In the 6 hours to 11:40 AM Pacific on December 24, 2026, landings ran 270 builds (632 minutes, 35.3 CPU-hours) of engine-bins, rust-tests, client-headless, client-tests and client-clippy after their base had moved. Judge it when 10 landings have begun with it, by those builds, by landings per hour (about 13), and by the median and ninth in ten of all landings (24 and 80 minutes).",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "The file-length check refuses a landing only above 860 lines instead of 800, so a few lines no longer force a split that conflicts with other tickets. Baseline: `source:file-length` refused 18 of 91 landings in the 6 hours to 12:30 PM Pacific on December 24, 2026. Judge it when 10 landings have begun with it, and at most 6 hours after it lands, by those refusals, by landings per hour (about 15), and by the median and ninth in ten of all landings (24 and 124 minutes).",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

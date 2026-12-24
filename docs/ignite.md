@@ -3496,8 +3496,10 @@ The steps, in order:
    runs only when the change edits its own file (see
    [Comparing a failure with staging once](#comparing-a-failure-with-staging-once)).
    The list defaults to empty. In this repository it contains
-   `source:file-length` because separate edits to one file can each pass the
-   line limit and exceed it when combined. With `[land] recheck_builds`, which
+   `source:file-length` because separate edits to one file can each pass that
+   check and exceed its limit when combined. (Source files should be written
+   under 800 lines; a landing is refused above 860, and a file someone else is
+   editing should not be split in passing.) With `[land] recheck_builds`, which
    this repository sets, a replay onto any commit but the gated base also runs,
    in the landing tree that built the most of their products, the checks of
    every family declared `builds = true` that the gate judged whose inputs both
