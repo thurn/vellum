@@ -17,6 +17,8 @@ use events::{add_mana_for, equip_ability, has_subtype, with_targets};
 mod boundaries;
 mod contrasts;
 mod events;
+mod leads;
+pub(in crate::derive) use leads::{cycle_cards, descend_before_end_step};
 mod subjects;
 
 pub(in crate::derive) use boundaries::variant_openings;

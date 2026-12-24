@@ -18,6 +18,23 @@ use crate::derive::position::{Place, TURN};
 use crate::derive::recipe::{self, Opening, matches, open_recipe, plain_cards, source_name};
 use crate::{CARDS, names, props};
 
+mod affected;
+mod board;
+mod rules;
+mod thresholds;
+
+/// The openings that the generator plays last of all: those that show a condition's number,
+/// which permanents an ability changes, and what a rule about players stops.
+pub(in crate::derive) fn last_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut out = Vec::new();
+    for place in Place::of(def) {
+        thresholds::openings(def, place, &mut out);
+        affected::openings(def, place, &mut out);
+        rules::openings(def, place, &mut out);
+    }
+    out
+}
+
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
     for place in Place::of(def) {

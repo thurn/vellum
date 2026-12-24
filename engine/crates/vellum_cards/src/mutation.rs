@@ -41,6 +41,7 @@ mod witnesses;
 pub use equivalent::EQUIVALENT;
 pub use exported::{witnesses, witnesses_among};
 
+pub(crate) use neighbours::battlefield_filters;
 use neighbours::mutants;
 
 /// Mutants of cards with no hand-written scenarios that their generated scenarios kill only at

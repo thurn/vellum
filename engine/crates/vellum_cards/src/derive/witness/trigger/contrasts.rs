@@ -9,7 +9,7 @@ use vellum_card::{
 use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::{ME, THEM};
 
-use super::{add_mana_for, attached, attack_lower_life, events::cycle_cards, has_subtype};
+use super::{add_mana_for, attached, attack_lower_life, cycle_cards, has_subtype};
 use crate::derive::play::{Stimulus, step_stops};
 use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::derive::recipe::{self, Opening, players};

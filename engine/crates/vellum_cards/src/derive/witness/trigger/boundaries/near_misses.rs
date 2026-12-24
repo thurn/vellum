@@ -9,7 +9,8 @@ use vellum_scenario::{Action, P0, P1, Permanent};
 use vellum_scenario_types::{ME, THEM};
 
 use super::super::contrasts::power_filter;
-use super::super::events::{add_mana_for, cycle_cards, has_subtype, with_targets};
+use super::super::cycle_cards;
+use super::super::events::{add_mana_for, has_subtype, with_targets};
 use super::super::{attached, filtered_departure};
 use super::{declare, land_type, push_permanent, stop_at, tallies};
 use crate::derive::play::Stimulus;

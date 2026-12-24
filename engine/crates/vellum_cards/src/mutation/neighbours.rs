@@ -273,6 +273,16 @@ fn lines(def: &'static CardDef, sites: &[Site], no_neighbour: &[(&str, &str)]) -
     out
 }
 
+/// The filters that the mutation code puts in place of `filter`, which reads permanents on the
+/// battlefield. A generated position for a filter starts with a permanent that tells it from
+/// each of these (`derive::witness::standing`).
+pub(crate) fn battlefield_filters(filter: vellum_card::Filter) -> Vec<vellum_card::Filter> {
+    targets::filters_in(filter, targets::Scope::Battlefield)
+        .into_iter()
+        .map(|(_, neighbour)| neighbour)
+        .collect()
+}
+
 /// The sites recorded while the mutants of `def` are made.
 fn sites(def: &'static CardDef) -> Vec<Site> {
     struct Stop;

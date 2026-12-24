@@ -506,6 +506,7 @@ impl Generator<'_> {
         self.apart_openings();
         self.paid_target_positions();
         self.variant_openings();
+        self.standing_openings();
     }
 
     /// Play the openings added after every other one, so the numbers of the scenarios before
@@ -617,6 +618,17 @@ impl Generator<'_> {
         {
             self.play_recipe(&opening);
         }
+    }
+
+    /// Play the openings for static abilities and combat bans ([`witness::standing`]) after all
+    /// others. As in `target_positions`, a run that the added objects make unplayable says
+    /// nothing about the card.
+    fn standing_openings(&mut self) {
+        let failures = self.generated.failures.len();
+        for opening in witness::standing::last_openings(self.def) {
+            self.play_recipe(&opening);
+        }
+        self.generated.failures.truncate(failures);
     }
 
     fn play_recipe(&mut self, opening: &recipe::Opening) {

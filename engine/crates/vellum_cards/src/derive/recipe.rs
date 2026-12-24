@@ -55,7 +55,7 @@ pub(super) use permanents::{add as add_permanent_openings, counted_permanents, s
 use permits::casting_permission;
 use replacement::replacement;
 pub(in crate::derive) use replacement::{exiled_instead_openings, extra_replacement_openings};
-pub(in crate::derive) use rules::{add_lands_for, counted, plain_cards};
+pub(in crate::derive) use rules::{add_lands_for, cost_partner, counted, plain_cards};
 pub(super) use rules::{extra_rule_openings, rule_openings};
 pub(super) use spells::{casting_option_and_free_cast_openings, exact_alternative_openings};
 pub(super) use stack::{
@@ -725,6 +725,25 @@ pub(super) fn opposite_player(def: &'static CardDef, place: Place, event: Trigge
             opening
         })
         .collect()
+}
+
+/// The openings that exercise the rule change or layer effect of a static ability.
+pub(super) fn static_openings(
+    def: &'static CardDef,
+    place: Place,
+    ability: &Ability,
+) -> Vec<Opening> {
+    let mut recipes = Vec::new();
+    rule_and_layer_recipes(ability, place, &mut recipes);
+    let open = |recipe| open_recipe(def, place, recipe);
+    recipes.into_iter().filter_map(open).collect()
+}
+
+/// The openings that make `event` happen, but the one that plays the source itself, which
+/// [`open_recipe`] leaves to the ordinary openings.
+pub(super) fn event_openings(def: &'static CardDef, place: Place, event: Trigger) -> Vec<Opening> {
+    let open = |recipe| open_recipe(def, place, recipe);
+    trigger(event).into_iter().filter_map(open).collect()
 }
 
 /// A discard without cycling distinguishes the two events even though cycling
