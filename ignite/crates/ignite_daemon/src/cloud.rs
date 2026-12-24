@@ -164,4 +164,4 @@ pub fn exchange(listener: &str, code: &str) -> Result<CloudSessionFile> {
 
 #[cfg(test)]
 #[path = "cloud_tests.rs"]
-mod tests;
+pub(crate) mod tests;

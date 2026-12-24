@@ -796,3 +796,5 @@ fn nightly_no_result_exit_includes_terminal_and_recovered_misses_in_tally() {
         assert!((done.cpu_s - 20.0).abs() < 1e-8);
     }
 }
+#[path = "preempt_nightly_retry_tests.rs"]
+mod retry;

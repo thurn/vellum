@@ -74,6 +74,7 @@ pub mod clearing;
 mod clearing_kinds;
 pub(crate) mod culprit_affinity;
 pub mod explore;
+pub(crate) mod fenced;
 pub mod filing;
 pub mod filing_limit;
 pub mod filing_loops;

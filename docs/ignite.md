@@ -10880,7 +10880,13 @@ Where a program can do what a rule asked, Ignite does it:
 - A tree's processes are ended at release. A fuzz run once kept a core busy for
   four hours after its ticket closed.
 - One fault files one ticket, matched by signature. A day of failures usually
-  has far fewer causes than tickets.
+  has far fewer causes than tickets. The hub reads for a filing outside its
+  write lock and refuses the write if the hub's history moved meanwhile. A busy
+  fleet moves it all the time, so the eighth attempt reads and writes under the
+  lock, which no other write can come between.
+- A cloud session asks again when the hub answers 500 or 503 to its audit
+  requests, five times in all, so one failed filing does not end a nightly
+  exploration.
 - An epic is worked only once a person activates it, and a paused pool stays
   paused until a person resumes it.
 

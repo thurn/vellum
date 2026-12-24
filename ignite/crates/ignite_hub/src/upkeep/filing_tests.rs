@@ -1,24 +1,29 @@
 //! A report of a sighting that a ticket with its signature already holds files nothing, even
 //! after a worker closed that ticket; new evidence reopens a recently closed ticket.
 
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use rusqlite::Connection;
 
 use ignite_core::config::Os;
 use ignite_core::ids::MachineId;
 use ignite_core::protocol::hub::MachineRegister;
-use ignite_core::protocol::tickets::{Operation, Status, TicketFields, TicketType};
+use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Clock;
+use ignite_store::hub::batch;
 use ignite_store::hub::{self, fleet, tickets};
 
 use super::super::clearing_kinds::BUILD_FAILED_CATEGORY;
 use super::super::signature::Signature;
-use super::super::tests::{apply, comment_count, start, ticket};
+use super::super::tests::{apply, comment_count, create, start, ticket};
 use super::{
     Author, BLOCKED_TIPS_KEY, CHECKS_KEY, Change, Filed, Filing, REOPEN_SECONDS, UPKEEP, file,
+    file_or,
 };
+use crate::upkeep::fenced::ATTEMPTS;
 
 fn report(evidence: &str) -> Filing {
     Filing {
@@ -409,4 +414,43 @@ fn reopening_replaces_stale_checks_and_blocked_tips_from_previous_occurrence() {
         .unwrap();
     let closed = super::super::clearing::close_cleared(&mut conn, clock.now()).unwrap();
     assert_eq!(closed, vec![first.ticket]);
+}
+
+/// Another writer changes an unrelated ticket between every lookup and its write. Every attempt
+/// that reads outside the write lock is refused, and the last, which holds it, files the finding.
+#[test]
+fn a_finding_is_filed_although_another_write_comes_before_every_attempt() {
+    let path = ignite_core::test_files::temp_dir().join("filing-under-writes.db");
+    let mut conn = hub::open(&path).unwrap();
+    let other = RefCell::new(hub::open(&path).unwrap());
+    other.borrow().busy_timeout(Duration::ZERO).unwrap();
+    let clock = start();
+    let unrelated = apply(
+        &mut other.borrow_mut(),
+        vec![create("Unrelated", TicketType::Task, None, &[])],
+        clock.now(),
+    );
+    let (attempts, writes) = (Cell::new(0), Cell::new(0));
+
+    let filed = file_or(&mut conn, UPKEEP, &report("abc"), clock.now(), |_| {
+        attempts.set(attempts.get() + 1);
+        let request = BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Comment {
+                id: unrelated[0].clone(),
+                text: "Still going.".to_owned(),
+            }],
+        };
+        let mut other = other.borrow_mut();
+        // Under the write lock the other connection is refused and writes nothing.
+        if batch::apply(&mut other, &request, "test", "m-1", clock.now()).is_ok() {
+            writes.set(writes.get() + 1);
+        }
+        Ok(None)
+    })
+    .unwrap();
+
+    assert_eq!(filed.change, Change::Created);
+    assert_eq!(attempts.get(), ATTEMPTS);
+    assert_eq!(writes.get(), ATTEMPTS - 1);
 }

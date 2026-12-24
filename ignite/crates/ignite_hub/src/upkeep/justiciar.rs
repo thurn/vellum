@@ -27,14 +27,15 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::ops::ControlFlow::{Break, Continue};
 
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, Transaction};
 use serde_json::Value;
 
 use ignite_core::ids::{MachineId, TicketId};
 use ignite_core::pins::machine_label;
 use ignite_core::protocol::hub::{JusticiarCleared, JusticiarRecovery, JusticiarReport};
-use ignite_core::protocol::tickets::{Status, Ticket, TicketFields, TicketType};
+use ignite_core::protocol::tickets::{Operation, Status, Ticket, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::releases::Releases;
 use ignite_store::hub::tickets;
@@ -42,6 +43,7 @@ use ignite_store::{Result, StoreError};
 
 use super::clearing;
 use super::clearing_kinds::{Verdict, sighted_at};
+use super::fenced::{ATTEMPTS, fenced};
 use super::filing::{
     self, Author, FAULT_KEY, Filed, Filing, SETTLE_UNTIL_KEY, SIGHTINGS_KEY, UPKEEP,
 };
@@ -69,9 +71,6 @@ const TIER: &str = "tier:high";
 
 /// The label of a ticket that only a person can work, which dispatch offers to no worker.
 const NEEDS_PERSON: &str = "needs:person";
-
-/// How often a metadata write is tried when other writes keep coming between its read and write.
-const ATTEMPTS: usize = 8;
 
 /// The subject of the signature [`released_repeatedly`] files under, followed by the ticket.
 /// Closing that justiciar ticket forgets the ticket's releases (see `releases`).
@@ -200,17 +199,17 @@ pub fn cleared(
         return Ok(());
     }
     let signature = Signature::of_subject(&format!("{}@{machine}", report.subject), LABEL);
-    for _ in 0..ATTEMPTS {
+    let prepare = |conn: &Connection| {
         let Some(id) = filing::open_ticket(conn, &signature)? else {
-            return Ok(());
+            return Ok(Break(None));
         };
         let Some(ticket) =
             tickets::load(conn, &id)?.filter(|ticket| ticket.status != Status::Closed)
         else {
-            continue;
+            return Ok(Break(None));
         };
         let Some(latest) = latest_sighting(&ticket) else {
-            return Ok(());
+            return Ok(Break(None));
         };
         let covered = match &report.recovery {
             JusticiarRecovery::LoopRound { finished_at } if report.subject.starts_with("loop:") => {
@@ -229,22 +228,27 @@ pub fn cleared(
         };
         let recovered = Value::from(latest);
         if !covered || ticket.metadata.get(RECOVERED_SIGHTING_KEY) == Some(&recovered) {
-            return Ok(());
+            return Ok(Break(None));
         }
         let set = BTreeMap::from([(RECOVERED_SIGHTING_KEY, recovered)]);
         let operation = clearing::meta(&id, set, &[]);
-        if clearing::apply(conn, &ticket, vec![operation], now)? {
-            // The hold's app may claim the ticket before the next upkeep pass closes it.
-            if report.subject.starts_with(CLI_HOLD_PREFIX) {
-                clearing::settle_one(conn, &id, now)?;
-            }
-            return Ok(());
-        }
+        Ok(Continue((ticket, operation)))
+    };
+    let apply = |tx: &mut Transaction<'_>, (ticket, operation): (Ticket, Operation)| {
+        let applied = clearing::apply_in(tx, &ticket, vec![operation], now)?;
+        Ok(applied.then_some(Some(ticket.id)))
+    };
+    let recorded = fenced(conn, prepare, apply)?.ok_or_else(|| {
+        StoreError::Invalid(format!(
+            "clearing {} on {machine} did not commit after {ATTEMPTS} attempts",
+            report.subject
+        ))
+    })?;
+    // The hold's app may claim the ticket before the next upkeep pass closes it.
+    if let Some(id) = recorded.filter(|_| report.subject.starts_with(CLI_HOLD_PREFIX)) {
+        clearing::settle_one(conn, id.as_str(), now)?;
     }
-    Err(StoreError::Invalid(format!(
-        "clearing {} on {machine} did not commit after {ATTEMPTS} attempts",
-        report.subject
-    )))
+    Ok(())
 }
 
 /// The latest sighting is the only one that can clear the ticket. If the fault is reported

@@ -14,8 +14,9 @@
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::ops::ControlFlow::{Break, Continue};
 
-use rusqlite::{Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, Transaction};
 use serde_json::Value;
 
 use ignite_core::ids::Commit;
@@ -27,6 +28,7 @@ use ignite_store::hub::feed;
 use ignite_store::hub::{candidate_round, tickets, tips};
 use ignite_store::{Result, StoreError};
 
+use super::fenced::{ATTEMPTS, fenced};
 use super::filing::{self, Change, Filed, Filing, SIGHTINGS_KEY, UPKEEP};
 use super::justiciar::{self, LABEL};
 use super::regression_stalls::Stall;
@@ -59,9 +61,6 @@ pub const TOLD_KEY: &str = "ignite_master_lag_told";
 /// The metadata key whose new comment number the holding machine's daemon delivers to the
 /// session working the ticket, as `ignite tell` sets it.
 const TELL_KEY: &str = "tell";
-
-/// How often a tell is tried when other writes keep coming between its read and its write.
-const ATTEMPTS: usize = 8;
 
 /// Maximum total lag during which an actively progressing tip round delays a `master-lag` alert:
 /// four hours (still well before the six-hour landings freeze), bounding repeated restarts that
@@ -174,7 +173,7 @@ fn tell_one(
     text: &str,
     now: Timestamp,
 ) -> Result<Filed> {
-    for _ in 0..ATTEMPTS {
+    let prepare = |conn: &Connection| {
         let seq = feed::current(conn)?;
         let (metadata, last): (Option<String>, i64) = conn.query_row(
             "SELECT t.metadata, (SELECT coalesce(max(n), 0) FROM comments c WHERE c.ticket = t.id)
@@ -189,10 +188,10 @@ fn tell_one(
         };
         let mut landings = filing::strings(&metadata, TOLD_KEY);
         if landings.iter().any(|seen| seen == landing) {
-            return Ok(Filed {
+            return Ok(Break(Filed {
                 ticket: ticket.to_owned(),
                 change: Change::Unchanged,
-            });
+            }));
         }
         landings.push(landing.to_owned());
         let request = BatchRequest {
@@ -215,18 +214,20 @@ fn tell_one(
                 },
             ],
         };
-        if let BatchOutcome::Applied(_) =
-            batch::apply(conn, &request, UPKEEP.actor, UPKEEP.machine, now)?
-        {
-            return Ok(Filed {
-                ticket: ticket.to_owned(),
-                change: Change::Commented,
-            });
-        }
-    }
-    Err(StoreError::Invalid(format!(
-        "telling {ticket} about master lag did not commit after {ATTEMPTS} attempts"
-    )))
+        Ok(Continue(request))
+    };
+    let apply = |tx: &mut Transaction<'_>, request: BatchRequest| {
+        let outcome = batch::apply_in(tx, &request, UPKEEP.actor, UPKEEP.machine, now)?;
+        Ok(matches!(outcome, BatchOutcome::Applied(_)).then(|| Filed {
+            ticket: ticket.to_owned(),
+            change: Change::Commented,
+        }))
+    };
+    fenced(conn, prepare, apply)?.ok_or_else(|| {
+        StoreError::Invalid(format!(
+            "telling {ticket} about master lag did not commit after {ATTEMPTS} attempts"
+        ))
+    })
 }
 
 /// Whether a master-lag ticket that reported the stuck landing `landing` was closed less than

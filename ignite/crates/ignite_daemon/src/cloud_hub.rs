@@ -23,6 +23,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use ignite_core::admission::Worked;
+use ignite_core::explore::{AuditReply, AuditRequest};
 use ignite_core::ids::{CheckName, Commit, MachineId, RecordId, SessionId, TicketId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::cloud::{
@@ -278,6 +279,26 @@ impl CloudHub {
         };
         let sent = self.send_retrying("POST", "/claim", body, CLAIM_TRIES, transient);
         sent.decode("POST", "/claim")
+    }
+
+    /// Sends an audit request, again while the hub answers 500 or 503, at most [`CLAIM_TRIES`]
+    /// times. The hub could not commit what the request asked for, as when its database stayed
+    /// busy, and a nightly exploration would otherwise end with most of its allowance unused.
+    fn audit_work_retrying(&self, request: &AuditRequest) -> Result<AuditReply> {
+        let body =
+            serde_json::to_vec(request).map_err(|error| Error::Invalid(error.to_string()))?;
+        let body = Some(("application/json", &body[..]));
+        let failed = |sent: &Sent| {
+            matches!(
+                sent,
+                Sent::Answered {
+                    status: 500 | 503,
+                    ..
+                }
+            )
+        };
+        let sent = self.send_retrying("POST", "/audit-work", body, CLAIM_TRIES, failed);
+        sent.decode("POST", "/audit-work")
     }
 
     fn request<T: DeserializeOwned>(
@@ -572,11 +593,8 @@ impl Hub for CloudHub {
         self.post("/comparisons", request)
     }
 
-    fn audit_work(
-        &self,
-        request: &ignite_core::explore::AuditRequest,
-    ) -> Result<ignite_core::explore::AuditReply> {
-        self.post("/audit-work", request)
+    fn audit_work(&self, request: &AuditRequest) -> Result<AuditReply> {
+        self.audit_work_retrying(request)
     }
 
     fn audit(&self, _report: &AuditReport) -> Result<ReportFiled> {

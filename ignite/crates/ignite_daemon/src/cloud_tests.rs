@@ -247,7 +247,7 @@ fn the_system_trust_store_decides_which_listeners_are_trusted() {
 }
 
 /// A cloud session's hub on the fake listener at `port`, retrying without pauses.
-fn cloud_hub(port: u16) -> crate::cloud_hub::CloudHub {
+pub(crate) fn cloud_hub(port: u16) -> crate::cloud_hub::CloudHub {
     let session = CloudSessionFile {
         listener: format!("http://127.0.0.1:{port}"),
         tokens: serde_json::from_str(REPLY).unwrap(),

@@ -39,7 +39,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use rusqlite::Connection;
+use rusqlite::{Connection, Transaction, TransactionBehavior};
 use serde_json::{Value, json};
 
 use ignite_core::protocol::tickets::{
@@ -432,6 +432,21 @@ pub(super) fn apply(
     ops: Vec<Operation>,
     now: Timestamp,
 ) -> Result<bool> {
+    let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let applied = apply_in(&mut tx, ticket, ops, now)?;
+    if applied {
+        tx.commit()?;
+    }
+    Ok(applied)
+}
+
+/// [`apply`] inside a transaction the caller started and commits.
+pub(super) fn apply_in(
+    tx: &mut Transaction<'_>,
+    ticket: &Ticket,
+    ops: Vec<Operation>,
+    now: Timestamp,
+) -> Result<bool> {
     let request = BatchRequest {
         preconditions: vec![Precondition::Version {
             id: ticket.id.clone(),
@@ -440,7 +455,7 @@ pub(super) fn apply(
         ops,
     };
     Ok(matches!(
-        batch::apply(conn, &request, UPKEEP.actor, UPKEEP.machine, now)?,
+        batch::apply_in(tx, &request, UPKEEP.actor, UPKEEP.machine, now)?,
         BatchOutcome::Applied(_)
     ))
 }

@@ -32,10 +32,10 @@
 //! starts at `pending_approval` unless its filing marks it as [`Filing::released`]. A later
 //! released sighting releases a ticket still waiting for approval.
 //!
-//! The lookup and write are fenced by the feed position. If another write changes the feed
-//! between them, the lookup is retried.
+//! The feed position fences the lookup and write ([`super::fenced`] retries them).
 
 mod matches;
+mod plan;
 
 use std::collections::BTreeMap;
 
@@ -43,22 +43,18 @@ use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 use serde_json::Value;
 
 pub(super) use matches::{Match, lasting_evidence, open_match, open_with_label};
-use matches::{
-    exploration_matches, known, load_matches, matching, saw_exploration, unclaimed_exploration,
-};
+use matches::{load_matches, matching};
 
 use ignite_core::config::Os;
 use ignite_core::pins::{from_labels, machine_label};
 
-use ignite_core::protocol::tickets::{
-    BatchRequest, Dependency, Operation, Precondition, Status, TicketFields,
-};
+use ignite_core::protocol::tickets::{BatchRequest, Dependency, Operation, Status, TicketFields};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::batch::{self, BatchOutcome};
-use ignite_store::hub::{feed, flaky_triage, fleet, tickets};
+use ignite_store::hub::{flaky_triage, fleet, tickets};
 use ignite_store::{Result, StoreError};
 
-use super::filing_loops;
+use super::fenced::{ATTEMPTS, fenced};
 use super::platform_wait::{PlatformWait, WAIT_SCOPE_KEY};
 use super::signature::Signature;
 
@@ -156,9 +152,6 @@ const SIGHTINGS_KEPT: usize = 50;
 
 /// How many exploration tickets may wait for approval across all check families.
 const PENDING_EXPLORATION_LIMIT: usize = 3;
-
-/// How often a lookup and write is tried when other writes keep coming between them.
-const ATTEMPTS: usize = 8;
 
 /// Who the hub's own writes are from.
 #[derive(Clone, Copy, Debug)]
@@ -370,107 +363,33 @@ pub(super) fn file_with(
     needed: impl Fn(&Connection) -> Result<bool>,
     record: impl FnOnce(&Connection, &str) -> Result<()>,
 ) -> Result<Option<Filed>> {
-    let key = filing.signature.key();
+    let mut record = Some(record);
     let origin = origin(conn, author.machine)?;
-    let family_label = (filing.signature.category == "found")
-        .then(|| format!("found-by:{}", filing.signature.subject));
-    for _ in 0..ATTEMPTS {
-        let seq = feed::current(conn)?;
-        let matches;
-        let fallback;
-        let live = if let Some(label) = &family_label {
-            matches = exploration_matches(conn)?;
-            if let Some(seen) = matches
-                .iter()
-                .find(|m| saw_exploration(m, &filing.evidence, &key))
-            {
-                return Ok(Some(Filed {
-                    ticket: seen.id.clone(),
-                    change: Change::Unchanged,
-                }));
-            }
-            unclaimed_exploration(&matches, label)
-        } else {
-            matches = matching(conn, &key)?;
-            let live = matches.iter().find(|m| !m.closed);
-            if let Some(seen) = known(&matches, live, filing) {
-                return Ok(Some(Filed {
-                    ticket: seen.id.clone(),
-                    change: Change::Unchanged,
-                }));
-            }
-            if live.is_some() {
-                live
-            } else {
-                fallback = fallback_open(conn)?;
-                fallback.as_ref()
-            }
-        };
-        let (ops, change) = match live {
-            Some(open)
-                if open.sightings.contains(&filing.evidence)
-                    && new_blocked_tips(open, filing).is_none()
-                    && new_wait_scope(open, filing).is_none() =>
-            {
-                let Some(update) = open.refresh_fleet_need(filing) else {
-                    return Ok(Some(Filed {
-                        ticket: open.id.clone(),
-                        change: Change::Unchanged,
-                    }));
-                };
-                (vec![update], Change::Updated)
-            }
-            Some(open) => (
-                comment(open, filing, family_label.as_ref(), author, now),
-                Change::Commented,
-            ),
-            None => match matches.first().filter(|m| m.closed) {
-                Some(newest) if closed_within(newest, now) => (
-                    matches::reopen(conn, newest, filing, author, origin.as_deref(), now)?,
-                    Change::Reopened,
-                ),
-                previous => (
-                    vec![create(
-                        filing,
-                        &key,
-                        author,
-                        origin.as_deref(),
-                        previous.map(|m| m.id.as_str()),
-                        now,
-                    )],
-                    Change::Created,
-                ),
-            },
-        };
-        // A kind of ticket that keeps closing with no result gets no new ticket while its loop
-        // ticket holds it back: the report is recorded on that ticket instead.
-        let (ops, change) = match change {
-            Change::Created | Change::Reopened => filing_loops::suppression(conn, filing, now)?
-                .map_or((ops, change), |held| (held, Change::Updated)),
-            _ => (ops, change),
-        };
-        let request = BatchRequest {
-            preconditions: vec![Precondition::Seq { seq }],
-            ops,
-        };
-        let mut tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
-        if !needed(&tx)? {
-            return Ok(None);
+    let prepare = |conn: &Connection| {
+        let origin = origin.as_deref();
+        plan::plan(conn, author, filing, now, origin, &fallback_open)
+    };
+    let apply = |tx: &mut Transaction<'_>, (request, change): (BatchRequest, Change)| {
+        if !needed(tx)? {
+            return Ok(Some(None));
         }
-        match batch::apply_automatic_in(&mut tx, &request, author.actor, author.machine, now)? {
+        match batch::apply_automatic_in(tx, &request, author.actor, author.machine, now)? {
             BatchOutcome::Applied(reply) => {
                 let ticket = reply.results[0].id.to_string();
-                record(&tx, &ticket)?;
-                tx.commit()?;
-                return Ok(Some(Filed { ticket, change }));
+                if let Some(record) = record.take() {
+                    record(tx, &ticket)?;
+                }
+                Ok(Some(Some(Filed { ticket, change })))
             }
-            BatchOutcome::Conflict(_) => {}
+            BatchOutcome::Conflict(_) => Ok(None),
         }
-    }
-    Err(StoreError::Invalid(format!(
-        "filing {} did not commit after {ATTEMPTS} attempts",
-        filing.signature.subject
-    )))
+    };
+    fenced(conn, prepare, apply)?.ok_or_else(|| {
+        StoreError::Invalid(format!(
+            "filing {} did not commit after {ATTEMPTS} attempts",
+            filing.signature.subject
+        ))
+    })
 }
 
 /// Adds a new sighting to an open ticket as a comment, releasing the ticket if the report is

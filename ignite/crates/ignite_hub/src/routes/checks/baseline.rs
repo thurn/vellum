@@ -4,9 +4,10 @@
 //! moves every few minutes, and a result with the same input hash says the same about both.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::ops::ControlFlow::{Break, Continue};
 use std::path::Path;
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
@@ -27,6 +28,7 @@ use ignite_store::{Result, StoreError};
 
 use crate::routes::cloud::{BundleTarget, redact_text};
 use crate::staging_landings::StagingRepo;
+use crate::upkeep::fenced::{ATTEMPTS, fenced};
 use crate::upkeep::filing::{self, Author, Filing, UPKEEP};
 use crate::upkeep::{regressions, signature::Signature};
 
@@ -683,13 +685,13 @@ fn add_check(
     check: &RequestedCheck,
     now: Timestamp,
 ) -> Result<()> {
-    for _ in 0..ATTEMPTS {
+    let prepare = |conn: &Connection| {
         let Some(ticket) = tickets::load(conn, id)? else {
-            return Ok(());
+            return Ok(Break(()));
         };
         // A report held back by a filing-loop ticket names that ticket, which lists no checks.
         let Some(mut request) = Request::of(&ticket) else {
-            return Ok(());
+            return Ok(Break(()));
         };
         let known = request.checks.iter().any(|listed| listed.key == check.key);
         // A landing can report at a commit older than the one the request already names, which
@@ -701,7 +703,7 @@ fn add_check(
         };
         let moved = !older && request.move_to(baseline);
         if !request.list(landing, check) && !moved {
-            return Ok(());
+            return Ok(Break(()));
         }
         let mut ops = vec![request.update(id)];
         if ticket.status == Status::InProgress && !known {
@@ -722,18 +724,16 @@ fn add_check(
             }],
             ops,
         };
-        if matches!(
-            batch::apply(conn, &batch, UPKEEP.actor, UPKEEP.machine, now)?,
-            BatchOutcome::Applied(_)
-        ) {
-            return Ok(());
-        }
-    }
-    Err(StoreError::Invalid(format!(
-        "adding {} to verification request {id} did not commit after {ATTEMPTS} attempts",
-        check.key.check
-    )))
+        Ok(Continue(batch))
+    };
+    let apply = |tx: &mut Transaction<'_>, request: BatchRequest| {
+        let outcome = batch::apply_in(tx, &request, UPKEEP.actor, UPKEEP.machine, now)?;
+        Ok(matches!(outcome, BatchOutcome::Applied(_)).then_some(()))
+    };
+    fenced(conn, prepare, apply)?.ok_or_else(|| {
+        StoreError::Invalid(format!(
+            "adding {} to verification request {id} did not commit after {ATTEMPTS} attempts",
+            check.key.check
+        ))
+    })
 }
-
-/// How many times [`add_check`] rereads a request that another write changed meanwhile.
-const ATTEMPTS: usize = 5;
