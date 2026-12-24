@@ -51,7 +51,7 @@ def test_a_hybrid_symbol_stands_beside_x() -> None:
 
 
 def test_a_snow_symbol_is_refused() -> None:
-    assert rejection("frostpeak yeti") == ("mana cost.shards: unsupported shard 'Snow'")
+    assert rejection("frostpeak yeti") == "mana cost.shards:Snow"
 
 
 def test_x_paid_as_a_trigger_resolves_is_refused() -> None:

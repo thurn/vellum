@@ -15,7 +15,7 @@ from typing import cast
 
 from ..build import Build
 from ..costs import NONE, mana_cost
-from ..node import COLORS, Json, items
+from ..node import COLORS, Json, Unsupported, items
 
 # The two-color hybrid shards, in the order of the rules' allied and enemy pairs.
 PAIRS: tuple[tuple[str, str], ...] = (
@@ -46,6 +46,10 @@ def activation_mana(value: object, build: Build) -> str:
         return mana_cost(value)
     fields = cast(Json, value)
     shards = items(fields.get("shards", []))
+    if "Snow" in shards:
+        raise Unsupported(
+            "mana cost.shards: a cost cannot hold 'Snow'", "mana cost.shards:Snow"
+        )
     special = [
         SYMBOLS[shard]
         for shard in shards
