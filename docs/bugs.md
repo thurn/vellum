@@ -15,6 +15,7 @@ was not found and fixed in the same session. Newest first.
   a comparison with an amount work in a dig too. Guard: the type system (`dig`
   and the looks it calls take a `Run`) and
   `a_dig_takes_a_card_of_the_chosen_type`.
+
 - **Checking that a board makes no colorless mana took five seconds.** Where a
   player controls a mana ability that sacrifices or taps another permanent, the
   payment check of debug builds and fuzz games (`reference_outlets`) tries every
