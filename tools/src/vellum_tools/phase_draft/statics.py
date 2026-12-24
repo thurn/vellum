@@ -33,6 +33,7 @@ from .registry import (
     STATIC_MODES,
     duration_key,
 )
+from .rider import STILL_A
 from .targets import filter_of, objects_of, target
 from .triggers import triggered
 
@@ -371,6 +372,7 @@ def add_type(node: Node, build: Build) -> str:
 
 ADDITION: re.Pattern[str] = re.compile(r"\bin addition to\b", re.IGNORECASE)
 BECOMES: re.Pattern[str] = re.compile(r"\bbecomes?\b", re.IGNORECASE)
+ARTIFACT_CREATURE: re.Pattern[str] = re.compile(r"\bartifact creature\b", re.IGNORECASE)
 COLORLESS: re.Pattern[str] = re.compile(r"\bcolorless\b", re.IGNORECASE)
 
 
@@ -390,11 +392,22 @@ def catalog_names(category: str) -> frozenset[str]:
     )
 
 
+def keeps_subtypes(description: str) -> bool:
+    """Whether the text is "becomes a 4/4 Elemental creature. It's still a land", which keeps
+    every subtype the land had (CR 205.1b): "This rule applies to effects ... that state that
+    something is 'still a [type, supertype, or subtype].'" "Becomes a Golem artifact creature"
+    replaces the creature types."""
+    return bool(STILL_A.search(description)) and not ARTIFACT_CREATURE.search(
+        description
+    )
+
+
 def add_subtype(node: Node, build: Build) -> str:
     """`AddSubtype`: Phase uses it both for "is a Dragon in addition to its other types"
     (an addition, CR 205.1b) and for "becomes a Dragon" (which replaces the creature types
     when the effect also sets the creature type, CR 205.1a). The effect's text says which;
-    when it says neither, the reader refuses. A basic land type replaces the land types and
+    when it says neither, the reader refuses. "It's still a
+    land" makes a becoming an addition (`keeps_subtypes`). A basic land type replaces the land types and
     the abilities they give (CR 305.7), which no modification here says."""
     name = node.take("subtype")
     variant = subtype_variants().get(name) if isinstance(name, str) else None
@@ -402,7 +415,9 @@ def add_subtype(node: Node, build: Build) -> str:
         raise Unsupported(f"AddSubtype: unsupported {name!r}", "AddSubtype:subtype")
     if name in catalog_names("land-types"):
         raise Unsupported(f"AddSubtype: land type {name!r}", "AddSubtype:land-type")
-    if ADDITION.search(build.description):
+    if ADDITION.search(build.description) or (
+        keeps_subtypes(build.description) and name in catalog_names("creature-types")
+    ):
         return f"Modification::AddSubtype(Subtype::{variant})"
     if becomes(build.description) and name in catalog_names("creature-types"):
         return f"Modification::SetSubtype(Subtype::{variant})"

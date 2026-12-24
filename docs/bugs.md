@@ -54,6 +54,17 @@ was not found and fixed in the same session. Newest first.
   out. Guard: the one list, so that the prompt can't show a Food the effect
   won't take. No scenario covers it, because no implemented card makes a Food
   that can't be sacrificed.
+- **Crawling Barrens lost the creature types it already had.** Its definition
+  set the creature type Elemental, which removes every other one. The card says
+  "It's still a land", and such an effect keeps "all the object's prior card
+  types, supertypes, and subtypes" (CR 205.1b), so the type is now added. Guard:
+  the renderer no longer writes "It's still a land" for a land that sets a
+  creature type without being an artifact (`animate` in
+  `vellum_card/src/render/modify/animated.rs`), so such a definition fails the
+  comparison with its Oracle text, and a generated scenario makes each land a
+  Coward before it is animated again (`retyped` in
+  `vellum_cards/src/derive/witness/effects/temporary.rs`). XMage has the same
+  bug.
 
 - **A noncreature card that died as a copy of a creature was no creature.**
   "When this dies, if it was a creature, return it to the battlefield" was asked

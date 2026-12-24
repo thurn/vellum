@@ -38,6 +38,15 @@ def fold_removal(parts: list[str], description: str) -> list[str]:
     count = 0
     while count < len(after) and SET.fullmatch(after[count]):
         count += 1
+    # Phase removes the creature types of a land that is "still a land" too, which keeps every
+    # subtype it had (`statics.keeps_subtypes`), so `add_subtype` writes an addition.
+    if (
+        after
+        and after[0].startswith("Modification::AddSubtype(")
+        and not ADDITION.search(description)
+        and REMOVAL not in after
+    ):
+        return before + after
     # `add_subtype` writes `SetSubtype` only for a creature type the text says is becoming.
     if (
         not count

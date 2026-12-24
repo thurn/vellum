@@ -1321,5 +1321,12 @@
     "scenario": "Paranormal Analyst triggers on manifesting dread with an empty library",
     "cr": "CR 701.62b (https://yawgatog.com/resources/magic-rules/#R70162b): \"An ability that triggers whenever a player manifests dread triggers after the process described in rule 701.62a is complete, even if some or all of those actions were impossible.\"",
     "reason": "XMage doesn't fire the ability when the library is empty, though it triggers after the process is complete even if every action was impossible."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Crawling Barrens",
+    "scenario": "generated 35: become a creature type after having another on the battlefield",
+    "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
+    "reason": "XMage removes the creature types a land already has when it becomes a creature that is \"still a land\", though the rule keeps all of its prior subtypes. Forge keeps them."
   }
 ]

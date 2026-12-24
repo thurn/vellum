@@ -113,6 +113,33 @@ def targeted(build: Build, subject: Target, expression: str) -> str:
     return expression
 
 
+# "This creature dies" or "Gandalf dies": Phase's `valid_card` says that the subject is the card
+# itself, and the text may use the first word of its name.
+OWN_DEATH: re.Pattern[str] = re.compile(
+    r"(?!.*\bor\b).+ (?:dies|is put into a graveyard from the battlefield)"
+)
+
+
+def moved_objects(subject: Target, build: Build) -> str:
+    """The objects a move acts on. In "when this creature dies, return it to its owner's
+    hand" they are the card in the graveyard, a new object (CR 400.7) that `this()` no longer
+    names."""
+    if subject.objects != "this()" or build.trigger_mode != "ChangesZone":
+        return subject.objects
+    # Imported here: the bridge modules import this one.
+    from .bridge.b8_triggering_source import LATER, OPENING
+
+    found = OPENING.match(build.description)
+    if (
+        build.trigger_card == {"type": "SelfRef"}
+        and found is not None
+        and OWN_DEATH.fullmatch(found["condition"])
+        and not LATER.search(found["effect"])
+    ):
+        return "Objects::TriggeredOnIn(Zone::Graveyard)"
+    return subject.objects
+
+
 def monstrosity(code: Node, build: Build) -> str:
     # Monstrosity acts on the permanent with the ability, which no target names.
     if build.scope.duration is not None or build.scope.all_players:
@@ -190,7 +217,8 @@ def object_effect(kind: str, builder_name: str = "") -> Reader:
             # The object has left the battlefield (or the stack), so a later link that
             # names it reads its last known information (CR 608.2h).
             build.moved = "left"
-        return targeted(build, subject, f"{builder}({subject.objects})")
+        objects = moved_objects(subject, build) if kind == "Bounce" else subject.objects
+        return targeted(build, subject, f"{builder}({objects})")
 
     return read
 
@@ -325,11 +353,13 @@ def change_zone(code: Node, build: Build) -> str:
         # `those()` (a flicker) or by last known information.
         build.moved = "exiled" if destination == "Exile" else "left"
     if duration is None and destination == "Hand":
-        return targeted(build, subject, f"return_to_hand({subject.objects})")
+        return targeted(
+            build, subject, f"return_to_hand({moved_objects(subject, build)})"
+        )
     if destination == "Exile" and duration == "UntilHostLeavesPlay":
         return targeted(build, subject, f"exile_until_this_leaves({subject.objects})")
     if destination == "Exile" and duration is None:
-        return targeted(build, subject, f"exile({subject.objects})")
+        return targeted(build, subject, f"exile({moved_objects(subject, build)})")
     raise Unsupported(
         f"effect.destination: unsupported {destination!r} with duration {duration!r}"
     )

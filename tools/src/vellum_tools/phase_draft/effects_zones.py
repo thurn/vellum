@@ -11,7 +11,7 @@ import re
 
 from .amounts import amount
 from .build import Build, Target, put_onto
-from .effects import affected, targeted
+from .effects import affected, moved_objects, targeted
 from .node import Node, Unsupported, fixed, items, node_kind, number
 from .registry import (
     DURATIONS,
@@ -279,7 +279,8 @@ def put_at_library_position(code: Node, build: Build) -> str:
             f"position.type: unsupported value {kind!r}", node_kind("position", kind)
         )
     position.finish()
-    return targeted(build, subject, f"put_into_library({subject.objects}, {where})")
+    objects = moved_objects(subject, build)
+    return targeted(build, subject, f"put_into_library({objects}, {where})")
 
 
 # The players of a `RevealTop`, by Phase's tag of the player. `Player` is "target player"; a
