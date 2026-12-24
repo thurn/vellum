@@ -33,6 +33,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -276,9 +277,18 @@ impl Condition {
             | Condition::DealtCombatDamageBy {
                 players,
                 sources: filter,
+            }
+            | Condition::SacrificedThisTurn(players, filter)
+            | Condition::EnteredThisTurnUnder {
+                players, filter, ..
             } => {
                 players.walk(visit);
                 filter.walk(visit);
+            }
+            Condition::FirstCastThisTurn { filters, .. } => {
+                for filter in *filters {
+                    filter.walk(visit);
+                }
             }
             Condition::Compare(left, _, right) => {
                 left.walk(visit);

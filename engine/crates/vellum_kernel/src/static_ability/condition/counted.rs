@@ -43,6 +43,9 @@ pub(super) enum Counted {
     /// A tally of this turn of the controller of the permanent with the ability, their
     /// opponents or every player ([`Amount::Tally`]).
     Tally(Players, Tally),
+    /// The number of different kinds of counters among the permanents the filter accepts, read
+    /// for the controller of the permanent with the ability ([`Amount::Distinct`]).
+    CounterKinds(Filter),
 }
 
 /// `amount` as a static ability's condition may compare it, or `None` for any other amount.
@@ -81,6 +84,13 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         Amount::Distinct(vellum_card::Quality::CardType, objects) => {
             GraveyardScope::of(objects).map(Counted::GraveyardTypes)
         }
+        Amount::Distinct(
+            vellum_card::Quality::CounterKind,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) if read_by_the_layers(*filter) => Some(Counted::CounterKinds(*filter)),
         Amount::Devotion {
             players: Players::You,
             colors,

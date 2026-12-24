@@ -336,6 +336,18 @@ pub enum Memo<L: Layout = Small> {
     /// player. Written only in a game with a card that asks ([`crate::Capability::LorePutBy`]),
     /// and ended as the next turn begins.
     LorePutBy(Seat),
+    /// The kinds of spell this spell was the first and the second of that its caster cast
+    /// this turn, as bits of `Count::SpellKindsCast`. Written as it becomes cast (see
+    /// [CR 601.2i]), only in a game with a card that asks.
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    CastRank(L::Count, L::Count),
+    /// The player who cast the spell this permanent was, and the kinds of which that spell was
+    /// the first. Ends as the next turn begins.
+    FirstCast(Seat, L::Count),
+    /// The player under whose control this permanent entered, and the kinds of which it was
+    /// the first to enter this turn. Ends as the next turn begins.
+    FirstEntry(Seat, L::Count),
 }
 
 impl<L: Layout> Memo<L> {
@@ -369,13 +381,15 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::LorePutBy(_)
-            | Memo::DiscardedOn { .. } => Kinds::USED_THIS_TURN,
+            | Memo::DiscardedOn { .. }
+            | Memo::FirstCast(..)
+            | Memo::FirstEntry(..) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)
             | Memo::CrewedBy(_)
             | Memo::WasAttachedTo(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
-            Memo::Modes(_) | Memo::Spliced(_) => Kinds::MODES,
+            Memo::Modes(_) | Memo::Spliced(_) | Memo::CastRank(..) => Kinds::MODES,
             Memo::ColorsSpent(_) | Memo::ManaSpent(_) | Memo::ColorSpent(_, _) => Kinds::MANA_SPENT,
             Memo::Drawn => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
@@ -427,14 +441,18 @@ impl<L: Layout> Memo<L> {
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::LorePutBy(_)
-            | Memo::TributePaid => Zone::Battlefield,
+            | Memo::TributePaid
+            | Memo::FirstCast(..)
+            | Memo::FirstEntry(..) => Zone::Battlefield,
             Memo::ExiledWith(_)
             | Memo::LastChosenBy(_)
             | Memo::ExiledUntil(_)
             | Memo::ExiledFromPileOf(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
             Memo::DiscardedOn { .. } => Zone::Graveyard,
-            Memo::Modes(_) | Memo::ColorsSpent(_) | Memo::Spliced(_) => Zone::Stack,
+            Memo::Modes(_) | Memo::ColorsSpent(_) | Memo::Spliced(_) | Memo::CastRank(..) => {
+                Zone::Stack
+            }
             Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
                 Zone::Hand
             }
@@ -523,7 +541,10 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
-            | Memo::TributePaid => false,
+            | Memo::TributePaid
+            | Memo::CastRank(..)
+            | Memo::FirstCast(..)
+            | Memo::FirstEntry(..) => false,
         }
     }
 
@@ -572,7 +593,10 @@ impl<L: Layout> Memo<L> {
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
-            | Memo::TributePaid => None,
+            | Memo::TributePaid
+            | Memo::CastRank(..)
+            | Memo::FirstCast(..)
+            | Memo::FirstEntry(..) => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)
             | Memo::LastChosenBy(link)
@@ -600,6 +624,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Kicked(x)
             | Memo::Devoured(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
+            Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
+            Memo::FirstCast(_, kinds) | Memo::FirstEntry(_, kinds) => !kinds.is_zero(),
             Memo::Paid(paid) => !paid.is_empty(),
             Memo::Marks(marks) => !marks.is_empty(),
             Memo::Modes(picks) => !picks.is_empty(),
@@ -719,6 +745,9 @@ impl<L: Layout> Memo<L> {
             Memo::TributePaid => Memo::TributePaid,
             Memo::DiscardedOn { turn, by } => Memo::DiscardedOn { turn, by },
             Memo::LorePutBy(player) => Memo::LorePutBy(player),
+            Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
+            Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
+            Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
         }
     }
 

@@ -111,6 +111,68 @@ impl Ctx {
         format!("{who} {verb} dealt combat damage by {source} this turn")
     }
 
+    /// "A Bird entered the battlefield under your control this turn", "another creature
+    /// entered ..." ([`crate::Condition::EnteredThisTurnUnder`]).
+    pub(super) fn entered_under(
+        &mut self,
+        players: Players,
+        filter: Filter,
+        another: bool,
+        positive: bool,
+    ) -> String {
+        let noun = self.noun(filter, Kind::Permanent);
+        let what = match (positive, another) {
+            (true, false) => noun.indefinite(Kind::Permanent),
+            (true, true) => format!("another {}", noun.singular(Kind::Permanent)),
+            (false, false) => format!("no {}", noun.singular(Kind::Permanent)),
+            (false, true) => format!("no other {}", noun.singular(Kind::Permanent)),
+        };
+        let whose = self.possessive(players);
+        format!("{what} entered the battlefield under {whose} control this turn")
+    }
+
+    /// "You've sacrificed a Food this turn" ([`crate::Condition::SacrificedThisTurn`]).
+    pub(super) fn sacrificed_this_turn(
+        &mut self,
+        players: Players,
+        filter: Filter,
+        positive: bool,
+    ) -> String {
+        let has = if (players, positive) == (Players::You, true) {
+            "you've".to_owned()
+        } else {
+            let (who, verb) = self.has_cast(players, positive);
+            format!("{who} {verb}")
+        };
+        let what = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!("{has} sacrificed {what} this turn")
+    }
+
+    /// "It's the first instant spell, the first sorcery spell, or the first Otter spell other
+    /// than [this] you've cast this turn" ([`crate::Condition::FirstCastThisTurn`]).
+    pub(super) fn first_cast(
+        &mut self,
+        filters: &[Filter],
+        besides_this: bool,
+        positive: bool,
+    ) -> String {
+        let mut each: Vec<String> = filters
+            .iter()
+            .map(|&filter| {
+                let spell = self.noun(filter, Kind::Spell).singular(Kind::Spell);
+                format!("the first {spell}")
+            })
+            .collect();
+        if besides_this && let Some(last) = each.last_mut() {
+            last.push_str(" other than ");
+            last.push_str(&self.this);
+        }
+        let it = if positive { "it's" } else { "it isn't" };
+        format!("{it} {} you've cast this turn", list(&each, "or"))
+    }
+
     /// Who cast something and the verb before "cast": "an opponent" and "has", "you" and
     /// "haven't".
     fn has_cast(&mut self, players: Players, positive: bool) -> (String, &'static str) {

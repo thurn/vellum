@@ -21,6 +21,7 @@ mod own_amount;
 mod repeat;
 mod run;
 mod scene;
+mod widths;
 
 use vellum_card::{Amount, Condition, Effect, Objects, Players};
 use vellum_kernel::memos::ObjectMarks;
@@ -36,7 +37,7 @@ use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
 use crate::state::TriggeredAbility;
-use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, Target, Tracker, TriggerInfo};
+use crate::state::{AbilityRef, PendingTrigger, State, Target, Tracker, TriggerInfo};
 use crate::table::GameTable;
 
 pub(crate) use keyword::protect_next_spell;
@@ -48,6 +49,7 @@ use scene::Registers;
 pub(crate) use scene::Scene;
 pub(crate) use scene::party;
 pub(crate) use scene::returned_mana_value;
+pub(crate) use widths::{counted_amount_through, mana_product_amount};
 
 /// Resolves the ability `resolution` is of
 /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of the
@@ -622,43 +624,6 @@ fn of_player<L: Layout>(
     ability_controlled_by(s, slot, card, face, TriggeredAbility::default(), player)
 }
 
-/// Reads the amount a resolving mana ability makes. The activation keeps its own source
-/// and controller even if paying the cost removed the permanent (see CR 113.7a).
-pub(crate) fn mana_product_amount<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    source: ObjectRef<L>,
-    player: Seat,
-    amount: Amount,
-    words: Words,
-) -> Result<L::Mana, Full> {
-    use vellum_kernel::{Number as _, UnsignedNumber as _};
-
-    let subject = PendingTrigger {
-        of: AbilityRef {
-            source: Some(source),
-            controller: player.into(),
-            ..AbilityRef::default()
-        },
-        ..PendingTrigger::default()
-    };
-    let count = without_resolution(s, t, &subject, Some(words), |scene| scene.amount(amount))?;
-    L::Mana::try_from_u64(count.to_u64()).ok_or(Full::here())
-}
-
-/// Like [`amount_through`], with the layout's width for counted amounts.
-pub(crate) fn counted_amount_through<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    amount: vellum_card::Amount,
-    words: Words,
-) -> Result<L::Count, Full> {
-    let (card, face) = s.definition(slot).record(t);
-    let subject = ability_of(s, slot, card, face, TriggeredAbility::default());
-    without_resolution(s, t, &subject, Some(words), |scene| scene.amount(amount))
-}
-
 /// Whether `condition` holds for the permanent in `slot` as "this" and its controller as
 /// "you", where that can be read of the permanent and its controller's own zones: what a
 /// scene would answer ([`Scene::holds`]), with none made. None for any other condition. A
@@ -729,6 +694,9 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::DealtCombatDamageBy { .. }
+        | Condition::EnteredThisTurnUnder { .. }
+        | Condition::SacrificedThisTurn(..)
+        | Condition::FirstCastThisTurn { .. }
         | Condition::MeldPair(_)
         | Condition::Not(_)
         | Condition::All(_)

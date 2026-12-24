@@ -252,6 +252,10 @@ impl Ctx {
                 let activated = has_done(you, span, "activated", "activated");
                 format!("{who}{activated} {many} exhaust abilities {when}")
             }
+            Tally::CreaturesExiled => format!(
+                "{many} creatures were exiled under {} control {when}",
+                whose(who, you)
+            ),
             Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => format!(
                 "{many} {}s entered the battlefield under {} control {when}",
                 entered_noun(tally),
@@ -349,6 +353,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
         }
         Tally::CardsDiscarded => format!("{who} discarded a card {when}"),
         Tally::ExhaustActivations => format!("{who} activated an exhaust ability {when}"),
+        Tally::CreaturesExiled => {
+            let whose = whose(who, you);
+            format!("a creature was exiled under {whose} control {when}")
+        }
         Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => {
             let whose = whose(who, you);
             let what = entered_noun(tally);
@@ -394,6 +402,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::ExhaustActivations => "activate an exhaust ability",
         Tally::SpellsWarped => "warp a spell",
         Tally::CreaturesDied
+        | Tally::CreaturesExiled
         | Tally::PermanentsLeft
         | Tally::NonlandsLeft
         | Tally::DealtDamage

@@ -369,6 +369,11 @@ fn turn_trackers() {
         Count::CardsLeftGraveyard,
         Count::CoinsFlipped,
         Count::ExhaustActivations,
+        Count::CreaturesExiled,
+        Count::EnteredKinds,
+        Count::EnteredKindsAgain,
+        Count::SacrificedKinds,
+        Count::SpellKindsCastAgain,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

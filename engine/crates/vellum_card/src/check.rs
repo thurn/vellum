@@ -36,6 +36,7 @@ pub use distinct::MOST_LINKED;
 mod everywhere;
 mod expressions;
 mod flanking;
+mod history;
 mod instruction;
 mod malformed;
 mod modifications;

@@ -238,6 +238,33 @@ kinds! {
         ///
         /// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
         ExhaustActivations = "exhaust abilities activated this turn" => None,
+        /// The creatures the player controlled that were exiled from the battlefield this turn,
+        /// tokens included. A description by card type alone "means a permanent of that card
+        /// type or subtype on the battlefield" (see [CR 109.2]). Vren, the Relentless's "the
+        /// number of creatures that were exiled under your opponents' control this turn" reads
+        /// it.
+        ///
+        /// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
+        CreaturesExiled = "creatures of theirs exiled this turn" => None,
+        /// Which kinds of permanent entered the battlefield under the player's control this turn,
+        /// of those `vellum_card`'s `Condition::EnteredThisTurnUnder` asks about: one bit for
+        /// each filter, by its number in [`crate::trackers::Tallies::entry_filters`]. Noted as
+        /// each enters (see [CR 603.6a]): "Enters-the-battlefield abilities trigger when a
+        /// permanent enters the battlefield."
+        ///
+        /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
+        EnteredKinds = "kinds of permanent that entered this turn, one bit each" => None,
+        /// The bits of [`Count::EnteredKinds`] for which a second permanent entered too, for
+        /// "another".
+        EnteredKindsAgain = "kinds of permanent that entered twice this turn, one bit each" => None,
+        /// Which kinds of permanent the player sacrificed this turn, of those
+        /// `vellum_card`'s `Condition::SacrificedThisTurn` asks about
+        /// ([`crate::trackers::Tallies::sacrifice_filters`]).
+        SacrificedKinds = "kinds of permanent sacrificed this turn, one bit each" => None,
+        /// The bits of [`Count::SpellKindsCast`] for which the player cast a second spell too,
+        /// kept where a card asks `vellum_card`'s `Condition::FirstCastThisTurn` with
+        /// `besides_this`.
+        SpellKindsCastAgain = "kinds of spell cast twice this turn, one bit each" => None,
     }
 }
 

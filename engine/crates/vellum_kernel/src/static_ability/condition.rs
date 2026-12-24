@@ -4,17 +4,20 @@
 //! Implements: none. Validates and reads static ability and state trigger conditions.
 
 use vellum_card::{
-    Amount, Colors, Comparison, Condition, CounterKind, Filter, Objects, Players, Span, Tally,
-    TriggerEvent, Zone,
+    Amount, Comparison, Condition, CounterKind, Filter, Objects, Players, Tally, TriggerEvent, Zone,
 };
 
 use crate::layout::Layout;
 use crate::player::Player;
 use crate::state::State;
 
+mod counted;
+
+use counted::{Counted, counted, different_powers};
+
 use super::mentions::{mentions_counter, mentions_tapped};
 use super::player_totals::each_total;
-use super::{GraveyardScope, Inputs, LayerResults, read_by_the_layers, reads_printed};
+use super::{Inputs, LayerResults, read_by_the_layers};
 
 mod results;
 mod turns;
@@ -81,6 +84,9 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
+        | Condition::EnteredThisTurnUnder { .. }
+        | Condition::SacrificedThisTurn(..)
+        | Condition::FirstCastThisTurn { .. }
         | Condition::Token(_) => false,
     }
 }
@@ -138,6 +144,9 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
+        | Condition::EnteredThisTurnUnder { .. }
+        | Condition::SacrificedThisTurn(..)
+        | Condition::FirstCastThisTurn { .. }
         | Condition::Token(_) => false,
     }
 }
@@ -193,7 +202,10 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
-        | Condition::DealtCombatDamageBy { .. } => false,
+        | Condition::DealtCombatDamageBy { .. }
+        | Condition::EnteredThisTurnUnder { .. }
+        | Condition::SacrificedThisTurn(..)
+        | Condition::FirstCastThisTurn { .. } => false,
     }
 }
 
@@ -215,6 +227,10 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             Inputs::UNSPENT_MANA,
         ),
         (compared(|n| matches!(n, Counted::Hand)), Inputs::HAND),
+        (
+            compared(|n| matches!(n, Counted::ExiledWithThisTypes)),
+            Inputs::LINKED,
+        ),
         (
             compared(|n| matches!(n, Counted::GraveyardCards(_) | Counted::GraveyardTypes(_))),
             Inputs::GRAVEYARDS,
@@ -247,7 +263,10 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
 pub fn shared(condition: &Condition) -> bool {
     watched(condition)
         && !compares(condition, &|n| {
-            matches!(n, Counted::Counters(_) | Counted::Others(_))
+            matches!(
+                n,
+                Counted::Counters(_) | Counted::Others(_) | Counted::ExiledWithThisTypes
+            )
         })
 }
 
@@ -358,6 +377,9 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::MeldPair(_)
+        | Condition::EnteredThisTurnUnder { .. }
+        | Condition::SacrificedThisTurn(..)
+        | Condition::FirstCastThisTurn { .. }
         | Condition::Token(_) => false,
     }
 }
@@ -379,157 +401,6 @@ pub fn reads_only_controller(condition: &Condition) -> bool {
         reads_only_controller(condition)
     } else {
         false
-    }
-}
-
-/// An amount a static ability's condition may compare.
-enum Counted {
-    /// A number printed on the card.
-    Number(u8),
-    /// The counters of a kind on the permanent with the ability.
-    Counters(CounterKind),
-    /// The number of permanents the filter accepts, read for the controller of the
-    /// permanent with the ability.
-    Permanents(Filter),
-    /// The number of permanents the filter accepts but the one with the ability
-    /// ([`Objects::Other`]): "as long as you control another Villain".
-    Others(Filter),
-    /// The life total of the controller of the permanent with the ability ("you").
-    Life,
-    /// The lowest life total among that player's opponents: "as long as an opponent has 10 or
-    /// less life". The opponents' life totals are never added together, because no card asks
-    /// for their sum.
-    LowestOpposingLife,
-    /// The unspent mana of the controller of the permanent with the ability, or of their
-    /// opponents in all.
-    UnspentMana(Players),
-    Hand,
-    GraveyardCards(Filter),
-    GraveyardTypes(GraveyardScope),
-    /// The devotion to the colors of the controller of the permanent with the ability
-    /// ([`Amount::Devotion`]): the mana symbols of those colors among the mana costs of the
-    /// permanents they control.
-    Devotion(Colors),
-    /// A tally of this turn of the controller of the permanent with the ability, their
-    /// opponents or every player ([`Amount::Tally`]).
-    Tally(Players, Tally),
-    /// The number of different kinds of counters among the permanents the filter accepts, read
-    /// for the controller of the permanent with the ability ([`Amount::Distinct`]).
-    CounterKinds(Filter),
-}
-
-/// `amount` as a static ability's condition may compare it, or `None` for any other amount.
-fn counted(amount: &Amount) -> Option<Counted> {
-    match amount {
-        Amount::Fixed(n) => Some(Counted::Number(*n)),
-        Amount::Counters(Objects::This, kind) => Some(Counted::Counters(*kind)),
-        Amount::Count(Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        }) if read_by_the_layers(*filter) => Some(Counted::Permanents(*filter)),
-        Amount::Count(Objects::Other(Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        })) if read_by_the_layers(*filter) => Some(Counted::Others(*filter)),
-        Amount::Count(Objects::InZoneOf {
-            zone: Zone::Hand,
-            players: Players::You,
-            filter: Filter::Any,
-        }) => Some(Counted::Hand),
-        Amount::Count(Objects::InZoneOf {
-            zone: Zone::Graveyard,
-            players: Players::You,
-            filter,
-        }) if reads_printed(*filter) => Some(Counted::GraveyardCards(*filter)),
-        Amount::Life(Players::You) => Some(Counted::Life),
-        Amount::Fewest(Players::EachOpponent, Amount::Life(Players::You)) => {
-            Some(Counted::LowestOpposingLife)
-        }
-        Amount::UnspentMana(players @ (Players::You | Players::EachOpponent)) => {
-            Some(Counted::UnspentMana(*players))
-        }
-        Amount::Distinct(vellum_card::Quality::CardType, objects) => {
-            GraveyardScope::of(objects).map(Counted::GraveyardTypes)
-        }
-        Amount::Distinct(
-            vellum_card::Quality::CounterKind,
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            },
-        ) if read_by_the_layers(*filter) => Some(Counted::CounterKinds(*filter)),
-        Amount::Devotion {
-            players: Players::You,
-            colors,
-        } => Some(Counted::Devotion(*colors)),
-        Amount::Tally(players, tally, Span::ThisTurn) if !tally.is_flag() => {
-            tally_players(*players).map(|players| Counted::Tally(players, *tally))
-        }
-        Amount::X
-        | Amount::ThatMany
-        | Amount::Carried
-        | Amount::ThoseOf(_)
-        | Amount::Count(_)
-        | Amount::Times(..)
-        | Amount::DividedBy { .. }
-        | Amount::Half { .. }
-        | Amount::Plus(..)
-        | Amount::Difference(..)
-        | Amount::Sum(..)
-        | Amount::Power(_)
-        | Amount::Toughness(_)
-        | Amount::Devoured(_)
-        | Amount::Blockers { .. }
-        | Amount::Divided { .. }
-        | Amount::PlayersAttacked
-        | Amount::UnspentMana(_)
-        | Amount::ExcessDamage(_)
-        | Amount::GreatestSharingCreatureType(_)
-        | Amount::ManaValue(_)
-        | Amount::ColorsOf(_)
-        | Amount::CreatureTypesOf(_)
-        | Amount::AtMost(..)
-        | Amount::Counters(..)
-        | Amount::AllCounters(_)
-        | Amount::PlayerCounters(..)
-        | Amount::Life(_)
-        | Amount::Most(..)
-        | Amount::Fewest(..)
-        | Amount::PlayersWho(..)
-        | Amount::Devotion { .. }
-        | Amount::If { .. }
-        | Amount::Speed(_)
-        | Amount::StartingLife(_)
-        | Amount::Tally(..)
-        | Amount::TimesResolvedThisTurn
-        | Amount::SpellsCastBefore
-        | Amount::TimesReplicated
-        | Amount::TimesKicked
-        | Amount::ColorsSpent
-        | Amount::ManaSpent(_)
-        | Amount::Greatest(..)
-        | Amount::Distinct(..)
-        | Amount::Party(_) => None,
-    }
-}
-
-/// The filter of "the number of different powers among [permanents]" ([`Amount::Distinct`] of powers),
-/// read for the controller of the permanent with the ability, if `amount` is one the layers'
-/// results can count. Power is a result of layer 7, so only a condition read after every layer
-/// has applied may compare it ([`supported_after_layers`]).
-fn different_powers(amount: &Amount) -> Option<Filter> {
-    if let Amount::Distinct(
-        vellum_card::Quality::Power,
-        Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        },
-    ) = amount
-        && read_by_the_layers(*filter)
-    {
-        Some(*filter)
-    } else {
-        None
     }
 }
 
@@ -583,6 +454,7 @@ pub fn holds<L: Layout>(
         Some(Counted::GraveyardTypes(scope)) => {
             i64::try_from(results.graveyard_types(scope)).expect("card types fit in i64")
         }
+        Some(Counted::ExiledWithThisTypes) => i64::from(results.exiled_card_types()),
         Some(Counted::Permanents(filter)) => wide(results.count(filter)),
         Some(Counted::Others(filter)) => wide(results.count_others(filter)),
         Some(Counted::Life) => {
@@ -695,6 +567,9 @@ pub fn holds<L: Layout>(
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::MeldPair(_)
+        | Condition::EnteredThisTurnUnder { .. }
+        | Condition::SacrificedThisTurn(..)
+        | Condition::FirstCastThisTurn { .. }
         | Condition::Token(_) => {
             unreachable!("the card table refuses a static ability with this condition")
         }

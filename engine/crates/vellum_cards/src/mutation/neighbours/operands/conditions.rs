@@ -215,6 +215,66 @@ fn player_condition_parts(
                 Condition::Did,
             )]
         }
+        Condition::SacrificedThisTurn(who, filter) => history_parts(
+            who,
+            filter,
+            Condition::SacrificedThisTurn,
+            Scope::Battlefield,
+            rebuild,
+            valid,
+        ),
+        Condition::EnteredThisTurnUnder {
+            players: who,
+            filter,
+            another,
+        } => {
+            let mut out = history_parts(
+                who,
+                filter,
+                |players, filter| Condition::EnteredThisTurnUnder {
+                    players,
+                    filter,
+                    another,
+                },
+                Scope::Battlefield,
+                rebuild,
+                valid,
+            );
+            let flipped = Condition::EnteredThisTurnUnder {
+                players: who,
+                filter,
+                another: !another,
+            };
+            if valid(rebuild(flipped)) {
+                out.push(("another flipped".to_owned(), flipped));
+            }
+            out
+        }
+        Condition::FirstCastThisTurn {
+            filters,
+            besides_this,
+        } => {
+            let mut out = Vec::new();
+            let flipped = Condition::FirstCastThisTurn {
+                filters,
+                besides_this: !besides_this,
+            };
+            if valid(rebuild(flipped)) {
+                out.push(("besides this flipped".to_owned(), flipped));
+            }
+            for dropped in 0..filters.len() {
+                let mut fewer = filters.to_vec();
+                fewer.remove(dropped);
+                let without = Condition::FirstCastThisTurn {
+                    filters: leak_slice(fewer),
+                    besides_this,
+                };
+                if valid(rebuild(without)) {
+                    out.push((format!("first cast kind {dropped} dropped"), without));
+                }
+            }
+            out
+        }
         _ => Vec::new(),
     }
 }
@@ -366,7 +426,7 @@ fn is_parts(
 fn history_parts(
     who: Players,
     filter: &'static Filter,
-    condition: fn(Players, &'static Filter) -> Condition,
+    condition: impl Fn(Players, &'static Filter) -> Condition,
     scope: Scope,
     rebuild: &dyn Fn(Condition) -> Condition,
     valid: &dyn Fn(Condition) -> bool,

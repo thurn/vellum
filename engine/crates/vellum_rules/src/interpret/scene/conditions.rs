@@ -306,6 +306,22 @@ impl<L: Layout> Scene<'_, L> {
                 (self.s.with_departed_actors(players, named).in_seat_order())
                     .any(|p| self.s.dealt_combat_damage_by_kind(self.t, sources, p))
             }
+            // Noted as each permanent entered (`State::note_entry_kinds`).
+            Condition::EnteredThisTurnUnder {
+                players,
+                filter,
+                another,
+            } => self
+                .players(players)
+                .any(|p| self.entered_under(p, filter, another)),
+            // Noted as each was sacrificed (`State::note_sacrificed_kinds`).
+            Condition::SacrificedThisTurn(players, filter) => self
+                .players(players)
+                .any(|p| self.s.sacrificed_kind(self.t, filter, p)),
+            Condition::FirstCastThisTurn {
+                filters,
+                besides_this,
+            } => self.first_cast(filters, besides_this),
             // See CR 701.42a (`actions::meld`).
             Condition::MeldPair(partner) => self.meld_pair(partner).is_some(),
             Condition::HasChosenName(names) => self.has_chosen_name(names),
@@ -358,6 +374,40 @@ impl<L: Layout> Scene<'_, L> {
         } else {
             unreachable!("the card's check refuses another filter of what a cost took")
         }
+    }
+
+    /// Whether a permanent that `filter` accepted entered under `player`'s control this turn,
+    /// with `another` one that is not the ability's source: a second one entered, or the one
+    /// that did is not the source. A source that has left remembers nothing, and the answer
+    /// was true as the ability triggered.
+    fn entered_under(&self, player: Seat, filter: &Filter, another: bool) -> bool {
+        let (once, again) = self.s.entry_kind(self.t, filter, player);
+        if !another {
+            return once;
+        }
+        again
+            || once
+                && self.source().is_none_or(|source| {
+                    !self.s.first_to_enter(self.t, source.slot, player, filter)
+                })
+    }
+
+    /// Whether the spell the ability triggered on was, for one of `filters`, the first its
+    /// caster cast this turn, or with `besides_this` the second where the first became the
+    /// ability's source.
+    fn first_cast(&self, filters: &[Filter], besides_this: bool) -> bool {
+        let you = self.you();
+        self.objects(Objects::TriggeredOn).any(|spell| {
+            filters.iter().any(|filter| {
+                let (first, second) = self.s.cast_rank(self.t, spell, filter);
+                first
+                    || besides_this
+                        && second
+                        && self.source().is_some_and(|source| {
+                            self.s.first_cast_was(self.t, source.slot, you, filter)
+                        })
+            })
+        })
     }
 
     /// Whether there is such a player and `test` holds of every one.

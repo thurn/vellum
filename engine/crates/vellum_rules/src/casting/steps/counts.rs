@@ -2,6 +2,9 @@
 //!
 //! Implements: none. Updates cast counts for the rules that read them.
 
+use vellum_kernel::Number as _;
+use vellum_kernel::memos::Memo;
+
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -64,7 +67,12 @@ pub(super) fn count_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<
     if t.can(Capability::SpellColorsCast) {
         s.note_colors_cast(t, controller, s.colors(t, object.slot));
     }
-    s.note_spell_kinds(t, controller, object.slot)?;
+    let (first, second) = s.note_spell_kinds(t, controller, object.slot)?;
+    // The spell remembers what it was the first and second of, for "if it's the first instant
+    // spell ... you've cast this turn".
+    if t.tallies().asks_first_casts() && !(first.is_zero() && second.is_zero()) {
+        s.remember(object.slot, Memo::CastRank(first, second))?;
+    }
     s.count_cast_filters(t, controller, object.slot)?;
     Ok(())
 }

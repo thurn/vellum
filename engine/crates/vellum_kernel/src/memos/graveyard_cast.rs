@@ -317,6 +317,8 @@ impl<L: Layout> State<L> {
                         | Memo::AbilityUsedThisTurn(_)
                         | Memo::DiscardedOn { .. }
                         | Memo::LorePutBy(_)
+                        | Memo::FirstCast(..)
+                        | Memo::FirstEntry(..)
                 )
             });
             self.settle_ended(done);
