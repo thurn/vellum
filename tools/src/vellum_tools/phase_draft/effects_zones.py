@@ -105,6 +105,12 @@ def sacrifice(code: Node, build: Build) -> str:
     if count is None:
         count = fixed(code.take("count"), 1)
     value = code.take("target")
+    # The bridge module is imported when a translation runs, as it imports this package.
+    from .bridge.b13_sacfilter import sacrifice_another_or_either
+
+    widened = sacrifice_another_or_either(value, count, build)
+    if widened is not None:
+        return widened
     chosen = Node(value, "target")
     kind = chosen.take("type")
     if kind == "SelfRef" and count == 1 and not scope.all_players:

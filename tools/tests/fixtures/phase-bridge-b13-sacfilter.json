@@ -1,0 +1,492 @@
+{
+ "lotleth troll": {
+  "name": "Lotleth Troll",
+  "oracle_text": "Trample\nDiscard a creature card: Put a +1/+1 counter on this creature.\n{B}: Regenerate this creature.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Discard",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "random": false,
+     "self_ref": false
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Discard a creature card: Put a +1/+1 counter on ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Regenerate",
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Black"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{B}: Regenerate ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "keywords": [
+   "Trample"
+  ]
+ },
+ "sanctum of shattered heights": {
+  "name": "Sanctum of Shattered Heights",
+  "oracle_text": "{1}, Discard a land card or Shrine card: Sanctum of Shattered Heights deals X damage to target creature or planeswalker, where X is the number of Shrines you control.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Ref",
+      "qty": {
+       "type": "ObjectCount",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Shrine"
+         }
+        ],
+        "controller": "You",
+        "properties": []
+       }
+      }
+     },
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Planeswalker"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": {
+        "type": "Or",
+        "filters": [
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Land"
+          ],
+          "controller": null,
+          "properties": []
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           {
+            "Subtype": "Shrine"
+           }
+          ],
+          "controller": null,
+          "properties": []
+         }
+        ]
+       },
+       "random": false,
+       "self_ref": false
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{1}, Discard a land card or Shrine card: ~ deals X damage to target creature or planeswalker, where X is the number of Shrines you control.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "keywords": []
+ },
+ "ashnod, flesh mechanist": {
+  "name": "Ashnod, Flesh Mechanist",
+  "oracle_text": "Deathtouch\nWhenever Ashnod attacks, you may sacrifice another creature. If you do, create a tapped Powerstone token.\n{5}, Exile a creature card from your graveyard: Create a tapped 3/3 colorless Zombie artifact creature token.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Token",
+     "name": "Zombie",
+     "power": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "types": [
+      "Artifact",
+      "Creature",
+      "Zombie"
+     ],
+     "colors": [],
+     "keywords": [],
+     "tapped": true,
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 5
+       }
+      },
+      {
+       "type": "Exile",
+       "count": 1,
+       "zone": "Graveyard",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Graveyard"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{5}, Exile a creature card from your graveyard: Create a tapped 3/3 colorless Zombie artifact creature token.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Token",
+       "name": "Powerstone",
+       "power": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 0
+       },
+       "types": [
+        "Artifact",
+        "Powerstone"
+       ],
+       "colors": [],
+       "keywords": [],
+       "tapped": true,
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "owner": {
+        "type": "Controller"
+       },
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ attacks, you may sacrifice another creature. If you do, create a tapped Powerstone token.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "keywords": [
+   "Deathtouch"
+  ]
+ },
+ "braids, cabal minion": {
+  "name": "Braids, Cabal Minion",
+  "oracle_text": "At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.",
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ],
+         "controller": "ScopedPlayer",
+         "properties": []
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "ScopedPlayer",
+         "properties": []
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Land"
+         ],
+         "controller": "ScopedPlayer",
+         "properties": []
+        }
+       ]
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": null,
+    "description": "At the beginning of each player's upkeep, that player sacrifices an artifact, creature, or land of their choice.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "keywords": []
+ },
+ "amok": {
+  "name": "Amok",
+  "oracle_text": "{1}, Discard a card at random: Put a +1/+1 counter on target creature.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": null,
+       "random": true,
+       "self_ref": false
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{1}, Discard a card at random: Put a +1/+1 counter on target creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "keywords": []
+ }
+}

@@ -305,12 +305,17 @@ def sacrifice_either(node: Node, build: Build) -> tuple[str, list[str]]:
 
 
 def discard(node: Node, build: Build) -> tuple[str, list[str]]:
-    """ "Discard this card" and "Discard a card". Phase gives a null filter to every discard
-    cost, "Discard a land card" included, so the Oracle text must say "a card"."""
+    """ "Discard this card", "Discard a card" and "Discard a land card". Phase can drop a
+    discard cost's filter, so a null one needs the Oracle text to say "a card"."""
     if count_of(node) != 1:
         raise Unsupported("cost: discard of several cards", "Discard.count")
     node.expect("random", False)
-    node.expect("filter", None)
+    filtered = node.take("filter")
+    if filtered is not None:
+        from .bridge.b13_sacfilter import discard_filtered
+
+        node.expect("self_ref", False)
+        return NONE, [discard_filtered(filtered, build)]
     if node.take("self_ref") is True:
         build.non_graveyard_cost = True
         return NONE, ["CostPart::DISCARD"]
