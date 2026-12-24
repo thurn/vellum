@@ -3442,6 +3442,11 @@
     "expect": "down"
   },
   {
+    "label": "Cloud landings run their Rust tests and listings on all four cores. A test run starts five threads instead of the 1 or 2 it was granted, a listing that compiles asks for every core instead of one, and the `ignite` family runs in one command instead of six. Ignite's tests also cost a quarter less CPU, because SQLite is optimized in test builds and a tip round no longer sleeps out its last 0.1 seconds. On December 23 cloud landings spent 325 minutes running `ignite` (303 runs) and 177 running `rust` (41 runs) on 1.5 of 4 cores. In an idle container the 5,584 `ignite` tests took 369 seconds before and 107 after, and a recheck of a change to `ignite_core` 351 against the 533 a landing took that day.",
+    "metric": "ignite.gate-seconds",
+    "expect": "down"
+  },
+  {
     "label": "`vellum_cli` compiles at opt-level 0 in the test profile. A build of the engine programs after an engine edit uses about 60 of its 1,007 CPU-seconds less, and a sample of `vellum_cli specs-check` took 142 CPU-seconds against 136 on December 23.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
@@ -3564,11 +3569,6 @@
   {
     "label": "A landing that waits for the `staging` lease gives its landing tree up, even when it is next in the queue, while a tip round or a release train on its machine has the lease and a tree is waited for. On December 23 the join of train 33 held the lease and waited 15.0 minutes of a 15.1-minute round for a tree, while three landings that waited for that lease kept all three trees.",
     "metric": "ignite.master-lag-minutes",
-    "expect": "down"
-  },
-  {
-    "label": "Cloud landings run their Rust tests and listings on all four cores. A test run starts one thread per core instead of the 1 or 2 it was granted, a listing that compiles asks for every core instead of one, and the `ignite` family runs in one command instead of six. Ignite's tests also cost a quarter less CPU, because SQLite is optimized in test builds and a tip round no longer sleeps out its last 0.1 seconds. On December 23 cloud landings spent 325 minutes running `ignite` (303 runs) and 177 running `rust` (41 runs) on 1.5 of 4 cores. In an idle container the 5,584 `ignite` tests took 369 seconds before and 122 after.",
-    "metric": "ignite.gate-seconds",
     "expect": "down"
   }
 ]
