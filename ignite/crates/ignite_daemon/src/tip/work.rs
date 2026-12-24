@@ -19,7 +19,7 @@ use super::{
 };
 use crate::checks::plan::edited;
 use crate::checks::{BUILD_FAILED, CheckRun, Checks, RunOptions, Scoring};
-use crate::land::env::{GateTree, LandTrees};
+use crate::land::env::{GateTree, LandTrees, WaitGuard};
 use crate::server::Context;
 
 /// How long a tip round waits for a landing tree before it leaves a family's checks for a later
@@ -35,7 +35,11 @@ const TREE_WAIT_S: f64 = 900.0;
 const RESERVE_WAIT_S: f64 = 300.0;
 
 /// How often a tip round that waits for a landing tree asks for one again.
-const TREE_POLL: Duration = Duration::from_secs(5);
+const TREE_POLL: Duration = if cfg!(test) {
+    Duration::from_millis(1)
+} else {
+    Duration::from_secs(5)
+};
 
 /// Lists and runs checks with [`Checks`] in a landing tree leased at the commit. In the daemon
 /// the trees are the machine's own; in a tip round's verb process they are leased from the
@@ -53,8 +57,8 @@ pub struct CheckTipWork {
 
 /// Seconds a tip round has spent waiting for a landing tree that a landing, an agent or another
 /// family held. It is waiting for a resource, as waiting for cores is, and no work of Ignite's
-/// own: the round's record counts it with the wait for cores, so a round that queued for a
-/// tree no longer shows that time as "Ignite's own work between commands".
+/// own: the round's record counts it apart, so a round that queued for a tree shows that time
+/// neither as "Ignite's own work between commands" nor as a wait for cores.
 #[derive(Default)]
 pub struct TreeWait(std::sync::Mutex<f64>);
 
@@ -165,7 +169,8 @@ impl CheckTipWork {
         self.wait_for_lease_after(ctx, holder, commit, products, 0.0)
     }
 
-    /// [`Self::wait_for_lease`] for work that counts as having waited `already` seconds.
+    /// [`Self::wait_for_lease`] for work that counts as having waited `already` seconds. A wait
+    /// that [`Self::lease_after`] registered is withdrawn when this ends without a tree.
     fn wait_for_lease_after(
         &self,
         ctx: &Context,
@@ -175,9 +180,20 @@ impl CheckTipWork {
         already: f64,
     ) -> Result<GateTree> {
         self.round_tree.yield_for(self.trees.as_ref(), commit);
+        let mut guard = WaitGuard {
+            trees: self.trees.as_ref(),
+            holder,
+            active: false,
+        };
         wait_for_tree(
             ctx.clock.as_ref(),
-            |waited| self.lease_after(holder, commit, products, already + waited),
+            |waited| {
+                let waited = already + waited;
+                guard.active = self.keep_free_after(waited) == 0;
+                let leased = self.lease_after(holder, commit, products, waited)?;
+                guard.active &= leased.is_none();
+                Ok(leased)
+            },
             || {
                 let napped = ctx.clock.now();
                 match crate::steps::current() {
@@ -191,9 +207,22 @@ impl CheckTipWork {
         )
     }
 
-    /// Leases a landing tree after `waited` seconds of waiting for one. A tip round or landing
-    /// leaves [`CheckTipWork::keep_free`] trees free until it has waited [`RESERVE_WAIT_S`], and
-    /// then may take the last free tree too.
+    /// The trees a round leaves free after `waited` seconds of waiting for one:
+    /// [`CheckTipWork::keep_free`] until it has waited [`RESERVE_WAIT_S`], and then none.
+    fn keep_free_after(&self, waited: f64) -> usize {
+        if waited >= RESERVE_WAIT_S {
+            0
+        } else {
+            self.keep_free()
+        }
+    }
+
+    /// Leases a landing tree after `waited` seconds of waiting for one. A round that may take the
+    /// last free tree registers as waiting for one, as a landing's replay does, so that a landing
+    /// that waits for the integration branch's lease gives its tree up. The join of a shipped
+    /// train may hold that lease itself: on December 23 one waited 15 minutes for a tree while
+    /// three landings that waited for its lease kept all three. A round that leaves a tree free
+    /// registers nothing, so it takes no landing's tree.
     fn lease_after(
         &self,
         holder: &str,
@@ -201,12 +230,12 @@ impl CheckTipWork {
         products: &[String],
         waited: f64,
     ) -> Result<Option<GateTree>> {
-        let keep_free = if waited >= RESERVE_WAIT_S {
-            0
-        } else {
-            self.keep_free()
-        };
-        self.try_lease_keeping(holder, commit, products, keep_free)
+        match self.keep_free_after(waited) {
+            0 => self
+                .trees
+                .lease_landing_for_replay(holder, commit, products),
+            keep_free => self.try_lease_keeping(holder, commit, products, keep_free),
+        }
     }
 
     /// Leases a landing tree while more than [`CheckTipWork::keep_free`] trees are free, so
@@ -220,8 +249,7 @@ impl CheckTipWork {
         self.try_lease_keeping(holder, commit, products, self.keep_free())
     }
 
-    /// Leases a landing tree while more than `keep_free` trees are free. A tip round that has
-    /// waited [`RESERVE_WAIT_S`] passes zero (see [`Self::lease_after`]).
+    /// Leases a landing tree while more than `keep_free` trees are free.
     fn try_lease_keeping(
         &self,
         holder: &str,

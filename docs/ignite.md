@@ -3570,6 +3570,19 @@ about every two minutes.
   when only its push is left. On December 23, 2026 at 6:33 PM Pacific, three of
   the 19 landings in the queue held all three landing trees of one machine, and
   landings waited 591 minutes for trees that day.
+- When a tip round or a release train on the same machine has the lease and a
+  tree is waited for, every landing in the queue gives its tree up, even the one
+  that is next, and however often it gave one up before. The join of a shipped
+  train gates again while it holds the lease, so it can need a tree before any
+  landing gets its turn. On December 23, 2026 the join of train 33 waited 15
+  minutes for one while three landings that waited for its lease kept all three.
+  Each such landing stays in the queue until the lease is free, and then
+  rechecks before its turn as above.
+- A tip round registers as waiting for a tree only once it may take the last
+  free one: after 5 minutes, or at once for work that landings or the tip loop
+  wait for, such as a join's gate. It then gets a freed tree on equal terms with
+  the landings that wait. Until then it leaves a tree free for landings, and
+  takes none of theirs.
 - A turn never holds the lease for a cold build. When it has checks to run and
   the landing keeps no tree, the turn ends before a tree is leased, and the pass
   goes on without the lease. The next pass is then the landing's turn, in the
@@ -4614,8 +4627,8 @@ single listing and the families run at once above, prevent it:
   than 10% of the round's awake time goes to that lone listing and Ignite's own
   work between commands, the round files an improvement ticket. Listing beside a
   build or another family's checks delays nothing, so it never counts. Waiting
-  for cores, and for a landing tree that a landing or an agent held, is shown
-  but never files a ticket: the round's commands run in the `tip` class, which
+  for cores, and for a landing tree that a landing or an agent held, are shown
+  apart but never file a ticket: the round's commands run in the `tip` class, which
   yields to landings and agents by design. For a week after a person closes that
   ticket, slow rounds file nothing: round times vary, and a ticket closed after
   finding nothing to cut would otherwise come back within the hour. The record

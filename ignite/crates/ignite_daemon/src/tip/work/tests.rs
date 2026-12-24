@@ -208,96 +208,80 @@ fn a_run_the_tip_loop_waits_for_takes_the_last_free_tree_at_once() {
     assert!(work.take_tree_wait_s() < 1.0);
 }
 
+/// While a round still leaves a tree free for landings it registers no wait, so no landing gives
+/// its tree up for it, and it leaves a freed tree to the replay that waits.
 #[test]
-fn a_tip_round_yields_a_released_tree_to_a_waiting_replay_even_after_reserve_wait() {
+fn a_round_that_leaves_a_tree_free_asks_no_landing_for_one() {
     let (ctx, round) = tip_work(2);
     let tip = ctx.git.tip("staging").unwrap();
-    let held_a = round.trees.lease_landing("other-a", &tip).unwrap().unwrap();
-    let held_b = round.trees.lease_landing("other-b", &tip).unwrap().unwrap();
+    let held = round.trees.lease_landing("other-a", &tip).unwrap().unwrap();
+    round.trees.lease_landing("other-b", &tip).unwrap().unwrap();
+    let ask = |waited| round.lease_after("tip unit", &tip, &[], waited).unwrap();
 
-    // A replay queues while all landing trees are occupied.
-    assert!(
-        round
-            .trees
-            .lease_landing_for_replay("local:T1:replay", &tip, &[])
-            .unwrap()
-            .is_none()
-    );
+    assert!(ask(0.0).is_none());
+    assert!(ask(RESERVE_WAIT_S - 1.0).is_none());
+    assert!(!round.trees.replay_waits());
 
-    // Tip waits past RESERVE_WAIT_S on fake time, dipping keep_free to 0.
-    let clock = FakeClock::new(Timestamp::from_millis(0));
-    let released = Cell::new(false);
-    let replay_done = Cell::new(false);
-    let got = wait_for_tree(
-        &clock,
-        |waited| round.lease_after("tip unit", &tip, &[], waited),
-        || {
-            clock.advance(5.0);
-            let elapsed = clock.now().seconds_since(Timestamp::from_millis(0));
-            if elapsed >= RESERVE_WAIT_S && !released.get() {
-                released.set(true);
-                round
-                    .trees
-                    .release_landing(&held_b.tree, Some(&tip))
-                    .unwrap();
-            } else if elapsed >= RESERVE_WAIT_S + 15.0 && !replay_done.get() {
-                // On its next 15 s poll the replay takes the released tree, runs, and frees it.
-                replay_done.set(true);
-                let replay = round
-                    .trees
-                    .lease_landing_for_replay("local:T1:replay", &tip, &[])
-                    .unwrap()
-                    .expect("waiting replay receives the released tree ahead of tip");
-                assert_eq!(replay.tree, held_b.tree);
-                round
-                    .trees
-                    .release_landing(&replay.tree, Some(&tip))
-                    .unwrap();
-            }
-        },
-    )
-    .unwrap();
-
-    assert!(
-        replay_done.get(),
-        "tip must not take the tree before the replay"
-    );
-    assert_eq!(got.tree, held_b.tree);
-    assert!(clock.now().seconds_since(Timestamp::from_millis(0)) >= RESERVE_WAIT_S + 15.0);
-    drop(held_a);
+    let replay = || {
+        let trees = &round.trees;
+        trees.lease_landing_for_replay("local:T1:replay", &tip, &[])
+    };
+    assert!(replay().unwrap().is_none());
+    round.trees.release_landing(&held.tree, Some(&tip)).unwrap();
+    assert!(ask(RESERVE_WAIT_S - 1.0).is_none());
+    assert_eq!(replay().unwrap().unwrap().tree, held.tree);
 }
 
+/// Once a round may take the last free tree it waits for one as a replay does, so that landings
+/// that wait for the lease learn of it. It takes a freed tree although a replay waits too.
 #[test]
-fn a_cancelled_replay_waiter_lets_tip_verification_proceed() {
+fn a_round_that_may_take_the_last_tree_waits_for_one_as_a_replay_does() {
     let (ctx, round) = tip_work(2);
     let tip = ctx.git.tip("staging").unwrap();
-    let _held = round.trees.lease_landing("other", &tip).unwrap().unwrap();
-    let second = round.trees.lease_landing("other-2", &tip).unwrap().unwrap();
+    let held = round.trees.lease_landing("other-a", &tip).unwrap().unwrap();
+    round.trees.lease_landing("other-b", &tip).unwrap().unwrap();
+    let ask = || round.lease_after("tip unit", &tip, &[], RESERVE_WAIT_S);
 
-    assert!(
-        round
-            .trees
-            .lease_landing_for_replay("local:T2:replay", &tip, &[])
-            .unwrap()
-            .is_none()
-    );
-    round
+    assert!(ask().unwrap().is_none());
+    assert!(round.trees.replay_waits());
+    let replay = round
         .trees
-        .release_landing(&second.tree, Some(&tip))
-        .unwrap();
-    assert!(
-        round
-            .lease_after("tip unit", &tip, &[], RESERVE_WAIT_S)
-            .unwrap()
-            .is_none()
+        .lease_landing_for_replay("local:T1:replay", &tip, &[]);
+    assert!(replay.unwrap().is_none());
+
+    round.trees.release_landing(&held.tree, Some(&tip)).unwrap();
+    assert_eq!(ask().unwrap().unwrap().tree, held.tree);
+    round.trees.cancel_landing_wait("local:T1:replay").unwrap();
+    assert!(!round.trees.replay_waits(), "the round's wait is over");
+}
+
+/// A gate that is stopped while it waits for a tree withdraws, so that no landing gives up a tree
+/// that nobody takes.
+#[test]
+fn a_stopped_gate_no_longer_waits_for_a_tree() {
+    let (ctx, work) = tip_work(1);
+    let tip = ctx.git.tip("staging").unwrap();
+    work.trees.lease_landing("land", &tip).unwrap().unwrap();
+    let steps = crate::steps::Steps::new(ctx.clock.clone());
+    let activity = steps.begin(
+        crate::steps::Kind::Verb("tip".to_owned()),
+        crate::steps::Work::default(),
     );
 
-    round.trees.cancel_landing_wait("local:T2:replay").unwrap();
-    let got = round
-        .lease_after("tip unit", &tip, &[], RESERVE_WAIT_S)
-        .unwrap()
-        .expect("tip proceeds once the replay wait is cancelled");
-    assert_eq!(got.tree, second.tree);
+    let gated = std::thread::scope(|scope| {
+        let gate = scope.spawn(|| {
+            let _entered = activity.enter();
+            work.staging_gate(&ctx, &tip)
+        });
+        while !work.trees.replay_waits() {
+            std::thread::yield_now();
+        }
+        activity.request_stop().unwrap();
+        gate.join().unwrap()
+    });
+
+    assert!(matches!(gated, Err(Error::Conflict(_))));
+    assert!(!work.trees.replay_waits());
 }
 
 /// A check that runs after `master` moves is recorded under the `tipafter` stage, which is

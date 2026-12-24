@@ -14,7 +14,7 @@ use super::super::base::NO_FREE_TREE;
 use super::super::base::{ConfirmError, file_confirmed_failures};
 use super::super::both_sides::Sides;
 use super::super::comparison::fails_by_regression;
-use super::super::env::{CheckVerdict, GateTree, LandTrees};
+use super::super::env::{CheckVerdict, GateTree, WaitGuard};
 use super::super::kept_tree::KeptTree;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::on_staging::OnStaging;
@@ -117,22 +117,6 @@ pub(super) struct ReplayRegressions {
 /// `staging` lease, and the bound only ends a wait on trees that something holds for good.
 const TREE_WAIT_S: f64 = 30.0 * 60.0;
 const TREE_POLL_S: f64 = 15.0;
-
-/// Cancels a pending replay wait when [`Landing::wait_for_tree`] exits without a lease, whether
-/// from a stop, a timeout, an error or a panic.
-struct WaitGuard<'a> {
-    trees: &'a dyn LandTrees,
-    holder: &'a str,
-    active: bool,
-}
-
-impl Drop for WaitGuard<'_> {
-    fn drop(&mut self) {
-        if self.active {
-            let _ = self.trees.cancel_landing_wait(self.holder);
-        }
-    }
-}
 
 impl Landing {
     /// Runs `recheck` at `commit`, the replayed commit or the `staging` commit under it, in a

@@ -737,6 +737,11 @@ pub const MIGRATIONS: &[Migration] = &[
         sql: include_str!("staging_comparisons.sql"),
         code: None,
     },
+    Migration {
+        version: 129,
+        sql: "ALTER TABLE tip_rounds ADD COLUMN tree_wait_s REAL;",
+        code: None,
+    },
 ];
 
 /// The size, in bytes, the hub's write-ahead log is cut back to after a checkpoint. Without a

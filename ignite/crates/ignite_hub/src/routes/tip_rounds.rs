@@ -274,6 +274,7 @@ mod tests {
             listing_s,
             listing_alone_s: None,
             sleep_s: None,
+            tree_wait_s: None,
             building_s: 0.0,
             waiting_s: 0.0,
             budget: None,

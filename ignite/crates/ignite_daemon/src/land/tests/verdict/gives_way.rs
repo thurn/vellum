@@ -6,12 +6,15 @@ use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 
 use ignite_core::protocol::client::Exit;
-use ignite_core::traits::Clock;
+use ignite_core::protocol::tickets::{LeaseOp, LeaseReply};
+use ignite_core::traits::{Clock, Hub};
 
 use super::super::fakes::LeaseHub;
 use super::turn::{gated, other_lands};
 use super::{base_of, in_verdict_mode, store_verdict, world};
+use crate::checks::tip_test_runner;
 use crate::land::env::LandTrees;
+use crate::tip::{CheckTipWork, RoundTree, TipWork, TreeWait};
 
 /// A recheck that fits in a turn, which its landing may then take after one lost pass.
 const SHORT_S: f64 = 60.0;
@@ -161,6 +164,112 @@ fn a_landing_that_gave_its_tree_up_rechecks_before_its_turn_and_gives_none_up_ag
     assert_eq!(*free.lock().unwrap(), [1, 0, 0]);
     assert_eq!(world.hub.turns_taken(), 1);
     assert_eq!(world.hub.holder("staging"), None);
+}
+
+/// Takes the lease for the join of a shipped train on `machine`, as `tip::train` does.
+fn join_takes_lease(hub: &LeaseHub, machine: &str) {
+    lease_free(hub);
+    let said = serde_json::json!({"machine": machine, "commit": "abcd", "class": "train"});
+    let op = LeaseOp::Acquire {
+        holder: format!("{machine}:reconcile:1"),
+        ttl_s: 1_000_000,
+        payload: Some(said),
+        no_queue: false,
+        lost: None,
+    };
+    assert!(matches!(
+        hub.lease("staging", op).unwrap(),
+        LeaseReply::Held(_)
+    ));
+    *hub.position.lock().unwrap() = Some(1);
+}
+
+/// The machine's only landing tree is kept by the landing that is next in the queue when a
+/// train's join gets the lease and needs a tree for its gate. The join gets that tree and lands,
+/// and then a second one does, although the landing gave its tree up only one pass before. The
+/// landing rechecks after each and lands too.
+#[test]
+fn a_join_with_the_lease_gets_the_tree_of_the_next_landing_and_both_land() {
+    let mut world = gated();
+    let (ctx, checks) = tip_test_runner();
+    let work = Arc::new(CheckTipWork {
+        checks,
+        trees: world.trees.clone(),
+        landing_trees: 1,
+        tree_wait: TreeWait::default(),
+        round_tree: RoundTree::default(),
+    });
+    let runs = Arc::new(Mutex::new(Vec::new()));
+    let joins = Arc::new(Mutex::new(Vec::new()));
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let (trees, slot, begun) = (world.trees.clone(), runs.clone(), joins.clone());
+    world.gate.during_recheck(move || {
+        let mut runs = slot.lock().unwrap();
+        runs.push(hub.holder("staging"));
+        let n = u32::try_from(runs.len()).unwrap();
+        if n > 2 {
+            return;
+        }
+        assert!(other_lands(&hub, &git, n));
+        clock.advance(SHORT_S);
+        join_takes_lease(&hub, "m-1");
+        let (work, ctx, tip) = (work.clone(), ctx.clone(), git.tip_now());
+        begun
+            .lock()
+            .unwrap()
+            .push(thread::spawn(move || work.staging_gate(&ctx, &tip)));
+        while !trees.replay_waits() {
+            thread::yield_now();
+        }
+    });
+    let (hub, git) = (world.hub.clone(), world.git.clone());
+    let pauses = Arc::new(AtomicU32::new(0));
+    let count = pauses.clone();
+    Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |_| {
+        let n = count.fetch_add(1, Ordering::SeqCst) + 1;
+        let join = joins.lock().unwrap().pop().expect("a join under way");
+        let gated = join.join().unwrap().unwrap();
+        assert!(gated.is_some(), "the join's gate passed");
+        git.land_other(&[("b.txt", &format!("join {n}"))]);
+        lease_free(&hub);
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(pauses.load(Ordering::SeqCst), 2, "both joins landed");
+    // The landing rechecked after each join, and never skipped its checks.
+    assert!(runs.lock().unwrap().len() >= 3);
+    assert_eq!(world.hub.holder("staging"), None);
+    assert_eq!(world.trees.landing.lock().unwrap().len(), 1);
+}
+
+/// A join on another machine cannot use this machine's trees, so the landing that is next keeps
+/// its own although a landing waits for one.
+#[test]
+fn a_landing_that_is_next_keeps_its_tree_from_a_join_on_another_machine() {
+    let mut world = gated();
+    let waiter = "m-1:t.9:replay".to_owned();
+    world.trees.landing_waiters.lock().unwrap().push(waiter);
+    let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
+    let count = AtomicU32::new(0);
+    world.gate.during_recheck(move || {
+        if count.fetch_add(1, Ordering::SeqCst) == 0 {
+            assert!(other_lands(&hub, &git, 1));
+            clock.advance(SHORT_S);
+            join_takes_lease(&hub, "m-2");
+        }
+    });
+    let (hub, trees) = (world.hub.clone(), world.trees.clone());
+    Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |_| {
+        assert!(trees.landing.lock().unwrap().is_empty());
+        lease_free(&hub);
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(world.hub.turns_taken(), 1);
 }
 
 /// Nobody waits for a tree, so a landing far back in the queue keeps its own.

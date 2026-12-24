@@ -475,6 +475,7 @@ fn tip_round(commit: &str, at: &str, wall_s: f64, spans: Vec<FamilySpan>) -> Tip
         at: Timestamp::parse(at).unwrap(),
         wall_s,
         sleep_s: None,
+        tree_wait_s: None,
         ran: 10,
         cached: 0,
         checks_s: 1200.0,

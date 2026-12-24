@@ -48,6 +48,8 @@ struct Parts {
     checks_s: f64,
     listing_s: f64,
     waiting_s: f64,
+    /// The part of `waiting_s` spent waiting for a landing tree.
+    tree_wait_s: f64,
 }
 
 /// How many checks a round ran and how many the cache answered, and how it split its checks by
@@ -261,9 +263,12 @@ impl Meter {
     }
 
     /// Counts `seconds` the round waited for a landing tree as waiting for a resource, like the
-    /// wait for cores, so it is not left in the round's "other" time.
+    /// wait for cores, so it is not left in the round's "other" time, and names it apart.
     pub(super) fn waited_for_tree(&self, seconds: f64) {
-        self.add(|parts| parts.waiting_s += seconds.max(0.0));
+        self.add(|parts| {
+            parts.waiting_s += seconds.max(0.0);
+            parts.tree_wait_s += seconds.max(0.0);
+        });
     }
 
     /// Counts one command that was launched `start_s` and ended `end_s` seconds into the round.
@@ -332,6 +337,7 @@ impl Meter {
             listing_alone_s: Some(listing_alone_s),
             building_s,
             waiting_s: parts.waiting_s,
+            tree_wait_s: Some(parts.tree_wait_s),
             decisions: tally.decisions.clone(),
             spans: merge_spans(after_master(spans, master_s)),
             budget: tally.budget.clone().map(|mut budget| {
@@ -854,6 +860,11 @@ mod tests {
             &BTreeMap::new(),
         );
         assert!((round.waiting_s - 400.0).abs() < 1e-9);
+        let summary = round.summary();
+        assert!(
+            summary.contains("0.0 waiting for cores, 6.7 waiting for a landing tree"),
+            "{summary}"
+        );
         assert!((round.other_s() - 200.0).abs() < 1e-9);
     }
 }

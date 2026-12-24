@@ -618,6 +618,9 @@ crate::tables! {
         sleep_s: Option<f64>,
         /// A bounded JSON array of exact initial decisions from the daemon.
         decisions: Option<String>,
+        /// The part of `waiting_s` spent waiting for a landing tree, NULL from a daemon built
+        /// before it was measured apart.
+        tree_wait_s: Option<f64>,
     }
 
     /// One interval of one family's phase in a tip round, in seconds from the round's start.

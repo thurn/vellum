@@ -42,6 +42,23 @@ pub struct GateTree {
     pub path: PathBuf,
 }
 
+/// Withdraws a wait registered by [`LandTrees::lease_landing_for_replay`] when the waiter stops
+/// waiting without a tree, whether from a stop, a timeout, an error or a panic.
+pub(crate) struct WaitGuard<'a> {
+    pub trees: &'a dyn LandTrees,
+    pub holder: &'a str,
+    /// Whether a wait may be registered now.
+    pub active: bool,
+}
+
+impl Drop for WaitGuard<'_> {
+    fn drop(&mut self) {
+        if self.active {
+            let _ = self.trees.cancel_landing_wait(self.holder);
+        }
+    }
+}
+
 /// The build trees, as a landing uses them.
 pub trait LandTrees: Send + Sync {
     /// A current admission reading for a lane successor. `Err` leaves the successor ready for

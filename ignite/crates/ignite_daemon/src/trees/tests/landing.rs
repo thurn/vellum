@@ -320,3 +320,33 @@ fn a_replay_gets_the_tree_it_had_before_one_built_nearer_the_tip() {
     f.trees.clear_landing_waiters_for_owner(&replay);
     assert_eq!(lease(holder), other);
 }
+
+/// The join of a train waits for a tree beside a replay. Each waits for a tree of its own, so
+/// holders go on giving trees up until both have one.
+#[test]
+fn a_waiting_join_gets_a_released_tree_beside_a_waiting_replay() {
+    let f = Fixture::with_landing(0, 2, 2);
+    let tip = f.tip();
+    let first = f.trees.lease_landing("land 1", &tip).unwrap().unwrap();
+    let second = f.trees.lease_landing("land 2", &tip).unwrap().unwrap();
+    for handle in ["L-40", "T-40"] {
+        f.record_handle(handle, "running");
+    }
+    let ask = |holder: &str, owner: &str| {
+        let owner = Handle::new(owner).unwrap();
+        f.trees
+            .lease_landing_for_replay(holder, Some(&owner), &tip, &[])
+            .unwrap()
+            .map(|lease| lease.tree)
+    };
+    assert_eq!(ask("local:T1:replay", "L-40"), None);
+    assert_eq!(ask("tip join", "T-40"), None);
+
+    f.trees.release_landing(&first.tree, Some(&tip)).unwrap();
+    assert!(f.trees.replay_waits(), "one tree is too few for both");
+    assert_eq!(ask("tip join", "T-40"), Some(first.tree));
+    assert!(f.trees.replay_waits());
+    f.trees.release_landing(&second.tree, Some(&tip)).unwrap();
+    assert!(!f.trees.replay_waits());
+    assert_eq!(ask("local:T1:replay", "L-40"), Some(second.tree));
+}

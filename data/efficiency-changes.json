@@ -3560,5 +3560,10 @@
     "label": "`clippy` and `client-clippy` share one build directory and one set of build settings, so the engine crates that the client uses are linted once for both. Card crates and other libraries without tests are no longer linted a second time as benches, and a lint build no longer compiles `game_probe` and the crates under it for `app_client`'s build script. Baseline: from 6:00 AM to 1:20 PM Pacific on December 23, landings built `clippy` 235 times for 99 tickets (10.6 core-hours) and `client-clippy` 114 times for 38 tickets (8.4 core-hours).",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing that waits for the `staging` lease gives its landing tree up, even when it is next in the queue, while a tip round or a release train on its machine has the lease and a tree is waited for. On December 23 the join of train 33 held the lease and waited 15.0 minutes of a 15.1-minute round for a tree, while three landings that waited for that lease kept all three trees.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

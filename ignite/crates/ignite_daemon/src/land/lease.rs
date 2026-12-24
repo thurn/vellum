@@ -10,7 +10,7 @@ use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Hub, Result};
 
-use super::kept_tree::Kept;
+use super::kept_tree::{Kept, round_holds};
 use crate::server::Context;
 
 /// How long the hub keeps the integration branch's lease without a renewal.
@@ -379,7 +379,7 @@ impl super::Landing {
     ///
     /// While it waits, the landing may give its tree to another one (see [`Kept::give_way`]).
     /// `None` when it did, wants its turn, and is next: it has left the queue, so that the
-    /// landing behind it goes first.
+    /// landing behind it goes first. While a round on this machine has the lease it stays.
     ///
     /// No usable answer from the hub says nothing about who has the lease. A cloud session's
     /// landing then asks again with a growing pause, and goes on without the lease only after
@@ -454,8 +454,9 @@ impl super::Landing {
                 Ok(Err(busy)) => {
                     unanswered = None;
                     queued.waiting = true;
-                    kept.give_way(&busy);
-                    if turn && kept.gave_up() && busy.position == Some(1) {
+                    kept.give_way(&busy, &ctx.machine);
+                    let next = busy.position == Some(1) && !round_holds(&busy, &ctx.machine);
+                    if turn && kept.gave_up() && next {
                         return Ok(None);
                     }
                     let whose = turn_of(&busy);

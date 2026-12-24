@@ -572,8 +572,12 @@ pub struct TipRound {
     pub listing_alone_s: Option<f64>,
     /// Time spent making build products current, waiting for them included.
     pub building_s: f64,
-    /// Time commands waited for cores before they started.
+    /// Time commands waited for cores before they started, and the round for a landing tree.
     pub waiting_s: f64,
+    /// The part of `waiting_s` spent waiting for a landing tree. `None` from a daemon built
+    /// before it was measured apart.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree_wait_s: Option<f64>,
     /// How the round split its checks by the tip budget; `None` from a daemon built before the
     /// budget.
     #[serde(default)]
@@ -678,14 +682,20 @@ impl TipRound {
             .map_or_else(String::new, |seconds| {
                 format!(", {} asleep", minutes(seconds))
             });
+        let tree_wait_s = self.tree_wait_s.unwrap_or(0.0);
+        let tree = if tree_wait_s > 0.0 {
+            format!(", {} waiting for a landing tree", minutes(tree_wait_s))
+        } else {
+            String::new()
+        };
         format!(
             "{} checks run, {} cached; minutes: {} checks, {listing}, {} building, {} waiting \
-             for cores, {} other{sleep}, {} in all",
+             for cores{tree}, {} other{sleep}, {} in all",
             self.ran,
             self.cached,
             minutes(self.checks_s),
             minutes(self.building_s),
-            minutes(self.waiting_s),
+            minutes((self.waiting_s - tree_wait_s).max(0.0)),
             minutes(self.other_s()),
             minutes(self.wall_s),
         ) + &self

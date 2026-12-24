@@ -267,8 +267,8 @@ pub fn record(conn: &Connection, round: &TipRound) -> Result<()> {
     tx.execute(
         "INSERT INTO tip_rounds (commit_sha, machine, at, wall_s, ran, cached, checks_s,
                                  listing_s, building_s, waiting_s, budget, listing_alone_s, sleep_s,
-                                 decisions)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+                                 decisions, tree_wait_s)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15)",
         params![
             round.commit.as_str(),
             round.machine.as_str(),
@@ -284,6 +284,7 @@ pub fn record(conn: &Connection, round: &TipRound) -> Result<()> {
             round.listing_alone_s,
             round.sleep_s,
             decisions,
+            round.tree_wait_s,
         ],
     )?;
     let id = tx.last_insert_rowid();
@@ -399,7 +400,8 @@ fn rounds(
 ) -> Result<Vec<(i64, TipRound)>> {
     let mut select = conn.prepare_cached(&format!(
         "SELECT commit_sha, machine, at, wall_s, ran, cached, checks_s, listing_s, building_s,
-                waiting_s, budget, listing_alone_s, sleep_s, decisions, id
+                waiting_s, budget, listing_alone_s, sleep_s, decisions, id,
+                tree_wait_s
          FROM tip_rounds {clause}"
     ))?;
     let rows = select
@@ -421,6 +423,7 @@ fn rounds(
                 (
                     row.get::<_, Option<f64>>(11)?,
                     row.get::<_, Option<f64>>(12)?,
+                    row.get::<_, Option<f64>>(15)?,
                 ),
                 row.get::<_, Option<String>>(13)?,
             ))
@@ -436,7 +439,7 @@ fn rounds(
                 seconds,
                 (ran, cached),
                 budget,
-                (listing_alone_s, sleep_s),
+                (listing_alone_s, sleep_s, tree_wait_s),
                 decisions,
             )| {
                 let [wall_s, checks_s, listing_s, building_s, waiting_s] = seconds;
@@ -457,6 +460,7 @@ fn rounds(
                     listing_alone_s,
                     building_s,
                     waiting_s,
+                    tree_wait_s,
                     budget,
                     decisions: decisions
                         .map(|json| serde_json::from_str(&json))
@@ -575,6 +579,7 @@ mod tests {
             listing_s: 180.0,
             listing_alone_s: None,
             sleep_s: None,
+            tree_wait_s: None,
             building_s: 10.0,
             waiting_s: 5.0,
             budget: None,
@@ -584,6 +589,7 @@ mod tests {
         record(&conn, &round("abcd", 10.0)).unwrap();
         let mut newest = round("ef01", 20.0);
         newest.sleep_s = Some(150.0);
+        newest.tree_wait_s = Some(4.0);
         newest.budget = Some(ignite_core::tipround::RoundBudget {
             seconds: 300.0,
             rate: 39.5,
@@ -626,6 +632,7 @@ mod tests {
             listing_s: 180.0,
             listing_alone_s: None,
             sleep_s: None,
+            tree_wait_s: None,
             building_s: 10.0,
             waiting_s: 5.0,
             budget: None,
