@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -519,12 +520,41 @@ def _inspect_part(
     return result
 
 
+def _older_than_sources(program: Path) -> bool:
+    """Whether a source `program` was built from changed after it was written, or its sources
+    cannot be told. Cargo lists them in the `.d` file beside each program it builds. Files that
+    build scripts generate under `target` are left out: another build can rewrite them without
+    relinking this program."""
+    try:
+        listed = program.with_suffix(".d").read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return True
+    built = program.stat().st_mtime_ns
+    found = False
+    for name in re.split(r"(?<!\\) ", listed.partition(": ")[2].strip()):
+        source = Path(os.path.normpath(name.replace("\\ ", " ")))
+        if source.is_relative_to(paths.REPO / "target"):
+            continue
+        try:
+            changed = source.stat().st_mtime_ns
+        except FileNotFoundError:
+            # A build script may name an optional file.
+            continue
+        if changed > built:
+            return True
+        found = True
+    # A program copied from another checkout names no file of this one.
+    return not found
+
+
 def sweep(
     pending: Iterable[Part], inspector: Path, recorder: Path
 ) -> Iterable[tuple[Part, Sweep]]:
     """Yield each completed part, keeping its verdict for a resumed sweep of the same sources.
 
-    A part records its crate's audited cards and the drafts it samples (`sampled`)."""
+    A part records its crate's audited cards and the drafts it samples (`sampled`). A result is
+    saved under the sources alone, because two checkouts of the same sources build different
+    bytes, so a program older than its sources stops the sweep before it saves one."""
     with tempfile.TemporaryDirectory(prefix="client-corpus-") as temp:
         signatures: Path | None = None
         found: Cards | None = None
@@ -539,6 +569,12 @@ def sweep(
                 yield part, without_drafts(result, drafted)
                 continue
             if signatures is None:
+                for program in (inspector, recorder):
+                    if program.is_file() and _older_than_sources(program):
+                        raise ValueError(
+                            f"{program.name} is older than the sources it is built from; run "
+                            f"`ignite test client-corpus:{part.crate}`, which builds first"
+                        )
                 # A whole sweep takes hours, and the cache is pruned hourly.
                 signatures = baseline(inspector, recorder, Path(temp), keep_local=True)
             cards = found.audited.get(part.crate, []) + [
