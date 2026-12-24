@@ -5,7 +5,7 @@
 //! Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the
 //! number of creatures you control.
 // End of the generated card header.
-// Phase draft 0583d1fc861c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 01488f7c3c77: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::attacks_alone(
@@ -17,7 +17,7 @@ const TRIGGER_0: Trigger = Trigger::attacks_alone(
 );
 
 pub static CARD: CardDef = Printed::AngelicExaltation
-    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&modify(
+    .abilities(&[Ability::triggered(&TRIGGER_0).where_x().effect(&modify(
         that_card(),
         &[Modification::plus_pt_by(
             &Amount::Count(&permanents(Filter::All(&[

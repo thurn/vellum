@@ -287,3 +287,30 @@ def test_drafter_candidates_leave_out_marked_drafts(
         lambda cards, store: {"Audited": audited, "Unread": unread},
     )
     assert draft.Drafter(card.Sources()).files == {"Audited": audited}
+
+
+def test_an_ability_that_calls_its_amount_x_is_marked() -> None:
+    fixture = Path(__file__).parent / "fixtures" / "phase-draft.json"
+    phase = cast(card_store.Json, json.loads(fixture.read_text())["harpoon sniper"])
+    sniper = record(
+        "Harpoon Sniper",
+        str(phase["oracle_text"]),
+        type_line="Creature — Merfolk Archer",
+    )
+    proposal = draft.compose(sniper, phase, tuple)
+    assert proposal.complete
+    assert ".where_x().target(" in proposal.expression
+    cantrip = draft.compose(record("Opt", "Scry 1.\nDraw a card."), opt(), tuple)
+    assert "where_x" not in cantrip.expression
+
+
+def test_a_recipient_named_before_equal_to_is_marked() -> None:
+    ability = phase_draft.Ability("Ability::spell()")
+    strike = (
+        "~ deals damage to target creature equal to the number of lands you control."
+    )
+    other = (
+        "~ deals damage equal to the number of lands you control to target creature."
+    )
+    assert draft.worded(ability, [strike]).builder.endswith(".recipient_first()")
+    assert draft.worded(ability, [other]).builder == ability.builder

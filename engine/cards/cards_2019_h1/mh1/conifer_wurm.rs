@@ -6,14 +6,15 @@
 //! {3}{G}: This creature gets +X/+X until end of turn, where X is the number of snow permanents you
 //! control.
 // End of the generated card header.
-// Phase draft 40190a1bf004: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 45d57985ddf9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ConiferWurm
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[
-        Ability::activated(Cost::mana(mana("{3}{G}"))).effect(&modify(
+    .abilities(&[Ability::activated(Cost::mana(mana("{3}{G}")))
+        .where_x()
+        .effect(&modify(
             this(),
             &[Modification::plus_pt_by(
                 &Amount::Count(&permanents(Filter::All(&[
@@ -26,6 +27,5 @@ pub static CARD: CardDef = Printed::ConiferWurm
                 ]))),
             )],
             Duration::EndOfTurn,
-        )),
-    ])
+        ))])
     .card();

@@ -20,7 +20,6 @@ mod animated;
 mod by_amount;
 mod doubled;
 mod gained;
-mod raised;
 
 use gained::{add_card_types, gained};
 

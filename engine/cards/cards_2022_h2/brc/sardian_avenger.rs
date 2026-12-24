@@ -8,7 +8,7 @@
 //! Whenever an artifact an opponent controls is put into a graveyard from the battlefield, this
 //! creature deals 1 damage to that player.
 // End of the generated card header.
-// Phase draft 07c8e3935aaa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 1a0971f20205: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(
@@ -22,17 +22,19 @@ const TRIGGER_0: Trigger = Trigger::of(
 pub static CARD: CardDef = Printed::SardianAvenger
     .keywords(Keywords::FIRST_STRIKE.union(Keywords::TRAMPLE))
     .abilities(&[
-        whenever_attacks(&modify(
-            this(),
-            &[Modification::plus_pt_by(
-                &Amount::Count(&permanents(Filter::All(&[
-                    Filter::Types(Types::ARTIFACT),
-                    Filter::Whose(&Players::EachOpponent),
-                ]))),
-                &Amount::Fixed(0),
-            )],
-            Duration::EndOfTurn,
-        )),
+        Ability::triggered(&Trigger::ATTACKS)
+            .where_x()
+            .effect(&modify(
+                this(),
+                &[Modification::plus_pt_by(
+                    &Amount::Count(&permanents(Filter::All(&[
+                        Filter::Types(Types::ARTIFACT),
+                        Filter::Whose(&Players::EachOpponent),
+                    ]))),
+                    &Amount::Fixed(0),
+                )],
+                Duration::EndOfTurn,
+            )),
         Ability::triggered(&TRIGGER_0)
             .effect(&deal_damage_to(Players::ControllerOf(that_card()), 1)),
     ])

@@ -49,6 +49,7 @@ mod turn_history;
 mod turn_points;
 mod upkeep;
 mod ward;
+mod wordings;
 mod xvalues;
 
 use super::{render, render_ability};

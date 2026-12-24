@@ -295,6 +295,11 @@ struct Ctx {
     /// or less" of [`crate::StatValue::SourcePower`], or any number of
     /// [`crate::Objects::Sacrificed`].
     x_is: Option<String>,
+    /// Whether the ability being written calls its amount X ([`Ability::where_x`]).
+    where_x: bool,
+    /// Whether the ability being written names a damage recipient first
+    /// ([`Ability::recipient_first`]).
+    recipient_first: bool,
     /// What the ability being written last sacrificed as an instruction, for
     /// [`crate::Objects::Sacrificed`]: "creature" in "the sacrificed creature".
     sacrificed: Option<String>,
@@ -446,6 +451,8 @@ impl Ctx {
             x: None,
             zone_shown: false,
             x_is: None,
+            where_x: false,
+            recipient_first: false,
             sacrificed: None,
             ability: None,
             meld: None,

@@ -42,6 +42,7 @@ impl Ctx {
             )];
         }
         if let Amount::Count(objects) = amount
+            && !self.where_x
             && to == Recipients::Players(Players::DefendingPlayer)
         {
             let count = self.counted_objects(*objects).replacen(
@@ -54,7 +55,9 @@ impl Ctx {
                 self.this_word()
             )];
         }
-        let damage = if let Amount::Count(objects) = amount {
+        let damage = if let Amount::Count(objects) = amount
+            && !self.where_x
+        {
             format!(
                 "damage equal to the number of {}",
                 self.counted_objects(*objects)
@@ -84,6 +87,15 @@ impl Ctx {
         } else {
             self.recipients(to)
         };
+        // "Deals damage to target creature equal to the number of Mountains you control".
+        if self.recipient_first
+            && let Some(measure) = damage.strip_prefix("damage equal to ")
+        {
+            return vec![format!(
+                "{} deals damage to {to} equal to {measure}",
+                self.this_word()
+            )];
+        }
         vec![format!("{} deals {damage} to {to}", self.this_word())]
     }
 

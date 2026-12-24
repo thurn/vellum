@@ -6,7 +6,7 @@
 //! {5}{R}: Target creature gets +X/+0 until end of turn, where X is the number of artifacts you
 //! control.
 // End of the generated card header.
-// Phase draft 2cc6ff5b1524: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft d83dade4525b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 // Token printings as made by: Pia, Determined Rebuilder
@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::PiaDeterminedRebuilder
     .abilities(&[
         when_enters(&create_tokens(you(), &THOPTER, 1)),
         Ability::activated(Cost::mana(mana("{5}{R}")))
+            .where_x()
             .target(&TargetSpec::creature())
             .effect(&modify(
                 target(),

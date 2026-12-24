@@ -5,7 +5,7 @@ from __future__ import annotations
 import difflib
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
@@ -32,6 +32,11 @@ from .phase_draft.modal_words import missing_description
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
 from .draft_tokens import crate_token_faces, made_tokens
+from .draft_wording import SENTENCE
+from .draft_wording import clauses as clauses
+from .draft_wording import lines_saying as lines_saying
+from .draft_wording import worded as worded
+from .draft_wording import worded_apart
 
 Json = card_store.Json
 Ability = phase_draft.Ability
@@ -53,17 +58,6 @@ KEYWORDS = {
     "FirstStrike": "first strike",
     "DoubleStrike": "double strike",
 }
-
-# Oracle paragraph breaks also delimit abilities on permanents. On spells Phase
-# may return a builder for each sentence, even within a single paragraph.
-SENTENCE: re.Pattern[str] = re.compile(r"(?<=[.!?])\s+|\n+")
-
-
-def clauses(text: str, context: render_diff.Context) -> tuple[str, ...]:
-    normalized = render_diff.normalize(text, context)
-    if context.spell:
-        return tuple(part for part in SENTENCE.split(normalized) if part)
-    return tuple(normalized.splitlines())
 
 
 @dataclass(frozen=True)
@@ -519,7 +513,10 @@ def compose_face(
             size, candidate = match
             used.append(candidate)
             assert ability is not None
-            abilities = (ability, *candidate.following)
+            abilities = [ability, *candidate.following]
+            if not candidate.keyword:
+                lines = lines_saying(text[index : index + size], oracle.text, context)
+                abilities = worded_apart(abilities, lines)
             covered.extend(abilities)
             # A keyword, or a rule about the spell itself, is no part of the spell body.
             if candidate.keyword or clause_text.spell_static(ability.expression(0)):
@@ -568,6 +565,7 @@ def compose_face(
             effects, targets = joined
             first = covered.index(body[0])
             spell = Ability(SPELL, effects, targets, flavor_word=body[0].flavor_word)
+            spell = worded(spell, lines_saying(spell_clauses, oracle.text, context))
             # The merged ability is audited only when one audited card says every clause
             # of the spell.
             whole = (

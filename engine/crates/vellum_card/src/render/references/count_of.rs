@@ -1,0 +1,189 @@
+//! A number of things: "a card", "two cards", "X cards", "a card for each creature you
+//! control".
+
+use super::super::Ctx;
+use super::super::words::counted;
+use crate::effect::{Amount, Players, Span, Tally};
+
+impl Ctx {
+    /// A number of things: "a card", "two cards", "X cards", "that many cards", "a card for
+    /// each creature you control".
+    #[allow(clippy::too_many_lines, reason = "one arm per amount")]
+    pub(in crate::render) fn count_of(
+        &mut self,
+        amount: Amount,
+        singular: &str,
+        plural: &str,
+    ) -> String {
+        if self.says_x(amount) {
+            return format!("X {plural}");
+        }
+        match amount {
+            Amount::Fixed(n)
+            | Amount::Divided {
+                total: crate::DividedTotal::Fixed(n),
+                ..
+            } => counted(n, singular, plural),
+            Amount::X
+            | Amount::Divided {
+                total: crate::DividedTotal::X | crate::DividedTotal::Of(_),
+                ..
+            } => format!("X {plural}"),
+            // The trigger's amount, "that many": Light of Promise's "put that many +1/+1
+            // counters on this creature" after "whenever you gain life".
+            Amount::ThatMany | Amount::Carried => format!("that many {plural}"),
+            Amount::Plus(n, Amount::ThatMany) => {
+                format!("that many {plural} plus {}", super::super::words::number(n))
+            }
+            Amount::ThoseOf(players) => {
+                let who = match players {
+                    Players::ThatPlayer => "they".to_owned(),
+                    other @ (Players::You
+                    | Players::EachOpponent
+                    | Players::EachPlayer
+                    | Players::Target(_)
+                    | Players::ControllerOf(_)
+                    | Players::OwnerOf(_)
+                    | Players::Enchanted
+                    | Players::DefendingPlayer
+                    | Players::GiftRecipient
+                    | Players::Chosen
+                    | Players::MostLife
+                    | Players::SubgameNonwinners
+                    | Players::Unable
+                    | Players::EachOther(_)) => {
+                        if self.subject == Some(other) {
+                            "they".to_owned()
+                        } else {
+                            self.player(other)
+                        }
+                    }
+                };
+                format!(
+                    "{} for each of those permanents {who} controlled",
+                    super::super::words::with_article(singular)
+                )
+            }
+            Amount::Count(objects) => format!(
+                "{} for each {}",
+                super::super::words::with_article(singular),
+                self.one_of_counted(*objects)
+            ),
+            // "Create two 1/1 green Saproling creature tokens for each card of the chosen type
+            // revealed this way."
+            Amount::Times(n, Amount::Count(objects)) => format!(
+                "{} for each {}",
+                counted(n, singular, plural),
+                self.one_of_counted(**objects)
+            ),
+            // "For each creature blocking it beyond the first" (rampage's count).
+            Amount::Blockers { of, beyond } => format!(
+                "{} for each creature {}",
+                super::super::words::with_article(singular),
+                self.blocking(of, beyond)
+            ),
+            Amount::PlayersAttacked => format!(
+                "{} for each opponent you attacked with a creature this combat",
+                super::super::words::with_article(singular),
+            ),
+            // Skullmulcher's "draw a card for each creature it devoured".
+            Amount::Devoured(objects) => format!(
+                "{} for each creature {} devoured",
+                super::super::words::with_article(singular),
+                self.objects(objects)
+            ),
+            // "Draw a card for each card you've discarded this turn."
+            Amount::Tally(Players::You, Tally::CardsDiscarded, Span::ThisTurn) => format!(
+                "{} for each card you've discarded this turn",
+                super::super::words::with_article(singular)
+            ),
+            // Season of Loss's "Draw a card for each creature that died under your control this
+            // turn."
+            Amount::Tally(Players::You, Tally::CreaturesDied, Span::ThisTurn) => format!(
+                "{} for each creature that died under your control this turn",
+                super::super::words::with_article(singular)
+            ),
+            Amount::PlayersWho(players, condition) => format!(
+                "{} for each {}",
+                super::super::words::with_article(singular),
+                self.players_who(players, *condition).0
+            ),
+            Amount::TimesKicked => format!(
+                "{} for each time it was kicked",
+                super::super::words::with_article(singular)
+            ),
+            // Fungal Sprouting's "create X 1/1 green Saproling creature tokens, where X is the
+            // greatest power among creatures you control".
+            // "Draw cards equal to the greatest mana value among permanents you control".
+            other @ Amount::Greatest(..) if singular == "card" => {
+                format!("{plural} equal to {}", self.amount(other))
+            }
+            other @ (Amount::Greatest(..)
+            | Amount::Distinct(..)
+            | Amount::ExcessDamage(_)
+            | Amount::UnspentMana(_)
+            | Amount::GreatestSharingCreatureType(_)) => {
+                format!("X {plural}, where X is {}", self.amount(other))
+            }
+            // "Draw cards equal to the difference".
+            Amount::Difference(..) => format!("{plural} equal to {}", self.amount(amount)),
+            // "+1/+1 for each of its colors".
+            Amount::Times(n, Amount::ColorsOf(objects)) => format!(
+                "{} for each of {} colors",
+                counted(n, singular, plural),
+                self.objects_possessive(*objects)
+            ),
+            Amount::Half {
+                of: Amount::X,
+                round_up,
+            } => {
+                let direction = if round_up { "up" } else { "down" };
+                format!(
+                    "half {} {plural}, rounded {direction}",
+                    self.amount(Amount::X)
+                )
+            }
+            other @ (Amount::Times(..)
+            | Amount::DividedBy { .. }
+            | Amount::Half { .. }
+            | Amount::Plus(..)
+            | Amount::Sum(..)
+            | Amount::Party(_)
+            | Amount::Power(_)
+            | Amount::Toughness(_)
+            | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
+            | Amount::Counters(..)
+            | Amount::AllCounters(_)
+            | Amount::PlayerCounters(..)
+            | Amount::Life(_)
+            | Amount::Most(..)
+            | Amount::Fewest(..)
+            | Amount::Devotion { .. }
+            | Amount::If { .. }
+            | Amount::Speed(_)
+            | Amount::StartingLife(_)
+            | Amount::Tally(..)
+            | Amount::TimesResolvedThisTurn
+            | Amount::SpellsCastBefore
+            | Amount::TimesReplicated
+            | Amount::ColorsSpent
+            | Amount::ManaSpent(_)) => {
+                // "Draw cards equal to its power", "mills cards equal to ...'s toughness",
+                // but "draw a number of cards equal to the number of ...".
+                let of_one_object = matches!(
+                    other,
+                    Amount::Power(_) | Amount::Toughness(_) | Amount::ManaValue(_)
+                );
+                let lead = if singular == "card" && of_one_object {
+                    ""
+                } else {
+                    "a number of "
+                };
+                format!("{lead}{plural} equal to {}", self.amount(other))
+            }
+        }
+    }
+}

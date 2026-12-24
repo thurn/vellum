@@ -2,7 +2,7 @@
 //! trigger, a static ability's continuous effect, a replacement ability's replacement, or a
 //! mana ability's terms. The builders and readers of each are here.
 
-use super::{Ability, AbilityKind};
+use super::{Ability, AbilityKind, NEEDY};
 use crate::continuous::{LayerSpec, ManaChange, Replacement};
 use crate::effect::{Amount, Condition, Effect};
 use crate::filter::Filter;
@@ -356,9 +356,9 @@ impl Ability {
             zones: ZoneSet::NONE,
             body: crate::Behavior::Data(opening.action),
             condition: opening.only_if,
-            needy,
             ..Ability::of(AbilityKind::Static)
         }
+        .flagged(NEEDY, needy)
     }
 
     /// Whether it has an effect to carry out ([`Ability::effect`]): it resolves, it replaces an

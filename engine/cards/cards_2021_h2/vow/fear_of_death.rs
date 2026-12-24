@@ -7,7 +7,7 @@
 //! graveyard.)
 //! Enchanted creature gets -X/-0, where X is the number of cards in your graveyard.
 // End of the generated card header.
-// Phase draft 6954f8eb0b97: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 7c47d9fac59d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -23,6 +23,7 @@ pub static CARD: CardDef = Printed::FearOfDeath
                 &Amount::Fixed(0),
                 PtSigns::Minus,
             )],
-        }),
+        })
+        .where_x(),
     ])
     .card();

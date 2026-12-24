@@ -414,6 +414,12 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     if ability.shares_paragraph() {
         changed = changed.in_paragraph_before();
     }
+    if ability.says_where_x() {
+        changed = changed.where_x();
+    }
+    if ability.says_recipient_first() {
+        changed = changed.recipient_first();
+    }
     if !ability.targets().is_empty() {
         changed = changed.targeting(ability.targets());
     }

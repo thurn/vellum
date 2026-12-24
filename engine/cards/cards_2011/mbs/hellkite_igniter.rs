@@ -6,14 +6,15 @@
 //! {1}{R}: This creature gets +X/+0 until end of turn, where X is the number of artifacts you
 //! control.
 // End of the generated card header.
-// Phase draft f4766507039a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 94ac313d2b5c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HellkiteIgniter
     .keywords(Keywords::FLYING.union(Keywords::HASTE))
-    .abilities(&[
-        Ability::activated(Cost::mana(mana("{1}{R}"))).effect(&modify(
+    .abilities(&[Ability::activated(Cost::mana(mana("{1}{R}")))
+        .where_x()
+        .effect(&modify(
             this(),
             &[Modification::plus_pt_by(
                 &Amount::Count(&permanents(Filter::All(&[
@@ -23,6 +24,5 @@ pub static CARD: CardDef = Printed::HellkiteIgniter
                 &Amount::Fixed(0),
             )],
             Duration::EndOfTurn,
-        )),
-    ])
+        ))])
     .card();

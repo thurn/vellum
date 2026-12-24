@@ -215,9 +215,6 @@ pub struct Ability {
     timing: Timing,
     /// Its targets, or a mana ability's product ([`Interface`]).
     interface: Interface,
-    /// Whether its effect data needs something to do anything ([`Ability::needs`]), settled
-    /// as the effect is given: the engine asks of every activated ability at every priority.
-    needy: bool,
     /// How often an activated ability may be activated, beyond its timing ([`Limit`]).
     limit: Limit,
     body: Behavior,
@@ -242,7 +239,7 @@ pub struct Ability {
     /// name here, so one a body starts is named here too.
     rule: Option<&'static RuleChange>,
     /// The paragraph, condition and attack choice flags, packed to keep `Ability` at 128 bytes.
-    flags: u8,
+    flags: u16,
     /// The zones it works in: its kind's unless its card says otherwise ([`zones`]).
     zones: ZoneSet,
     designation: Designation,
@@ -250,18 +247,23 @@ pub struct Ability {
 
 const _: () = assert!(size_of::<Ability>() == 128);
 
-const SHARES_PARAGRAPH: u8 = 1 << 0;
-const CONDITION_AT_TRIGGER_ONLY: u8 = 1 << 1;
-const ENLIST: u8 = 1 << 2;
-const X_NOT_ZERO: u8 = 1 << 3;
-const CANT_BE_COPIED: u8 = 1 << 4;
-const X_FROM_COST: u8 = 1 << 5;
-const AIMED_REDUCTION: u8 = 1 << 6;
+const SHARES_PARAGRAPH: u16 = 1 << 0;
+const CONDITION_AT_TRIGGER_ONLY: u16 = 1 << 1;
+const ENLIST: u16 = 1 << 2;
+const X_NOT_ZERO: u16 = 1 << 3;
+const CANT_BE_COPIED: u16 = 1 << 4;
+const X_FROM_COST: u16 = 1 << 5;
+const AIMED_REDUCTION: u16 = 1 << 6;
+const WHERE_X: u16 = 1 << 7;
+const RECIPIENT_FIRST: u16 = 1 << 8;
+/// Its effect data needs something to do anything ([`Ability::needs`]), settled as the effect
+/// is given: the engine asks of every activated ability at every priority.
+const NEEDY: u16 = 1 << 9;
 
 /// The builders: one for each kind of ability.
 impl Ability {
     /// The ability with the bit `flag` of its flags set where `on`, and clear otherwise.
-    const fn flagged(self, flag: u8, on: bool) -> Ability {
+    const fn flagged(self, flag: u16, on: bool) -> Ability {
         Ability {
             flags: self.flags & !flag | if on { flag } else { 0 },
             ..self
@@ -275,7 +277,6 @@ impl Ability {
             cost: Cost::NONE,
             timing: Timing::Instant,
             interface: Interface::Targets(&[]),
-            needy: false,
             limit: Limit::None,
             body: Behavior::Data(&Effect::NOTHING),
             condition: None,
@@ -490,9 +491,9 @@ impl Ability {
         Ability {
             body: Behavior::Data(effect),
             rule,
-            needy,
             ..self
         }
+        .flagged(NEEDY, needy)
     }
 
     /// What it does as it resolves, as a Rust body, where the vocabulary cannot say it: the
@@ -520,6 +521,22 @@ impl Ability {
             flags: self.flags | SHARES_PARAGRAPH,
             ..self
         }
+    }
+
+    /// Declares that its card's rules text calls this ability's amount X and says what X is
+    /// after it, as "loses X life, where X is ..." does, where the same amount could be worded
+    /// "equal to ..." or "for each ...". Changes the text only.
+    #[must_use]
+    pub const fn where_x(self) -> Ability {
+        self.flagged(WHERE_X, true)
+    }
+
+    /// Declares that its card's rules text names what is dealt damage before the amount, as
+    /// "deals damage to target creature equal to ..." does, where other cards say "deals
+    /// damage equal to ... to target creature". Changes the text only.
+    #[must_use]
+    pub const fn recipient_first(self) -> Ability {
+        self.flagged(RECIPIENT_FIRST, true)
     }
 
     /// A triggered ability's intervening "if" (CR 603.4), the "as long as" of a static ability

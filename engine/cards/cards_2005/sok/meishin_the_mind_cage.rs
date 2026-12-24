@@ -4,7 +4,7 @@
 //!
 //! All creatures get -X/-0, where X is the number of cards in your hand.
 // End of the generated card header.
-// Phase draft 64d646fadc43: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 7bd6b1e70c35: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,5 +17,6 @@ pub static CARD: CardDef = Printed::MeishinTheMindCage
             &Amount::Fixed(0),
             PtSigns::Minus,
         )],
-    })])
+    })
+    .where_x()])
     .card();

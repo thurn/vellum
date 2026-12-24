@@ -23,14 +23,16 @@ const KIN: Amount = Amount::Count(&Objects::Other(&permanents(Filter::All(&[
 
 pub static CARD: CardDef = Printed::ValleyRotcaller
     .keywords(Keywords::MENACE)
-    .abilities(&[Ability::triggered(&Trigger::ATTACKS).effect(&sequence(&[
-        Effect::LoseLife {
-            player: each_opponent(),
-            amount: KIN,
-        },
-        Effect::GainLife {
-            player: you(),
-            amount: KIN,
-        },
-    ]))])
+    .abilities(&[Ability::triggered(&Trigger::ATTACKS)
+        .where_x()
+        .effect(&sequence(&[
+            Effect::LoseLife {
+                player: each_opponent(),
+                amount: KIN,
+            },
+            Effect::GainLife {
+                player: you(),
+                amount: KIN,
+            },
+        ]))])
     .card();
