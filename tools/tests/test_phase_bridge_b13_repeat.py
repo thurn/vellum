@@ -57,7 +57,7 @@ def test_a_sentence_after_the_search() -> None:
 def test_incubating_twice() -> None:
     assert (
         draft("Glistening Dawn", "abilities")
-        == "Ability::spell().effect(&sequence(&[Effect::Keyword(&incubate(Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::LAND), Filter::Whose(&Players::You)]))))), Effect::Keyword(&incubate(Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::LAND), Filter::Whose(&Players::You)])))))]))"
+        == "Ability::spell().effect(&sequence(&[Effect::Keyword(&crate::tokens::incubate(Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::LAND), Filter::Whose(&Players::You)]))))), Effect::Keyword(&crate::tokens::incubate(Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::LAND), Filter::Whose(&Players::You)])))))]))"
     )
 
 

@@ -13,7 +13,6 @@ from __future__ import annotations
 import re
 from typing import cast
 
-from ..amounts import amount
 from ..build import Build, Link
 from ..library_search import link_effect, searched_filter
 from ..node import Json, Node, Unsupported, fixed, tag
@@ -93,17 +92,6 @@ def read_once(kind: str, code: Node, build: Build) -> str:
         return EFFECTS.reader(kind)(code, build)
     finally:
         build.description = text
-
-
-def incubate(code: Node, build: Build) -> str:
-    """ "Incubate N" (CR 701.53a), with the predefined Incubator token."""
-    if build.scope.duration is not None or build.scope.all_players:
-        raise Unsupported("Incubate: a duration or player scope", "effect:Incubate")
-    count = amount(code.take("count"), build)
-    build.uses.add("use crate::tokens::{INCUBATOR, incubate};")
-    if "&INCUBATOR" not in build.creating:
-        build.creating.append("&INCUBATOR")
-    return f"Effect::Keyword(&incubate({count}))"
 
 
 def repeated(kind: str, value: object) -> Reader:
@@ -210,7 +198,6 @@ def choice(kind: str, code: Node, build: Build) -> Reader | None:
     return None
 
 
-EFFECTS.register("Incubate", incubate)
 ABILITY_FIELDS.register("repeat_for", repeat_for)
 ABILITY_FIELDS.register("repeat_timing", repeat_timing)
 ABILITY_FIELDS.register("optional_player", optional_player)
