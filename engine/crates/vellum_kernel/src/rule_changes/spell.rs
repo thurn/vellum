@@ -149,7 +149,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -237,7 +237,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Saddled

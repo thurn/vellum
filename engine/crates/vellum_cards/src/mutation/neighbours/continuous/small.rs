@@ -333,12 +333,25 @@ pub(super) fn chosen_kind(
 }
 
 /// "If a triggered ability of [sources] triggers, that ability triggers an additional time":
-/// other sources, or another cause.
-pub(super) fn triggers_again(sources: TriggerSources, cause: TriggerCause) -> Neighbours<Governed> {
+/// other sources, another cause, or with or without spells and the permanent that says it.
+pub(super) fn triggers_again(
+    sources: TriggerSources,
+    cause: TriggerCause,
+    spells: bool,
+    another: bool,
+) -> Neighbours<Governed> {
     static ANY: Filter = Filter::Any;
     let mut out: Neighbours<Governed> = Vec::new();
     let mut add = |name: String, sources, cause| {
-        out.push((name, Governed::TriggersAgain { sources, cause }));
+        // Only the permanents a filter accepts are said with spells or without this one.
+        let filtered = matches!(sources, TriggerSources::Permanents(_));
+        let what = Governed::TriggersAgain {
+            sources,
+            cause,
+            spells: spells && filtered,
+            another: another && filtered,
+        };
+        out.push((name, what));
     };
     match sources {
         TriggerSources::Permanents(filter) => {
@@ -376,6 +389,16 @@ pub(super) fn triggers_again(sources: TriggerSources, cause: TriggerCause) -> Ne
         TriggerCause::CreatureDying | TriggerCause::CreatureAttacking => TriggerCause::Any,
     };
     add(format!("cause {other:?}"), sources, other);
+    if spells || another {
+        let changed = |spells, another| Governed::TriggersAgain {
+            sources,
+            cause,
+            spells,
+            another,
+        };
+        out.push(("spells".to_owned(), changed(!spells, another)));
+        out.push(("another".to_owned(), changed(spells, !another)));
+    }
     out
 }
 

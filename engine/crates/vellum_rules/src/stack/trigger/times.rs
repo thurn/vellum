@@ -265,17 +265,39 @@ fn said_to_trigger_again<L: Layout>(
     of: &AbilityRef<L, TriggeredAbility>,
     caused: Caused<L>,
 ) -> u64 {
-    let source = match of.source {
+    // The source, a permanent or a spell: an ability of a card in another zone, such as a
+    // cycled one, is of neither.
+    let (source, is_spell) = match of.source {
         Some(source) if !s.is_current(source) => return 0,
-        Some(source) if s.object(source.slot).zone() != Zone::Battlefield => return 0,
-        source => source.map(|source| source.slot),
+        Some(source) => match s.object(source.slot).zone() {
+            Zone::Battlefield => (Some(source.slot), false),
+            Zone::Stack => (Some(source.slot), true),
+            Zone::Library
+            | Zone::Hand
+            | Zone::Graveyard
+            | Zone::Exile
+            | Zone::Command
+            | Zone::Merged
+            | Zone::Nowhere => return 0,
+        },
+        None => (None, false),
     };
     let mut again = 0u64;
     for (maker, id, you) in makers(s, t, RuleKind::TriggersAgain) {
         let rule = t.rule(id);
-        let Governed::TriggersAgain { sources, cause } = rule.what else {
+        let Governed::TriggersAgain {
+            sources,
+            cause,
+            spells,
+            another,
+        } = rule.what
+        else {
             unreachable!("a rule change of the kind that has abilities trigger again");
         };
+        // See CR 112.1: "A spell is a card on the stack."
+        if is_spell && !spells {
+            continue;
+        }
         let of_these = match (sources, source) {
             (TriggerSources::Permanents(filter), Some(source)) => {
                 of.controller.seat() == you && filter.matches(s, t, source, you, &s.words_of(maker))
@@ -298,7 +320,14 @@ fn said_to_trigger_again<L: Layout>(
                 .filter(|(_, a)| a.rule().is_some_and(|named| std::ptr::eq(named, rule)))
                 .count();
             let said = u64::try_from(said).unwrap_or(u64::MAX).max(1);
-            again = again.saturating_add(s.multiplicity(maker).saturating_mul(said));
+            // "Another permanent" leaves out the one that says it, and of a stack of tokens in
+            // one slot each hears all the others.
+            let makers = if another && source == Some(maker) {
+                s.multiplicity(maker) - 1
+            } else {
+                s.multiplicity(maker)
+            };
+            again = again.saturating_add(makers.saturating_mul(said));
         }
     }
     again
@@ -460,7 +489,7 @@ pub(super) fn batch<L: Layout>(
     L::Batch::of(total, ms > 1)
 }
 
-/// Cuts `batch`, the batch of an ability that "triggers only once each turn", to one
+/// Cuts `batch`, the batch of an ability that triggers only so many times each turn, to one
 /// occurrence for each member of its source's stack: an event with several occurrences (three
 /// counters put at once) triggers each permanent's ability once.
 pub(super) fn once_each_turn<L: Layout>(

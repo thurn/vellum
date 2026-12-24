@@ -1,11 +1,100 @@
-//! Which memos of one object replace each other, and a memo written in another layout.
+//! Which memos of one object replace each other, what each must hold, and a memo written in
+//! another layout.
 //!
 //! Implements: none. Compares and carries over what the store holds.
 
-use super::{Layout, Memo};
+use super::{Layout, Memo, Zone};
+use crate::layout::Number;
 use crate::relayout::{number, slot};
 
 impl<L: Layout> Memo<L> {
+    /// Whether it says something, and of an exiler that is where such a memo needs it:
+    /// what the store's invariant holds each memo to, given the zone of the object in a
+    /// slot.
+    pub(super) fn holds(self, zone: impl Fn(L::Slot) -> Zone) -> bool {
+        match self {
+            Memo::Resolutions(_,x) | Memo::X(x)
+            | Memo::ManaSpent(x)
+            | Memo::ColorSpent(_, x)
+            | Memo::Kicked(x)
+            | Memo::Devoured(x) => !x.is_zero(),
+            Memo::ClassLevel(level) => level > 1,
+            Memo::HeldAsCast(held) => held != 0,
+            Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
+            Memo::FirstCast(_, kinds) | Memo::FirstEntry(_, kinds) => !kinds.is_zero(),
+            Memo::Paid(paid) => !paid.is_empty(),
+            Memo::Marks(marks) => !marks.is_empty(),
+            Memo::Modes(picks) => !picks.is_empty(),
+            // Some color, and only the five.
+            Memo::ColorsSpent(colors) => colors != 0 && colors < 1 << 5,
+            Memo::Chosen(value) => value.holds(),
+            // A card exiled with an object stays exiled with it, and a permanent put onto the
+            // battlefield with one stays linked to it, after the object has left its zone or,
+            // as a token, ceased to exist: an ability of it may still be on the stack
+            // (see CR 113.7a).
+            Memo::ExiledWith(_)
+            | Memo::LastChosenBy(_)
+            | Memo::PutOntoBattlefieldWith(_)
+            | Memo::Convoked(_)
+            | Memo::WasAttachedTo(_)
+            | Memo::CrewedBy(_)
+            | Memo::BuriedWith(_)
+            | Memo::Mounted(_)
+            | Memo::DamagedBy(_)
+            | Memo::Really(_)
+            | Memo::PhasedOutUnder(_)
+            | Memo::ControlledBy(_)
+            | Memo::Morphed
+            | Memo::TurnsUpWhenUsed
+            | Memo::Damaged | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityTriggered { .. }
+            | Memo::CastFromGraveyard
+            | Memo::Cast
+            | Memo::Solved
+            | Memo::Monstrous
+            | Memo::Drawn
+            | Memo::CombatBand(_)
+            // The planeswalker may have left since: the creature then attacks nothing.
+            | Memo::CostAttackedPlayer(_)
+            | Memo::CostAttackedPlaneswalker(_)
+            // A pairing ends when the link no longer names the creature in its slot, which its
+            // reader tests.
+            | Memo::PairedWith(_)
+            | Memo::PairedUnder(_)
+            | Memo::RingBearer(_)
+            | Memo::Protector(_)
+            | Memo::Manifested
+            | Memo::CastFrom(_)
+            | Memo::EnteredFrom(_)
+            | Memo::Spliced(_)
+            | Memo::GiftTo(_)
+            | Memo::AbilityUsedOnce(_)
+            | Memo::ModeChosen { .. }
+            | Memo::ModeChosenThisTurn { .. }
+            | Memo::Holds(_)
+            | Memo::DiscardedOn { .. }
+            | Memo::LorePutBy(_)
+            | Memo::TargetedBy(_)
+            | Memo::Doors(_)
+            | Memo::PutIntoGraveyardThisTurn
+            | Memo::TributePaid => true,
+            // The spell is on the stack while it is being cast, the only time the memo lives.
+            Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
+            // Somebody knew the face-down card: at least its controller (see CR 708.5).
+            Memo::FaceDownUnder(knew) => !knew.is_empty(),
+            Memo::CombatDamaged(players) => !players.is_empty(),
+            // The card of the permanent it was under left a card or a token in its slot.
+            Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
+            // An object exiled "until" its exiler leaves returns as it leaves (see CR 610.3).
+            Memo::ExiledUntil(by) => zone(by.slot) == Zone::Battlefield,
+            // A card is part of a permanent only while it is on the battlefield.
+            Memo::PartOf(of) => zone(of) == Zone::Battlefield,
+            Memo::Prepared(copy) => {
+                copy.is_none_or(|copy| matches!(zone(copy), Zone::Exile | Zone::Stack))
+            }
+        }
+    }
+
     /// Whether `other` duplicates this memo on the same object. A permanent can use
     /// several different abilities or convoke several different spells in a turn.
     #[inline]
@@ -25,7 +114,9 @@ impl<L: Layout> Memo<L> {
             // Several cards may be spliced onto one spell, two copies of one card among them
             // (see CR 702.47b: "You can't splice any one card onto the same spell more than
             // once", which says nothing of another card with the same name).
-            (Memo::Spliced(_), Memo::Spliced(_)) => false,
+            // An ability has one memo for each time it triggered this turn.
+            (Memo::Spliced(_), Memo::Spliced(_))
+            | (Memo::AbilityTriggered { .. }, Memo::AbilityTriggered { .. }) => false,
             // A source may hold several effects, one memo for each timestamp.
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // An object may have had several modes chosen, one memo for each.
@@ -111,6 +202,11 @@ impl<L: Layout> Memo<L> {
             Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
             Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
             Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
+            Memo::EnteredFrom(zone) => Memo::EnteredFrom(zone),
+            Memo::AbilityTriggered { card, ability } => Memo::AbilityTriggered {
+                card: crate::relayout::card(card),
+                ability,
+            },
         }
     }
 }

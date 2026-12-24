@@ -189,6 +189,7 @@ fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabilities {
         }
         Limit::None
         | Limit::OnceEachTurn
+        | Limit::TwiceEachTurn
         | Limit::DoOnceEachTurn
         | Limit::Exhaust
         | Limit::Once => used,
@@ -273,6 +274,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
         Node::Condition(Condition::CastFrom(..)) => Capability::RemembersCastZone.bit(),
+        Node::Condition(Condition::EnteredOrCastFromYour(_)) => {
+            Capability::RemembersCast.bit()
+                | Capability::RemembersCastZone.bit()
+                | Capability::RemembersEntryZone.bit()
+        }
         Node::Condition(Condition::YouDiscarded(_)) => Capability::Mayhem.bit(),
         Node::Filter(Filter::Stat {
             value: StatValue::SourcePower,

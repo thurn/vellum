@@ -20,6 +20,8 @@ static TRIGGERS_AGAIN: RuleChange = RuleChange {
     what: Governed::TriggersAgain {
         sources: TriggerSources::ThisOrAttached(&EQUIPMENT),
         cause: TriggerCause::Any,
+        spells: false,
+        another: false,
     },
     when: When::AsUsual,
 };

@@ -19,6 +19,8 @@ static ALLIES_TRIGGER_AGAIN: RuleChange = RuleChange {
             yours(),
         ])),
         cause: TriggerCause::Any,
+        spells: false,
+        another: false,
     },
     when: When::AsUsual,
 };

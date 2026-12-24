@@ -549,25 +549,22 @@ pub(super) fn fire_through<L: Layout>(
             return Ok(());
         }
         if holds_carrying(s, t, trigger, &mut pending, e, words)? {
-            // "This ability triggers only once each turn": once it has triggered this turn, no
-            // later event and no further occurrence in this one triggers it.
-            let once = t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn();
-            // An ability that triggers only once each turn does so however many times another
-            // effect would have it trigger (see CR 603.2d).
-            let again = if once {
-                0
-            } else {
-                times::additional(s, t, &of, || times::Caused::by(s, trigger, e))
-            };
+            // "This ability triggers only once each turn", or twice: once it has triggered so
+            // often this turn, no later event, no further occurrence in this one and no
+            // additional time another effect gives it (see CR 603.2d) triggers it.
+            let limited = t.can(Capability::AbilityUsedThisTurn);
+            let most = limited.then(|| a.limit().most_triggers()).flatten();
+            let again = times::additional(s, t, &of, || times::Caused::by(s, trigger, e));
             if L::Batch::SUPPORTED && t.batches() {
                 let Some(mut batch) = times::batch(s, t, trigger, of.source, e) else {
                     return Ok(());
                 };
-                if once {
-                    if !limits::first_this_turn(s, &of)? {
+                let mut rounds = again + 1;
+                if let Some(most) = most {
+                    rounds = limits::claim_batch(s, t, &of, most, (&mut batch, rounds))?;
+                    if rounds == 0 {
                         return Ok(());
                     }
-                    batch = times::once_each_turn(s, of.source, batch);
                 } else if first {
                     batch = times::once_each_turn(s, of.source, batch);
                 }
@@ -576,22 +573,26 @@ pub(super) fn fire_through<L: Layout>(
                     pending.words = Some(s.capture_ability_words(words)?);
                 }
                 let merge_alike = !super::batch::ability_mutates_self(a);
-                for _ in 0..=again {
+                for _ in 0..rounds {
                     s.queue_trigger_coalescing(pending, merge_alike)?;
                 }
             } else {
-                let mut times = times(s, t, trigger, e);
-                if once && times != 0 {
-                    times = u8::from(limits::first_this_turn(s, &of)?);
-                } else if first {
+                let mut times = u64::from(times(s, t, trigger, e));
+                if first {
                     times = times.min(1);
+                }
+                times *= again + 1;
+                if let Some(most) = most
+                    && times != 0
+                {
+                    times = limits::claim(s, t, &of, most, times)?;
                 }
                 if let Some(words) = words
                     && times != 0
                 {
                     pending.words = Some(s.capture_ability_words(words)?);
                 }
-                for _ in 0..u64::from(times) * (again + 1) {
+                for _ in 0..times {
                     queue(s, t, pending)?;
                 }
             }
@@ -629,18 +630,11 @@ fn enqueue_caused<L: Layout>(
     if !crate::interpret::condition_holds(s, t, &pending, a) {
         return Ok(());
     }
-    if t.can(Capability::AbilityUsedThisTurn)
-        && a.limit() != crate::card::Limit::None
-        && !within_limit(s, t, &mut pending, a.limit())?
-    {
-        return Ok(());
+    let mut times = times::additional(s, t, &pending.of, || caused) + 1;
+    if t.can(Capability::AbilityUsedThisTurn) && a.limit() != crate::card::Limit::None {
+        times = within_limit(s, t, &mut pending, a.limit(), times)?;
     }
-    let again = if a.is_once_each_turn() {
-        0
-    } else {
-        times::additional(s, t, &pending.of, || caused)
-    };
-    for _ in 0..=again {
+    for _ in 0..times {
         queue(s, t, pending)?;
     }
     Ok(())
@@ -659,9 +653,10 @@ pub(crate) fn enqueue_reflexive<L: Layout>(
     queue(s, t, pending)
 }
 
-/// Whether the ability `pending` is of may still trigger this turn under its `limit`, recording
-/// that it has if it "triggers only once each turn", and then cutting its batch to one trigger
-/// for each member of its source's stack, however many permanents left at once.
+/// How many of the `times` that the ability `pending` is of would trigger it still may this turn
+/// under its `limit`, recording them if it "triggers only once each turn" or twice, and then
+/// cutting its batch to one trigger for each member of its source's stack, however many
+/// permanents left at once.
 #[cold]
 #[inline(never)]
 fn within_limit<L: Layout>(
@@ -669,25 +664,18 @@ fn within_limit<L: Layout>(
     t: &GameTable,
     pending: &mut PendingTrigger<L>,
     limit: crate::card::Limit,
-) -> Result<bool, Full> {
-    match limit {
-        crate::card::Limit::OnceEachTurn => {
-            if !limits::first_this_turn(s, &pending.of)? {
-                return Ok(false);
-            }
-            if L::Batch::SUPPORTED && t.batches() {
-                pending.batch = times::once_each_turn(s, pending.of.source, pending.batch);
-            }
-            Ok(true)
-        }
-        crate::card::Limit::DoOnceEachTurn => Ok(limits::action_not_taken(s, &pending.of)),
-        crate::card::Limit::None
-        | crate::card::Limit::Boast
-        | crate::card::Limit::Exhaust
-        | crate::card::Limit::PowerUp
-        | crate::card::Limit::Once
-        | crate::card::Limit::FirstTimeEachTurn => Ok(true),
+    times: u64,
+) -> Result<u64, Full> {
+    if let Some(most) = limit.most_triggers() {
+        return if L::Batch::SUPPORTED && t.batches() {
+            limits::claim_batch(s, t, &pending.of, most, (&mut pending.batch, times))
+        } else {
+            limits::claim(s, t, &pending.of, most, times)
+        };
     }
+    let refused =
+        limit == crate::card::Limit::DoOnceEachTurn && !limits::action_not_taken(s, &pending.of);
+    Ok(if refused { 0 } else { times })
 }
 
 /// Queues a triggered ability waiting for the stack (see CR 603.3). In a game whose table has no

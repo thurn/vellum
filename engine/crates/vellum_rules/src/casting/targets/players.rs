@@ -44,7 +44,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

@@ -206,12 +206,14 @@ impl<L: Layout> State<L> {
                 record(None, Some(Layer::Color), so_far);
                 colors_pending = false;
             }
-            // Escape, retrace, mayhem and flashback are abilities, read by `escape_from`,
-            // `retrace_from`, `mayhem_from` and `flashback_from`: no characteristic here.
+            // Escape, retrace, mayhem, dredge and flashback are abilities, read by `escape_from`,
+            // `retrace_from`, `mayhem_from`, `dredge_from` and `flashback_from`: no
+            // characteristic here.
             if matches!(
                 change,
                 LayerChange::GrantEscape
                     | LayerChange::GrantRetrace
+                    | LayerChange::GrantDredge
                     | LayerChange::GrantMayhem
                     | LayerChange::GrantFlashback
             ) {
@@ -380,6 +382,23 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn mayhem_from(&self, t: &GameTable, card: CardIn<Graveyard, L>) -> Option<Reach<L>> {
         self.granted_from(t, card.slot(), |m| m == Modification::GrantMayhem)
+    }
+
+    /// The first effect that gives this graveyard card dredge now, and its N (see
+    /// [CR 702.52a]): "Dredge is a static ability that functions only while the card with dredge
+    /// is in a player's graveyard." Read as [`State::retrace_from`] is.
+    ///
+    /// [CR 702.52a]: https://yawgatog.com/resources/magic-rules/#R70252a
+    #[cold]
+    #[inline(never)]
+    pub fn dredge_from(&self, t: &GameTable, card: CardIn<Graveyard, L>) -> Option<(Reach<L>, u8)> {
+        let grants = |m| matches!(m, Modification::GrantDredge(_));
+        let reach = self.granted_from(t, card.slot(), grants)?;
+        let part = self.reach_spec(t, reach).modifications[usize::from(reach.part)];
+        let Modification::GrantDredge(n) = part else {
+            unreachable!("the part that grants dredge");
+        };
+        Some((reach, n))
     }
 
     /// The first effect that gives this graveyard card flashback now, and the flashback cost
@@ -590,6 +609,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::AddProtection(_)
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback
         | LayerChange::Lend { .. } => {
@@ -614,6 +634,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::AddKeywords(_)
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
+            | LayerChange::GrantDredge
             | LayerChange::GrantMayhem
             | LayerChange::GrantFlashback
             | LayerChange::AddEveryCreatureType

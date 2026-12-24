@@ -46,6 +46,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::OnBattlefield(_)
         | Condition::Cast(_)
         | Condition::CastFrom(..)
+        | Condition::EnteredOrCastFromYour(_)
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)
         | Condition::Renowned(_)

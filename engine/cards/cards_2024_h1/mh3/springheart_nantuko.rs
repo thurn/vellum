@@ -11,7 +11,7 @@
 
 use crate::prelude::*;
 
-pub static INSECT: CardDef = Token::InsectToken.card();
+pub static INSECT: CardDef = Token::InsectTokenG.card();
 
 /// "This permanent is attached to a creature you control".
 const ATTACHED_TO_YOURS: Condition =

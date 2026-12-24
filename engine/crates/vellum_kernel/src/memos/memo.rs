@@ -6,7 +6,6 @@ use vellum_card::{CastingKinds, ManaColor, ModeIx, ModePicks};
 use super::{Kinds, Layout, Link, ObjectMarks, Small, Zone};
 use crate::chosen::ChosenValue;
 use crate::ids::Seat;
-use crate::layout::Number;
 use crate::player_set::PlayerSet;
 
 #[cfg(doc)]
@@ -398,6 +397,15 @@ pub enum Memo<L: Layout = Small> {
     /// a card that asks ([`crate::Capability::ReadsDamagedPlayers`]), and ended as the next turn
     /// begins.
     CombatDamaged(PlayerSet),
+    /// The zone this permanent was put onto the battlefield from, other than the stack, kept
+    /// only in a game with a card that asks ([`crate::Capability::RemembersEntryZone`]).
+    EnteredFrom(Zone),
+    /// This ability of the permanent, one that triggers only once or twice each turn, triggered
+    /// once this turn: one memo for each time. The ability is named by the card it is printed on
+    /// and its number there ([`vellum_card::FaceAbility::number`]), which tells apart abilities
+    /// that two cards grant and does not change as other grants come and go. An entry of the
+    /// store has no room for a count beside the two.
+    AbilityTriggered { card: L::Card, ability: u8 },
 }
 
 impl<L: Layout> Memo<L> {
@@ -420,7 +428,11 @@ impl<L: Layout> Memo<L> {
             Memo::FaceDownUnder(_) => Kinds::FACE_DOWN_UNDER,
             Memo::Morphed | Memo::Manifested => Kinds::MORPHED,
             Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
-            Memo::Cast | Memo::CastFrom(_) | Memo::TributePaid | Memo::HeldAsCast(_) => Kinds::CAST,
+            Memo::Cast
+            | Memo::CastFrom(_)
+            | Memo::EnteredFrom(_)
+            | Memo::TributePaid
+            | Memo::HeldAsCast(_) => Kinds::CAST,
             Memo::ClassLevel(_) => Kinds::CLASS_LEVEL,
             Memo::Solved | Memo::Monstrous | Memo::Marks(_) | Memo::RingBearer(_) => Kinds::SOLVED,
             Memo::CombatBand(_) => Kinds::COMBAT_BAND,
@@ -429,6 +441,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityTriggered { .. }
             | Memo::AbilityUsedOnce(_)
             | Memo::LorePutBy(_)
             | Memo::TargetedBy(_)
@@ -471,6 +484,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityTriggered { .. }
             | Memo::CastFromGraveyard
             | Memo::Cast
             | Memo::ClassLevel(_)
@@ -492,6 +506,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Protector(_)
             | Memo::Manifested
             | Memo::CastFrom(_)
+            | Memo::EnteredFrom(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
@@ -540,6 +555,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::ManaSpent(_)
                     | Memo::ColorSpent(_, _)
                     | Memo::CastFrom(_)
+                    | Memo::EnteredFrom(_)
                     | Memo::Kicked(_)
                     | Memo::GiftTo(_)
                     | Memo::CostAttackedPlayer(_)
@@ -598,9 +614,11 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityTriggered { .. }
             | Memo::Protector(_)
             | Memo::Manifested
             | Memo::CastFrom(_)
+            | Memo::EnteredFrom(_)
             | Memo::Spliced(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
@@ -642,6 +660,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
+            | Memo::AbilityTriggered { .. }
             | Memo::CastFromGraveyard
             | Memo::Cast
             | Memo::ClassLevel(_)
@@ -660,6 +679,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PairedUnder(_)
             | Memo::Manifested
             | Memo::CastFrom(_)
+            | Memo::EnteredFrom(_)
             | Memo::Spliced(_)
             | Memo::Kicked(_)
             | Memo::Devoured(_)
@@ -695,91 +715,6 @@ impl<L: Layout> Memo<L> {
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => Some(link.slot),
             Memo::PartOf(of) => Some(of),
-        }
-    }
-
-    /// Whether it says something, and of an exiler that is where such a memo needs it:
-    /// what the store's invariant holds each memo to, given the zone of the object in a
-    /// slot.
-    pub(super) fn holds(self, zone: impl Fn(L::Slot) -> Zone) -> bool {
-        match self {
-            Memo::Resolutions(_,x) | Memo::X(x)
-            | Memo::ManaSpent(x)
-            | Memo::ColorSpent(_, x)
-            | Memo::Kicked(x)
-            | Memo::Devoured(x) => !x.is_zero(),
-            Memo::ClassLevel(level) => level > 1,
-            Memo::HeldAsCast(held) => held != 0,
-            Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
-            Memo::FirstCast(_, kinds) | Memo::FirstEntry(_, kinds) => !kinds.is_zero(),
-            Memo::Paid(paid) => !paid.is_empty(),
-            Memo::Marks(marks) => !marks.is_empty(),
-            Memo::Modes(picks) => !picks.is_empty(),
-            // Some color, and only the five.
-            Memo::ColorsSpent(colors) => colors != 0 && colors < 1 << 5,
-            Memo::Chosen(value) => value.holds(),
-            // A card exiled with an object stays exiled with it, and a permanent put onto the
-            // battlefield with one stays linked to it, after the object has left its zone or,
-            // as a token, ceased to exist: an ability of it may still be on the stack
-            // (see CR 113.7a).
-            Memo::ExiledWith(_)
-            | Memo::LastChosenBy(_)
-            | Memo::PutOntoBattlefieldWith(_)
-            | Memo::Convoked(_)
-            | Memo::WasAttachedTo(_)
-            | Memo::CrewedBy(_)
-            | Memo::BuriedWith(_)
-            | Memo::Mounted(_)
-            | Memo::DamagedBy(_)
-            | Memo::Really(_)
-            | Memo::PhasedOutUnder(_)
-            | Memo::ControlledBy(_)
-            | Memo::Morphed
-            | Memo::TurnsUpWhenUsed
-            | Memo::Damaged | Memo::AbilityUsedThisTurn(_)
-            | Memo::CastFromGraveyard
-            | Memo::Cast
-            | Memo::Solved
-            | Memo::Monstrous
-            | Memo::Drawn
-            | Memo::CombatBand(_)
-            // The planeswalker may have left since: the creature then attacks nothing.
-            | Memo::CostAttackedPlayer(_)
-            | Memo::CostAttackedPlaneswalker(_)
-            // A pairing ends when the link no longer names the creature in its slot, which its
-            // reader tests.
-            | Memo::PairedWith(_)
-            | Memo::PairedUnder(_)
-            | Memo::RingBearer(_)
-            | Memo::Protector(_)
-            | Memo::Manifested
-            | Memo::CastFrom(_)
-            | Memo::Spliced(_)
-            | Memo::GiftTo(_)
-            | Memo::AbilityUsedOnce(_)
-            | Memo::ModeChosen { .. }
-            | Memo::ModeChosenThisTurn { .. }
-            | Memo::Holds(_)
-            | Memo::DiscardedOn { .. }
-            | Memo::LorePutBy(_)
-            | Memo::TargetedBy(_)
-            | Memo::Doors(_)
-            | Memo::PutIntoGraveyardThisTurn
-            | Memo::TributePaid => true,
-            // The spell is on the stack while it is being cast, the only time the memo lives.
-            Memo::ReducedWith(spell) => zone(spell.slot) == Zone::Stack,
-            // Somebody knew the face-down card: at least its controller (see CR 708.5).
-            Memo::FaceDownUnder(knew) => !knew.is_empty(),
-            Memo::CombatDamaged(players) => !players.is_empty(),
-            // The card of the permanent it was under left a card or a token in its slot.
-            Memo::ExiledFromPileOf(by) => zone(by.slot) != Zone::Nowhere,
-            // An object exiled "until" its exiler leaves returns as it leaves (see CR 610.3).
-            Memo::ExiledUntil(by) => zone(by.slot) == Zone::Battlefield,
-            // A card is part of a permanent only while it is on the battlefield.
-            Memo::PartOf(of) => zone(of) == Zone::Battlefield,
-            Memo::Prepared(copy) => {
-                copy.is_none_or(|copy| matches!(zone(copy), Zone::Exile | Zone::Stack))
-            }
         }
     }
 }

@@ -41,7 +41,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
@@ -332,6 +332,7 @@ impl Condition {
             | Condition::HasChosenName(objects) => {
                 objects.walk(visit);
             }
+            Condition::EnteredOrCastFromYour(_) => Objects::TriggeredOn.walk(visit),
             Condition::WasControlledBy(objects, players)
             | Condition::AnyWasControlledBy(objects, players) => {
                 objects.walk(visit);

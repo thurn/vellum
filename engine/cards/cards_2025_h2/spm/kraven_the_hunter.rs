@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::KravenTheHunter
         vellum_card::Subject::A(Filter::All(&[
             Filter::Types(Types::CREATURE),
             Filter::Whose(&Players::EachOpponent),
-            Filter::GreatestOfController(Stat::Power),
+            Filter::GreatestOfController(Stat::Power, Types::CREATURE),
         ])),
     ))
     .effect(&sequence(&[

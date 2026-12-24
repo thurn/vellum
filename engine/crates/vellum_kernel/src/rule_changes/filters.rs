@@ -44,7 +44,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -116,7 +116,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Warped
         | Filter::ManaCostHasX
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

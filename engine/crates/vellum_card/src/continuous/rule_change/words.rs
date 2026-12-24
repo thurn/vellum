@@ -283,7 +283,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Not(_)

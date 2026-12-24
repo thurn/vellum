@@ -142,7 +142,17 @@ pub(in crate::render) fn said_by_counter_keyword(face: &Face, ability: &Ability)
     if core::ptr::eq(effect, &raw const crate::ability::FADING_UPKEEP)
         || core::ptr::eq(effect, &raw const crate::ability::VANISHING_SACRIFICE)
         || core::ptr::eq(effect, &raw const crate::ability::GRAFT_MOVE)
-        || core::ptr::eq(effect, &raw const crate::ability::RAVENOUS_DRAW)
+    {
+        return true;
+    }
+    // "Draw a card" is every such effect's data, and the compiler may keep one copy of equal
+    // constants, so the address alone doesn't say that the ability is ravenous's.
+    if core::ptr::eq(effect, &raw const crate::ability::RAVENOUS_DRAW)
+        && face.abilities.iter().any(|other| {
+            other.replacement().is_some_and(|counters| {
+                core::ptr::eq(counters, &raw const crate::ability::RAVENOUS_COUNTERS)
+            })
+        })
     {
         return true;
     }

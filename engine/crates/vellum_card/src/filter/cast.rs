@@ -77,7 +77,7 @@ impl Filter {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

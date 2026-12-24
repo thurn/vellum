@@ -154,6 +154,24 @@ const fn exiles_looked_back_on(trigger: &crate::Trigger) -> bool {
     }
 }
 
+/// "If it entered from your graveyard or you cast it from your graveyard" is about the permanent
+/// that entered: it is the whole intervening "if" of an enters trigger.
+pub(super) const fn entered_or_cast(ability: &Ability) -> Checked {
+    let whole = match ability.condition() {
+        Some(condition) => condition.settled_by_event(),
+        None => false,
+    };
+    let enters = match ability.trigger() {
+        Some(trigger) => matches!(trigger.event, TriggerEvent::Enters) && !trigger.batched,
+        None => false,
+    };
+    if whole && enters {
+        Ok(())
+    } else {
+        Err(Malformed::EnteredOrCast)
+    }
+}
+
 /// "If it's the first time counters have been put on that creature this turn" is about the
 /// placement that made the ability trigger: it is the whole intervening "if" of a counters-put
 /// trigger, and names the permanent the counters were put on.

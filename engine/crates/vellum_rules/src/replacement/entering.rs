@@ -213,7 +213,9 @@ pub(super) fn entering<L: Layout>(
             // control" count before the permanent enters, so it is never one of them, and
             // permanents entering with it are not counted (CR 614.12). "The greatest power among
             // other creatures you control" is read then too. "Of the chosen type" reads the value
-            // this permanent chose above, which waits in the sink until it has entered.
+            // this permanent chose above, which waits in the sink until it has entered. "The
+            // greatest mana value among cards in exile" does count the card itself if it enters
+            // from there.
             Rewrite::EntersWithCounters(
                 kind,
                 &amount @ (Amount::Tally(..)

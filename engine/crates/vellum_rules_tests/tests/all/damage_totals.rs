@@ -77,7 +77,7 @@ static HUNTER: CardDef = vellum_card::definition::card(
                     Subject::A(Filter::All(&[
                         CREATURE,
                         Filter::Whose(&Players::EachOpponent),
-                        Filter::GreatestOfController(Stat::Power),
+                        Filter::GreatestOfController(Stat::Power, Types::CREATURE),
                     ])),
                 )
             },

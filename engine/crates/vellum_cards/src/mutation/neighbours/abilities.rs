@@ -134,6 +134,7 @@ fn own_neighbours(
         AbilityKind::Triggered => {
             trigger_neighbours(ability, at, valid, &mut add);
             ward_cost_neighbours(ability, at, valid, &mut add);
+            limit_neighbour(ability, &mut add);
         }
         AbilityKind::Static | AbilityKind::Replacement | AbilityKind::ManaChange => {
             let found = at_node(at_ability, || continuous::abilities(ability));
@@ -191,6 +192,19 @@ fn own_neighbours(
     }
     out.retain(|(_, kind, name, changed)| !same::same_play(ability, changed, *kind, name, face));
     out
+}
+
+/// "This ability triggers only once each turn" for an ability that triggers twice.
+fn limit_neighbour(ability: &Ability, add: &mut impl FnMut(&'static str, Kind, String, Ability)) {
+    if ability.limit() == vellum_card::Limit::TwiceEachTurn {
+        let once = ability.once_instead_of_twice();
+        add(
+            "limit",
+            Kind::TriggerCondition,
+            "once each turn".to_owned(),
+            once,
+        );
+    }
 }
 
 fn ward_cost_neighbours(

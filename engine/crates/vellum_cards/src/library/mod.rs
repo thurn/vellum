@@ -123,6 +123,7 @@ pub mod small_triggers;
 pub mod speed;
 pub mod standing_conditions;
 pub mod standing_rules;
+pub mod statics_reads;
 pub mod station;
 pub mod summons;
 pub mod tallies;
@@ -281,6 +282,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     silent_entries::BY_CARD,
     small_triggers::BY_CARD,
     standing_rules::BY_CARD,
+    statics_reads::BY_CARD,
     station::BY_CARD,
     summons::BY_CARD,
     tallies::BY_CARD,

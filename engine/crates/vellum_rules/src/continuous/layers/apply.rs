@@ -227,6 +227,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::AddProtection(_)
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::GrantFlashback
@@ -339,6 +340,7 @@ fn read<L: Layout>(
         | Modification::AddProtection(_)
         | Modification::GrantEscape
         | Modification::GrantRetrace
+        | Modification::GrantDredge(_)
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
         | Modification::GrantFlashback { .. }
@@ -404,6 +406,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::AddProtection(_)
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::GrantFlashback
@@ -503,6 +506,7 @@ fn modify<L: Layout>(
         // Escape (see CR 702.138a), retrace, mayhem and flashback work only from a graveyard.
         LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantDredge
         | LayerChange::GrantMayhem
         | LayerChange::GrantFlashback => {}
         LayerChange::Grant(..) | LayerChange::Lend { .. } => {

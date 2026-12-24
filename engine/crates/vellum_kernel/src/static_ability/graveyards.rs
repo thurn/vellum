@@ -150,7 +150,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

@@ -368,14 +368,19 @@ impl Ctx {
                 noun.suffix(format!("attached to {host}"));
             }
             // "With the greatest power among creatures that player controls".
-            Filter::GreatestOfController(stat) => {
+            Filter::GreatestOfController(stat, types) => {
                 let stat = match stat {
                     crate::Stat::ManaValue => "mana value",
                     crate::Stat::Power => "power",
                     crate::Stat::Toughness => "toughness",
                 };
+                let types: Vec<String> = super::words::types(types)
+                    .iter()
+                    .map(|name| super::words::plural(name))
+                    .collect();
+                let types = super::words::list(&types, "and");
                 noun.suffix(format!(
-                    "with the greatest {stat} among creatures that player controls"
+                    "with the greatest {stat} among {types} that player controls"
                 ));
             }
             Filter::Chosen(ChosenKind::CreatureType) if self.chose_type => {
@@ -632,7 +637,7 @@ impl Ctx {
             | Filter::HasWarp
             | Filter::Warped
             | Filter::Renowned
-            | Filter::GreatestOfController(_)
+            | Filter::GreatestOfController(..)
             | Filter::AttachedTo(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)

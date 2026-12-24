@@ -611,12 +611,20 @@ pub enum Governed {
     /// triggered ability is not one its source has, so it is left alone. Made with
     /// [`When::AsUsual`] for "you", as Katara, the Fearless, Starfield Vocalist, Traveling
     /// Chocobo and Cloud, Midgar Mercenary say it. An Equipment may give it to the creature it is
-    /// attached to, as The Masamune does.
+    /// attached to, as The Masamune does. With `spells`, the filter of
+    /// [`TriggerSources::Permanents`] is read of spells you control too, and with `another`,
+    /// the abilities of the permanent that says it are left out: Echoes of Eternity's "a
+    /// colorless spell you control or another colorless permanent you control"
+    /// ([CR 112.1]): "A spell is a card on the stack." A copy of a spell is one too, so storm,
+    /// cascade and "when you cast this spell" count.
     ///
     /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+    /// [CR 112.1]: https://yawgatog.com/resources/magic-rules/#R1121
     TriggersAgain {
         sources: TriggerSources,
         cause: TriggerCause,
+        spells: bool,
+        another: bool,
     },
     /// "Artifacts and creatures entering don't cause abilities to trigger.": no triggered ability
     /// triggers because a permanent this filter accepts entered the battlefield, whoever controls

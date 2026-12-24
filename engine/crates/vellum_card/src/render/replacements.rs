@@ -664,6 +664,19 @@ impl Ctx {
                  spent to cast it"
             );
         }
+        // Ulamog, the Defiler's "equal to the greatest mana value among cards in exile".
+        if let Amount::Greatest(
+            _,
+            Objects::All {
+                zone: Zone::Exile, ..
+            },
+        ) = n
+        {
+            return format!(
+                "{this} enters with a number of {singular}s on it equal to {}",
+                self.amount(n)
+            );
+        }
         if let Amount::TimesKicked = n {
             return format!(
                 "{this} enters with {} on it for each time it was kicked",

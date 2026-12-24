@@ -1,23 +1,27 @@
-//! How often a triggered ability may trigger in a turn: "This ability triggers only once each
-//! turn", "Do this only once each turn" and "for the first time each turn".
+//! How often a triggered ability may trigger in a turn: once or twice, only until its action is
+//! taken, or for the first time.
 //!
-//! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
+//! Implements: none. Limits triggers under the rules declared by its parent module.
 
+use vellum_kernel::Number as _;
+use vellum_kernel::stacks::TriggerBatch as _;
+
+use super::{MatchedEvent, times};
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Number as _};
-use crate::state::{AbilityRef, State, TriggeredAbility};
+use crate::layout::Layout;
+use crate::state::{AbilityMask as _, AbilityRef, GrantRef, State, TriggeredAbility};
 use crate::table::GameTable;
 
-use super::MatchedEvent;
-
-/// Whether a triggered ability that triggers only once each turn
-/// ([`crate::card::Ability::triggers_once_each_turn`]) may trigger now, recording that it has
-/// if so: its source has not had it trigger this turn. The record is the one an activated
-/// ability's "Activate only once each turn" keeps, which the turn clears. An ability with no
-/// source object has nothing to keep it on and always triggers. Asked only in a game whose
-/// table has [`Capability::AbilityUsedThisTurn`], which such an ability sets.
+/// How many of the `wanted` triggers of an ability that triggers only `most` times each turn
+/// ([`crate::card::Limit::most_triggers`]) may trigger now, recording them on its source, which
+/// forgets them as the turn ends and as it becomes a new object (see CR 400.7). An additional
+/// time another effect gives the ability is one of the wanted ones. An ability that several
+/// effects grant the source is as many abilities, each with a limit of its own, so together they
+/// have that many times `most`. An ability with no source object has nothing to keep it on and
+/// always triggers. Asked only in a game whose table has
+/// [`crate::table::Capability::AbilityUsedThisTurn`], which such an ability sets.
 ///
 /// No rule defines the sentence; speed's ability uses it (see [CR 702.179d]): "This ability
 /// triggers only once each turn."
@@ -25,7 +29,66 @@ use super::MatchedEvent;
 /// [CR 702.179d]: https://yawgatog.com/resources/magic-rules/#R702179d
 #[cold]
 #[inline(never)]
-pub(super) fn first_this_turn<L: Layout>(
+pub(super) fn claim<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    most: u8,
+    wanted: u64,
+) -> Result<u64, Full> {
+    let Some(source) = of.source.filter(|&source| s.is_current(source)) else {
+        return Ok(wanted);
+    };
+    let (slot, number) = (source.slot, of.ability.number());
+    let most = u64::from(most) * instances(s, t, of, slot);
+    let left = most.saturating_sub(s.triggered_this_turn(slot, of.card, number));
+    let claimed = wanted.min(left);
+    for _ in 0..claimed {
+        s.note_triggered(slot, of.card, number)?;
+    }
+    Ok(claimed)
+}
+
+/// How many instances of the ability `of` the permanent in `slot` has: one for each effect that
+/// grants it that ability, and one of an ability of its own.
+fn instances<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    slot: L::Slot,
+) -> u64 {
+    let Some(vellum_card::FaceAbility::Grant(grant)) = of.ability.face_ability() else {
+        return 1;
+    };
+    let granted = GrantRef::<L>::on_face(t, of.card, of.face, grant);
+    let held = s.granted_to(slot);
+    let rows = (s.grant_rows().iter().enumerate())
+        .filter(|&(k, row)| held.has_row(k) && row.as_grant_ref() == Some(granted))
+        .count();
+    u64::try_from(rows).unwrap_or(u64::MAX).max(1)
+}
+
+/// [`claim`] for a batch of triggers that would be queued `rounds` times: how many times to
+/// queue it, once cut to one trigger for each member of its source's stack.
+pub(super) fn claim_batch<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    most: u8,
+    (batch, rounds): (&mut L::Batch, u64),
+) -> Result<u64, Full> {
+    let members = (of.source)
+        .filter(|&source| s.is_current(source))
+        .map_or(1, |source| s.multiplicity(source.slot));
+    let each = batch.count().div_ceil(members);
+    let claimed = claim(s, t, of, most, each.saturating_mul(rounds))?;
+    *batch = times::once_each_turn(s, of.source, *batch);
+    Ok(claimed)
+}
+
+/// Whether the ability triggers for the first time this turn, recording that it has in the
+/// record an activated ability's "Activate only once each turn" keeps, which the turn clears.
+fn first_this_turn<L: Layout>(
     s: &mut State<L>,
     of: &AbilityRef<L, TriggeredAbility>,
 ) -> Result<bool, Full> {

@@ -143,9 +143,10 @@ pub(crate) fn match_batched_entering<L: Layout>(
             info.amount = mana_spent_on(s, all)?;
         }
         if t.can(Capability::CarriesEntrants) && a.names_entrants() {
-            if triggers_now(s, t, of, info, words)? {
+            let times = times_now(s, t, of, info, words, Caused::Entering(all))?;
+            if times != 0 {
                 let info = s.carry_entrants(info, all)?;
-                queue_for_each_source(s, t, of, info, words, Caused::Entering(all))?;
+                queue_for_each_source(s, t, of, info, words, times)?;
             }
         } else {
             queue_batched_zone_trigger(s, t, of, info, words, Caused::Entering(all))?;
@@ -164,7 +165,7 @@ fn mana_spent_on<L: Layout>(s: &State<L>, slots: Bitboard<L::Slot>) -> Result<L:
 }
 
 /// Queues one occurrence for each source permanent of a "one or more" ability, which `caused`
-/// made trigger, if it triggers now ([`triggers_now`]). Returns whether it did.
+/// made trigger, if it triggers now ([`times_now`]). Returns whether it did.
 pub(super) fn queue_batched_zone_trigger<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -173,22 +174,25 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     words: Option<Words>,
     caused: Caused<L>,
 ) -> Result<bool, Full> {
-    let triggers = triggers_now(s, t, of, info, words)?;
-    if triggers {
-        queue_for_each_source(s, t, of, info, words, caused)?;
+    let times = times_now(s, t, of, info, words, caused)?;
+    if times != 0 {
+        queue_for_each_source(s, t, of, info, words, times)?;
     }
-    Ok(triggers)
+    Ok(times != 0)
 }
 
-/// Whether the "one or more" ability `of`, whose event has happened, triggers: its conditions
-/// hold and it has not triggered as often this turn as it may. If so, this use of it is recorded.
-fn triggers_now<L: Layout>(
+/// How many times the "one or more" ability `of`, whose event has happened and which `caused`
+/// made trigger, triggers for each of its source permanents: once and each additional time an
+/// effect gives it, if its conditions hold, but no more often than it still may this turn. Those
+/// of an ability with such a limit are recorded.
+fn times_now<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     of: AbilityRef<L, TriggeredAbility>,
     info: TriggerInfo<L>,
     words: Option<Words>,
-) -> Result<bool, Full> {
+    caused: Caused<L>,
+) -> Result<u64, Full> {
     let pending = PendingTrigger {
         of,
         info,
@@ -197,25 +201,32 @@ fn triggers_now<L: Layout>(
     };
     let a = ability(t, &of);
     if !crate::interpret::condition_holds_through(s, t, &pending, a, words) {
-        return Ok(false);
+        return Ok(0);
     }
-    // "This ability triggers only once each turn", and "Do this only once each turn", as for
-    // every other trigger.
-    Ok(!(t.can(Capability::AbilityUsedThisTurn)
-        && ((a.is_once_each_turn() && !super::limits::first_this_turn(s, &of)?)
-            || (a.limit() == crate::card::Limit::DoOnceEachTurn
-                && !super::limits::action_not_taken(s, &of)))))
+    let mut times = super::times::additional(s, t, &of, || caused) + 1;
+    // "This ability triggers only once each turn", or twice, and "Do this only once each turn",
+    // as for every other trigger.
+    if t.can(Capability::AbilityUsedThisTurn) {
+        if let Some(most) = a.limit().most_triggers() {
+            times = super::limits::claim(s, t, &of, most, times)?;
+        } else if a.limit() == crate::card::Limit::DoOnceEachTurn
+            && !super::limits::action_not_taken(s, &of)
+        {
+            times = 0;
+        }
+    }
+    Ok(times)
 }
 
-/// Queues the "one or more" ability `of`, which `caused` made trigger, once for each of its source
-/// permanents and for each additional time it triggers.
+/// Queues the "one or more" ability `of` for each of its source permanents, as many `times` as it
+/// triggers ([`times_now`]).
 fn queue_for_each_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     of: AbilityRef<L, TriggeredAbility>,
     info: TriggerInfo<L>,
     words: Option<Words>,
-    caused: Caused<L>,
+    times: u64,
 ) -> Result<(), Full> {
     let mut pending = PendingTrigger {
         of,
@@ -230,12 +241,7 @@ fn queue_for_each_source<L: Layout>(
     if let Some(words) = words {
         pending.words = Some(s.capture_ability_words(words)?);
     }
-    let again = if t.can(Capability::AbilityUsedThisTurn) && ability(t, &of).is_once_each_turn() {
-        0
-    } else {
-        super::times::additional(s, t, &of, || caused)
-    };
-    for _ in 0..=again {
+    for _ in 0..times {
         super::queue(s, t, pending)?;
     }
     Ok(())

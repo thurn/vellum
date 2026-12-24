@@ -99,7 +99,9 @@ pub(super) fn combined<L: Layout>(
         // See CR 702.95e: a creature that is no longer paired is unpaired, and a card off the
         // battlefield is never paired.
         Filter::Unpaired => s.paired_with(slot).is_none(),
-        Filter::GreatestOfController(stat) => greatest_of_controller(s, t, slot, stat),
+        Filter::GreatestOfController(stat, types) => {
+            greatest_of_controller(s, t, slot, stat, types)
+        }
         Filter::AttackingYouOrYourPlaneswalkers => attacks_you_or_yours(s, slot, you),
         // See CR 701.54e: "is on the battlefield under your control and has the Ring-bearer
         // designation." The designation is a player's, so only its own player's control counts.
@@ -212,11 +214,11 @@ fn linked_to_source<L: Layout>(s: &State<L>, slot: L::Slot, kind: LinkKind, x: u
         })
 }
 
-/// Whether the permanent in `slot` is a creature whose `stat` no other creature its controller
-/// controls exceeds ([`Filter::GreatestOfController`]), by the layer results as they stand. A
-/// "dies" trigger asks before the creature moves (see [CR 603.10a]), so it is still among the
-/// creatures it is compared with, as are those that die with it. Out of line: only a game with
-/// such a card comes here.
+/// Whether the permanent in `slot` is one of `types` whose `stat` no other permanent of those
+/// types its controller controls exceeds ([`Filter::GreatestOfController`]), by the layer
+/// results as they stand. A "dies" trigger asks before the creature moves (see [CR 603.10a]), so
+/// it is still among the creatures it is compared with, as are those that die with it. Out of
+/// line: only a game with such a card comes here.
 ///
 /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
 #[cold]
@@ -226,17 +228,16 @@ fn greatest_of_controller<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     stat: Stat,
+    types: vellum_card::Types,
 ) -> bool {
-    let creature = |slot: L::Slot| {
-        s.object(slot).on_battlefield()
-            && s.derived(slot).types.contains(vellum_card::Types::CREATURE)
-    };
-    if !creature(slot) {
+    let compared =
+        |slot: L::Slot| s.object(slot).on_battlefield() && s.derived(slot).types.intersects(types);
+    if !compared(slot) {
         return false;
     }
     let (controller, value) = (s.controller(slot), s.filter_stat(t, slot, stat));
     s.battlefield().iter().all(|&other| {
-        !creature(other)
+        !compared(other)
             || s.controller(other) != controller
             || s.filter_stat(t, other, stat) <= value
     })
@@ -459,7 +460,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Warped
         | Filter::ManaCostHasX
         | Filter::Renowned
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

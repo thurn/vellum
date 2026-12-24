@@ -21,6 +21,8 @@ static ATTACKING_TRIGGERS_AGAIN: RuleChange = RuleChange {
     what: Governed::TriggersAgain {
         sources: TriggerSources::Permanents(yours()),
         cause: TriggerCause::CreatureAttacking,
+        spells: false,
+        another: false,
     },
     when: When::AsUsual,
 };

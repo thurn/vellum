@@ -650,7 +650,12 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             change,
             nth,
         } => spell_cost_neighbours(spells, change, nth),
-        G::TriggersAgain { sources, cause } => triggers_again(sources, cause),
+        G::TriggersAgain {
+            sources,
+            cause,
+            spells,
+            another,
+        } => triggers_again(sources, cause, spells, another),
         G::CastExiledWithThis {
             flash,
             any_mana,

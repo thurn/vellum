@@ -23,7 +23,10 @@ pub static CARD: CardDef = Printed::ConsumedByGreed
             Effect::gift_promised(&GIFT_A_CARD),
             sacrifice_chosen(
                 target_player(),
-                Filter::All(&[creature(), Filter::GreatestOfController(Stat::Power)]),
+                Filter::All(&[
+                    creature(),
+                    Filter::GreatestOfController(Stat::Power, Types::CREATURE),
+                ]),
                 1,
             ),
             if_then(

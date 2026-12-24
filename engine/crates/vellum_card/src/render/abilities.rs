@@ -361,6 +361,9 @@ impl Ctx {
         if ability.is_once_each_turn() {
             clauses.push("This ability triggers only once each turn".to_owned());
         }
+        if ability.limit() == crate::Limit::TwiceEachTurn {
+            clauses.push("This ability triggers only twice each turn".to_owned());
+        }
         if ability.limit() == crate::Limit::DoOnceEachTurn {
             clauses.push("Do this only once each turn".to_owned());
         }
@@ -512,6 +515,8 @@ impl Ctx {
             // "Nonland permanent cards in your graveyard have retrace", as Six says.
             Modification::GrantRetrace => format!("{has} retrace"),
             Modification::GrantMayhem => format!("{has} {GRANTED_MAYHEM}"),
+            // "Land cards in your graveyard have dredge 2", as The Necrobloom says.
+            Modification::GrantDredge(n) => format!("{has} dredge {n}"),
             Modification::GrantOthers => format!("{has} this card's other abilities"),
             Modification::GrantFlashback { cost } => {
                 format!("{has} {}", super::lent::flashback(cost))
@@ -608,6 +613,7 @@ fn limit_keyword(limit: crate::Limit) -> &'static str {
         | crate::Limit::Once
         | crate::Limit::OnceEachTurn
         | crate::Limit::FirstTimeEachTurn
+        | crate::Limit::TwiceEachTurn
         | crate::Limit::DoOnceEachTurn => "",
     }
 }

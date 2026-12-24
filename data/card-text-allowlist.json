@@ -1545,5 +1545,54 @@
       "otherwise"
     ],
     "order": "draw x, shuffle, draw x, untap, exile -> shuffle, draw x, untap, draw x, exile"
+  },
+  "Flare of Malice": {
+    "reason": "wording",
+    "note": "\"That player controls of their choice\" is \"they control\": each opponent sacrifices and chooses among the creatures and planeswalkers tied for the greatest mana value among theirs.",
+    "missing": [],
+    "extra": [
+      "choice",
+      "player"
+    ]
+  },
+  "Grist, Voracious Larva // Grist, the Plague Swarm": {
+    "reason": "wording",
+    "note": "The two cards are milled before the token is created, so that the deathtouch counter can name the token, and nothing can happen between the two. \"If ... otherwise\" creates the one token either way. A token that's a copy of the creature cards in the graveyard is one for each of them.",
+    "missing": [
+      "milled",
+      "was"
+    ],
+    "extra": [
+      "1/1",
+      "among",
+      "otherwise"
+    ],
+    "order": "create, mill 2, create -> mill 2, create, create, create"
+  },
+  "Nadu, Winged Wisdom": {
+    "reason": "wording",
+    "note": "\"Return it to the battlefield\" and \"return it to its owner's hand\" are \"put it onto the battlefield\" and \"put it into your hand\" of a card from your own library.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "The Necrobloom": {
+    "reason": "wording",
+    "note": "\"If you control seven or more lands with different names, create a Zombie. Otherwise, create a Plant.\" is \"create a Plant. If you control seven or more, create a Zombie instead.\"",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Ulamog, the Defiler": {
+    "reason": "wording",
+    "note": "\"Nontoken cards in exile\" is \"cards in exile\", because a token is not a card.",
+    "missing": [],
+    "extra": [
+      "nontoken"
+    ]
   }
 }

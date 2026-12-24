@@ -533,25 +533,7 @@ pub(in crate::derive) fn open_recipe(
             out
         }
         Recipe::MillBatch(player, filter) => {
-            let mut out = new("mill matching cards together");
-            let candidates = props::ALL
-                .iter()
-                .map(|prop| prop.card)
-                .chain([names::ISLAND]);
-            let card = candidates.filter_map(|name| CARDS.get(name)).find(|card| {
-                card.name != def.name && matches(filter, card, player, Zone::Graveyard)
-            })?;
-            let mut library = vec![card.name; 2];
-            library.extend(&[names::ISLAND; 3]);
-            if player == P1 {
-                // The draw for the turn happens before this player's mill spell.
-                library.insert(0, names::ISLAND);
-            }
-            out.start = out.start.library(player, Vec::leak(library));
-            out.permanent(player, names::ISLAND);
-            out.own_turn(player);
-            out.cast(def, player, names::MENTAL_NOTE);
-            out
+            super::graveyard::mill_batch(def, player, filter, new("mill matching cards together"))?
         }
         Recipe::DiscardedByOpponent => {
             let mut out = new("have an opponent's spell discard cards");
@@ -631,10 +613,11 @@ pub(in crate::derive) fn open_recipe(
             }));
             out
         }
-        Recipe::Escape => new("cast a spell with granted escape").granted_escape(),
-        Recipe::Retrace => new("cast a permanent card with granted retrace").granted_retrace(),
-        Recipe::Mayhem => new("discard a card and cast it with granted mayhem").granted_mayhem(),
-        Recipe::Flashback(of) => new("cast with granted flashback").granted_flashback(def, of)?,
+        Recipe::Escape
+        | Recipe::Retrace
+        | Recipe::Mayhem
+        | Recipe::Dredge
+        | Recipe::Flashback(_) => super::graveyard::granted(def, recipe, |label| new(label))?,
         Recipe::PermitFromGraveyard(ability) => super::permits::from_graveyard(def, place, ability),
         Recipe::PermitFromExile => super::permits::from_exile(def, place, false),
         Recipe::PermitFromExileNextTurn => super::permits::from_exile(def, place, true),

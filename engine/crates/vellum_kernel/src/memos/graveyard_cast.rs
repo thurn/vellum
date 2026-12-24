@@ -135,6 +135,30 @@ impl<L: Layout> State<L> {
         self.remember(slot, Memo::AbilityUsedThisTurn(ability))
     }
 
+    /// How many times this turn an ability of the permanent, printed on `card` as its ability
+    /// `ability`, has triggered, for one that triggers only so many times each turn
+    /// ([`Memo::AbilityTriggered`]).
+    pub fn triggered_this_turn(&self, slot: L::Slot, card: L::Card, ability: u8) -> u64 {
+        let memo = Memo::AbilityTriggered { card, ability };
+        (self.memos.of(Kinds::USED_THIS_TURN).iter())
+            .filter(|e| e.slot == slot && e.memo == memo)
+            .fold(0, |n, _| n + 1)
+    }
+
+    /// Records that the ability triggered once more this turn ([`State::triggered_this_turn`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    pub fn note_triggered(
+        &mut self,
+        slot: L::Slot,
+        card: L::Card,
+        ability: u8,
+    ) -> Result<(), Full> {
+        self.remember(slot, Memo::AbilityTriggered { card, ability })
+    }
+
     /// Whether this ability of the permanent, one that can be activated only once, as an
     /// exhaust or power-up ability, has been activated since the object came to be
     /// ([`Memo::AbilityUsedOnce`]).
@@ -439,6 +463,7 @@ impl<L: Layout> State<L> {
                         | Memo::Damaged
                         | Memo::Resolutions(..)
                         | Memo::AbilityUsedThisTurn(_)
+                        | Memo::AbilityTriggered { .. }
                         | Memo::DiscardedOn { .. }
                         | Memo::LorePutBy(_)
                         | Memo::TargetedBy(_)

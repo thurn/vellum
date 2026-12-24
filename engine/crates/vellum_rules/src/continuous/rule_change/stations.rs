@@ -111,7 +111,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::SameNameAs(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
         | Filter::InZone(_)

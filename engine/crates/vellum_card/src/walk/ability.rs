@@ -373,7 +373,7 @@ impl crate::RuleChange {
                 }
             }
             Governed::MaximumHandSize(crate::HandSize::SevenMinus(amount)) => amount.walk(visit),
-            Governed::TriggersAgain { sources, cause } => {
+            Governed::TriggersAgain { sources, cause, .. } => {
                 if let Some(filter) = sources.filter() {
                     filter.walk(visit);
                 }

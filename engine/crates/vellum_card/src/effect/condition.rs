@@ -189,6 +189,14 @@ pub enum Condition {
     ///
     /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
     CastFrom(Objects, crate::Zone),
+    /// "If it entered from your graveyard or you cast it from your graveyard" (Grist, Voracious
+    /// Larva), the intervening "if" of a trigger about the permanent that entered
+    /// ([`Objects::TriggeredOn`]): you own the card, and it was put onto the battlefield from
+    /// this zone, or you cast its spell from there. A token and a card from another player's
+    /// graveyard were in no zone of yours. How it entered does not change, so the ability need
+    /// not ask again as it resolves ([`Condition::settled_by_event`]). Kept only in a game with a
+    /// card that asks (`vellum_kernel`'s `Memo::EnteredFrom` and `Memo::CastFrom`).
+    EnteredOrCastFromYour(crate::Zone),
     /// "As long as this is monstrous", "if it isn't monstrous" with [`Condition::Not`]: there
     /// is such an object, and every one is a monstrous permanent ([CR 701.37b]): "Once a
     /// permanent becomes monstrous, it stays monstrous until it leaves the battlefield."
@@ -441,6 +449,7 @@ impl Condition {
             | Condition::EchoDue
             | Condition::TributeNotPaid
             | Condition::FirstOfTurn(_)
+            | Condition::EnteredOrCastFromYour(_)
             | Condition::ItIs(_) => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.needs_a_resolution(),
@@ -515,7 +524,10 @@ impl Condition {
         matches!(
             self,
             Condition::FirstCountersThisTurn(_)
-                | Condition::Not(Condition::FirstCountersThisTurn(_))
+                | Condition::EnteredOrCastFromYour(_)
+                | Condition::Not(
+                    Condition::FirstCountersThisTurn(_) | Condition::EnteredOrCastFromYour(_)
+                )
         )
     }
 
@@ -546,6 +558,7 @@ impl Condition {
                 | Condition::Token(_)
                 | Condition::Cast(_)
                 | Condition::CastFrom(..)
+                | Condition::EnteredOrCastFromYour(_)
                 | Condition::YouDiscarded(_)
                 | Condition::Monstrous(_)
                 | Condition::Renowned(_)

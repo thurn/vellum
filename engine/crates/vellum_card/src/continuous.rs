@@ -334,6 +334,14 @@ pub enum Modification {
     ///
     /// [CR 702.187b]: https://yawgatog.com/resources/magic-rules/#R702187b
     GrantMayhem,
+    /// Layer 6: "has dredge N", of a card in a graveyard, as The Necrobloom's "Land cards in
+    /// your graveyard have dredge 2." says ([CR 702.52a]): "Dredge is a static ability that
+    /// functions only while the card with dredge is in a player's graveyard." Like
+    /// [`Modification::GrantEscape`], only an effect on [`crate::Objects::Everywhere`] reaches
+    /// it. The offer is the one a printed dredge makes ([`Replacement::dredge`]).
+    ///
+    /// [CR 702.52a]: https://yawgatog.com/resources/magic-rules/#R70252a
+    GrantDredge(u8),
     /// Layer 4: "is [supertypes] in addition to its other types", as In Bolas's Clutches's
     /// "It's legendary." and the Ring's "Your Ring-bearer is legendary" say ([CR 613.1d]):
     /// "Layer 4: Type-changing effects are applied. These include effects that change an
@@ -463,6 +471,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::GrantFlashback { .. }
             | Modification::SetName(_)
@@ -509,6 +518,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
@@ -558,6 +568,7 @@ impl Modification {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::GrantFlashback { .. }
@@ -680,47 +691,4 @@ impl Modification {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::effect::Players;
-    use crate::filter::Filter;
-
-    /// A description of a game names a rule change in words made from what it says: those
-    /// a save holds for the three shapes the first cards with one wrote.
-    #[test]
-    fn a_rule_change_is_named_in_the_words_saves_hold() {
-        let change = |players, what, when| {
-            RuleChange {
-                players,
-                what,
-                when,
-            }
-            .words()
-        };
-        let this = Governed::ActivateLoyaltyAbilities(Objects::This);
-        assert_eq!(
-            change(
-                Players::EachOpponent,
-                Governed::CastSpells(Filter::Any),
-                When::OnlyAsSorcery
-            ),
-            "casting spells only when they could cast a sorcery"
-        );
-        assert_eq!(
-            change(
-                Players::You,
-                Governed::CastSpells(Filter::Types(Types::SORCERY)),
-                When::AsInstant
-            ),
-            "casting sorceries as though they had flash"
-        );
-        assert_eq!(
-            change(Players::You, this, When::AsInstant),
-            "with loyalty abilities to activate at instant speed"
-        );
-        assert_eq!(
-            change(Players::You, Governed::Block(Objects::This), When::Never),
-            "with creatures that can't block"
-        );
-    }
-}
+mod tests;

@@ -145,15 +145,20 @@ pub enum Filter {
     ///
     /// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
     AttachedTo(&'static crate::Objects),
-    /// A creature with the greatest value of this stat among the creatures its controller
-    /// controls, or tied for it: Kraven the Hunter's "a creature an opponent controls with the
-    /// greatest power among creatures that player controls". A "dies" trigger reads it before
+    /// A permanent of one of these types with the greatest value of this stat among the
+    /// permanents of those types its controller controls, or tied for it: Kraven the Hunter's
+    /// "a creature an opponent controls with the greatest power among creatures that player
+    /// controls", and Flare of Malice's "a creature or planeswalker with the greatest mana value
+    /// among creatures and planeswalkers they control" ([CR 202.3]): "The mana value of an object
+    /// is a number equal to the total amount of mana in its mana cost, regardless of color." So a
+    /// face-down creature and a token that copies nothing have 0. A "dies" trigger reads it before
     /// the creature moves ([CR 603.10a]): "Some zone-change triggers look back in time. These are
     /// leaves-the-battlefield abilities". So of creatures that die together, each tied for the
-    /// greatest passes. An object that is no creature on the battlefield never does.
+    /// greatest passes. An object of none of the types, or off the battlefield, never does.
     ///
+    /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
-    GreatestOfController(Stat),
+    GreatestOfController(Stat, crate::Types),
     /// Has a mana value, power or toughness that compares with a number as `cmp` says:
     /// Disdainful Stroke's "spell with mana value 4 or greater", Repeal's "nonland permanent
     /// with mana value X", casualty's "a creature with power N or greater" ([`Stat`],

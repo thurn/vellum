@@ -59,7 +59,7 @@ pub(crate) fn departed_matches<L: Layout>(
         | Filter::SameNameAs(_)
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

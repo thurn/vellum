@@ -496,7 +496,7 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::CrewedOrSaddledThisThisTurn
-        | Filter::GreatestOfController(_)
+        | Filter::GreatestOfController(..)
         | Filter::Unpaired
         | Filter::OwnedByController
         | Filter::Commander => vec![(format!("not {filter:?}"), Filter::Not(leak(filter)))],
@@ -731,7 +731,7 @@ fn not_parts(
                 | Filter::CrewedByThisThisTurn
                 | Filter::CrewedOrSaddledThisThisTurn
                 | Filter::DealtDamageByThisThisTurn
-                | Filter::GreatestOfController(_)
+                | Filter::GreatestOfController(..)
                 | Filter::Unpaired
                 | Filter::Commander
                 | Filter::WithCounter(None)

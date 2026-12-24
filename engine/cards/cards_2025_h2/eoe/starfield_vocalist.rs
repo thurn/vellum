@@ -18,6 +18,8 @@ static ENTERING_TRIGGERS_AGAIN: RuleChange = RuleChange {
     what: Governed::TriggersAgain {
         sources: TriggerSources::Permanents(yours()),
         cause: TriggerCause::PermanentEntering(&Filter::Any),
+        spells: false,
+        another: false,
     },
     when: When::AsUsual,
 };
