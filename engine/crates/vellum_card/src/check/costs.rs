@@ -403,10 +403,39 @@ impl Scope<'_> {
             {
                 self.filter(filter)
             }
+            // "Unless they sacrifice a nonland permanent or discard a card".
+            [CostPart::OneOf(alternatives)] if no_mana(cost) => self.either_cost(alternatives),
             // "Unless you waterbend {2}".
             _ if cost.waterbends().is_some() => Ok(()),
             _ => Err(Malformed::Cost),
         }
+    }
+
+    /// The cost of [`crate::Effect::LoseLifeUnlessEach`]: one discard or sacrifice, or a choice
+    /// between such, for each of the times, or `life` life is lost.
+    pub(super) const fn cost_each_time(self, cost: &Cost, life: u8) -> Checked {
+        match cost.parts() {
+            [CostPart::Chosen(..) | CostPart::OneOf(_)] if life > 0 => self.resolution_cost(cost),
+            _ => Err(Malformed::Cost),
+        }
+    }
+
+    /// A choice among the costs of [`CostPart::OneOf`] paid as an effect resolves: each one
+    /// discard from hand or one sacrifice from the battlefield.
+    const fn either_cost(self, alternatives: &[Cost]) -> Checked {
+        let mut i = 0;
+        while i < alternatives.len() {
+            match alternatives[i].parts() {
+                [CostPart::Chosen(..)] => {
+                    if let Err(malformed) = self.resolution_cost(&alternatives[i]) {
+                        return Err(malformed);
+                    }
+                }
+                _ => return Err(Malformed::Cost),
+            }
+            i += 1;
+        }
+        Ok(())
     }
 
     /// Whether {X} in a cost the ability asks for has a value: that of the {X} in the card's own

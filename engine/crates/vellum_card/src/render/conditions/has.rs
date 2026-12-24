@@ -1,0 +1,91 @@
+//! What a player has, said after the player: "control two lands", "have five cards in hand".
+
+use super::super::Ctx;
+use super::super::filters::{Kind, zone_name};
+use super::without_you::without_you;
+use crate::effect::{Amount, Objects, Players};
+use crate::ids::Zone;
+
+impl Ctx {
+    /// What a player has, as "[player] [controls] [lands]" says it, for an amount about
+    /// you: the permanents you control, your life, the cards in your hand.
+    pub(super) fn holding(&mut self, amount: Amount) -> Option<(&'static str, String)> {
+        match amount {
+            Amount::Count(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }) => {
+                let rest = without_you(*filter)?;
+                Some((
+                    "control",
+                    self.noun(rest, Kind::Permanent).plural(Kind::Permanent),
+                ))
+            }
+            Amount::Count(Objects::InZoneOf {
+                zone,
+                players: Players::You,
+                filter,
+            }) => {
+                let noun = self
+                    .noun(*filter, Kind::Card(None))
+                    .plural(Kind::Card(None));
+                Some(("have", format!("{noun} in {}", zone_name(*zone))))
+            }
+            Amount::Count(Objects::All {
+                zone: Zone::Hand,
+                filter,
+            }) => {
+                let rest = without_you(*filter)?;
+                let noun = self.noun(rest, Kind::Card(None)).plural(Kind::Card(None));
+                Some(("have", format!("{noun} in hand")))
+            }
+            Amount::Life(Players::You) => Some(("have", "life".to_owned())),
+            Amount::Fixed(_)
+            | Amount::X
+            | Amount::ThatMany
+            | Amount::Carried
+            | Amount::ThoseOf(_)
+            | Amount::Count(_)
+            | Amount::Times(..)
+            | Amount::DividedBy { .. }
+            | Amount::Half { .. }
+            | Amount::Plus(..)
+            | Amount::Difference(..)
+            | Amount::Sum(..)
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
+            | Amount::Party(_)
+            | Amount::Power(_)
+            | Amount::Toughness(_)
+            | Amount::Devoured(_)
+            | Amount::Blockers { .. }
+            | Amount::Divided { .. }
+            | Amount::PlayersAttacked
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
+            | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
+            | Amount::Counters(..)
+            | Amount::AllCounters(_)
+            | Amount::PlayerCounters(..)
+            | Amount::Life(_)
+            | Amount::Most(..)
+            | Amount::Fewest(..)
+            | Amount::PlayersWho(..)
+            | Amount::Devotion { .. }
+            | Amount::If { .. }
+            | Amount::Speed(_)
+            | Amount::StartingLife(_)
+            | Amount::Tally(..)
+            | Amount::TimesResolvedThisTurn
+            | Amount::SpellsCastBefore
+            | Amount::TimesReplicated
+            | Amount::TimesKicked
+            | Amount::ColorsSpent
+            | Amount::ManaSpent(_) => None,
+        }
+    }
+}

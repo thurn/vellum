@@ -1,0 +1,145 @@
+//! The sentence of a static ability's continuous effect ([`LayerSpec`]).
+
+use super::{Ctx, Kind, Part};
+use crate::continuous::{LayerSpec, Modification};
+use crate::effect::Objects;
+use crate::ids::Zone;
+use crate::render::words::{list, with_article};
+
+impl Ctx {
+    /// The objects `layer` affects, as the subject of its sentence, and whether they are plural.
+    fn layered_subject(&mut self, layer: &LayerSpec) -> (String, bool) {
+        if let Objects::Other(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = layer.affected
+            && crate::render::references::mentions_owner(filter)
+        {
+            (
+                format!(
+                    "other {}",
+                    self.every_object(Zone::Battlefield, filter, true)
+                ),
+                true,
+            )
+        } else if layer.affected == crate::effect::build::permanents(crate::effect::build::land())
+            && let [Modification::AddSubtypeWord(word)] = layer.modifications
+            && word.read(&self.words).card_type() == crate::Types::LAND
+        {
+            ("each land".to_owned(), false)
+        } else if let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = layer.affected
+            && layer
+                .modifications
+                .iter()
+                .any(crate::render::modify::counts_its_creature_types)
+        {
+            // "Each non-Human creature you control gets +1/+1 for each of its creature types".
+            let kind = Kind::Permanent;
+            (
+                format!("each {}", self.noun(filter, kind).singular(kind)),
+                false,
+            )
+        } else if let Objects::Everywhere(filter) = layer.affected
+            && let Some(zone) = crate::render::filters::zone_of(filter)
+            && matches!(layer.modifications, [Modification::GrantRetrace])
+        {
+            // A retrace grant says its cards in the plural, as Six's "nonland permanent cards
+            // in your graveyard have retrace" and Wrenn and Six's emblem's "Instant and
+            // sorcery cards in your hand have retrace" do.
+            let card = Kind::Card(Some(zone));
+            (self.noun(filter, card).plural(card), true)
+        } else if let Objects::Everywhere(filter) = layer.affected
+            && let Some(zone) = crate::render::filters::zone_of(filter)
+            && matches!(layer.modifications, [Modification::GrantFlashback { .. }])
+        {
+            // "Each non-Lesson instant and sorcery card in your graveyard has flashback", as
+            // Iroh, Grand Lotus says.
+            let card = Kind::Card(Some(zone));
+            let each = self.noun(filter, card).every(card, false);
+            (format!("each {each}"), false)
+        } else {
+            (
+                self.modified_objects(layer.affected),
+                self.is_plural(layer.affected),
+            )
+        }
+    }
+
+    /// What a static ability's continuous effect does to its affected objects
+    /// ([CR 611.3](https://yawgatog.com/resources/magic-rules/#R6113)).
+    pub(in crate::render) fn layered(&mut self, layer: &LayerSpec) -> String {
+        let (who, plural) = self.layered_subject(layer);
+        if let Some(text) = self.becomes_artifact_creature(layer) {
+            return text;
+        }
+        // "Enchanted creature loses all abilities and is a Citizen with base power and toughness
+        // 1/1 and "{T}: Add {C}" named Humble Merchant", as Honest Work says.
+        if let [
+            Modification::LoseAllAbilities,
+            Modification::SetSubtypeWord(word),
+            Modification::SetBasePt(power, toughness),
+            Modification::Grant(ix),
+            Modification::SetName(name),
+        ] = layer.modifications
+        {
+            let kind = with_article(word.read(&self.words).name());
+            let base = self.base_pt(**power, **toughness);
+            // The quoted ability is inside the sentence, so it ends with no period of its own.
+            let granted = self.granted(*ix).replace(".\"", "\"");
+            return format!(
+                "{who} loses all abilities and is {kind} with {base} and {granted} named {name}"
+            );
+        }
+        let mut clauses = Vec::new();
+        let mut predicates = Vec::<String>::new();
+        let mut after_keywords = false;
+        let mut said = 0;
+        for (at, &modification) in layer.modifications.iter().enumerate() {
+            if at < said || self.said_by_keyword_grant(modification, layer.modifications) {
+                continue;
+            }
+            let is = if plural { "are" } else { "is" };
+            if let Some((types, count)) = self.added_types(&layer.modifications[at..], is, plural) {
+                predicates.push(types);
+                (said, after_keywords) = (at + count, false);
+                continue;
+            }
+            // "has haste and ward {1}": a granted ability directly after the keywords the same
+            // static ability adds joins their list instead of repeating the verb.
+            if let (Modification::Grant(ix), true) = (modification, after_keywords) {
+                let granted = self.granted(ix);
+                if let Some(last) = predicates.last_mut() {
+                    last.push_str(" and ");
+                    last.push_str(&granted);
+                    after_keywords = false;
+                    continue;
+                }
+            }
+            let part = self.layered_part(modification, &who, plural);
+            // "has deathtouch and haste": keywords added by two parts, in the order Oracle
+            // prints them rather than the order of the keyword bits, share one verb.
+            if after_keywords
+                && matches!(modification, Modification::AddKeywords(_))
+                && let Part::Predicate(predicate) = &part
+                && let Some(last) = predicates.last_mut()
+            {
+                let verb = if plural { "have " } else { "has " };
+                last.push_str(" and ");
+                last.push_str(predicate.strip_prefix(verb).unwrap_or(predicate));
+                continue;
+            }
+            after_keywords = matches!(modification, Modification::AddKeywords(_));
+            match part {
+                Part::Clause(clause) => clauses.push(clause),
+                Part::Predicate(predicate) => predicates.push(predicate),
+            }
+        }
+        if !predicates.is_empty() {
+            clauses.push(format!("{who} {}", list(&predicates, "and")));
+        }
+        list(&clauses, "and")
+    }
+}
