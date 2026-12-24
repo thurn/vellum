@@ -69,4 +69,4 @@ def test_investigating_four_times() -> None:
 
 
 def test_a_copy_that_does_not_name_the_player_is_rejected() -> None:
-    assert rejected("Chain of Acid", "abilities") == "effect:CopySpell"
+    assert rejected("Chain of Acid", "abilities") == "effect:CopySpell@target"
