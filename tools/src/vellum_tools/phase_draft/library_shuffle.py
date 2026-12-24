@@ -33,6 +33,13 @@ SHUFFLE_LINK: dict[str, object] = {
 }
 
 
+# The shuffle link of "shuffle the cards from your hand into your library", whose owner is you.
+YOUR_SHUFFLE_LINK: dict[str, object] = {
+    **{key: value for key, value in SHUFFLE_LINK.items() if key != "player_scope"},
+    "effect": {"type": "Shuffle", "target": {"type": "Controller"}},
+}
+
+
 def merged_shuffle(body: Node, child: object) -> object:
     """The link after `body`'s: `child`, or what follows it when `child` is the shuffle of the
     move `body` makes, which `body` then records."""
@@ -50,7 +57,12 @@ def merged_shuffle(body: Node, child: object) -> object:
     # `shapes.card` writes this default on every link.
     if link.get("sorcery_speed") is False:
         del link["sorcery_speed"]
-    if link != SHUFFLE_LINK:
+    yours = (
+        body.fields.get("origin") == "Hand"
+        and body.fields.get("target") == {"type": "Controller"}
+        and link == YOUR_SHUFFLE_LINK
+    )
+    if link != SHUFFLE_LINK and not yours:
         return child
     body.fields["library_shuffle"] = MERGED
     return after

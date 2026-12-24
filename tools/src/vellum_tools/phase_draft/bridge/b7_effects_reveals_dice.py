@@ -57,6 +57,13 @@ TOKEN_EXPRESSION: re.Pattern[str] = re.compile(
 ROLL_COUNT = {"type": "Ref", "qty": {"type": "Variable", "name": "the result"}}
 
 
+# What may follow the reveal's sentence: a draw, which the next link says. Any other
+# sentence may say something that Phase's next link drops, such as what is counted.
+AFTER_REVEAL: re.Pattern[str] = re.compile(
+    r"\.?(?:\s+Draw a card(?: at the beginning of the next turn's upkeep)?\.)?"
+)
+
+
 def reject(kind: str) -> Unsupported:
     return Unsupported(f"{kind}: unsupported shape or wording", kind)
 
@@ -112,7 +119,7 @@ def reveal_hand(code: Node, build: Build) -> str:
     match, subject, filtering = hand(code, build, text)
     if build.scope.duration is not None or filtering not in (ANY, {"type": "None"}):
         raise reject("effect:RevealHand.card_filter")
-    if text[match.end() :] not in ("", "."):
+    if not AFTER_REVEAL.fullmatch(text[match.end() :]):
         raise reject("effect:RevealHand.description")
     cards = f"hand_of(&{subject.players})"
     expression = f"reveal({cards})" if match["reveal"] else f"look_at(you(), {cards})"
