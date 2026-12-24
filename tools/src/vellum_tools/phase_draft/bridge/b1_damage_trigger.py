@@ -53,6 +53,11 @@ CONSTANTS: dict[tuple[str, str, str], str] = {
     ("Combat", "DealtTo::Player", ""): "DEALS_COMBAT_DAMAGE_TO_A_PLAYER",
     ("Any", "DealtTo::Player", ""): "DEALS_DAMAGE_TO_A_PLAYER",
     ("Any", "DealtTo::Player", "Players::EachOpponent"): "DEALS_DAMAGE_TO_AN_OPPONENT",
+    (
+        "Combat",
+        "DealtTo::PlayerOrPlaneswalker",
+        "",
+    ): "DEALS_COMBAT_DAMAGE_TO_A_PLAYER_OR_PLANESWALKER",
 }
 
 # The subject of a trigger: "this creature", the card's name, "equipped creature", "enchanted
@@ -73,8 +78,11 @@ DEALS_DAMAGE: re.Pattern[str] = re.compile(SUBJECT + r"(?:\w+ )?damage\b")
 def recipient(node: Node, build: Build, words: str) -> tuple[str, str]:
     """The `DealtTo` of a trigger and the players its `whose` names, from `valid_target`, or
     from the Oracle text when Phase left it null."""
+    # Imported here: the bridge modules import in name order.
+    from .b13_damage import either_recipient, normalized
+
     value = node.take("valid_target")
-    text = build.description
+    text = normalized(build.description)
     if value is None:
         if re.match(f"{SUBJECT}{words}damage, ", text):
             return "DealtTo::Anything", ""
@@ -88,7 +96,9 @@ def recipient(node: Node, build: Build, words: str) -> tuple[str, str]:
         )
     target = Node(value, "valid_target")
     kind = target.take("type")
-    if kind == "Player":
+    if kind == "Or":
+        to, whose, noun = either_recipient(value)
+    elif kind == "Player":
         target.finish()
         to, whose, noun = "DealtTo::Player", "", "a player"
     elif kind == "Typed":
