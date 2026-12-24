@@ -12,7 +12,7 @@ pub mod soft_lock;
 mod stack;
 pub mod steps;
 
-pub use asking::{asking_card, asking_control};
+pub use asking::{asking_card, asking_control, bare_words};
 pub use cards::{FaceRetention, bare_copies, blank_cards};
 pub use heading::heading_sizes;
 pub use report::print_fault;
@@ -60,6 +60,7 @@ pub fn check_with(
     faults.extend(stack_covered(frame, context));
     faults.extend(asking_card(frame, context));
     faults.extend(asking_control(frame, context));
+    faults.extend(bare_words(frame, context));
     faults.extend(heading_sizes(frame, context));
     faults
 }

@@ -1,6 +1,8 @@
 //! The tree printout, locators, hit testing and the frame checks, on frames built by hand.
 
-use game_probe::agent::{FaceRetention, asking_card, asking_control, blank_cards, heading_sizes};
+use game_probe::agent::{
+    FaceRetention, asking_card, asking_control, bare_words, blank_cards, heading_sizes,
+};
 use game_table::table::Place;
 use game_table::table::labels::{LOADING, TAPPED};
 use glam::Vec2;
@@ -1192,6 +1194,62 @@ fn a_button_over_the_end_of_a_question_is_a_fault() {
         asking_control(&question_under_a_button(371.0), &context),
         []
     );
+}
+
+/// A dock's question that starts at `x`, beside the last permanent of the viewer's back row. The
+/// question's element has the bits `state`.
+fn question_by_a_planeswalker(x: f32, state: u32) -> Frame {
+    let row = Place::Card {
+        zone: ZoneName::Battlefield,
+        side: Side::YOU,
+        row: Some(RowName::Others),
+    };
+    let words = rect(x, 640.0, 200.0, 30.0);
+    let mut frame = Frame::with_capacity(4, 4, 4096);
+    let mut builder = FrameBuilder::new(
+        &mut frame,
+        Tier::Baseline,
+        crate::test_data::data().card.size(),
+    );
+    for spec in [
+        card("Kiora, Behemoth Beckoner", 13, row, 1078.0, 572.0, 5.0),
+        layer(
+            Role::Region,
+            "prompt",
+            100,
+            rect(1137.0, 667.0, 424.0, 146.0),
+        ),
+        layer(Role::Text, "Target a creature.", 101, words)
+            .parent(1)
+            .with(|e| e.state.0 |= StateBits::PASSES | state),
+    ] {
+        builder.resolved(spec.name, spec.element);
+    }
+    builder.line(2, words, 26.0, 0.0, false, "");
+    builder.finish();
+    frame
+}
+
+#[test]
+fn a_question_over_a_permanent_needs_something_drawn_behind_it() {
+    let context = regular_context();
+    assert_eq!(
+        summary(&bare_words(
+            &question_by_a_planeswalker(1100.0, 0),
+            &context
+        )),
+        one(
+            Rule::TextOverlap,
+            &[
+                "text \"Target a creature.\" #101",
+                "card \"Kiora, Behemoth Beckoner\" #13"
+            ],
+        )
+    );
+    let banded = question_by_a_planeswalker(1100.0, StateBits::PAINTED);
+    assert_eq!(bare_words(&banded, &context), []);
+    let clear = question_by_a_planeswalker(1300.0, 0);
+    assert_eq!(bare_words(&clear, &context), []);
 }
 
 /// A prompt with a title over a second text `gap` points below it, each one line of the given

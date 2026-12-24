@@ -71,6 +71,8 @@ pub(super) enum Details {
         /// Right edge of the viewer's step stops and the bottom row's other life totals, which the
         /// dock keeps clear.
         stops_right: Option<f32>,
+        /// Right edge of the viewer's back row, which the dock's title keeps clear.
+        back_row_right: Option<f32>,
         /// Whether the desktop game log column is open, which the table heading keeps clear of.
         log_open: bool,
         /// The words of the bar's "Shortcut" button, while the priority offers shortcuts.

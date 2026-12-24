@@ -10,6 +10,7 @@ use game_table::table::{Camera, Objects, PILE_IDS, PILE_SLOTS, PileShown};
 use kit_base::data::profiles::{Piece, SlotName};
 use kit_base::geometry::Rect;
 use kit_frame::frame::{ElementId, Role, ability_element};
+use kit_scene::hit::corner_bounds;
 use kit_ui::element::floats;
 use vellum_protocol::PlayerView;
 use vellum_protocol::protocol::{Side, ZoneName};
@@ -102,6 +103,30 @@ impl super::Client {
             }
         }
         Some(layout)
+    }
+
+    /// The right edge of the permanents in the viewer's back row, where the profile writes a
+    /// prompt's question in the desktop's dock. The dock's title is written right of it.
+    pub(super) fn back_row_right(&self) -> Option<f32> {
+        let table = self.show.table();
+        self.features.prompts.answerable_prompt()?;
+        if table.profile().data().hud.floating_prompt.is_some() {
+            return None;
+        }
+        let view = &self.show.latest()?.view;
+        let (objects, camera) = (self.show.latest_objects(), table.camera());
+        let (row_top, _) = game_hud::prompts::bar::back_row(table.profile(), self.layout_window());
+        view.objects
+            .iter()
+            .filter(|object| {
+                object.zone == ZoneName::Battlefield && object.table_side() == Side::YOU
+            })
+            .filter_map(|object| objects.card_pose(usize::from(object.slot.0)))
+            .map(|pose| corner_bounds(camera.card_box(&pose).0))
+            // The creatures stand above the row, with what is attached to them.
+            .filter(|card| card.bottom() > row_top)
+            .map(Rect::right)
+            .reduce(f32::max)
     }
 }
 

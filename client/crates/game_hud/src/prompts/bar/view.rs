@@ -11,7 +11,7 @@ use crate::hud::HudIn;
 use crate::hud::placement_scene::rect;
 use crate::prompts::number::inline_confirm;
 use crate::prompts::{Piles, bar_buttons, covers_table, holds_up};
-use kit_base::tokens::{shadow, size, type_style};
+use kit_base::tokens::{shadow, size, space, type_style};
 use kit_ui::element::{Align, Anchor, Element, LayerDepth, TextAlign, column, holder, row, text};
 use kit_ui::widgets::{self, icon_button, icons};
 
@@ -156,13 +156,20 @@ fn action_dock(
         .rev()
         .map(|b| dock_sized(super::heading::action_button(b, input.words, false)))
         .collect();
+    let shortcut = super::shortcut::label(prompt, input);
+    let rows = others.len() + usize::from(forward.is_some()) + usize::from(shortcut.is_some());
+    let below = rows as f32 * (size::BUTTON_HEIGHT + space::M)
+        + controls
+            .as_ref()
+            .map_or(0.0, |controls| controls.size.1 + space::M);
+    let clear = |words: Element| super::question::clear_back_row(words, below, input);
+    let (title, subtitle) = (title.map(clear), subtitle.map(clear));
     // The stepper for X, replicate or multikicker stands with its question over Cancel.
     let (above, below) = if inline.is_some() {
         (controls, None)
     } else {
         (None, controls)
     };
-    let shortcut = super::shortcut::label(prompt, input);
     let dock = bar_column(input.profile)
         .children(title)
         .children(subtitle)
