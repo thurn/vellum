@@ -171,7 +171,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_) => Msg::prompt_candidate_face_down(),
-                CastingOption::Fuse | CastingOption::Replicate(_)
+                CastingOption::Fuse | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
                 // No label until each mechanism is built and its words are chosen.
                 | CastingOption::Madness(_)
@@ -317,8 +317,10 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool) -> Msg {
     for part in cost.parts() {
         match *part {
             // The card renderer's rules text for the payment: card text, which is data.
-            CostPart::PayCounters(kind, n) => {
-                parts.push(Msg::literal(vellum_card::render::counter_payment(kind, n)));
+            CostPart::PayCounters(..) | CostPart::PayCountersX(_)
+                if let Some(paid) = vellum_card::render::own_counters_paid(part) =>
+            {
+                parts.push(Msg::literal(paid));
             }
             CostPart::This(CostAction::Tap) => parts.push(Msg::literal("{T}")),
             CostPart::This(CostAction::Sacrifice) => {

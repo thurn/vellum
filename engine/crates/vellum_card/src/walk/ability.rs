@@ -300,11 +300,14 @@ impl CostPart {
             | CostPart::Life(_)
             | CostPart::LifeX
             | CostPart::PayCounters(..)
+            | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
             | CostPart::DiscardHand
             | CostPart::DiscardAtRandom(_) => {}
             CostPart::Granter(_) => visit(Node::Objects(&Objects::Granter)),
-            CostPart::LifeFor(amount) | CostPart::GenericFor(amount) => amount.walk(visit),
+            CostPart::LifeFor(amount)
+            | CostPart::GenericFor(amount)
+            | CostPart::PayCountersFor(_, amount) => amount.walk(visit),
             CostPart::Chosen(action, chosen) => {
                 if let CostAction::PutCounters(kind, _) = action {
                     visit(Node::PlacedCounter(*kind));

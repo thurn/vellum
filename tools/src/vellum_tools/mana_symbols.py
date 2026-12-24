@@ -480,6 +480,10 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             # CR 107.14: "To pay {E}, a player removes one energy counter from themselves."
             words.append("Pay " + "{E}" * cast(int, part["count"]))
             continue
+        if part["action"] == "PayCountersX" and part["counter"] == "Energy":
+            # CR 107.3a: the X is announced as the ability is activated, "Pay X {E}".
+            words.append("Pay X {E}")
+            continue
         if part["action"] == "DiscardHand":
             words.append("Discard your hand")
             continue

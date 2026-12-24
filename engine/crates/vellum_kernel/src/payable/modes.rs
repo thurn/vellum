@@ -71,7 +71,7 @@ pub(super) fn check_modes(
                 || face.cost.phyrexian() != 0
                 || face.casting.iter().any(|option| {
                     option.cost().x != 0 || option.cost().phyrexian() != 0
-                        || matches!(option, vellum_card::CastingOption::Replicate(_))
+                        || matches!(option, vellum_card::CastingOption::Replicate { .. })
                 })))
         // A spell that chose no mode remembers none, so its modes would be asked for again after
         // its X.

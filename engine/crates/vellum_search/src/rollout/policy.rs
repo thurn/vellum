@@ -375,7 +375,7 @@ impl<L: Layout> Policy<'_, L> {
                 CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
                 | CastingOption::Additional { .. }
-                | CastingOption::Replicate(_)
+                | CastingOption::Replicate { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::Buyback(_)

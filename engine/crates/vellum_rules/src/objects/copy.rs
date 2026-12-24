@@ -491,7 +491,7 @@ fn retarget_copy<L: Layout>(
             copy,
             declaration,
             place,
-            casting::Itself::copy(qualities),
+            casting::Itself::copy(copy.spell().is_some(), qualities),
             i,
         );
         let kept = (crate::stack::retarget::is_empty(&others)

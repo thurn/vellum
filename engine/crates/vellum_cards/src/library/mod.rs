@@ -38,6 +38,7 @@ pub mod control_changes;
 pub mod copies;
 pub mod costs;
 pub mod counter_clauses;
+pub mod counter_costs;
 pub mod counters;
 pub mod counters_and_shields;
 pub mod counters_of;
@@ -110,6 +111,7 @@ pub mod remembered_turn;
 pub mod replaced_events;
 pub mod replaced_moves;
 pub mod replacement;
+pub mod replicate_counters;
 pub mod resolving_choices;
 pub mod retarget;
 pub mod roles;
@@ -146,6 +148,7 @@ pub mod turn_facts;
 pub mod turn_history;
 pub mod watched_player;
 pub mod x_costs;
+mod x_counters;
 pub mod zone_triggers;
 pub mod zones;
 
@@ -204,6 +207,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     copies::BY_CARD,
     costs::BY_CARD,
     counter_clauses::BY_CARD,
+    counter_costs::BY_CARD,
     counters::BY_CARD,
     counters_and_shields::BY_CARD,
     counters_of::BY_CARD,
@@ -269,6 +273,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     replaced_moves::BY_CARD,
     seasons::BY_CARD,
     replacement::BY_CARD,
+    replicate_counters::BY_CARD,
     resolving_choices::BY_CARD,
     retarget::BY_CARD,
     roles::BY_CARD,
@@ -310,6 +315,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     triggers::BY_CARD,
     turn::BY_CARD,
     x_costs::BY_CARD,
+    x_counters::BY_CARD,
     zone_triggers::BY_CARD,
     zones::BY_CARD,
 ];

@@ -457,13 +457,20 @@ pub(super) fn protection(protection: Protection, words: &Words) -> String {
 /// ([CR 702.1](https://yawgatog.com/resources/magic-rules/#R7021)).
 pub(super) fn keywords(keywords: Keywords) -> Vec<String> {
     let hexproof = keywords.hexproof_colors();
+    // The name of this constant leaves out what Oracle text says of the abilities.
+    let from_abilities = keywords.contains(Keywords::HEXPROOF_FROM_ABILITIES);
     let mut names = named(
-        keywords.minus(Keywords::hexproof_from(hexproof)),
+        keywords
+            .minus(Keywords::hexproof_from(hexproof))
+            .minus(Keywords::HEXPROOF_FROM_ABILITIES),
         Keywords::NAMED,
         Keywords::contains,
     );
     if !hexproof.is_empty() {
         names.push(hexproof_from(hexproof));
+    }
+    if from_abilities {
+        names.push("hexproof from activated and triggered abilities".to_owned());
     }
     // Oracle text lists indestructible after the other keywords: "hexproof and
     // indestructible", "deathtouch and indestructible".

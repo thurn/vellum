@@ -565,7 +565,7 @@ pub(super) fn finish<L: Layout>(
         graveyard::use_permission(s, t, sink, c.player)?;
     }
     if c.kind != CastKind::Activation && !c.replicates.is_zero() {
-        replicate::record_paid(s, t, c.replicates)?;
+        replicate::record_paid(s, t, sink, c.replicates)?;
     }
     if State::<L>::KEEPS_COMMAND_ZONE
         && c.from == Zone::Command

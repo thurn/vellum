@@ -6,13 +6,12 @@
 use crate::bitboard::Bitboard;
 use crate::card::{
     Ability, AbilityKind, CostAction, CostPart, FaceAbility, Keywords, Limit, ObjectAbility,
-    Timing, Types, Words,
+    TargetSpec, Timing, Types,
 };
-use crate::continuous::rule_change;
+use crate::continuous::rule_change::{self, CastProbe};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
-use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
@@ -24,10 +23,12 @@ use super::super::activation_payment::{self, ActivationPayment};
 use super::super::convoke;
 use super::super::owed;
 use super::super::parts;
-use super::super::targets::{Itself, targetable_through};
+use super::super::targets::{Itself, targetable_through, x::XTargets};
 use super::super::timing::{activated, sorcery_timing};
 use super::super::x_from_cost;
+use super::super::x_options::resources_cover_x;
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
+use super::resources::{ability_payable, player_resources_payable};
 use super::spent_by_cost;
 use super::{Failure, Situation, split_second};
 use crate::card::Measure;
@@ -205,7 +206,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return Some(Failure::Timing);
     }
     // Check the mana before finding targets.
-    let paid = activation_mana_payable(s, t, now, slot, ability, a)
+    let paid = activation_mana_payable(s, t, now, slot, ability, a, a.least_x().into())
         || (t.can(Capability::Phyrexian) && phyrexian_payable(s, t, player, slot, a));
     if !paid {
         return Some(Failure::Mana);
@@ -215,19 +216,79 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
             !super::costed::modes_targetable(s, t, modal, player, s.object_ref(slot))
         } else {
             // The targets of an X that the cost settles were found with that cost.
-            !a.takes_x_from_cost()
-                && !targetable_through(
-                    s,
-                    t,
-                    Some(a),
-                    player,
-                    Itself::default(),
-                    0,
-                    Some(s.object_ref(slot)),
-                    || s.ability_words(t, slot, ability),
-                )
+            !a.takes_x_from_cost() && !has_targets(s, t, now, slot, ability, a)
         })
     .then_some(Failure::Target)
+}
+
+/// Whether each target of `a`, an ability of the object in `slot`, has something legal to choose.
+/// A target X counts or compares with, as "with mana value X", may have it for some X and not
+/// for 0.
+#[inline]
+fn has_targets<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> bool {
+    if t.can(Capability::XTargets)
+        && a.cost().announces_x()
+        && a.targets().iter().any(TargetSpec::filled_by_x)
+    {
+        return some_x_has_targets(s, t, now, slot, ability, a);
+    }
+    targetable_through(
+        s,
+        t,
+        Some(a),
+        now.player,
+        Itself::default(),
+        0,
+        Some(s.object_ref(slot)),
+        || s.ability_words(t, slot, ability),
+    )
+}
+
+/// Whether some X the player can pay for gives each target of `a`, an ability of the object in
+/// `slot` with a target that X counts or compares with, something legal to choose: X is announced
+/// before the targets (see [CR 601.2c], which [CR 602.2b] applies to an ability), so the ability
+/// can be activated if any such X completes it.
+///
+/// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+/// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+#[cold]
+#[inline(never)]
+fn some_x_has_targets<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> bool {
+    let player = now.player;
+    let words = s.ability_words(t, slot, ability);
+    let source = Some(s.object_ref(slot));
+    let itself = Itself::default();
+    let Some(targets) = XTargets::of_ability(s, t, a, player, itself, source, words) else {
+        return false;
+    };
+    let least = u64::from(a.least_x());
+    // The mana for the least X was checked already, and only an {X} in it asks for more.
+    let payable = |x: u64| {
+        resources_cover_x(s, t, player, a.cost(), x)
+            && (x == least
+                || a.cost().mana.x == 0
+                || activation_mana_payable(s, t, now, slot, ability, a, x))
+    };
+    let probe = CastProbe::new();
+    (targets.boundaries(least).into_iter()).any(|x| {
+        targets
+            .allows(x, &probe, |_| Ok(payable(x)))
+            .unwrap_or(true)
+    })
 }
 
 /// Whether the ability's activation limit ([`Limit`]) and its "Activate only if" condition let
@@ -283,7 +344,8 @@ fn limit_allows<L: Layout>(
         })
 }
 
-/// Whether the activation can fund its mana and any part paid in place of generic mana.
+/// Whether the activation can fund its mana with `x` as its X, and any part paid in place of
+/// generic mana.
 #[inline]
 fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     s: &State<L>,
@@ -292,12 +354,13 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     slot: L::Slot,
     ability: ObjectAbility,
     a: &Ability,
+    x: u64,
 ) -> bool {
     let player = now.player;
     let Ok(cost) = super::super::costs::activation_mana(s, t, player, slot, a) else {
         return false;
     };
-    let cost = cost.with_x(a.least_x().into());
+    let cost = cost.with_x(x);
     // The activation's nonmana costs have already been checked. A zero mana cost needs
     // no source scan, even if some of its other costs consume potential mana sources.
     if cost.is_zero() {
@@ -311,12 +374,12 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let spent = spent_with_granter(s, t, slot, ability, a);
     // Only mana that a card remembers asks whether it pays for an equip ability.
     let equip = t.can(Capability::RemembersMana) && a.is_equip();
-    let life = owed::of_cost(t, a.cost(), a.least_x().into());
+    let life = owed::of_cost(t, a.cost(), x);
     let paying = mana::Paying::activating(s, t, slot, equip)
         .owing(life)
         .activating_ability(a);
     let substitute = if a.cost().chooses() {
-        parts::substitute(a.cost().parts(), a.least_x().into())
+        parts::substitute(a.cost().parts(), x)
     } else {
         None
     };
@@ -459,7 +522,7 @@ pub(super) fn phyrexian_activation_life<L: Layout>(
         return 0;
     }
     let now = Situation::<L, false>::of(player);
-    if activation_mana_payable(s, t, &now, slot, ability, a) {
+    if activation_mana_payable(s, t, &now, slot, ability, a, a.least_x().into()) {
         return 0;
     }
     phyrexian_symbols(s, t, player, slot, a).map_or(0, |symbols| 2 * symbols)
@@ -709,73 +772,4 @@ fn extra_activation_options<L: Layout, const TARGETS: bool>(
 #[inline(never)]
 fn graveyard_and_exile<L: Layout>(s: &State<L>, player: Seat) -> Bitboard<L::Slot> {
     s.zone(ZoneKey::Of(player, Zone::Graveyard)) | s.zone(ZoneKey::Of(player, Zone::Exile))
-}
-
-/// Whether `player` has the objects to pay every part of the cost of an ability of the object
-/// in `slot` that is paid with objects.
-fn ability_payable<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    parts: &'static [CostPart],
-    words: Words,
-) -> bool {
-    parts.iter().all(|part| match part {
-        CostPart::Chosen(action, chosen) => {
-            let chosen = parts::beside_source(*action, chosen, parts);
-            parts::payable_through(s, t, player, slot, *action, &chosen, words)
-        }
-        CostPart::Materials(chosen) => parts::materials_payable(s, t, player, slot, chosen, words),
-        CostPart::Behold(quality) => parts::behold_payable(s, t, player, slot, quality, words),
-        CostPart::This(_)
-        | CostPart::Loyalty(_)
-        | CostPart::Life(_)
-        | CostPart::LifeFor(_)
-        | CostPart::LifeX
-        | CostPart::GenericFor(_)
-        | CostPart::PayCounters(..)
-        | CostPart::OneOf(_)
-        | CostPart::Mill(_)
-        | CostPart::Choose(_)
-        | CostPart::DiscardHand
-        | CostPart::DiscardAtRandom(_)
-        // [`granter_payable`] says whether it is there.
-        | CostPart::Granter(_) => true,
-    })
-}
-
-/// Whether `player` can pay the parts that cost life or counters. [`life::can_pay`]
-/// checks payments of life (see [CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)): "If a
-/// cost or effect allows a player to pay an amount of life greater than 0, the player may do
-/// so only if their life total is greater than or equal to the amount of the payment."
-fn player_resources_payable<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    parts: &[CostPart],
-    least_x: u8,
-) -> bool {
-    parts.iter().all(|part| match part {
-        CostPart::LifeFor(_) | CostPart::GenericFor(_) => {
-            unreachable!("the card table refuses a cost the engine cannot pay")
-        }
-        CostPart::Life(n) => life::can_pay(s, t, player, *n),
-        // The least X may be; the X offered then stops at the player's life.
-        CostPart::LifeX => life::can_pay(s, t, player, least_x),
-        CostPart::PayCounters(kind, _) => {
-            parts::counter_parts_fit(s, t, player, *kind, || parts.iter())
-        }
-        CostPart::Mill(n) => parts::can_mill(s, player, *n),
-        CostPart::This(_)
-        | CostPart::Chosen(..)
-        | CostPart::Loyalty(_)
-        | CostPart::OneOf(_)
-        | CostPart::DiscardHand
-        | CostPart::Choose(_)
-        | CostPart::Materials(_)
-        | CostPart::DiscardAtRandom(_)
-        | CostPart::Behold(_)
-        | CostPart::Granter(_) => true,
-    })
 }

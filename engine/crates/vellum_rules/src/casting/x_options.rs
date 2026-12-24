@@ -12,16 +12,17 @@ use crate::continuous::rule_change;
 use crate::continuous::spell_cost::SpellCosts;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
-use crate::state::{Casting, StackEntry, StackItem, State};
+use crate::state::{Casting, CounterKind, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, spent_by_entry, total_cost, x_range_start};
 use super::graveyard;
 use super::parts;
 use super::steps::top;
-use super::targets::{Itself, costs as target_costs, targetable_through, x::XTargets};
+use super::targets::{Itself, costs as target_costs, x::XTargets};
 
 /// Upper bound for X search in `Large`, matching `Large::ManaSupply`'s `i64::MAX` cap.
 const MAX_X_CAP: u64 = i64::MAX as u64;
@@ -65,11 +66,10 @@ pub(super) fn x_options<L: Layout>(
         }
     };
     let payability = Payability::of(s, t, entry);
-    let life = life_beside_x(t, entry);
+    let resources = resources_taking_x(t, entry);
     let pay_at = |x: u64, raise: i64| -> Result<bool, Full> {
-        if let Some(beside) = life
-            && !L::Life::try_from_u64(x.saturating_add(beside))
-                .is_some_and(|life| crate::game::life::can_pay_total(s, t, c.player, life))
+        if let Some(cost) = resources
+            && !resources_cover_x(s, t, c.player, cost, x)
         {
             return Ok(false);
         }
@@ -117,29 +117,23 @@ pub(super) fn x_options<L: Layout>(
     {
         return exactly_x_options(s, t, c, *ability.cost(), least, |x| pay_at(x, 0));
     }
+    // An ability's targets that X counts or compares with leave the same gaps as a spell's, and
+    // an X larger than the number of legal targets can't be announced (see CR 601.2c, and see
+    // CR 602.2b, which applies it to an ability).
     if t.can(Capability::XTargets)
         && matches!(entry.item, StackItem::Activated { .. })
         && let Some(ability) = entry.ability_in(t)
-        && (ability.targets().iter()).any(vellum_card::TargetSpec::filled_by_x)
+        && let Some(targets) = XTargets::of_ability(
+            s,
+            t,
+            ability,
+            c.player,
+            Itself::top(entry),
+            entry.source(),
+            s.entry_words(entry),
+        )
     {
-        // "Each of X target creatures": an X larger than the number of legal targets can't be
-        // announced, as for a spell (see CR 601.2c, and see CR 602.2b, which applies it to an
-        // ability). A larger X never has more legal targets for itself.
-        let words = s.entry_words(entry);
-        return affordable_x_options::<L>(least, |x| {
-            let itself = Itself::top(entry);
-            Ok(pay_at(x, 0)?
-                && targetable_through(
-                    s,
-                    t,
-                    Some(ability),
-                    c.player,
-                    itself,
-                    x,
-                    entry.source(),
-                    || words,
-                ))
-        });
+        return targeted_x_options(&targets, least, pay_at);
     }
     let can_pay = |x| pay_at(x, 0);
     if t.rules_can_change_x_options()
@@ -150,19 +144,34 @@ pub(super) fn x_options<L: Layout>(
     affordable_x_options::<L>(least, can_pay)
 }
 
-/// The life the other parts of the activated ability `entry`'s cost take, where that cost takes X
-/// life too ([`CostPart::LifeX`]): X stops where the player's life does (see [CR 118.3]): "A
-/// player can't pay a cost without having the necessary resources to pay it fully."
-///
-/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+/// The cost of the activated ability `entry` where a part of it pays X of its player's own
+/// resources, "Pay X life" or "Pay X {E}".
 #[inline]
-fn life_beside_x<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<u64> {
+fn resources_taking_x<'a, L: Layout>(t: &'a GameTable, entry: &StackEntry<L>) -> Option<&'a Cost> {
     if !matches!(entry.item, StackItem::Activated { .. }) {
         return None;
     }
     let cost = entry.ability_in(t)?.cost();
-    cost.pays_x_life().then(|| {
-        (cost.parts().iter())
+    (cost.pays_x_life() || cost.pays_x_counters().is_some()).then_some(cost)
+}
+
+/// Whether `player` has the life and counters that the parts of `cost`, an activated ability's,
+/// take with `x` as its X, beside what its other parts take of each. So X stops where the
+/// player's life or counters do (see [CR 118.3]): "A player can't pay a cost without having the
+/// necessary resources to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(super) fn resources_cover_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: &Cost,
+    x: u64,
+) -> bool {
+    if cost.pays_x_life() {
+        let beside: u64 = (cost.parts().iter())
             .map(|part| {
                 if let CostPart::Life(n) = part {
                     u64::from(*n)
@@ -170,8 +179,45 @@ fn life_beside_x<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<u64>
                     0
                 }
             })
-            .sum()
-    })
+            .sum();
+        if !L::Life::try_from_u64(x.saturating_add(beside))
+            .is_some_and(|life| crate::game::life::can_pay_total(s, t, player, life))
+        {
+            return false;
+        }
+    }
+    (cost.pays_x_counters())
+        .is_none_or(|kind| counters_cover_x(s, t, player, cost.parts(), kind, x))
+}
+
+/// Whether `player` has `x` counters of `kind` to pay, beside those the fixed parts of the same
+/// kind take from the same supply (see [CR 118.3]).
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(super) fn counters_cover_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    parts: &[CostPart],
+    kind: CounterKind,
+    x: u64,
+) -> bool {
+    let fixed: u64 = parts
+        .iter()
+        .filter_map(|part| {
+            if let CostPart::PayCounters(k, n) = *part
+                && k == kind
+            {
+                Some(u64::from(n))
+            } else {
+                None
+            }
+        })
+        .sum();
+    let count = u32::try_from(x.saturating_add(fixed)).unwrap_or(u32::MAX);
+    parts::counter_payment_fits(s, t, player, kind, count)
 }
 
 /// Find the payable prefix of each interval with the same legal targets. Keep

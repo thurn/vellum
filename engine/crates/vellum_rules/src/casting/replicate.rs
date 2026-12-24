@@ -32,7 +32,9 @@
 //! Priority offers a single cast option for a spell with replicate. Once X and any Phyrexian
 //! payment are settled, casting computes the greatest number of times the replicate cost can
 //! be paid on top of the spell's cost and asks [`Purpose::Replicate`] over `0..=max` when
-//! `max > 0`. A game whose cards have no replicate option never reaches any of this
+//! `max > 0`. A replicate cost of counters, "Replicate—Pay {E}{E}{E}", is bounded by the
+//! counters the caster has and is paid as the spell becomes cast. A game whose cards have no
+//! replicate option never reaches any of this
 //! ([`Capability::Replicate`]).
 
 use vellum_card::Amount;
@@ -40,10 +42,11 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::memos::Memo;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::card::{CastingOption, Face, ManaCost, Prompt, Purpose};
+use crate::card::{CastingOption, CostPart, Face, ManaCost, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Large, Layout, Queue};
+use crate::replacement::event::Sink;
 use crate::state::{
     AbilityRef, CastStep, Casting, ObjectRef, StackEntry, StackItem, State, TriggeredAbility,
 };
@@ -95,7 +98,7 @@ fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
         .find(|(_, option)| {
             matches!(
                 option,
-                CastingOption::Replicate(_)
+                CastingOption::Replicate { .. }
                     | CastingOption::Multikicker(_)
                     | CastingOption::Squad(_)
             )
@@ -103,10 +106,11 @@ fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
 }
 
 /// Records the replicate, multikicker or squad option after its mana was paid so the stack
-/// keeps that choice after casting (CR 702.56a), and, for multikicker and squad, the number of
-/// times it was paid (CR 702.33c, CR 702.157a), which the spell and the permanent it becomes
-/// remember. Adding the
-/// option sooner would also charge it as an ordinary additional cost.
+/// keeps that choice after casting (CR 702.56a), pays a replicate cost of counters as many
+/// times as announced, once every other cost is paid (see CR 601.2h), and, for multikicker and
+/// squad, records the number of times it was paid (CR 702.33c, CR 702.157a), which the spell
+/// and the permanent it becomes remember. Adding the option sooner would also charge it as an
+/// ordinary additional cost.
 #[allow(
     clippy::disallowed_methods,
     reason = "looks up the paid option on the face of a completed cast"
@@ -116,15 +120,27 @@ fn repeated(face: &Face) -> Option<(usize, CastingOption)> {
 pub(super) fn record_paid<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     times: L::Count,
 ) -> Result<(), Full> {
     let entry = top(s);
+    let player = entry.controller();
     let (index, option) =
         repeated(t.def(entry.card()).face(entry.face())).expect("a spell paid replicate");
     let spell = entry.spell().expect("a spell").slot;
     s.record_paid_option(u8::try_from(index).expect("casting option indices fit in a byte"));
     if let CastingOption::Multikicker(_) | CastingOption::Squad(_) = option {
         s.remember(spell, Memo::Kicked(times))?;
+    }
+    if let CastingOption::Replicate {
+        parts: &[CostPart::PayCounters(kind, each)],
+        ..
+    } = option
+    {
+        let count = (times.to_u64().checked_mul(u64::from(each)))
+            .and_then(L::Count::try_from_u64)
+            .ok_or_else(Full::here)?;
+        super::parts::pay_player_counter_count(s, sink, player, kind, count);
     }
     Ok(())
 }
@@ -208,11 +224,15 @@ fn max_replicates<L: Layout>(
     c: &Casting<L>,
 ) -> Result<L::Count, Full> {
     let entry = top(s);
+    let counter_limit = counter_limit(s, t, entry);
     let payability = Payability::of(s, t, entry);
     let option_limit = <L::Queue<Opt<L>, OPTIONS> as Queue<_>>::CAPACITY
         .saturating_sub(1)
         .min(usize::from(u16::MAX));
     for count in 1..=option_limit as u64 + 1 {
+        if counter_limit.is_some_and(|limit| count > limit) {
+            return L::Count::try_from_u64(count - 1).ok_or_else(Full::here);
+        }
         let chosen = Casting {
             step: CastStep::TargetCount,
             replicates: L::Count::try_from_u64(count).ok_or_else(Full::here)?,
@@ -234,6 +254,49 @@ fn max_replicates<L: Layout>(
     }
     // The next payment is affordable, but the decision cannot hold all the answers.
     Err(Full::here())
+}
+
+/// How often the caster's counters pay `entry`'s replicate cost, if it is one of counters
+/// ([CR 702.56a]): what they have, less what the other parts of this cast take of the same
+/// kind, since "A player can't pay a cost without having the necessary resources to pay it
+/// fully" ([CR 118.3]). A replicate cost of mana has no such bound, and one of counters has no
+/// other, as its mana is nothing.
+///
+/// [CR 702.56a]: https://yawgatog.com/resources/magic-rules/#R70256a
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the costs of the face being cast"
+)]
+#[cold]
+#[inline(never)]
+fn counter_limit<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Option<u64> {
+    let StackItem::Spell {
+        card, face, costs, ..
+    } = entry.item
+    else {
+        return None;
+    };
+    let face = t.def(card).face(face);
+    let (_, option) = repeated(face)?;
+    let &[CostPart::PayCounters(kind, each)] = option.parts() else {
+        return None;
+    };
+    // The replicate option is not among `costs` until the cast is done, so these are the
+    // other payments.
+    let others: u64 = (face.cost_parts(costs, t.keyed_grants()))
+        .filter_map(|part| {
+            if let CostPart::PayCounters(other, n) = *part
+                && other == kind
+            {
+                Some(u64::from(n))
+            } else {
+                None
+            }
+        })
+        .sum();
+    let held = s.player_counters_of(entry.controller(), kind).to_u64();
+    held.saturating_sub(others).checked_div(u64::from(each))
 }
 
 /// Check a cost that exceeds Small's symbol widths before deciding whether to widen.

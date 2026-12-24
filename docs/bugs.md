@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **An activated ability with {X} and a target "with mana value X" was offered
+  only when 0 was a legal X.** Rydia, Summoner of Mist could not return a Saga
+  of mana value 5 with five lands, because the check that offers an ability
+  looked for a target at the least X alone, and the X chooser stopped at the
+  first X with no target. Spells already searched every X that has a target
+  (`XTargets` in `engine/crates/vellum_rules/src/casting/targets/x.rs`), and
+  activated abilities now use the same search. Guard: the scenario "Rydia
+  returns a Saga when only a larger X has a target".
+
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from
   red in response dealt no damage and still exiled its Equipment. The check on

@@ -183,6 +183,8 @@ pub(crate) fn parts_payable<L: Layout>(
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::PayCountersFor(..)
+        | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::Mill(_)

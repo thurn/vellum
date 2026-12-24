@@ -44,7 +44,7 @@ pub(super) fn choices<L: Layout>(
         let able = choose::candidates(s, t, c.player, itself(entry), objects, words);
         return Ok(collapse(s, able & !picked));
     }
-    let able = candidates_through(
+    let mut able = candidates_through(
         s,
         t,
         c.player,
@@ -53,6 +53,16 @@ pub(super) fn choices<L: Layout>(
         chosen,
         s.entry_words(entry),
     ) & !picked;
+    // A permanent that the same cost returns to a hand can't be sacrificed for it
+    // ([`super::beside_source`]).
+    if action == CostAction::Sacrifice
+        && c.kind == CastKind::Activation
+        && entry
+            .ability_in(t)
+            .is_some_and(|ability| ability.cost().does(CostAction::ReturnToHand))
+    {
+        able.remove(itself(entry));
+    }
     // Every permanent with a counter is offered: two that are alike stop being so once one has
     // given a counter, and the same one may give the next too.
     if super::among::removes(action).is_some() {

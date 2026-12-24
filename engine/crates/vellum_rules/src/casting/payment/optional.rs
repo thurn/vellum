@@ -8,7 +8,7 @@
 //!
 //! Implements: CR 107.3f
 
-use vellum_card::{Chosen, Cost, CostAction, CostPart, CounterKind, Measure};
+use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{UNLESS_LIFE, has_left, may_pay, may_pay_life, may_pay_mana_and_life};
@@ -69,7 +69,12 @@ pub(crate) fn may_pay_instruction<L: Layout>(
             none,
         )?,
         [CostPart::Life(n)] => may_pay_mana_and_life(game, resolution, player, cost.mana, n, none)?,
-        [CostPart::PayCounters(kind, count)] => return may_pay_counters(run, player, kind, count),
+        [CostPart::PayCounters(kind, count)] => {
+            return may_pay_counters(run, player, kind, count, none);
+        }
+        [CostPart::PayCountersFor(kind, amount)] => {
+            return may_pay_counters_for(run, player, kind, *amount, none);
+        }
         [part] if let Some(n) = part.evidence() => return may_collect_evidence(run, player, n),
         [part] if part.is_forage() => return forage::may_forage(run, player),
         [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
@@ -356,16 +361,44 @@ fn may_pay_x<L: Layout>(
     })
 }
 
-/// A player who can pay may remove their own counters (CR 118.12 and see CR 107.14). The
-/// outcome records whether they did, for a reflexive trigger.
-fn may_pay_counters<L: Layout>(
+/// A payment of as many counters of `kind` as `amount` says now, as "you may pay an amount of {E}
+/// equal to that card's mana value" and "unless you pay an amount of {E} equal to its mana value"
+/// ask for ([`CostPart::PayCountersFor`]). A player with fewer counters is not asked (see
+/// CR 118.3). An amount of 0 is asked for too, since "it's not automatically paid"
+/// (see [CR 118.5]).
+///
+/// [CR 118.5]: https://yawgatog.com/resources/magic-rules/#R1185
+#[cold]
+#[inline(never)]
+pub(super) fn may_pay_counters_for<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: crate::ids::Seat,
+    kind: CounterKind,
+    amount: Amount,
+    about: Bitboard<L::Slot>,
+) -> Result<Outcome<L>, Stop> {
+    let count = run.scene().amount(amount)?.to_u64();
+    if run.state().player_counters_of(player, kind).to_u64() < count {
+        return Ok(Outcome::NOTHING);
+    }
+    // The question keeps its count in a byte, and only a `Large` game has more counters.
+    let count = u8::try_from(count).map_err(|_| Full::here())?;
+    may_pay_counters(run, player, kind, count, about)
+}
+
+/// A player who can pay may remove their own counters (CR 118.12 and see CR 107.14). The question
+/// is about the objects `about`: none, or what the effect that a no lets happen would act on. The
+/// outcome records whether they paid, for an "if you do", an "unless" or a reflexive trigger.
+#[cold]
+#[inline(never)]
+pub(super) fn may_pay_counters<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
     kind: CounterKind,
     count: u8,
+    about: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
-    let none = Bitboard::EMPTY;
     if !super::super::parts::counter_payment_fits(
         game.state,
         game.table,
@@ -377,14 +410,14 @@ fn may_pay_counters<L: Layout>(
         resolution,
         player,
         Prompt::pay_counters(kind, count),
-        none,
+        about,
     )? {
         return Ok(Outcome::NOTHING);
     }
     super::super::parts::pay_player_counters(game.state, game.sink, player, kind, count);
     Ok(Outcome {
         did: true,
-        ..Outcome::of(none, u32::from(count))?
+        ..Outcome::of(Bitboard::EMPTY, u32::from(count))?
     })
 }
 

@@ -10,7 +10,10 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ConsignToMemory
-    .casting(&[CastingOption::Replicate(mana("{1}"))])
+    .casting(&[CastingOption::Replicate {
+        cost: mana("{1}"),
+        parts: &[],
+    }])
     .abilities(&[
         Ability::replicate(),
         Ability::spell()

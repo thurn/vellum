@@ -131,12 +131,13 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         ) => true,
-        // An activation's {Q} (see CR 107.6), its mill (see CR 701.17b), "Pay X life" and
-        // "Discard your hand": a spell's cost has none of them.
+        // An activation's {Q} (see CR 107.6), its mill (see CR 701.17b), "Pay X life", "Pay X
+        // {E}" and "Discard your hand": a spell's cost has none of them.
         // "Exert Basri" can always be paid (see CR 701.43b).
         CostPart::This(CostAction::Untap | CostAction::Exert)
         | CostPart::Mill(_)
         | CostPart::LifeX
+        | CostPart::PayCountersX(_)
         | CostPart::DiscardHand
         // "Exile X artifact cards from your graveyard", with the X announced for the ability
         // (see CR 107.3a).
@@ -216,11 +217,13 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             true
         }
         CostPart::OneOf(costs) => one_of_supported(costs, context),
-        // Only ward takes a discard at random, which its own effect pays.
+        // Only ward takes a discard at random, which its own effect pays, and only an effect asks
+        // for an amount that it works out.
         CostPart::This(_)
         | CostPart::Chosen(..)
         | CostPart::LifeFor(_)
         | CostPart::GenericFor(_)
+        | CostPart::PayCountersFor(..)
         | CostPart::Materials(_)
         | CostPart::Granter(_)
         | CostPart::DiscardAtRandom(_) => false,
@@ -250,6 +253,7 @@ fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
                         | CostPart::Granter(_)
                         | CostPart::Chosen(CostAction::RemoveCounter(_), _)
                         | CostPart::LifeX
+                        | CostPart::PayCountersX(_)
                         | CostPart::DiscardHand
                         | CostPart::This(
                             CostAction::RemoveCounter(None)
@@ -386,7 +390,13 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     one_choice(cost.parts())?;
     // The sacrifice follows mana payment. A second chosen part could spend the same
     // permanent and needs joint planning before either part can be offered. A card chosen from a
-    // hand or graveyard is never that permanent.
+    // hand or graveyard is never that permanent. With no mana to pay, a permanent the cost also
+    // returns to its owner's hand is only kept from being the one sacrificed.
+    let returns_beside = |part: &CostPart| {
+        *part == CostPart::RETURN_THIS
+            && cost.mana.is_zero()
+            && matches!(cost.measure(), Some(Measure::Count(_)))
+    };
     if a.cost().chosen_sacrifice().is_some()
         && let Some(conflict) = a
             .cost()
@@ -402,7 +412,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
                     CostPart::This(
                         CostAction::Sacrifice | CostAction::Exile | CostAction::ReturnToHand
                     )
-                )
+                ) && !returns_beside(part)
             })
             .or_else(|| {
                 a.cost()
@@ -475,6 +485,8 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
+        | CostPart::PayCountersFor(..)
+        | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
         | CostPart::DiscardHand

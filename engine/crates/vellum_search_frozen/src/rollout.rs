@@ -392,7 +392,7 @@ impl Policy<'_> {
                 CastingOption::Kicker { .. }
                 | CastingOption::Offspring(_)
                 | CastingOption::Additional { .. }
-                | CastingOption::Replicate(_)
+                | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }

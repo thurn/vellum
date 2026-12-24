@@ -72,6 +72,8 @@ fn append_for_ability(
     let pay_counters = ability.cost().parts().iter().find_map(|part| match *part {
         CostPart::PayCounters(kind, n)
         | CostPart::This(CostAction::RemoveCounters(Some(kind), n)) => Some((kind, n)),
+        // Enough for a target "with mana value X" of up to three.
+        CostPart::PayCountersX(kind) => Some((kind, 3)),
         CostPart::This(CostAction::RemoveCounter(Some(kind))) => Some((kind, 1)),
         CostPart::This(CostAction::RemoveCounter(None)) => Some((CounterKind::PlusOne, 1)),
         CostPart::This(CostAction::RemoveCounters(None, n)) => Some((CounterKind::PlusOne, n)),

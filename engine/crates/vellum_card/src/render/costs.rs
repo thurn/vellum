@@ -2,9 +2,13 @@
 //! or after "as an additional cost to cast this spell".
 
 mod blight;
+mod counters;
 
 use blight::blight_chosen;
 pub(super) use blight::blight_reminder;
+pub(super) use counters::paid;
+use counters::x_counter_payment;
+pub use counters::{counter_payment, own_counters_paid};
 
 use super::Ctx;
 use super::filters::{Kind, Noun, zone_name};
@@ -17,52 +21,6 @@ use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::ids::Zone;
 use crate::{AbilityKind, CounterKind, Objects, Words};
-
-/// Counter symbols for a payment, or the amount and kind for an unnamed symbol.
-pub fn counter_payment(kind: CounterKind, count: u8) -> String {
-    if kind == CounterKind::Energy {
-        "{E}".repeat(usize::from(count))
-    } else {
-        let name = kind.name();
-        counted(
-            count,
-            &format!("{name} counter"),
-            &format!("{name} counters"),
-        )
-    }
-}
-
-/// What a player pays for a cost an effect offers, as the object of "pay": "{4}", "2 life",
-/// "{E}{E}{E}", "{2} and 2 life". Mana comes first, then each part in the order printed.
-pub(super) fn paid(cost: Cost) -> String {
-    let mut paid = Vec::new();
-    if !cost.mana.is_zero() || cost.parts().is_empty() {
-        paid.push(mana_text(cost.mana));
-    }
-    for part in cost.parts() {
-        paid.push(match *part {
-            CostPart::Life(n) => format!("{n} life"),
-            CostPart::PayCounters(kind, n) => counter_payment(kind, n),
-            CostPart::This(_)
-            | CostPart::LifeFor(_)
-            | CostPart::LifeX
-            | CostPart::GenericFor(_)
-            | CostPart::Chosen(..)
-            | CostPart::Loyalty(_)
-            | CostPart::OneOf(_)
-            | CostPart::DiscardHand
-            | CostPart::Mill(_)
-            | CostPart::Choose(_)
-            | CostPart::Materials(_)
-            | CostPart::DiscardAtRandom(_)
-            | CostPart::Granter(_)
-            | CostPart::Behold(_) => {
-                unreachable!("the load check accepts only mana, life and counters")
-            }
-        });
-    }
-    super::words::list(&paid, "and")
-}
 
 impl Ctx {
     /// As much generic mana as `amount` says: "{1} for each card in your graveyard", or "{X},
@@ -439,6 +397,8 @@ impl Ctx {
             CostPart::GenericFor(&amount) => format!("pay {}", self.generic_for(amount)),
             // "Pay {E}{E}: Put an exalted counter on target creature you control."
             CostPart::PayCounters(kind, n) => format!("pay {}", counter_payment(kind, n)),
+            CostPart::PayCountersFor(kind, &amount) => self.pay_counters_for(kind, amount),
+            CostPart::PayCountersX(kind) => format!("pay {}", x_counter_payment(kind)),
             CostPart::DiscardHand => "discard your hand".to_owned(),
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),

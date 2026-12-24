@@ -43,6 +43,7 @@ mod payment;
 mod preparation;
 mod reduced_cost;
 mod refusal;
+mod resources;
 pub(super) mod special;
 mod spell_costs;
 mod spent;

@@ -91,12 +91,12 @@ pub(crate) struct Itself<L: Layout = Small> {
     triggered_on: Option<ObjectRef<L>>,
 }
 
-/// The face elected before the card moves to the stack, or the colors and card types of a copy
-/// before it has an object of its own.
+/// The face elected before the card moves to the stack, or what marks a copy of a spell before
+/// it has an object of its own: its colors and card types, if they are read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SpellPreview {
     Cast(FaceIx),
-    Copy(Colors, Types),
+    Copy(Option<(Colors, Types)>),
 }
 
 /// Nothing on the stack yet: an ability being activated, or a copy being made.
@@ -159,13 +159,19 @@ impl<L: Layout> Itself<L> {
         }
     }
 
-    /// A copy of a spell with these colors and card types, if they are read, before it is on the stack:
-    /// no candidate itself, and every entry on the stack is below it.
-    pub(crate) fn copy(qualities: Option<(Colors, Types)>) -> Itself<L> {
+    /// A copy of a spell or of an ability before it is on the stack: no candidate itself, and
+    /// every entry on the stack is below it. `spell` says which it copies, and `qualities` are
+    /// the colors and card types of a copied spell, if they are read.
+    pub(crate) fn copy(spell: bool, qualities: Option<(Colors, Types)>) -> Itself<L> {
         Itself {
-            preview: qualities.map(|(colors, types)| SpellPreview::Copy(colors, types)),
+            preview: spell.then_some(SpellPreview::Copy(qualities)),
             ..Itself::default()
         }
+    }
+
+    /// Whether an ability chooses or checks these targets, not a spell or a copy of one.
+    fn is_ability(&self) -> bool {
+        self.spell.is_none() && !matches!(self.preview, Some(SpellPreview::Copy(_)))
     }
 
     /// `entry`, at `place` on the stack, whose targets a resolving effect changes: never its own

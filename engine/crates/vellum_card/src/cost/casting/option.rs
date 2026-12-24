@@ -145,8 +145,15 @@ pub enum CastingOption {
     /// the spell has any targets, you may choose new targets for any of the copies.'" The face
     /// lists [`crate::Ability::replicate`] for the cast trigger.
     ///
+    /// The cost is mana, `cost`, with no `parts`, or one payment of the caster's counters in
+    /// `parts` with no mana: "Replicate—Pay {E}{E}{E}". Either is what one payment costs, so
+    /// casting pays it as many times as the caster announced, never once for the option.
+    ///
     /// [CR 702.56a]: https://yawgatog.com/resources/magic-rules/#R70256a
-    Replicate(ManaCost),
+    Replicate {
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    },
     /// Madness ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "'Madness [cost]' means 'If a player
     /// would discard this card, that player discards it, but exiles it instead of putting it
     /// into their graveyard' and 'When this card is exiled this way, its owner may cast it by
@@ -390,7 +397,7 @@ impl CastingOption {
             }
             CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
-            | CastingOption::Replicate(_)
+            | CastingOption::Replicate { .. }
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Rewritten { .. }
@@ -450,7 +457,7 @@ impl CastingOption {
             }
             CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
-            | CastingOption::Replicate(_)
+            | CastingOption::Replicate { .. }
             | CastingOption::ReducingSacrifice { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Evoke { .. }
@@ -505,7 +512,7 @@ impl CastingOption {
         Some(match self {
             CastingOption::Kicker { .. } | CastingOption::Multikicker(_) => CastingKind::Kicker,
             CastingOption::Offspring(_) => CastingKind::Offspring,
-            CastingOption::Replicate(_) => CastingKind::Replicate,
+            CastingOption::Replicate { .. } => CastingKind::Replicate,
             CastingOption::Impending { .. } => CastingKind::Impending,
             CastingOption::Rewritten { keyword, .. } => return keyword.kind(),
             CastingOption::Evoke { .. } => CastingKind::Evoke,
@@ -573,7 +580,7 @@ impl CastingOption {
             | CastingOption::Warp { .. }
             | CastingOption::Miracle(_)
             | CastingOption::Flashback { .. }
-            | CastingOption::Replicate(_)
+            | CastingOption::Replicate { .. }
             | CastingOption::Madness(_)
             | CastingOption::Foretell(_)
             | CastingOption::Blitz { .. }

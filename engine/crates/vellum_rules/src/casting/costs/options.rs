@@ -197,7 +197,7 @@ pub(super) fn option_sets_for<
                 | CastingOption::Fuse
                 | CastingOption::Miracle(_)
                 | CastingOption::Madness(_)
-                | CastingOption::Replicate(_)
+                | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_) => {

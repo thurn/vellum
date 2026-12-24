@@ -77,6 +77,8 @@ impl CostPart {
             | Self::GenericFor(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
+            | Self::PayCountersFor(..)
+            | Self::PayCountersX(_)
             | Self::Mill(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
@@ -102,6 +104,8 @@ impl CostPart {
             | Self::GenericFor(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
+            | Self::PayCountersFor(..)
+            | Self::PayCountersX(_)
             | Self::Mill(_)
             | Self::Choose(_)
             | Self::Behold(_)
@@ -157,6 +161,8 @@ impl CostPart {
             | Self::OneOf(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
+            | Self::PayCountersFor(..)
+            | Self::PayCountersX(_)
             | Self::Mill(_)
             | Self::Choose(_)
             | Self::Materials(_)
@@ -637,6 +643,8 @@ impl CostPart {
             | Self::GenericFor(_)
             | Self::DiscardHand
             | Self::PayCounters(..)
+            | Self::PayCountersFor(..)
+            | Self::PayCountersX(_)
             | Self::Mill(_)
             | Self::Choose(_)
             | Self::Materials(_)

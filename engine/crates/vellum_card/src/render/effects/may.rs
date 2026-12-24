@@ -9,7 +9,7 @@ use crate::cost::{Cost, CostAction, CostPart};
 use crate::effect::{Amount, Effect, Players};
 
 impl Ctx {
-    /// "You may pay {1}", "you may collect evidence 3" (CR 701.59a), "you may tap two untapped
+    /// "You may pay {1}", "you may pay an amount of {E} equal to that card's mana value", "you may collect evidence 3" (CR 701.59a), "you may tap two untapped
     /// creatures and/or Treasures you control", "you may sacrifice three other nonland permanents",
     /// "you may exile two cards from your graveyard", or "you may pay {4}{U}{U}{B}{B} and exile
     /// eight cards from your graveyard".
@@ -35,6 +35,9 @@ impl Ctx {
                     let mana = super::super::words::mana_text(cost.mana);
                     (("pay", "pays"), format!("{mana} and exile {cards}"))
                 }
+            }
+            [CostPart::PayCountersFor(kind, amount)] => {
+                (("pay", "pays"), self.counters_for(*kind, **amount))
             }
             _ => (("pay", "pays"), super::super::costs::paid(cost)),
         };

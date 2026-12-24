@@ -17,7 +17,8 @@ use crate::table::{Capability, GameTable};
 
 /// Whether the player can cover the parts payable in this kind of counter.
 /// Each part draws on the same supply (see CR 118.3: "A player can't pay a cost without
-/// having the necessary resources to pay it fully.").
+/// having the necessary resources to pay it fully."). A "Pay X" part counts as 0, since X may be
+/// 0: `casting::x_options` stops X at what these parts leave.
 #[cold]
 #[inline(never)]
 pub(crate) fn counter_parts_fit<'a, L: Layout, I: Iterator<Item = &'a CostPart>>(
@@ -108,6 +109,13 @@ pub(super) fn pay_with_player<L: Layout>(
             pay_player_counters(s, sink, player, kind, n);
             return Ok(());
         }
+        // X was announced as the ability was activated, and is no more than its controller's
+        // counters ([`crate::casting::x_options`]).
+        CostPart::PayCountersX(kind) => {
+            let count = top(s).x;
+            pay_player_counter_count(s, sink, player, kind, count);
+            return Ok(());
+        }
         CostPart::DiscardHand => return mana::discard_hand(s, t, sink, player),
         CostPart::Life(n) => L::Life::from(n),
         // X was announced as the ability was activated, and is no more than its controller's
@@ -117,6 +125,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::Chosen(..)
         | CostPart::Loyalty(_)
         | CostPart::LifeFor(_)
+        | CostPart::PayCountersFor(..)
         | CostPart::GenericFor(_)
         | CostPart::OneOf(_)
         | CostPart::Choose(_)

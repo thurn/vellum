@@ -1,7 +1,10 @@
 //! Neighbouring values of instructions that may be done, or done again.
 
-use vellum_card::{AbilityIx, Amount, Condition, DieResult, Effect, Objects, Players, Stop};
+use vellum_card::{
+    AbilityIx, Amount, Condition, Cost, CostPart, DieResult, Effect, Objects, Players, Stop,
+};
 
+use super::super::super::costs::unsigned;
 use super::super::super::{here, operands};
 use super::super::accepted;
 use super::{Kind, amounts, chooser, leak, leak_slice, objects, players};
@@ -39,6 +42,45 @@ pub(super) fn delay(
             Kind::SequenceStep,
             "omit the delay".to_owned(),
             Effect::NOTHING,
+        );
+    }
+}
+
+/// An [`Effect::Unless`]'s neighbours: the effect with no way to stop it, and another amount to pay
+/// where the cost is an amount or a number of the payer's own counters.
+pub(super) fn unless(
+    effect: &'static Effect,
+    player: Players,
+    cost: Cost,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(Kind::Unless, "without the unless".to_owned(), *effect);
+    let costs: Vec<(String, CostPart)> = match *cost.parts() {
+        // "Pays {1} for each card in your graveyard": another amount.
+        [CostPart::GenericFor(amount)] => amounts(*amount)
+            .into_iter()
+            .map(|(name, amount)| (name, CostPart::GenericFor(leak(amount))))
+            .collect(),
+        [CostPart::PayCountersFor(kind, amount)] => amounts(*amount)
+            .into_iter()
+            .map(|(name, amount)| (name, CostPart::PayCountersFor(kind, leak(amount))))
+            .collect(),
+        [CostPart::PayCounters(kind, n)] => unsigned(n)
+            .filter(|&n| n > 0)
+            .map(|n| (n.to_string(), CostPart::PayCounters(kind, n)))
+            .collect(),
+        _ => Vec::new(),
+    };
+    for (name, part) in costs {
+        let cost = Cost::part(leak(part));
+        add(
+            Kind::Amount,
+            name,
+            Effect::Unless {
+                effect,
+                player,
+                cost,
+            },
         );
     }
 }
