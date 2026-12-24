@@ -7,8 +7,9 @@ import re
 from .amounts import amount
 from .build import Build, Scope, Target
 from .costs import mana_cost
-from .node import Node, Unsupported, fixed, tag
+from .node import Node, Unsupported, fixed, node_kind, tag
 from .registry import DURATIONS, EFFECTS, Reader, Registry, duration_key
+from .target_counts import TargetCounts
 from .targets import target
 
 __all__ = ["EFFECTS", "Reader", "Registry", "effect"]
@@ -34,26 +35,28 @@ def effect(
     code: Node,
     build: Build,
     duration: object,
-    up_to: int = 0,
+    up_to: TargetCounts | None = None,
     keyword: str = "",
     *,
-    all_players: bool = False,
-    distribute: object = None,
-    multi_target: object = None,
+    all_players: str | None = None,
 ) -> str:
     """The `Effect` expression of an effect node. A reader of a targeted effect adds the
     target's TargetSpec to `build`."""
     kind = code.take("type")
     if not isinstance(kind, str):
         raise Unsupported(f"effect.type: unsupported value {kind!r}")
+    distribute = up_to.distribute if up_to is not None else None
     if distribute is not None and kind not in ("DealDamage", "PutCounter"):
         raise Unsupported(
             f"ability.distribute: unsupported on {kind}", f"distribute:{kind}"
         )
     reader = EFFECTS.reader(kind)
-    if up_to > 1 and kind != "Pump":
-        raise Unsupported(f"ability.multi_target: unsupported on {kind}")
-    build.scope = Scope(duration, up_to, keyword, all_players, distribute, multi_target)
+    if up_to is not None and distribute is None and up_to.most != 1 and kind != "Pump":
+        raise Unsupported(
+            f"ability.multi_target: unsupported on {kind}",
+            node_kind("ability.multi_target", kind),
+        )
+    build.scope = Scope(duration, up_to, keyword, all_players)
     build.consumer = kind
     target_tag = tag(code.fields.get("target")) or ""
     destination = code.fields.get("destination")
@@ -72,7 +75,7 @@ def affected(code: Node, build: Build, kind: str) -> Target:
     scope = build.scope
     if scope.all_players:
         code.expect("target", None)
-        result = Target(players="each_player()")
+        result = Target(players=scope.all_players)
     else:
         result = target(code.take("target"), build, scope.up_to)
     build.subject = result

@@ -144,7 +144,7 @@ def sacrifice(code: Node, build: Build) -> str:
     if controller is not None:
         players = SACRIFICERS.reader(controller)(build, count)
     else:
-        players = "each_player()" if scope.all_players else "you()"
+        players = scope.all_players or "you()"
     return f"sacrifice_chosen({players}, {filter_}, {count})"
 
 

@@ -16,6 +16,7 @@ from typing import cast
 from .build import Build, Target
 from .node import Json, Node, Unsupported, items, number
 from .registry import CONDITIONS, QUANTITIES, TARGETS, Reader
+from .target_counts import TargetCounts
 from .targets import filter_of, take_another
 
 # Effects whose result a later "that many" reads: the cards drawn, discarded or milled, the
@@ -313,7 +314,7 @@ def tracked_size(node: Node, build: Build) -> str:
     return "Amount::Count(&those())"
 
 
-def tracked_set(node: Node, build: Build, up_to: int) -> Target:
+def tracked_set(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     """`target:TrackedSet`: "those cards", the objects an earlier instruction took."""
     if not any(step in MOVING for step in build.chain):
         raise reject("target:TrackedSet", "no earlier instruction made a set")

@@ -9,6 +9,7 @@ from typing import cast
 
 from .. import set_groups
 from .node import Json, Unsupported
+from .target_counts import TargetCounts
 
 # A predicate over (Phase field, raw node) that a keyword reader adds to `Build.drops`.
 Drop = Callable[[str, Json], bool]
@@ -131,15 +132,38 @@ class Target:
 @dataclass(frozen=True)
 class Scope:
     """What `effects.effect` was told about the effect being read: the ability's
-    `duration`, the most an optional target set may hold, the keyword a pump shares
-    with its targets, and whether `player_scope` makes the effect act on each player."""
+    `duration`, how many targets it has when that is not exactly one, the keyword a pump
+    shares with its targets, and the `Players` expression of the players that
+    `player_scope` makes follow the instruction, or None for the controller."""
 
     duration: object = None
-    up_to: int = 0
+    up_to: TargetCounts | None = None
     keyword: str = ""
-    all_players: bool = False
-    distribute: object = None
-    multi_target: object = None
+    all_players: str | None = None
+
+    @property
+    def distribute(self) -> object:
+        """What is divided among the targets, or None."""
+        return self.up_to.distribute if self.up_to is not None else None
+
+
+@dataclass(frozen=True)
+class Link:
+    """The ability node, or later link of a sub-ability chain, whose field an
+    `ABILITY_FIELDS` reader reads."""
+
+    # The whole raw node.
+    raw: object
+    # Its Phase `kind`: "Spell" or "Activated".
+    kind: object
+    # Whether it is a later link of a chain, and not the ability itself.
+    later: bool
+    # The builder of the triggered ability it belongs to, or "".
+    trigger: str
+    # The Phase `type` of its effect.
+    effect: object
+    # The raw next link of the chain, or None.
+    next: object
 
 
 @dataclass

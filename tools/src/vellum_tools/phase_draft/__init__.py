@@ -13,6 +13,8 @@ import importlib
 import importlib.util
 
 from . import (
+    ability_conditions,
+    ability_fields,
     amounts,
     build,
     card,
@@ -24,13 +26,18 @@ from . import (
     effects_zones,
     keywords,
     node,
+    library_search,
+    mana_abilities,
+    player_scopes,
     registry,
     statics,
     statics_rules,
+    target_counts,
+    target_numbers,
     targets,
     triggers,
 )
-from .build import Ability, Build, Scope, Target
+from .build import Ability, Build, Link, Scope, Target
 from .compose import ability, replacement
 from .node import (
     BASIC_LAND_COLORS,
@@ -61,6 +68,7 @@ __all__ = [
     "Ability",
     "Build",
     "Json",
+    "Link",
     "Node",
     "Registry",
     "RegistryError",
@@ -68,6 +76,8 @@ __all__ = [
     "Target",
     "Unsupported",
     "ability",
+    "ability_conditions",
+    "ability_fields",
     "amounts",
     "bridge",
     "build",
@@ -82,13 +92,18 @@ __all__ = [
     "is_tag_kind",
     "items",
     "keywords",
+    "library_search",
+    "mana_abilities",
     "node",
     "node_kind",
     "number",
+    "player_scopes",
     "registry",
     "replacement",
     "statics",
     "statics_rules",
+    "target_counts",
+    "target_numbers",
     "targets",
     "triggered",
     "triggers",

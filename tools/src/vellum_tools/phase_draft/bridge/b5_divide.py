@@ -80,19 +80,12 @@ def read_distribute(value: object, expected: str) -> None:
     node.finish()
 
 
-def read_multi_target(value: object) -> tuple[int, int | None] | None:
-    """Consumes `ability.multi_target`, returning `(min, max)` or `None` when absent."""
-    if value is None:
+def stated_range(build: Build) -> tuple[int, int | None] | None:
+    """The `(min, max)` of the ability's `multi_target`, or None when it has none."""
+    counts = build.scope.up_to
+    if counts is None or not counts.stated:
         return None
-    node = Node(value, "ability.multi_target")
-    minimum = node.take("min")
-    maximum = node.take("max")
-    node.finish()
-    if minimum is not None and (type(minimum) is not int or minimum < 0):
-        raise Unsupported("ability.multi_target.min: expected a nonnegative integer")
-    if maximum is not None and (type(maximum) is not int or maximum < 1):
-        raise Unsupported("ability.multi_target.max: expected a positive integer")
-    return (0 if minimum is None else minimum, maximum)
+    return counts.least, counts.most
 
 
 def is_x(value: object) -> bool:
@@ -203,7 +196,7 @@ def wrap_deal_damage(fallback: Reader) -> Reader:
                 "distribute:Damage",
             )
         read_distribute(scope.distribute, "Damage")
-        multi = read_multi_target(scope.multi_target)
+        multi = stated_range(build)
         raw_amount = code.take("amount")
         raw_target = code.take("target")
         if is_x(raw_amount):
@@ -237,7 +230,7 @@ def wrap_put_counter(fallback: Reader) -> Reader:
                 "distribute:Counters",
             )
         read_distribute(scope.distribute, "Counters")
-        multi = read_multi_target(scope.multi_target)
+        multi = stated_range(build)
         counter_type = code.take("counter_type")
         if not isinstance(counter_type, str) or counter_type not in COUNTER_KINDS:
             raise Unsupported(

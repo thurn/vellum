@@ -43,6 +43,15 @@ def test_a_missing_key_raises_unsupported_with_its_node_kind() -> None:
     assert raised.value.node_kind == ""
 
 
+def test_an_ability_field_needs_a_place_in_the_wrapper_order() -> None:
+    fields = registry.AbilityFieldRegistry()
+    with pytest.raises(registry.RegistryError, match="ABILITY_FIELD_ORDER"):
+        fields.register("not_a_phase_field", lambda value, build, link: None)
+    order = registry.ABILITY_FIELD_ORDER
+    assert len(order) == len(set(order))
+    assert set(registry.ABILITY_FIELDS) <= set(order)
+
+
 def test_every_registry_is_filled_or_left_to_bridge_modules() -> None:
     import vellum_tools.phase_draft.bridge as bridge
 

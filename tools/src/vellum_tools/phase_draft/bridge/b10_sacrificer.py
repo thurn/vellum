@@ -91,7 +91,7 @@ def scoped(build: Build, count: int) -> str:
     if not re.search(verb, build.description, re.IGNORECASE):
         raise refused("ScopedPlayer", "where the text does not say that player")
     try:
-        subject = triggering_player(Node({}, "target"), build, 0)
+        subject = triggering_player(Node({}, "target"), build, None)
     except Unsupported as error:
         raise refused("ScopedPlayer", "of an unknown trigger") from error
     if subject != THAT_PLAYER:

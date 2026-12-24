@@ -84,15 +84,15 @@ def test_a_parent_target_names_the_damaged_creature_only_under_a_creature_recipi
     build = Build()
     parent = {"type": "ParentTarget"}
     build.description = str(trigger("voracious cobra")[0]["description"])
-    target = b1_damage_trigger.parent_target(Node(parent, "target"), build, 0)
+    target = b1_damage_trigger.parent_target(Node(parent, "target"), build, None)
     assert target.objects == "that_card()"
     build.description = str(trigger("abyssal specter")[0]["description"])
     with pytest.raises(Unsupported) as raised:
-        b1_damage_trigger.parent_target(Node(parent, "target"), build, 0)
+        b1_damage_trigger.parent_target(Node(parent, "target"), build, None)
     assert raised.value.node_kind == "target:ParentTarget@DamageDone"
     build.description = "When this creature enters, destroy target creature."
     with pytest.raises(Unsupported) as raised:
-        b1_damage_trigger.parent_target(Node(parent, "target"), build, 0)
+        b1_damage_trigger.parent_target(Node(parent, "target"), build, None)
     assert raised.value.node_kind == "target:ParentTarget@NoTarget"
 
 
@@ -113,7 +113,7 @@ def parent_kind(card: str, targets: int = 1, moved: str = "") -> str:
     build.moved = moved
     with pytest.raises(Unsupported) as raised:
         b1_damage_trigger.parent_target(
-            Node({"type": "ParentTarget"}, "target"), build, 0
+            Node({"type": "ParentTarget"}, "target"), build, None
         )
     return raised.value.node_kind
 
@@ -132,7 +132,7 @@ def test_a_parent_target_is_the_one_target_when_the_text_says_it_stays(
 ) -> None:
     build, _ = spell_reading(card)
     target = b1_damage_trigger.parent_target(
-        Node({"type": "ParentTarget"}, "target"), build, 0
+        Node({"type": "ParentTarget"}, "target"), build, None
     )
     assert target.objects == "target()"
 
@@ -231,7 +231,7 @@ def untargeted(
 
 def untargeted_objects(build: Build) -> str:
     return b1_damage_trigger.parent_target(
-        Node({"type": "ParentTarget"}, "target"), build, 0
+        Node({"type": "ParentTarget"}, "target"), build, None
     ).objects
 
 

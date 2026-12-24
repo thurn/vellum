@@ -25,9 +25,11 @@ import re
 from typing import cast
 
 from ..build import Build, Target
-from ..compose import PARENT_REFERENCE, ability, says_you_may
+from ..compose import ability, says_you_may
 from ..node import Json, Node, Unsupported, items, tag
 from ..registry import TARGET_HEADS
+from ..target_counts import TargetCounts
+from ..target_numbers import PARENT_REFERENCE
 from ..targets import ANOTHER, target
 
 PARENT = {"type": "ParentTarget"}
@@ -221,7 +223,7 @@ def leading_target(
     build: Build,
     child: object,
     duration: object,
-    up_to: int,
+    up_to: TargetCounts | None,
     optional: bool,
     test: str,
 ) -> tuple[str, ...] | None:

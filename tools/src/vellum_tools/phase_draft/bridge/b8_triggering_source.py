@@ -28,6 +28,7 @@ from ..build import Build, Target
 from ..effects import change_zone as _  # noqa: F401  (registers `ChangeZone` first)
 from ..node import Node, Unsupported, tag
 from ..registry import EFFECTS, TARGETS, Reader
+from ..target_counts import TargetCounts
 
 KEY = "TriggeringSource"
 
@@ -79,7 +80,7 @@ def found_object(objects: str) -> Target:
     return Target(objects=objects, kind="Parent")
 
 
-def triggering_source(node: Node, build: Build, up_to: int) -> Target:
+def triggering_source(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     mode = build.trigger_mode
     found = OPENING.match(build.description)
     if up_to or not mode or found is None:

@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import cast
 
+from .ability_conditions import gate, gated
 from .build import Ability, Build
-from .compose import gate, gated
 from .node import Json, Node, Unsupported, tag
 from . import amounts
 from .registry import (

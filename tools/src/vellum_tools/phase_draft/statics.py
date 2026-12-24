@@ -18,7 +18,7 @@ from .. import catalogs
 from .amounts import condition as read_condition
 from .build import Ability, Build
 from .compose import ability as read_ability
-from .compose import gate, gated
+from .ability_conditions import gate, gated
 from .node import COLORS, TYPES, Node, Unsupported, items, node_kind, number, tag
 from .registry import (
     CONDITIONS,

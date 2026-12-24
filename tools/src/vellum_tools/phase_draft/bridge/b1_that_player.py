@@ -32,6 +32,7 @@ import re
 from ..build import Build, Target
 from ..node import Node, Unsupported
 from ..registry import TARGETS
+from ..target_counts import TargetCounts
 
 THAT_PLAYER: Target = Target(players="that_player()")
 CONTROLLER: Target = Target(players="Players::ControllerOf(that_card())")
@@ -73,7 +74,7 @@ OTHER_PLAYER: re.Pattern[str] = re.compile(
 )
 
 
-def triggering_player(node: Node, build: Build, up_to: int) -> Target:
+def triggering_player(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     text = build.description
     for opening, result in (
         (STEP, THAT_PLAYER),

@@ -7,6 +7,7 @@ import re
 
 from .build import Build
 from .node import Node, Unsupported, tag
+from .target_counts import TargetCounts
 from .targets import target as read_target
 
 # The opening of a sentence whose first link only names its target, after an activation cost.
@@ -20,7 +21,7 @@ def read_head(
     build: Build,
     child: object,
     duration: object,
-    up_to: int,
+    up_to: TargetCounts | None,
     optional: bool,
     test: str,
 ) -> None:

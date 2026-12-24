@@ -33,6 +33,7 @@ from ..build import Ability, Build, Target
 from ..compose import ability
 from ..node import Node, Unsupported, tag
 from ..registry import TARGETS, TRIGGERS
+from ..target_counts import TargetCounts
 from ..trigger_events import subject
 
 DEALING: dict[str, tuple[str, str]] = {
@@ -221,7 +222,7 @@ def untargeted_parent(build: Build) -> Target | None:
     return None
 
 
-def parent_target(node: Node, build: Build, up_to: int) -> Target:
+def parent_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     """`ParentTarget`: the damaged creature of a creature-recipient damage trigger, or the
     one target the ability's earlier links named. `build.moved` says whether an earlier link
     moved that target off the battlefield: while it has not, `target()` is still the object;

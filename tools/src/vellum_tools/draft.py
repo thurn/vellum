@@ -597,7 +597,7 @@ def spell_body(
     for ability in body:
         for expression in ability.effects:
             moved = (
-                phase_draft.compose.shift_targets(
+                phase_draft.target_numbers.shift_targets(
                     expression, len(targets), build, absolute=True
                 )
                 if targets

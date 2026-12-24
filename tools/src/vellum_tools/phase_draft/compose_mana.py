@@ -30,7 +30,10 @@ def is_counted(value: object) -> bool:
 def fixed_color(node: Node, build: Build, payment: str) -> str:
     colors = items(node.take("colors"))
     if len(colors) != 1 or not isinstance(colors[0], str) or colors[0] not in COLORS:
-        raise Unsupported("mana produced.colors: expected one mana of one color")
+        raise Unsupported(
+            "mana produced.colors: expected one mana of one color",
+            "mana_produced.colors",
+        )
     return mana_ability(payment, f"ManaSet::one(ManaColor::{colors[0]})")
 
 
@@ -53,7 +56,10 @@ def any_one_color(node: Node, build: Build, payment: str) -> str:
     raw = node.take("count")
     options = items(node.take("color_options"))
     if not options or any(not isinstance(c, str) or c not in COLORS for c in options):
-        raise Unsupported("mana produced.color_options: unknown mana symbol")
+        raise Unsupported(
+            "mana produced.color_options: unknown mana symbol",
+            "mana_produced.color_options",
+        )
     mask = sum(1 << bit for bit, color in enumerate(COLORS) if color in options)
     if is_counted(raw):
         # The vocabulary counts only mana of any one of the five colors.

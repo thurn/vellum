@@ -12,6 +12,7 @@ from ..build import Ability, Build, Target
 from ..compose import ability
 from ..node import Node, Unsupported
 from ..registry import EFFECTS, TARGETS, TRIGGERS
+from ..target_counts import TargetCounts
 from ..targets import filter_of, target
 
 ALL_COLORS: frozenset[str] = frozenset({"White", "Blue", "Black", "Red", "Green"})
@@ -271,12 +272,12 @@ _OTHER_PLAYER: re.Pattern[str] = re.compile(
     r"|\bchooses?\b|\byou\b|\byour\b"
 )
 _THAT_PLAYER: Target = Target(players="that_player()")
-_prev_triggering_player: Callable[[Node, Build, int], Target] = TARGETS.reader(
-    "TriggeringPlayer"
+_prev_triggering_player: Callable[[Node, Build, TargetCounts | None], Target] = (
+    TARGETS.reader("TriggeringPlayer")
 )
 
 
-def _triggering_player(node: Node, build: Build, up_to: int) -> Target:
+def _triggering_player(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     found = _TAPS_FOR_MANA_PLAYER.match(build.description)
     if found is not None:
         if _OTHER_PLAYER.search(build.description[found.end() :]):

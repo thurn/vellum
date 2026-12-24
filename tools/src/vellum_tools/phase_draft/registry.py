@@ -10,8 +10,9 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from typing import Generic, Protocol, TypeVar
 
-from .build import Ability, Build, Target
+from .build import Ability, Build, Link, Target
 from .node import Node, Unsupported, node_kind
+from .target_counts import TargetCounts
 
 R = TypeVar("R")
 
@@ -83,8 +84,8 @@ class Ordered(Generic[R]):
 # An effect, a quantity, a condition, a filter property or a modification: the Vellum
 # expression for the node.
 Reader = Callable[[Node, Build], str]
-# A target node and the most an optional target set may hold.
-TargetReader = Callable[[Node, Build, int], Target]
+# A target node and how many targets there are, or None for exactly one.
+TargetReader = Callable[[Node, Build, TargetCounts | None], Target]
 # Folds a whole sub-ability chain into one effect, or declines with None.
 Fold = Callable[[list[Node], Build], str | None]
 # The modification expressions of one continuous effect and its ability's Oracle text, folded.
@@ -96,7 +97,8 @@ TriggerReader = Callable[[Node, Build], list[Ability]]
 # A `TargetOnly` head, its ability's build, the links after it, the ability's `duration`,
 # `up_to`, "optional" and condition: the effects of the whole chain, or None to decline.
 TargetHead = Callable[
-    [Node, Build, object, object, int, bool, str], tuple[str, ...] | None
+    [Node, Build, object, object, TargetCounts | None, bool, str],
+    tuple[str, ...] | None,
 ]
 # A node that Vellum states as a change to the ability expression it is given.
 Modifier = Callable[[Node, Build, str], str]
@@ -117,6 +119,14 @@ CardFieldReader = Callable[[object, Build], list[tuple[str, Ability]]]
 # The ability's build and how many permanents are sacrificed: who sacrifices them.
 SacrificerReader = Callable[[Build, int], str]
 TriggerList = Callable[[list[Node], Build], tuple[set[int], list[Ability]] | None]
+
+
+# Takes the expression of one instruction and returns it with something around it.
+Wrapper = Callable[[str], str]
+# The value of one field of an ability node, and the ability or link that has it: what the
+# field adds around the instruction, or None when it changes nothing there. It runs before
+# the ability's cost and effect are read, so it can also leave a fact on the `Build`.
+AbilityFieldReader = Callable[[object, Build, Link], Wrapper | None]
 
 
 # A creature token's abilities as `Ability` expressions, with the check of the store record
@@ -150,6 +160,65 @@ class TriggerRegistry(Registry[TriggerReader]):
             validator(node)
 
 
+# The fields of an ability node that a reader may be registered for, in the order their
+# wrappers apply: the first is innermost. All of them go inside the ability's "you may" and
+# its condition.
+ABILITY_FIELD_ORDER: tuple[str, ...] = (
+    # What the instruction acts on, and how that is chosen.
+    "target_prompt",
+    "target_choice_timing",
+    "target_selection_mode",
+    "target_chooser",
+    "target_constraints",
+    "forward_result",
+    "consumes_source",
+    # A payment that stops the instruction.
+    "unless_pay",
+    # Who may have it done, and how often it is done.
+    "optional_player",
+    "optional_for",
+    "starting_with",
+    "repeat_for",
+    "repeat_timing",
+    "repeat_until",
+    # Facts about the whole ability, which leave the instruction as it is.
+    "activation_zone",
+    "activator_filter",
+    "ability_tag",
+    "cost_reduction",
+    "min_x_value",
+    "announced_x",
+    "cant_be_copied",
+    "modal",
+    "mode_abilities",
+    "pawprint_row",
+    # How Phase joined the links of the chain.
+    "sub_link",
+    "instruction_join",
+    "sibling_condition",
+    "entry_onset",
+    "printed_clause",
+    "declares_chosen_group",
+    "reads_chosen_group",
+    "declares_return_result",
+    "reads_return_result",
+    "is_mana_ability",
+)
+
+
+class AbilityFieldRegistry(Registry[AbilityFieldReader]):
+    """Readers keyed by a field of an ability node, each with a place in
+    `ABILITY_FIELD_ORDER`."""
+
+    def __init__(self) -> None:
+        super().__init__("abilities", "ability", bridge_only=True)
+
+    def register(self, key: str, reader: AbilityFieldReader) -> AbilityFieldReader:
+        if key not in ABILITY_FIELD_ORDER:
+            raise RegistryError(f"ability.{key}: add it to ABILITY_FIELD_ORDER")
+        return super().register(key, reader)
+
+
 def duration_key(value: object) -> object:
     """A duration's key in `DURATIONS`: the tag itself (`"UntilEndOfTurn"`), or the one key
     of a duration with data (`{"ForAsLongAs": {...}}` is `"ForAsLongAs"`)."""
@@ -165,6 +234,7 @@ CONDITIONS: Registry[Reader] = Registry("condition", bridge_only=True)
 EFFECTS: Registry[Reader] = Registry("effect")
 FOLDS: Ordered[Fold] = Ordered("sub_ability", bridge_only=True)
 TARGET_HEADS: Ordered[TargetHead] = Ordered("effect", bridge_only=True)
+ABILITY_FIELDS = AbilityFieldRegistry()
 DURATIONS: Registry[DurationReader] = Registry("duration")
 # A play permission's own `duration` other than `UntilEndOfTurn`, which the
 # `GrantCastingPermission` reader reads itself: the `Duration::` expression, once the
@@ -258,6 +328,7 @@ ALL: dict[str, Listed] = {
     "EFFECTS": EFFECTS,
     "FOLDS": FOLDS,
     "TARGET_HEADS": TARGET_HEADS,
+    "ABILITY_FIELDS": ABILITY_FIELDS,
     "DURATIONS": DURATIONS,
     "PERMISSION_DURATIONS": PERMISSION_DURATIONS,
     "TRIGGERS": TRIGGERS,

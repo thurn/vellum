@@ -11,6 +11,7 @@ from .build import Build, Target
 from .node import COLORS, TYPES, Node, Unsupported, items, node_kind
 from .registry import PROPERTIES, TARGETS
 from .subtypes import subtype_variants
+from .target_counts import TargetCounts
 
 STACK = {"type": "InZone", "zone": "Stack"}
 ANOTHER = {"type": "Another"}
@@ -45,7 +46,7 @@ TRIGGER_OPENING: re.Pattern[str] = re.compile(
 )
 
 
-def target(value: object, build: Build, up_to: int = 0) -> Target:
+def target(value: object, build: Build, up_to: TargetCounts | None = None) -> Target:
     """What a `target` field names. The caller adds `spec` to `build` once the effect
     that uses it is read."""
     if value is None and not up_to:
@@ -53,7 +54,10 @@ def target(value: object, build: Build, up_to: int = 0) -> Target:
     node = Node(value, "target")
     kind = node.take("type")
     if up_to and kind != "Typed":
-        raise Unsupported("ability.multi_target: expected a typed permanent target")
+        raise Unsupported(
+            "ability.multi_target: expected a typed permanent target",
+            "ability.multi_target@target",
+        )
     if kind not in TARGETS:
         raise Unsupported(
             f"target.type: unsupported value {kind!r}", node_kind("target", kind)
@@ -74,23 +78,23 @@ def objects_of(value: object, build: Build) -> str:
     return result.objects
 
 
-def you(node: Node, build: Build, up_to: int) -> Target:
+def you(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     return Target(players="you()")
 
 
-def player(node: Node, build: Build, up_to: int) -> Target:
+def player(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     return Target("TargetSpec::player()", players="target_player()", kind="Player")
 
 
-def opponent(node: Node, build: Build, up_to: int) -> Target:
+def opponent(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     return Target("TargetSpec::opponent()", players="target_player()", kind="Player")
 
 
-def any_target(node: Node, build: Build, up_to: int) -> Target:
+def any_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     return Target("TargetSpec::any_target()", kind="Any")
 
 
-def this(node: Node, build: Build, up_to: int) -> Target:
+def this(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     return Target(objects="this()")
 
 
@@ -102,7 +106,7 @@ def permanent_ability(build: Build) -> bool:
 
 
 def attached(
-    node: Node, build: Build, up_to: int, properties: list[object]
+    node: Node, build: Build, up_to: TargetCounts | None, properties: list[object]
 ) -> Target | None:
     """ "Enchanted creature" and "equipped creature" as a target: the permanent the source is
     attached to, which nothing targets."""
@@ -135,7 +139,7 @@ def attached(
     return Target(objects="Objects::AttachedTo", kind="Permanent")
 
 
-def typed_target(node: Node, build: Build, up_to: int) -> Target:
+def typed_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     types = items(node.fields.get("type_filters"))
     properties = items(node.fields.get("properties", []))
     controller = node.fields.get("controller")
@@ -166,7 +170,7 @@ def typed_target(node: Node, build: Build, up_to: int) -> Target:
     return Target(spec, "target()", kind=kind)
 
 
-def target_spec(kind: str, filters: list[str], up_to: int) -> str:
+def target_spec(kind: str, filters: list[str], up_to: TargetCounts | None) -> str:
     """The `TargetSpec` of a target kind and its filters."""
     filter_code = ", ".join(filters)
     if len(filters) > 1:
@@ -174,10 +178,18 @@ def target_spec(kind: str, filters: list[str], up_to: int) -> str:
     filter_code = filter_code or "Filter::Any"
     if up_to:
         if kind not in ("Permanent", "GraveyardCard"):
-            raise Unsupported("ability.multi_target: expected a permanent target")
-        if up_to == 1:
+            raise Unsupported(
+                "ability.multi_target: expected a permanent target",
+                "ability.multi_target@target",
+            )
+        if up_to.least != 0 or up_to.most is None:
+            raise Unsupported(
+                'ability.multi_target: expected "up to" a number',
+                "ability.multi_target@range",
+            )
+        if up_to.most == 1:
             return f"TargetSpec::up_to_one(TargetKind::{kind}, {filter_code})"
-        return f"TargetSpec::up_to({up_to}, TargetKind::{kind}, {filter_code})"
+        return f"TargetSpec::up_to({up_to.most}, TargetKind::{kind}, {filter_code})"
     if kind == "Spell" and filter_code == "Filter::Any":
         return "TargetSpec::spell()"
     return f"TargetSpec::one(TargetKind::{kind}, {filter_code})"
@@ -384,11 +396,14 @@ def spell_or_permanent(members: list[object]) -> Target | None:
     return None
 
 
-def or_target(node: Node, build: Build, up_to: int) -> Target:
+def or_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     """ "Target artifact or enchantment": one target of the members' shared kind, whose filter
     is any of the members' filters."""
     if up_to:
-        raise Unsupported("ability.multi_target: expected a typed permanent target")
+        raise Unsupported(
+            "ability.multi_target: expected a typed permanent target",
+            "ability.multi_target@target",
+        )
     kinds: set[str] = set()
     options: list[str] = []
     members = items(node.take("filters"))
@@ -434,7 +449,9 @@ def or_target(node: Node, build: Build, up_to: int) -> Target:
     return Target(spec + ".other()" if other else spec, "target()", kind=kind)
 
 
-def controller_of_parent(node: Node, build: Build, up_to: int) -> Target:
+def controller_of_parent(
+    node: Node, build: Build, up_to: TargetCounts | None
+) -> Target:
     """ "Its controller", of the one object the ability targeted."""
     first = build.targets[0] if build.targets else ""
     if (

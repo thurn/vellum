@@ -1,10 +1,12 @@
-"""Changes to a sub-ability chain that a fold needs before it can read it."""
+"""The order of the links of a sub-ability chain, and the folds that read a whole one."""
 
 from __future__ import annotations
 
 from typing import cast
 
-from .node import Json
+from .build import Build
+from .node import Json, Node
+from .registry import FOLDS, Fold
 
 
 def without_if_you_do(child: object) -> object:
@@ -18,3 +20,25 @@ def without_if_you_do(child: object) -> object:
         link["condition"] = None
     link["sub_ability"] = without_if_you_do(link.get("sub_ability"))
     return link
+
+
+def fold(
+    body: Node, duration: object, child: object, build: Build
+) -> tuple[Fold, str] | None:
+    """The first fold in `FOLDS` that accepts a whole sub-ability chain, and the one effect
+    it reads the chain as, or None. The chain's first node holds the top ability's `effect` and
+    `duration`, whose other fields are already read; each later node is a whole
+    sub-ability, `sub_ability` included."""
+    if child is None or not FOLDS:
+        return None
+    chain: list[object] = [{"effect": dict(body.fields), "duration": duration}]
+    while isinstance(child, dict):
+        chain.append(child)
+        child = child.get("sub_ability")
+    for reader in FOLDS:
+        targets = list(build.targets)
+        result = reader([Node(link, "ability") for link in chain], build)
+        if result is not None:
+            return reader, result
+        build.targets = targets
+    return None
