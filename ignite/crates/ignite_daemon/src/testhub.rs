@@ -277,6 +277,13 @@ impl Hub for SpyHub {
         }
         self.tip_verified(&report.verified)
     }
+    fn verdict_ages(&self) -> Result<Option<ignite_core::tipround::shared::train::VerdictAges>> {
+        self.gate("verdict_ages")?;
+        self.candidate_store.as_ref().map_or(Ok(None), |store| {
+            ignite_store::hub::verdict_ages::stored(&store.lock().unwrap())
+                .map_err(|e| Error::Conflict(e.to_string()))
+        })
+    }
     fn tip_coverage(&self) -> Result<ignite_core::tipround::TipCoverage> {
         self.inner.tip_coverage()
     }

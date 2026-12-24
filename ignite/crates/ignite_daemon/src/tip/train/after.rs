@@ -9,9 +9,9 @@
 //!
 //! - The sweep lists the checks at `master` as a train would and runs every one of this
 //!   platform's checks with no verdict at its exact key there. After a promotion those are the
-//!   checks the train deferred. The check whose newest result, at any input hash, is oldest
-//!   runs first, as the tip budget's six-hour staleness rule (`ignite_core::tipround::STALE_S`)
-//!   would have run it first, so no check goes long without a verdict at some `master`.
+//!   checks the train deferred. The check that has waited longest for a verdict at some
+//!   `master` runs first, so none waits past the bound (see
+//!   `TipVerifier::oldest_verdicts_first`).
 //! - It runs in the `tip` class on the cores train verification leaves free. Before each family
 //!   and batch, once its listing is made, and each minute while a batch runs, it asks the hub
 //!   whether a train needs this platform: a new cut, a generation this platform has not passed,
@@ -35,7 +35,8 @@
 //!   machine-relative checks, whose results belong to one machine, to the canonical host. Until
 //!   December 22 it swept portable checks alone, so a family keyed to macOS waited for the
 //!   canonical macOS host, which verified trains all that day and swept for under 30 minutes.
-//! - Families keyed to a platform run before portable ones, which more machines can run. Trains ran back to back on December 17:
+//! - Families keyed to a platform run before portable ones, which more machines can run, except
+//!   that a family past half the verdict bound runs before both. Trains ran back to back on December 17:
 //!   train 6 was cut 52 seconds after train 5 promoted, so the macOS host never swept, and the
 //!   checks train 5 deferred waited for helpers that had nothing to run. Each machine cuts the
 //!   same batches and claims each from the hub before running it (see `families`), so the
@@ -340,7 +341,7 @@ impl TipVerifier {
     }
 
     /// Runs this platform's checks that have no verdict at `master`, or the ones a helper
-    /// sweeps (see `sweep_scope`), oldest newest result first, and files a regression for each failure (see the
+    /// sweeps (see `sweep_scope`), the longest wait for a verdict first, and files a regression for each failure (see the
     /// module documentation).
     fn sweep_deferred(
         &mut self,
@@ -402,7 +403,7 @@ impl TipVerifier {
             }
         }
         tally.cached = count(checks.len() - pending.len());
-        self.oldest_results_first(ctx, master, &mut pending);
+        self.oldest_verdicts_first(ctx, master, &mut pending);
         let mut verdicts: HashMap<ResultKey, TipRun> = HashMap::new();
         let mut unrun = 0;
         if !pending.is_empty() {
@@ -467,30 +468,57 @@ impl TipVerifier {
         );
     }
 
-    /// Orders `checks` by when each one's newest result was stored, at any input hash, oldest
-    /// first, ties by name. A check with no recorded result counts as [`UNRECORDED_AGE_S`] old.
-    /// Without the hub's records they stay in name order.
+    /// Orders `checks` for the sweep: first those that have waited more than half the verdict
+    /// bound, the longest wait first, then those keyed to a platform, which only its machines can
+    /// run, then the portable ones, ties by name. [`oldest_first`] orders the families and
+    /// batches by their first check here.
     ///
-    /// A check has no recorded result when it is new, and also when the hub did not answer for
-    /// its family's records. Until December 23 such a check sorted before every other, and its
-    /// whole family with it (see [`oldest_first`]). One sweep that day put 327,200
-    /// `client-interface` checks first for the sake of 40 new ones. On another machine the read
-    /// of that family's records timed out in most long sweeps, so the family ran first in those.
-    /// Trains ended those sweeps before `client-test`, which went over 24 hours without a verdict.
-    fn oldest_results_first(&self, ctx: &Context, master: &Commit, checks: &mut [&TipCheck]) {
+    /// A check's wait starts at its newest result, at any input hash, or at its family's oldest
+    /// verdict as the hub last measured it for the bound, whichever is later. The bound counts a
+    /// cached result that a promoted `master` reused as a verdict at that promotion, so a check
+    /// can be hours from the bound though it last ran a day ago. On December 24 the 290,000
+    /// `script` checks, reused by a train promoted that morning, sorted before `oracle` for that
+    /// reason, and families keyed to macOS ran before both however recent their verdicts were.
+    /// Trains ended the sweeps before `oracle`, which went over 24 hours without a verdict.
+    ///
+    /// A check with no recorded result counts as [`UNRECORDED_AGE_S`] old. It has none when it
+    /// is new, and also when the hub did not answer for its family's records. Until December 23
+    /// such a check sorted before every other, and its whole family with it. One sweep that day
+    /// put 327,200 `client-interface` checks first for the sake of 40 new ones. On another
+    /// machine the read of that family's records timed out in most long sweeps, so the family
+    /// ran first in those. Trains ended those sweeps before `client-test`, which went over 24
+    /// hours without a verdict.
+    fn oldest_verdicts_first(&self, ctx: &Context, master: &Commit, checks: &mut [&TipCheck]) {
         checks.sort_by(|a, b| a.check.cmp(&b.check));
         if checks.is_empty() {
             return;
         }
-        let Some(scores) = self.score(ctx, master, master, checks) else {
-            return;
-        };
-        let unrecorded = ctx.clock.now().plus_seconds(-UNRECORDED_AGE_S);
-        let newest = |check: &TipCheck| {
-            let record = scores.record(&check.check);
-            record.and_then(|r| r.last_result).unwrap_or(unrecorded)
-        };
-        checks.sort_by_key(|check| newest(check));
+        let scores = self.score(ctx, master, master, checks);
+        let ages = ctx.hub.verdict_ages().unwrap_or_else(|error| {
+            eprintln!("ignite: could not read how long each family has waited: {error}");
+            None
+        });
+        let measured: HashMap<&str, Timestamp> = ages
+            .iter()
+            .flat_map(|ages| &ages.families)
+            .map(|age| (age.family.as_str(), age.newest))
+            .collect();
+        let half_bound = ctx.clock.now().plus_seconds(-UNRECORDED_AGE_S);
+        checks.sort_by_cached_key(|check| {
+            let newest = scores
+                .as_ref()
+                .and_then(|scores| scores.record(&check.check)?.last_result)
+                .unwrap_or(half_bound);
+            let since = measured
+                .get(check.family.as_str())
+                .map_or(newest, |&verdict| newest.max(verdict));
+            let turn = match check.key.platform {
+                _ if since < half_bound => 0,
+                Some(_) => 1,
+                None => 2,
+            };
+            (turn, since)
+        });
     }
 
     /// Files a regression for each of `failed`, searching the commits after the last `master`
@@ -662,19 +690,12 @@ fn unaccounted(pending: &[&TipCheck], runs: &[TipRun], elsewhere: &Elsewhere) ->
 }
 
 /// Puts the families, and each family's batches, in the order of their first check in
-/// `to_run`, which the sweep sorted oldest newest result first. Families keyed to a platform
-/// come before all portable ones: only machines of that platform can run them, and a sweep is
-/// often cut short by a train.
+/// `to_run`, which the sweep sorted (see [`TipVerifier::oldest_verdicts_first`]).
 pub(in crate::tip) fn oldest_first(queue: &mut [FamilyBatches], to_run: &[&TipCheck]) {
     let rank: HashMap<&CheckName, usize> = to_run
         .iter()
         .enumerate()
         .map(|(i, check)| (&check.check, i))
-        .collect();
-    let native: HashSet<&str> = to_run
-        .iter()
-        .filter(|check| check.key.platform.is_some())
-        .map(|check| check.family.as_str())
         .collect();
     let first = |names: &[CheckName]| {
         names
@@ -686,11 +707,8 @@ pub(in crate::tip) fn oldest_first(queue: &mut [FamilyBatches], to_run: &[&TipCh
     for (_, batches) in queue.iter_mut() {
         batches.sort_by_cached_key(|(_, names)| first(names));
     }
-    queue.sort_by_cached_key(|(family, batches)| {
+    queue.sort_by_cached_key(|(_, batches)| {
         let oldest = batches.iter().map(|(_, names)| first(names)).min();
-        (
-            !native.contains(family.as_str()),
-            oldest.unwrap_or(usize::MAX),
-        )
+        oldest.unwrap_or(usize::MAX)
     });
 }

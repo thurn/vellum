@@ -13,6 +13,7 @@ use serde::de::DeserializeOwned;
 use ignite_core::config::HubConfig;
 use ignite_core::ids::{CheckName, Commit, RecordId, Seq, TicketId};
 use ignite_core::protocol::cli::{TranscriptAppend, TranscriptPage};
+use ignite_core::protocol::emergency::{Emergency, EmergencyChange, EmergencyReply};
 use ignite_core::protocol::hub::{
     self, AuditReport, CachedResult, Claim, ClosedRegressions, CulpritSearcher, ExplorationFind,
     FindFiled, FlakyReport, IncompleteReport, JusticiarCleared, JusticiarReport, Landed,
@@ -687,18 +688,13 @@ impl Hub for HubClient {
         unreachable!("the second request returns its result")
     }
 
-    fn emergency(
-        &self,
-        change: &ignite_core::protocol::emergency::EmergencyChange,
-    ) -> Result<Option<ignite_core::protocol::emergency::Emergency>> {
-        let reply: ignite_core::protocol::emergency::EmergencyReply =
-            self.post("/emergency", change)?;
+    fn emergency(&self, change: &EmergencyChange) -> Result<Option<Emergency>> {
+        let reply: EmergencyReply = self.post("/emergency", change)?;
         Ok(reply.emergency)
     }
 
-    fn emergency_in_force(&self) -> Result<Option<ignite_core::protocol::emergency::Emergency>> {
-        let reply: ignite_core::protocol::emergency::EmergencyReply =
-            self.get("/emergency", &[])?;
+    fn emergency_in_force(&self) -> Result<Option<Emergency>> {
+        let reply: EmergencyReply = self.get("/emergency", &[])?;
         Ok(reply.emergency)
     }
 
@@ -764,6 +760,10 @@ impl Hub for HubClient {
 
     fn fleet_versions(&self) -> Result<ignite_core::protocol::fleet::FleetVersions> {
         self.get("/machines/versions", &[])
+    }
+
+    fn verdict_ages(&self) -> Result<Option<shared::train::VerdictAges>> {
+        Ok(self.fleet_view()?.train.and_then(|t| t.verdict_ages))
     }
 
     /// `GET /tickets/<id>` with its comments and history. The reply is read up to

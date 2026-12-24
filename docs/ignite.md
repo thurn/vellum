@@ -5818,17 +5818,25 @@ generation it has passed.
 
 - The sweep lists the checks at `master` as a train would and runs each of its
   platform's checks that has no verdict at its exact key there. After a
-  promotion those are the checks the train deferred. The check whose newest
-  result, at any input hash, is oldest runs first: this replaces the six-hour
-  staleness rule (`STALE_S`) of continuous tip verification with "oldest first".
-  A check with no recorded result, because it is new or because the hub did not
+  promotion those are the checks the train deferred. The check that has waited
+  longest runs first: this replaces the six-hour staleness rule (`STALE_S`) of
+  continuous tip verification with "oldest first". A check has waited since its
+  newest result, at any input hash, or since its family's oldest verdict as
+  upkeep last measured it for the bound below, whichever is later. The bound
+  counts a reused result as a verdict at the promotion that reused it. Until
+  December 24 the sweep looked only at when a check last ran. That day it put
+  290,000 `script` checks, which a train had reused that morning, before
+  `oracle`, and trains ended the sweeps before `oracle`, which went over 24
+  hours without a verdict. A check with no recorded result, because it is new or because the hub did not
   answer for its family's records, counts as 12 hours old, half the bound below.
   Until December 23 it sorted before every other check and took its whole family
   with it. That day 40 new `client-interface` checks put all 327,200 of that
   family first, and trains ended the sweeps before `client-test`, which went
   over 24 hours without a verdict. Families and their batches run in the order
-  of their oldest check, with every family keyed to a platform before the
-  portable ones. Only machines of that platform can run those, and a train often
+  of their oldest check. A family that has waited more than half the bound runs
+  first, then every family keyed to a platform, then the portable ones. Until
+  December 24 the platform families ran first even when their verdicts were a
+  few hours old. Only machines of that platform can run those, and a train often
   cuts a sweep short after a few minutes, which large portable families with new
   checks used to fill.
 - It runs in the `tip` class on the cores train verification leaves free. Before

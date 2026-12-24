@@ -650,6 +650,13 @@ pub trait Hub: Send + Sync {
         Err(not_supported("give the emergency's history"))
     }
 
+    /// How long each check family has waited for a verdict at `master`, as upkeep last measured
+    /// it for the verdict bound (`GET /fleet`). `None` before it is measured, and from a hub
+    /// that does not say.
+    fn verdict_ages(&self) -> Result<Option<crate::tipround::shared::train::VerdictAges>> {
+        Ok(None)
+    }
+
     /// The Ignite commit the hub and each registered machine runs (`GET /machines/versions`).
     fn fleet_versions(&self) -> Result<crate::protocol::fleet::FleetVersions> {
         Err(not_supported("give the fleet's versions"))
