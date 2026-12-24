@@ -108,7 +108,9 @@ def test_pages_with_windows_installers_carry_the_smartscreen_notice() -> None:
         assert '<script defer src="windows-notice.js"></script>' in html
         dialog = re.search(r'<dialog [^>]*id="windows-notice".*?</dialog>', html, re.S)
         assert dialog, f"{name} has no Windows download notice"
-        assert "Microsoft has not approved Vellum for SmartScreen" in " ".join(dialog[0].split())
+        assert "Microsoft has not approved Vellum for SmartScreen" in " ".join(
+            dialog[0].split()
+        )
 
 
 def test_publish_page_uploads_expected_headers() -> None:
