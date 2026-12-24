@@ -46,7 +46,7 @@ def test_a_static_ability_keeps_its_word() -> None:
     result = drafted("Ardent Recruit")
     assert not result.unresolved
     assert result.expression.endswith(
-        'modifications: &[Modification::ModifyPt(2, 2)] }),\n]).flavor_words(&['
+        "modifications: &[Modification::ModifyPt(2, 2)] }),\n]).flavor_words(&["
         'FlavorWord::new(0, "Metalcraft")]).card()'
     )
 

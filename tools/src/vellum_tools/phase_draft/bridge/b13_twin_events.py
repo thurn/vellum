@@ -151,9 +151,7 @@ def joined(nodes: list[Node], build: Build) -> tuple[set[int], list[Ability]] | 
         for size in range(len(group), 1, -1):
             for order in itertools.permutations(group, size):
                 found = [nodes[i] for i in order]
-                said = printed_as(
-                    [str(n.fields["description"]) for n in found], build
-                )
+                said = printed_as([str(n.fields["description"]) for n in found], build)
                 if said is None:
                     continue
                 for node in found:
