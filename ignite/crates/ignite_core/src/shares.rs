@@ -119,6 +119,16 @@ pub fn urgent(allocation: u32) -> bool {
     allocation >= URGENT_TICKET_ALLOCATION
 }
 
+/// How many more urgent tickets outside the weighted epics may go ahead of the groups' shares,
+/// when `held` of the fleet's `working` sessions hold one now: as many as keep them under a
+/// quarter of the working sessions, and always one when none is held. Past that they wait for
+/// their group's turn. On December 24, 2026, 14 open tickets outside the epics were urgent, so
+/// without a limit they could take the workers from every epic.
+pub fn urgent_ahead(held: u32, working: u32) -> u32 {
+    // One more may start while `held * 4 < working`, so this many may hold one at once.
+    working.div_ceil(4).max(1).saturating_sub(held)
+}
+
 /// The `--allocation` an epic gets when it is filed without one, so filing and releasing an epic
 /// is enough for the pool to work it. Allocations are weights bounded by the pool, so this
 /// reserves nothing; `--allocation 0` files an epic that waits.

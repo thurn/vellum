@@ -18,7 +18,12 @@
 //! 4. An improvement ticket, when improvements are under their share
 //!    ([`crate::shares::improvements_due`]). The largest saving goes first, taking the three
 //!    units in turn.
-//! 5. A ready ticket from the group furthest below its allocation of workers
+//! 5. An urgent ticket ([`crate::shares::urgent`]) in no weighted epic, longest ready first,
+//!    while few enough of the working sessions hold one ([`crate::shares::urgent_ahead`]). The
+//!    hub marks these tickets in [`ReadyTicket::ahead_since`]. In step 6 alone, an urgent
+//!    ticket of the general pool waited for that pool's turn, which is late when the epics
+//!    weigh thousands of times more. An urgent child of an epic is only ordered in its epic.
+//! 6. A ready ticket from the group furthest below its allocation of workers
 //!    ([`crate::shares::epic_order`]). Within a group, saved work that never reached a gate
 //!    ([`SavedWork::Unfinished`]) goes first, then the highest ticket allocation, then the
 //!    longest chain of tickets waiting behind it, then the oldest. Unfinished saved work once
@@ -87,6 +92,9 @@ pub struct ReadyTicket {
     /// source pool), when the ticket has no allocation of its own; `None` when it has one.
     /// Saved work, which mixes groups, is ordered by [`resume_weight`].
     pub inherited_weight: Option<u32>,
+    /// When the ticket last became ready, if it is an urgent ticket that goes ahead of every
+    /// group's share now; `None` when it waits for its group's turn.
+    pub ahead_since: Option<Timestamp>,
     /// The longest chain of tickets waiting behind it.
     pub chain: u32,
     pub created_at: Timestamp,
@@ -608,6 +616,8 @@ pub enum Stage {
     NightlyAudit,
     /// An improvement ticket, ahead of the groups because improvements are under their share.
     Improvement,
+    /// An urgent ticket in no weighted epic, ahead of the groups' shares.
+    Urgent,
     /// A ticket in its group's place in the epic order.
     Group,
 }
@@ -652,6 +662,7 @@ pub fn order<'a>(
         .collect();
     nightly_audits.sort_by(|a, b| queue_order(a, b));
     let improvements = improvements.map_or_else(Vec::new, |unit| improvement_order(ready, unit));
+    let urgent = urgent_order(ready, epic_order);
     let groups = epic_order.iter().flat_map(|group| {
         let mut tickets: Vec<&ReadyTicket> = ready
             .iter()
@@ -672,6 +683,7 @@ pub fn order<'a>(
         .chain(resumed.into_iter().map(|t| (t, Stage::Resume)))
         .chain(nightly_audits.into_iter().map(|t| (t, Stage::NightlyAudit)))
         .chain(improvements.into_iter().map(|t| (t, Stage::Improvement)))
+        .chain(urgent.into_iter().map(|t| (t, Stage::Urgent)))
         .chain(groups.map(|t| {
             let stage = if t.saved_work == SavedWork::None {
                 Stage::Group
@@ -682,6 +694,20 @@ pub fn order<'a>(
         }))
         .filter(|(ticket, _)| seen.insert(&ticket.id))
         .collect()
+}
+
+/// The urgent tickets that go ahead of the groups' shares, longest ready first. A ticket whose
+/// group is missing from `epic_order` is at its cap, which being urgent does not lift.
+fn urgent_order<'a>(ready: &'a [ReadyTicket], epic_order: &[Group]) -> Vec<&'a ReadyTicket> {
+    let mut urgent: Vec<(Timestamp, &ReadyTicket)> = ready
+        .iter()
+        .filter(|t| t.kind != TicketKind::Regression && epic_order.contains(&t.epic))
+        .filter_map(|t| t.ahead_since.map(|since| (since, t)))
+        .collect();
+    urgent.sort_by(|(a_since, a), (b_since, b)| {
+        a_since.cmp(b_since).then_with(|| queue_order(a, b))
+    });
+    urgent.into_iter().map(|(_, ticket)| ticket).collect()
 }
 
 /// The `justiciar` tickets of `ready`, in queue order.
@@ -713,3 +739,7 @@ pub use why::{
 #[cfg(test)]
 #[path = "dispatch_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "dispatch_urgent_tests.rs"]
+mod urgent_tests;

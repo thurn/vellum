@@ -232,6 +232,8 @@ impl Offer<'_> {
                     .and_then(|&i| self.book.allocation(i, self.now))
                     .unwrap_or(shares::DEFAULT_GENERAL_ALLOCATION)
             }),
+            // A replayed ticket has only a priority, whose highest allocation is below urgent.
+            ahead_since: None,
             chain: info.map_or(0, |i| i.chain),
             created_at: info.map_or(self.now, |i| i.created).timestamp(),
             labels,

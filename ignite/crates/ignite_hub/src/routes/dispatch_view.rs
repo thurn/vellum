@@ -248,6 +248,15 @@ fn waiting(
     // The order does not depend on the machine: expected cores, the only part that does, plays
     // no part in it.
     let mut ready = snapshot.ready_tickets(conn, &[], landed, now, None);
+    // `POST /next` counts the holders again on each ask, so only as many urgent tickets as may
+    // still start go ahead of the shares here, those ready longest.
+    let mut ahead: Vec<_> = (ready.iter_mut())
+        .filter(|ticket| ticket.ahead_since.is_some())
+        .collect();
+    ahead.sort_by_key(|ticket| ticket.ahead_since);
+    for ticket in ahead.into_iter().skip(snapshot.urgent_ahead() as usize) {
+        ticket.ahead_since = None;
+    }
     let demand = snapshot.demand(&ready);
     let full: HashSet<&Group> = demand
         .iter()

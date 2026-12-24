@@ -493,6 +493,7 @@ impl Snapshot {
     ) -> Vec<ReadyTicket> {
         let mut memo = HashMap::new();
         let mut ready = Vec::new();
+        let ahead = self.urgent_ahead();
         let mut offer = |id: &TicketId| -> Result<Option<ReadyTicket>> {
             let Some(mut ticket) = tickets::load(conn, id.as_str())? else {
                 return Ok(None);
@@ -502,10 +503,14 @@ impl Snapshot {
                 return Ok(None);
             };
             let mut pins = pins::effective(conn, &ticket, &self.heard, now)?;
+            let ahead_since = (ahead > 0 && self.urgent_outside_epics(id))
+                .then(|| pins::ready_since(conn, &ticket))
+                .transpose()?;
             pins::free_finished_landing(&mut pins, saved, &self.landers);
             let text = format!("{}\n{}", ticket.body, ticket.acceptance);
             let mut candidate = self.ready_ticket(ticket, pins, history, landed, &mut memo, now);
             candidate.saved_work = saved;
+            candidate.ahead_since = ahead_since;
             let resolved = resolved_files(&candidate.files, landed);
             candidate.needs = self.requirements.needs(conn, id, &resolved, &text)?;
             Ok(fallback
@@ -612,6 +617,8 @@ impl Snapshot {
                     .unwrap_or(shares::DEFAULT_GENERAL_ALLOCATION)
             }),
             epic: group,
+            // The caller sets it from `Snapshot::urgent_ahead`, which counts the held tickets.
+            ahead_since: None,
             chain: self.chain(ticket.id.as_str(), memo, &mut HashSet::new()),
             created_at: ticket.created_at,
             expected_cores,

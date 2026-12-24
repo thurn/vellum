@@ -114,6 +114,32 @@ impl Snapshot {
         }
     }
 
+    /// Whether `id` is an urgent ticket in no weighted epic, which may go ahead of the groups'
+    /// shares. An urgent child of a weighted epic is only ordered within its epic.
+    pub(super) fn urgent_outside_epics(&self, id: &TicketId) -> bool {
+        self.tree
+            .nodes
+            .get(id)
+            .is_some_and(|node| node.urgent && !node.container)
+            && match self.group(id) {
+                group @ Group::Epic(_) => self.allocation(&group).is_none(),
+                Group::General | Group::Source(_) => true,
+            }
+    }
+
+    /// How many more urgent tickets may go ahead of the groups' shares now
+    /// ([`shares::urgent_ahead`]), counting tickets in progress and reserved on every machine.
+    pub(super) fn urgent_ahead(&self) -> u32 {
+        let (mut held, mut working) = (0, 0);
+        for (id, node) in &self.tree.nodes {
+            if !node.container && (node.in_progress || self.reserved.contains_key(id.as_str())) {
+                working += 1;
+                held += u32::from(self.urgent_outside_epics(id));
+            }
+        }
+        shares::urgent_ahead(held, working)
+    }
+
     /// Apply the remaining handoff rules to a ready, unreserved ticket before
     /// matching it to a machine or keeping a build slot free for it. A ticket whose rules cannot
     /// be read is not offered, so one bad record never fails the whole queue.

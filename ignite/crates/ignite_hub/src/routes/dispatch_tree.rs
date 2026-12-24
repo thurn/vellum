@@ -17,6 +17,8 @@ use crate::upkeep::filing::{SOURCE_FIELDS, allocation_source};
 pub(super) struct Node {
     pub(super) parent: Option<TicketId>,
     pub(super) workers: Option<u32>,
+    /// Whether the ticket's own allocation makes it urgent ([`ignite_core::shares::urgent`]).
+    pub(super) urgent: bool,
     pub(super) source: Option<Source>,
     pub(super) max_workers: Option<u32>,
     pub(super) in_progress: bool,
@@ -45,7 +47,8 @@ impl Tree {
         // have a parent and so are not loose, would wait for an allocation nobody sets.
         let mut statement = conn.prepare(&format!(
             "SELECT id, parent, coalesce(workers, CASE type WHEN 'meta' THEN 1 END), max_workers,
-             status, type IN ('epic', 'milestone', 'meta'), {SOURCE_FIELDS} FROM tickets"
+             status, type IN ('epic', 'milestone', 'meta'), coalesce(allocation, 0),
+             {SOURCE_FIELDS} FROM tickets"
         ))?;
         let rows = statement.query_map([], |row| {
             Ok((
@@ -55,13 +58,14 @@ impl Tree {
                 row.get::<_, Option<u32>>(3)?,
                 row.get::<_, String>(4)?,
                 row.get::<_, bool>(5)?,
-                allocation_source(row, 6)?,
+                row.get::<_, u32>(6)?,
+                allocation_source(row, 7)?,
             ))
         })?;
         let mut nodes = HashMap::new();
         let mut live = HashSet::new();
         for row in rows {
-            let (id, parent, workers, max_workers, status, container, source) = row?;
+            let (id, parent, workers, max_workers, status, container, allocation, source) = row?;
             if status != "closed" {
                 live.insert(id.clone());
             }
@@ -70,6 +74,7 @@ impl Tree {
                 Node {
                     parent: parent.as_deref().map(parse_id).transpose()?,
                     workers,
+                    urgent: ignite_core::shares::urgent(allocation),
                     source,
                     max_workers,
                     in_progress: status == "in_progress",

@@ -13,6 +13,7 @@ fn ready() -> ReadyTicket {
         epic: crate::shares::Group::General,
         allocation: 100,
         inherited_weight: None,
+        ahead_since: None,
         chain: 0,
         created_at: Timestamp::EPOCH,
         labels: Vec::new(),

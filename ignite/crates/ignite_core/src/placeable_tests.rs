@@ -20,6 +20,7 @@ fn ticket(families: &[(&str, Platforms)]) -> ReadyTicket {
         epic: Group::General,
         allocation: 100,
         inherited_weight: None,
+        ahead_since: None,
         chain: 0,
         created_at: Timestamp::from_millis(1_000),
         labels: Vec::new(),

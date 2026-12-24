@@ -7855,7 +7855,18 @@ or a daemon that asks only for those, still excludes it.
    explicitly weighted Efficiency improvements pool. See
    [Improvement tickets](#improvement-tickets).
 
-5. A ready ticket from the pool furthest below its allocation. Within that pool,
+5. An **urgent** ticket (allocation 1,000 or more) that is in no weighted epic, the
+   one that has been ready longest first. This step applies while fewer than a
+   quarter of the fleet's working sessions hold such a ticket, and always to one.
+   Past that, urgent tickets wait for their pool's turn in step 6. An urgent child
+   of a weighted epic is only ordered within its epic. A parked ticket or pool
+   stays parked, and the machine must still be able to take the ticket. The
+   Available page marks these tickets "Urgent". Before this step existed, the
+   General pool's turn came late when the set epics weighed 8,000, and four times
+   between December 22 and 24, 2026 an operator round set every epic to weight 1
+   for up to an hour to get one landing fix claimed.
+
+6. A ready ticket from the pool furthest below its allocation. Within that pool,
    saved work that never reached a landing gate goes first, then the highest
    ticket allocation, then the longest chain of tickets waiting behind it, then
    the oldest. Unfinished saved work waits for its pool's place, so a pool of

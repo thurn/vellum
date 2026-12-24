@@ -12,6 +12,9 @@ use ignite_store::hub::{self, batch, flaky_triage, fleet_settings};
 
 use super::tests::{at, claim, claim_reserved, free, landed, open, post, register, start};
 
+#[path = "dispatch_urgent_tests.rs"]
+mod urgent;
+
 fn write(conn: &mut Connection, ops: &Value) -> Vec<TicketId> {
     let body = serde_json::from_value(json!({"ops": ops})).unwrap();
     let batch::BatchOutcome::Applied(reply) =

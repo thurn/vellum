@@ -58,6 +58,11 @@ fn stage_chip(stage: Stage) -> String {
             Tone::Blue,
             Some("Offered ahead of the epics because improvements are under their share."),
         ),
+        Stage::Urgent => c::chip(
+            "Urgent",
+            Tone::Red,
+            Some("Allocation 1000 or more and in no weighted epic, offered ahead of the epics."),
+        ),
         Stage::Group => String::new(),
     }
 }

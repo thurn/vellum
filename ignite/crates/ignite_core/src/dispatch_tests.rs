@@ -6,7 +6,7 @@ use crate::config::Os;
 use crate::ids::MachineId;
 use crate::shares::{self, EpicDemand};
 
-fn id(text: &str) -> TicketId {
+pub(super) fn id(text: &str) -> TicketId {
     TicketId::new(text).unwrap()
 }
 
@@ -45,7 +45,7 @@ fn machine(workers: Vec<IdleWorker>) -> MachineFree {
     }
 }
 
-fn ticket(name: &str, epic: Option<&str>) -> ReadyTicket {
+pub(super) fn ticket(name: &str, epic: Option<&str>) -> ReadyTicket {
     ReadyTicket {
         id: id(name),
         kind: TicketKind::Ordinary,
@@ -57,6 +57,7 @@ fn ticket(name: &str, epic: Option<&str>) -> ReadyTicket {
         epic: epic.map_or(Group::General, |value| Group::Epic(id(value))),
         allocation: 100,
         inherited_weight: None,
+        ahead_since: None,
         chain: 0,
         created_at: Timestamp::from_millis(1_000),
         labels: Vec::new(),

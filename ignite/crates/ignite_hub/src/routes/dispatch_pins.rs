@@ -243,7 +243,7 @@ pub(super) fn add_inherited_model_labels(conn: &Connection, ticket: &mut Ticket)
 /// The revert took the ticket from a worker, setting it open and unassigned, but left its claim
 /// time in place. Only a cleared claim time and the reopening of a closed ticket counted here
 /// then, so the ten minutes were measured from a release at 20:56Z and had long run out.
-fn ready_since(conn: &Connection, ticket: &Ticket) -> Result<Timestamp> {
+pub(super) fn ready_since(conn: &Connection, ticket: &Ticket) -> Result<Timestamp> {
     let released: Option<String> = conn.query_row(
         &format!(
             "SELECT max(at) FROM history WHERE ticket = ?1 \
