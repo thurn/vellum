@@ -12,7 +12,7 @@ use crate::prelude::*;
 use vellum_card::SpecIx;
 
 /// "Whenever a land you control enters, this token gets +1/+0 until end of turn."
-static BIRD: CardDef = Token::BirdToken
+static BIRD: CardDef = Token::BirdTokenG
     .abilities(&[Ability::triggered(&Trigger::of(
         TriggerEvent::Enters,
         vellum_card::Subject::A(Filter::All(&[land(), yours()])),

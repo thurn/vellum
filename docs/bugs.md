@@ -6048,6 +6048,7 @@ fixed in the same session. Newest first.
   card is another player's, and the words are "its owner's". Guard:
   `a_move_of_another_players_card_never_calls_it_yours` in
   `vellum_view/src/prompt/wording/tests.rs`.
+
 - **Rent Is Due asked to tap "up to one untapped creature" when it wanted two
   creatures and/or Treasures.** The prompt names what may be tapped by looking
   up the cost's filter among the filters of the ability, and `Effect::operands`
