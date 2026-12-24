@@ -63,6 +63,7 @@ from . import (
 )
 from .card_ingest import driver, marker
 from .card_ingest.report import Report
+from .draft_wording import same_but_for_joins
 
 Json = card_store.Json
 Verify = Callable[[list[driver.Card], Report, bool], list[driver.Card]]
@@ -147,7 +148,7 @@ class Redraft:
         if text is None:
             return False
         now = marker.split(self.path.read_text(encoding="utf-8"))[2]
-        return now == marker.split(text)[2]
+        return same_but_for_joins(now, marker.split(text)[2])
 
     def reason(self) -> str:
         """Why the card has no complete draft now."""

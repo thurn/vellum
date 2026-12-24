@@ -1,10 +1,14 @@
+use crate::Join;
+use crate::Players;
 use crate::SpecIx;
 use crate::effect::Recipients;
+use crate::prelude::creature_you_control;
 use crate::prelude::{
     Ability, Amount, Effect, TargetSpec, counter, deal_damage_to_any_target, discard_at_random,
-    draw, may, mill, return_to_hand, sequence, target, you,
+    draw, gain_life, lose_life, may, mill, return_to_hand, scry, sequence, target, you,
 };
 use crate::render::render_ability;
+use crate::trigger::{Subject, Trigger};
 
 /// Fuel for the Cause: "Counter target spell, then proliferate."
 #[test]
@@ -66,4 +70,52 @@ fn a_draw_then_random_discard_is_one_sentence() {
         render_ability(&Ability::spell().effect(&SEQ)),
         "Draw four cards, then discard three cards at random."
     );
+}
+
+/// Sign in Blood says "you draw a card and you lose 1 life" where later cards say "draw a card
+/// and lose 1 life". The card records which.
+#[test]
+fn a_card_records_that_it_joins_with_and_and_names_you() {
+    static SEQ: Effect = sequence(&[draw(you(), 1), lose_life(you(), 1)]);
+    let plain = Ability::spell().effect(&SEQ).joined(&[Join::And]);
+    assert_eq!(render_ability(&plain), "Draw a card and lose 1 life.");
+    assert_eq!(
+        render_ability(&plain.says_you()),
+        "You draw a card and you lose 1 life."
+    );
+}
+
+/// Each recorded join is used in order, over the renderer's own choice.
+#[test]
+fn recorded_joins_are_made_in_order() {
+    static SEQ: Effect = sequence(&[draw(you(), 1), scry(you(), 1), gain_life(you(), 2)]);
+    let ability = Ability::spell().effect(&SEQ);
+    assert_eq!(
+        render_ability(&ability.joined(&[Join::Then, Join::Stop])),
+        "Draw a card, then scry 1. You gain 2 life."
+    );
+    assert_eq!(
+        render_ability(&ability.joined(&[Join::Stop, Join::StopThen])),
+        "Draw a card. Scry 1. Then you gain 2 life."
+    );
+    assert_eq!(
+        render_ability(&ability.joined(&[Join::And, Join::And])),
+        "Draw a card, scry 1, and gain 2 life."
+    );
+}
+
+/// Rolling Hamsphere: "create three 1/1 red Hamster creature tokens, then it deals X damage".
+/// Once a triggered ability has named its object, a joined instruction calls it "it".
+#[test]
+fn a_joined_instruction_of_a_trigger_calls_the_object_it() {
+    static ALONE: Trigger =
+        Trigger::attacks_alone(Subject::A(creature_you_control()), Players::You);
+    static SEQ: Effect = sequence(&[draw(you(), 1), deal_damage_to_any_target(1)]);
+    static TARGETS: [TargetSpec; 1] = [TargetSpec::any_target()];
+    let ability = Ability::triggered(&ALONE)
+        .targeting(&TARGETS)
+        .effect(&SEQ)
+        .joined(&[Join::Then]);
+    let text = render_ability(&ability);
+    assert!(text.contains(", then it deals 1 damage"), "{text}");
 }

@@ -31,6 +31,8 @@ mod siege;
 mod sized;
 mod speed;
 mod then;
+mod wording;
+pub use wording::Join;
 mod zones;
 
 pub use behavior::{Behavior, Custom, Says};

@@ -6,6 +6,7 @@ use super::Ctx;
 use super::joins::{continues_with_then, joined_by_then, push_joined, starts_sentence_with_then};
 use super::shared_subject::join_shared_subject;
 use super::words::{colors, list};
+use crate::Join;
 use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{
     Amount, Condition, Effect, Objects, Players, PutTo, Regeneration, Span, Taken, Tally,
@@ -61,7 +62,9 @@ impl Ctx {
         };
         match (subject, may) {
             (Some(_), false) if continued => format!("{third}{rest}"),
-            (None, false) if state_you && !continued => format!("you {base}{rest}"),
+            (None, false) if (state_you || self.names_you()) && !continued => {
+                format!("you {base}{rest}")
+            }
             (None, false) => format!("{base}{rest}"),
             (None, true) => format!("you may {base}{rest}"),
             (Some(who), false) => format!("{who} {third}{rest}"),
@@ -77,7 +80,11 @@ impl Ctx {
         verb: (&str, &str),
         rest: impl FnOnce(&mut Ctx) -> String,
     ) -> String {
-        let plain = player == Players::You && !self.may && !self.continued && !self.state_you;
+        let plain = player == Players::You
+            && !self.may
+            && !self.continued
+            && !self.state_you
+            && !self.names_you();
         let clause = self.clause(player, verb, rest);
         if plain {
             format!("you {clause}")
@@ -370,7 +377,11 @@ impl Ctx {
             .or_else(|| self.transform_and_attach(effects))
             .or_else(|| self.tap_and_freeze(effects))
             .or_else(|| self.chosen_sacrifice(effects))
-            .or_else(|| self.self_counter_and_draw(effects))
+            .or_else(|| {
+                self.records_and_or_nothing(0)
+                    .then(|| self.self_counter_and_draw(effects))
+                    .flatten()
+            })
             .or_else(|| self.add_each_kind(effects))
         {
             return vec![clause];
@@ -381,6 +392,8 @@ impl Ctx {
         // The instruction whose outcome "those" still names: a change to those objects
         // leaves them the outcome.
         let mut made: Option<&Effect> = None;
+        // Whether the sentence being written ends in a list that "and" has joined.
+        let mut listed = false;
         let mut remaining = effects;
         while let [effect, rest @ ..] = remaining {
             // "~ deals 5 damage to target creature. Add {U}{R}{W}. ..."
@@ -396,7 +409,11 @@ impl Ctx {
                 remaining = rest;
                 continue;
             }
-            if let Some((clause, count)) = self.join_player_instructions(previous, remaining) {
+            if self.records_and_or_nothing(usize::from(previous.is_some()))
+                && let Some((clause, count)) = self.join_player_instructions(previous, remaining)
+            {
+                // The joins it made, and the sentence break before them.
+                self.joins_written += count - usize::from(previous.is_none());
                 let (joined, rest) = remaining.split_at(count);
                 clauses.push(clause);
                 previous = joined.last();
@@ -409,18 +426,28 @@ impl Ctx {
                 && let Some(clause) = self.join_pair(previous, effect, next)
             {
                 remaining = rest;
-                let then = previous.is_some_and(|before| joined_by_then(before, effect));
+                let then = match previous.and_then(|_| self.next_join()) {
+                    Some(join) => join == Join::Then,
+                    None => previous.is_some_and(|before| joined_by_then(before, effect)),
+                };
                 push_joined(&mut clauses, clause, then);
                 previous = None;
                 made = None;
                 continue;
             }
-            let then = previous.is_some_and(|before| continues_with_then(before, effect));
-            let and = previous.is_some_and(|before| self.says_and(before, effect, rest));
+            let join = previous.and_then(|_| self.next_join());
+            let then = match join {
+                Some(join) => join == Join::Then,
+                None => previous.is_some_and(|before| continues_with_then(before, effect)),
+            };
+            let and = match join {
+                Some(join) => join == Join::And,
+                None => previous.is_some_and(|before| self.says_and(before, effect, rest)),
+            };
             // "Draw three cards. Then discard two cards unless you discard a basic land
             // card": an instruction Oracle would join with ", then" starts a sentence of its
             // own with "Then" when an "unless" follows it.
-            let then_unless = previous.is_some_and(|before| {
+            let then_unless = join.is_none() && previous.is_some_and(|before| {
                 matches!(effect, Effect::Unless { effect: inner, .. } if joined_by_then(before, inner))
                     || matches!(
                         effect,
@@ -434,8 +461,17 @@ impl Ctx {
             });
             let joined_gain = and && matches!(effect, Effect::AddPlayerCounters { .. });
             // "Create a token, then you gain 1 life": gaining life names you again.
-            self.continued = ((then && !matches!(effect, Effect::GainLife { .. })) || joined_gain)
-                && previous.and_then(subject_of) == subject_of(effect);
+            let goes_on = match join {
+                // "... and you gain 2 life": gaining life names you again, and so does
+                // every instruction of a card that names you.
+                Some(_) => {
+                    (then || and)
+                        && !(subject_of(effect) == Some(Players::You)
+                            && (self.names_you() || matches!(effect, Effect::GainLife { .. })))
+                }
+                None => (then && !matches!(effect, Effect::GainLife { .. })) || joined_gain,
+            };
+            self.continued = goes_on && previous.and_then(subject_of) == subject_of(effect);
             self.new_sentence(previous, effect, then || and);
             let mut more = self.sequence_step(previous, made, effect, clauses.is_empty());
             self.continued = false;
@@ -444,20 +480,42 @@ impl Ctx {
                 && let Some(last) = clauses.last_mut()
                 && !more.is_empty()
             {
+                let mut added = more.remove(0);
+                if join.is_some() {
+                    added = self.joined_it(added);
+                }
                 last.push_str(", then ");
-                last.push_str(&more.remove(0));
+                last.push_str(&added);
+                listed = false;
             } else if and
                 && let Some(last) = clauses.last_mut()
                 && !more.is_empty()
             {
-                last.push_str(" and ");
-                last.push_str(&more.remove(0));
+                let added = more.remove(0);
+                if join.is_some() {
+                    let added = self.joined_it(added);
+                    self.push_and(last, &added, previous, effect, listed);
+                } else {
+                    last.push_str(" and ");
+                    last.push_str(&added);
+                }
+                listed = join.is_some();
             } else {
-                join_shared_subject(&mut clauses, previous, effect, &mut more);
+                if join.is_none() {
+                    join_shared_subject(&mut clauses, previous, effect, &mut more);
+                }
+                listed = false;
             }
-            if (then_unless
-                || previous.is_some_and(|before| starts_sentence_with_then(before, effect)))
+            let starts_then = match join {
+                Some(join) => join == Join::StopThen,
+                None => {
+                    then_unless
+                        || previous.is_some_and(|before| starts_sentence_with_then(before, effect))
+                }
+            };
+            if starts_then
                 && let Some(first) = more.first_mut()
+                && !first.starts_with("then ")
             {
                 *first = format!("then {first}");
             }

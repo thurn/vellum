@@ -27,7 +27,7 @@ pub fn compare(draft: &CardDef, ability: usize, audited: &CardDef) -> Option<Com
     let drafted = draft.faces.first()?.abilities.get(ability)?;
     let checked = audited.faces.first()?.abilities.first()?;
     Some(Compared {
-        draft: format!("{drafted:?}"),
-        audited: format!("{checked:?}"),
+        draft: format!("{:?}", drafted.without_wording()),
+        audited: format!("{:?}", checked.without_wording()),
     })
 }

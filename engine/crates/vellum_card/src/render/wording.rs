@@ -1,0 +1,78 @@
+//! Writing the joins and the "you" that a card records for its text ([`crate::Ability::joined`],
+//! [`crate::Ability::says_you`]).
+
+use super::Ctx;
+use crate::Join;
+use crate::effect::Effect;
+
+impl Ctx {
+    /// Whether the card's text names "you" for its controller's instructions.
+    pub(super) fn names_you(&self) -> bool {
+        !self.after_if_you_do && self.wording.is_some_and(|ability| ability.names_you())
+    }
+
+    /// Whether the card's text leaves a join to the renderer or makes it with "and", so that
+    /// the templates that join with "and" still hold. The join is the next one, or the one
+    /// after `breaks` sentence breaks.
+    pub(super) fn records_and_or_nothing(&self, breaks: usize) -> bool {
+        self.wording
+            .and_then(|ability| ability.join(self.joins_written + breaks))
+            .is_none_or(|next| next == Join::And)
+    }
+
+    /// How the card's text makes the next join, counted in the order the text says them.
+    pub(super) fn next_join(&mut self) -> Option<Join> {
+        let join = self.wording?.join(self.joins_written);
+        self.joins_written += 1;
+        join
+    }
+
+    /// `added`, joined to the sentence before it, with the object called "it" where a
+    /// triggered ability has already named it: "Whenever this creature attacks, create a
+    /// token, then it deals 1 damage to any target."
+    pub(super) fn joined_it(&self, added: String) -> String {
+        match added
+            .strip_prefix(&self.this)
+            .and_then(|rest| rest.strip_prefix(' '))
+        {
+            Some(rest) if self.trigger.is_some() => format!("it {rest}"),
+            _ => added,
+        }
+    }
+
+    /// Adds `added`, said of `effect`, to `sentence`, which ends with what `before` says, with
+    /// "and". A subject both share is said once, and a third instruction makes a list:
+    /// "mills two cards, draws two cards, and loses 2 life".
+    pub(super) fn push_and(
+        &self,
+        sentence: &mut String,
+        added: &str,
+        before: Option<&Effect>,
+        effect: &Effect,
+        listed: bool,
+    ) {
+        let damages = matches!(
+            (before, effect),
+            (Some(Effect::DealDamage { .. }), Effect::DealDamage { .. })
+        );
+        let added = match added.split_once(" deals ") {
+            Some((_, rest)) if damages => rest,
+            _ => ["it ", &format!("{} ", self.this)]
+                .iter()
+                .find_map(|subject| {
+                    added
+                        .strip_prefix(*subject)
+                        .filter(|_| sentence.starts_with(*subject))
+                })
+                .unwrap_or(added),
+        };
+        match sentence.rfind(" and ") {
+            Some(at) if listed => {
+                sentence.replace_range(at..at + " and ".len(), ", ");
+                sentence.push_str(", and ");
+            }
+            _ => sentence.push_str(" and "),
+        }
+        sentence.push_str(added);
+    }
+}

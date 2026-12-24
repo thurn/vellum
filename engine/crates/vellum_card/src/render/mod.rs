@@ -101,6 +101,7 @@ mod triggers;
 mod turn_points;
 mod while_attached;
 mod while_it_has;
+mod wording;
 pub(crate) mod words;
 mod zones;
 
@@ -175,6 +176,10 @@ struct Ctx {
     /// other than you is not said again: "each player shuffles ..., then draws seven
     /// cards".
     continued: bool,
+    /// The ability whose recorded wording ([`Ability::joined`]) the text follows, and how
+    /// many of its joins have been written.
+    wording: Option<crate::Ability>,
+    joins_written: usize,
     /// The players an [`crate::Effect::ForEachPlayer`] names, when its clauses say them as
     /// their subject: "each player shuffles", not "that player shuffles".
     group: Option<Players>,
@@ -436,6 +441,8 @@ impl Ctx {
             subject: None,
             may: false,
             continued: false,
+            wording: None,
+            joins_written: 0,
             group: None,
             plural: false,
             those_yours: false,

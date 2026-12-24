@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -444,6 +446,12 @@ class Build:
         self.uses = set(uses)
 
 
+# The marks of `draft_wording.join_marks`.
+JOIN_MARK: re.Pattern[str] = re.compile(
+    r"\.says_you\(\)|\.joined\(\s*&\[[^\]]*\],?\s*\)"
+)
+
+
 def put_onto(
     build: Build,
     objects: str,
@@ -506,8 +514,11 @@ class Ability:
         result = self.effect_expression()
         if not result:
             return builder
-        if not self.targets and builder == "Ability::triggered(&Trigger::ENTERS)":
-            return f"when_enters(&{result})"
-        if not self.targets and builder == "Ability::triggered(&Trigger::ATTACKS)":
-            return f"whenever_attacks(&{result})"
+        # The marks that only join the text leave the shorthand as it is.
+        plain = JOIN_MARK.sub("", builder)
+        marks = "".join(JOIN_MARK.findall(builder))
+        if not self.targets and plain == "Ability::triggered(&Trigger::ENTERS)":
+            return f"when_enters(&{result}){marks}"
+        if not self.targets and plain == "Ability::triggered(&Trigger::ATTACKS)":
+            return f"whenever_attacks(&{result}){marks}"
         return f"{builder}.effect(&{result})"

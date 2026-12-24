@@ -67,7 +67,8 @@ impl Ctx {
         self.state_you = subject_of(first) == Some(Players::You);
         let mut parts = self.effect(first);
         for effect in rest {
-            self.continued = subject_of(first) == subject_of(effect);
+            self.continued = subject_of(first) == subject_of(effect)
+                && !(self.names_you() && subject_of(effect) == Some(Players::You));
             parts.extend(self.effect(effect));
         }
         Some((list(&parts, "and"), 1 + rest.len()))

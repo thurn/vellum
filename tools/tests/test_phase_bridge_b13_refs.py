@@ -121,7 +121,7 @@ def test_a_limit_may_be_the_life_gained() -> None:
 def test_that_creatures_power_is_the_sacrificed_ones() -> None:
     assert (
         expression("Twisted Justice")
-        == "Printed::TwistedJustice.abilities(&[\n    Ability::spell().target(&TargetSpec::player()).effect(&sequence(&[sacrifice_chosen(target_player(), Filter::Types(Types::CREATURE), 1), Effect::Draw { player: you(), count: Amount::Power(Objects::Sacrificed) }])),\n]).card()"
+        == "Printed::TwistedJustice.abilities(&[\n    Ability::spell().says_you().target(&TargetSpec::player()).effect(&sequence(&[sacrifice_chosen(target_player(), Filter::Types(Types::CREATURE), 1), Effect::Draw { player: you(), count: Amount::Power(Objects::Sacrificed) }])),\n]).card()"
     )
 
 

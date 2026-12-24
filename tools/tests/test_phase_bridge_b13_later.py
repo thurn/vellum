@@ -58,7 +58,7 @@ def test_they_are_the_creatures_just_untapped() -> None:
 def test_them_carries_through_a_change_of_control() -> None:
     assert (
         expression("Insurrection")
-        == "Printed::Insurrection.abilities(&[\n    Ability::spell().effect(&sequence(&[Effect::Untap(permanents(Filter::Types(Types::CREATURE))), modify(permanents(Filter::Types(Types::CREATURE)), &[Modification::Control], Duration::EndOfTurn), modify(permanents(Filter::Types(Types::CREATURE)), &[Modification::AddKeywords(Keywords::HASTE)], Duration::EndOfTurn)])),\n]).card()"
+        == "Printed::Insurrection.abilities(&[\n    Ability::spell().joined(&[vellum_card::Join::And]).effect(&sequence(&[Effect::Untap(permanents(Filter::Types(Types::CREATURE))), modify(permanents(Filter::Types(Types::CREATURE)), &[Modification::Control], Duration::EndOfTurn), modify(permanents(Filter::Types(Types::CREATURE)), &[Modification::AddKeywords(Keywords::HASTE)], Duration::EndOfTurn)])),\n]).card()"
     )
 
 
