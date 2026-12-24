@@ -5,7 +5,7 @@
 use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::words::{counted, list, with_article};
-use super::zones::owners;
+use super::zones::{either_search, owners};
 use crate::counter::CounterKind;
 use crate::effect::{
     Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, PutTo, Quality,
@@ -714,18 +714,7 @@ impl Ctx {
             let zones = list(&names, "and");
             if either {
                 let shuffle = c.verb("shuffle", "shuffles");
-                // "..., reveal it, and put it into your hand", or "... and put it onto the
-                // battlefield" where one verb follows.
-                let found = if found.contains(", put") {
-                    format!(", {}", found.replacen(", put", ", and put", 1))
-                } else {
-                    format!(" and {found}")
-                };
-                let zones = list(&names, "and/or");
-                return format!(
-                    "{whose} {zones} for {cards}{found}. If you search your library this way, \
-                     {shuffle}"
-                );
+                return either_search((&whose, &names, &cards), &found, shuffle);
             }
             if own && library {
                 let shuffle = c.verb("shuffle", "shuffles");

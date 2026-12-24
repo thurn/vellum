@@ -519,3 +519,21 @@ impl Ctx {
         })
     }
 }
+
+/// "Your graveyard, hand, and/or library for [cards] and put it onto the battlefield. If you
+/// search your library this way, shuffle": a search whose player chooses the zones. `found`
+/// reads "..., reveal it, and put it into your hand", or "... and put it onto the
+/// battlefield" where one verb follows.
+pub(super) fn either_search(
+    (whose, zones, cards): (&str, &[String], &str),
+    found: &str,
+    shuffle: &str,
+) -> String {
+    let found = if found.contains(", put") {
+        format!(", {}", found.replacen(", put", ", and put", 1))
+    } else {
+        format!(" and {found}")
+    };
+    let zones = super::words::list(zones, "and/or");
+    format!("{whose} {zones} for {cards}{found}. If you search your library this way, {shuffle}")
+}
