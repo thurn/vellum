@@ -2713,5 +2713,11 @@
     "card": "Archmage of Runes",
     "scenario": "generated 9: cast a matching spell on the battlefield",
     "gap": "XMage asks for a target choice of the matching spell that the exporter does not queue, so XMage reports a missing target. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Joraga Invocation",
+    "scenario": "generated 5: cast and on to the next upkeep from hand with filter partners",
+    "gap": "The harness declares no block for a creature that must be blocked if able when the script has no block answer, because Vellum declares the only legal block without asking. The creature goes unblocked in Forge."
   }
 ]
