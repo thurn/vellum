@@ -133,6 +133,14 @@ body names. It has two more levers inside that pool:
   which is how a fix that would speed up every feature landing goes ahead of
   feature work.
 
+A round edits no weight to get one ticket claimed or to keep epics in order. An
+urgent ticket outside the epics goes ahead of their shares by itself, and the set
+epics are in an epic queue, which works out their weights from their order (see
+"Allocating workers" in [Ignite](ignite.md#allocating-workers)). Rounds used to
+do both by hand. Between December 22 and 24, 2026 four of them set every epic to
+weight 1 until one landing fix was claimed, once for 63 minutes, and each set
+that closed would have needed every later weight multiplied again.
+
 ## Set epics
 
 When the operator's goal is to land whole Magic sets, the vizier keeps the pool

@@ -87,7 +87,8 @@ answer is a lasting rule, also rewrite the body to say it.
 ### Undoing what a round did
 
 Reopen a ticket with `ignite ticket reopen <id>`, or restore an allocation with
-`ignite ticket update <id> --allocation <n>`, and explain with
+`ignite ticket update <id> --allocation <n>` (for an epic in a queue, move it with
+`ignite queue add`), and explain with
 `ignite ticket comment <id>` starting `Operator via /vizier:`. If the round's
 reasoning would repeat the action, change the part of the body that led to it.
 

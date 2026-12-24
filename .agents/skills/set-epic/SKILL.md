@@ -616,7 +616,10 @@ Acceptance of the Proven epic:
    about two minutes.
 3. `ignite ticket batch <file>`, then `ignite plan check` on both epics, and fix
    what it finds. File both with allocation zero. When your planning ticket says to
-   release the Playable epic, make the checks it names and set the allocation it gives.
+   release the Playable epic, make the checks it names, then put the epic at the end of
+   the queue of set epics with `ignite queue add sets <epic>` and release it with
+   `ignite ticket update <epic> --allocation none`. The hub works out its weight from its
+   place, so never set one.
    Otherwise the user or a vizier round releases it. Only the user releases the Proven
    one.
 4. Report to the user: the two epics, the cards per kind of ticket, the headline mechanics,

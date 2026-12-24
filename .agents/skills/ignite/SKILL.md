@@ -244,7 +244,9 @@ record why.
    findings with `ignite ticket update` and `ignite ticket dep`, and run it
    again.
 4. Keep the epic parked at zero. The operator can set a positive weight in
-   the epic's Allocation field or with `ignite ticket update <epic> --allocation <weight>`.
+   the epic's Allocation field or with `ignite ticket update <epic> --allocation <weight>`,
+   or give it a place in an epic queue with `ignite queue add <queue> <epic>` and
+   `--allocation none`.
    Record any requested starting weight in the epic. Add `--max-workers` only
    for an epic whose tickets conflict when too many run at once.
 5. Summarize the parked epic, milestones, estimated agent hours (including
