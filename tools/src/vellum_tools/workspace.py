@@ -33,7 +33,8 @@ def side_packages(side: Path) -> tuple[str, ...]:
         "members"
     ]:
         for directory in sorted(root.glob(pattern)):
-            if directory.is_relative_to(side):
+            # `engine/cards/*` also matches that directory's `AGENTS.md`. Cargo skips files.
+            if directory.is_dir() and directory.is_relative_to(side):
                 found.append(directory.name)
     return tuple(sorted(found))
 
