@@ -210,6 +210,7 @@ impl Gate {
                     edited: false,
                     inputs_changed: false,
                     digest_changed: false,
+                    rule_changed: false,
                     cached: earned.is_some_and(|e| e.passed.contains(*name)),
                     // Only the change's areas: they are all `plan` reads of a history, and a
                     // gate over thousands of checks should not copy each one's every area.

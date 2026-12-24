@@ -50,6 +50,7 @@ fn large_native_listings_are_returned_in_request_order_with_missing_slots() {
             .map(|index| Listed {
                 location: None,
                 candidate_required: false,
+                rule_sample: false,
                 check: format!("{}:case-{index}", key.family).parse().unwrap(),
                 inputs: (0..16)
                     .map(|part| {

@@ -50,6 +50,8 @@ struct Choice<'a> {
     started: BTreeSet<&'a str>,
     remaining: f64,
     witnesses: f64,
+    /// What the rule sample costs, which the change's CPU limit does not count.
+    exempt: f64,
 }
 
 impl<'a> Choice<'a> {
@@ -97,7 +99,11 @@ impl<'a> Choice<'a> {
         if cached {
             self.plan.cached.push(item);
         } else {
-            self.remaining -= charge;
+            if item.why == Why::RuleChanged {
+                self.exempt += charge;
+            } else {
+                self.remaining -= charge;
+            }
             if recent {
                 self.witnesses -= charge;
             }
@@ -128,6 +134,15 @@ impl<'a> Choice<'a> {
     }
 }
 
+/// Whether something other than its family's share decides that the gate runs `check`.
+fn outranks(input: &GateInput<'_>, check: &GateCheck) -> bool {
+    check.always
+        || check.edited
+        || check.rule_changed
+        || check.regression.is_some()
+        || input.deleted_inputs.contains(&check.check)
+}
+
 /// Select forced work first, then checks of edited inputs, recent witnesses
 /// and scored checks. This policy runs only on explicitly opted-in gates.
 pub fn priced(input: &GateInput<'_>, budget: &Budget, allowance: &Allowance) -> GatePlan {
@@ -139,6 +154,7 @@ pub fn priced(input: &GateInput<'_>, budget: &Budget, allowance: &Allowance) -> 
         started: BTreeSet::new(),
         remaining: (allowance.total_cpu_s - allowance.spent_cpu_s) * rate,
         witnesses: 60.0 * rate,
+        exempt: 0.0,
     };
     let mut checks: Vec<_> = input.checks.iter().collect();
     checks.sort_by_key(|c| &c.check);
@@ -147,9 +163,8 @@ pub fn priced(input: &GateInput<'_>, budget: &Budget, allowance: &Allowance) -> 
     let mut scored = Vec::new();
     let mut held = Vec::new();
     let mut recent = Vec::new();
-    let spill = crate::score::shares::overflow(checks.iter().copied(), |c| {
-        c.always || c.edited || c.regression.is_some() || input.deleted_inputs.contains(&c.check)
-    });
+    let spill =
+        crate::score::shares::overflow(checks.iter().copied(), |check| outranks(input, check));
     checks.sort_by(|a, b| {
         b.share
             .map_or(0., |s| s.value)
@@ -174,6 +189,8 @@ pub fn priced(input: &GateInput<'_>, budget: &Budget, allowance: &Allowance) -> 
             choice.add(check, Why::Fixes, true);
         } else if check.edited {
             edited.push(check);
+        } else if check.rule_changed {
+            choice.add(check, Why::RuleChanged, true);
         } else if spill.contains(name)
             && !check.cached
             && !input
@@ -357,7 +374,8 @@ impl<'a> Choice<'a> {
             .cloned()
             .collect();
         let estimated = self.allowance.spent_cpu_s
-            + (self.plan.paid_cost + self.plan.forced_cost + self.plan.scored_cost) / rate;
+            + (self.plan.paid_cost + self.plan.forced_cost + self.plan.scored_cost - self.exempt)
+                / rate;
         self.plan.pricing = Some(Pricing {
             nightly: Vec::new(),
             limit_cpu_s: self.allowance.total_cpu_s,

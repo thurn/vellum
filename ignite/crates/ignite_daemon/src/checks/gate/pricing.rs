@@ -74,6 +74,14 @@ impl Meter {
             .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
+    /// Forgets the CPU charged since the meter read `spent`.
+    fn reset(&self, spent: f64) {
+        *self
+            .spent
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = spent;
+    }
+
     /// A failed build of `product` that never started, whose output says why the meter did
     /// not build it.
     fn refuse(&self, product: &str) -> BuildResult {
@@ -278,7 +286,9 @@ impl Prices {
             });
             // A family that lists checks from a file the change edits, and must run those
             // checks in the gate, builds what it needs as the always set does.
-            let own = family.lists_edited_own_inputs(changes.paths);
+            // So does a family whose rules the change edits, for its rule sample.
+            let own =
+                family.lists_edited_own_inputs(changes.paths) || changes.rules.contains_key(name);
             if ((family.always_for(changes.paths) || own) && !family.scheduled(&ctx.config))
                 || repair
             {
@@ -617,9 +627,10 @@ impl Prices {
                 let priority = match p.why {
                     Why::Always | Why::Fixes | Why::DeletedInput => 0,
                     Why::Edited => 1,
-                    Why::InputsChanged | Why::DigestChanged => 2,
-                    Why::RecentProductCatch => 3,
-                    Why::Scored => 4,
+                    Why::RuleChanged => 2,
+                    Why::InputsChanged | Why::DigestChanged => 3,
+                    Why::RecentProductCatch => 4,
+                    Why::Scored => 5,
                 };
                 (p.check.clone(), priority)
             })
@@ -637,12 +648,18 @@ impl Prices {
         }
         let mut skipped = BTreeSet::new();
         for (rank, mut families) in groups {
-            if rank >= 2 {
+            if rank >= 3 {
                 self.meter.sealed.store(true, Ordering::Relaxed);
-                let cut = self.fit(tree, view, plan, &mut families, rank == 3);
+                let cut = self.fit(tree, view, plan, &mut families, rank == 4);
                 skipped.extend(cut);
             }
+            let before = self.meter.cpu();
             checks.run_families(&self.ctx, tree, families, options, run);
+            if rank == 2 {
+                // The change's CPU limit does not count its rule sample, or no check chosen by
+                // score would run after it.
+                self.meter.reset(before);
+            }
             if !run.passed() && (self.ctx.config.gate.streaming() || options.verb != "check") {
                 break;
             }

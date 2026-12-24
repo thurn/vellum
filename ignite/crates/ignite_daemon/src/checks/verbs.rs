@@ -149,6 +149,7 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     let read = worktree_changes(checks, ctx, tree);
     let mut changes = read.as_ref().map(GateChanges::from).unwrap_or_default();
     changes.remove_deleted_paths(tree);
+    changes.rules = checks.changed_rules(ctx, tree, changes.paths, options.ticket.as_ref());
     let catches =
         plan::GateCatches::read(checks, ctx, tree, changes.paths, options.ticket.as_ref());
     let among = if read.is_ok() {
@@ -426,6 +427,7 @@ pub(super) fn gate_view_of(
         changes.paths,
         deleted,
         &changes.digest_changed_checks,
+        &changes.rules,
         catches,
         landing,
     );

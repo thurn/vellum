@@ -43,6 +43,7 @@
 pub mod adapters;
 mod baseline;
 mod batches;
+mod rule_sample;
 mod run_named;
 pub use batches::BatchCallbacks;
 mod code_ids;

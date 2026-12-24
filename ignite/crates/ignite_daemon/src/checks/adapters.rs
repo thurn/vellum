@@ -62,6 +62,10 @@ pub struct Listed {
     /// A stage-specific adapter may include more than one variant of a witness.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub candidate_required: bool,
+    /// The check is in the sample that runs in the gate of a change to one of its family's
+    /// `rule_inputs`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rule_sample: bool,
     /// Stable identity across a test rename, independent of result reuse.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location: Option<String>,
@@ -163,6 +167,8 @@ pub fn jsonl_list(text: &str, family: &str) -> Vec<Listed> {
         #[serde(default)]
         candidate_required: bool,
         #[serde(default)]
+        rule_sample: bool,
+        #[serde(default)]
         location: Option<String>,
         #[serde(default)]
         inputs: Vec<String>,
@@ -189,6 +195,7 @@ pub fn jsonl_list(text: &str, family: &str) -> Vec<Listed> {
                 check: line.check,
                 location: line.location,
                 candidate_required: line.candidate_required,
+                rule_sample: line.rule_sample,
                 inputs: line.inputs,
                 digest: line.digest,
                 package: line.package,
@@ -204,6 +211,7 @@ pub fn jsonl_list(text: &str, family: &str) -> Vec<Listed> {
         listed.push(Listed {
             location: None,
             candidate_required: false,
+            rule_sample: false,
             check,
             inputs: Vec::new(),
             digest: None,
@@ -434,6 +442,7 @@ pub fn nextest_list(text: &str, family: &str) -> Option<Vec<Listed>> {
             listed.push(Listed {
                 location: None,
                 candidate_required: false,
+                rule_sample: false,
                 check,
                 inputs: Vec::new(),
                 digest: None,

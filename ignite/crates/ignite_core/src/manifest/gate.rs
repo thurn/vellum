@@ -3,6 +3,12 @@
 use super::{Adapter, Family};
 
 pub(super) fn validate(family: &Family) -> Result<(), (String, String)> {
+    if !family.rule_inputs.is_empty() && family.adapter != Adapter::Jsonl {
+        return Err((
+            "rule_inputs".to_owned(),
+            "requires adapter = \"jsonl\", whose list lines name the rule sample".to_owned(),
+        ));
+    }
     if family.gate_inputs_direct_nextest
         && (family.adapter != Adapter::Nextest
             || family.gate_inputs.is_empty()
@@ -65,6 +71,13 @@ impl Family {
                     .iter()
                     .any(|pattern| crate::inputs::path_matches(pattern, path))
             })
+    }
+
+    /// Whether `path` holds rules this family's checks judge by (`rule_inputs`).
+    pub fn holds_rules(&self, path: &str) -> bool {
+        self.rule_inputs
+            .iter()
+            .any(|pattern| crate::inputs::path_matches(pattern, path))
     }
 
     /// The check-name prefixes in `gate_inputs` whose paths `changed` touches: a check whose

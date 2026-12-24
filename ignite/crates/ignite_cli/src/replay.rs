@@ -311,6 +311,7 @@ pub fn gate_checks(replies: &[CheckStatsReply], left_out: &BTreeSet<String>) -> 
                 edited: false,
                 inputs_changed: false,
                 digest_changed: false,
+                rule_changed: false,
                 cached: false,
                 history,
                 family_rate: reply.family_rate,
