@@ -453,6 +453,18 @@ impl Ctx {
         if self.add_special_alternatives(noun, filters) {
             return;
         }
+        // "With flying or reach": any one of several keywords.
+        let words: Vec<String> = filters
+            .iter()
+            .filter_map(|&f| match f {
+                Filter::Keywords(set) if keywords(set).len() == 1 => Some(keywords(set).concat()),
+                _ => None,
+            })
+            .collect();
+        if words.len() == filters.len() {
+            noun.suffix(format!("with {}", list(&words, "or")));
+            return;
+        }
         let typed = |f: &Filter| matches!(f, Filter::Types(_) | Filter::SubtypeWord(_));
         // "Artifact creatures and Heroes": a pair of types is one kind of its own.
         let simple = filters.iter().all(|f| {

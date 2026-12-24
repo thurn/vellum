@@ -167,7 +167,35 @@ fn blocking_and_blocked_by_one_type_is_one_sentence() {
     // Two different types stay two rules.
     assert_eq!(
         render(&OTHER),
-        "This creature can't be blocked except by Spirit creatures and this creature can block \
-         only Wall creatures."
+        "This creature can't be blocked except by Spirits and this creature can block only \
+         Wall creatures."
+    );
+}
+
+/// "This creature can't block Humans." and "... can't block creatures with power 2 or less.":
+/// blocking only the creatures outside a quality.
+#[test]
+fn blocking_only_the_others_is_cant_block() {
+    const fn blocks_only(attackers: &'static Filter) -> RuleChange {
+        RuleChange {
+            players: crate::Players::You,
+            what: crate::Governed::BlocksOnly {
+                blockers: Objects::This,
+                attackers,
+            },
+            when: crate::When::AsUsual,
+        }
+    }
+    static SMALL: Filter = power_at_most(2);
+    static HUMANS: Filter = Filter::Subtype(Subtype::Human);
+    static NOT_SMALL: RuleChange = blocks_only(&Filter::Not(&SMALL));
+    static NOT_HUMAN: RuleChange = blocks_only(&Filter::Not(&HUMANS));
+    assert_eq!(
+        render_creature_rule(&NOT_SMALL),
+        "This creature can't block creatures with power 2 or less."
+    );
+    assert_eq!(
+        render_creature_rule(&NOT_HUMAN),
+        "This creature can't block Humans."
     );
 }

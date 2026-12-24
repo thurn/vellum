@@ -47,6 +47,10 @@ impl Ctx {
                 format!("by {}", plural(word.read(&self.words).name()))
             }
             BlockedBy::Matching(filter) => format!("by {}", self.creatures_matching(*filter)),
+            // "Except by Rogues".
+            BlockedBy::OnlyMatching(Filter::SubtypeWord(word)) => {
+                format!("except by {}", plural(word.read(&self.words).name()))
+            }
             BlockedBy::OnlyMatching(filter) => {
                 format!("except by {}", self.creatures_matching(*filter))
             }
@@ -56,6 +60,11 @@ impl Ctx {
             BlockedBy::GreaterPower => "by creatures with greater power".to_owned(),
             BlockedBy::LesserPower => "by creatures with less power".to_owned(),
         };
+        // "... can't be blocked by creatures with power 2 or less this turn.", but "...
+        // can't be blocked this turn except by creatures with flying."
+        if matches!(by, BlockedBy::Matching(_)) {
+            return format!("{attackers} can't be blocked {blockers}{when}");
+        }
         format!("{attackers} can't be blocked{when} {blockers}")
     }
 

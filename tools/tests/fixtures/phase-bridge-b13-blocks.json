@@ -1,0 +1,929 @@
+{
+ "air bladder": {
+  "name": "Air Bladder",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Enchant creature\nEnchanted creature has flying.\nEnchanted creature can block only creatures with flying.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddKeyword",
+      "keyword": "Flying"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted creature has flying."
+   },
+   {
+    "mode": {
+     "BlockRestriction": {
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "WithKeyword",
+         "value": "Flying"
+        }
+       ]
+      }
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted creature can block only creatures with flying."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "25c8a3b0-c393-4fc6-a373-808cd8e9850c",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "NEM"
+  ]
+ },
+ "cyclops tyrant": {
+  "name": "Cyclops Tyrant",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Cyclops"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Intimidate (This creature can't be blocked except by artifact creatures and/or creatures that share a color with it.)\nThis creature can't block creatures with power 2 or less.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Intimidate"
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": {
+     "BlockRestriction": {
+      "filter": {
+       "type": "Not",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "PtComparison",
+          "stat": "Power",
+          "scope": "Current",
+          "comparator": "LE",
+          "value": {
+           "type": "Fixed",
+           "value": 2
+          }
+         }
+        ]
+       }
+      }
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't block creatures with power 2 or less."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "40ac0cb0-bdf7-447d-9875-0eb3cc5d0adc",
+  "metadata": {
+   "source_printing_ids": [
+    "f0b8e733-22a7-4696-83b3-297cbe75dadc"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "M14"
+  ],
+  "rulings": [
+   {
+    "date": "2013-07-01",
+    "text": "If Cyclops Tyrant blocks a creature with power 3 or greater, and then that creature's power becomes 2 or less, Cyclops Tyrant continues to block that creature."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "long-finned skywhale": {
+  "name": "Long-Finned Skywhale",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Whale"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nThis creature can block only creatures with flying.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": {
+     "BlockRestriction": {
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "WithKeyword",
+         "value": "Flying"
+        }
+       ]
+      }
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can block only creatures with flying."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "a8287efd-23ca-498b-90f1-c76099919fa4",
+  "metadata": {
+   "source_printing_ids": [
+    "772e9472-c710-474e-b8e9-54662330a592"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "KLD"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "signal pest": {
+  "name": "Signal Pest",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Pest"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Battle cry (Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.)\nThis creature can't be blocked except by creatures with flying or reach.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Battlecry"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PumpAll",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Attacking"
+        },
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "CR 702.91a: Battle cry — each other attacking creature +1/+0 until end of turn",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "CR 702.91a: Battle cry — whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": {
+     "CantBeBlockedExceptBy": {
+      "kind": {
+       "Quality": {
+        "type": "Or",
+        "filters": [
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": null,
+          "properties": [
+           {
+            "type": "WithKeyword",
+            "value": "Flying"
+           }
+          ]
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": null,
+          "properties": [
+           {
+            "type": "WithKeyword",
+            "value": "Reach"
+           }
+          ]
+         }
+        ]
+       }
+      }
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't be blocked except by creatures with flying or reach."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "724f3d2f-0513-4efd-961f-56a7ea7b5731",
+  "metadata": {
+   "source_printing_ids": [
+    "bb95d15e-0911-475c-8283-43bb742b166b",
+    "be065962-f2ed-4ab9-be6b-bfc66d63ff4e"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DCI",
+   "MBS",
+   "PLST",
+   "PRM"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "phyrexian colossus": {
+  "name": "Phyrexian Colossus",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 7
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Golem"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 8
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 8
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This creature doesn't untap during your untap step.\nPay 8 life: Untap this creature.\nThis creature can't be blocked except by three or more creatures.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SetTapState",
+     "target": {
+      "type": "SelfRef"
+     },
+     "scope": {
+      "type": "Single"
+     },
+     "state": {
+      "type": "Untap"
+     }
+    },
+    "cost": {
+     "type": "PayLife",
+     "amount": {
+      "type": "Fixed",
+      "value": 8
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Pay 8 life: Untap ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "CantUntap",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ doesn't untap during your untap step."
+   },
+   {
+    "mode": {
+     "CantBeBlockedExceptBy": {
+      "kind": {
+       "MinBlockers": {
+        "min": 3
+       }
+      }
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't be blocked except by three or more creatures."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "caab555c-7852-418a-bdc3-f908af7e0932",
+  "metadata": {
+   "source_printing_ids": [
+    "25ff2fcb-dcf4-41dc-8178-8e3f6c7839fa",
+    "ab3915f7-e10d-4246-a960-068a00211f4f",
+    "fcda7ea8-2e18-433d-9490-a61bab2f327a"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "7ED",
+   "8ED",
+   "DDE",
+   "PLST",
+   "USG",
+   "WC00"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "bristling boar": {
+  "name": "Bristling Boar",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Boar"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This creature can't be blocked by more than one creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": {
+     "CantBeBlockedByMoreThan": {
+      "max": 1
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't be blocked by more than one creature."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "f4aed3d2-04f5-49a4-a6be-d3cf097903f8",
+  "metadata": {
+   "source_printing_ids": [
+    "77d9f200-cfbf-4d59-9294-2bbbd532fedf",
+    "999030b2-2f91-4c45-981f-acdbbf9034af",
+    "c2e65364-a4ad-4d6c-8773-8a2b76bde1b6",
+    "c3c3243c-e9af-4b7d-8296-f7714436e571"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "IKO",
+   "J22",
+   "M19",
+   "M20",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2020-04-17",
+    "text": "If Bristling Boar gains menace, it can’t be blocked at all."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "hunted ghoul": {
+  "name": "Hunted Ghoul",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This creature can't block Humans.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": {
+     "BlockRestriction": {
+      "filter": {
+       "type": "Not",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Human"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       }
+      }
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't block Humans."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "12827076-450d-42b1-98ca-9f9279a539fc",
+  "metadata": {
+   "source_printing_ids": [
+    "bb443cf7-70bd-4df7-b446-107e099c19e3"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AVR"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "bower passage": {
+  "name": "Bower Passage",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Creatures with flying can't block creatures you control.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": {
+     "BlockRestriction": {
+      "filter": {
+       "type": "Not",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       }
+      }
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "WithKeyword",
+       "value": "Flying"
+      }
+     ]
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Creatures with flying can't block creatures you control."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "f91ef713-5289-4901-9291-0a5afe6f997b",
+  "metadata": {
+   "source_printing_ids": [
+    "b9f0048f-aaa0-4597-b898-ee754d0bbe4b"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AVR"
+  ],
+  "rulings": [
+   {
+    "date": "2012-05-01",
+    "text": "Bower Passage won’t affect a blocking creature that gains flying after blockers are declared."
+   },
+   {
+    "date": "2012-05-01",
+    "text": "Creatures with reach can still block creatures you control."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ }
+}

@@ -9,7 +9,7 @@ mod spend;
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::number;
+use super::words::{number, plural};
 use crate::continuous::{AbilitySources, Governed, HandSize, Named, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -394,9 +394,27 @@ impl Ctx {
                 blockers,
                 attackers,
             } => {
-                let blockers = self.objects(blockers);
-                let attackers = self.creatures_matching(*attackers);
-                format!("{blockers} can block only {attackers}")
+                // "Creatures with flying can block only ...", with no "all".
+                let blockers = if let Objects::All { zone, filter } = blockers {
+                    self.every_object(zone, filter, true)
+                } else {
+                    self.objects(blockers)
+                };
+                // "Can't block [quality]" is blocking only the creatures without it.
+                match *attackers {
+                    Filter::Not(Filter::SubtypeWord(word)) => {
+                        let those = plural(word.read(&self.words).name());
+                        format!("{blockers} can't block {those}")
+                    }
+                    Filter::Not(others) => {
+                        let others = self.creatures_matching(*others);
+                        format!("{blockers} can't block {others}")
+                    }
+                    attackers => {
+                        let attackers = self.creatures_matching(attackers);
+                        format!("{blockers} can block only {attackers}")
+                    }
+                }
             }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
             Governed::MustAttack(objects) => self.attacks_if_able(objects, "each combat"),

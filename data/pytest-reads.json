@@ -616,6 +616,11 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-attcounts.json"
     ],
+    "tools/tests/test_phase_bridge_b13_blocks.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-blocks.json"
+    ],
     "tools/tests/test_phase_bridge_b13_commander.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-commander.json"

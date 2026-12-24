@@ -16,6 +16,7 @@ from ..build import Ability, Build
 from ..node import Node, Unsupported
 from ..registry import STATIC_MODES
 from ..targets import filter_of
+from .b13_blocks import except_by
 
 COUNTS = {"one": 1, "two": 2, "three": 3}
 CREATURE = "Filter::Types(Types::CREATURE)"
@@ -124,6 +125,10 @@ def cant_be_blocked_except_by(node: Node, build: Build) -> Ability:
     mode = take_mode(node, "CantBeBlockedExceptBy")
     about = attackers(node.take("affected"), build)
     take_rest(node)
+    if "kind" in mode.fields:
+        by = except_by(mode.take("kind"), build)
+        mode.finish()
+        return rule(about, by)
     text = mode.take("filter")
     mode.finish()
     if not isinstance(text, str) or text not in EXCEPT_BY:
