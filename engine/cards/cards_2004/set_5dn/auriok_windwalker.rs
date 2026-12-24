@@ -5,7 +5,7 @@
 //! Flying
 //! {T}: Attach target Equipment you control to target creature you control.
 // End of the generated card header.
-// Provisional (unread f961356286cb, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 45d7959fd645, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,8 +13,17 @@ pub static CARD: CardDef = Printed::AuriokWindwalker
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::activated(Cost::TAP)
         .targeting(&[
-            TargetSpec::permanent(Filter::All(&[Filter::Subtype(Subtype::Equipment), yours()])),
-            TargetSpec::permanent(creature_you_control()),
+            TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[
+                    Filter::Subtype(Subtype::Equipment),
+                    Filter::Whose(&Players::You),
+                ]),
+            ),
+            TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
+            ),
         ])
         .effect(&attach(target(), nth_target(1)))])
     .card();
