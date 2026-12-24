@@ -102,7 +102,7 @@ Each of these checks explains itself when it fails.
 ## Testing rules and cards
 
 - `just test-rust` runs the engine's tests: the workspace less the client's
-  packages (`workspace.BUILD_SCOPE` in `tools/src/vellum_tools/workspace.py`).
+  packages (`workspace.build_scope` in `tools/src/vellum_tools/workspace.py`).
 - While iterating, type-check and lint the crates you edit with
   `ignite run -- cargo clippy -p <crate> --all-targets -- -D warnings` in
   `engine/` of your tree: it checks only that crate and its dependents. The

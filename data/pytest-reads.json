@@ -1,231 +1,5 @@
 {
   "reads": {
-    "efficiency/src/vellum_efficiency/changes.py": [
-      "data/efficiency-changes.json"
-    ],
-    "efficiency/src/vellum_efficiency/kinds.py": [
-      "data/efficiency-command-kinds.json"
-    ],
-    "efficiency/src/vellum_efficiency/tokens.py": [
-      "data/efficiency-prices.json"
-    ],
-    "tools/src/vellum_tools/audio.py": [
-      "data/audio/assets",
-      "data/audio/loops.json",
-      "data/audio/manifest.json"
-    ],
-    "tools/src/vellum_tools/banned.py": [
-      "data/engine-banned.json"
-    ],
-    "tools/src/vellum_tools/bench.py": [
-      "rust-toolchain.toml"
-    ],
-    "tools/src/vellum_tools/card_crates.py": [
-      "engine/cards",
-      "engine/crates/vellum_cards/Cargo.toml"
-    ],
-    "tools/src/vellum_tools/card_files.py": [
-      "docs/sample-decks",
-      "engine/cards"
-    ],
-    "tools/src/vellum_tools/card_header.py": [
-      "engine/cards/cards_1993/lea/counterspell.rs"
-    ],
-    "tools/src/vellum_tools/card_store.py": [
-      "data/card-store.tsv"
-    ],
-    "tools/src/vellum_tools/card_text.py": [
-      "data/card-escalations.json",
-      "data/card-text-allowlist.json"
-    ],
-    "tools/src/vellum_tools/cards.py": [
-      "data/card-pool-exclusions.json",
-      "data/card-printings.csv",
-      "engine/cards"
-    ],
-    "tools/src/vellum_tools/catalogs.py": [
-      "data/catalogs.json"
-    ],
-    "tools/src/vellum_tools/census.py": [
-      "data/census-coverage.json"
-    ],
-    "tools/src/vellum_tools/client/camera.py": [
-      "data/client/camera-fit.json"
-    ],
-    "tools/src/vellum_tools/client/cli.py": [
-      "data/client/corpus.txt"
-    ],
-    "tools/src/vellum_tools/client/corpus.py": [
-      "data/client/badges.json",
-      "data/client/profiles"
-    ],
-    "tools/src/vellum_tools/client/frame_profiles.py": [
-      "data/client/frame-calibration.json"
-    ],
-    "tools/src/vellum_tools/client/gate.py": [
-      "data/client/budgets.json"
-    ],
-    "tools/src/vellum_tools/client/motion_film.py": [
-      "data/client/motion-recordings.json"
-    ],
-    "tools/src/vellum_tools/client/tiers.py": [
-      "data/client/frame-rate.json"
-    ],
-    "tools/src/vellum_tools/cloud_builds.py": [
-      "Cargo.toml",
-      "engine/cards",
-      "engine/crates",
-      "ignite.toml",
-      "ignite/checks"
-    ],
-    "tools/src/vellum_tools/cloud_pack.py": [
-      "Cargo.toml",
-      "engine/cards",
-      "engine/crates",
-      "ignite.toml",
-      "ignite/checks",
-      "tools/cloud/cloud-pack.service",
-      "tools/cloud/cloud-pack.timer"
-    ],
-    "tools/src/vellum_tools/conventions.py": [
-      "data/arena-motion.json",
-      "data/ui-conventions.json",
-      "docs/ui-conventions.md"
-    ],
-    "tools/src/vellum_tools/count_gate.py": [
-      "engine/crates/vellum_bench/count-gate.toml",
-      "engine/crates/vellum_card_names/families"
-    ],
-    "tools/src/vellum_tools/dashboards.py": [
-      "data/telemetry/posthog-insights.json"
-    ],
-    "tools/src/vellum_tools/deck_printings.py": [
-      "data/deck-printings.csv"
-    ],
-    "tools/src/vellum_tools/disk_usage.py": [
-      "tools/src/vellum_tools/disk_usage_apfs.cc"
-    ],
-    "tools/src/vellum_tools/dungeon_rooms.py": [
-      "data/dungeon-rooms.json"
-    ],
-    "tools/src/vellum_tools/fonts.py": [
-      "data/fonts.json"
-    ],
-    "tools/src/vellum_tools/ignite/autoplay.py": [
-      "data/client/autoplay-seeds.json"
-    ],
-    "tools/src/vellum_tools/ignite/client.py": [
-      "data/client/test-faults",
-      "ignite/checks/client.toml"
-    ],
-    "tools/src/vellum_tools/ignite/client_profile_digests.py": [
-      "data/client/profiles/desktop.json",
-      "data/client/profiles/landscape.json",
-      "data/client/profiles/phone.json"
-    ],
-    "tools/src/vellum_tools/ignite/cygnus_parity.py": [
-      "ignite.toml",
-      "ignite/checks"
-    ],
-    "tools/src/vellum_tools/ignite/interface_matrix.py": [
-      "data/client/profiles/desktop.json",
-      "data/client/profiles/landscape.json",
-      "data/client/profiles/phone.json"
-    ],
-    "tools/src/vellum_tools/model_trial/new.py": [
-      "tools/src/vellum_tools/model_trial/templates/block.txt",
-      "tools/src/vellum_tools/model_trial/templates/epic.txt",
-      "tools/src/vellum_tools/model_trial/templates/report.txt"
-    ],
-    "tools/src/vellum_tools/model_trial/review.py": [
-      "tools/src/vellum_tools/model_trial/reviewer_prompt.txt"
-    ],
-    "tools/src/vellum_tools/oracle_discovery.py": [
-      "data/oracle-candidates.json"
-    ],
-    "tools/src/vellum_tools/oracle_pack.py": [
-      "ignite.toml"
-    ],
-    "tools/src/vellum_tools/oracle_runner.py": [
-      "tools/oracles/VellumForgeHarness.java",
-      "tools/oracles/VellumXmageRunner.java",
-      "tools/src/vellum_tools/VellumScenarioTest.java"
-    ],
-    "tools/src/vellum_tools/oracle_summary.py": [
-      "data/oracle-divergences.json"
-    ],
-    "tools/src/vellum_tools/oracles.py": [
-      "data/oracle-exporter-gaps.json",
-      "docs/sample-decks/legacy-jeskai-control.txt"
-    ],
-    "tools/src/vellum_tools/phase_coverage.py": [
-      "data/phase-data.json"
-    ],
-    "tools/src/vellum_tools/phase_data.py": [
-      "data/phase-coverage-12cfd6b9ff07182c.json.gz",
-      "data/phase-data.json"
-    ],
-    "tools/src/vellum_tools/phase_draft/bridge/__init__.py": [
-      "tools/src/vellum_tools/phase_draft/bridge"
-    ],
-    "tools/src/vellum_tools/publish/pack_linux.py": [
-      "client/crates/vellum_linux_launcher/icon.png"
-    ],
-    "tools/src/vellum_tools/publish/pack_macos.py": [
-      "client/crates/vellum_client/macos/icon.icns",
-      "tools/src/vellum_tools/publish/macos_dmg_background.tiff",
-      "tools/src/vellum_tools/publish/macos_dmg_layout.py"
-    ],
-    "tools/src/vellum_tools/publish/page.py": [
-      "data/site"
-    ],
-    "tools/src/vellum_tools/rulings.py": [
-      "data/rulings-groups.json"
-    ],
-    "tools/src/vellum_tools/scale_workspace.py": [
-      "Cargo.lock",
-      "Cargo.toml",
-      "data/card-store.tsv",
-      "data/catalogs.json",
-      "engine/cards",
-      "engine/crates/vellum_card/src/characteristics.rs"
-    ],
-    "tools/src/vellum_tools/scryfall.py": [
-      "tools/tests/fixtures/scryfall-all-sample.jsonl",
-      "tools/tests/fixtures/scryfall-sample.jsonl"
-    ],
-    "tools/src/vellum_tools/set_groups.py": [
-      "data/set-groups.json"
-    ],
-    "tools/src/vellum_tools/set_plan.py": [
-      "data/catalogs.json",
-      "data/phase-data.json"
-    ],
-    "tools/src/vellum_tools/store_cards.py": [
-      "engine/crates/vellum_card/src/characteristics.rs"
-    ],
-    "tools/src/vellum_tools/vocabulary.py": [
-      "engine/crates/vellum_card/src"
-    ],
-    "tools/src/vellum_tools/worker_deploy.py": [
-      "tools/worker/intake",
-      "tools/worker/join"
-    ],
-    "tools/src/vellum_tools/workspace.py": [
-      "Cargo.toml",
-      "engine/cards",
-      "engine/crates"
-    ],
-    "tools/src/vellum_tools/workspace_hack.py": [
-      "Cargo.toml",
-      "client/crates",
-      "engine/cards",
-      "engine/crates"
-    ],
-    "tools/src/vellum_tools/xmage_java.py": [
-      "data/oracle-token-names.json",
-      "tools/src/vellum_tools/VellumScenarioTest.java"
-    ],
     "tools/tests/test_bench.py": [
       "engine/crates/vellum_bench/count-gate.toml",
       "engine/crates/vellum_card_names/families"
@@ -245,7 +19,9 @@
       "data/card-store.tsv"
     ],
     "tools/tests/test_cli_build.py": [
+      "Cargo.lock",
       "Cargo.toml",
+      "client/crates",
       "ignite/checks/rust.toml",
       "justfile"
     ],
@@ -325,7 +101,6 @@
       "tools/cloud/setup.sh"
     ],
     "tools/tests/test_forge.py": [
-      "engine/crates/vellum_card/src/prompt.rs",
       "tools/oracles/VellumForgeHarness.java",
       "tools/tests/fixtures/scenarios-forge-commander.json",
       "tools/tests/fixtures/scenarios-forge.json"
@@ -368,12 +143,15 @@
     ],
     "tools/tests/test_ignite_rules.py": [
       "data/engine-banned.json",
-      "ignite/checks/rules.toml"
+      "ignite/checks/rules.toml",
+      "justfile",
+      "rustfmt.toml"
     ],
     "tools/tests/test_ignite_rust.py": [
       "ignite/checks/rust.toml"
     ],
     "tools/tests/test_ignite_script.py": [
+      "Cargo.toml",
       "engine",
       "ignite/checks/python.toml",
       "ignite/checks/rust.toml",
@@ -674,8 +452,11 @@
       "data/phase-data.json"
     ],
     "tools/tests/test_shared_units.py": [
+      "Cargo.lock",
+      "Cargo.toml",
       "client",
-      "engine"
+      "engine",
+      "justfile"
     ],
     "tools/tests/test_windows_cross.py": [
       "ignite/checks/client.toml"
@@ -692,6 +473,16 @@
       "tools/tests/fixtures/scenario-xmage-ability-target.json",
       "tools/tests/fixtures/scenario-xmage-paid-onto-stack.json",
       "tools/tests/fixtures/scenarios-xmage.json"
+    ],
+    "tools/tests/test_card_ingest.py": [
+      "rustfmt.toml"
+    ],
+    "tools/tests/test_workspace_hack.py": [
+      "Cargo.lock",
+      "client/crates"
+    ],
+    "tools/tests/test_pack_macos.py": [
+      "client/crates/vellum_client/macos/icon.icns"
     ]
   }
 }

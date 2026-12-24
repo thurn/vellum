@@ -437,7 +437,7 @@ def build_windows_artifacts(commit: str) -> tuple[Path, Path]:
     base = ["cargo", "xwin"]
     flags = ["--locked", "--target", windows_cross.TARGET]
     flags += repo_paths.own_target_args(target_dir)
-    for setting in windows_cross.CHECK_PROFILE_CONFIG:
+    for setting in windows_cross.check_profile_config():
         flags += ["--config", setting]
     commands = [
         [*base, "build", *flags, "-p", "vellum_desktop", "--features", "test-hooks"],

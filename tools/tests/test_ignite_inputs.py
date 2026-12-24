@@ -158,6 +158,49 @@ def undeclared() -> dict[str, list[str]]:
     return missing
 
 
+def test_the_exporters_tests_are_selected_by_what_they_read_alone() -> None:
+    """Tickets that write cards land every few minutes, and each landing's next pass runs the
+    tests whose inputs the landings before it changed. The exporters' tests once had most of
+    `engine/`, `data/` and every test's fixtures among their inputs, so nearly every landing
+    selected them, and a ticket that touched none of those spent 97 minutes running them.
+    """
+    project = REPO / "tools"
+    files = python.project_files(project)
+    graph = python.import_graph(files)
+    record = python.load_record(REPO)
+    family = tomllib.loads((REPO / "ignite/checks/python.toml").read_text())["family"]
+    fixtures = "tools/tests/fixtures/"
+    own = {
+        "test_xmage": ["tools/src/vellum_tools/xmage_answer.py", "scenarios-xmage"],
+        "test_forge": ["tools/src/vellum_tools/forge_payment.py", "scenarios-forge"],
+    }
+    for test, (module, fixture) in own.items():
+        inputs = {
+            *family["pytest"]["inputs"],
+            *python.test_inputs(
+                f"tests/{test}.py", project, files, graph, REPO, record
+            ),
+        }
+        for path in (
+            f"tools/tests/{test}.py",
+            module,
+            f"{fixtures}{fixture}.json",
+            "data/card-store.tsv",
+        ):
+            assert python.covers(inputs, path), f"{test} reads {path}"
+        for path in (
+            "engine/cards/cards_1993/lea/counterspell.rs",
+            "engine/crates/vellum_card/src/render/clauses.rs",
+            "data/card-text-allowlist.json",
+            "data/oracle-exporter-gaps.json",
+            "data/pytest-reads.json",
+            "data/ui-conventions.json",
+            f"{fixtures}phase-draft.json",
+            "tools/src/vellum_tools/client/pack.py",
+        ):
+            assert not python.covers(inputs, path), f"{test} does not read {path}"
+
+
 def test_every_family_declares_the_modules_its_adapter_loads() -> None:
     assert undeclared() == {}
 

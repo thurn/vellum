@@ -218,8 +218,8 @@ def test_exporter_gaps_turn_failures_unsupported_and_report_stale_ones(
 ) -> None:
     monkeypatch.setattr(
         oracles,
-        "EXPORTER_GAPS",
-        {
+        "exporter_gaps",
+        lambda: {
             ("xmage", "Generated", "Generated 1"): {"gap": "a gap", "failure": "x"},
             ("xmage", "Generated", "Generated 2"): {"gap": "another gap"},
             ("xmage", "Generated", "Generated 3"): {"gap": "an exporter refusal"},

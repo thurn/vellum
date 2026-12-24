@@ -33,7 +33,7 @@ def target_dir() -> Path:
 def cargo_flags() -> list[str]:
     """The flags both builds share, after the `--target` that `cargo_command` gives."""
     flags = ["--locked", *repo_paths.own_target_args(target_dir())]
-    for setting in windows_cross.CHECK_PROFILE_CONFIG:
+    for setting in windows_cross.check_profile_config():
         flags += ["--config", setting]
     return flags
 

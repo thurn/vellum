@@ -8,12 +8,14 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `audio/manifest.json` selects the sources and variants for the client's music
   and sound effects. `just audio` writes the media under `audio/assets/` and the
   exact music loop lengths to `audio/loops.json`.
-- `pytest-reads.json` maps each Python module of `tools/` and `efficiency/` to
-  the tracked files and directories it reads at run time, so a pytest check's
-  input hash covers them (`tools/src/vellum_tools/ignite/pytest_reads.py`). A
-  test that reads a file the record lacks fails with the entry to add;
-  `uv run --project tools python -m vellum_tools.ignite.python reads` runs every
-  test and adds what they read.
+- `pytest-reads.json` maps each Python test file of `tools/` and `efficiency/` to
+  the tracked files, directories and modules its tests read or load while they
+  run, and each module to those it reads while it is imported, so a pytest
+  check's input hash covers them
+  (`tools/src/vellum_tools/ignite/pytest_reads.py`). A test that reads something
+  the record lacks fails with the entry to add;
+  `uv run --project tools python -m vellum_tools.ignite.python reads <test file>...`
+  runs those test files, or every one, and adds what they read.
 - `telemetry/posthog-insights.json` is the definition of the `Vellum health`
   dashboard in PostHog, read by `vl dashboards` (`just dashboards sync` creates
   and updates it, `check` validates it offline). `properties` lists every event

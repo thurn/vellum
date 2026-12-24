@@ -500,13 +500,12 @@ GENERATED = 100
 GAPS: Path = paths.REPO / "data" / "oracle-exporter-gaps.json"
 
 
-def load_gaps(path: Path) -> dict[tuple[str, str, str], dict[str, str]]:
-    """The exporter gaps listed in `path`, by oracle, card and scenario."""
-    entries = cast(list[dict[str, str]], json.loads(path.read_text()))
+def exporter_gaps() -> dict[tuple[str, str, str], dict[str, str]]:
+    """The entries of `GAPS`, by oracle, card and scenario. Nothing reads them on import: the
+    file changes many times a day, and would then be an input of every test that imports this
+    module."""
+    entries = cast(list[dict[str, str]], json.loads(GAPS.read_text()))
     return {(e["oracle"], e["card"], e["scenario"]): e for e in entries}
-
-
-EXPORTER_GAPS: dict[tuple[str, str, str], dict[str, str]] = load_gaps(GAPS)
 
 
 # What the name of each scenario generated from a card's definition starts with
@@ -522,13 +521,13 @@ def mark_generated(result: dict[str, object]) -> None:
 
 
 def apply_gaps(oracle: str, result: dict[str, object]) -> list[str]:
-    """Reports the scenarios of `result` that `EXPORTER_GAPS` lists for `oracle` as unsupported,
+    """Reports the scenarios of `result` that `exporter_gaps` lists for `oracle` as unsupported,
     recounting, and returns the stale entries: those whose scenario was neither a failure nor
     unsupported."""
     scenarios = cast(list[dict[str, object]], result["scenarios"])
     gaps = {
         f"{card} / {name}": entry
-        for (o, card, name), entry in EXPORTER_GAPS.items()
+        for (o, card, name), entry in exporter_gaps().items()
         if o == oracle
     }
     # Stale only among the scenarios played: a run for some cards plays no other card's.

@@ -140,7 +140,7 @@ def test_command(workspace: Path, crate: str) -> list[str]:
         crate,
         "--no-fail-fast",
     ]
-    for setting in windows_cross.CHECK_PROFILE_CONFIG:
+    for setting in windows_cross.check_profile_config():
         command += ["--config", setting]
     return [*command, "--", "--show-output"]
 

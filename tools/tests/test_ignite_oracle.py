@@ -591,8 +591,8 @@ def test_candidate_reports_each_exporter_limit_alongside_real_failures(
     )
     monkeypatch.setattr(
         adapter.oracles,
-        "EXPORTER_GAPS",
-        {("forge", "Trinket Mage", "gap"): {"gap": "recorded"}},
+        "exporter_gaps",
+        lambda: {("forge", "Trinket Mage", "gap"): {"gap": "recorded"}},
     )
     assert adapter.main(["run", "oracle", "--stage", "candidate", *names]) == 0
     rows = [json.loads(line) for line in results.read_text().splitlines()]

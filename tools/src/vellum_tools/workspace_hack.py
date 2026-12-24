@@ -279,10 +279,10 @@ def differences(
     }
     if workspace == paths.ENGINE:
         found["workspace without iroh"] = compare(
-            feature_tree(workspace_.BUILD_SCOPE, target=target), whole
+            feature_tree(workspace_.build_scope(), target=target), whole
         )
         found["workspace libraries without iroh"] = compare(
-            feature_tree(workspace_.BUILD_SCOPE, tests=False, target=target), whole
+            feature_tree(workspace_.build_scope(), tests=False, target=target), whole
         )
     else:
         found["shared build"] = compare(client_features(target), whole)

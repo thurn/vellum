@@ -58,7 +58,7 @@ def test_the_cli_builds_over_the_tests_steps_packages_in_its_profile() -> None:
         "product"
     ]["rust-tests"]
     assert product["dir"] == "engine"
-    assert workspace.BUILD_SCOPE == workspace.side_scope(
+    assert workspace.build_scope() == workspace.side_scope(
         paths.ENGINE, exclude=tuple(product.get("exclude", ()))
     )
     profile = tomllib.loads(paths.MANIFEST.read_text())["profile"]["test"]

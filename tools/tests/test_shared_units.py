@@ -26,7 +26,7 @@ from .test_cli_build import cli_commands, package_selection
 # What `rust-tests` builds, with every kind of target (`cargo nextest run --no-run` builds them).
 RUST_TESTS_BUILD: list[str] = [
     *["cargo", "build", "--locked", "-q", "--profile", "test", "--all-targets"],
-    *workspace.BUILD_SCOPE,
+    *workspace.build_scope(),
 ]
 CLIENT_DIR: Path = paths.CLIENT
 Unit = dict[str, Any]
@@ -207,7 +207,7 @@ def test_the_client_tests_build_compiles_the_shared_builds_libraries_alike() -> 
     # or profile settings gets a second hash there, and each gate builds it twice.
     tests = all_units(
         unit_graph(
-            ["cargo", "test", "--no-run", "--locked", *workspace.CLIENT_SCOPE],
+            ["cargo", "test", "--no-run", "--locked", *workspace.client_scope()],
             CLIENT_DIR,
         )
     )

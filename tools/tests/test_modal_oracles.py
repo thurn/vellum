@@ -5,7 +5,7 @@ from typing import cast
 import pytest
 
 from vellum_tools import card_store, forge, xmage_export, xmage_java
-from vellum_tools.card_facts import Json
+from vellum_tools.card_facts import Json, named_cards
 
 CONFLUENCE = "Mystic Confluence"
 EDICT = "Sheoldred's Edict"
@@ -178,7 +178,7 @@ def test_xmage_queues_modes_in_printed_order(
     case: str, picks: list[int], targets: list[str]
 ) -> None:
     entry = fixture(case)
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = xmage_java.Faces.load(card_store.STORE, named_cards([entry]))
     (export,) = xmage_export.export_all(
         [entry], faces, {CONFLUENCE, EDICT, TEFERI, LION, OX, OPT, "Swamp", "Island"}
     )
@@ -262,7 +262,7 @@ def test_optional_extra_mode_pass_exports_for_both_oracles() -> None:
         ("Mode", {"pick": "Pass"}),
     ]
 
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = xmage_java.Faces.load(card_store.STORE, named_cards([entry]))
     (export,) = xmage_export.export_all(
         [entry], faces, {EDICT, TEFERI, LION, "Swamp", "Island"}
     )
@@ -301,7 +301,7 @@ def test_xmage_stops_asking_once_a_budget_of_pawprints_is_spent(
         ),
         *trace[2:],
     ]
-    faces = xmage_java.Faces.load(card_store.STORE)
+    faces = xmage_java.Faces.load(card_store.STORE, named_cards([entry]))
     (export,) = xmage_export.export_all(
         [entry], faces, {EDICT, TEFERI, LION, "Swamp", "Island"}
     )
