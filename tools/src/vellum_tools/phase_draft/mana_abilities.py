@@ -19,27 +19,6 @@ def refuse(present: dict[str, bool]) -> None:
             )
 
 
-def with_rider(mana: str, child: object, build: Build) -> str:
-    """The mana ability `mana` with the instruction after it, `child`, such as "This land
-    deals 1 damage to you."."""
-    if child is None:
-        return mana
-    raise Unsupported(
-        "ability.sub_ability: unsupported on a mana ability",
-        "ability.sub_ability@Mana",
-    )
-
-
-def with_spending_limit(mana: str, body: Node, build: Build) -> str:
-    """The mana ability `mana` with its effect's `restrictions`, such as "Spend this mana
-    only to cast an artifact spell."."""
-    if "restrictions" not in body.fields:
-        return mana
-    raise Unsupported(
-        "effect.restrictions: unsupported field", body.field_kind("restrictions")
-    )
-
-
 def mana_ability(
     body: Node, build: Build, payment: str, child: object, restricted: object
 ) -> str:
@@ -56,9 +35,12 @@ def mana_ability(
         )
     mana = PRODUCED.reader(kind)(produced, build, payment)
     produced.finish()
+    # Imported here because every bridge module is imported with the `bridge` package.
+    from .bridge.b13_manarider import with_rider, with_spending_limit
+
+    mana = with_rider(mana, child, build)
     mana = with_spending_limit(mana, body, build)
     body.finish()
-    mana = with_rider(mana, child, build)
     if restricted is None:
         return mana
     # `Ability::once_each_turn` is built for activated abilities only, and a mana ability is
