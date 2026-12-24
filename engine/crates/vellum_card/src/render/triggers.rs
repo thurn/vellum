@@ -133,6 +133,7 @@ impl Ctx {
             | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::BecomesTapped
+            | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::IsDealtDamage {
@@ -396,6 +397,7 @@ impl Ctx {
 
     /// The noun the trigger's event gives what it is about, before [`Ctx::triggered_on`]
     /// decides whether "it" will do.
+    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per event.
     pub(super) fn triggered_noun(&self) -> String {
         let Some(trigger) = self.trigger else {
             return "it".to_owned();
@@ -469,6 +471,7 @@ impl Ctx {
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::BecomesMonstrous
+            | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::BecomesBlocked { by: Some(_) }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::IsDealtDamage {
@@ -594,6 +597,10 @@ impl Ctx {
                 verb
             }
             TriggerEvent::Mutates => "mutates".to_owned(),
+            TriggerEvent::DealtExcessNoncombatDamage => {
+                "are dealt excess noncombat damage".to_owned()
+            }
+            TriggerEvent::BecomesTapped if trigger.batched => "become tapped".to_owned(),
             TriggerEvent::BecomesTapped => "becomes tapped".to_owned(),
             TriggerEvent::BecomesAttached {
                 to,

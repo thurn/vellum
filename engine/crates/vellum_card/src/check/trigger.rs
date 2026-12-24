@@ -86,30 +86,39 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if !exiles_looked_back_on(trigger) {
         return Err(Malformed::BatchedTrigger);
     }
-    // Which permanents a batched enters trigger is about is said by its subject's filter alone.
-    if trigger.batched
-        && (trigger.delayed
-            || !(matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
-                // "Whenever this creature and/or one or more other ... enter".
-                || (trigger.is_batched_entry() && matches!(trigger.subject, Subject::ThisOr(_))))
-            || !matches!(
-                trigger.event,
-                TriggerEvent::Enters
-                    | TriggerEvent::Dies
-                    | TriggerEvent::DiesOrExiled
-                    | TriggerEvent::Leaves
-                    | TriggerEvent::LeavesWithoutDying
-                    | TriggerEvent::Sacrifices
-                    | TriggerEvent::PutIntoGraveyard { .. }
-                    | TriggerEvent::LeavesGraveyard
-                    | TriggerEvent::PutIntoExile { .. }
-            )
-            || (matches!(trigger.event, TriggerEvent::Enters)
-                && !matches!(trigger.whose, crate::Players::EachPlayer)))
-    {
+    if !batches(trigger) {
         return Err(Malformed::BatchedTrigger);
     }
     Ok(())
+}
+
+/// Whether a trigger that says "one or more" listens for an event several objects share, about
+/// objects a filter describes. Excess damage is only said of "one or more" creatures.
+const fn batches(trigger: &crate::Trigger) -> bool {
+    if !trigger.batched {
+        return !matches!(trigger.event, TriggerEvent::DealtExcessNoncombatDamage);
+    }
+    // Which permanents a batched enters trigger is about is said by its subject's filter alone.
+    !trigger.delayed
+        && (matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+            // "Whenever this creature and/or one or more other ... enter".
+            || (trigger.is_batched_entry() && matches!(trigger.subject, Subject::ThisOr(_))))
+        && matches!(
+            trigger.event,
+            TriggerEvent::Enters
+                | TriggerEvent::Dies
+                | TriggerEvent::DiesOrExiled
+                | TriggerEvent::Leaves
+                | TriggerEvent::LeavesWithoutDying
+                | TriggerEvent::Sacrifices
+                | TriggerEvent::PutIntoGraveyard { .. }
+                | TriggerEvent::LeavesGraveyard
+                | TriggerEvent::PutIntoExile { .. }
+                | TriggerEvent::BecomesTapped
+                | TriggerEvent::DealtExcessNoncombatDamage
+        )
+        && (!matches!(trigger.event, TriggerEvent::Enters)
+            || matches!(trigger.whose, crate::Players::EachPlayer))
 }
 
 /// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger

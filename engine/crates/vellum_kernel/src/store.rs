@@ -442,7 +442,8 @@ impl<L: Layout> State<L> {
         self.memos.fits::<M>()?;
         self.trackers.fits::<M>()?;
         self.counters.fits::<M>()?;
-        self.player_counters.fits::<M>()
+        self.player_counters.fits::<M>()?;
+        self.fired_together.fits::<M>()
     }
 
     /// The stores' invariants ([`State::check_invariants`]): each store's own, and that the
@@ -455,6 +456,7 @@ impl<L: Layout> State<L> {
         self.player_counters.check(t)?;
         self.player_marks.check(t)?;
         self.turns_begun.check(t)?;
+        self.fired_together.check(t)?;
         self.check_command_zone(t)?;
         check(
             self.keyed == self.store_keys(),

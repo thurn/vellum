@@ -458,7 +458,7 @@ pub(crate) fn pay_with_all<L: Layout>(
         // Station's "Tap another untapped creature you control" (see CR 702.184a).
         let mut permanents = s.permanents_in(objects);
         while let Some(permanent) = s.next_permanent(&mut permanents) {
-            crate::replacement::event::set_tapped(s, t, sink, permanent, true)?;
+            crate::replacement::event::tap_together(s, t, sink, permanent)?;
         }
         return Ok(());
     }

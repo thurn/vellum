@@ -263,6 +263,16 @@ pub enum MatchedEvent<L: Layout> {
         player: Option<Seat>,
         from: Zone,
     },
+    /// `object` became tapped, alone or as one of several at once: only from the rules, which
+    /// build it from a tap in a game with a "one or more ... become tapped" ability.
+    TappedTogether {
+        object: ObjectRef<L>,
+    },
+    /// The creature `object` was dealt excess noncombat damage, alone or as one of several at
+    /// once: only from the rules, in a game where something listens for it.
+    ExcessDamage {
+        object: ObjectRef<L>,
+    },
 }
 
 impl<L: Layout> MatchedEvent<L> {
@@ -310,6 +320,8 @@ impl<L: Layout> MatchedEvent<L> {
             Self::ControlChanged { .. } => EventKind::ControlChanged,
             Self::DealtTotal { .. } => EventKind::DealtTotal,
             Self::BecomesAttached { .. } => EventKind::BecomesAttached,
+            Self::TappedTogether { .. } => EventKind::TappedTogether,
+            Self::ExcessDamage { .. } => EventKind::ExcessDamage,
         }
     }
 }

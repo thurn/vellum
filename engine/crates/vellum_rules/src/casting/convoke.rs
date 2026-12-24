@@ -578,7 +578,7 @@ pub(super) fn pay_with<L: Layout>(
     }
     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     if let Some(permanent) = s.permanent_at(slot) {
-        event::set_tapped(s, t, sink, permanent, true)?;
+        event::tap_together(s, t, sink, permanent)?;
         if t.can(Capability::ReadsConvokers)
             && s.permanent_at(slot).is_some()
             && let Some(spell) = spell

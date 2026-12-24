@@ -405,7 +405,9 @@ fn activate_outlet<L: Layout>(
     product: Option<Product>,
 ) -> Result<(), Full> {
     sink.together();
-    let done = activate_outlet_whole(s, t, sink, permanent, ability, printed, paid, made, product);
+    let done = event::as_one_event(s, t, sink, |s, sink| {
+        activate_outlet_whole(s, t, sink, permanent, ability, printed, paid, made, product)
+    });
     sink.apart();
     done
 }
@@ -458,7 +460,7 @@ fn activate_outlet_whole<L: Layout>(
         None
     };
     if tapped {
-        event::set_tapped(s, t, sink, permanent, true)?;
+        event::tap_together(s, t, sink, permanent)?;
     }
     match action {
         CostAction::Sacrifice | CostAction::Exile => {
@@ -467,7 +469,7 @@ fn activate_outlet_whole<L: Layout>(
         CostAction::Tap => {
             for one in taken.sorted(|slot| slot) {
                 if let Some(target) = s.permanent_at(one) {
-                    event::set_tapped(s, t, sink, target, true)?;
+                    event::tap_together(s, t, sink, target)?;
                 }
             }
         }

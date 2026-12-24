@@ -34,7 +34,8 @@ pub(crate) fn instruction<L: Layout>(
     let mut tapped = Bitboard::EMPTY;
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         if !run.state().object(permanent.slot()).is_tapped() {
-            tap(run.game(), permanent)?;
+            let game = run.game();
+            event::tap_together(game.state, game.table, game.sink, permanent)?;
             tapped.insert(permanent.slot());
         }
     }

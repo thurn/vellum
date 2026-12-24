@@ -177,7 +177,8 @@ pub(crate) fn deal_from<L: Layout>(
         // with what was prevented.
         shielded |= shield && to == Recipient::Permanent(target.into());
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
-        at_once.add(source.into(), to, dealt)?;
+        let game = run.game();
+        at_once.add(game.state, game.table, source.into(), to, dealt)?;
         damage::dealt_in_all(run.game(), source.into(), dealt)?;
     }
     if let Some(prevented) = prevented {
@@ -240,7 +241,8 @@ fn deal_from_to_any<L: Layout>(
         if let Some(players) = players {
             for player in run.in_turn_order(players) {
                 let (dealt, to) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
-                at_once.add(source, to, dealt)?;
+                let game = run.game();
+                at_once.add(game.state, game.table, source, to, dealt)?;
                 // A permanent may have been dealt it instead (see CR 614.9).
                 to_players |= !dealt.is_zero() && matches!(to, Recipient::Player(_));
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
@@ -252,7 +254,8 @@ fn deal_from_to_any<L: Layout>(
             while let Some(permanent) = run.state().next_permanent(&mut left) {
                 let to = Recipient::Permanent(permanent.into());
                 let (dealt, to) = gain.deal(run.game(), source, to, n)?;
-                at_once.add(source, to, dealt)?;
+                let game = run.game();
+                at_once.add(game.state, game.table, source, to, dealt)?;
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }

@@ -1,0 +1,140 @@
+//! The "one or more" abilities that already triggered on the event in progress.
+//!
+//! Permanents that become tapped together, or creatures dealt damage together, are tapped or
+//! damaged one after another by the engine, and are one event to an ability that says "one or
+//! more" (see [CR 603.2c]): "An ability triggers only once each time its trigger event occurs."
+//! Such an ability is matched as each permanent changes, and this store keeps it from triggering
+//! again until the event ends. An event may outlast a question, as the payment of a cost that
+//! asks which creature to tap next does, so the state keeps it. It is empty in a game with no
+//! such ability.
+//!
+//! [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+//!
+//! Implements: none. The rules' trigger module declares CR 603.2.
+
+use std::hash::{Hash, Hasher};
+
+use crate::event::{EventKind, Listens};
+use crate::fit::{Misfit, room};
+use crate::fixed::Full;
+use crate::invariants::{Violation, check};
+use crate::layout::{Layout, Queue, Small};
+use crate::relayout::{Relayout, queue};
+use crate::state::{AbilityRef, State, TriggeredAbility};
+use crate::table::GameTable;
+
+/// The abilities [`Small`] has room for; one more continues the game in [`crate::Large`].
+const ROWS: usize = 4;
+
+type Fired<L> = AbilityRef<L, TriggeredAbility>;
+
+/// The abilities that triggered on the event in progress, one entry for each time.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FiredTogether<L: Layout> {
+    rows: L::Queue<Fired<L>, ROWS>,
+    /// Whether the permanent being tapped now becomes tapped together with others
+    /// ([`State::set_taps_together`]). Never set between decisions.
+    taps: bool,
+    /// Whether the event goes on through the instructions carried out now, as each player's part
+    /// of one simultaneous action does. Never set between decisions.
+    held: bool,
+}
+
+impl Copy for FiredTogether<Small> {}
+
+/// Nothing while no ability is kept, as in every game with no such ability.
+impl<L: Layout> Hash for FiredTogether<L> {
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        if !self.rows.is_empty() {
+            5u8.hash(h);
+            self.rows.hash(h);
+        }
+    }
+}
+
+impl<L: Layout> FiredTogether<L> {
+    /// The kinds of event whose abilities the store keeps.
+    pub const KINDS: Listens =
+        Listens::event(EventKind::TappedTogether).union(Listens::event(EventKind::ExcessDamage));
+
+    pub(crate) fn fits<M: Layout>(&self) -> Result<(), Misfit> {
+        room(
+            "abilities that triggered on one event",
+            self.rows.len(),
+            <M::Queue<Fired<M>, ROWS> as Queue<_>>::CAPACITY,
+        )
+    }
+
+    /// Its invariant: empty in a game with no ability it is for.
+    pub(crate) fn check(&self, t: &GameTable) -> Result<(), Violation> {
+        check(
+            self.rows.is_empty() || t.listens_anywhere().intersects(Self::KINDS),
+            "an ability kept as triggered in a game with no \"one or more\" ability it is for",
+            None,
+        )
+    }
+}
+
+impl<L: Layout> Relayout for FiredTogether<L> {
+    type In<M: Layout> = FiredTogether<M>;
+
+    fn relayout<M: Layout>(&self) -> FiredTogether<M> {
+        FiredTogether {
+            rows: queue(self.rows.as_slice(), Relayout::relayout),
+            taps: self.taps,
+            held: self.held,
+        }
+    }
+}
+
+impl<L: Layout> State<L> {
+    /// How many times the ability has triggered on the event in progress: more than once only
+    /// where an object has two abilities that nothing tells apart, as two emblems are.
+    pub fn fired_together(&self, of: &Fired<L>) -> usize {
+        let rows = self.fired_together.rows.iter();
+        rows.filter(|&row| row == of).count()
+    }
+
+    /// Notes that the ability triggered on the event in progress.
+    pub fn note_fired_together(&mut self, of: Fired<L>) -> Result<(), Full> {
+        self.fired_together.rows.push(of)
+    }
+
+    /// Ends the event in progress, unless it is held ([`State::hold_event`]): what happens next
+    /// is another event. With nothing kept, one length test.
+    #[inline]
+    pub fn end_event(&mut self) {
+        if !self.fired_together.rows.is_empty() && !self.fired_together.held {
+            self.fired_together.rows = Default::default();
+        }
+    }
+
+    /// Begins an event of its own in the middle of another, as a mana ability activated while a
+    /// cost is paid is, and returns the outer one for [`State::resume_event`].
+    #[must_use]
+    pub fn begin_event_within(&mut self) -> FiredTogether<L> {
+        std::mem::take(&mut self.fired_together)
+    }
+
+    /// Goes on with the event that [`State::begin_event_within`] left.
+    pub fn resume_event(&mut self, outer: FiredTogether<L>) {
+        self.fired_together = outer;
+    }
+
+    /// Has the event in progress go on through several instructions, or lets it end again, and
+    /// returns what was set before.
+    pub fn hold_event(&mut self, held: bool) -> bool {
+        std::mem::replace(&mut self.fired_together.held, held)
+    }
+
+    /// Whether the permanent being tapped becomes tapped together with others.
+    pub fn taps_together(&self) -> bool {
+        self.fired_together.taps
+    }
+
+    /// Says whether the permanents tapped from here on are part of the event in progress. One
+    /// tapped alone is an event of its own.
+    pub fn set_taps_together(&mut self, together: bool) {
+        self.fired_together.taps = together;
+    }
+}

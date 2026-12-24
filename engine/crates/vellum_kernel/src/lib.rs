@@ -722,6 +722,7 @@ pub mod edit;
 pub mod effects;
 pub mod event;
 pub mod filter;
+pub mod fired_together;
 mod fit;
 pub mod fixed;
 pub mod format;

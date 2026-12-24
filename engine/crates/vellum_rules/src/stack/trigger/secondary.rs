@@ -8,7 +8,7 @@ use super::match_kind;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::{Event, MatchedEvent};
+use crate::replacement::event::{Event, EventKind, MatchedEvent};
 use crate::state::State;
 use crate::table::GameTable;
 
@@ -23,6 +23,11 @@ pub(super) fn secondary<L: Layout>(
     t: &GameTable,
     e: &Event<L>,
 ) -> Result<(), Full> {
+    if let &Event::Tap { object } = e
+        && t.listens_anywhere().hears(EventKind::TappedTogether)
+    {
+        super::batches::tapped_together(s, t, object)?;
+    }
     if let Some(m) = e.matched_secondary()
         && t.listens_anywhere().hears(m.kind())
     {

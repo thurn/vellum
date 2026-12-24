@@ -7,10 +7,12 @@ use vellum_card::{CounterKind, Keywords, Types};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::Objects;
+use crate::continuous::layers;
 use crate::fixed::Full;
+use crate::game::Game;
 use crate::interpret::{Run, Scene};
 use crate::layout::Layout;
-use crate::replacement::event::Recipient;
+use crate::replacement::event::{EventKind, Recipient};
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 
@@ -76,6 +78,94 @@ impl<L: Layout> Excess<L> {
 pub(crate) struct Lethal<L: Layout> {
     permanent: ObjectRef<L>,
     amount: u64,
+}
+
+/// What is lethal to `to` from `source` before noncombat damage is dealt to it, in a game with an
+/// ability that triggers on excess damage. Pass it to [`offer`].
+#[inline]
+pub(super) fn before<L: Layout>(
+    game: &Game<'_, L>,
+    source: ObjectRef<L>,
+    to: Recipient<L>,
+    combat: bool,
+) -> Option<Lethal<L>> {
+    if combat || !game.table.listens_anywhere().hears(EventKind::ExcessDamage) {
+        return None;
+    }
+    lethal(game.state, game.table, source, to)
+}
+
+/// Offers a permanent dealt `amount` damage, once it is dealt, to the triggers on excess damage,
+/// if that is more than was `lethal` to it.
+#[cold]
+#[inline(never)]
+pub(super) fn offer<L: Layout>(
+    game: &mut Game<'_, L>,
+    lethal: Lethal<L>,
+    amount: L::Count,
+) -> Result<(), Full> {
+    if amount.to_u64() <= lethal.amount || !game.state.is_current(lethal.permanent) {
+        return Ok(());
+    }
+    layers::refresh(game.state, game.table, game.sink)?;
+    crate::stack::trigger::dealt_excess(game.state, game.table, lethal.permanent)
+}
+
+/// What the several sources of one instruction deal to each permanent at once, in a game with an
+/// ability that triggers on excess damage. [`before`] judges each source's part by itself, with
+/// the damage dealt before it marked, which finds what goes past the toughness. It cannot see a
+/// source with deathtouch among them (see [CR 120.4a]): "Any amount of damage greater than 1 is
+/// excess damage if the source dealing that damage to a creature has deathtouch."
+///
+/// [CR 120.4a]: https://yawgatog.com/resources/magic-rules/#R1204a
+pub(crate) struct Shared<L: Layout> {
+    /// The permanent, all it was dealt, and whether a source with deathtouch dealt some of it.
+    dealt: Vec<(ObjectRef<L>, u64, bool)>,
+}
+
+impl<L: Layout> Shared<L> {
+    /// Nothing in a game with no such ability.
+    pub(crate) fn new(t: &GameTable) -> Option<Self> {
+        let heard = t.listens_anywhere().hears(EventKind::ExcessDamage);
+        heard.then(|| Self { dealt: Vec::new() })
+    }
+
+    /// Notes that `source` dealt `amount` to `to`.
+    pub(crate) fn add(
+        &mut self,
+        s: &State<L>,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+        amount: L::Count,
+    ) {
+        let Recipient::Permanent(permanent) = to else {
+            return;
+        };
+        if amount.is_zero() {
+            return;
+        }
+        let (keywords, _) = super::source_abilities(s, t, source);
+        let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
+        if let Some((_, total, any)) = (self.dealt.iter_mut()).find(|(to, ..)| *to == permanent) {
+            *total = total.saturating_add(amount.to_u64());
+            *any |= deathtouch;
+        } else {
+            self.dealt.push((permanent, amount.to_u64(), deathtouch));
+        }
+    }
+
+    /// Offers each permanent that a source with deathtouch helped deal more than 1 damage to the
+    /// triggers on excess damage, once all of it is dealt. One that triggered already on a
+    /// source's part does not trigger again.
+    pub(crate) fn offer(self, s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+        for (permanent, total, deathtouch) in self.dealt {
+            if deathtouch && total > 1 && s.is_current(permanent) {
+                crate::stack::trigger::dealt_excess(s, t, permanent)?;
+            }
+        }
+        Ok(())
+    }
 }
 
 /// The least damage from `source` past which `to` is dealt excess damage (see [CR 120.10]): "If

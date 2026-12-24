@@ -246,6 +246,7 @@ fn apply<L: Layout, const GAIN: bool>(
     } else {
         None
     };
+    let excess = excess::before(game, source, to, combat);
     let mut counters_on = None;
     // The player who lost life to noncombat damage, and how much, in a game with a trigger on it.
     let mut lost_life = None;
@@ -316,6 +317,9 @@ fn apply<L: Layout, const GAIN: bool>(
     if as_counters {
         let by = as_counters::source_controller(game.state, source);
         as_counters::damage_counters(game, to, counters_on, amount, keywords, by)?;
+    }
+    if let Some(lethal) = excess {
+        excess::offer(game, lethal, amount)?;
     }
     let lifelink = match lifelink {
         Some(controller) if GAIN => {

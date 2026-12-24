@@ -12,6 +12,7 @@ use vellum_kernel::listener::{ClassifiedTrigger, DamageTrigger, Toward};
 use super::subject::MatchSubject;
 use super::{fire_through, visit_kind};
 use crate::card::{Players, TriggerEvent, Types, Words};
+use crate::combat::damage::excess;
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -260,7 +261,14 @@ pub(crate) type CombatTotals<L> = <L as Layout>::Queue<CombatTotal<L>, 128>;
 /// damage, and not each source's part.
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
-pub(crate) struct AtOnce<L: Layout>(Option<CombatTotals<L>>);
+///
+/// A creature dealt damage together by a source with deathtouch and another is dealt excess
+/// damage once the total is more than 1, which no source's part of it says
+/// ([`excess::Shared`]).
+pub(crate) struct AtOnce<L: Layout> {
+    totals: Option<CombatTotals<L>>,
+    excess: Option<excess::Shared<L>>,
+}
 
 impl<L: Layout> AtOnce<L> {
     /// Begins the damage of `sources` sources: nothing is kept of one source's, or in a game
@@ -270,17 +278,25 @@ impl<L: Layout> AtOnce<L> {
         if keeps {
             s.set_dealing_at_once(true);
         }
-        AtOnce(keeps.then(Default::default))
+        AtOnce {
+            totals: keeps.then(Default::default),
+            excess: (sources > 1).then(|| excess::Shared::new(t)).flatten(),
+        }
     }
 
     /// Notes that `source` dealt `amount` damage to `to`, after prevention and replacement.
     pub(crate) fn add(
         &mut self,
+        s: &State<L>,
+        t: &GameTable,
         source: ObjectRef<L>,
         to: Recipient<L>,
         amount: L::Count,
     ) -> Result<(), Full> {
-        match &mut self.0 {
+        if let Some(shared) = &mut self.excess {
+            shared.add(s, t, source, to, amount);
+        }
+        match &mut self.totals {
             Some(totals) => add_combat_dealt(totals, source, to, amount),
             None => Ok(()),
         }
@@ -288,7 +304,10 @@ impl<L: Layout> AtOnce<L> {
 
     /// Offers each recipient's total to the triggers, once all the damage is dealt.
     pub(crate) fn offer(self, s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
-        let Some(totals) = self.0 else {
+        if let Some(shared) = self.excess {
+            shared.offer(s, t)?;
+        }
+        let Some(totals) = self.totals else {
             return Ok(());
         };
         s.set_dealing_at_once(false);

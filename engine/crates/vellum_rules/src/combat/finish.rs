@@ -54,6 +54,8 @@ fn tap_and_declare<L: Layout>(
 ) -> Result<(), Full> {
     let attackers = attack_cost::attacking(s);
     tap_attackers(s, t, sink, attackers)?;
+    // The costs to attack are paid after, as an event of their own (see CR 508.1j).
+    s.end_event();
     // An optional cost paid as a creature attacks, as exert is, is chosen before the total
     // cost to attack is determined (see CR 508.1g and see CR 508.1h). A question splits the
     // group, and its answer goes on from `pay_then_announce`.
@@ -97,7 +99,7 @@ fn tap_attackers<L: Layout>(
         let Some(permanent) = s.permanent_at(slot) else {
             return Ok(());
         };
-        event::set_tapped(s, t, sink, permanent, true)
+        event::tap_together(s, t, sink, permanent)
     };
     let mut untapped = attackers;
     if attackers.count() > 1 {
@@ -135,6 +137,7 @@ pub(super) fn announce_attack<L: Layout>(
     sink: &mut Sink<L>,
     attackers: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
+    s.end_event();
     if attackers.is_empty() {
         return Ok(());
     }

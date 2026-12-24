@@ -1405,5 +1405,26 @@
     "scenario": "a stolen Nine-Lives Familiar returns to the player who controlled it",
     "cr": "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If an effect instructs a player to put an object onto the battlefield, that object enters the battlefield under that player's control unless the effect states otherwise.\"",
     "reason": "The card names no controller, so it returns to the player whose trigger returns it. In XMage that player does not have it after the end step's trigger, when another player owns the card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Magmatic Galleon",
+    "scenario": "a fight that deals excess damage makes a Treasure",
+    "cr": "CR 120.10 (https://yawgatog.com/resources/magic-rules/#R12010): \"If those sources together dealt an amount of damage to a creature greater than lethal damage, excess damage equal to the difference was dealt to that creature.\"",
+    "reason": "XMage's fight deals a creature at most lethal damage: Permanent.damageWithExcess marks the lesser of the two amounts and only returns the rest, so no damage event of a fight has excess damage and the ability never triggers. The whole amount is dealt (CR 701.14a). Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Magmatic Galleon",
+    "scenario": "2 damage from a source with deathtouch is excess to a larger creature",
+    "cr": "CR 120.10 (https://yawgatog.com/resources/magic-rules/#R12010): \"If those sources together dealt an amount of damage to a creature greater than lethal damage, excess damage equal to the difference was dealt to that creature.\"",
+    "reason": "XMage's fight deals a creature at most lethal damage: Permanent.damageWithExcess marks the lesser of the two amounts and only returns the rest, so no damage event of a fight has excess damage and the ability never triggers. The whole amount is dealt (CR 701.14a). Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Magmatic Galleon",
+    "scenario": "deathtouch makes the damage another source deals with it excess",
+    "cr": "CR 120.10 (https://yawgatog.com/resources/magic-rules/#R12010): \"If those sources together dealt an amount of damage to a creature greater than lethal damage, excess damage equal to the difference was dealt to that creature.\"",
+    "reason": "XMage finds the excess damage of each source by itself, though both deal their damage at the same time: 1 from the source with deathtouch is lethal and no more, and 2 from the other is less than the toughness left. The two together dealt 3 where 1 is lethal. Forge agrees with Vellum."
   }
 ]

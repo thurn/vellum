@@ -639,7 +639,8 @@ impl<L: Layout> Run<'_, '_, L> {
 /// that many individual card draws." A move of several cards those make is still one event,
 /// which the move itself says (`event::move_batch`).
 ///
-/// Only a recording sink asks.
+/// Only a recording sink asks, and a game with an ability that triggers when "one or more"
+/// permanents become tapped or are dealt excess damage.
 #[cold]
 pub(super) fn at_once(effect: &Effect) -> bool {
     matches!(

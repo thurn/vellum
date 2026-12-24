@@ -196,6 +196,13 @@ vellum_card::bit_kinds! {
         /// ([`crate::event::MatchedEvent::BecomesAttached`]), only in a game whose cards listen
         /// to it.
         BecomesAttached = 45,
+        /// Permanents becoming tapped together, for an ability that says "one or more": matched
+        /// as each becomes tapped ([`crate::event::MatchedEvent::TappedTogether`]), once for
+        /// each ability ([`crate::fired_together`]).
+        TappedTogether = 46,
+        /// Creatures being dealt excess noncombat damage together, matched as each is
+        /// ([`crate::event::MatchedEvent::ExcessDamage`]), once for each ability.
+        ExcessDamage = 47,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;
@@ -224,6 +231,7 @@ impl Listens {
     /// cards listen to one.
     pub const SECONDARY: Listens = Listens(
         EventKind::Tapped.bit()
+            | EventKind::TappedTogether.bit()
             | EventKind::Untapped.bit()
             | EventKind::LifeGained.bit()
             | EventKind::LifeLost.bit()

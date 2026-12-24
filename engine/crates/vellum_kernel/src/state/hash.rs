@@ -83,6 +83,7 @@ impl<L: Layout> State<L> {
             player_counters,
             player_marks,
             turns_begun,
+            fired_together,
             // Found from the faces on the battlefield and the memos, which the hash covers.
             elsewhere: _,
             grants,
@@ -140,7 +141,7 @@ impl<L: Layout> State<L> {
             player_counters.hash(h);
         }
         // A tuple hashes its members in order.
-        (player_marks, command, turns_begun).hash(h);
+        (player_marks, command, turns_begun, fired_together).hash(h);
         pending.hash(h);
         knowledge.hash(h);
         rng.hash(h);

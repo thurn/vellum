@@ -56,10 +56,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             ability.trigger().map(|trigger| trigger.event),
         );
     }
-    if ability
-        .trigger()
-        .is_some_and(|trigger| trigger.batched && !matches!(trigger.event, TriggerEvent::Discards))
-    {
+    if (ability.trigger()).is_some_and(counts_a_zone_change_once) {
         found |= Capability::BatchedZoneTriggers.bit();
         found |= Capabilities::when(
             (ability.trigger()).is_some_and(|trigger| trigger.event == TriggerEvent::Enters),
@@ -148,6 +145,18 @@ fn reads_damage_source(trigger: &Trigger) -> bool {
 /// type or by controller.
 fn compares_kept_targets(spec: &vellum_card::TargetSpec) -> bool {
     spec.sharing.is_some() || spec.different == Some(vellum_card::Quality::Controller)
+}
+
+/// Whether a trigger says "one or more" of the objects that change zones together, or of the
+/// counters put on one: not of the other events that several objects may share.
+fn counts_a_zone_change_once(trigger: &vellum_card::Trigger) -> bool {
+    trigger.batched
+        && !matches!(
+            trigger.event,
+            TriggerEvent::Discards
+                | TriggerEvent::BecomesTapped
+                | TriggerEvent::DealtExcessNoncombatDamage
+        )
 }
 
 /// What an activation limit, or an activated ability's "Activate only if", reads: the

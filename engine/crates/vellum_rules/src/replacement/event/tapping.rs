@@ -7,6 +7,8 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
+use vellum_kernel::event::EventKind;
+use vellum_kernel::fired_together::FiredTogether;
 use vellum_kernel::reference::Permanent;
 
 /// Taps or untaps a permanent.
@@ -35,6 +37,60 @@ pub(crate) fn set_tapped<L: Layout>(
     }
     let e = s.set_tapped(permanent, tapped);
     settle(s, t, sink, e)
+}
+
+/// Taps a permanent as part of the event in progress: one of the attackers declared, of what one
+/// instruction taps or of what the payment of one cost taps. An ability that triggers when "one
+/// or more" permanents become tapped triggers once for all of them ([`State::end_event`] says
+/// where the event ends), and for one that [`set_tapped`] taps, once for it alone.
+#[inline]
+pub(crate) fn tap_together<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+) -> Result<(), Full> {
+    let heard = t.listens_anywhere().hears(EventKind::TappedTogether);
+    if heard {
+        s.set_taps_together(true);
+    }
+    set_tapped(s, t, sink, permanent, true)?;
+    if heard {
+        s.set_taps_together(false);
+    }
+    Ok(())
+}
+
+/// Leaves the event in progress, for an event of its own that interrupts it, as a mana ability
+/// activated while a cost is paid does. An ability that triggers when "one or more" permanents
+/// change may trigger on both. [`resume`] goes back to it.
+#[inline]
+pub(crate) fn interrupt<L: Layout>(s: &mut State<L>, t: &GameTable) -> Option<FiredTogether<L>> {
+    let heard = t.listens_anywhere().intersects(FiredTogether::<L>::KINDS);
+    heard.then(|| s.begin_event_within())
+}
+
+/// Goes back to the event that [`interrupt`] left.
+#[inline]
+pub(crate) fn resume<L: Layout>(s: &mut State<L>, outer: Option<FiredTogether<L>>) {
+    if let Some(outer) = outer {
+        s.resume_event(outer);
+    }
+}
+
+/// Runs `body` as an event of its own ([`interrupt`]), such as the permanents that one
+/// destruction regenerates.
+#[inline]
+pub(crate) fn as_one_event<L: Layout, R>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    body: impl FnOnce(&mut State<L>, &mut Sink<L>) -> Result<R, Full>,
+) -> Result<R, Full> {
+    let outer = interrupt(s, t);
+    let done = body(s, sink);
+    resume(s, outer);
+    done
 }
 
 /// Untaps a permanent, unless a stun counter comes off it instead (see CR 122.1d). Every

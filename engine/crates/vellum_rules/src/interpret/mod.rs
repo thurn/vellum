@@ -33,7 +33,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::Sink;
+use crate::replacement::event::{self, Sink};
 use crate::resolution::Resolution;
 use crate::state::TriggeredAbility;
 use crate::state::{AbilityRef, PendingTrigger, State, Target, TriggerInfo};
@@ -200,6 +200,8 @@ fn resolve_mana<L: Layout>(
     if let Some(source) = activation.of.source {
         sink.enter_source(|| source);
     }
+    // What it does is no part of the event it interrupts, such as the payment of a cost.
+    let outer = event::interrupt(s, t);
     let mut game = Game::new(s, t, sink);
     let flow = if color.is_some() {
         resolve(&mut game, &mut resolution)
@@ -217,6 +219,7 @@ fn resolve_mana<L: Layout>(
     } else {
         finish(&mut game, flow).map(|_| ())
     };
+    event::resume(s, outer);
     if activation.of.source.is_some() {
         sink.leave();
     }

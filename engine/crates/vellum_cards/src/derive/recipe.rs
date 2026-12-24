@@ -348,6 +348,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             ..
         } => vec![Recipe::AttackIntoBlockers, Recipe::Attack(P1)],
         TriggerEvent::IsDealtDamage { to, .. } => opening::dealt_damage(event, to),
+        TriggerEvent::DealtExcessNoncombatDamage => vec![Recipe::DamageCreature],
         TriggerEvent::GainsLife => on(event, Recipe::GainLifeBeside),
         // The opponent is dealt damage by a spell, which makes them lose that much life.
         TriggerEvent::LosesLife if players(event.whose).contains(&P1) => {

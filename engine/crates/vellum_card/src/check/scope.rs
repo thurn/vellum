@@ -401,7 +401,12 @@ impl Scope<'_> {
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => match self.ability.trigger() {
                 Some(trigger)
                     if trigger.batched
-                        && matches!(trigger.event, crate::TriggerEvent::Discards) =>
+                        && matches!(
+                            trigger.event,
+                            crate::TriggerEvent::Discards
+                                | crate::TriggerEvent::BecomesTapped
+                                | crate::TriggerEvent::DealtExcessNoncombatDamage
+                        ) =>
                 {
                     Err(Malformed::TriggeredOn)
                 }

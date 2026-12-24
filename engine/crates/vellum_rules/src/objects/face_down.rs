@@ -398,6 +398,7 @@ pub(crate) fn perform<L: Layout>(
             }
             let (action, chosen) = chosen_part(cost, paying.part);
             parts::pay_with_all(s, t, sink, action, &chosen, player, paying.chosen)?;
+            s.end_event();
             // The permanent may have paid for itself.
             let Some(permanent) = s.permanent(permanent.into()) else {
                 s.settle_question();

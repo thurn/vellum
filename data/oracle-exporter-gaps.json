@@ -2665,5 +2665,11 @@
     "card": "Officious Interrogation",
     "scenario": "generated 19: create Clue Token and activate its ability 0 from hand",
     "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deeproot Pilgrimage",
+    "scenario": "two Merfolk tapped for mana one after the other make two tokens",
+    "gap": "The exporter activates mana abilities before it casts the spell they pay for. The two abilities that trigger as the Merfolk become tapped are then on the stack, and XMage does not let an artifact spell be cast. Vellum and Forge activate them while the spell is being cast."
   }
 ]

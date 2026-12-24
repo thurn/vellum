@@ -315,7 +315,7 @@ fn enlist<L: Layout>(
     enlisted: L::Slot,
 ) -> Result<(), Full> {
     if let Some(permanent) = s.permanent_at(enlisted) {
-        event::set_tapped(s, t, sink, permanent, true)?;
+        event::tap_together(s, t, sink, permanent)?;
     }
     let Some((at, ability)) = enlist_ability(s, t, attacker, seen) else {
         return Ok(());
