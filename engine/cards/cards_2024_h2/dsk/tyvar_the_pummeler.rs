@@ -11,8 +11,7 @@
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};
 
-const GREATEST_POWER: Amount =
-    Amount::Greatest(Stat::Power, &permanents(creature_you_control()));
+const GREATEST_POWER: Amount = Amount::Greatest(Stat::Power, &permanents(creature_you_control()));
 
 pub static CARD: CardDef = Printed::TyvarThePummeler
     .abilities(&[

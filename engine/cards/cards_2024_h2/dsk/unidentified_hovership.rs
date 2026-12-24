@@ -20,9 +20,8 @@ pub static CARD: CardDef = Printed::UnidentifiedHovership
                 Filter::All(&[creature(), toughness_at_most(5)]),
             ))
             .effect(&exile_linked(target())),
-        Ability::triggered(&Trigger::LEAVES).effect(&manifest_dread(Players::OwnerOf(
-            Objects::ExiledWithThis,
-        ))),
+        Ability::triggered(&Trigger::LEAVES)
+            .effect(&manifest_dread(Players::OwnerOf(Objects::ExiledWithThis))),
         Ability::crew(1),
     ])
     .card();

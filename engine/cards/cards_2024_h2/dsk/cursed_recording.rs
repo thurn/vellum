@@ -14,25 +14,27 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CursedRecording
     .abilities(&[
-        Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery())).effect(&sequence(&[
-            add_counters(this(), CounterKind::Time, 1),
-            if_then(
-                Condition::Compare(
-                    Amount::Counters(Objects::This, CounterKind::Time),
-                    Comparison::AtLeast,
-                    Amount::Fixed(7),
+        Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery())).effect(&sequence(
+            &[
+                add_counters(this(), CounterKind::Time, 1),
+                if_then(
+                    Condition::Compare(
+                        Amount::Counters(Objects::This, CounterKind::Time),
+                        Comparison::AtLeast,
+                        Amount::Fixed(7),
+                    ),
+                    &sequence(&[
+                        Effect::RemoveCounters {
+                            objects: Objects::This,
+                            kind: Some(CounterKind::Time),
+                            count: Amount::Counters(Objects::This, CounterKind::Time),
+                            up_to: false,
+                        },
+                        deal_damage_to(you(), 20),
+                    ]),
                 ),
-                &sequence(&[
-                    Effect::RemoveCounters {
-                        objects: Objects::This,
-                        kind: Some(CounterKind::Time),
-                        count: Amount::Counters(Objects::This, CounterKind::Time),
-                        up_to: false,
-                    },
-                    deal_damage_to(you(), 20),
-                ]),
-            ),
-        ])),
+            ],
+        )),
         Ability::activated(Cost::TAP).effect(&delay(2)),
         Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery()).next_this_turn())
             .effect(&copy_spell(Objects::TriggeredOn)),
