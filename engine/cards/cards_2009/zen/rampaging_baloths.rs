@@ -14,7 +14,7 @@ const TRIGGER_0: Trigger = Trigger::of(
         Filter::Whose(&Players::You),
     ])),
 );
-static BEAST: CardDef = Token::BeastTokenG44.card();
+static BEAST: CardDef = Token::BeastToken.card();
 
 pub static CARD: CardDef = Printed::RampagingBaloths
     .keywords(Keywords::TRAMPLE)

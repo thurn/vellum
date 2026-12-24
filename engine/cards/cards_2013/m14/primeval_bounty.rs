@@ -8,7 +8,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
-static BEAST: CardDef = Token::BeastTokenG.card();
+static BEAST: CardDef = Token::BeastToken.card();
 const TRIGGER_1: Trigger = Trigger::of(
     vellum_card::TriggerEvent::Enters,
     vellum_card::Subject::A(Filter::All(&[

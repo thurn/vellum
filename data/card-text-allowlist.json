@@ -1,4 +1,12 @@
 {
+  "Accumulate Wisdom": {
+    "reason": "wording",
+    "note": "The three cards looked at are put into your hand, which is \"each of those cards\".",
+    "missing": [],
+    "extra": [
+      "3"
+    ]
+  },
   "Accumulated Knowledge": {
     "reason": "wording",
     "note": "The renderer leaves out \"in all graveyards\", which the count's zone filter still reads across every graveyard.",
@@ -7,12 +15,65 @@
     ],
     "extra": []
   },
+  "Aerith Gainsborough": {
+    "reason": "wording",
+    "note": "The renderer says each legendary creature gets \"its +1/+1 counters\", which is as many as Aerith Gainsborough had, the X of the Oracle text.",
+    "missing": [
+      "+1/+1"
+    ],
+    "extra": []
+  },
+  "Anti-Venom, Horrifying Healer": {
+    "reason": "wording",
+    "note": "Oracle says \"if he was cast\" and the renderer \"if you cast it\". A permanent spell enters under the control of the player who cast it, so both ask whether he entered as a spell that his controller cast.",
+    "diff": [
+      "Anti-Venom, Horrifying Healer: when ~ enters , if {+you cast+} it [-was cast-] , return target creature card from your graveyard to the battlefield ."
+    ]
+  },
   "Ashen Rider": {
     "reason": "wording",
     "note": "The renderer prints separate enters and dies triggers. Each of those events triggers the same mandatory exile of one target permanent.",
     "missing": [],
     "extra": [],
     "order": "exile -> exile, exile"
+  },
+  "Aunt May": {
+    "reason": "wording",
+    "note": "\"It's a Spider\" asks whether the creature that entered is a Spider; the renderer says \"that creature is a Spider card\" of the same subtype test on the same creature.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Avatar Destiny": {
+    "reason": "wording",
+    "note": "Oracle returns this card and up to one creature card milled this way in one sentence; the renderer says the choice and each return in its own sentence. The same two cards move, and nothing happens between the two returns.",
+    "diff": [
+      "Avatar Destiny: when enchanted creature dies , mill cards equal to its power . {+you may put a creature card from among them onto the battlefield under your control .+} return ~ to its owner's hand [-and up to one creature card milled this way to the battlefield under your control-] ."
+    ]
+  },
+  "Avatar's Wrath": {
+    "reason": "wording",
+    "note": "The same instructions in the same order: every creature but the one chosen is airbent, and opponents can cast from hand only, said as the list of the other zones a spell can be cast from.",
+    "missing": [
+      "anywhere",
+      "hand"
+    ],
+    "extra": [
+      "command",
+      "graveyard",
+      "library",
+      "zone"
+    ],
+    "order": "airbend, exile -> airbend, exile, exile"
+  },
+  "Blitzball": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "gooooaaaalll"
+    ],
+    "extra": []
   },
   "Blood Artist": {
     "reason": "wording",
@@ -21,6 +82,25 @@
       "another"
     ],
     "extra": []
+  },
+  "Boldwyr Intimidator": {
+    "reason": "wording",
+    "note": "Oracle says Cowards cannot block Warriors. The renderer says Warriors cannot be blocked by Cowards. Both exclude the same pairs of attackers and blockers.",
+    "missing": [
+      "block"
+    ],
+    "extra": [
+      "blocked"
+    ]
+  },
+  "Cecil, Dark Knight // Cecil, Redeemed Paladin": {
+    "reason": "wording",
+    "note": "A life total is a whole number, so it is less than or equal to half the starting life total exactly when it is at most that half rounded down.",
+    "missing": [],
+    "extra": [
+      "down",
+      "rounded"
+    ]
   },
   "Cerebral Vortex": {
     "reason": "wording",
@@ -32,6 +112,25 @@
       "drew"
     ]
   },
+  "Chains of Mephistopheles": {
+    "reason": "wording",
+    "note": "\"If you do\" and \"otherwise\" ask whether the player discarded a card this way.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "if-done",
+      "otherwise"
+    ],
+    "order": "draw, draw, draw, discard, discard, draw, discard, mill -> draw, draw, draw, discard, draw, mill"
+  },
+  "Cheering Crowd": {
+    "reason": "wording",
+    "note": "\"You\" in \"if you do\" is the player just asked, whom Oracle calls \"they\", as it does for the mana added.",
+    "diff": [
+      "Cheering Crowd: at the beginning of each player's first main phase , that player may put a +1/+1 counter on ~ . if [-they-] {+you+} do , [-they add-] {+that player adds+} {C} for each counter on [-it-] {+~+} ."
+    ]
+  },
   "Chronicler of Heroes": {
     "reason": "wording",
     "note": "The effect counts +1/+1 counters across the creatures you control and draws if the total is at least one. The renderer puts the condition before the draw and says the total is among the creatures you control.",
@@ -39,6 +138,65 @@
     "extra": [
       "among"
     ]
+  },
+  "Cloud of Darkness": {
+    "reason": "wording",
+    "note": "The renderer states the count in place of X: -1/-1 for each permanent card in your graveyard is -X/-X with X that count, fixed as the ability resolves.",
+    "missing": [
+      "-x/-x"
+    ],
+    "extra": [
+      "-1/-1"
+    ]
+  },
+  "Cloudpost": {
+    "reason": "wording",
+    "note": "A subtype named without \"card\" or \"spell\" means a permanent on the battlefield (CR 109.2), so \"each Locus\" and \"each Locus on the battlefield\" count the same lands.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Collision Course": {
+    "reason": "wording",
+    "note": "Creatures and Vehicles you control are the permanents you control that are creatures and/or Vehicles, and the filter counts one that is both only once.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Combustion Technique": {
+    "reason": "wording",
+    "note": "Oracle says \"2 plus the number of Lesson cards\"; the renderer says \"the number of Lesson cards plus 2\". The same sum.",
+    "diff": [
+      "Combustion Technique: ~ deals damage equal to [-2 plus-] the number of Lesson cards in your graveyard {+plus 2+} to target creature . if that creature would die this turn , exile it instead ."
+    ]
+  },
+  "Come Back Wrong": {
+    "reason": "wording",
+    "note": "\"The creature cards among it\" are those that the destroy put into a graveyard this way.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "Consumed by Greed": {
+    "reason": "wording",
+    "note": "\"That player controls of their choice\" is \"they control\": the targeted opponent sacrifices and chooses among the creatures tied for the greatest power among theirs.",
+    "missing": [],
+    "extra": [
+      "choice",
+      "player"
+    ]
+  },
+  "Cryoshatter": {
+    "reason": "wording",
+    "note": "Oracle says one ability for both events; the definition has one triggered ability for each, and each event still puts one trigger that destroys the enchanted creature on the stack.",
+    "missing": [],
+    "extra": [],
+    "order": "destroy -> destroy, destroy"
   },
   "Currency Converter": {
     "reason": "wording",
@@ -60,6 +218,21 @@
       "1"
     ]
   },
+  "Daretti, Rocketeer Engineer": {
+    "reason": "wording",
+    "note": "The artifact card is targeted as the ability is put on the stack in both, so returning the target artifact card from your graveyard is returning the chosen card.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Day of Black Sun": {
+    "reason": "wording",
+    "note": "The renderer names the set as \"creatures with mana value X or less\" and then \"them\" where Oracle says \"each creature\" and \"those creatures\". The same creatures lose abilities and are destroyed.",
+    "diff": [
+      "Day of Black Sun: [-each creature-] {+creatures+} with mana value X or less [-loses-] {+lose+} all abilities until end of turn . destroy [-those creatures-] {+them+} ."
+    ]
+  },
   "Delver of Secrets // Insectile Aberration": {
     "reason": "wording",
     "note": "The renderer calls the card just looked at \"it\", then uses \"it\" for the card the reveal instruction acted on. The conditional sees no card when the player declines.",
@@ -67,6 +240,14 @@
       "revealed"
     ],
     "extra": []
+  },
+  "Dire Downdraft": {
+    "reason": "wording",
+    "note": "The renderer repeats a noun after each of \"attacking\" and \"tapped\"; the filter still requires a creature that is attacking or tapped.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
   },
   "Doomsday": {
     "reason": "wording",
@@ -80,6 +261,61 @@
       "owner"
     ]
   },
+  "Dovin, Grand Arbiter": {
+    "reason": "wording",
+    "note": "\"Whenever ... this turn\" and \"Until end of turn, whenever ...\" give the triggered ability the same duration.",
+    "missing": [
+      "end",
+      "until"
+    ],
+    "extra": []
+  },
+  "Dragonstorm Globe": {
+    "reason": "wording",
+    "note": "The Globe is not a Dragon, so \"each other Dragon you control\" is every Dragon you control.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
+  },
+  "Dreamdew Entrancer": {
+    "reason": "wording",
+    "note": "The renderer says \"if that creature is a permanent you control\" for Oracle's \"if you control that creature\". Same object, same controller test.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Dyadrine, Synthesis Amalgam": {
+    "reason": "wording",
+    "note": "The trigger is written as a condition on two creatures with a +1/+1 counter, a choice of those two and one counter removed from each, which is what \"remove a +1/+1 counter from each of two creatures you control\" allows.",
+    "missing": [],
+    "extra": [
+      "+1/+1",
+      "+1/+1",
+      "2",
+      "among",
+      "least"
+    ]
+  },
+  "Early Winter": {
+    "reason": "wording",
+    "note": "The opponent chooses an enchantment they control and it is exiled, which is what \"exiles an enchantment they control\" does.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Electro, Assaulting Battery": {
+    "reason": "wording",
+    "note": "The amount paid for {X} is X, so \"that much damage\" and \"X damage\" are the same number.",
+    "missing": [
+      "x"
+    ],
+    "extra": [
+      "much"
+    ]
+  },
   "Elite Spellbinder": {
     "reason": "wording",
     "note": "The definition chooses a nonland card in the hand it looked at and exiles it, which is what \"you may exile a nonland card from it\" does; the renderer writes the choice and the exile as two sentences.",
@@ -88,12 +324,271 @@
       "player"
     ]
   },
+  "Emergent Haunting": {
+    "reason": "wording",
+    "note": "\"Becomes a 3/3 Spirit creature with flying in addition to its other types\" adds the creature type and the Spirit subtype, sets the base power and toughness and gives flying, which the renderer lists one by one.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "Emrakul, the World Anew": {
+    "reason": "wording",
+    "note": "The renderer writes the madness cost as its six {C} symbols, where the card counts them in words: \"Madness—Pay six {C}.\"",
+    "missing": [
+      "6",
+      "pay"
+    ],
+    "extra": [
+      "{c}",
+      "{c}",
+      "{c}",
+      "{c}",
+      "{c}"
+    ]
+  },
+  "Faller's Faithful": {
+    "reason": "wording",
+    "note": "The renderer words \"that creature wasn't dealt damage this turn\" as \"it isn't a card that was dealt damage this turn\", which the engine reads of the targeted creature, departed or not, so both gate the draw on the same thing.",
+    "missing": [
+      "wasn't"
+    ],
+    "extra": [
+      "not",
+      "was"
+    ]
+  },
+  "Fanatic of the Harrowing": {
+    "reason": "wording",
+    "note": "A player discards only cards they own, so a discarded card that you own is one you discarded.",
+    "missing": [
+      "discarded"
+    ],
+    "extra": [
+      "1",
+      "among",
+      "least",
+      "own"
+    ]
+  },
+  "Fang, Fearless l'Cie": {
+    "reason": "wording",
+    "note": "\"Whenever one or more cards leave\" and \"whenever a card leaves\" differ only in how often they trigger, and this ability triggers only once each turn.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
+  "Fear of Immobility": {
+    "reason": "wording",
+    "note": "The renderer says \"if that creature is a permanent an opponent controls\" for Oracle's \"if an opponent controls that creature\". Same test, same counter.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Fell Gravship": {
+    "reason": "wording",
+    "note": "The mandatory choice after milling is a card among those in your graveyard, and returning it to its owner's hand returns it to your hand.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Fire Nation Warship": {
+    "reason": "wording",
+    "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4); the renderer spells it out for a card that is not printed as a creature, and a Vehicle is not.",
+    "missing": [
+      "die"
+    ],
+    "extra": [
+      "battlefield",
+      "graveyard"
+    ]
+  },
+  "Fire Navy Trebuchet": {
+    "reason": "wording",
+    "note": "The renderer says the token's name before its characteristics, not after \"named\", and says \"it\" for \"that token\". One token is made, so both refer to it.",
+    "diff": [
+      "Fire Navy Trebuchet: whenever you attack , create {+Ballistic Boulder ,+} a 2/1 colorless Construct artifact creature token with flying [-named Ballistic Boulder-] that's tapped and attacking . sacrifice [-that token-] {+it+} at the beginning of the next end step ."
+    ]
+  },
+  "Firebending Lesson": {
+    "reason": "wording",
+    "note": "Oracle says \"it deals 5 damage to that creature instead\"; the renderer says \"instead ~ deals 5 damage to it\". Same source, amount, target and replacement of the 2 damage.",
+    "diff": [
+      "Firebending Lesson: ~ deals 2 damage to target creature . if ~ was kicked , [-it-] {+instead ~+} deals 5 damage to [-that creature instead-] {+it+} ."
+    ]
+  },
+  "Garland, Knight of Cornelia // Chaos, the Endless": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"from your graveyard\", where the ability is activated from, and prints \"under its owner's control\", which is the player who returns it.",
+    "missing": [
+      "graveyard",
+      "your"
+    ],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Gilgamesh, Master-at-Arms": {
+    "reason": "wording",
+    "note": "Putting any number of cards onto the battlefield includes none, which is the card's \"You may\".",
+    "diff": [
+      "Gilgamesh, Master-at-Arms: whenever ~ enters or attacks , look at the top six cards of your library . [-you may-] put any number of Equipment cards from among them onto the battlefield . put the rest on the bottom of your library in a random order . when you put one or more Equipment onto the battlefield this way , you may attach one of them to a Samurai you control ."
+    ]
+  },
+  "Glimmerpost": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"on the battlefield\", which counting permanents already means.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
+  },
+  "Goblin Negotiation": {
+    "reason": "wording",
+    "note": "X damage's excess is the number of Goblins either way.",
+    "missing": [
+      "amount",
+      "x"
+    ],
+    "extra": []
+  },
+  "Gonti, Night Minister": {
+    "reason": "wording",
+    "note": "The player dealt damage is one of your opponents either way, \"that player\" is that opponent, and \"its controller\" is the player the card calls \"they\". The spell cast is the exiled card, which the card says with \"this way\".",
+    "missing": [
+      "1",
+      "every-opponent",
+      "spell"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Guidelight Optimizer": {
+    "reason": "wording",
+    "note": "\"An ability of a source\" with no restriction on the source is any ability, which is what \"activate an ability\" says.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
+  },
+  "Hardlight Containment": {
+    "reason": "wording",
+    "note": "Oracle says \"enchanted permanent\"; the renderer says the type the Aura enchants, and the Aura can be attached to nothing but an artifact.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": [
+      "artifact"
+    ]
+  },
+  "Harnesser of Storms": {
+    "reason": "wording",
+    "note": "\"If you do\" only guards the permission against a declined exile, when there is no \"that card\" to play.",
+    "missing": [],
+    "extra": [
+      "if-done"
+    ]
+  },
+  "Hei Bai, Spirit of Balance": {
+    "reason": "wording",
+    "note": "Oracle says \"another creature or artifact\" and the renderer says \"another artifact or creature\". Both name any artifact or creature you control but Hei Bai.",
+    "diff": [
+      "Hei Bai, Spirit of Balance: whenever ~ enters or attacks , you may sacrifice another {+artifact or+} creature [-or artifact-] . if you do , put two +1/+1 counters on ~ ."
+    ]
+  },
+  "Hermitic Herbalist": {
+    "reason": "wording",
+    "note": "Oracle says \"cast Lesson spells\" and the renderer says \"cast a Lesson spell\". Either way the mana may be spent on any Lesson spell and on nothing else.",
+    "diff": [
+      "Hermitic Herbalist: {T} : add two mana in any combination of colors . spend this mana only to cast {+a+} Lesson [-spells-] {+spell+} ."
+    ]
+  },
+  "Honest Work": {
+    "reason": "wording",
+    "note": "Oracle joins the two instructions with \"and\" and says \"it\" for the creature; the renderer says them as two sentences and names the enchanted creature again. Same creature, same order.",
+    "diff": [
+      "Honest Work: when ~ enters , tap enchanted creature [-and-] {+.+} remove all counters from [-it-] {+enchanted creature+} ."
+    ]
+  },
+  "Hymn of the Faller": {
+    "reason": "wording",
+    "note": "\"Draw another card\" after the card just drawn is one more card, which the renderer calls \"a card\".",
+    "missing": [
+      "another"
+    ],
+    "extra": []
+  },
+  "Ignis Scientia": {
+    "reason": "wording",
+    "note": "\"If it was a creature card\" asks about the one card the ability just exiled, which is what \"if a creature card was exiled this way\" asks.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
+  },
   "Illvoi Infiltrator": {
     "reason": "wording",
     "note": "A static restriction that applies \"if\" you have cast two spells applies exactly as long as you have.",
     "missing": [],
     "extra": [
       "long"
+    ]
+  },
+  "Insidious Fungus": {
+    "reason": "wording",
+    "note": "A card in your hand is yours, so \"under its owner's control\" is under yours.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Invasive Maneuvers": {
+    "reason": "wording",
+    "note": "The renderer words the one damage instruction as an amount of 5 with a Spacecraft or 3 otherwise, which is the same single damage event the card's \"instead\" makes.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
+  },
+  "Iron Spider, Stark Upgrade": {
+    "reason": "wording",
+    "note": "\"Each creature artifact or Vehicle\" and \"each artifact creature and/or Vehicle\" name the same permanents, and each gets one counter even if it is both.",
+    "diff": [
+      "Iron Spider, Stark Upgrade: {T} : put a +1/+1 counter on each artifact creature [-and/or-] {+and+} Vehicle you control ."
+    ]
+  },
+  "Jet's Brainwashing": {
+    "reason": "wording",
+    "note": "Oracle says \"that creature\" where it gains control and \"it\" where it untaps; the renderer says them the other way round. Both name the one target of the spell.",
+    "diff": [
+      "Jet's Brainwashing: target creature can't block this turn . if ~ was kicked , gain control of [-that creature-] {+it+} until end of turn , untap [-it-] {+that creature+} , and it gains haste until end of turn . create a Clue token ."
+    ]
+  },
+  "Judge Magister Gabranth": {
+    "reason": "wording",
+    "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4); the renderer spells it out because the artifact need not be a creature.",
+    "missing": [
+      "die"
+    ],
+    "extra": [
+      "battlefield",
+      "graveyard"
     ]
   },
   "Kaito, Bane of Nightmares": {
@@ -114,6 +609,48 @@
     ],
     "order": "surveil 2, draw -> lose, surveil 2, draw"
   },
+  "Kastral, the Windcrested": {
+    "reason": "wording",
+    "note": "Cards from your own hand or graveyard enter under your control anyway, so \"under your control\" adds nothing.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
+  },
+  "Kishla Trawlers": {
+    "reason": "wording",
+    "note": "Choosing up to one creature card to exile is the same choice as \"you may exile a creature card\": choosing none declines.",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": [
+      "1",
+      "up"
+    ]
+  },
+  "Kotis, the Fangkeeper": {
+    "reason": "wording",
+    "note": "\"That many cards from the top\" is the top X cards, where X is the amount of damage dealt, and the X of the second sentence is the same amount.",
+    "missing": [
+      "amount",
+      "dealt",
+      "less"
+    ],
+    "extra": [
+      "many",
+      "most",
+      "x"
+    ]
+  },
+  "Kuja, Genome Sorcerer // Trance Kuja, Fate Defied": {
+    "reason": "wording",
+    "note": "The renderer says \"Wizard source\" for a Wizard that deals damage and repeats who is dealt the doubled damage.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
+  },
   "Kyoshi Island Plaza": {
     "reason": "wording",
     "note": "Oracle names the upper bound as X and defines X as the number of Shrines you control. The renderer describes that count directly. The definition makes one search that can find up to that many basic land cards, puts them onto the battlefield tapped, then shuffles.",
@@ -132,6 +669,34 @@
       "toughness"
     ]
   },
+  "Light of Judgment": {
+    "reason": "wording",
+    "note": "Oracle says \"destroy up to one Equipment\" and the renderer says \"you may choose an Equipment\" and then \"destroy it\". Either way the controller picks one or none as the spell resolves, and the one picked is destroyed.",
+    "missing": [
+      "1",
+      "up"
+    ],
+    "extra": [
+      "may",
+      "you"
+    ]
+  },
+  "Liliana, Dreadhorde General": {
+    "reason": "wording",
+    "note": "The renderer lists the permanent types one by one, which is what \"of each permanent type\" means.",
+    "missing": [
+      "type"
+    ],
+    "extra": [
+      "among",
+      "artifact",
+      "battle",
+      "creature",
+      "enchantment",
+      "land",
+      "planeswalker"
+    ]
+  },
   "Lo and Li, Twin Tutors": {
     "reason": "wording",
     "note": "The renderer uses a singular verb for the pair’s name and splits the lifelink grant into two sentences. The second filter checks for Lesson spells you control on the stack, which the renderer calls Lesson cards in your stack.",
@@ -142,6 +707,16 @@
       "stack"
     ]
   },
+  "Magmatic Hellkite": {
+    "reason": "wording",
+    "note": "The renderer calls the destroyed land's controller \"that player\"; the destroy instruction before names only that land, so it is its controller.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
   "Mana Drain": {
     "reason": "wording",
     "note": "The delayed trigger adds {C} equal to the countered spell's mana value, carried from the first sentence (`Amount::ManaValue(TARGET)`); the renderer calls it \"that amount\".",
@@ -150,6 +725,48 @@
       "value"
     ],
     "extra": []
+  },
+  "March of the World Ooze": {
+    "reason": "wording",
+    "note": "\"Their turn\" is the turn of the opponent who cast the spell, who is \"that player\".",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Miles Morales // Ultimate Spider-Man": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"each of\" before the targeted creatures, names the source again where Oracle says \"he\", and joins the two kinds of permanent with \"or\" where Oracle says \"each Spider and legendary creature\". Each permanent of either kind is doubled once either way.",
+    "diff": [
+      "Miles Morales: when ~ enters , put a +1/+1 counter on [-each of-] up to two target creatures .",
+      "Ultimate Spider-Man: camouflage — {2} : put a +1/+1 counter on ~ . [-it-] {+~+} gains hexproof and becomes colorless until end of turn .",
+      "Ultimate Spider-Man: whenever you attack , double the number of each kind of counter on each Spider [-and-] {+or+} legendary creature you control ."
+    ]
+  },
+  "Mu Yanling": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"You\" before \"take an extra turn\"; the extra turn still goes to the ability's controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Nature's Revolt": {
+    "reason": "wording",
+    "note": "\"Are 2/2 creatures that are still lands\" sets the base power and toughness and adds the creature type. The renderer names each of those changes.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   },
   "Necrotic Ooze": {
     "reason": "wording",
@@ -166,6 +783,64 @@
     "missing": [],
     "extra": [
       "1"
+    ]
+  },
+  "Notion Thief": {
+    "reason": "wording",
+    "note": "A replaced draw never happens (CR 614.6), so \"that player skips that draw and you draw a card\" instead is \"you draw a card instead\": the renderer does not name the skipped draw.",
+    "missing": [
+      "player",
+      "skip"
+    ],
+    "extra": [],
+    "order": "draw, draw, draw, draw, draw -> draw, draw, draw, draw"
+  },
+  "Oildeep Gearhulk": {
+    "reason": "wording",
+    "note": "Every card in the targeted player's hand is owned by that player, so \"the owner of that card\" discarding it is \"that player\" discarding it.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Omega, Heartless Evolution": {
+    "reason": "wording",
+    "note": "\"Put X stun counters on each of those permanents and you gain X life, where X is the number of nonbasic lands you control\" is said as \"a stun counter for each nonbasic land you control\" on them and \"1 life for each\" such land: the same count, read by both instructions. \"For each opponent, ... that player controls\" names the same player as \"that opponent controls\".",
+    "missing": [
+      "opponent"
+    ],
+    "extra": [
+      "1",
+      "player"
+    ]
+  },
+  "Orbital Plunge": {
+    "reason": "wording",
+    "note": "\"If it is dealt excess damage this way\" is Oracle's \"if excess damage was dealt this way\": the spell deals damage to its one target alone.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Pact of Negation": {
+    "reason": "wording",
+    "note": "Oracle says \"pay {3}{U}{U}. If you don't, you lose the game\"; the renderer says \"you lose the game unless you pay {3}{U}{U}\". Both are the same optional payment with the same penalty.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "unless"
+    ]
+  },
+  "Palace Jailer": {
+    "reason": "wording",
+    "note": "The renderer says \"until an opponent becomes the monarch\" as the delayed return of the exiled card to its owner at that moment.",
+    "missing": [
+      "until"
+    ],
+    "extra": [
+      "battlefield",
+      "owner"
     ]
   },
   "Pestermite": {
@@ -195,588 +870,12 @@
     ],
     "extra": []
   },
-  "Rite of the Moth": {
-    "reason": "wording",
-    "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",
-    "missing": [],
-    "extra": [
-      "control"
-    ]
-  },
-  "Scute Swarm": {
-    "reason": "wording",
-    "note": "The renderer creates the Insect under \"Otherwise\", where Oracle replaces it with the copy by \"instead\". Exactly one of the two tokens is created either way.",
-    "missing": [
-      "instead"
-    ],
-    "extra": [
-      "otherwise"
-    ]
-  },
-  "Surgical Extraction": {
-    "reason": "wording",
-    "note": "\"Target card that isn't a basic land card\" is \"target card other than a basic land card\".",
-    "missing": [
-      "other"
-    ],
-    "extra": [
-      "not"
-    ]
-  },
-  "Swift Reconfiguration": {
-    "reason": "wording",
-    "note": "The Aura's one Oracle sentence is three static abilities in the definition (set types to artifact, add Vehicle, grant crew 5), each rendered as its own sentence.",
-    "missing": [],
-    "extra": [
-      "addition"
-    ]
-  },
-  "Palace Jailer": {
-    "reason": "wording",
-    "note": "The renderer says \"until an opponent becomes the monarch\" as the delayed return of the exiled card to its owner at that moment.",
-    "missing": [
-      "until"
-    ],
-    "extra": [
-      "battlefield",
-      "owner"
-    ]
-  },
-  "The One Ring": {
-    "reason": "wording",
-    "note": "\"Life equal to the number of burden counters\" is 1 life for each of them.",
-    "missing": [
-      "1"
-    ],
-    "extra": [],
-    "order": "lose 1, draw -> lose, draw"
-  },
-  "Time Spiral": {
-    "reason": "wording",
-    "note": "The untap is the caster's (\"you untap up to six lands\"); the renderer leaves out the subject of an instruction its controller carries out.",
-    "missing": [
-      "you"
-    ],
-    "extra": []
-  },
-  "Winds of Abandon": {
-    "reason": "wording",
-    "note": "Oracle words the land search per exiled creature, the renderer per player and their exiled permanents: each controller searches for as many basic lands as creatures of theirs were exiled, the same instruction.",
-    "missing": [
-      "controller",
-      "exiled"
-    ],
-    "extra": [
-      "controlled"
-    ]
-  },
-  "Undercity // The Initiative": {
-    "reason": "wording",
-    "note": "The engine brings this dungeon in only when a player ventures into Undercity, so the first line needs no clause. The Initiative is the designation's rules (`THE_INITIATIVE`), so it has no face to render.",
-    "missing": [
-      "can't",
-      "dungeon",
-      "enter",
-      "face",
-      "no",
-      "rendered",
-      "unless",
-      "venture",
-      "you"
-    ],
-    "extra": []
-  },
-  "Chains of Mephistopheles": {
-    "reason": "wording",
-    "note": "\"If you do\" and \"otherwise\" ask whether the player discarded a card this way.",
-    "missing": [
-      "not"
-    ],
-    "extra": [
-      "if-done",
-      "otherwise"
-    ],
-    "order": "draw, draw, draw, discard, discard, draw, discard, mill -> draw, draw, draw, discard, draw, mill"
-  },
-  "Notion Thief": {
-    "reason": "wording",
-    "note": "A replaced draw never happens (CR 614.6), so \"that player skips that draw and you draw a card\" instead is \"you draw a card instead\": the renderer does not name the skipped draw.",
-    "missing": [
-      "player",
-      "skip"
-    ],
-    "extra": [],
-    "order": "draw, draw, draw, draw, draw -> draw, draw, draw, draw"
-  },
-  "Boldwyr Intimidator": {
-    "reason": "wording",
-    "note": "Oracle says Cowards cannot block Warriors. The renderer says Warriors cannot be blocked by Cowards. Both exclude the same pairs of attackers and blockers.",
-    "missing": [
-      "block"
-    ],
-    "extra": [
-      "blocked"
-    ]
-  },
-  "Uro, Titan of Nature's Wrath": {
-    "reason": "wording",
-    "note": "\"If it didn't escape\" is \"unless it escaped\", and a card in your hand is yours, so it enters under your control.",
-    "missing": [
-      "escaped",
-      "unless"
-    ],
-    "extra": [
-      "control",
-      "escape",
-      "not",
-      "owner"
-    ]
-  },
-  "Ugin, Eye of the Storms": {
-    "reason": "wording",
-    "note": "\"This turn\" and \"until end of turn\" are the same duration for casting those cards.",
-    "missing": [
-      "end",
-      "until"
-    ],
-    "extra": []
-  },
-  "Pact of Negation": {
-    "reason": "wording",
-    "note": "Oracle says \"pay {3}{U}{U}. If you don't, you lose the game\"; the renderer says \"you lose the game unless you pay {3}{U}{U}\". Both are the same optional payment with the same penalty.",
-    "missing": [
-      "not"
-    ],
-    "extra": [
-      "unless"
-    ]
-  },
-  "Come Back Wrong": {
-    "reason": "wording",
-    "note": "\"The creature cards among it\" are those that the destroy put into a graveyard this way.",
-    "missing": [
-      "graveyard"
-    ],
-    "extra": [
-      "among"
-    ]
-  },
-  "Fear of Immobility": {
-    "reason": "wording",
-    "note": "The renderer says \"if that creature is a permanent an opponent controls\" for Oracle's \"if an opponent controls that creature\". Same test, same counter.",
-    "missing": [],
-    "extra": [
-      "permanent"
-    ]
-  },
-  "Insidious Fungus": {
-    "reason": "wording",
-    "note": "A card in your hand is yours, so \"under its owner's control\" is under yours.",
-    "missing": [],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
-  "Fanatic of the Harrowing": {
-    "reason": "wording",
-    "note": "A player discards only cards they own, so a discarded card that you own is one you discarded.",
-    "missing": [
-      "discarded"
-    ],
-    "extra": [
-      "1",
-      "among",
-      "least",
-      "own"
-    ]
-  },
-  "Sawblade Skinripper": {
-    "reason": "wording",
-    "note": "\"That much damage\" refers to the number of permanents you sacrificed this turn, which the condition just named and the renderer says again.",
-    "missing": [
-      "much"
-    ],
-    "extra": []
-  },
-  "Splitskin Doll": {
-    "reason": "wording",
-    "note": "Oracle says \"then discard a card unless you control\" such a creature; the renderer says \"if you don't control\" one, \"discard a card\". Same check at the same point, after the draw.",
-    "missing": [
-      "unless"
-    ],
-    "extra": [
-      "not"
-    ]
-  },
-  "Sparring Dummy": {
-    "reason": "wording",
-    "note": "The definition branches on whether a Lesson card was milled, so that it is read before the land pick replaces the milled cards as the last named ones. Each branch takes the land, then the Lesson branch gains 2 life, in Oracle order.",
-    "missing": [
-      "milled",
-      "your"
-    ],
-    "extra": [
-      "among",
-      "otherwise",
-      "owner"
-    ]
-  },
-  "Accumulate Wisdom": {
-    "reason": "wording",
-    "note": "The three cards looked at are put into your hand, which is \"each of those cards\".",
-    "missing": [],
-    "extra": [
-      "3"
-    ]
-  },
-  "Zuko's Conviction": {
-    "reason": "wording",
-    "note": "The card is targeted in your own graveyard, so returning it to the battlefield under its owner's control is putting it there under yours.",
-    "missing": [],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
-  "Fire Nation Warship": {
-    "reason": "wording",
-    "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4); the renderer spells it out for a card that is not printed as a creature, and a Vehicle is not.",
-    "missing": [
-      "die"
-    ],
-    "extra": [
-      "battlefield",
-      "graveyard"
-    ]
-  },
-  "Raven Eagle": {
-    "reason": "wording",
-    "note": "Oracle says \"If a creature card is exiled this way\"; the renderer says \"if it was a creature card\" of the card just exiled. With no card exiled both are false.",
-    "diff": [
-      "Raven Eagle: whenever ~ enters or attacks , exile up to one target card from a graveyard . if {+it was+} a creature card [-is exiled this way-] , create a Clue token ."
-    ]
-  },
-  "Wolfbat": {
-    "reason": "wording",
-    "note": "Oracle says \"return this card from your graveyard to the battlefield with a finality counter on it\"; the ability works only from the graveyard, and the renderer says \"return ~ to the battlefield under your control with a finality counter on it\". The card's owner is its controller either way.",
-    "diff": [
-      "Wolfbat: whenever you draw your second card each turn , you may pay {B} . if you do , return ~ [-from your graveyard-] to the battlefield {+under your control+} with a finality counter on it ."
-    ]
-  },
-  "Combustion Technique": {
-    "reason": "wording",
-    "note": "Oracle says \"2 plus the number of Lesson cards\"; the renderer says \"the number of Lesson cards plus 2\". The same sum.",
-    "diff": [
-      "Combustion Technique: ~ deals damage equal to [-2 plus-] the number of Lesson cards in your graveyard {+plus 2+} to target creature . if that creature would die this turn , exile it instead ."
-    ]
-  },
-  "Fire Navy Trebuchet": {
-    "reason": "wording",
-    "note": "The renderer says the token's name before its characteristics, not after \"named\", and says \"it\" for \"that token\". One token is made, so both refer to it.",
-    "diff": [
-      "Fire Navy Trebuchet: whenever you attack , create {+Ballistic Boulder ,+} a 2/1 colorless Construct artifact creature token with flying [-named Ballistic Boulder-] that's tapped and attacking . sacrifice [-that token-] {+it+} at the beginning of the next end step ."
-    ]
-  },
-  "Firebending Lesson": {
-    "reason": "wording",
-    "note": "Oracle says \"it deals 5 damage to that creature instead\"; the renderer says \"instead ~ deals 5 damage to it\". Same source, amount, target and replacement of the 2 damage.",
-    "diff": [
-      "Firebending Lesson: ~ deals 2 damage to target creature . if ~ was kicked , [-it-] {+instead ~+} deals 5 damage to [-that creature instead-] {+it+} ."
-    ]
-  },
-  "Rough Rhino Cavalry": {
-    "reason": "wording",
-    "note": "Oracle says \"It gains trample\"; the renderer says the card's name for the same creature.",
-    "diff": [
-      "Rough Rhino Cavalry: exhaust — {8} : put two +1/+1 counters on ~ . [-it-] {+~+} gains trample until end of turn ."
-    ]
-  },
-  "Day of Black Sun": {
-    "reason": "wording",
-    "note": "The renderer names the set as \"creatures with mana value X or less\" and then \"them\" where Oracle says \"each creature\" and \"those creatures\". The same creatures lose abilities and are destroyed.",
-    "diff": [
-      "Day of Black Sun: [-each creature-] {+creatures+} with mana value X or less [-loses-] {+lose+} all abilities until end of turn . destroy [-those creatures-] {+them+} ."
-    ]
-  },
   "Price of Freedom": {
     "reason": "wording",
     "note": "The renderer says \"that player\" for the destroyed permanent's controller where Oracle says \"its controller\". The same player may search.",
     "diff": [
       "Price of Freedom: destroy target artifact or land an opponent controls . [-its controller-] {+that player+} may search their library for a basic land card , put it onto the battlefield tapped , then shuffle . draw a card ."
     ]
-  },
-  "Vengeful Villagers": {
-    "reason": "wording",
-    "note": "Oracle says \"choose target creature ... Tap it, then\" and later \"the chosen creature\"; the renderer says \"tap target creature\" and later \"it\". The target is chosen as the ability is put on the stack either way, and it is tapped before the sacrifice.",
-    "diff": [
-      "Vengeful Villagers: whenever ~ attacks , [-choose-] {+tap+} target creature an opponent controls . [-tap it , then-] you may sacrifice an artifact or creature . if you do , put a stun counter on [-the chosen creature-] {+it+} ."
-    ]
-  },
-  "Hermitic Herbalist": {
-    "reason": "wording",
-    "note": "Oracle says \"cast Lesson spells\" and the renderer says \"cast a Lesson spell\". Either way the mana may be spent on any Lesson spell and on nothing else.",
-    "diff": [
-      "Hermitic Herbalist: {T} : add two mana in any combination of colors . spend this mana only to cast {+a+} Lesson [-spells-] {+spell+} ."
-    ]
-  },
-  "Jet's Brainwashing": {
-    "reason": "wording",
-    "note": "Oracle says \"that creature\" where it gains control and \"it\" where it untaps; the renderer says them the other way round. Both name the one target of the spell.",
-    "diff": [
-      "Jet's Brainwashing: target creature can't block this turn . if ~ was kicked , gain control of [-that creature-] {+it+} until end of turn , untap [-it-] {+that creature+} , and it gains haste until end of turn . create a Clue token ."
-    ]
-  },
-  "Aunt May": {
-    "reason": "wording",
-    "note": "\"It's a Spider\" asks whether the creature that entered is a Spider; the renderer says \"that creature is a Spider card\" of the same subtype test on the same creature.",
-    "missing": [],
-    "extra": [
-      "card"
-    ]
-  },
-  "Anti-Venom, Horrifying Healer": {
-    "reason": "wording",
-    "note": "Oracle says \"if he was cast\" and the renderer \"if you cast it\". A permanent spell enters under the control of the player who cast it, so both ask whether he entered as a spell that his controller cast.",
-    "diff": [
-      "Anti-Venom, Horrifying Healer: when ~ enters , if {+you cast+} it [-was cast-] , return target creature card from your graveyard to the battlefield ."
-    ]
-  },
-  "Cheering Crowd": {
-    "reason": "wording",
-    "note": "\"You\" in \"if you do\" is the player just asked, whom Oracle calls \"they\", as it does for the mana added.",
-    "diff": [
-      "Cheering Crowd: at the beginning of each player's first main phase , that player may put a +1/+1 counter on ~ . if [-they-] {+you+} do , [-they add-] {+that player adds+} {C} for each counter on [-it-] {+~+} ."
-    ]
-  },
-  "Iron Spider, Stark Upgrade": {
-    "reason": "wording",
-    "note": "\"Each creature artifact or Vehicle\" and \"each artifact creature and/or Vehicle\" name the same permanents, and each gets one counter even if it is both.",
-    "diff": [
-      "Iron Spider, Stark Upgrade: {T} : put a +1/+1 counter on each artifact creature [-and/or-] {+and+} Vehicle you control ."
-    ]
-  },
-  "Miles Morales // Ultimate Spider-Man": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"each of\" before the targeted creatures, names the source again where Oracle says \"he\", and joins the two kinds of permanent with \"or\" where Oracle says \"each Spider and legendary creature\". Each permanent of either kind is doubled once either way.",
-    "diff": [
-      "Miles Morales: when ~ enters , put a +1/+1 counter on [-each of-] up to two target creatures .",
-      "Ultimate Spider-Man: camouflage — {2} : put a +1/+1 counter on ~ . [-it-] {+~+} gains hexproof and becomes colorless until end of turn .",
-      "Ultimate Spider-Man: whenever you attack , double the number of each kind of counter on each Spider [-and-] {+or+} legendary creature you control ."
-    ]
-  },
-  "Villainous Wrath": {
-    "reason": "wording",
-    "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\", and \"then\" only marks the order that the sequence already has.",
-    "missing": [],
-    "extra": [
-      "player"
-    ]
-  },
-  "Hei Bai, Spirit of Balance": {
-    "reason": "wording",
-    "note": "Oracle says \"another creature or artifact\" and the renderer says \"another artifact or creature\". Both name any artifact or creature you control but Hei Bai.",
-    "diff": [
-      "Hei Bai, Spirit of Balance: whenever ~ enters or attacks , you may sacrifice another {+artifact or+} creature [-or artifact-] . if you do , put two +1/+1 counters on ~ ."
-    ]
-  },
-  "Shadow of the Goblin": {
-    "reason": "wording",
-    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
-    "missing": [
-      "undying",
-      "unreliable",
-      "vengeance",
-      "vision"
-    ],
-    "extra": []
-  },
-  "Spider-Man 2099": {
-    "reason": "wording",
-    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
-    "missing": [
-      "future"
-    ],
-    "extra": []
-  },
-  "Spider-Verse": {
-    "reason": "wording",
-    "note": "The choice of new targets is part of making the copy, so the renderer says no \"if you do\". It calls the copy just made \"it\" and a permanent card, and only a permanent spell is one.",
-    "missing": [
-      "if-done"
-    ],
-    "extra": [
-      "card"
-    ]
-  },
-  "Avatar's Wrath": {
-    "reason": "wording",
-    "note": "The same instructions in the same order: every creature but the one chosen is airbent, and opponents can cast from hand only, said as the list of the other zones a spell can be cast from.",
-    "missing": [
-      "anywhere",
-      "hand"
-    ],
-    "extra": [
-      "command",
-      "graveyard",
-      "library",
-      "zone"
-    ],
-    "order": "airbend, exile -> airbend, exile, exile"
-  },
-  "Avatar Destiny": {
-    "reason": "wording",
-    "note": "Oracle returns this card and up to one creature card milled this way in one sentence; the renderer says the choice and each return in its own sentence. The same two cards move, and nothing happens between the two returns.",
-    "diff": [
-      "Avatar Destiny: when enchanted creature dies , mill cards equal to its power . {+you may put a creature card from among them onto the battlefield under your control .+} return ~ to its owner's hand [-and up to one creature card milled this way to the battlefield under your control-] ."
-    ]
-  },
-  "Rocket-Powered Goblin Glider": {
-    "reason": "wording",
-    "note": "The renderer says \"if you cast it\" where Oracle says \"if it was cast\". Only its controller casts it from their own graveyard.",
-    "missing": [
-      "was"
-    ],
-    "extra": []
-  },
-  "Toph, Hardheaded Teacher": {
-    "reason": "wording",
-    "note": "The renderer calls the Lesson spell a \"Lesson card\", and says the second +1/+1 counter goes on \"it\", which is the earthbent land.",
-    "missing": [
-      "land"
-    ],
-    "extra": [
-      "card"
-    ]
-  },
-  "United Front": {
-    "reason": "wording",
-    "note": "The renderer says the two instructions as two sentences, without \"then\". They happen in the same order.",
-    "diff": [
-      "United Front: create X 1/1 white Ally creature tokens [-, then-] {+.+} put a +1/+1 counter on each creature you control ."
-    ]
-  },
-  "Sozin's Comet": {
-    "reason": "wording",
-    "note": "\"Creatures you control gain\" and \"each creature you control gains\" name the same creatures, fixed as the spell resolves.",
-    "diff": [
-      "Sozin's Comet: [-each creature-] {+creatures+} you control [-gains-] {+gain+} firebending 5 until end of turn ."
-    ]
-  },
-  "Faller's Faithful": {
-    "reason": "wording",
-    "note": "The renderer words \"that creature wasn't dealt damage this turn\" as \"it isn't a card that was dealt damage this turn\", which the engine reads of the targeted creature, departed or not, so both gate the draw on the same thing.",
-    "missing": [
-      "wasn't"
-    ],
-    "extra": [
-      "not",
-      "was"
-    ]
-  },
-  "Invasive Maneuvers": {
-    "reason": "wording",
-    "note": "The renderer words the one damage instruction as an amount of 5 with a Spacecraft or 3 otherwise, which is the same single damage event the card's \"instead\" makes.",
-    "missing": [
-      "instead"
-    ],
-    "extra": [
-      "otherwise"
-    ],
-    "order": "deal, deal -> deal"
-  },
-  "Seedship Impact": {
-    "reason": "wording",
-    "note": "The renderer says \"is at most 2\" where Oracle says \"was 2 or less\". Both read the destroyed permanent's last known mana value.",
-    "missing": [
-      "was"
-    ],
-    "extra": []
-  },
-  "Sami, Wildcat Captain": {
-    "reason": "wording",
-    "note": "Affinity for artifacts means \"costs {1} less to cast for each artifact you control\", which the renderer prints for the rule it gives your spells.",
-    "missing": [
-      "affinity"
-    ],
-    "extra": [
-      "control",
-      "cost",
-      "less",
-      "{1}"
-    ]
-  },
-  "Cryoshatter": {
-    "reason": "wording",
-    "note": "Oracle says one ability for both events; the definition has one triggered ability for each, and each event still puts one trigger that destroys the enchanted creature on the stack.",
-    "missing": [],
-    "extra": [],
-    "order": "destroy -> destroy, destroy"
-  },
-  "Hardlight Containment": {
-    "reason": "wording",
-    "note": "Oracle says \"enchanted permanent\"; the renderer says the type the Aura enchants, and the Aura can be attached to nothing but an artifact.",
-    "missing": [
-      "permanent"
-    ],
-    "extra": [
-      "artifact"
-    ]
-  },
-  "Fell Gravship": {
-    "reason": "wording",
-    "note": "The mandatory choice after milling is a card among those in your graveyard, and returning it to its owner's hand returns it to your hand.",
-    "missing": [],
-    "extra": [
-      "among",
-      "owner"
-    ]
-  },
-  "Dyadrine, Synthesis Amalgam": {
-    "reason": "wording",
-    "note": "The trigger is written as a condition on two creatures with a +1/+1 counter, a choice of those two and one counter removed from each, which is what \"remove a +1/+1 counter from each of two creatures you control\" allows.",
-    "missing": [],
-    "extra": [
-      "+1/+1",
-      "+1/+1",
-      "2",
-      "among",
-      "least"
-    ]
-  },
-  "Hymn of the Faller": {
-    "reason": "wording",
-    "note": "\"Draw another card\" after the card just drawn is one more card, which the renderer calls \"a card\".",
-    "missing": [
-      "another"
-    ],
-    "extra": []
-  },
-  "Honest Work": {
-    "reason": "wording",
-    "note": "Oracle joins the two instructions with \"and\" and says \"it\" for the creature; the renderer says them as two sentences and names the enchanted creature again. Same creature, same order.",
-    "diff": [
-      "Honest Work: when ~ enters , tap enchanted creature [-and-] {+.+} remove all counters from [-it-] {+enchanted creature+} ."
-    ]
-  },
-  "Tellah, Great Sage": {
-    "reason": "wording",
-    "note": "\"That much damage\" is the amount of mana spent to cast the spell, which the renderer says in full.",
-    "missing": [
-      "much"
-    ],
-    "extra": [
-      "amount"
-    ]
-  },
-  "Fang, Fearless l'Cie": {
-    "reason": "wording",
-    "note": "\"Whenever one or more cards leave\" and \"whenever a card leaves\" differ only in how often they trigger, and this ability triggers only once each turn.",
-    "missing": [
-      "1",
-      "least"
-    ],
-    "extra": []
   },
   "Prishe's Wanderings": {
     "reason": "wording",
@@ -786,509 +885,11 @@
       "when-done"
     ]
   },
-  "Ride the Shoopuf": {
-    "reason": "wording",
-    "note": "The renderer lists the base power and toughness, type and subtype that \"becomes a 7/7 Beast creature\" sets one by one, and says \"in addition to its other types\" for the type and again for the subtype.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
-  },
-  "Electro, Assaulting Battery": {
-    "reason": "wording",
-    "note": "The amount paid for {X} is X, so \"that much damage\" and \"X damage\" are the same number.",
-    "missing": [
-      "x"
-    ],
-    "extra": [
-      "much"
-    ]
-  },
-  "Wisecrack": {
-    "reason": "wording",
-    "note": "\"Deals damage to itself equal to its power\" and \"deals damage equal to its power to itself\" are the same words in another order.",
-    "diff": [
-      "Wisecrack: target creature deals damage {+to itself+} equal to its power [-to itself-] . if that creature is attacking , ~ deals 2 damage to [-that creature's-] {+its+} controller ."
-    ]
-  },
-  "Omega, Heartless Evolution": {
-    "reason": "wording",
-    "note": "\"Put X stun counters on each of those permanents and you gain X life, where X is the number of nonbasic lands you control\" is said as \"a stun counter for each nonbasic land you control\" on them and \"1 life for each\" such land: the same count, read by both instructions. \"For each opponent, ... that player controls\" names the same player as \"that opponent controls\".",
-    "missing": [
-      "opponent"
-    ],
-    "extra": [
-      "1",
-      "player"
-    ]
-  },
-  "Cloud of Darkness": {
-    "reason": "wording",
-    "note": "The renderer states the count in place of X: -1/-1 for each permanent card in your graveyard is -X/-X with X that count, fixed as the ability resolves.",
-    "missing": [
-      "-x/-x"
-    ],
-    "extra": [
-      "-1/-1"
-    ]
-  },
-  "Judge Magister Gabranth": {
-    "reason": "wording",
-    "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4); the renderer spells it out because the artifact need not be a creature.",
-    "missing": [
-      "die"
-    ],
-    "extra": [
-      "battlefield",
-      "graveyard"
-    ]
-  },
-  "You're Not Alone": {
-    "reason": "wording",
-    "note": "The renderer gives +2/+2 under \"Otherwise\", where Oracle replaces it with +4/+4 by \"instead\". The creatures are counted as the spell resolves and exactly one of the two bonuses applies.",
-    "missing": [
-      "instead"
-    ],
-    "extra": [
-      "otherwise"
-    ]
-  },
-  "Aerith Gainsborough": {
-    "reason": "wording",
-    "note": "The renderer says each legendary creature gets \"its +1/+1 counters\", which is as many as Aerith Gainsborough had, the X of the Oracle text.",
-    "missing": [
-      "+1/+1"
-    ],
-    "extra": []
-  },
-  "Shantotto, Tactician Magician": {
-    "reason": "wording",
-    "note": "X is the mana spent to cast the spell, so \"at least four mana was spent to cast it\" is the condition \"X is 4 or more\".",
-    "missing": [],
-    "extra": [
-      "was"
-    ]
-  },
-  "Ignis Scientia": {
-    "reason": "wording",
-    "note": "\"If it was a creature card\" asks about the one card the ability just exiled, which is what \"if a creature card was exiled this way\" asks.",
-    "missing": [
-      "exiled"
-    ],
-    "extra": []
-  },
-  "Blitzball": {
-    "reason": "wording",
-    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
-    "missing": [
-      "gooooaaaalll"
-    ],
-    "extra": []
-  },
-  "Sidequest: Play Blitzball // World Champion, Celestial Weapon": {
-    "reason": "wording",
-    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
-    "missing": [
-      "overdrive"
-    ],
-    "extra": [],
-    "order": "double, double -> double"
-  },
-  "Gilgamesh, Master-at-Arms": {
-    "reason": "wording",
-    "note": "Putting any number of cards onto the battlefield includes none, which is the card's \"You may\".",
-    "diff": [
-      "Gilgamesh, Master-at-Arms: whenever ~ enters or attacks , look at the top six cards of your library . [-you may-] put any number of Equipment cards from among them onto the battlefield . put the rest on the bottom of your library in a random order . when you put one or more Equipment onto the battlefield this way , you may attach one of them to a Samurai you control ."
-    ]
-  },
-  "Quistis Trepe": {
-    "reason": "wording",
-    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
-    "missing": [
-      "blue",
-      "magic"
-    ],
-    "extra": []
-  },
-  "Seifer Almasy": {
-    "reason": "wording",
-    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
-    "missing": [
-      "cross",
-      "fire"
-    ],
-    "extra": []
-  },
-  "Unravel": {
-    "reason": "wording",
-    "note": "The renderer says \"draw a card\" for the spell's controller, which is who \"you draw a card\" names.",
-    "missing": [
-      "you"
-    ],
-    "extra": []
-  },
-  "Garland, Knight of Cornelia // Chaos, the Endless": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"from your graveyard\", where the ability is activated from, and prints \"under its owner's control\", which is the player who returns it.",
-    "missing": [
-      "graveyard",
-      "your"
-    ],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
-  "Kuja, Genome Sorcerer // Trance Kuja, Fate Defied": {
-    "reason": "wording",
-    "note": "The renderer says \"Wizard source\" for a Wizard that deals damage and repeats who is dealt the doubled damage.",
-    "missing": [],
-    "extra": [
-      "source"
-    ]
-  },
-  "Dreamdew Entrancer": {
-    "reason": "wording",
-    "note": "The renderer says \"if that creature is a permanent you control\" for Oracle's \"if you control that creature\". Same object, same controller test.",
-    "missing": [],
-    "extra": [
-      "permanent"
-    ]
-  },
-  "Swallowed by Leviathan": {
-    "reason": "wording",
-    "note": "\"Choose target spell\" only names the target first. The renderer names it where it is countered, after the surveil.",
-    "missing": [
-      "chosen"
-    ],
-    "extra": []
-  },
-  "Dire Downdraft": {
-    "reason": "wording",
-    "note": "The renderer repeats a noun after each of \"attacking\" and \"tapped\"; the filter still requires a creature that is attacking or tapped.",
-    "missing": [],
-    "extra": [
-      "permanent"
-    ]
-  },
-  "Repel Calamity": {
-    "reason": "wording",
-    "note": "The renderer repeats the noun for each half of \"toughness or power 4 or greater\"; the filter requires a creature with power 4 or greater or toughness 4 or greater.",
-    "missing": [
-      "creature"
-    ],
-    "extra": [
-      "4",
-      "permanent"
-    ]
-  },
-  "Harnesser of Storms": {
-    "reason": "wording",
-    "note": "\"If you do\" only guards the permission against a declined exile, when there is no \"that card\" to play.",
-    "missing": [],
-    "extra": [
-      "if-done"
-    ]
-  },
-  "Zoraline, Cosmos Caller": {
-    "reason": "wording",
-    "note": "A card returned from your graveyard is yours, so it returns under its owner's control, which is what the renderer prints.",
-    "missing": [],
-    "extra": [
-      "control",
-      "owner"
-    ]
-  },
-  "Consumed by Greed": {
-    "reason": "wording",
-    "note": "\"That player controls of their choice\" is \"they control\": the targeted opponent sacrifices and chooses among the creatures tied for the greatest power among theirs.",
-    "missing": [],
-    "extra": [
-      "choice",
-      "player"
-    ]
-  },
-  "Early Winter": {
-    "reason": "wording",
-    "note": "The opponent chooses an enchantment they control and it is exiled, which is what \"exiles an enchantment they control\" does.",
-    "missing": [],
-    "extra": [
-      "player"
-    ]
-  },
-  "Kastral, the Windcrested": {
-    "reason": "wording",
-    "note": "Cards from your own hand or graveyard enter under your control anyway, so \"under your control\" adds nothing.",
-    "missing": [],
-    "extra": [
-      "control"
-    ]
-  },
-  "Scavenger's Talent": {
-    "reason": "wording",
-    "note": "A card from your own graveyard enters under your control anyway, so \"under your control\" adds nothing.",
-    "missing": [],
-    "extra": [
-      "control"
-    ]
-  },
-  "Starfall Invocation": {
-    "reason": "wording",
-    "note": "A card is only put into its owner's graveyard, so a creature card you own put into a graveyard this way is one put into your graveyard this way.",
-    "missing": [],
-    "extra": [
-      "own",
-      "you"
-    ]
-  },
-  "Thought-Stalker Warlock": {
-    "reason": "wording",
-    "note": "\"That player\" is the targeted opponent the card calls \"they\": they reveal and discard the card you choose, or else discard a card.",
-    "missing": [],
-    "extra": [
-      "player"
-    ]
-  },
-  "Valley Flamecaller": {
-    "reason": "wording",
-    "note": "The \"source you control\" is the Lizard, Mouse, Otter or Raccoon you control, and \"to that permanent or player\" names the recipient the card already names.",
-    "missing": [],
-    "extra": [
-      "source"
-    ]
-  },
-  "Dragonstorm Globe": {
-    "reason": "wording",
-    "note": "The Globe is not a Dragon, so \"each other Dragon you control\" is every Dragon you control.",
-    "missing": [],
-    "extra": [
-      "other"
-    ]
-  },
-  "Static Snare": {
-    "reason": "wording",
-    "note": "An attacking creature is always on the battlefield.",
-    "missing": [],
-    "extra": [
-      "battlefield"
-    ]
-  },
-  "Summon: Fenrir": {
-    "reason": "wording",
-    "note": "Oracle says \"if you control the creature with the greatest power or tied for the greatest power\"; the definition compares the greatest power among your creatures with the greatest among all creatures, and asks that you control one.",
-    "missing": [
-      "tied"
-    ],
-    "extra": [
-      "among",
-      "least"
-    ]
-  },
-  "Terra, Magical Adept // Esper Terra": {
-    "reason": "wording",
-    "note": "Oracle puts \"up to one enchantment card milled this way\" into your hand, which the renderer says as \"you may put an enchantment card from among them\". The sacrifice is written once for a Saga and once for anything else, since \"it\" names nothing after a condition that fails.",
-    "missing": [
-      "1",
-      "milled"
-    ],
-    "extra": [
-      "among",
-      "may",
-      "otherwise"
-    ],
-    "order": "mill 5, create, sacrifice, add, exile -> mill 5, create, sacrifice, sacrifice, add, exile"
-  },
-  "Kishla Trawlers": {
-    "reason": "wording",
-    "note": "Choosing up to one creature card to exile is the same choice as \"you may exile a creature card\": choosing none declines.",
-    "missing": [
-      "may",
-      "you"
-    ],
-    "extra": [
-      "1",
-      "up"
-    ]
-  },
-  "Kotis, the Fangkeeper": {
-    "reason": "wording",
-    "note": "\"That many cards from the top\" is the top X cards, where X is the amount of damage dealt, and the X of the second sentence is the same amount.",
-    "missing": [
-      "amount",
-      "dealt",
-      "less"
-    ],
-    "extra": [
-      "many",
-      "most",
-      "x"
-    ]
-  },
-  "Reverberating Summons": {
-    "reason": "wording",
-    "note": "The renderer says each change the enchantment gets until end of turn on its own, where the card says them as one phrase: a 3/3 Monk creature with haste.",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
-  },
-  "Sidisi, Regent of the Mire": {
-    "reason": "wording",
-    "note": "\"Sacrifice another creature\" and \"sacrifice a creature you control other than Sidisi\" are the same cost, since a player sacrifices only permanents they control.",
-    "missing": [
-      "control",
-      "other",
-      "you"
-    ],
-    "extra": [
-      "another"
-    ]
-  },
-  "Stolen Uniform": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"choose target creature you control and target Equipment\" and names each target where the effect uses it. Both targets are chosen as the spell is cast either way.",
-    "missing": [
-      "chosen"
-    ],
-    "extra": [
-      "card"
-    ]
-  },
-  "Orbital Plunge": {
-    "reason": "wording",
-    "note": "\"If it is dealt excess damage this way\" is Oracle's \"if excess damage was dealt this way\": the spell deals damage to its one target alone.",
-    "missing": [
-      "was"
-    ],
-    "extra": []
-  },
-  "Tezzeret, Cruel Captain": {
-    "reason": "wording",
-    "note": "\"If that artifact or creature is a creature artifact\" is Oracle's \"if it's an artifact creature\", and \"becomes an artifact creature with base power and toughness 0/0\" that is also a Robot is its \"becomes a 0/0 Robot artifact creature\", which keeps its other types (CR 205.1b).",
-    "missing": [],
-    "extra": [
-      "addition",
-      "base",
-      "card",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
-  },
-  "Magmatic Hellkite": {
-    "reason": "wording",
-    "note": "The renderer calls the destroyed land's controller \"that player\"; the destroy instruction before names only that land, so it is its controller.",
-    "missing": [
-      "controller"
-    ],
-    "extra": [
-      "player"
-    ]
-  },
-  "Glimmerpost": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"on the battlefield\", which counting permanents already means.",
-    "missing": [
-      "battlefield"
-    ],
-    "extra": []
-  },
-  "Gonti, Night Minister": {
-    "reason": "wording",
-    "note": "The player dealt damage is one of your opponents either way, \"that player\" is that opponent, and \"its controller\" is the player the card calls \"they\". The spell cast is the exiled card, which the card says with \"this way\".",
-    "missing": [
-      "1",
-      "every-opponent",
-      "spell"
-    ],
-    "extra": [
-      "player"
-    ]
-  },
-  "Cecil, Dark Knight // Cecil, Redeemed Paladin": {
-    "reason": "wording",
-    "note": "A life total is a whole number, so it is less than or equal to half the starting life total exactly when it is at most that half rounded down.",
-    "missing": [],
-    "extra": [
-      "down",
-      "rounded"
-    ]
-  },
-  "Light of Judgment": {
-    "reason": "wording",
-    "note": "Oracle says \"destroy up to one Equipment\" and the renderer says \"you may choose an Equipment\" and then \"destroy it\". Either way the controller picks one or none as the spell resolves, and the one picked is destroyed.",
-    "missing": [
-      "1",
-      "up"
-    ],
-    "extra": [
-      "may",
-      "you"
-    ]
-  },
   "PuPu UFO": {
     "reason": "wording",
     "note": "Oracle says that the base power \"becomes equal to\" the number of Towns and the renderer says \"has base power equal to\" it. Both set the base power until end of turn.",
     "missing": [
       "become"
-    ],
-    "extra": []
-  },
-  "Vincent Valentine // Galian Beast": {
-    "reason": "wording",
-    "note": "The renderer says \"under its owner's control\", which is where a card goes that returns with no controller named.",
-    "missing": [],
-    "extra": [
-      "owner"
-    ]
-  },
-  "Cloudpost": {
-    "reason": "wording",
-    "note": "A subtype named without \"card\" or \"spell\" means a permanent on the battlefield (CR 109.2), so \"each Locus\" and \"each Locus on the battlefield\" count the same lands.",
-    "missing": [
-      "battlefield"
-    ],
-    "extra": []
-  },
-  "Guidelight Optimizer": {
-    "reason": "wording",
-    "note": "\"An ability of a source\" with no restriction on the source is any ability, which is what \"activate an ability\" says.",
-    "missing": [],
-    "extra": [
-      "source"
-    ]
-  },
-  "Nature's Revolt": {
-    "reason": "wording",
-    "note": "\"Are 2/2 creatures that are still lands\" sets the base power and toughness and adds the creature type. The renderer names each of those changes.",
-    "missing": [
-      "still"
-    ],
-    "extra": [
-      "addition",
-      "base",
-      "other",
-      "power",
-      "toughness",
-      "type"
-    ]
-  },
-  "Collision Course": {
-    "reason": "wording",
-    "note": "Creatures and Vehicles you control are the permanents you control that are creatures and/or Vehicles, and the filter counts one that is both only once.",
-    "missing": [
-      "permanent"
     ],
     "extra": []
   },
@@ -1311,26 +912,36 @@
     ],
     "extra": []
   },
-  "Oildeep Gearhulk": {
+  "Quistis Trepe": {
     "reason": "wording",
-    "note": "Every card in the targeted player's hand is owned by that player, so \"the owner of that card\" discarding it is \"that player\" discarding it.",
-    "missing": [],
-    "extra": [
-      "owner"
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "blue",
+      "magic"
+    ],
+    "extra": []
+  },
+  "Raven Eagle": {
+    "reason": "wording",
+    "note": "Oracle says \"If a creature card is exiled this way\"; the renderer says \"if it was a creature card\" of the card just exiled. With no card exiled both are false.",
+    "diff": [
+      "Raven Eagle: whenever ~ enters or attacks , exile up to one target card from a graveyard . if {+it was+} a creature card [-is exiled this way-] , create a Clue token ."
     ]
   },
-  "Transit Mage": {
+  "Repel Calamity": {
     "reason": "wording",
-    "note": "\"Mana value 4 or greater with mana value 5 or less\" accepts exactly the mana values 4 and 5.",
-    "missing": [],
+    "note": "The renderer repeats the noun for each half of \"toughness or power 4 or greater\"; the filter requires a creature with power 4 or greater or toughness 4 or greater.",
+    "missing": [
+      "creature"
+    ],
     "extra": [
-      "greater",
-      "most"
+      "4",
+      "permanent"
     ]
   },
-  "Emergent Haunting": {
+  "Reverberating Summons": {
     "reason": "wording",
-    "note": "\"Becomes a 3/3 Spirit creature with flying in addition to its other types\" adds the creature type and the Spirit subtype, sets the base power and toughness and gives flying, which the renderer lists one by one.",
+    "note": "The renderer says each change the enchantment gets until end of turn on its own, where the card says them as one phrase: a 3/3 Monk creature with haste.",
     "missing": [],
     "extra": [
       "addition",
@@ -1341,58 +952,40 @@
       "type"
     ]
   },
-  "Steer Clear": {
+  "Ride the Shoopuf": {
     "reason": "wording",
-    "note": "The renderer words the one damage instruction as an amount of 4 if you controlled a Mount as you cast the spell or 2 otherwise, which is the same single damage event the card's \"instead\" makes.",
-    "missing": [
-      "instead"
-    ],
+    "note": "The renderer lists the base power and toughness, type and subtype that \"becomes a 7/7 Beast creature\" sets one by one, and says \"in addition to its other types\" for the type and again for the subtype.",
+    "missing": [],
     "extra": [
-      "otherwise"
-    ],
-    "order": "deal, deal -> deal"
-  },
-  "Emrakul, the World Anew": {
-    "reason": "wording",
-    "note": "The renderer writes the madness cost as its six {C} symbols, where the card counts them in words: \"Madness—Pay six {C}.\"",
-    "missing": [
-      "6",
-      "pay"
-    ],
-    "extra": [
-      "{c}",
-      "{c}",
-      "{c}",
-      "{c}",
-      "{c}"
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
     ]
   },
-  "Sonar Strike": {
+  "Rite of the Moth": {
     "reason": "wording",
-    "note": "The renderer says \"permanent\" with each of the three roles instead of \"creature\" once after them. The definition's filter still asks for a creature that is attacking, blocking or tapped.",
-    "missing": [
-      "creature"
-    ],
+    "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",
+    "missing": [],
     "extra": [
-      "permanent"
+      "control"
     ]
   },
-  "Daretti, Rocketeer Engineer": {
+  "Rocket-Powered Goblin Glider": {
     "reason": "wording",
-    "note": "The artifact card is targeted as the ability is put on the stack in both, so returning the target artifact card from your graveyard is returning the chosen card.",
+    "note": "The renderer says \"if you cast it\" where Oracle says \"if it was cast\". Only its controller casts it from their own graveyard.",
     "missing": [
-      "chosen"
+      "was"
     ],
     "extra": []
   },
-  "March of the World Ooze": {
+  "Rough Rhino Cavalry": {
     "reason": "wording",
-    "note": "\"Their turn\" is the turn of the opponent who cast the spell, who is \"that player\".",
-    "missing": [
-      "you"
-    ],
-    "extra": [
-      "player"
+    "note": "Oracle says \"It gains trample\"; the renderer says the card's name for the same creature.",
+    "diff": [
+      "Rough Rhino Cavalry: exhaust — {8} : put two +1/+1 counters on ~ . [-it-] {+~+} gains trample until end of turn ."
     ]
   },
   "Sab-Sunen, Luxa Embodied": {
@@ -1411,6 +1004,290 @@
       "twice"
     ]
   },
+  "Sami, Wildcat Captain": {
+    "reason": "wording",
+    "note": "Affinity for artifacts means \"costs {1} less to cast for each artifact you control\", which the renderer prints for the rule it gives your spells.",
+    "missing": [
+      "affinity"
+    ],
+    "extra": [
+      "control",
+      "cost",
+      "less",
+      "{1}"
+    ]
+  },
+  "Sawblade Skinripper": {
+    "reason": "wording",
+    "note": "\"That much damage\" refers to the number of permanents you sacrificed this turn, which the condition just named and the renderer says again.",
+    "missing": [
+      "much"
+    ],
+    "extra": []
+  },
+  "Scavenger's Talent": {
+    "reason": "wording",
+    "note": "A card from your own graveyard enters under your control anyway, so \"under your control\" adds nothing.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
+  },
+  "Scute Swarm": {
+    "reason": "wording",
+    "note": "The renderer creates the Insect under \"Otherwise\", where Oracle replaces it with the copy by \"instead\". Exactly one of the two tokens is created either way.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Seedship Impact": {
+    "reason": "wording",
+    "note": "The renderer says \"is at most 2\" where Oracle says \"was 2 or less\". Both read the destroyed permanent's last known mana value.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Seifer Almasy": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "cross",
+      "fire"
+    ],
+    "extra": []
+  },
+  "Shadow of the Goblin": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "undying",
+      "unreliable",
+      "vengeance",
+      "vision"
+    ],
+    "extra": []
+  },
+  "Shantotto, Tactician Magician": {
+    "reason": "wording",
+    "note": "X is the mana spent to cast the spell, so \"at least four mana was spent to cast it\" is the condition \"X is 4 or more\".",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
+  },
+  "Sidequest: Play Blitzball // World Champion, Celestial Weapon": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "overdrive"
+    ],
+    "extra": [],
+    "order": "double, double -> double"
+  },
+  "Sidisi, Regent of the Mire": {
+    "reason": "wording",
+    "note": "\"Sacrifice another creature\" and \"sacrifice a creature you control other than Sidisi\" are the same cost, since a player sacrifices only permanents they control.",
+    "missing": [
+      "control",
+      "other",
+      "you"
+    ],
+    "extra": [
+      "another"
+    ]
+  },
+  "Sonar Strike": {
+    "reason": "wording",
+    "note": "The renderer says \"permanent\" with each of the three roles instead of \"creature\" once after them. The definition's filter still asks for a creature that is attacking, blocking or tapped.",
+    "missing": [
+      "creature"
+    ],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Sozin's Comet": {
+    "reason": "wording",
+    "note": "\"Creatures you control gain\" and \"each creature you control gains\" name the same creatures, fixed as the spell resolves.",
+    "diff": [
+      "Sozin's Comet: [-each creature-] {+creatures+} you control [-gains-] {+gain+} firebending 5 until end of turn ."
+    ]
+  },
+  "Sparring Dummy": {
+    "reason": "wording",
+    "note": "The definition branches on whether a Lesson card was milled, so that it is read before the land pick replaces the milled cards as the last named ones. Each branch takes the land, then the Lesson branch gains 2 life, in Oracle order.",
+    "missing": [
+      "milled",
+      "your"
+    ],
+    "extra": [
+      "among",
+      "otherwise",
+      "owner"
+    ]
+  },
+  "Spider-Man 2099": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "future"
+    ],
+    "extra": []
+  },
+  "Spider-Verse": {
+    "reason": "wording",
+    "note": "The choice of new targets is part of making the copy, so the renderer says no \"if you do\". It calls the copy just made \"it\" and a permanent card, and only a permanent spell is one.",
+    "missing": [
+      "if-done"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Splitskin Doll": {
+    "reason": "wording",
+    "note": "Oracle says \"then discard a card unless you control\" such a creature; the renderer says \"if you don't control\" one, \"discard a card\". Same check at the same point, after the draw.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Starfall Invocation": {
+    "reason": "wording",
+    "note": "A card is only put into its owner's graveyard, so a creature card you own put into a graveyard this way is one put into your graveyard this way.",
+    "missing": [],
+    "extra": [
+      "own",
+      "you"
+    ]
+  },
+  "Static Snare": {
+    "reason": "wording",
+    "note": "An attacking creature is always on the battlefield.",
+    "missing": [],
+    "extra": [
+      "battlefield"
+    ]
+  },
+  "Steer Clear": {
+    "reason": "wording",
+    "note": "The renderer words the one damage instruction as an amount of 4 if you controlled a Mount as you cast the spell or 2 otherwise, which is the same single damage event the card's \"instead\" makes.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
+  },
+  "Stolen Uniform": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"choose target creature you control and target Equipment\" and names each target where the effect uses it. Both targets are chosen as the spell is cast either way.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Summon: Fenrir": {
+    "reason": "wording",
+    "note": "Oracle says \"if you control the creature with the greatest power or tied for the greatest power\"; the definition compares the greatest power among your creatures with the greatest among all creatures, and asks that you control one.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "among",
+      "least"
+    ]
+  },
+  "Surgical Extraction": {
+    "reason": "wording",
+    "note": "\"Target card that isn't a basic land card\" is \"target card other than a basic land card\".",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "not"
+    ]
+  },
+  "Swallowed by Leviathan": {
+    "reason": "wording",
+    "note": "\"Choose target spell\" only names the target first. The renderer names it where it is countered, after the surveil.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Swift Reconfiguration": {
+    "reason": "wording",
+    "note": "The Aura's one Oracle sentence is three static abilities in the definition (set types to artifact, add Vehicle, grant crew 5), each rendered as its own sentence.",
+    "missing": [],
+    "extra": [
+      "addition"
+    ]
+  },
+  "Tellah, Great Sage": {
+    "reason": "wording",
+    "note": "\"That much damage\" is the amount of mana spent to cast the spell, which the renderer says in full.",
+    "missing": [
+      "much"
+    ],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Terra, Magical Adept // Esper Terra": {
+    "reason": "wording",
+    "note": "Oracle puts \"up to one enchantment card milled this way\" into your hand, which the renderer says as \"you may put an enchantment card from among them\". The sacrifice is written once for a Saga and once for anything else, since \"it\" names nothing after a condition that fails.",
+    "missing": [
+      "1",
+      "milled"
+    ],
+    "extra": [
+      "among",
+      "may",
+      "otherwise"
+    ],
+    "order": "mill 5, create, sacrifice, add, exile -> mill 5, create, sacrifice, sacrifice, add, exile"
+  },
+  "Tezzeret, Cruel Captain": {
+    "reason": "wording",
+    "note": "\"If that artifact or creature is a creature artifact\" is Oracle's \"if it's an artifact creature\", and \"becomes an artifact creature with base power and toughness 0/0\" that is also a Robot is its \"becomes a 0/0 Robot artifact creature\", which keeps its other types (CR 205.1b).",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "card",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
+  },
+  "The One Ring": {
+    "reason": "wording",
+    "note": "\"Life equal to the number of burden counters\" is 1 life for each of them.",
+    "missing": [
+      "1"
+    ],
+    "extra": [],
+    "order": "lose 1, draw -> lose, draw"
+  },
+  "Thought-Stalker Warlock": {
+    "reason": "wording",
+    "note": "\"That player\" is the targeted opponent the card calls \"they\": they reveal and discard the card you choose, or else discard a card.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
   "Thunderhead Gunner": {
     "reason": "wording",
     "note": "Both limits bind the same activated ability, so two sentences say what \"and\" says.",
@@ -1418,21 +1295,169 @@
     "extra": [],
     "order": "discard, draw, activate -> discard, draw, activate, activate"
   },
-  "Mu Yanling": {
+  "Time Spiral": {
     "reason": "wording",
-    "note": "The renderer leaves out \"You\" before \"take an extra turn\"; the extra turn still goes to the ability's controller.",
+    "note": "The untap is the caster's (\"you untap up to six lands\"); the renderer leaves out the subject of an instruction its controller carries out.",
     "missing": [
       "you"
     ],
     "extra": []
   },
-  "Dovin, Grand Arbiter": {
+  "Toph, Hardheaded Teacher": {
     "reason": "wording",
-    "note": "\"Whenever ... this turn\" and \"Until end of turn, whenever ...\" give the triggered ability the same duration.",
+    "note": "The renderer calls the Lesson spell a \"Lesson card\", and says the second +1/+1 counter goes on \"it\", which is the earthbent land.",
+    "missing": [
+      "land"
+    ],
+    "extra": [
+      "card"
+    ]
+  },
+  "Transit Mage": {
+    "reason": "wording",
+    "note": "\"Mana value 4 or greater with mana value 5 or less\" accepts exactly the mana values 4 and 5.",
+    "missing": [],
+    "extra": [
+      "greater",
+      "most"
+    ]
+  },
+  "Ugin, Eye of the Storms": {
+    "reason": "wording",
+    "note": "\"This turn\" and \"until end of turn\" are the same duration for casting those cards.",
     "missing": [
       "end",
       "until"
     ],
     "extra": []
+  },
+  "Undercity // The Initiative": {
+    "reason": "wording",
+    "note": "The engine brings this dungeon in only when a player ventures into Undercity, so the first line needs no clause. The Initiative is the designation's rules (`THE_INITIATIVE`), so it has no face to render.",
+    "missing": [
+      "can't",
+      "dungeon",
+      "enter",
+      "face",
+      "no",
+      "rendered",
+      "unless",
+      "venture",
+      "you"
+    ],
+    "extra": []
+  },
+  "United Front": {
+    "reason": "wording",
+    "note": "The renderer says the two instructions as two sentences, without \"then\". They happen in the same order.",
+    "diff": [
+      "United Front: create X 1/1 white Ally creature tokens [-, then-] {+.+} put a +1/+1 counter on each creature you control ."
+    ]
+  },
+  "Unravel": {
+    "reason": "wording",
+    "note": "The renderer says \"draw a card\" for the spell's controller, which is who \"you draw a card\" names.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Uro, Titan of Nature's Wrath": {
+    "reason": "wording",
+    "note": "\"If it didn't escape\" is \"unless it escaped\", and a card in your hand is yours, so it enters under your control.",
+    "missing": [
+      "escaped",
+      "unless"
+    ],
+    "extra": [
+      "control",
+      "escape",
+      "not",
+      "owner"
+    ]
+  },
+  "Valley Flamecaller": {
+    "reason": "wording",
+    "note": "The \"source you control\" is the Lizard, Mouse, Otter or Raccoon you control, and \"to that permanent or player\" names the recipient the card already names.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
+  },
+  "Vengeful Villagers": {
+    "reason": "wording",
+    "note": "Oracle says \"choose target creature ... Tap it, then\" and later \"the chosen creature\"; the renderer says \"tap target creature\" and later \"it\". The target is chosen as the ability is put on the stack either way, and it is tapped before the sacrifice.",
+    "diff": [
+      "Vengeful Villagers: whenever ~ attacks , [-choose-] {+tap+} target creature an opponent controls . [-tap it , then-] you may sacrifice an artifact or creature . if you do , put a stun counter on [-the chosen creature-] {+it+} ."
+    ]
+  },
+  "Villainous Wrath": {
+    "reason": "wording",
+    "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\", and \"then\" only marks the order that the sequence already has.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Vincent Valentine // Galian Beast": {
+    "reason": "wording",
+    "note": "The renderer says \"under its owner's control\", which is where a card goes that returns with no controller named.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Winds of Abandon": {
+    "reason": "wording",
+    "note": "Oracle words the land search per exiled creature, the renderer per player and their exiled permanents: each controller searches for as many basic lands as creatures of theirs were exiled, the same instruction.",
+    "missing": [
+      "controller",
+      "exiled"
+    ],
+    "extra": [
+      "controlled"
+    ]
+  },
+  "Wisecrack": {
+    "reason": "wording",
+    "note": "\"Deals damage to itself equal to its power\" and \"deals damage equal to its power to itself\" are the same words in another order.",
+    "diff": [
+      "Wisecrack: target creature deals damage {+to itself+} equal to its power [-to itself-] . if that creature is attacking , ~ deals 2 damage to [-that creature's-] {+its+} controller ."
+    ]
+  },
+  "Wolfbat": {
+    "reason": "wording",
+    "note": "Oracle says \"return this card from your graveyard to the battlefield with a finality counter on it\"; the ability works only from the graveyard, and the renderer says \"return ~ to the battlefield under your control with a finality counter on it\". The card's owner is its controller either way.",
+    "diff": [
+      "Wolfbat: whenever you draw your second card each turn , you may pay {B} . if you do , return ~ [-from your graveyard-] to the battlefield {+under your control+} with a finality counter on it ."
+    ]
+  },
+  "You're Not Alone": {
+    "reason": "wording",
+    "note": "The renderer gives +2/+2 under \"Otherwise\", where Oracle replaces it with +4/+4 by \"instead\". The creatures are counted as the spell resolves and exactly one of the two bonuses applies.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Zoraline, Cosmos Caller": {
+    "reason": "wording",
+    "note": "A card returned from your graveyard is yours, so it returns under its owner's control, which is what the renderer prints.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Zuko's Conviction": {
+    "reason": "wording",
+    "note": "The card is targeted in your own graveyard, so returning it to the battlefield under its owner's control is putting it there under yours.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
   }
 }

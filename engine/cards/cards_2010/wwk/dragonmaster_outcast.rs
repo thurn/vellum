@@ -7,7 +7,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
-static DRAGON: CardDef = Token::DragonTokenR55.keywords(Keywords::FLYING).card();
+static DRAGON: CardDef = Token::DragonToken.keywords(Keywords::FLYING).card();
 
 pub static CARD: CardDef = Printed::DragonmasterOutcast
     .abilities(&[
