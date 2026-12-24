@@ -330,6 +330,7 @@ const BOLT_COUNTERED: Scenario = Scenario::setup()
 const COUNTERS: &[Scenario] = &[
     BOLT_COUNTERED
         .titled("Dispelling Exhale asks for {4} after a Dragon was beheld")
+        .interaction(&[HATCHLING, BOLT])
         .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
         .actions(&[
             THEM.casts(BOLT),
@@ -348,6 +349,7 @@ const COUNTERS: &[Scenario] = &[
         ]),
     BOLT_COUNTERED
         .titled("Dispelling Exhale asks for {2} when no Dragon was beheld")
+        .interaction(&[HATCHLING, BOLT])
         .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
         .actions(&[
             THEM.casts(BOLT),

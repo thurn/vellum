@@ -95,7 +95,6 @@ pub const GATHERINGS: &[Scenario] = &[
 /// two, and every nonland, nontoken permanent returned for three.
 pub const WEAVINGS: &[Scenario] = &[
     Scenario::new("Season of Weaving draws a card and copies a creature")
-        .interaction(&[ARTIFACT])
         .hand(P0, &[WEAVING])
         .battlefield(
             P0,
@@ -185,7 +184,6 @@ pub const BOLDS: &[Scenario] = &[
             ME.controls(FLIER, 1),
         ]),
     Scenario::new("Season of the Bold deals damage for spells until the end of the next turn")
-        .interaction(&[ARTIFACT])
         .hand(P0, &[BOLD, ARTIFACT, ARTIFACT, ARTIFACT])
         .library(P0, &[names::ISLAND; 5])
         .library(P1, &[names::ISLAND; 5])
