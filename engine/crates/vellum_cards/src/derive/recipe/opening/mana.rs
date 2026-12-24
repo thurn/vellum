@@ -358,7 +358,7 @@ pub(in crate::derive) fn spent_mana_openings(def: &'static CardDef) -> Vec<Openi
         .collect()
 }
 
-pub(in crate::derive::recipe) fn lands_for_mana_spent(
+pub(in crate::derive) fn lands_for_mana_spent(
     price: ManaCost,
     required: ManaCost,
 ) -> Option<Vec<Permanent>> {

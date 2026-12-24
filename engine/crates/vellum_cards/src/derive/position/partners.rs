@@ -567,6 +567,26 @@ pub(in crate::derive) fn candidate(
     })
 }
 
+/// A creature of `seat`'s that can attack, that `filter` accepts once it does, and whose name
+/// `used` refuses.
+pub(in crate::derive) fn attacker(
+    source: &CardDef,
+    seat: Seat,
+    filter: Filter,
+    used: &impl Fn(&str) -> bool,
+) -> Option<Permanent> {
+    let accepts = |&(permanent, face): &(Permanent, &Face)| {
+        face.types.contains(Types::CREATURE)
+            && !face.keywords.contains(vellum_card::Keywords::DEFENDER)
+            && matches(filter, seat, &|part| match part {
+                Filter::Attacking => Some(true),
+                Filter::Blocking => Some(false),
+                part => printed(part, permanent, face, Zone::Battlefield),
+            }) == Some(true)
+    };
+    pick(source, used, false, accepts).map(|(permanent, _)| permanent)
+}
+
 /// An untapped permanent of `seat`'s that `filter` accepts once it blocks.
 pub(in crate::derive) fn blocker(
     source: &CardDef,

@@ -18,7 +18,7 @@ mod mana;
 mod mana_control;
 mod unblocked;
 
-pub(super) use mana::lands_for_mana_spent;
+pub(in crate::derive) use mana::lands_for_mana_spent;
 
 pub(in crate::derive) use mana::{
     colorless_ability_spender, commander_mana, last_mana_openings, late_mana_openings,

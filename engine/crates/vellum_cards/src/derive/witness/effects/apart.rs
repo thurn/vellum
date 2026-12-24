@@ -48,10 +48,10 @@ pub(in crate::derive) fn apart_openings(def: &'static CardDef) -> Vec<Opening> {
     out
 }
 
-const IN_PLAY: Place = Place::Battlefield(FaceIx::FRONT);
+pub(super) const IN_PLAY: Place = Place::Battlefield(FaceIx::FRONT);
 
 /// The place `def` starts in for its ability to be used by [`play`].
-fn place_of(ability: &Ability) -> Place {
+pub(super) fn place_of(ability: &Ability) -> Place {
     let enters = ability
         .trigger()
         .is_some_and(|t| t.event == TriggerEvent::Enters && matches!(t.subject, Subject::This));
@@ -65,7 +65,7 @@ fn place_of(ability: &Ability) -> Place {
 /// An opening with no permanents but lands and, where it starts in play, the source. A card
 /// that triggers before the main phase keeps the start from the turn before: the oracles play
 /// the whole turn a scenario starts in, so its trigger would happen there anyway.
-fn bare(def: &'static CardDef, place: Place, label: impl Into<String>) -> Opening {
+pub(super) fn bare(def: &'static CardDef, place: Place, label: impl Into<String>) -> Opening {
     let mut opening = Opening::new(def, place, label);
     let keep = (place != Place::Hand).then_some(def.name);
     strip_nonland_permanents(&mut opening, P0, keep);
@@ -75,7 +75,12 @@ fn bare(def: &'static CardDef, place: Place, label: impl Into<String>) -> Openin
 
 /// Add what makes ability `i` of `def` resolve on player 0's turn. False when this module has
 /// no way to use such an ability.
-fn play(def: &'static CardDef, i: usize, ability: &Ability, opening: &mut Opening) -> bool {
+pub(super) fn play(
+    def: &'static CardDef,
+    i: usize,
+    ability: &Ability,
+    opening: &mut Opening,
+) -> bool {
     let Ok(index) = u8::try_from(i) else {
         return false;
     };
@@ -134,7 +139,7 @@ fn play(def: &'static CardDef, i: usize, ability: &Ability, opening: &mut Openin
 }
 
 /// The first value `wanted` finds among an ability's instructions.
-fn find<T: Copy>(ability: &Ability, wanted: impl Fn(&Effect) -> Option<T>) -> Option<T> {
+pub(super) fn find<T: Copy>(ability: &Ability, wanted: impl Fn(&Effect) -> Option<T>) -> Option<T> {
     let found = Cell::new(None);
     has_effect(ability, &|e| {
         found.set(wanted(e));
@@ -145,7 +150,7 @@ fn find<T: Copy>(ability: &Ability, wanted: impl Fn(&Effect) -> Option<T>) -> Op
 
 /// A creature spell that costs nothing. A scenario's end compares only the size of a hand, so
 /// which card an effect left there shows only when someone plays it.
-const FREE_SPELL: &str = props::COLORLESS_CREATURE.card;
+pub(super) const FREE_SPELL: &str = props::COLORLESS_CREATURE.card;
 
 /// Look at the top N cards where only card N can be taken, and draw and cast the card below it
 /// next turn. Looking at one fewer finds nothing to take. Looking at one more puts the next

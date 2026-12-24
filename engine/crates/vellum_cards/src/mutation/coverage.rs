@@ -15,6 +15,7 @@ mod combat_bans;
 mod conditions;
 mod costs;
 mod mana;
+mod numbers;
 mod recipients;
 mod standing;
 mod static_conditions;

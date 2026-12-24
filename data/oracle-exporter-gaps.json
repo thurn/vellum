@@ -1741,18 +1741,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Subway Train",
-    "scenario": "generated 17: activate ability 1 and on to the next upkeep on the battlefield with filter partners",
-    "gap": "XMage asks which creatures to tap for crew with a choice that the exporter has no answer for."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Subway Train",
-    "scenario": "generated 7: activate ability 1 on the battlefield with every permanent an enchantment",
-    "gap": "XMage asks which creatures to tap for crew with a choice that the exporter has no answer for."
-  },
-  {
-    "oracle": "xmage",
     "card": "Cheering Crowd",
     "scenario": "generated 10: wait for a step twice on the battlefield",
     "gap": "The scenario ends at turn 3's question whether to put a counter on Cheering Crowd, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
