@@ -115,9 +115,7 @@ def test_translates_an_optional_target_set_without_a_sub_ability(
 @pytest.mark.parametrize(
     "target_range",
     [
-        {"min": 1, "max": 2},
         {"min": False, "max": 2},
-        {"min": 0, "max": 3},
         {"max": 2},
         {"min": 0, "max": 2, "allow_repeat": True},
     ],

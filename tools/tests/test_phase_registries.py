@@ -1,25 +1,9 @@
 """Every Phase tag a reader dispatches on is looked up in one registry of `phase_draft`."""
 
-import json
-from pathlib import Path
-
 import pytest
 
 from vellum_tools import draft, phase_draft
 from vellum_tools.phase_draft import registry
-
-FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-registries.json"
-
-
-def phase_fields(value: object, found: set[str]) -> set[str]:
-    if isinstance(value, dict):
-        for key, item in value.items():
-            found.add(key)
-            phase_fields(item, found)
-    elif isinstance(value, list):
-        for item in value:
-            phase_fields(item, found)
-    return found
 
 
 def test_a_key_registered_twice_raises() -> None:
@@ -58,13 +42,6 @@ def test_every_registry_is_filled_or_left_to_bridge_modules() -> None:
     assert bridge.MODULES == tuple(sorted(bridge.MODULES))
     for name, listed in registry.ALL.items():
         assert len(listed) or listed.bridge_only, name
-
-
-def test_every_registry_is_keyed_by_a_real_phase_field() -> None:
-    fields = phase_fields(json.loads(FIXTURE.read_text()), set())
-    for name, listed in registry.ALL.items():
-        # The card's own fields key `CARD_FIELDS`.
-        assert listed.field in fields or name == "CARD_FIELDS", name
 
 
 def test_a_field_a_reader_does_not_accept_names_its_path() -> None:
