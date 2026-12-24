@@ -5,7 +5,7 @@ use crate::ability::Ability;
 use crate::effect::{Objects, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::trigger::{Subject, TriggerEvent};
+use crate::trigger::{Act, Subject, TriggerEvent};
 
 use super::{Checked, Malformed, Scope};
 
@@ -93,9 +93,10 @@ impl Scope<'_> {
     }
 }
 
-/// Whether a triggered ability's subject asks what a spell targets only where its matcher
-/// passes the source: as the subject of a cast trigger, "whenever you cast a spell that
-/// targets this creature".
+/// Whether a triggered ability's subject asks what a spell or ability targets only where its
+/// matcher passes the source: as the subject of a cast trigger, "whenever you cast a spell that
+/// targets this creature", or as the whole subject of a trigger on activating an ability,
+/// "whenever you activate an ability that targets a creature or player".
 pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     let Some(trigger) = ability.trigger() else {
         return Ok(());
@@ -142,6 +143,21 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
         return Err(Malformed::NotYet(
             "a creature dealt damage by this in a trigger other than \"dies\"",
         ));
+    }
+    // The matcher of an activation reads the ability's targets and no other filter.
+    if let TriggerEvent::Acts(acts) = trigger.event
+        && acts.has(Act::ActivatesAbility)
+    {
+        if let Subject::A(Filter::Targets { what, .. }) = trigger.subject
+            && !trigger.delayed
+        {
+            return what_read(what);
+        }
+        return if matches!(trigger.subject, Subject::A(Filter::Any)) {
+            Ok(())
+        } else {
+            Err(Malformed::SpellTargets)
+        };
     }
     if !filter.reads_spell_targets() {
         return Ok(());
@@ -237,25 +253,36 @@ const fn whats_read(filter: &Filter) -> Checked {
 }
 
 /// Whether the evaluator reads what a spell targets as `what` names it: this permanent,
-/// permanents a filter accepts, you or an opponent. Permanents filtered so are read on the
-/// battlefield, with no target or resolution of their own to name.
+/// permanents a filter accepts, you or an opponent, or either of permanents and players together,
+/// "a creature or player". Permanents filtered so are read on the battlefield, with no target or
+/// resolution of their own to name.
 const fn what_read(what: &Recipients) -> Checked {
     match what {
-        Recipients::Permanents(Objects::This)
-        | Recipients::Players(Players::You | Players::EachOpponent) => Ok(()),
-        Recipients::Permanents(Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        }) if !filter.reads_spell_targets()
-            && filter.stat_values() == 0
-            && !filter.reads_chosen()
-            && !filter.needs_a_resolution() =>
-        {
-            Ok(())
+        Recipients::Players(Players::You | Players::EachOpponent)
+        | Recipients::Permanents(Objects::This) => Ok(()),
+        Recipients::Both(Players::You | Players::EachOpponent | Players::EachPlayer, objects) => {
+            objects_read(objects)
         }
-        Recipients::Permanents(_)
-        | Recipients::Players(_)
-        | Recipients::Both(..)
-        | Recipients::PlayersWho(..) => Err(Malformed::SpellTargets),
+        Recipients::Permanents(objects) => objects_read(objects),
+        Recipients::Players(_) | Recipients::Both(..) | Recipients::PlayersWho(..) => {
+            Err(Malformed::SpellTargets)
+        }
+    }
+}
+
+/// [`what_read`] of the permanents a filter accepts.
+const fn objects_read(objects: &Objects) -> Checked {
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = objects
+        && !filter.reads_spell_targets()
+        && filter.stat_values() == 0
+        && !filter.reads_chosen()
+        && !filter.needs_a_resolution()
+    {
+        Ok(())
+    } else {
+        Err(Malformed::SpellTargets)
     }
 }

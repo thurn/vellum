@@ -1,15 +1,16 @@
-//! Clauses written from a choice of any number of objects ([`Effect::ChooseCards`] with `up_to`)
+//! Clauses written from a choice of any number of objects ([`Effect::ChooseCards`] with a
+//! [`PickLimit`])
 //! and what is done with them: "you may sacrifice any number of other creatures", "you may attach
 //! any number of Equipment you control to target creature you control" and "you may remove a lore
 //! counter from each of any number of Sagas you control".
 
 use super::super::filters::Kind;
 use super::super::{Ctx, words};
-use crate::Filter;
-use crate::effect::{Amount, Condition, Effect, Objects, Players};
-use crate::{Duration, Modification};
+use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players};
+use crate::{Duration, Filter, Modification, Zone};
 
-/// What an ability's choice of any number of objects ([`Effect::ChooseCards`] with `up_to`) picks
+/// What an ability's choice of any number of objects ([`Effect::ChooseCards`] with
+/// [`PickLimit::UpTo`]) picks
 /// among, for its prompt: "other creatures", "Equipment", "Sagas". The player who controls them is
 /// left out, since the prompt offers no others. `None` for an ability with no such choice.
 pub fn render_any_number(ability: &crate::Ability, words: &crate::Words) -> Option<String> {
@@ -29,7 +30,7 @@ impl Ctx {
             player,
             among,
             count: Amount::Fixed(u8::MAX),
-            up_to: true,
+            limit: PickLimit::UpTo,
             ..
         } = *choose
         else {
@@ -96,7 +97,7 @@ impl Ctx {
                 player: Players::You,
                 among: among @ Objects::All { filter, .. },
                 count: Amount::Fixed(u8::MAX),
-                up_to: true,
+                limit: PickLimit::UpTo,
                 ..
             },
             Effect::Tap(Objects::Those),
@@ -144,7 +145,7 @@ impl Ctx {
                 player: Players::You,
                 among: Objects::Matching(&Objects::Those, Filter::AnyOf(either)),
                 count: Amount::Fixed(u8::MAX),
-                up_to: true,
+                limit: PickLimit::UpTo,
                 ..
             },
             Effect::ReturnToHand(Objects::Those),
@@ -179,6 +180,42 @@ impl Ctx {
             "if you put no cards into your hand this way, {then}"
         ));
         Some(clauses)
+    }
+
+    /// "Return up to two creature cards with total mana value 4 or less from your graveyard to the
+    /// battlefield": cards of your own graveyard chosen as the instruction is followed.
+    pub(super) fn up_to_total_returned(&mut self, choose: &Effect, act: &Effect) -> Option<String> {
+        let (
+            &Effect::ChooseCards {
+                player: Players::You,
+                among:
+                    Objects::InZoneOf {
+                        zone: Zone::Graveyard,
+                        players: &Players::You,
+                        filter,
+                    },
+                count,
+                limit: PickLimit::UpToTotal(stat, total),
+                ..
+            },
+            Effect::ReturnToBattlefield(Objects::Those),
+        ) = (choose, act)
+        else {
+            return None;
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = true;
+        Some(self.clause(Players::You, ("return", "returns"), |c| {
+            let kind = Kind::Card(None);
+            let noun = c.noun(filter, kind);
+            let cards = c.count_of(count, &noun.singular(kind), &noun.plural(kind));
+            let stat = stat.name();
+            format!(
+                "up to {cards} with total {stat} {total} or less from your graveyard to the \
+                 battlefield"
+            )
+        }))
     }
 
     /// The objects of `among` in the plural, for a choice of any number of them: "other creatures you

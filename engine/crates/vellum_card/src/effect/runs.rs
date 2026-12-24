@@ -1,7 +1,7 @@
 //! Asking an effect whether it can run an instruction of some kind, so that what a prompt
 //! says can follow what the ability that asks does.
 
-use super::{Branches, CastFace, Condition, Effect, KeywordEffect, Objects};
+use super::{Branches, CastFace, Condition, Effect, KeywordEffect, Objects, PickLimit};
 use crate::ability::{Ability, Behavior};
 
 impl Effect {
@@ -64,13 +64,15 @@ impl Ability {
     }
 
     /// The objects this ability has a player choose any number of ([`Effect::ChooseCards`] with
-    /// `up_to`), as "you may sacrifice any number of other creatures" does.
+    /// [`PickLimit::UpTo`]), as "you may sacrifice any number of other creatures" does.
     pub fn any_number_of(&self) -> Option<Objects> {
         let found = std::cell::Cell::new(None);
         for effect in self.data_effects() {
             effect.any(&|instruction| {
                 if let Effect::ChooseCards {
-                    among, up_to: true, ..
+                    among,
+                    limit: PickLimit::UpTo,
+                    ..
                 } = *instruction
                 {
                     found.set(Some(among));

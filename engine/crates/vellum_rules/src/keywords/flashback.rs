@@ -17,8 +17,8 @@ use crate::state::{
 };
 use crate::table::GameTable;
 
-/// The card in `object`'s slot gains `keyword` until end of turn, its cost equal to the card's
-/// mana cost, for `player`. Flashback
+/// The card in `object`'s slot gains `keyword` until end of turn, for `player`, its cost the
+/// card's mana cost or the generic mana the keyword names. Flashback
 /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)): "'Flashback
 /// [cost]' means 'You may cast this card from your graveyard if the resulting spell is an
 /// instant or sorcery spell by paying [cost] rather than paying its mana cost' and 'If the
@@ -35,16 +35,29 @@ pub fn grant<L: Layout>(
     keyword: GraveyardKeyword,
 ) -> Result<(), Full> {
     let terms = match keyword {
-        GraveyardKeyword::Flashback => Permission {
-            replacement: Some(MoveReplacement::Flashback),
-            ..Permission::new(player)
-        },
+        GraveyardKeyword::Flashback(cost) => terms(player, cost),
         GraveyardKeyword::Harmonize => Permission {
             status: PermitStatus::Harmonized,
             ..Permission::new(player)
         },
     };
     start::permit(game, resolution, object, terms, Duration::EndOfTurn)
+}
+
+/// The terms on which `player` may cast a card with flashback of `cost`. A cost that is the card's
+/// mana cost changes nothing about what is paid, and one of generic mana replaces the mana cost
+/// with that much ([`Permission::free`] and [`Permission::increase`]).
+fn terms(player: Seat, cost: FlashbackCost) -> Permission {
+    let (free, increase) = match cost {
+        FlashbackCost::ItsManaCost => (false, 0),
+        FlashbackCost::Generic(n) => (true, n),
+    };
+    Permission {
+        increase,
+        free,
+        replacement: Some(MoveReplacement::Flashback),
+        ..Permission::new(player)
+    }
 }
 
 /// The permission to cast the card in `slot` as `face` that a flashback a static ability grants
@@ -54,9 +67,7 @@ pub fn grant<L: Layout>(
 /// 'You may cast this card from your graveyard if the resulting spell is an instant or sorcery
 /// spell by paying [cost] rather than paying its mana cost'". It is read as the permission
 /// [`grant`] starts is, so everything that asks how a card may be cast treats the two alike: a
-/// flashback cost that is the card's mana cost has the same terms, and one of generic mana
-/// replaces the mana cost with that much ([`Permission::free`] and [`Permission::increase`]).
-/// A card two effects give flashback has the first one's.
+/// flashback cost has the same terms from either. A card two effects give flashback has the first one's.
 ///
 /// Out of line: only a game with an effect that reaches cards off the battlefield asks.
 #[cold]
@@ -74,7 +85,10 @@ pub(crate) fn granted<L: Layout>(
 ) -> Option<Permitted<L>> {
     let (terms, source, _) = granted_by(s, t, player, slot)?;
     let def = s.card_def(t, slot)?;
-    if usize::from(face.get()) >= def.faces.len() || !def.face(face).is_instant_or_sorcery() {
+    if usize::from(face.get()) >= def.faces.len()
+        || !def.face(face).is_instant_or_sorcery()
+        || !has_cost(s, t, slot, face, terms)
+    {
         return None;
     }
     Some(Permitted {
@@ -83,6 +97,29 @@ pub(crate) fn granted<L: Layout>(
         duration: Duration::Indefinite,
         source,
     })
+}
+
+/// Whether `terms` name a cost that can be paid for the card in `slot` cast as `face`: any terms
+/// but flashback for the mana cost of a face that has none (see [CR 118.6]): "Some objects have no
+/// mana cost. This represents an unpayable cost." Flashback {0} is a cost of its own, which can.
+///
+/// [CR 118.6]: https://yawgatog.com/resources/magic-rules/#R1186
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads whether the face the card would be cast as prints a mana cost"
+)]
+pub(crate) fn has_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: FaceIx,
+    terms: Permission,
+) -> bool {
+    terms.free
+        || !terms.is_flashback()
+        || s.card_def(t, slot).is_none_or(|def| {
+            usize::from(face.get()) >= def.faces.len() || def.face(face).has_mana_cost
+        })
 }
 
 /// The flashback cost a static ability gives the card in `slot`, which `player` may cast for
@@ -110,17 +147,11 @@ fn granted_by<L: Layout>(
     }
     let card = s.card_in(s.object_ref(slot), Graveyard)?;
     let (reach, cost) = s.flashback_from(t, card)?;
-    let (free, increase) = match cost {
-        FlashbackCost::ItsManaCost => (false, 0),
-        FlashbackCost::Generic(n) => (true, n),
-    };
-    let terms = Permission {
-        increase,
-        free,
-        replacement: Some(MoveReplacement::Flashback),
-        ..Permission::new(player)
-    };
-    Some((terms, s.definition(reach.source).record(t).0, cost))
+    Some((
+        terms(player, cost),
+        s.definition(reach.source).record(t).0,
+        cost,
+    ))
 }
 
 /// Notes that the static ability that gives the card in `slot` flashback did what it says, as
@@ -172,7 +203,8 @@ pub fn paid<L: Layout>(s: &State<L>, spell: ObjectRef<L>) -> bool {
 }
 
 /// [`Effect::GainGraveyardCast`](vellum_card::Effect::GainGraveyardCast): "[Cards] gain
-/// [flashback or harmonize] until end of turn. The [keyword] cost is equal to its mana cost":
+/// [flashback or harmonize] until end of turn. The [keyword] cost is equal to its mana cost", or
+/// "gains flashback {0} until end of turn":
 /// [`grant`], each card for its owner, who alone can cast it from their graveyard. A card in a
 /// shared graveyard has no owner and is in each player's graveyard, so it is granted to the
 /// effect's controller, who cast the spell or controls the ability that grants it. The

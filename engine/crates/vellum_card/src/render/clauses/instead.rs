@@ -217,7 +217,8 @@ impl Ctx {
 
     /// "[Instruction]. If [condition], [alternative] instead." of "if [condition],
     /// [alternative], otherwise [instruction]", where the two differ only in their numbers:
-    /// the same base power and toughness, or twice the damage.
+    /// the same base power and toughness, or twice the damage. Or in the flashback cost they give
+    /// ([`Ctx::flashback_instead_if`]).
     pub(super) fn instead_of_same(
         &mut self,
         condition: Condition,
@@ -325,7 +326,7 @@ impl Ctx {
                 ));
                 Some(clauses)
             }
-            _ => None,
+            _ => self.flashback_instead_if(condition, then, otherwise),
         }
     }
 

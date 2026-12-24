@@ -5,7 +5,7 @@
 
 use vellum_card::{Act, Acts, CardDef, Seat, TimeOfDay};
 use vellum_engine::TurnStep;
-use vellum_scenario::{Action, P0};
+use vellum_scenario::{Action, P0, P1};
 
 use super::Opening;
 use crate::derive::play::Stimulus;
@@ -13,7 +13,7 @@ use crate::derive::position::{LAST_TURN, Place, TURN};
 use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`].
-pub(super) const ALL: [Act; 13] = [
+pub(super) const ALL: [Act; 14] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -27,6 +27,7 @@ pub(super) const ALL: [Act; 13] = [
     Act::Firebends,
     Act::Waterbends,
     Act::ActivatesExhaust,
+    Act::ActivatesAbility,
 ];
 
 /// `player`'s permanent performs `act`, or day becomes night: `None` for a player's act
@@ -92,6 +93,15 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             for _ in 0..3 {
                 out.permanent(player, names::MOUNTAIN);
             }
+            Some(out)
+        }
+        // Prodigal Sorcerer's ability deals 1 damage to any target, here the other player's 2/1.
+        Act::ActivatesAbility => {
+            let pings = ("activate an ability", names::PRODIGAL_SORCERER, 0);
+            let mut out = activate_other(def, place, player, pings);
+            let other = if player == P0 { P1 } else { P0 };
+            out.permanent(other, props::VANILLA.card);
+            out.aim(player, props::VANILLA.card);
             Some(out)
         }
         // The rules library plays an exhaust mana ability, which a player floats by hand.

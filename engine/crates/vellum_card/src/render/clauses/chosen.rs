@@ -630,6 +630,46 @@ impl Ctx {
         }
     }
 
+    /// "Put a face-up exiled card they own into their graveyard": you choose the card among those
+    /// one player owns in exile, and may choose none.
+    pub(super) fn exiled_card_put_into_graveyard(
+        &mut self,
+        choose: &Effect,
+        put: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::Matching(
+                        &Objects::CardsIn {
+                            players: Players::Target(_),
+                            zones: &[Zone::Exile],
+                        },
+                        filter,
+                    ),
+                optional: true,
+                hidden: false,
+                ..
+            },
+            Effect::PutIntoGraveyard(Objects::Those),
+        ) = (choose, put)
+        else {
+            return None;
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        self.may = true;
+        Some(self.clause(Players::You, ("put", "puts"), |ctx| {
+            let kind = Kind::Card(Some(Zone::Exile));
+            // The kind "a card in exile" is said as "card", which "exiled" goes before.
+            let card = ctx.noun(filter, kind).indefinite(kind);
+            let card = card.replacen(" card", " exiled card", 1);
+            format!("{card} they own into their graveyard")
+        }))
+    }
+
     /// A player chooses a permanent they control, then sacrifices the chosen permanent.
     pub(super) fn chosen_sacrifice(&mut self, effects: &[Effect]) -> Option<String> {
         let [

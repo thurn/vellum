@@ -34,11 +34,22 @@ impl Ctx {
             }
             Recipients::Players(Players::You) => "you".to_owned(),
             Recipients::Players(Players::EachOpponent) => "an opponent".to_owned(),
+            // "An ability that targets a creature or player".
+            Recipients::Both(players, objects) => {
+                let creature = self.targeted_by_spell(Recipients::Permanents(objects), false);
+                let player = if players == Players::You {
+                    "you"
+                } else if players == Players::EachOpponent {
+                    "opponent"
+                } else {
+                    "player"
+                };
+                format!("{creature} or {player}")
+            }
             // The definition check refuses any other.
-            Recipients::Players(_)
-            | Recipients::Permanents(_)
-            | Recipients::Both(..)
-            | Recipients::PlayersWho(..) => "it".to_owned(),
+            Recipients::Players(_) | Recipients::Permanents(_) | Recipients::PlayersWho(..) => {
+                "it".to_owned()
+            }
         };
         if only { format!("only {named}") } else { named }
     }

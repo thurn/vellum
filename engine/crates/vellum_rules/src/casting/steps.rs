@@ -636,7 +636,7 @@ pub(super) fn finish<L: Layout>(
     }
     if t.listens_anywhere().hears(EventKind::Acted) {
         parts::waterbent(s, t, &c)?;
-        crate::stack::trigger::exhaust_activated(s, t)?;
+        crate::stack::trigger::ability_activated(s, t)?;
         parts::foraged(s, t, &c)?;
     }
     Ok(())

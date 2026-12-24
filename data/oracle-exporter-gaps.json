@@ -2671,5 +2671,11 @@
     "card": "Deeproot Pilgrimage",
     "scenario": "two Merfolk tapped for mana one after the other make two tokens",
     "gap": "The exporter activates mana abilities before it casts the spell they pay for. The two abilities that trigger as the Merfolk become tapped are then on the stack, and XMage does not let an artifact spell be cast. Vellum and Forge activate them while the spell is being cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archmage's Newt",
+    "scenario": "generated 21: cannot pay ability 1 with power 2 on the battlefield",
+    "gap": "XMage lets a player start to activate saddle 3 with creatures of too little total power and fails only as the cost is paid, so the harness's check that the activation is not available fails. Forge plays the scenario successfully."
   }
 ]

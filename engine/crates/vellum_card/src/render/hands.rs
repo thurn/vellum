@@ -53,9 +53,22 @@ impl Ctx {
                     otherwise: None,
                 }
             );
+        // "You may choose a nonland card from it. If you do, they discard it. Otherwise, ...".
+        let discard_if_chosen = if let Effect::If {
+            condition: Condition::Did,
+            then: Effect::DiscardCards(Objects::Those),
+            otherwise,
+        } = action
+            && *optional
+        {
+            Some(*otherwise)
+        } else {
+            None
+        };
         if players != from
             || (!exile
                 && !exile_if_chosen
+                && discard_if_chosen.is_none()
                 && !matches!(action, Effect::DiscardCards(Objects::Those)))
         {
             return None;
@@ -88,8 +101,27 @@ impl Ctx {
                 "if you do, exile that card".to_owned(),
             ]);
         }
+        if let Some(otherwise) = discard_if_chosen {
+            return Some(self.discarded_or(vec![reveal, choose], otherwise));
+        }
         let discard = self.discard_named(Objects::Those, Some(**players));
         Some(vec![reveal, choose, discard])
+    }
+
+    /// "If you do, they discard it. Otherwise, [otherwise].", after the `clauses` that reveal the
+    /// hand and choose the card.
+    fn discarded_or(
+        &mut self,
+        mut clauses: Vec<String>,
+        otherwise: Option<&Effect>,
+    ) -> Vec<String> {
+        clauses.push("if you do, they discard it".to_owned());
+        if let Some(otherwise) = otherwise {
+            let mut more = self.effect(otherwise);
+            super::clauses::prefix(&mut more, "otherwise, ");
+            clauses.extend(more);
+        }
+        clauses
     }
 
     /// A player reveals their hand and discards every card of it a filter accepts: "target

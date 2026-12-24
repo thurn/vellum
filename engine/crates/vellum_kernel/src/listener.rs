@@ -309,6 +309,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | (About::Either, Subject::ThisOr(_))
         | (About::Filtered | About::Either, Subject::A(_) | Subject::Another(_))
         | (About::Nothing, Subject::A(Filter::Any)) => Ok(()),
+        // "An ability that targets a creature or player": the ability has no object, and its
+        // targets are read from the stack.
+        (About::Nothing, Subject::A(Filter::Targets { .. })) if kind == EventKind::Acted => Ok(()),
         (About::Filtered | About::Nothing, Subject::This)
         | (About::This | About::Nothing, Subject::A(_) | Subject::Another(_))
         | (About::This | About::Filtered | About::Nothing, Subject::ThisOr(_))
@@ -386,10 +389,12 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
     // Only the matcher of a cast reads the amount a spell's mana value is compared with
     // (`vellum_rules`' trigger matcher, [`vellum_card::StatValue::Amount`]) and passes the
-    // source a spell's targets are compared with ([`vellum_card::Filter::Targets`]).
+    // source a spell's targets are compared with ([`vellum_card::Filter::Targets`]), which the
+    // matcher of an activated ability passes too.
     if let Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter) = trigger.subject
-        && (filter.reads_amount().is_some() || filter.reads_spell_targets())
         && kind != EventKind::Cast
+        && (filter.reads_amount().is_some()
+            || filter.reads_spell_targets() && kind != EventKind::Acted)
     {
         return Err(Unmatched::Subject);
     }

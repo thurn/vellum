@@ -3,8 +3,8 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostPart, DamageTaker, Draws,
-    FaceIx, Filter, Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span,
+    Ability, AbilityKind, Act, Amount, CardDef, CastingOption, Condition, CostPart, DamageTaker,
+    Draws, FaceIx, Filter, Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span,
     StatValue, Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
@@ -64,11 +64,8 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         );
         found |= Capabilities::when(ability.names_entrants(), Capability::CarriesEntrants);
     }
-    if ability
-        .trigger()
-        .is_some_and(|tr| matches!(tr.event, TriggerEvent::AbilityTriggers { .. }))
-    {
-        found |= Capability::AbilityTriggers.bit();
+    if let Some(trigger) = ability.trigger() {
+        found |= abilities_watched(trigger.event);
     }
     if ability.copies_permanent_source() {
         found |= Capability::CopiesPermanentSource.bit();
@@ -139,6 +136,16 @@ fn reads_damage_source(trigger: &Trigger) -> bool {
             Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter)
                 if filter != Filter::Any
         )
+}
+
+/// What an ability that triggers on other abilities reads: that they trigger, or that a player
+/// activates them.
+fn abilities_watched(event: TriggerEvent) -> Capabilities {
+    let activations = matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesAbility));
+    Capabilities::when(
+        matches!(event, TriggerEvent::AbilityTriggers { .. }),
+        Capability::AbilityTriggers,
+    ) | Capabilities::when(activations, Capability::WatchesActivations)
 }
 
 /// Whether `spec` compares its targets in a way that still reads one that has left: by creature

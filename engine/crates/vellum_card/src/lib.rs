@@ -90,9 +90,9 @@ pub use effect::{
     Amount, Arrival, Attacking, CastFace, CastTerms, ColorChooser, Comparison, Condition,
     ControlSpan, CopyChange, CopyException, Defenders, Departure, DieResult, DividedTotal, Drawers,
     Effect, ExileMatch, FaceDownWay, Found, GraveyardKeyword, KeywordEffect, LibraryOrder,
-    LibraryPosition, LibraryRest, Manifest, Objects, OneColorTerms, PermitStatus, Players,
-    PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,
-    StackEffect, Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
+    LibraryPosition, LibraryRest, Manifest, Objects, OneColorTerms, PermitStatus, PickLimit,
+    Players, PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll,
+    SizedTokens, Span, StackEffect, Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
 };
 pub use effect::{ByType, Choose, PutTo, Revealed};
 pub use facts::Quantities;
@@ -165,14 +165,14 @@ pub mod prelude {
         FlavorWord, Found, Governed, GrantIx, HandSize, KeywordEffect, Keywords, Kinds, LayerSpec,
         Lends, Lent, LentFrom, LibraryOrder, LibraryPosition, LibraryRest, ManaChange, ManaColor,
         ManaCost, ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named,
-        Objects, OpeningHand, OptionKind, PerPlayer, Place, PlayerDesignation, PlayerRules,
-        Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo,
-        Quality, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST,
-        SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
-        ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, SourceClass, Span, SpellCost,
-        StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped,
-        TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
-        TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, Types, When,
-        Zone, ZoneSet, card, card_with_shape, mana,
+        Objects, OpeningHand, OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation,
+        PlayerRules, Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose,
+        PutOnto, PutTo, Quality, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange,
+        SUSPEND_CAST, SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef,
+        ShortcutOption, ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, SourceClass,
+        Span, SpellCost, StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken,
+        Tally, Tapped, TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay,
+        Trigger, TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, Types,
+        When, Zone, ZoneSet, card, card_with_shape, mana,
     };
 }

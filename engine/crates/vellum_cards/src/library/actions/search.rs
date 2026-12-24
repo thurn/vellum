@@ -1,12 +1,13 @@
 //! Search ([CR 701.23](https://yawgatog.com/resources/magic-rules/#R70123)).
 
 use vellum_engine::{DecisionKind, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
-use vellum_scenario_types::{ME, Resolve};
+use vellum_scenario::{Action, Assertion, P0, P1, P2, Permanent, Pick, Scenario};
+use vellum_scenario_types::{ME, Resolve, stack};
 
 use crate::{names, props};
 
 const WINDS: &str = names::WINDS_OF_ABANDON;
+const JUMPER: &str = names::CLAIM_JUMPER;
 
 /// A player searching a hidden zone may find nothing though a card of the kind is there
 /// ([CR 701.23b](https://yawgatog.com/resources/magic-rules/#R70123b)): "that player isn't
@@ -135,6 +136,79 @@ pub const DIFFERENT_NAMES: &[Scenario] = &[
         ]),
 ];
 
+/// "You may search your library for a Plains card and put it onto the battlefield tapped. Then if
+/// an opponent controls more lands than you, repeat this process once. If you search your library
+/// this way, shuffle." The lands are compared again after the first Plains, with each opponent
+/// alone.
+pub const REPEATED_ONCE: &[Scenario] = &[
+    Scenario::new("Claim Jumper finds a second Plains while an opponent is still ahead")
+        .battlefield(P0, &[names::PLAINS; 3])
+        .battlefield(P1, &[names::ISLAND; 5])
+        .hand(P0, &[JUMPER])
+        .library(
+            P0,
+            &[names::PLAINS, names::PLAINS, names::PLAINS, names::ISLAND],
+        )
+        .actions(&[
+            ME.casts(JUMPER),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.picks_up_to(names::PLAINS),
+            ME.yes(),
+            ME.picks_up_to(names::PLAINS),
+            ME.controls(names::PLAINS, 5),
+            ME.tapped(names::PLAINS, 5),
+            ME.has_cards(Zone::Library, 2),
+        ]),
+    Scenario::new("Claim Jumper stops after one Plains when no opponent is still ahead")
+        .battlefield(P0, &[names::PLAINS; 3])
+        .battlefield(P1, &[names::ISLAND; 4])
+        .hand(P0, &[JUMPER])
+        .library(
+            P0,
+            &[names::PLAINS, names::PLAINS, names::PLAINS, names::ISLAND],
+        )
+        .actions(&[
+            ME.casts(JUMPER),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.picks_up_to(names::PLAINS),
+            ME.controls(names::PLAINS, 4),
+            ME.has_cards(Zone::Library, 3),
+        ]),
+    Scenario::new("Claim Jumper finds nothing and may search again")
+        .battlefield(P0, &[names::PLAINS; 3])
+        .battlefield(P1, &[names::ISLAND; 4])
+        .hand(P0, &[JUMPER])
+        .library(P0, &[names::PLAINS, names::PLAINS, names::ISLAND])
+        .actions(&[
+            ME.casts(JUMPER),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.done_picking(),
+            ME.yes(),
+            ME.picks_up_to(names::PLAINS),
+            ME.controls(names::PLAINS, 4),
+        ]),
+    Scenario::new("Claim Jumper doesn't trigger when no opponent controls more lands")
+        .battlefield(P0, &[names::PLAINS; 3])
+        .battlefield(P1, &[names::ISLAND; 3])
+        .hand(P0, &[JUMPER])
+        .library(P0, &[names::PLAINS, names::PLAINS])
+        .actions(&[ME.casts(JUMPER), Resolve, ME.controls(JUMPER, 1), stack(0)]),
+    Scenario::new("Claim Jumper compares lands with each opponent alone")
+        .seats(3)
+        .battlefield(P0, &[names::PLAINS; 3])
+        .battlefield(P1, &[names::ISLAND; 2])
+        .battlefield(P2, &[names::ISLAND; 2])
+        .hand(P0, &[JUMPER])
+        .library(P0, &[names::PLAINS, names::PLAINS])
+        .actions(&[ME.casts(JUMPER), Resolve, ME.controls(JUMPER, 1), stack(0)]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -142,4 +216,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::WINDS_OF_ABANDON, SCENARIOS),
     (names::LILIANAS_SHADE, TRIGGERED_SEARCH),
     (HORIZON, DIFFERENT_NAMES),
+    (JUMPER, REPEATED_ONCE),
 ];

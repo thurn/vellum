@@ -774,6 +774,10 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Players::DealtCombatDamageByThisThisTurn`]), so each permanent
         /// remembers them ([`crate::Memo::CombatDamaged`]).
         ReadsDamagedPlayers = 191,
+        /// An ability triggers on a player activating any ability
+        /// ([`vellum_card::Act::ActivatesAbility`]), so each activation is matched against the
+        /// game's act triggers, and not only that of an exhaust ability.
+        WatchesActivations = 193,
     }
     numbers below Capabilities::BITS;
 }

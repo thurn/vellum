@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 701.23
 
-use vellum_card::{Act, Amount, CastTerms, Found, Objects, Players, PutTo, prompt};
+use vellum_card::{Act, Amount, CastTerms, Found, Players, PutTo, prompt};
 
 use crate::actions::{reveal, shuffle};
 use crate::bitboard::Bitboard;
@@ -114,7 +114,11 @@ fn library_picks<L: Layout>(
 ///
 /// [CR 701.23f]: https://yawgatog.com/resources/magic-rules/#R70123f
 #[inline]
-fn searched<L: Layout>(game: &mut Game<'_, L>, player: Seat, owner: Seat) -> Result<(), Full> {
+pub(super) fn searched<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    owner: Seat,
+) -> Result<(), Full> {
     if player == owner && game.table.listens_anywhere().hears(EventKind::Acted) {
         crate::stack::trigger::player_acted(game.state, game.table, player, Act::SearchOwnLibrary)?;
     }
@@ -401,96 +405,6 @@ pub(crate) fn instruction<L: Layout>(
         all |= cards;
     }
     Ok(Outcome::acted_on(run.state(), all))
-}
-
-/// [`Effect::ChooseCards`](vellum_card::Effect::ChooseCards): "[Player] searches [zones] for
-/// [count] cards", as Doomsday searches "your library and graveyard for five cards". The
-/// player looks at the cards of a hidden zone among them
-/// ([CR 701.23a](https://yawgatog.com/resources/magic-rules/#R70123a)): "look at all cards in
-/// that zone (even if it's a hidden zone)". With no quality stated, they must find as many as
-/// there are up to `count` (see CR 701.23b), so the pick offers no end, and with no more than
-/// that, all of them are found unasked. Nothing is revealed
-/// ([CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)): "If the effect that
-/// contains the search instruction doesn't also contain instructions to reveal the found
-/// card(s), then they're not revealed." Nothing is shuffled: the instructions after say what
-/// happens to the cards found, which are the outcome.
-#[cold]
-#[inline(never)]
-pub(crate) fn cards_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    players: Players,
-    among: Objects,
-    count: Amount,
-    (up_to, prompt): (bool, Prompt),
-) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().count_amount(count)?;
-    let candidates = run.scene().objects(among);
-    let Some(player) = run.one(players) else {
-        return Ok(Outcome::NOTHING);
-    };
-    if count == 0 {
-        return Ok(Outcome::NOTHING);
-    }
-    // Doomsday's "Search your library and graveyard": a search of the player's own library,
-    // whatever it finds. The player looks at the hidden cards even when there are no more than
-    // `count` and all are found unasked (CR 701.23a), so the player who then puts them in any
-    // order knows them, in the game and in every world a search deals from it.
-    if let Objects::CardsIn { players, zones } = among
-        && zones.contains(&Zone::Library)
-        && let Some(owner) = run.one(*players)
-    {
-        let (game, _) = run.resolving();
-        searched(game, player, owner)?;
-        let s = &*game.state;
-        let hidden = candidates.filter(|slot| !s.object(slot).zone().is_public());
-        zones::look_at(game, player, hidden);
-    }
-    if candidates.is_empty() {
-        return Ok(Outcome::NOTHING);
-    }
-    if up_to {
-        return any_number(run, player, candidates, count, prompt);
-    }
-    if count >= candidates.count() {
-        return Ok(Outcome::acted_on(run.state(), candidates));
-    }
-    let (game, resolution) = run.resolving();
-    let s = &*game.state;
-    let hidden = candidates.filter(|slot| !s.object(slot).zone().is_public());
-    zones::look_at(game, player, hidden);
-    let prompt = prompt.most(u16::try_from(count).unwrap_or(u16::MAX));
-    let found = choices::pick_up_to(game, resolution, player, candidates, count, count, prompt)?;
-    Ok(Outcome::acted_on(run.state(), found))
-}
-
-/// "Any number of [candidates]", up to `count`, none included (see [CR 107.1c]): `player` picks
-/// them one at a time, and may end at each pick. The run keeps the order they were chosen in, for
-/// an instruction that acts on one after another ([`Run::picked`]).
-///
-/// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
-fn any_number<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Seat,
-    candidates: Bitboard<L::Slot>,
-    count: u32,
-    prompt: Prompt,
-) -> Result<Outcome<L>, Stop> {
-    let (game, resolution) = run.resolving();
-    let most = count.min(candidates.count());
-    let shown = u16::try_from(most).unwrap_or(u16::MAX);
-    let prompt = prompt.most(shown);
-    let mut picked = Vec::new();
-    let mut left = candidates;
-    while (picked.len() as u64) < u64::from(most) {
-        let Some(slot) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
-            break;
-        };
-        left.remove(slot);
-        picked.push(slot);
-    }
-    let chosen = picked.iter().copied().collect();
-    run.picked(picked);
-    Ok(Outcome::acted_on(run.state(), chosen))
 }
 
 /// [`Effect::SearchZones`](vellum_card::Effect::SearchZones): "[Searcher] searches [owner]'s

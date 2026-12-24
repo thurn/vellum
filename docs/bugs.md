@@ -6685,3 +6685,12 @@ was not found and fixed in the same session. Newest first.
   with no damage keyword. Departed sources are now matched by what they last
   were. Guard: the rules-library scenario "Niv-Mizzet draws for the damage of a
   Mogg Fanatic sacrificed to deal it".
+
+- A card with no mana cost, such as Ancestral Vision, could be cast for nothing
+  from the graveyard once an effect gave it flashback for its mana cost
+  (Snapcaster Mage). Such a card has no flashback cost, but the casting options
+  read any flashback as an alternative cost that can be paid. `has_cost` in
+  `engine/crates/vellum_rules/src/keywords/flashback.rs` now refuses the
+  permission for a face with no mana cost. Guard:
+  `a_card_with_no_mana_cost_is_cast_for_flashback_zero_only` in
+  `engine/crates/vellum_rules_tests/tests/all/no_mana_cost.rs`.

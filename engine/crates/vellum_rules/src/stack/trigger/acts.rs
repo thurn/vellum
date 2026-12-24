@@ -1,22 +1,25 @@
 //! Act triggers ([`crate::card::TriggerEvent::Acts`]): a player scries, surveils, searches
 //! their library or gives a gift; a creature crews a Vehicle or saddles a Mount; a Vehicle or
 //! Mount becomes crewed or saddled; day becomes night or night becomes day; a player bends or
-//! activates an exhaust ability. No
+//! activates an ability. No
 //! [`crate::replacement::event::Event`] says an act, so the rule that performs one raises it
 //! here, once the act is done, in a game whose cards listen for acts.
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
 use super::match_built;
-use crate::card::{Ability, Act, Limit};
+use super::subject::MatchSubject;
+use crate::card::{Ability, Act, Limit, Words};
+use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{EventKind, MatchedEvent};
-use crate::state::{Count, LinkKind, Memo, ObjectRef, StackEntry, StackItem, State};
+use crate::state::{Count, LinkKind, Memo, ObjectRef, StackEntry, StackItem, State, TriggerInfo};
 use crate::table::{Capability, GameTable};
-use vellum_card::{CastingKind, Span};
+use vellum_card::{CastingKind, Span, Subject};
 use vellum_kernel::Number as _;
+use vellum_kernel::listener::ClassifiedTrigger;
 
 /// Matches `player` performing `act`, a player's act with no object, against the act triggers
 /// of the game. Its callers test first that a card of the game listens for acts
@@ -72,29 +75,38 @@ pub(crate) fn player_acted_on<L: Layout>(
     )
 }
 
-/// The top of the stack has just been activated, its costs paid: if it is an exhaust ability,
-/// its controller activates one ([`Act::ActivatesExhaust`]). The ability is on the stack and the
-/// triggered abilities are not, so they go on above it and resolve first. Its source is the
-/// object of the event, and the trigger records the ability's place too (`fires`). Its caller
-/// tests first that a card of the game listens for acts.
+/// The top of the stack has just been activated, its costs paid: its controller activates an
+/// exhaust ability ([`Act::ActivatesExhaust`]) or, in a game that watches every activation
+/// ([`Capability::WatchesActivations`]), any other ([`Act::ActivatesAbility`]). The ability is on
+/// the stack and the triggered abilities are not, so they go on above it and resolve first. Its
+/// source is the object of the event, and the trigger records the ability's place too
+/// ([`acted`]). A copy of an ability never comes here (see [CR 707.10]): "a copy of an activated
+/// ability isn’t activated." Its caller tests first that a card of the game listens for acts.
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
 #[cold]
 #[inline(never)]
-pub(crate) fn exhaust_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
     let Some(entry) = s.stack().last() else {
         return Ok(());
     };
-    let exhausts = matches!(entry.item, StackItem::Activated { .. })
-        && (entry.ability_in(t)).is_some_and(|a| a.limit() == Limit::Exhaust);
-    if !exhausts {
+    if !matches!(entry.item, StackItem::Activated { .. }) {
         return Ok(());
     }
+    let act = if (entry.ability_in(t)).is_some_and(|a| a.limit() == Limit::Exhaust) {
+        Act::ActivatesExhaust
+    } else if t.can(Capability::WatchesActivations) {
+        Act::ActivatesAbility
+    } else {
+        return Ok(());
+    };
     let (player, object) = (entry.controller(), entry.source());
     crate::continuous::layers::rederive(s, t)?;
     match_built(
         s,
         t,
         &MatchedEvent::Acted {
-            act: Act::ActivatesExhaust,
+            act,
             player,
             by: None,
             object,
@@ -102,6 +114,95 @@ pub(crate) fn exhaust_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
             after: L::Count::ZERO,
         },
     )
+}
+
+/// Whether an act trigger, or an expend trigger, fires on the act of `event`, and with what: the
+/// player who acted, whom the trigger is for if `whose`, and for a crew or saddle the Vehicle or
+/// Mount. The act is one of the trigger's set, or an expend whose threshold was crossed as the
+/// mana spent rose from `before` to `after` (see CR 700.14). The subject is the creature that
+/// crewed or saddled, or the Vehicle or Mount that became crewed or saddled. Day and night
+/// changing and a player's act have none, but an activation may be asked what it targets
+/// ([`aimed_at_subject`]).
+#[cold]
+#[inline(never)]
+pub(super) fn acted<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    classified: &ClassifiedTrigger,
+    (act, player, by, object): (Act, Seat, Option<ObjectRef<L>>, Option<ObjectRef<L>>),
+    (before, after): (L::Count, L::Count),
+    whose: bool,
+    words: impl FnOnce() -> Words,
+) -> Option<TriggerInfo<L>> {
+    if !whose {
+        return None;
+    }
+    if let ClassifiedTrigger::Expended(n) = *classified {
+        return (act == Act::Expend
+            && before.to_i64() < i64::from(n)
+            && i64::from(n) <= after.to_i64())
+        .then(|| TriggerInfo::new(None, player, L::Count::ZERO));
+    }
+    let ClassifiedTrigger::Acted(acts) = *classified else {
+        return None;
+    };
+    // An exhaust ability is an activated ability too.
+    let any = act == Act::ActivatesExhaust && acts.has(Act::ActivatesAbility);
+    if !acts.has(act) && !any {
+        return None;
+    }
+    let matches = match act {
+        Act::Crews | Act::Saddles => by.is_some_and(|by| subject.matches(by, words)),
+        Act::BecomesCrewed | Act::BecomesSaddled => {
+            object.is_some_and(|object| subject.matches(object, words))
+        }
+        Act::ActivatesExhaust | Act::ActivatesAbility => aimed_at_subject(subject, words),
+        Act::Scry
+        | Act::Surveil
+        | Act::SearchOwnLibrary
+        | Act::DayNightChanges
+        | Act::GivesGift
+        | Act::ManifestsDread
+        | Act::Expend
+        | Act::ActivatesExhaustMana
+        | Act::Airbends
+        | Act::Earthbends
+        | Act::Firebends
+        | Act::Waterbends
+        | Act::Forages => true,
+    };
+    matches.then(|| {
+        let info = TriggerInfo::new(object, player, L::Count::ZERO);
+        // The activated ability is on top of the stack, and is no object: the trigger records its
+        // place, for "copy it".
+        if matches!(act, Act::ActivatesExhaust | Act::ActivatesAbility) {
+            info.with_stack_entry(subject.state.stack().len() - 1)
+        } else {
+            info
+        }
+    })
+}
+
+/// Whether the ability on top of the stack, just activated, has a target that the trigger's
+/// subject names, as "an ability that targets a creature or player" asks
+/// ([`Filter::Targets`], see [CR 115.9b]): "An object that looks for a “[spell or ability] that
+/// targets [something]” checks the current state of that spell or ability’s targets." Several such
+/// targets are still one activation. A subject that names no targets accepts every ability.
+///
+/// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
+fn aimed_at_subject<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    words: impl FnOnce() -> Words,
+) -> bool {
+    let Subject::A(Filter::Targets { what, only }) = *subject.subject else {
+        return true;
+    };
+    let (s, t, you) = (subject.state, subject.table, subject.controller);
+    let Some(entry) = s.stack().last() else {
+        return false;
+    };
+    let x = subject.source.map_or(0, crate::filter::source_as_x);
+    let targets = entry.targets.as_slice();
+    crate::filter::targets_match(s, t, targets, what, only, you, &words(), x)
 }
 
 /// Matches `player` spending mana on a spell so their turn total rose from `before` to

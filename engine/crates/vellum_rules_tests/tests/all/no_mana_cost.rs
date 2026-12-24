@@ -5,8 +5,10 @@
 //! Implements: none. Exercises the casting options offered for a face with no mana cost.
 
 use vellum_card::definition::Shape;
-use vellum_card::effect::build::{cards_in, gain_life, may_cast_free, you};
-use vellum_card::{Ability, CardDef, Face, Filter, Types};
+use vellum_card::effect::build::{
+    cards_in, gain_flashback, gain_flashback_for, gain_life, may_cast_free, you,
+};
+use vellum_card::{Ability, CardDef, Face, Filter, Objects, Types};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -43,11 +45,40 @@ static FREE_CAST: CardDef = CardDef {
     }],
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &NO_COST, &FREE_CAST]);
+const SORCERIES: Objects = cards_in(Zone::Graveyard, &you(), Filter::Types(Types::SORCERY));
+
+/// An instant costing {0}: "Each sorcery card in your graveyard gains flashback until end of turn.
+/// The flashback cost is equal to its mana cost."
+static FLASHBACK: CardDef = vellum_card::card(
+    "Test Give Flashback",
+    &[Face {
+        types: Types::INSTANT,
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&gain_flashback(SORCERIES))],
+        ..Face::EMPTY
+    }],
+);
+
+/// An instant costing {0}: "Each sorcery card in your graveyard gains flashback {0} until end of
+/// turn."
+static FREE_FLASHBACK: CardDef = vellum_card::card(
+    "Test Give Free Flashback",
+    &[Face {
+        types: Types::INSTANT,
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&gain_flashback_for(SORCERIES, 0))],
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &NO_COST, &FREE_CAST, &FLASHBACK, &FREE_FLASHBACK]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (4, "Test No Cost"),
     (4, "Test Free Cast"),
+    (4, "Test Give Flashback"),
+    (4, "Test Give Free Flashback"),
 ];
 
 #[test]
@@ -75,4 +106,24 @@ fn a_card_with_no_mana_cost_is_cast_without_paying_its_mana_cost() {
     game.pass_both();
     assert_eq!(game.s.object(spell).zone(), Zone::Graveyard);
     assert_eq!(game.s.player(game.me).life(), life + 1);
+}
+
+/// Archmage's Newt's ruling: "If a card with no mana cost gains flashback equal to its mana cost, it
+/// has no flashback cost. It can't be cast this way." Flashback {0} is a cost it can be cast for,
+/// also when it was given flashback for its mana cost before.
+#[test]
+fn a_card_with_no_mana_cost_is_cast_for_flashback_zero_only() {
+    let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+    let spell = game.give(game.me, NO_COST.name, Zone::Graveyard);
+    let first = game.give(game.me, FLASHBACK.name, Zone::Hand);
+    let second = game.give(game.me, FREE_FLASHBACK.name, Zone::Hand);
+    game.pick(cast(first));
+    game.pass_both();
+    assert!(!game.offers_cast(spell));
+    game.pick(cast(second));
+    game.pass_both();
+    assert!(game.offers_cast(spell));
+    game.pick(cast(spell));
+    game.pass_both();
+    assert_eq!(game.s.object(spell).zone(), Zone::Exile);
 }

@@ -41,6 +41,7 @@ use super::legal::{Situation, cast_options, split_second};
 use super::steps;
 
 mod any_number;
+mod particular;
 
 use any_number::offer_any_number;
 
@@ -508,48 +509,17 @@ pub(crate) fn permission<L: Layout>(
     });
     match found {
         Some(p)
-            if matches!(
-                p.terms.status,
-                PermitStatus::Plotted | PermitStatus::Harmonized
-            ) =>
+            if p.terms.is_flashback() && !p.terms.free
+                || matches!(
+                    p.terms.status,
+                    PermitStatus::Plotted | PermitStatus::Harmonized
+                ) =>
         {
-            particular_permission(s, t, player, slot, face)
+            particular::particular_permission(s, t, player, slot, face)
         }
         None if s.reaches_elsewhere() => flashback::granted(s, t, player, slot, face),
         found => found,
     }
-}
-
-/// [`permission`] where the first permission found is a plotted card's, which lets its
-/// player cast it only at sorcery speed (see [CR 702.170d]): "A plotted card's owner may
-/// cast it from exile without paying its mana cost during their main phase while the stack
-/// is empty during any turn after the turn in which it became plotted." Or where it is for
-/// harmonize, which is a way to cast the card of its own ([`harmonized`]) and no permission to
-/// cast it otherwise. Out of line: only a game with such a card comes here.
-///
-/// [CR 702.170d]: https://yawgatog.com/resources/magic-rules/#R702170d
-#[cold]
-#[inline(never)]
-fn particular_permission<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    face: FaceIx,
-) -> Option<Permitted<L>> {
-    let found = s.cast_permissions().find(|p| {
-        p.card.slot == slot
-            && p.terms.player == player
-            && p.terms.allows_face(face)
-            && p.terms
-                .available(s.turn(), || super::timing::sorcery_timing(s, player))
-            && p.terms.status != PermitStatus::Harmonized
-            && permission_met(s, t, p)
-    });
-    if found.is_none() && s.reaches_elsewhere() {
-        return flashback::granted(s, t, player, slot, face);
-    }
-    found
 }
 
 /// Whether an effect gave the card in `slot` harmonize for `player`, its cost the card's mana

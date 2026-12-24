@@ -158,6 +158,17 @@ def choice_command(
     return "addTarget" if targets else "setChoice"
 
 
+def decline(
+    exporter: Exporter, who: str, source: str | None, kind: str, purpose: object
+) -> str:
+    """Ends a choice of cards, or declines it, in the queue its picks would go to
+    (`choice_command`), which it returns."""
+    command = choice_command(exporter, source, kind, purpose)
+    skip = "TARGET_SKIP" if command == "addTarget" else "CHOICE_SKIP"
+    exporter.emit(f"{command}({who}, TestPlayer.{skip});")
+    return command
+
+
 def take(
     exporter: Exporter, who: str, source: str, card: str, remaining: int | None = None
 ) -> None:

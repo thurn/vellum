@@ -34,11 +34,15 @@ pub(super) fn granted_flashback<L: Layout>(
     {
         return None;
     }
+    // An effect that gave it flashback of generic mana says that much, and wins over one that gave
+    // it flashback for its mana cost, as the rules have it.
     let permitted = obs
         .cast_permissions()
-        .any(|p| p.card.slot == slot && p.terms.player == obs.viewer() && p.terms.is_flashback());
-    if permitted {
-        return Some(face.cost);
+        .filter(|p| p.card.slot == slot && p.terms.player == obs.viewer() && p.terms.is_flashback())
+        .map(|p| p.terms.free.then(|| ManaCost::generic(p.terms.increase)))
+        .reduce(Option::or);
+    if let Some(generic) = permitted {
+        return Some(generic.unwrap_or(face.cost));
     }
     let cost = vellum_engine::granted_flashback(obs.shown(), t, obs.viewer(), slot)?;
     Some(match cost {

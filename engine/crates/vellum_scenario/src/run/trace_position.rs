@@ -124,7 +124,13 @@ impl<L: Layout> Runner<L> {
         let state = &self.s;
         let mut cards: Vec<_> = (state.cast_permissions())
             .filter(|p| p.terms.is_flashback())
-            .map(|p| self.name(p.card.slot))
+            .map(|p| {
+                let name = self.name(p.card.slot);
+                if p.terms.free {
+                    costs.push((name, format!("{{{}}}", p.terms.increase)));
+                }
+                name
+            })
             .collect();
         for player in state.players().in_seat_order() {
             let graveyard = state.zone(ZoneKey::Of(player, Zone::Graveyard));

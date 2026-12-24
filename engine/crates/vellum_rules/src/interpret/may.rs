@@ -74,7 +74,11 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY_EXILE, cards)
         }
-        Effect::Search { filter, .. } | Effect::SearchZones { filter, .. } => {
+        // So is a run that begins with one: "you may search your library for a Plains card ....
+        // If you search your library this way, shuffle."
+        Effect::Search { filter, .. }
+        | Effect::SearchZones { filter, .. }
+        | Effect::Sequence(&[Effect::Search { filter, .. }, ..]) => {
             described = filter;
             (MAY_SEARCH, Bitboard::EMPTY)
         }

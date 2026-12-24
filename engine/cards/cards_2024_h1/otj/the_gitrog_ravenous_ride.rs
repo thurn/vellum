@@ -38,7 +38,7 @@ pub static CARD: CardDef = Printed::TheGitrogRavenousRide
                         player: you(),
                         among: cards_in(Zone::Hand, &Players::You, land()),
                         count: X,
-                        up_to: true,
+                        limit: PickLimit::UpTo,
                         prompt: Prompt::new(Purpose::Choose)
                             .places(Place::Battlefield, Place::None),
                     },

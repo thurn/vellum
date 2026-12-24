@@ -6,7 +6,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, types as type_words, with_article};
 use crate::characteristics::Types;
-use crate::effect::{Objects, Players};
+use crate::effect::{Objects, PickLimit, Players};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -77,10 +77,10 @@ impl Ctx {
         player: Players,
         among: Objects,
         count: crate::Amount,
-        (up_to, prompt): (bool, crate::prompt::Prompt),
+        (limit, prompt): (PickLimit, crate::prompt::Prompt),
     ) -> Vec<String> {
         self.those_yours = own_cards(among);
-        if up_to {
+        if limit.is_up_to() {
             self.plural = true;
             return vec![self.clause(player, ("choose", "chooses"), |c| {
                 let among = c.objects(among);
@@ -88,7 +88,13 @@ impl Ctx {
                 if count == crate::Amount::Fixed(u8::MAX) {
                     format!("any number of {among}")
                 } else {
-                    format!("up to {} from among {among}", c.count_of(count, "one", ""))
+                    let total = if let PickLimit::UpToTotal(stat, total) = limit {
+                        format!(" with total {} {total} or less", stat.name())
+                    } else {
+                        String::new()
+                    };
+                    let count = c.count_of(count, "one", "");
+                    format!("up to {count} from among {among}{total}")
                 }
             })];
         }

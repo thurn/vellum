@@ -63,6 +63,7 @@ mod effects;
 mod equip_choice;
 mod fights;
 mod filters;
+mod graveyard_cast;
 mod hands;
 mod identity;
 mod instead;

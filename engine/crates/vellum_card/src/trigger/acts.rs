@@ -1,10 +1,10 @@
 //! Triggers on what a player does: commits a crime, casts or copies a spell, sacrifices a
 //! permanent, cycles a card, and the acts of [`TriggerEvent::Acts`]: scrying, surveilling,
-//! searching one's library, activating an exhaust ability, crewing and saddling, day and night
+//! searching one's library, activating an ability, crewing and saddling, day and night
 //! changing.
 
 use super::{Subject, Trigger, TriggerEvent};
-use crate::effect::Players;
+use crate::effect::{Players, Recipients};
 use crate::filter::Filter;
 
 impl Trigger {
@@ -156,6 +156,18 @@ crate::bit_kinds! {
         ///
         /// [CR 701.62b]: https://yawgatog.com/resources/magic-rules/#R70162b
         ManifestsDread,
+        /// A player activates an ability that isn't a mana ability ([CR 602.2]): "To activate an
+        /// ability is to put it onto the stack and pay its costs". It happens once the costs are
+        /// paid, so an ability that triggers on it goes on the stack above the activated one and
+        /// resolves first. The trigger records that ability, which "copy that ability" names
+        /// ([`crate::Objects::TriggeredOn`]). Equip, crew and loyalty abilities count, and a copy
+        /// put on the stack does not ([CR 707.10]): "a copy of an activated ability isn’t
+        /// activated". An exhaust ability is raised as [`Act::ActivatesExhaust`] alone, which a
+        /// trigger on this act hears too. Ertha Jo, Frontier Mentor's.
+        ///
+        /// [CR 602.2]: https://yawgatog.com/resources/magic-rules/#R6022
+        /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+        ActivatesAbility,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -183,7 +195,8 @@ impl Act {
             | Act::Expend
             | Act::Forages
             | Act::ActivatesExhaust
-            | Act::ActivatesExhaustMana => None,
+            | Act::ActivatesExhaustMana
+            | Act::ActivatesAbility => None,
         }
     }
 
@@ -207,6 +220,7 @@ impl Acts {
         .or(Acts::of(Act::GivesGift))
         .or(Acts::of(Act::Forages))
         .or(Acts::of(Act::ManifestsDread))
+        .or(Acts::of(Act::ActivatesAbility))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -311,6 +325,18 @@ impl Trigger {
     /// where "it" is [`crate::Objects::TriggeredOn`].
     pub const fn activates_exhaust_not_for_mana(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::ActivatesExhaust))
+    }
+
+    /// "Whenever [whose] activate an ability that targets [what]" ([`Act::ActivatesAbility`]):
+    /// Ertha Jo, Frontier Mentor's "Whenever you activate an ability that targets a creature or
+    /// player, copy that ability", where "that ability" is [`crate::Objects::TriggeredOn`]. An
+    /// ability with several such targets triggers it once ([CR 115.9b]).
+    ///
+    /// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
+    pub const fn activates_targeting(whose: Players, what: &'static Recipients) -> Trigger {
+        let aimed = Filter::Targets { what, only: false };
+        let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesAbility));
+        Trigger::of(activates, Subject::A(aimed)).whose(whose)
     }
 
     /// "Whenever [whose] expend N" ([`TriggerEvent::Expends`]): Bark-Knuckle Boxer's and

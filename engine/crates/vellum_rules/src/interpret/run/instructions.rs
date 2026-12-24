@@ -14,9 +14,9 @@ use vellum_card::{Amount, Effect};
 use vellum_kernel::memos::AbilityKey;
 
 use crate::actions::{
-    airbend, amass, attach, coins, counter, destroy, dice, discard, earthbend, exile, explore,
-    fateseal, manifest_dread, meld, mill, regenerate, sacrifice, scry, search, shuffle, surveil,
-    tap, transform,
+    airbend, amass, attach, choose_cards, coins, counter, destroy, dice, discard, earthbend, exile,
+    explore, fateseal, manifest_dread, meld, mill, regenerate, sacrifice, scry, search, shuffle,
+    surveil, tap, transform,
 };
 use crate::card::Stop;
 use crate::casting::{payment, start};
@@ -175,9 +175,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 player,
                 among,
                 count,
-                up_to,
+                limit,
                 prompt,
-            } => search::cards_instruction(self, player, among, count, (up_to, prompt))?,
+            } => choose_cards::cards_instruction(self, player, among, count, (limit, prompt))?,
             Effect::ChooseAtRandom(among) => choose::at_random_instruction(self, among)?,
             Effect::ChooseFor(card) => choose::remember_instruction(self, card)?,
             Effect::LookAt { player, cards } => zones::look_at_instruction(self, player, cards),
