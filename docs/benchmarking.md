@@ -325,7 +325,7 @@ effect directly.
 The VM:
 
 - Under Lima, `vellum-bench` is ARM64 Ubuntu on Apple's virtualization, with
-  four CPUs and 4 GiB. It mounts only the main checkout, read-only. Under WSL,
+  four CPUs and 6 GiB. It mounts only the main checkout, read-only. Under WSL,
   it is a dedicated x86-64 Ubuntu distribution. WSL receives the checkout as a
   tar archive and builds from its ext4 filesystem. Lima uses the same transfer
   when it cannot see the worktree. The transfer keeps unchanged source mtimes so
@@ -340,8 +340,8 @@ The VM:
   using the VM") while another provisions, builds or counts. Waiting runs are
   served in the order they arrived, and a low-priority run goes after every run
   that someone waits for. The build stays under the lock because one compiler
-  process of the count gate's build takes over 2 GB, so two builds at once do
-  not fit in the VM's 4 GiB. Each worktree keeps its own Gungraun results, so
+  process of the count gate's build takes about 3.5 GiB, so two builds at once do
+  not fit in the VM's 6 GiB. Each worktree keeps its own Gungraun results, so
   "No change" compares with that worktree's previous run, not another's.
 - The VM keeps what `just count-gate` counted for each commit, in
   `$HOME/bench-counts`, for 30 days. A second run on the same commit, with the

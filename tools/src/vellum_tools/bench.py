@@ -478,7 +478,7 @@ def forget_stored(key: str) -> None:
 
 def count_jobs() -> int:
     """Parallel Callgrind workers inside the guest. Windows WSL and a Linux host have abundant
-    CPUs and RAM so they use Ignite's core grant (or 4 when run by hand); Lima's 4 GiB guest
+    CPUs and RAM so they use Ignite's core grant (or 4 when run by hand); Lima's 6 GiB guest
     caps parallelism at 2 so concurrent Valgrind processes stay within memory."""
     raw = os.environ.get("IGNITE_CORES")
     grant = max(1, int(raw)) if raw and raw.isdigit() else 4
@@ -537,7 +537,8 @@ fi
             f"export CARGO_TARGET_DIR={target} CARGO_BUILD_BUILD_DIR={target}\n"
             f"export GUNGRAUN_HOME={home}\n{body}"
         )
-    # Parallel Rust compilers can exhaust the Lima guest's default 4 GiB on a cold build.
+    # Parallel Rust compilers can exhaust the Lima guest's default 6 GiB on a cold build: one
+    # alone takes about 3.5 GiB.
     roomy = system.WINDOWS or vm_host.NATIVE
     grant = os.environ.get("IGNITE_CORES") if roomy else "1"
     jobs = f"export CARGO_BUILD_JOBS={shlex.quote(grant)}\n" if grant else ""
@@ -561,7 +562,7 @@ def wsl_ensure(vm: str = VM) -> int:
     ).returncode
 
 
-def vm_ensure(vm: str = VM, cpus: int = 4, memory_gib: int = 4) -> int:
+def vm_ensure(vm: str = VM, cpus: int = 4, memory_gib: int = 6) -> int:
     """Creates the machine `vm` with `cpus` CPUs and `memory_gib` GiB, or starts it. A stopped
     machine smaller than that grows first. A running one is left as it is, since stopping it
     would kill another session's run, and grows the next time it is found stopped. A Linux
