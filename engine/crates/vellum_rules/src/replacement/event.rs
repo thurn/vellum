@@ -70,9 +70,8 @@ pub struct Entry<L: Layout = Small> {
     /// Counters of another kind than [`Entry::counters`] that it enters with too, which
     /// another permanent's replacement gives it ("enters with an additional +1/+1 counter on
     /// it"), so a planeswalker keeps its loyalty and gets them both. Counters of the same kind
-    /// are added to [`Entry::counters`] instead. An effect that puts the permanent onto the
-    /// battlefield with several kinds has the others here too ("with a hexproof counter and an
-    /// indestructible counter on it"). They fill from the front ([`Entry::enters_with`]).
+    /// are added to [`Entry::counters`] instead. The other kinds an effect gives are here too.
+    /// They fill from the front ([`Entry::enters_with`]).
     pub additional: [Option<(CounterKind, L::Count)>; ADDITIONAL],
     /// The lore counters of a Saga's intrinsic entering replacement (one, unless a replacement
     /// of counters changed the number), which can be placed alongside other entry counters.
@@ -119,15 +118,13 @@ pub struct Entry<L: Layout = Small> {
     pub changed: &'static [vellum_card::Modification],
 }
 
-/// The most kinds of counter besides [`Entry::counters`] a permanent enters with: the others of
-/// the [`vellum_card::effect::MOST_ARRIVAL_COUNTERS`] an effect gives, its own (a planeswalker's
-/// loyalty), and one that another permanent's replacement gives.
+/// The most kinds of counter besides [`Entry::counters`] a permanent enters with: with it, those
+/// an effect gives, its own (loyalty), and one that another permanent's replacement gives.
 const ADDITIONAL: usize = vellum_card::effect::MOST_ARRIVAL_COUNTERS + 1;
 
 impl<L: Layout> Entry<L> {
-    /// Adds `n` counters of `kind` to what the permanent enters with: to those of its kind if
-    /// it has any, and otherwise in the first free place. [`Full`] for more kinds than there
-    /// are places.
+    /// Adds `n` counters of `kind` to what the permanent enters with, to those of the same kind
+    /// if there are any. [`Full`] for more kinds than there are places.
     pub(crate) fn enters_with(&mut self, kind: CounterKind, n: L::Count) -> Result<(), Full> {
         for place in std::iter::once(&mut self.counters).chain(&mut self.additional) {
             match place {
@@ -183,7 +180,6 @@ pub(crate) fn arrive<L: Layout>(
     if !entry.changed.is_empty() {
         super::entry_choice::changed_as_entered(s, t, permanent, entry.changed)?;
     }
-    // They fill from the front, so nearly every arrival tests one place.
     if entry.additional[0].is_some() {
         for (kind, amount) in entry.additional.into_iter().flatten() {
             let object = s

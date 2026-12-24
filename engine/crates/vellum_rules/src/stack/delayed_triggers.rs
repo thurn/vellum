@@ -312,7 +312,7 @@ pub(crate) fn wait_for_prevention<L: Layout>(
 
 /// "When damage is prevented this way": fires the ability that waits for a shield that the card
 /// `card` gave `player`, once the shield has prevented `amount` damage from `source`
-/// ([CR 615.5]): "The prevention takes place at the time the original event would have happened;
+/// (see [CR 615.5]): "The prevention takes place at the time the original event would have happened;
 /// the rest of the effect takes place immediately afterward." The ability carries the amount,
 /// and its "that source's controller" is the source's controller now. One shield fires one
 /// ability: of two copies of a spell by one player the abilities are alike, and either may

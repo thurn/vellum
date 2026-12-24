@@ -2,8 +2,7 @@
 //! control of that color." The five choices are made first, and then the counters are put
 //! together.
 //!
-//! Implements: none. The choice module asks each question, and the counters module puts the
-//! counters.
+//! Implements: none. The choice module asks each question.
 
 use vellum_card::{Colors, Effect, Objects};
 use vellum_kernel::chosen::ChosenValue;

@@ -405,10 +405,8 @@ impl Ctx {
                 "the amount of mana spent to cast {subject} was less than its mana value"
             );
         }
-        if let Some(phrase) = self.tally_condition(left, comparison, right) {
-            return phrase;
-        }
-        if let Some(phrase) = self.put_on_this_way(left, comparison, right) {
+        let phrase = self.tally_condition(left, comparison, right);
+        if let Some(phrase) = phrase.or_else(|| self.put_on_this_way(left, comparison, right)) {
             return phrase;
         }
         // "An opponent controls more lands than you": the most any of them has against

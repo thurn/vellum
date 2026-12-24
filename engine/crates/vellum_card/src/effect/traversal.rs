@@ -24,8 +24,7 @@ pub(crate) enum Branches<'a> {
     },
     /// The body of an [`Effect::ExileUntil`] or an [`Effect::ForEachColor`].
     Within(&'static Effect),
-    /// A results table's rows ([`Effect::RollDie`]): the roll runs the one row its result
-    /// falls in, each row's instructions in order.
+    /// The rows of an [`Effect::RollDie`], of which it runs the one its result falls in.
     Table(&'static [super::DieResult]),
     Single,
 }
@@ -699,8 +698,7 @@ impl Effect {
         })
     }
 
-    /// The place of the [`Effect::ReplaceDamage`] of `target` (by pointer identity) among those
-    /// inside this effect, in pre-order.
+    /// The pre-order place of the [`Effect::ReplaceDamage`] of `target` (by pointer identity).
     pub fn damage_change_part(&self, target: &'static crate::DamageMatch) -> Option<u8> {
         let seen = std::cell::Cell::new(0u8);
         self.any(&|instruction| {
