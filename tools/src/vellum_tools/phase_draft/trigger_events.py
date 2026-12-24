@@ -327,6 +327,10 @@ def event_trigger(event: str, zones_of: dict[str, list[str]]) -> TriggerReader:
     `SelfRef` and `Other` for any other."""
 
     def read(node: Node, build: Build) -> list[Ability]:
+        if event == "Enters":
+            from .bridge import b13_trigsubj
+
+            b13_trigsubj.any_player(node)
         valid_card = node.take("valid_card")
         batched = node.take("batched", False)
         if not isinstance(batched, bool):
@@ -375,6 +379,17 @@ def combat_trigger(event: str) -> TriggerReader:
     them about `this`."""
 
     def read(node: Node, build: Build) -> list[Ability]:
+        # Imported here: `b13_trigsubj` imports this module.
+        from .bridge import b13_trigsubj
+
+        other = node.fields.get("valid_target")
+        if event == "Attacks" and other == b13_trigsubj.CONTROLLER:
+            return b13_trigsubj.attacks_you(node, build)
+        if event != "Attacks" and other is not None:
+            return b13_trigsubj.blocking(node, build)
+        if event == "Attacks":
+            b13_trigsubj.any_player(node)
+            b13_trigsubj.saddled_self(node, build)
         valid_card = node.take("valid_card")
         batched = node.take("batched", False)
         if event == "Blocks" and "blocks or becomes blocked" in build.description:
@@ -469,6 +484,10 @@ def both(
 
 def you_attack(node: Node, build: Build) -> list[Ability]:
     """ "Whenever you attack": a declaration of attackers by the ability's controller."""
+    if node.fields.get("valid_card") is not None:
+        from .bridge import b13_trigsubj
+
+        return b13_trigsubj.you_attack_with(node, build)
     node.expect("valid_card", None)
     node.expect("batched", False)
     node.expect("destination", None)
@@ -579,6 +598,10 @@ def changes_zone(node: Node, build: Build) -> list[Ability]:
     if pair == (None, "Battlefield"):
         return ENTERS(node, build)
     if pair == ("Battlefield", "Graveyard"):
+        from .bridge import b13_trigsubj
+
+        if b13_trigsubj.bare_player(node.fields.get("valid_target")):
+            return b13_trigsubj.put_into_graveyard(node, build)
         return DIES(node, build)
     raise Unsupported(
         f"trigger.ChangesZone: unsupported zones {pair!r}",

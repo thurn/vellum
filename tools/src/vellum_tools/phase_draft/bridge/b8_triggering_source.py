@@ -93,6 +93,13 @@ def triggering_source(node: Node, build: Build, up_to: TargetCounts | None) -> T
         link[1] != KEY and link[:2] != ("Sacrifice", "SelfRef") for link in build.links
     ):
         raise reject("EarlierInstruction")
+    # Imported here: the bridge modules import in name order.
+    from .b13_trigsubj import says_the_other_creature
+
+    if mode in ("Blocks", "BecomesBlocked") and says_the_other_creature(
+        condition, effect
+    ):
+        return found_object("Objects::TriggeredOn")
     card = build.trigger_card
     if isinstance(card, dict) and tag(card) == "SelfRef":
         if mode == "SpellCast" and SELF_CAST.fullmatch(condition):

@@ -73,6 +73,11 @@ def first_time(node: Node, build: Build, expression: str) -> str:
 def becomes_target(node: Node, build: Build) -> list[Ability]:
     """ "Whenever this creature becomes the target of a spell or ability you control", the
     only wording read; with "Valiant —" before it on its Oracle line, valiant."""
+    if node.fields.get("valid_card") != {"type": "SelfRef"}:
+        # Imported here: the bridge modules import in name order.
+        from .b13_trigsubj import targeted
+
+        return targeted(node, build)
     node.expect("valid_card", {"type": "SelfRef"})
     node.expect("trigger_zones", ["Battlefield"])
     node.expect("origin", None)
