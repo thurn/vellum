@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::TheRoyalScions
         Ability::triggered(&Trigger::REFLEXIVE)
             .target(&TargetSpec::any_target())
             .effect(&Effect::DealDamage {
-                to: Recipients::target(SpecIx::new(0)),
+                to: Recipients::target(vellum_card::SpecIx::new(0)),
                 amount: Amount::Count(&cards_in(Zone::Hand, &Players::You, Filter::Any)),
             }),
     ])
