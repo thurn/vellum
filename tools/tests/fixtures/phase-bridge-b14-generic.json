@@ -1,0 +1,1275 @@
+{
+ "alchemist's vial": {
+  "name": "Alchemist's Vial",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this artifact enters, draw a card.\n{1}, {T}, Sacrifice this artifact: Target creature can't attack or block this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "CantAttack",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": "CantAttack"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "can't attack or block"
+      },
+      {
+       "mode": "CantBlock",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": "CantBlock"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "can't attack or block"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{1}, {T}, Sacrifice ~: Target creature can't attack or block this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, draw a card.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "f574bd9f-4246-42cb-bf4e-d2888daa44c9",
+  "metadata": {
+   "source_printing_ids": [
+    "251f89c5-d4da-4754-83fa-218c8864ef41",
+    "d6df465c-11f5-4b42-9ff1-e89b92aa1f31"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "J22",
+   "ORI",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2015-06-22",
+    "text": "Activating the last ability of Alchemist’s Vial targeting a creature that’s already attacking or blocking won’t cause that creature to stop attacking or blocking. It will prevent that creature from attacking or blocking in any additional combat phases the turn may have (although this is unusual)."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "figure of destiny": {
+  "name": "Figure of Destiny",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "RedWhite"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Kithkin"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{R/W}: This creature becomes a Kithkin Spirit with base power and toughness 2/2.\n{R/W}{R/W}{R/W}: If this creature is a Spirit, it becomes a Kithkin Spirit Warrior with base power and toughness 4/4.\n{R/W}{R/W}{R/W}{R/W}{R/W}{R/W}: If this creature is a Warrior, it becomes a Kithkin Spirit Warrior Avatar with base power and toughness 8/8, flying, and first strike.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "SetPower",
+         "value": 2
+        },
+        {
+         "type": "SetToughness",
+         "value": 2
+        },
+        {
+         "type": "AddType",
+         "core_type": "Creature"
+        },
+        {
+         "type": "RemoveAllSubtypes",
+         "set": "Creature"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Kithkin"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Spirit"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "become a Kithkin Spirit with base power and toughness 2/2"
+      }
+     ],
+     "duration": "Permanent",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "RedWhite"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "Permanent",
+    "description": "{R/W}: ~ becomes a Kithkin Spirit with base power and toughness 2/2.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "SetPower",
+         "value": 4
+        },
+        {
+         "type": "SetToughness",
+         "value": 4
+        },
+        {
+         "type": "AddType",
+         "core_type": "Creature"
+        },
+        {
+         "type": "RemoveAllSubtypes",
+         "set": "Creature"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Kithkin"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Spirit"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Warrior"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "become a Kithkin Spirit Warrior with base power and toughness 4/4"
+      }
+     ],
+     "duration": "Permanent",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "RedWhite",
+       "RedWhite",
+       "RedWhite"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "Permanent",
+    "description": "{R/W}{R/W}{R/W}: If ~ is a Spirit, it becomes a Kithkin Spirit Warrior with base power and toughness 4/4.",
+    "target_prompt": null,
+    "condition": {
+     "type": "SourceMatchesFilter",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Spirit"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "AddKeyword",
+         "keyword": "Flying"
+        },
+        {
+         "type": "AddKeyword",
+         "keyword": "FirstStrike"
+        },
+        {
+         "type": "RemoveAllSubtypes",
+         "set": "Creature"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Kithkin"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Spirit"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Warrior"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Avatar"
+        },
+        {
+         "type": "SetPower",
+         "value": 8
+        },
+        {
+         "type": "SetToughness",
+         "value": 8
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "become a Kithkin Spirit Warrior Avatar with base power and toughness 8/8, flying, and first strike"
+      }
+     ],
+     "duration": "Permanent",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "RedWhite",
+       "RedWhite",
+       "RedWhite",
+       "RedWhite",
+       "RedWhite",
+       "RedWhite"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "Permanent",
+    "description": "{R/W}{R/W}{R/W}{R/W}{R/W}{R/W}: If ~ is a Warrior, it becomes a Kithkin Spirit Warrior Avatar with base power and toughness 8/8, flying, and first strike.",
+    "target_prompt": null,
+    "condition": {
+     "type": "SourceMatchesFilter",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Warrior"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red",
+   "White"
+  ],
+  "scryfall_oracle_id": "cd51cc2d-0d39-4aba-b0ea-70e8118149bc",
+  "metadata": {
+   "source_printing_ids": [
+    "0da69523-cece-425a-b08a-fb27fac29374",
+    "2019a4dd-a2cb-47a0-a1d5-da40d42013f3",
+    "6add511b-1931-4e4e-9a4c-083bc5ff2bc2",
+    "6d779966-4bd4-4315-8b45-d3a4492f2bb2",
+    "b761b353-1c72-49f9-8c77-3b47ff5c3c4f"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2X2",
+   "DDL",
+   "EVE",
+   "MMA",
+   "PD2",
+   "PEVE",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2008-08-01",
+    "text": "Figure of Destiny's abilities overwrite its power, toughness, and creature types. Typically, those abilities are activated in the order they appear on the card. However, if Figure of Destiny is an 8/8 Kithkin Spirit Warrior Avatar with flying and first strike, and you activate its first ability, it will become a 2/2 Kithkin Spirit that still has flying and first strike."
+   },
+   {
+    "date": "2008-08-01",
+    "text": "Figure of Destiny's second ability checks whether it's a Spirit, and its third ability checks whether it's a Warrior. It doesn't matter how it became the appropriate creature type."
+   },
+   {
+    "date": "2008-08-01",
+    "text": "None of these abilities has a duration. If one of them resolves, it will remain in effect until the game ends, Figure of Destiny leaves the battlefield, or some subsequent effect changes its characteristics, whichever comes first."
+   },
+   {
+    "date": "2008-08-01",
+    "text": "You can activate Figure of Destiny's second and third abilities regardless of what creature types it is. Each of those abilities checks Figure of Destiny's creature types when that ability resolves. If Figure of Destiny isn't the appropriate creature type at that time, the ability does nothing."
+   },
+   {
+    "date": "2009-10-01",
+    "text": "The effect from the ability overwrites other effects that set power and/or toughness if and only if those effects existed before the ability resolved. It will not overwrite effects that modify power or toughness (whether from a static ability, counters, or a resolved spell or ability), nor will it overwrite effects that set power and toughness which come into existence after the ability resolves. Effects that switch the creature's power and toughness are always applied after any other power or toughness changing effects, including this one, regardless of the order in which they are created."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "gideon's phalanx": {
+  "name": "Gideon's Phalanx",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Create four 2/2 white Knight creature tokens with vigilance.\nSpell mastery — If there are two or more instant and/or sorcery cards in your graveyard, creatures you control gain indestructible until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Token",
+     "name": "Knight",
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "types": [
+      "Creature",
+      "Knight"
+     ],
+     "colors": [
+      "White"
+     ],
+     "keywords": [
+      "Vigilance"
+     ],
+     "tapped": false,
+     "count": {
+      "type": "Fixed",
+      "value": 4
+     },
+     "owner": {
+      "type": "Controller"
+     },
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Create four 2/2 white Knight creature tokens with vigilance.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       },
+       "modifications": [
+        {
+         "type": "AddKeyword",
+         "keyword": "Indestructible"
+        }
+       ],
+       "condition": {
+        "type": "QuantityComparison",
+        "lhs": {
+         "type": "Ref",
+         "qty": {
+          "type": "ZoneCardCount",
+          "zone": "Graveyard",
+          "card_types": [
+           "Instant",
+           "Sorcery"
+          ],
+          "scope": "Controller"
+         }
+        },
+        "comparator": "GE",
+        "rhs": {
+         "type": "Fixed",
+         "value": 2
+        }
+       },
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "gain indestructible"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Spell mastery — If there are two or more instant and/or sorcery cards in your graveyard, creatures you control gain indestructible until end of turn.",
+    "target_prompt": null,
+    "condition": {
+     "type": "QuantityCheck",
+     "lhs": {
+      "type": "Ref",
+      "qty": {
+       "type": "ZoneCardCount",
+       "zone": "Graveyard",
+       "card_types": [
+        "Instant",
+        "Sorcery"
+       ],
+       "scope": "Controller"
+      }
+     },
+     "comparator": "GE",
+     "rhs": {
+      "type": "Fixed",
+      "value": 2
+     }
+    },
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "f9489831-a9a2-47ab-abae-2f389c9fae2c",
+  "metadata": {
+   "related_token_ids": [
+    "686ad1d7-d846-5ef3-89f4-c46dc7279e2e"
+   ],
+   "source_printing_ids": [
+    "30142729-de9a-4a0b-b060-8f68e1ef234d"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ORI",
+   "PORI"
+  ],
+  "rulings": [
+   {
+    "date": "2015-06-22",
+    "text": "Check to see if there are two or more instant and/or sorcery cards in your graveyard as the spell resolves to determine whether the spell mastery ability applies. The spell itself won’t count because it’s still on the stack as you make this check."
+   },
+   {
+    "date": "2015-06-22",
+    "text": "If the spell mastery ability applies, the four Knight tokens will also gain indestructible until end of turn."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "tidebinder mage": {
+  "name": "Tidebinder Mage",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, tap target red or green creature an opponent controls. That creature doesn't untap during its controller's untap step for as long as you control this creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "Opponent",
+         "properties": [
+          {
+           "type": "HasColor",
+           "color": "Red"
+          }
+         ]
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "Opponent",
+         "properties": [
+          {
+           "type": "HasColor",
+           "color": "Green"
+          }
+         ]
+        }
+       ]
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "CantUntap",
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "modifications": [
+          {
+           "type": "AddStaticMode",
+           "mode": "CantUntap"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "doesn't untap during its controller's untap step"
+        }
+       ],
+       "duration": "WhileControllingHost",
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "WhileControllingHost",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, tap target red or green creature an opponent controls. That creature doesn't untap during its controller's untap step for as long as you control ~.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "f881378b-b539-4ea8-981d-e01ee82af105",
+  "metadata": {
+   "source_printing_ids": [
+    "e032d1dd-6efc-4f6c-ad3b-30fe74845edf",
+    "f6ed9fb1-de68-46ae-88d0-b3b4cd0e381e"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DDT",
+   "M14",
+   "PIO"
+  ],
+  "rulings": [
+   {
+    "date": "2013-07-01",
+    "text": "If another player gains control of Tidebinder Mage, the creature will no longer be affected by the ability preventing it from untapping, even if you later regain control of Tidebinder Mage."
+   },
+   {
+    "date": "2013-07-01",
+    "text": "If you gain control of the creature that’s being prevented from untapping, that creature won’t untap during your untap step for as long as you control Tidebinder Mage."
+   },
+   {
+    "date": "2013-07-01",
+    "text": "If you lose control of Tidebinder Mage between when it entered the battlefield and when the ability resolves, the target creature will become tapped. However, it won’t be affected by the other effect and will untap as normal during its controller’s untap step."
+   },
+   {
+    "date": "2013-07-01",
+    "text": "The ability can target a tapped creature. If the targeted creature is already tapped when it resolves, that creature just remains tapped and doesn’t untap during its controller’s next untap step."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "abigale, eloquent first-year": {
+  "name": "Abigale, Eloquent First-Year",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "WhiteBlack",
+    "WhiteBlack"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Bird",
+    "Bard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying, first strike, lifelink\nWhen Abigale enters, up to one other target creature loses all abilities. Put a flying counter, a first strike counter, and a lifelink counter on that creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "FirstStrike",
+   "Flying",
+   "Lifelink"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "RemoveAllAbilities"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "lose all abilities"
+       }
+      ],
+      "duration": null,
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "flying",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "ParentTarget"
+       }
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "PutCounter",
+        "counter_type": "first strike",
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "target": {
+         "type": "ParentTarget"
+        }
+       },
+       "cost": null,
+       "sub_ability": {
+        "kind": "Spell",
+        "effect": {
+         "type": "PutCounter",
+         "counter_type": "lifelink",
+         "count": {
+          "type": "Fixed",
+          "value": 1
+         },
+         "target": {
+          "type": "ParentTarget"
+         }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false,
+        "instruction_join": "ListSlot"
+       },
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false,
+       "instruction_join": "ListSlot"
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, up to one other target creature loses all abilities. Put a flying counter, a first strike counter, and a lifelink counter on that creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Black",
+   "White"
+  ],
+  "color_identity": [
+   "Black",
+   "White"
+  ],
+  "scryfall_oracle_id": "48a773d0-c433-4463-b50f-b6d4604a042c",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "bf708169-a307-494b-b8d8-baae53b2e2f2",
+    "c8d85a84-42a2-47d1-8fc2-1a081fd6bd2a"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ECL",
+   "PECL"
+  ],
+  "rulings": [
+   {
+    "date": "2025-11-17",
+    "text": "If the affected creature gains an ability after Abigale's last ability resolves, it will keep that ability."
+   },
+   {
+    "date": "2025-11-17",
+    "text": "The effect of Abigale's last ability that causes the target creature to lose all abilities lasts indefinitely. It doesn't expire during the cleanup step or when Abigale leaves the battlefield."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "valor made real": {
+  "name": "Valor Made Real",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Target creature can block any number of creatures this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": {
+        "ExtraBlockers": {
+         "count": null
+        }
+       },
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "AddStaticMode",
+         "mode": {
+          "ExtraBlockers": {
+           "count": null
+          }
+         }
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": null
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Target creature can block any number of creatures this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "5bd1348c-51cc-4426-b995-8bb6d4a5bd2e",
+  "metadata": {
+   "source_printing_ids": [
+    "bb164bd0-6745-4d41-aafe-89673a785f08"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CNS",
+   "DIS"
+  ],
+  "rarities": [
+   "common"
+  ]
+ }
+}
