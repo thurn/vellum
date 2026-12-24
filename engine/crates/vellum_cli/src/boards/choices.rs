@@ -3,8 +3,8 @@
 use vellum_card_names::names::{
     AANGS_ICEBERG, ABHORRENT_OCULUS, ACCUMULATED_KNOWLEDGE, ACERERAK_THE_ARCHLICH,
     AJANI_NACATL_PARIAH, AUGUR_OF_AUTUMN, BRUNA_THE_FADING_LIGHT, CAVES_OF_CHAOS_ADVENTURER,
-    COUNTERSPELL, CURRENCY_CONVERTER, DAMN, DARK_MATTER_MANIPULATOR, DAUTHI_VOIDWALKER,
-    DEMONIC_TUTOR, DOOMSDAY, DURESS, ELITE_SPELLBINDER, FLOODFARM_VERGE, FOREST,
+    COUNTERSPELL, CURATOR_OF_DESTINIES, CURRENCY_CONVERTER, DAMN, DARK_MATTER_MANIPULATOR,
+    DAUTHI_VOIDWALKER, DEMONIC_TUTOR, DOOMSDAY, DURESS, ELITE_SPELLBINDER, FLOODFARM_VERGE, FOREST,
     FORTRESS_KIN_GUARD, GET_LOST, GISELA_THE_BROKEN_BLADE, GRIZZLY_BEARS, ISLAND,
     JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, KABIRA_OUTRIDER, LIFE_AND_LIMB, LLANOWAR_ELVES,
     MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN, MANA_TITHE, MIND_TWIST, MOTHER_OF_RUNES,
@@ -36,6 +36,17 @@ const fn revealed_hand(
         .library(P1, LANDS)
         .actions(actions)
 }
+
+/// The five cards that a Curator of Destinies separates, over two more.
+const CURATED: &[&str] = &[
+    SNAPCASTER_MAGE,
+    MANA_DRAIN,
+    ISLAND,
+    TRINKET_MAGE,
+    TUNDRA,
+    PLAINS,
+    FOREST,
+];
 
 /// Boards that put a choice to the human.
 pub(super) const CHOICES: &[Scenario] = &[
@@ -681,4 +692,38 @@ pub(super) const CHOICES: &[Scenario] = &[
         .battlefield(P1, &[SNAPCASTER_MAGE, ISLAND, PLAINS])
         .library(P1, LANDS)
         .actions(&[Action::cast(P0, VISIONARY_AUGMENTER)]),
+    // Curator of Destinies has the human separate five cards into two piles.
+    Scenario::new("curator-separating")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[CURATOR_OF_DESTINIES])
+        .battlefield(P0, &[ISLAND; 6])
+        .library(P0, CURATED)
+        .battlefield(P1, &[LLANOWAR_ELVES, ISLAND, PLAINS])
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, CURATOR_OF_DESTINIES)]),
+    // The opponent's Curator of Destinies has two cards face down and three face up, and the human
+    // chooses a pile.
+    Scenario::new("curator-choosing")
+        .at(4, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[LLANOWAR_ELVES, FOREST, FOREST])
+        .library(P0, LANDS)
+        .hand(P1, &[CURATOR_OF_DESTINIES])
+        .battlefield(P1, &[ISLAND; 6])
+        .library(P1, CURATED)
+        .actions(&[
+            Action::cast(P1, CURATOR_OF_DESTINIES),
+            Action::answer(
+                P1,
+                DecisionKind::ChooseUpTo,
+                Pick::Card {
+                    card: SNAPCASTER_MAGE,
+                },
+            ),
+            Action::answer(
+                P1,
+                DecisionKind::ChooseUpTo,
+                Pick::Card { card: MANA_DRAIN },
+            ),
+            Action::answer(P1, DecisionKind::ChooseUpTo, Pick::Done),
+        ]),
 ];

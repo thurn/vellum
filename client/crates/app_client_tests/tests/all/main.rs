@@ -78,6 +78,7 @@ mod pawprints;
 mod phase_drawer;
 mod pickup;
 mod piles;
+mod piles_prompt;
 mod plaque;
 mod pointer;
 mod pointer_source;

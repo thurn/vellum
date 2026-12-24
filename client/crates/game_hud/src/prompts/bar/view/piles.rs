@@ -23,7 +23,19 @@ pub(super) fn split_gap(input: &crate::hud::HudIn, bar: Rect, gap: f32) -> Optio
     let [first, second] = boxes.as_slice() else {
         return None;
     };
-    let top = first.bottom();
+    // Each pile to choose has its button under it, or beside it.
+    let foot = |area: &Rect| {
+        if crate::prompts::chooses_pile(input.prompt?) {
+            let controls = input
+                .profile
+                .tray()
+                .choose_controls(*area, input.window.size);
+            Some(controls.bottom())
+        } else {
+            Some(area.bottom())
+        }
+    };
+    let top = foot(first)?;
     if second.y <= top {
         return None;
     }
@@ -43,9 +55,10 @@ pub(super) fn split_gap(input: &crate::hud::HudIn, bar: Rect, gap: f32) -> Optio
             }
         }
     }
+    let foot = foot(second)?;
     (right > left).then(|| SplitGap {
         between: rect(left, top, right - left, second.y - top),
-        foot: second.bottom(),
+        foot,
     })
 }
 

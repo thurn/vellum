@@ -23,6 +23,10 @@
 //! over it, and the piles' names, "BOTTOM" and "TOP", are written under its left and right
 //! ends.
 //!
+//! Cards separated into a face-down pile and a face-up pile, Arena's "Divide Cards Into Piles"
+//! (`QPaMM489gGE 1:02:44`), lie in one box over the other (`TrayKind::Stacked`), with no names on
+//! them.
+//!
 //! The flat layer is drawn over the table, so a box is its rim and its name alone, and lets the
 //! pointer through to the cards in it: the web's translucent fill would cover them.
 
@@ -38,7 +42,7 @@ use kit_text::text::TypeStyle;
 use kit_ui::element::{Anchor, Element, TextAlign, row, text};
 
 /// The type of the pile names and of the words for a row's ends.
-fn label(input: &HudIn) -> TypeStyle {
+pub(in crate::prompts) fn label(input: &HudIn) -> TypeStyle {
     let space = input.profile.tray();
     let per_point = space.stage_height / input.window.size.height;
     TypeStyle {
@@ -123,17 +127,22 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element 
     bar.children(
         held.pile_indices()
             .iter()
-            .filter_map(|&index| piles.get(index))
+            .filter_map(|&index| Some((index, piles.get(index)?)))
             .zip(boxes)
-            .map(|(pile, area)| {
+            .map(|((index, pile), area)| {
                 // A scry's one box holds both piles, and is named for the prompt.
                 let pile_label = if held.scry() {
                     input.words.format(&prompt.title)
                 } else {
                     input.words.format(&pile.label)
                 };
+                let unnamed = pile_label.is_empty();
                 let mut pile_box = row()
-                    .name(&pile_label)
+                    .name(&if unnamed {
+                        format!("pile {}", index + 1)
+                    } else {
+                        pile_label.clone()
+                    })
                     .width(area.width)
                     .height(area.height)
                     .passes(true);
@@ -141,7 +150,7 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, bar: Element) -> Element 
                     pile_box = (pile_box.border((color::TRAY_PILE_RIM, size::TRAY_PILE_BORDER)))
                         .radius(size::TRAY_PILE_RADIUS);
                 }
-                if !ordered {
+                if !ordered && !unnamed {
                     pile_box = pile_box.child(
                         text(&pile_label)
                             .style(label)

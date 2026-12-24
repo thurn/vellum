@@ -15,6 +15,8 @@
 //!   library do: the library face down at the left with the cards put on it fanned down its
 //!   face, and the hand fanned at the right. Each pile still has a box where a card let go lands
 //!   in it, drawn with no edges.
+//! - Cards separated into two piles (`TrayKind::Stacked`), and two piles of which a player
+//!   chooses one (`TrayKind::Choice`), lie as `piles` says. A pile can lie face down.
 //!
 //! The web lays a tray out on its 1600 by 900 stage, in the space `desktopTray`
 //! (`ui/src/stage/desktop.ts`) gives. Here the same space is measured in stage pixels of a stage
@@ -36,10 +38,14 @@ use kit_space::arrange::Grid;
 use kit_space::arrange::screen::{ScreenFit, ScreenGroup, ScreenLayout, ScreenView};
 use kit_ui::input::{Rect, Size};
 
+mod landing;
+mod piles;
 mod put_back;
 mod scry;
 
-use put_back::{library_at, put_back};
+pub use landing::landing;
+pub use piles::ChooseAt;
+use put_back::put_back;
 
 /// The space a layout gives a tray and the sizes it lays one out at, in stage pixels of a stage
 /// `stage_height` tall and as wide as the window's shape makes it, as the web's `TraySpace`.
@@ -49,12 +55,12 @@ pub struct TraySpace {
     /// The top of the space, and how tall it is.
     pub y: f32,
     pub height: f32,
+    /// How tall the button of each pile of a `TrayKind::Choice` is, in logical points.
+    pub choose_button: f32,
     /// How far across the stage the space reaches.
     pub across: Across,
-    /// Where the second of two piles lies, where the layout gives it a space of its own under
-    /// the first (the web's `TraySpace.second`): a phone is too narrow for two boxes side by
-    /// side. None on the desktop.
-    pub second: Option<Second>,
+    /// Where the second of two piles lies.
+    pub second: SecondPile,
     /// A separate band for picks that fit in one full-size row.
     pub(crate) pick: Option<Rect>,
     /// The widest and the narrowest a card is drawn.
@@ -106,6 +112,18 @@ pub enum Across {
     Column { left: f32, width: f32 },
 }
 
+/// Where a layout puts the second of two piles.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SecondPile {
+    /// In the space of the first, as on the desktop. The piles of `TrayKind::Stacked` and
+    /// `TrayKind::Choice` reach `piles_height` down from the space's top, clear of the viewer's
+    /// step stops.
+    Shared { piles_height: f32 },
+    /// In a band of its own under the first (the web's `TraySpace.second`): a phone is too narrow
+    /// for two boxes side by side.
+    Own(Second),
+}
+
 /// The band of the stage the second of two piles lies in, across the same width as the first.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Second {
@@ -140,6 +158,24 @@ pub enum TrayKind {
     /// A scry's bottom pile, then its top pile, in one row with the library's card back
     /// between them (`scry`).
     Scry,
+    /// The first pile in a box over the second's (`piles`).
+    Stacked,
+    /// Two piles of which the player chooses one, each over the room for its label and button
+    /// (`piles`).
+    Choice,
+}
+
+/// Which side of a pile's cards shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Turned {
+    /// Their faces.
+    #[default]
+    Up,
+    /// Their backs, in a pile the player may take them out of again, so that each card still
+    /// takes the pointer.
+    Down,
+    /// Their backs, in a pile the player cannot change.
+    DownClosed,
 }
 
 /// The cards a prompt holds up: one or two piles, each its cards' slots in order.
@@ -151,6 +187,18 @@ pub struct Held {
     /// the tray holds, so that its box keeps its place whatever is moved between the piles.
     pub rooms: Vec<Option<usize>>,
     pub kind: TrayKind,
+    /// Which side of each pile's cards shows. A pile with none here lies face up.
+    pub turned: Vec<Turned>,
+}
+
+impl Held {
+    /// Which side of the card in `slot` shows, where a pile holds it.
+    #[must_use]
+    pub fn turned(&self, slot: usize) -> Option<Turned> {
+        let holds = |pile: &Vec<ObjectId>| pile.iter().any(|card| usize::from(card.0) == slot);
+        let pile = self.piles.iter().position(holds)?;
+        Some(self.turned.get(pile).copied().unwrap_or_default())
+    }
 }
 
 /// Where the cards of a tray lie, seen through the camera: one pose for each card, by slot, in
@@ -326,6 +374,15 @@ impl TraySpace {
         )
     }
 
+    /// The band the second of two piles has to itself, if the layout gives it one.
+    #[must_use]
+    pub fn second_band(&self) -> Option<Second> {
+        match self.second {
+            SecondPile::Own(second) => Some(second),
+            SecondPile::Shared { .. } => None,
+        }
+    }
+
     fn press(&self) -> f32 {
         self.grid_target + 0.01 // scene-literals: 0.01 covers rounding when projecting the tray.
     }
@@ -452,7 +509,7 @@ fn laid_piles(
         })
         .collect();
     let band = space.region(span);
-    let second = space.second.map(|second| Rect {
+    let second = space.second_band().map(|second| Rect {
         y: second.y,
         height: second.height.max(0.0),
         ..band
@@ -481,7 +538,7 @@ fn surveil(
         span,
         false,
     );
-    if space.second.is_none() {
+    if space.second_band().is_none() {
         // Keep the boxes clear of each other and the stack while placing the library at the center.
         let center = span.0 + span.1 / 2.0;
         let [grave, deck] = [laid.boxes[0], laid.boxes[1]];
@@ -549,6 +606,12 @@ fn laid_out(held: &Held, mut space: TraySpace, size: Size) -> Laid {
         ),
         (TrayKind::PutBack, [_, _]) => put_back(held, space, span),
         (TrayKind::Scry, [_, _]) => scry::scry(held, space, span),
+        (TrayKind::Stacked, [first, second]) => {
+            piles::stacked([first.len(), second.len()], space, span)
+        }
+        (TrayKind::Choice, [first, second]) => {
+            piles::choice([first.len(), second.len()], space, (span, per_point))
+        }
         (TrayKind::Surveil, [graveyard, library]) => {
             surveil(graveyard.len(), library.len(), space, (span, stage_width))
         }
@@ -605,62 +668,6 @@ pub fn tray_area(space: TraySpace, size: Size) -> Rect {
 #[must_use]
 pub fn tray_boxes(held: &Held, space: TraySpace, size: Size) -> Vec<Rect> {
     laid_out(held, space, size).boxes
-}
-
-/// Where the card `carried` let go at `point`, in logical points of a window `size`, lands in
-/// `held` laid out in `space`, as the web's `landing`: the index of the pile whose box the point
-/// is in, and before which of that pile's cards, counting those whose middle lies left of the
-/// point (the pile's length for its end). On the library of a put-back it lands in the place of
-/// the library's column nearest to the point (`library_at`). None outside every box, and in a
-/// tray of one pile or a fan, which have no order to give.
-#[must_use]
-pub fn landing(
-    held: &Held,
-    space: TraySpace,
-    size: Size,
-    point: Vec2,
-    carried: ObjectId,
-) -> Option<(usize, usize)> {
-    let (per_point, _) = stage_of(&space, size);
-    laid_out(held, space, size)
-        .into_arrangement(per_point)
-        .landing(held, point, carried)
-}
-
-impl TrayArrangement {
-    pub(super) fn pile_at(&self, point: Vec2) -> Option<usize> {
-        self.boxes.iter().position(|area| {
-            area.width > 0.0
-                && area.height > 0.0
-                && (area.x..=area.right()).contains(&point.x)
-                && (area.y..=area.bottom()).contains(&point.y)
-        })
-    }
-
-    pub fn landing(&self, held: &Held, point: Vec2, carried: ObjectId) -> Option<(usize, usize)> {
-        let pile = self.pile_at(point)?;
-        let view = &self.grids[pile].view;
-        let viewport = view.region();
-        if viewport.width <= 0.0 || viewport.height <= 0.0 {
-            return None;
-        }
-        if held.kind == TrayKind::Scry {
-            let x = view.content_point(point).x;
-            return Some(scry::landing(held, &self.row, x, carried));
-        }
-        let at = if let (0, Some(library), TrayKind::PutBack) = (pile, self.library, &held.kind) {
-            library_at(
-                &held.piles[0],
-                &self.column,
-                library,
-                view.content_point(point),
-                carried,
-            )
-        } else {
-            view.insertion_at(point)
-        };
-        Some((pile, at))
-    }
 }
 
 /// The pose, seen through `camera`, of a card at `area`'s top left corner and `area.width`
@@ -722,9 +729,16 @@ pub fn tray<T>(piles: &[&[T]], mut space: TraySpace, camera: &Camera) -> Vec<Pos
 pub fn tray_poses(held: &Held, space: TraySpace, camera: &Camera) -> TrayPoses {
     let (per_point, stage_width) = stage_of(&space, camera.window.size);
     let laid = laid_out(held, space, camera.window.size);
-    let cards: Vec<_> = (held.piles.iter().flatten().copied())
+    let mut cards: Vec<_> = (held.piles.iter().flatten().copied())
         .zip(poses(&laid, &space, stage_width, camera))
         .collect();
+    let turned = (held.piles.iter().enumerate()).flat_map(|(index, pile)| {
+        let turned = held.turned.get(index).copied().unwrap_or_default();
+        pile.iter().map(move |_| turned)
+    });
+    for ((_, pose), turned) in cards.iter_mut().zip(turned) {
+        pose.turn = if turned == Turned::Up { 0.0 } else { 1.0 };
+    }
     let backs = if held.kind == TrayKind::Surveil {
         1
     } else {

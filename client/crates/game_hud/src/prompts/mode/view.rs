@@ -13,7 +13,7 @@ use vellum_protocol::prompt::{
 };
 use vellum_protocol::protocol::{Candidate, CandidateView, ObjectView, Side, Status};
 
-use super::Mode;
+use super::{Mode, piles};
 use crate::hud::HudIn;
 use crate::hud::placement_scene::{Group, rect};
 use crate::hud::players::face_centre;
@@ -31,6 +31,11 @@ use kit_ui::input::{FaceId, FaceSize};
 use kit_ui::widgets::card_chooser::{Choice, Tile, card_button, line_height};
 
 pub(super) fn view(prompt: &PromptView, input: &HudIn, mut bar: Element) -> Element {
+    if let ShapeBody::Mode { piles, .. } = &prompt.body
+        && !piles.is_empty()
+    {
+        return piles::view(prompt, piles, input, bar);
+    }
     if modal_selection(prompt).is_some() {
         bar.children.insert(0, shade(input));
     } else if let Some((row, tray)) = ways_row(prompt, input) {

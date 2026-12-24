@@ -77,7 +77,8 @@ pub(crate) use stack::{CentredStack, StackPlacement};
 pub use stack::{FIRST_STACK_COUNT, OnStack, on_stack};
 pub use tray::{PromptCover, TrayScroll};
 pub use tray_layout::{
-    Across, Held, Second, TrayKind, TrayPoses, TraySpace, landing, tray, tray_area, tray_boxes,
+    Across, ChooseAt, Held, Second, SecondPile, TrayKind, TrayPoses, TraySpace, Turned, landing,
+    tray, tray_area, tray_boxes,
 };
 
 use kit_base::tokens::type_style;

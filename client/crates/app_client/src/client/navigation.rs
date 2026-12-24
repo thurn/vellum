@@ -545,7 +545,7 @@ fn primary_button(
     prompts: &game_hud::prompts::router::Router,
 ) -> impl Fn(&Target) -> bool + use<> {
     let primary = (prompts.current())
-        .and_then(|prompt| prompt.buttons.iter().find(|button| button.primary))
+        .and_then(game_hud::prompts::forward_button)
         .map(|button| button.id);
     // The ids are found in one walk of the screen, since a caller may ask of every target.
     let ids = primary.map_or_else(Vec::new, |primary| {

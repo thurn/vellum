@@ -770,6 +770,11 @@
       "recording": "siege-chooser",
       "at": "end",
       "shows": "text \"Sultai\""
+    },
+    "Separating cards into piles": {
+      "recording": "curator-choosing",
+      "at": "end",
+      "shows": "text \"Select a pile\""
     }
   }
 }
