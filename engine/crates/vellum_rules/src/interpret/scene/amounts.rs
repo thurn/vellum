@@ -50,15 +50,28 @@ impl<L: Layout> Scene<'_, L> {
         }
         true
     }
+    /// The objects the instruction before acted on that `player` controlled as it did.
+    fn those_under(&self, player: Seat) -> Bitboard<L::Slot> {
+        self.registers.controlled[player.index()] & self.registers.outcome.objects
+    }
+
+    /// The objects the instruction before acted on that any of `players` controlled as it did
+    /// ([`vellum_card::Objects::ExceptThoseOf`]).
+    pub(super) fn those_controlled_by(&self, players: Players) -> Bitboard<L::Slot> {
+        (self.players(players).in_seat_order()).fold(Bitboard::EMPTY, |all, player| {
+            all | self.those_under(player)
+        })
+    }
 
     /// Count of objects from `Those` controlled by `players` as the instruction set out (CR 608.2h).
     fn those_of(&self, players: Players) -> i64 {
-        let (who, those) = (self.players(players), self.registers.outcome.objects);
-        let theirs = |player: Seat| self.registers.controlled[player.index()] & those;
-        who.in_seat_order().fold(0i64, |acc, player| {
-            let count = i64::try_from(self.s.count_objects(theirs(player))).unwrap_or(i64::MAX);
-            acc.saturating_add(count)
-        })
+        let theirs = |player| self.those_under(player);
+        self.players(players)
+            .in_seat_order()
+            .fold(0i64, |acc, player| {
+                let count = i64::try_from(self.s.count_objects(theirs(player))).unwrap_or(i64::MAX);
+                acc.saturating_add(count)
+            })
     }
 
     /// The mana spent to cast the object in `slot`, in a game with a card that reads it of
@@ -174,6 +187,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::PlayersAttacked

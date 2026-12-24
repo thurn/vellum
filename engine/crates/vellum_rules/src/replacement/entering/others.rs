@@ -48,7 +48,10 @@ fn others_entering<L: Layout>(
             rewrite:
                 Rewrite::EntersWithCounters(
                     kind,
-                    amount @ (Amount::Fixed(_) | Amount::Tally(..) | Amount::PlayersWho(..)),
+                    amount @ (Amount::Fixed(_)
+                    | Amount::Tally(..)
+                    | Amount::PlayersWho(..)
+                    | Amount::Count(_)),
                 ),
         } if a.kind() == AbilityKind::Replacement => Some((objects, Some((kind, amount)))),
         Replacement {
@@ -85,7 +88,8 @@ fn others_entering<L: Layout>(
                 L::Count::from(n)
             } else {
                 // Read for the permanent with the ability: "for each land that entered the
-                // battlefield under your control this turn".
+                // battlefield under your control this turn", "for each Angel you already
+                // control". What is entering is not on the battlefield yet, so it is not counted.
                 count::<L>(crate::interpret::amount_for(s, t, p, you, *amount)?)?
             };
             if !n.is_zero() {

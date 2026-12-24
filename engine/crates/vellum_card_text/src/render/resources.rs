@@ -206,14 +206,7 @@ impl Ctx {
         until: crate::Duration,
     ) -> Vec<String> {
         let mut clauses = self.add_mana_of_kind(player, kind, amount);
-        let end = if until == crate::Duration::EndOfTurn {
-            "turn"
-        } else {
-            "combat"
-        };
-        clauses.push(format!(
-            "until end of {end}, you don't lose this mana as steps and phases end"
-        ));
+        clauses.push(super::abilities::firebending::kept_until(until));
         clauses
     }
 
@@ -271,6 +264,7 @@ impl Ctx {
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
@@ -334,6 +328,7 @@ impl Ctx {
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
@@ -441,6 +436,7 @@ impl Ctx {
                         | Amount::Tally(..)
                         | Amount::TimesResolvedThisTurn
                         | Amount::SpellsCastBefore
+                        | Amount::YourInstantsAndSorceriesCastBefore
                         | Amount::ModesChosen
                         | Amount::TimesReplicated
                         | Amount::TimesKicked
@@ -680,6 +676,7 @@ impl Ctx {
                 | Amount::Tally(..)
                 | Amount::TimesResolvedThisTurn
                 | Amount::SpellsCastBefore
+                | Amount::YourInstantsAndSorceriesCastBefore
                 | Amount::ModesChosen
                 | Amount::TimesReplicated
                 | Amount::TimesKicked
@@ -762,6 +759,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked

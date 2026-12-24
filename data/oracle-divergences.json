@@ -1510,5 +1510,12 @@
     "scenario": "With too little energy for any creature card, the ability is not offered",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
     "reason": "XMage reports the ability available to a player with two energy whose graveyard has only a creature card of mana value 3, though no X that player can pay has a target (Forge and Vellum agree)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Deadly Brew",
+    "scenario": "Deadly Brew returns your card that the other player sacrificed",
+    "cr": "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To sacrifice a permanent, its controller moves it from the battlefield directly to its owner's graveyard. A player can't sacrifice something that isn't a permanent, or something that's a permanent they don't control. Sacrificing a permanent doesn't destroy it, so regeneration or other effects that replace destruction can't affect this action.\"",
+    "reason": "Forge remembers every permanent sacrificed to Deadly Brew and offers none of them, so a card you own that another player controlled and sacrificed can't be returned. The card rules out only the permanent you sacrificed (\"another\")."
   }
 ]

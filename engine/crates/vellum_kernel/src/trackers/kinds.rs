@@ -303,6 +303,12 @@ kinds! {
         NoncombatDamageRed = "noncombat damage their red sources dealt this turn" => None,
         /// The same of green sources.
         NoncombatDamageGreen = "noncombat damage their green sources dealt this turn" => None,
+        /// The instant and sorcery spells the player cast this turn, each counted as it becomes
+        /// cast (see [CR 601.2i]): "the spell becomes cast." `vellum_card`'s
+        /// `Amount::YourInstantsAndSorceriesCastBefore` reads it.
+        ///
+        /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+        InstantsAndSorceriesCast = "instant and sorcery spells cast this turn" => None,
     }
 }
 

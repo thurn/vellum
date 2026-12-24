@@ -40,7 +40,7 @@ mod destruction;
 mod exiled_by;
 mod finality;
 mod tokens;
-pub(crate) use amounts::{cards_milled, life_gained, life_lost, wins_flips};
+pub(crate) use amounts::{cards_milled, gains_in_any_order, life_gained, life_lost, wins_flips};
 pub(crate) use counters::{Counters, Entering, counters, entering_counters, player_counters};
 pub(crate) use damage::{Damage, Prevented, damage, puts_counters, redirects};
 mod umbra_armor;
@@ -515,9 +515,10 @@ fn commanders_may_ask<L: Layout>(t: &GameTable) -> bool {
 /// replacement of the draw ([`draw`]), so this holds in every game with a card that has one:
 /// such a card may enter the battlefield during the run. So does a game with a card whose
 /// static ability replaces damage ([`ReplacementKind::Damage`]), token creation
-/// ([`ReplacementKind::Tokens`]) or counters being put ([`ReplacementKind::Counters`]): the
-/// affected player chooses the order of replacements when different orders change the result
-/// ([`damage`], [`tokens`], [`counters`]). A game whose cards have none of these pays one
+/// ([`ReplacementKind::Tokens`]), counters being put ([`ReplacementKind::Counters`]) or additions to life
+/// gains ([`ReplacementKind::LifeGainPlus`]): the affected player chooses the order of replacements
+/// when different orders change the result ([`damage`], [`tokens`], [`counters`],
+/// [`life_gained`]). A game whose cards have none of these pays one
 /// AND. So does a game with a move replacement whose result can differ from another's
 /// ([`ReplacementKind::MoveChoice`]): one that exiles with a counter, or a card's shuffle of
 /// itself into its owner's library.
@@ -529,6 +530,7 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
         ReplacementKind::Damage,
         ReplacementKind::Tokens,
         ReplacementKind::Counters,
+        ReplacementKind::LifeGainPlus,
         ReplacementKind::MoveChoice,
     ])
 }

@@ -392,6 +392,9 @@ impl Ctx {
         {
             return vec![clause];
         }
+        if let Some(clauses) = self.add_kept_kinds(effects) {
+            return clauses;
+        }
         let mut clauses: Vec<String> = Vec::new();
         clauses.extend(self.choose_before_first(effects));
         let mut previous: Option<&Effect> = None;

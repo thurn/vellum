@@ -126,6 +126,12 @@ pub enum Objects {
     WasAttachedToThis(&'static Filter),
     /// Objects in the set except those the preceding instruction acted on.
     ExceptThose(&'static Objects),
+    /// Objects in the set except those the preceding instruction took from the battlefield under
+    /// the control of these players, as [`crate::Amount::ThoseOf`] counts them: "another
+    /// permanent card" after "each player sacrifices a creature", where only the permanent you
+    /// sacrificed is ruled out. A card of yours that another player controlled and sacrificed
+    /// stays in the set. Deadly Brew.
+    ExceptThoseOf(&'static Objects, &'static Players),
     /// The members of a set that pass a filter, read for the ability's controller: "a
     /// creature card from among them" of the cards just revealed from the top of a library,
     /// so a creature card below them is not among the choices.
@@ -254,6 +260,7 @@ impl Objects {
             Objects::Paid(_) => true,
             Objects::Other(objects)
             | Objects::ExceptThose(objects)
+            | Objects::ExceptThoseOf(objects, _)
             | Objects::Matching(objects, _) => objects.names_paid(),
             Objects::And(one, other) => one.names_paid() || other.names_paid(),
             Objects::LibraryTop { players, count } => players.names_paid() || count.names_paid(),
@@ -474,7 +481,8 @@ impl Objects {
             | Objects::CarriedYouControl
             | Objects::LibraryTop { .. }
             | Objects::RevealedBy(_)
-            | Objects::ExceptThose(_) => true,
+            | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..) => true,
             Objects::Matching(objects, filter) => {
                 objects.needs_a_resolution() || filter.needs_a_resolution()
             }

@@ -291,15 +291,20 @@ pub enum CastingOption {
         parts: &'static [CostPart],
     },
     /// "You may cast this spell as though it had flash if you [pay `parts`] as an additional cost
-    /// to cast it" ([CR 601.3c]): "If an effect allows a player to cast a spell as though it had
+    /// to cast it", or "if you pay [`cost`] more to cast it" ([CR 601.3c]): "If an effect allows a player to cast a spell as though it had
     /// flash only if an alternative or additional cost is paid, that player may begin to cast
     /// that spell as though it had flash." The cost buys the timing and nothing else, so it is
     /// paid exactly when nothing else lets the spell be cast now. While its caster could cast it
     /// as a sorcery, or something else gives it flash, it is cast without the cost and nothing is
-    /// asked. No later instruction reads whether it was paid. Molten Exhale beholds a Dragon.
+    /// asked. No later instruction reads whether it was paid. Molten Exhale beholds a Dragon, and
+    /// Harbinger of the Tides costs {2} more. The mana is part of the total cost, so what lowers
+    /// the spell's cost lowers it too, and a cast without paying the mana cost still pays it.
     ///
     /// [CR 601.3c]: https://yawgatog.com/resources/magic-rules/#R6013c
-    AdditionalForFlash { parts: &'static [CostPart] },
+    AdditionalForFlash {
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    },
     /// "You may cast this card from your graveyard by [`parts`] in addition to paying its other
     /// costs": the permission of an ability no keyword names, with the additional cost it
     /// asks for ([CR 118.8]): "Some spells and abilities have additional costs. An additional

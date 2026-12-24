@@ -48,7 +48,7 @@ use crate::fixed::Full;
 use crate::layout::{Large, Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{
-    AbilityRef, CastStep, Casting, ObjectRef, StackEntry, StackItem, State, TriggeredAbility,
+    AbilityRef, CastStep, Casting, Count, ObjectRef, StackEntry, StackItem, State, TriggeredAbility,
 };
 use crate::table::{Capability, GameTable};
 
@@ -370,9 +370,27 @@ fn counts_modes<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) 
         .is_some_and(|modal| modal.choose.up_to == Some(&Amount::ModesChosen))
 }
 
+/// Whether `of` copies the spell it triggers on for each instant and sorcery spell its controller
+/// cast before it ([`Amount::YourInstantsAndSorceriesCastBefore`]).
+#[cold]
+#[inline(never)]
+fn counts_own_instants_and_sorceries<L: Layout>(
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+) -> bool {
+    let mut counts = false;
+    crate::stack::trigger::ability(t, of).walk(&mut |node| {
+        counts |= matches!(
+            node,
+            vellum_card::Node::Amount(Amount::YourInstantsAndSorceriesCastBefore)
+        );
+    });
+    counts
+}
+
 /// The count carried by a cast trigger, in a game where one of the counts can be read: the
-/// times its replicate cost was paid, the modes chosen for the spell, or the spells cast before
-/// it. A mode chosen several times counts each time (see [CR 700.2d]): "If a particular mode is
+/// times its replicate cost was paid, the modes chosen for the spell, the instant and sorcery
+/// spells its controller cast before it, or the spells any player did. A mode chosen several times counts each time (see [CR 700.2d]): "If a particular mode is
 /// chosen multiple times, the spell is treated as if that mode appeared that many times in
 /// sequence."
 ///
@@ -394,6 +412,13 @@ pub(crate) fn cast_amount<L: Layout>(
         })
     } else if counts_modes(t, of) {
         Ok(L::Count::from(s.spell_modes(spell.slot).len()))
+    } else if t
+        .tally_place(Count::InstantsAndSorceriesCast, vellum_card::Span::ThisTurn)
+        .is_some()
+        && counts_own_instants_and_sorceries(t, of)
+    {
+        let you = of.controller.seat();
+        super::steps::own_instants_and_sorceries_before(s, t, you, spell)
     } else {
         super::steps::cast_before(s, t)
     }

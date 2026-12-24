@@ -122,6 +122,7 @@ impl From<CastingOption> for CastingName {
             }
             | CastingOption::AdditionalForFlash {
                 parts: [CostPart::Behold(_)],
+                ..
             } => CastingName::Behold,
             CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }

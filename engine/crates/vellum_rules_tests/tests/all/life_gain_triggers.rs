@@ -8,7 +8,7 @@
 use vellum_card::effect::build::{add_counters, sequence};
 use vellum_card::{
     Ability, Amount, CardDef, CounterKind, Effect, Face, Governed, Keywords, Objects, PlayerRules,
-    Players, Recipients, RuleChange, Trigger, Types, When,
+    Players, Recipients, Replacement, RuleChange, Trigger, Types, When,
 };
 
 use super::LAND;
@@ -111,6 +111,17 @@ static PYRE: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "If you would gain life, you gain that much life plus 1 instead."
+static ADDER: CardDef = vellum_card::definition::card(
+    "Test Adder",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::plus_life_gained(
+            Players::You,
+            1,
+        ))])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &LISTENER,
@@ -121,6 +132,7 @@ static CARDS: CardTable = CardTable::new(&[
     &BEAR,
     &LOCK,
     &PYRE,
+    &ADDER,
 ]);
 
 const DECK: &Decklist = &[
@@ -133,6 +145,7 @@ const DECK: &Decklist = &[
     (4, BEAR.name),
     (1, LOCK.name),
     (1, PYRE.name),
+    (1, ADDER.name),
 ];
 
 fn game() -> Game {
@@ -396,4 +409,64 @@ fn a_token_stack_of_lifelink_attackers_triggers_once_for_each_token() {
     assert_eq!(life(me), 26);
     // Six combat damage, then each trigger's two.
     assert_eq!(life(them), 20 - 6 - 3 * 2);
+}
+
+/// "You gain that much life plus 1" applies once to each life gain event ([CR 614.5]): "it gets
+/// only one opportunity to affect an event". One lifelink source is one event, however many
+/// recipients its damage has, whether or not a card of the game triggers on gaining life.
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+#[test]
+fn an_added_life_is_gained_once_for_each_lifelink_source() {
+    let mut g = Game::with(
+        &CARDS,
+        &[
+            (20, LAND.name),
+            (2, LIFELINKER.name),
+            (1, TRAMPLER.name),
+            (2, BEAR.name),
+            (1, ADDER.name),
+            (1, PYRE.name),
+        ],
+        Profile::EXACT,
+    );
+    mine(&mut g, ADDER.name);
+    let trampler = mine(&mut g, TRAMPLER.name);
+    let linkers = [LIFELINKER.name; 2].map(|name| mine(&mut g, name));
+    let bears = [BEAR.name; 2].map(|name| theirs(&mut g, name));
+    fight(
+        &mut g,
+        &[trampler, linkers[0], linkers[1]],
+        &[(bears[0], trampler), (bears[1], trampler)],
+    );
+    assert_eq!(g.s.player(g.me).life(), 20 + (6 + 1) + 2 * (2 + 1));
+}
+
+/// A spell with lifelink that damages a player and several creatures at once is one event, and
+/// an opponent's gain is not yours.
+#[test]
+fn an_added_life_is_gained_once_for_one_instructions_damage_and_only_by_you() {
+    let mut g = Game::with(
+        &CARDS,
+        &[
+            (20, LAND.name),
+            (3, BEAR.name),
+            (1, ADDER.name),
+            (1, PYRE.name),
+        ],
+        Profile::EXACT,
+    );
+    mine(&mut g, ADDER.name);
+    theirs(&mut g, BEAR.name);
+    mine(&mut g, BEAR.name);
+    let (me, them) = (g.me, g.them);
+    gain(&mut g, them, 4);
+    assert_eq!(g.s.player(them).life(), 24);
+    gain(&mut g, me, 0);
+    assert_eq!(g.s.player(me).life(), 20, "gaining no life is no event");
+    let pyre = g.give(me, PYRE.name, Zone::Hand);
+    g.main(me);
+    g.pick(cast(pyre));
+    g.pass_both();
+    assert_eq!(g.s.player(me).life(), 20 + 3 + 1);
 }

@@ -235,6 +235,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::StartingLife(_)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
+        | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked

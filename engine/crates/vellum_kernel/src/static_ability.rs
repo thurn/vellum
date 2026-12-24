@@ -195,6 +195,7 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::Matching(..)
         | Objects::And(..)
         | Objects::ExceptThose(_)
+        | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)
@@ -481,7 +482,9 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         | Amount::Speed(_)
         | Amount::StartingLife(_)
         | Amount::Tally(..)
-        | Amount::TimesResolvedThisTurn | Amount::SpellsCastBefore
+        | Amount::TimesResolvedThisTurn
+        | Amount::SpellsCastBefore
+        | Amount::YourInstantsAndSorceriesCastBefore
         | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked

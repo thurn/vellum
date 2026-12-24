@@ -254,8 +254,8 @@ fn share_control(share: Share, left: u64, input: &HudIn) -> Option<Vec<Element>>
 /// card just inside that edge, on a strip low enough to leave the rest of the card free. Both
 /// go above a card the opponent controls, at the top of the phone's table, and below one the
 /// viewer controls, towards the window's foot, so that neither stands over the middle of the
-/// table, where the prompt bar is. The share of a card narrower than a touch target stands
-/// beside the buttons instead (`share_off_card`).
+/// table, where the prompt bar is. The share of a card narrower than a touch target, or
+/// too short for one beside the strip, stands beside the buttons instead (`share_off_card`).
 fn edge_share(
     share: Share,
     left: u64,
@@ -365,10 +365,10 @@ fn edge_share(
     Some(vec![control, shown])
 }
 
-/// Where the share of a card narrower than a touch target stands, beside the steppers placed
-/// last. Such a card is pressed over its box and the whole margin around it (`PRESS_MARGIN`),
+/// Where the share of a card narrower than a touch target, or too short to hold one beside the
+/// share's strip, stands: beside the steppers placed last. Such a card is pressed over its box and the whole margin around it (`PRESS_MARGIN`),
 /// so a share on the card, or reaching past its edge, would leave it and a close neighbour
-/// without a target to press. `None` for a wider card, or where no place is clear.
+/// without a target to press. `None` for a larger card, or where no place is clear.
 fn share_off_card(
     input: &HudIn,
     slot: ObjectId,
@@ -378,7 +378,8 @@ fn share_off_card(
 ) -> Option<Rect> {
     let layout = input.placement_scene?;
     let card = layout.bounds(ElementId(u32::from(slot.0)))?;
-    if card.width >= target {
+    // The strip of a share is never thinner than `space::M`.
+    if card.width >= target && card.height - space::M > target {
         return None;
     }
     let control = *steppers.last()?;

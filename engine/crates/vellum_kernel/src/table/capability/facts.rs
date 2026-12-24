@@ -232,9 +232,11 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::Tally(_, tally, span)) => tally_capabilities(*tally, *span),
         // The spell's modes are counted where the spells cast before it are (`vellum_rules`'
         // `cast_amount`), which this capability gates.
-        Node::Amount(Amount::SpellsCastBefore | Amount::ModesChosen) => {
-            Capability::SpellsCast.bit()
-        }
+        Node::Amount(
+            Amount::SpellsCastBefore
+            | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::ModesChosen,
+        ) => Capability::SpellsCast.bit(),
         Node::Condition(Condition::AsCast(_)) => Capability::HeldAsCast.bit(),
         Node::Amount(Amount::TimesReplicated) => Capability::Replicate.bit(),
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
@@ -670,6 +672,8 @@ fn tally_reader<'a>(
             read_this_turn(reads, Count::CombatDamagerKinds);
         } else if let Node::Condition(Condition::FaceDownPlay(_)) = node {
             read_this_turn(reads, Count::FaceDownPlays);
+        } else if let Node::Amount(Amount::YourInstantsAndSorceriesCastBefore) = node {
+            read_this_turn(reads, Count::InstantsAndSorceriesCast);
         } else if let Node::Condition(Condition::BentAll(_)) = node {
             if !reads.contains(&(Count::Bends, Span::ThisTurn)) {
                 reads.push((Count::Bends, Span::ThisTurn));

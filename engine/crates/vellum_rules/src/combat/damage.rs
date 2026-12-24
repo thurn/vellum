@@ -37,6 +37,7 @@ pub(crate) mod split;
 
 pub(crate) use gathered::Gathered;
 pub(crate) use in_combat::dealt_in_combat;
+pub(super) use one_gain::counts_life_gains;
 pub(crate) use one_gain::{OneGain, dealt_in_all};
 use records::{note_damaged_by, note_dealt_damage};
 

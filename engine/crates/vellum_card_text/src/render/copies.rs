@@ -147,6 +147,10 @@ impl Ctx {
             Amount::Fixed(2) => " twice".to_owned(),
             Amount::Fixed(n) => format!(" {n} times"),
             Amount::X => " X times".to_owned(),
+            Amount::YourInstantsAndSorceriesCastBefore => {
+                " for each other instant and sorcery spell you've cast before it this turn"
+                    .to_owned()
+            }
             other @ (Amount::ThatMany
             | Amount::Carried
             | Amount::ThoseOf(_)

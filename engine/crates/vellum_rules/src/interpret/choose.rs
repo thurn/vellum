@@ -77,6 +77,7 @@ pub(super) fn about_instruction<L: Layout>(
         | Objects::And(..)
         | Objects::LibraryTop { .. }
         | Objects::ExceptThose(_)
+        | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
         | Objects::RevealedBy(_)

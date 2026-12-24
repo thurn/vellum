@@ -36,7 +36,9 @@ use super::targeted::{asks_crime, top_crime, top_targeted};
 pub(crate) use activate::begin_activate;
 pub(super) use activate::granter;
 use counts::count_spell;
-pub(crate) use counts::{cast_before, from_elsewhere, note_played};
+pub(crate) use counts::{
+    cast_before, from_elsewhere, note_played, own_instants_and_sorceries_before,
+};
 use coverage::{hit_casting_options, hit_graveyard_cast_coverage};
 pub(crate) use question::{decision, perform};
 

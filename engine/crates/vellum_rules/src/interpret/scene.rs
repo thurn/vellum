@@ -369,6 +369,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
             | Objects::WasAttachedToThis(_)
@@ -477,6 +478,9 @@ impl<L: Layout> Scene<'_, L> {
             Objects::LastOfThose => self.registers.outcome.last.into_iter().collect(),
             Objects::ExceptThose(objects) => {
                 self.objects(*objects) & !self.registers.outcome.objects
+            }
+            Objects::ExceptThoseOf(objects, players) => {
+                self.objects(*objects) & !self.those_controlled_by(*players)
             }
             Objects::LibraryTop { players, count } => self.library_top(*players, *count),
             // "A creature card from among them": the members of the set, as the set says them,

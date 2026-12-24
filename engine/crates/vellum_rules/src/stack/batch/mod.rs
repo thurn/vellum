@@ -184,7 +184,12 @@ fn resolve_linear<L: Layout>(
     }
 
     let replaces = s.replacing().unwrap_or_else(|| t.replaces_any());
+    // Gaining life asks only for the order of two effects that change the gain, which no batch of
+    // gains meets while all of them multiply or all of them add.
+    let gains_unasked =
+        matches!(*effect, Effect::GainLife { .. }) && crate::replacement::gains_in_any_order(s, t);
     if may_ask
+        && !gains_unasked
         && (!matches!(
             *effect,
             Effect::CreateTokens { .. }
@@ -220,7 +225,8 @@ fn resolve_linear<L: Layout>(
                     if total > 0 {
                         let life_amt =
                             L::Life::try_from_i64(total.cast_signed()).ok_or(Full::here())?;
-                        life::gain(&mut game, p, life_amt)?;
+                        let events = L::Count::try_from_u64(count).ok_or(Full::here())?;
+                        life::gain_apart(&mut game, p, life_amt, events)?;
                     }
                 }
             }

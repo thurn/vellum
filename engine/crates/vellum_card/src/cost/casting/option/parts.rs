@@ -153,6 +153,7 @@ impl CastingOption {
             | CastingOption::Buyback(cost)
             | CastingOption::Entwine { cost, .. }
             | CastingOption::Additional { cost, .. }
+            | CastingOption::AdditionalForFlash { cost, .. }
             | CastingOption::Multikicker(cost)
             | CastingOption::Squad(cost)
             | CastingOption::Keyed { cost, .. } => cost,
@@ -170,7 +171,6 @@ impl CastingOption {
             | CastingOption::Conspire
             | CastingOption::Evidence(_)
             | CastingOption::ReducingSacrifice { .. }
-            | CastingOption::AdditionalForFlash { .. }
             | CastingOption::Aftermath => ManaCost::NONE,
         }
     }
@@ -196,7 +196,7 @@ impl CastingOption {
             | CastingOption::Reduced { parts, .. }
             | CastingOption::Entwine { parts, .. }
             | CastingOption::Additional { parts, .. }
-            | CastingOption::AdditionalForFlash { parts }
+            | CastingOption::AdditionalForFlash { parts, .. }
             | CastingOption::FromGraveyard { parts, .. }
             | CastingOption::Kicker { parts, .. }
             | CastingOption::Replicate { parts, .. } => parts,

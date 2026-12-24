@@ -22,7 +22,7 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Queue, Small, Table};
 use crate::replacement::Prevented;
-use crate::replacement::event::{EventKind, Listens, Recipient, Sink};
+use crate::replacement::event::{EventKind, Listens, Recipient, ReplacementKind, Sink};
 use crate::stack::trigger::damage::{
     CombatTotals, SourceTotals, add_combat_dealt, add_source_dealt, match_combat_dealt,
     match_dealt_totals,
@@ -425,8 +425,10 @@ fn deal<L: Layout>(
     assigned: &[Assignment<L>],
 ) -> Result<(), Full> {
     // Only a game with a card that triggers on being dealt damage keeps each recipient's total,
-    // and only one with a card that triggers on gaining life keeps each source's lifelink.
-    if t.listens_anywhere().intersects(KEPT) {
+    // and only one with a card that triggers on gaining life, or replaces a gain, keeps each
+    // source's lifelink.
+    if t.listens_anywhere().intersects(KEPT) || t.replaces_any().replaces(ReplacementKind::LifeGain)
+    {
         return deal_totalled(s, t, sink, assigned);
     }
     deal_keeping(s, t, sink, assigned, &mut ())
@@ -437,8 +439,8 @@ const KEPT: Listens = Listens::event(EventKind::DealtDamage)
     .union(Listens::event(EventKind::LifeGained))
     .union(Listens::event(EventKind::DealtTotal));
 
-/// [`deal`] in a game with a card that triggers on being dealt damage or on gaining life: out
-/// of line, since it keeps each recipient's total and each lifelink source's damage, which a
+/// [`deal`] in a game with a card that triggers on being dealt damage or on gaining life, or that
+/// replaces a life gain: out of line, since it keeps each recipient's total and each lifelink source's damage, which a
 /// game without one never reads.
 #[cold]
 #[inline(never)]
@@ -450,10 +452,7 @@ fn deal_totalled<L: Layout>(
 ) -> Result<(), Full> {
     let mut kept = Totals {
         recipients: CombatTotals::<L>::default(),
-        gains: t
-            .listens_anywhere()
-            .hears(EventKind::LifeGained)
-            .then(Lifelinks::<L>::default),
+        gains: damage::counts_life_gains(t).then(Lifelinks::<L>::default),
         sources: t
             .listens_anywhere()
             .hears(EventKind::DealtTotal)
@@ -517,7 +516,7 @@ impl<L: Layout> Tally<L> for () {
 type Lifelinks<L> = <L as Layout>::Queue<(ObjectRef<L>, Seat, <L as Layout>::Count), 64>;
 
 /// Each recipient's total of a step's combat damage, and each lifelink source's damage when a
-/// card triggers on gaining life.
+/// card triggers on gaining life or replaces a gain.
 struct Totals<L: Layout> {
     recipients: CombatTotals<L>,
     gains: Option<Lifelinks<L>>,

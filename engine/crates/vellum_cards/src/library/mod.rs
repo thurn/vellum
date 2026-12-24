@@ -70,6 +70,7 @@ pub mod face_down;
 pub mod first_of_turn;
 pub mod first_time;
 pub mod forage;
+pub mod gains_and_surcharges;
 pub mod gift_targets;
 pub mod given_rules;
 pub mod granted_storm;
@@ -245,6 +246,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     forage::BY_CARD,
     gift_targets::BY_CARD,
     given_rules::BY_CARD,
+    gains_and_surcharges::BY_CARD,
     granted_storm::BY_CARD,
     entered_together::BY_CARD,
     entering_ways::BY_CARD,

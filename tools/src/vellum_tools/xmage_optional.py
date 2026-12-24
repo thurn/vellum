@@ -88,7 +88,8 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                     # "Mill three cards. You may put a land card from among them into your
                     # hand": one optional choice among the milled cards, no yes or no.
                     return (False, "setChoice")
-                if choose.get("objects") == "InZoneOf Graveyard":
+                # "Another permanent card" after a sacrifice (Deadly Brew) is a graveyard's too.
+                if choose.get("objects") in ("InZoneOf Graveyard", "ExceptThoseOf"):
                     # XMage asks for up to one graveyard card in a single choice.
                     return (False, "setChoice")
                 # XMage asks whether to return a permanent, then takes it from the

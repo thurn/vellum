@@ -78,22 +78,26 @@ impl Ctx {
         life: u8,
         cost: Cost,
     ) -> String {
-        let each = if let Amount::Counters(on, kind) = times {
-            if on == Objects::This {
+        let each = if times == Amount::Fixed(1) {
+            // "Each opponent loses 3 life unless that player ...".
+            None
+        } else if let Amount::Counters(on, kind) = times {
+            Some(if on == Objects::This {
                 // The instruction before put the counters on "it".
                 format!("for each {} counter on it", kind.name())
             } else {
                 self.for_each_counter(on, kind)
-            }
+            })
         } else {
-            format!("for each of {}", self.amount(times))
+            Some(format!("for each of {}", self.amount(times)))
         };
         let who = self.player(players);
         let actions = match cost.parts() {
             [CostPart::OneOf(alternatives)] => self.either(alternatives, false, false),
             _ => self.either(std::slice::from_ref(&cost), false, false),
         };
-        format!("{each}, {who} loses {life} life unless that player {actions}")
+        let each = each.map_or(String::new(), |each| format!("{each}, "));
+        format!("{each}{who} loses {life} life unless that player {actions}")
     }
 
     /// "Each opponent may sacrifice a nonland permanent of their choice or discard a card. Then

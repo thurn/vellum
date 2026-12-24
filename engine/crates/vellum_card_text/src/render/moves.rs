@@ -173,6 +173,13 @@ impl Ctx {
         } else {
             (*among, false)
         };
+        // "Return another permanent card from your graveyard to your hand", where the instruction
+        // before may have put one there.
+        let (among, another) = if let Objects::ExceptThoseOf(inner, &Players::You) = among {
+            (*inner, true)
+        } else {
+            (among, false)
+        };
         // "Return a permanent card from your graveyard to your hand": a choice, not a target.
         if let Objects::InZoneOf {
             zone: Zone::Graveyard,
@@ -189,9 +196,17 @@ impl Ctx {
             self.may |= optional;
             return Some(self.clause(*player, ("return", "returns"), |ctx| {
                 let kind = Kind::Card(None);
-                let noun = ctx.noun(filter, kind).indefinite(kind);
-                format!("{noun} from your graveyard to your hand")
+                let noun = ctx.noun(filter, kind);
+                let card = if another {
+                    format!("another {}", noun.singular(kind))
+                } else {
+                    noun.indefinite(kind)
+                };
+                format!("{card} from your graveyard to your hand")
             }));
+        }
+        if another {
+            return None;
         }
         let Objects::InZoneOf {
             zone: Zone::Battlefield,

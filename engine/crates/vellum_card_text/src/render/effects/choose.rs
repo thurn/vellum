@@ -134,7 +134,10 @@ impl Ctx {
 
 /// Whether `objects` are cards in the ability controller's own hand, library or graveyard.
 pub(super) fn own_cards(objects: Objects) -> bool {
-    if let Objects::Matching(objects, _) | Objects::ExceptThose(objects) = objects {
+    if let Objects::Matching(objects, _)
+    | Objects::ExceptThose(objects)
+    | Objects::ExceptThoseOf(objects, _) = objects
+    {
         return own_cards(*objects);
     }
     matches!(

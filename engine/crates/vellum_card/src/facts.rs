@@ -333,7 +333,7 @@ fn is_whole_own_library(objects: &Objects) -> bool {
     {
         return true;
     }
-    if let Objects::ExceptThose(objects) = objects {
+    if let Objects::ExceptThose(objects) | Objects::ExceptThoseOf(objects, _) = objects {
         return is_whole_own_library(objects);
     }
     false
@@ -649,8 +649,10 @@ fn objects_read(objects: &Objects) -> Quantities {
     {
         return Quantities::OWN_PERMANENTS;
     }
-    if let Objects::Matching(objects, _) | Objects::Other(objects) | Objects::ExceptThose(objects) =
-        objects
+    if let Objects::Matching(objects, _)
+    | Objects::Other(objects)
+    | Objects::ExceptThose(objects)
+    | Objects::ExceptThoseOf(objects, _) = objects
     {
         return objects_read(objects);
     }

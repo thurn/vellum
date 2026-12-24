@@ -110,6 +110,7 @@ impl Ctx {
             | Objects::RevealedBy(_)
             | Objects::LibraryTop { .. }
             | Objects::ExceptThose(_)
+            | Objects::ExceptThoseOf(..)
             | Objects::Everywhere(_)
             | Objects::This
             | Objects::Target(_)

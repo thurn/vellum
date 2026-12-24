@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Applies replacement effects to milling, life totals and flipping coins.
 
-use vellum_card::{Ability, Players, Replaced, Replacement, Rewrite, Span};
+use vellum_card::{Ability, ObjectAbility, Players, Replaced, Replacement, Rewrite, Span};
 use vellum_kernel::Number;
 
 use crate::continuous::layers;
@@ -11,9 +11,12 @@ use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::ReplacementKind;
-use crate::state::Count;
+use crate::state::{Count, State};
+use crate::table::GameTable;
+
+use super::tokens::{self, Candidate, Candidates, Change};
 
 /// The number of cards `player` mills where an instruction, a cost or dredge would have them
 /// mill `n` ([`Replacement::mills_plus`]). Each effect applies once to each player an
@@ -46,12 +49,13 @@ pub(crate) fn cards_milled<L: Layout>(
     })
 }
 
-/// The life `player` gains where something would have them gain `amount`
-/// ([`Replacement::multiplies_life_gained`]). Each source that would have a player gain life
+/// The life `player` gains where something would have them gain `amount`, as `events` separate
+/// gains of equal size at once ([`Replacement::multiplies_life_gained`],
+/// [`Replacement::plus_life_gained`]). Each source that would have a player gain life
 /// is an event of its own, damage dealt by a source with lifelink among them (see
 /// [CR 119.10]): "Such abilities are treated as though they are written, “If a source would
 /// cause [a player] to gain life, . . . .” If a player gains 0 life, no life gain event would
-/// occur, and these effects won’t apply." All of them multiply, so their order changes nothing.
+/// occur, and these effects won’t apply."
 ///
 /// [CR 119.10]: https://yawgatog.com/resources/magic-rules/#R11910
 #[inline]
@@ -59,25 +63,97 @@ pub(crate) fn life_gained<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     amount: L::Life,
+    events: L::Count,
 ) -> Result<L::Life, Full> {
     if !(game.table.replaces_any()).replaces(ReplacementKind::LifeGain) || amount <= L::Life::ZERO {
         return Ok(amount);
     }
-    let pick = |r: &Replacement| match *r {
+    gained(game, player, amount, events)
+}
+
+/// [`life_gained`] in a game with a card that replaces life gains. Each effect applies once to
+/// each event ([CR 614.5]): "A replacement effect doesn't invoke itself repeatedly; it gets only
+/// one opportunity to affect an event", so an effect that adds adds once for each of `events`.
+/// Where one multiplies and another adds, the player gaining the life chooses which applies
+/// first ([CR 616.1], [`tokens::choose`]). The events of one call are alike, so one order serves
+/// all of them.
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+/// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
+#[cold]
+#[inline(never)]
+fn gained<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: L::Life,
+    events: L::Count,
+) -> Result<L::Life, Full> {
+    layers::refresh(game.state, game.table, game.sink)?;
+    let mut life = amount.to_i64();
+    let mut applied = tokens::Applied::<L>::default();
+    loop {
+        let found = gain_changes(game.state(), game.table, player, applied.as_slice())?;
+        let Some(next) = tokens::choose(game.state, game.sink, player, found.as_slice())? else {
+            return L::Life::try_from_i64(life).ok_or_else(Full::here);
+        };
+        applied.push(Some((next.slot, next.ability)))?;
+        life = match next.change {
+            Change::Multiply(times) => life.checked_mul(times.into()),
+            Change::Plus(more) => (i64::from(more).checked_mul(events.to_i64()))
+                .and_then(|more| life.checked_add(more)),
+            Change::PlusToken(_) => Some(life),
+        }
+        .ok_or_else(Full::here)?;
+    }
+}
+
+/// Whether the order of the effects on the battlefield that change life gains never matters: all
+/// of them multiply, or all of them add. Then no player is asked for one, and several gains may be
+/// applied together ([`life_gained`] with more than one event).
+pub(crate) fn gains_in_any_order<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    if !t.replaces_any().replaces(ReplacementKind::LifeGainPlus) {
+        return true;
+    }
+    let pick = |_, _: &Ability, r: &Replacement| match *r {
         Replacement {
-            replaces: Replaced::GainLife(players),
-            rewrite: Rewrite::Multiply(times),
-        } => Some((players, times)),
+            replaces: Replaced::GainLife(_),
+            rewrite,
+        } => Some(matches!(rewrite, Rewrite::Plus(_))),
         _ => None,
     };
-    changed(
-        game,
-        player,
-        ReplacementKind::LifeGain,
-        pick,
-        amount,
-        |life, times| L::Life::try_from_i64(life.to_i64().checked_mul(times.into())?),
-    )
+    let mut adds =
+        super::replacements(s, t, ReplacementKind::LifeGain, pick).map(|(.., adds)| adds);
+    adds.next()
+        .is_none_or(|first| adds.all(|other| other == first))
+}
+
+/// The effects on the battlefield that change a life gain of `player` and are not among
+/// `applied`, in the order of the battlefield.
+fn gain_changes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    applied: &[Option<(L::Slot, ObjectAbility)>],
+) -> Result<Candidates<L>, Full> {
+    let pick = |slot, _: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::GainLife(players),
+            rewrite,
+        } if is_for(&players, player, s.controller(slot)) => Change::of(rewrite),
+        _ => None,
+    };
+    let mut found = Candidates::<L>::default();
+    for (slot, ability, a, change) in super::replacements(s, t, ReplacementKind::LifeGain, pick) {
+        if !applied.contains(&Some((slot, ability))) {
+            crate::coverage::hit(a);
+            found.push(Some(Candidate {
+                slot,
+                ability,
+                change,
+            }))?;
+        }
+    }
+    Ok(found)
 }
 
 /// The life `player` loses where something would have them lose `amount`

@@ -335,7 +335,9 @@ vellum_card::bit_kinds! {
         /// A move replacement that can apply to a permanent entering the battlefield
         /// (`vellum_card`'s `Replaced::Enters`, or `Replaced::PutInto` the battlefield), so
         /// that one of a graveyard only, as "exile it instead", leaves entering alone. Each
-        /// such card also has [`ReplacementKind::Move`].
+        /// such card also has [`ReplacementKind::Move`]. A replacement of how a permanent enters that
+        /// counts the permanents already there ("for each Angel you already control") has this
+        /// kind without that one, so that like abilities creating tokens resolve one after another.
         Entry,
         /// Milling (`vellum_card`'s `Replaced::Mill`).
         Mill,
@@ -359,6 +361,11 @@ vellum_card::bit_kinds! {
         /// Losing life, to an effect, to damage or by paying it (`vellum_card`'s
         /// `Replaced::LoseLife`).
         LifeLoss,
+        /// Gaining more life by an amount added (`vellum_card`'s `Replaced::GainLife` with
+        /// `Rewrite::Plus`), which can compete with an effect that multiplies the gain, so the
+        /// player gaining the life may have to choose which applies first. Each such card also has
+        /// [`ReplacementKind::LifeGain`].
+        LifeGainPlus,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

@@ -57,6 +57,7 @@ static FLARE: CardDef = card(
         types: Types::SORCERY,
         cost: ManaCost::generic(1),
         casting: &[CastingOption::AdditionalForFlash {
+            cost: ManaCost::NONE,
             parts: &[CostPart::behold(&DRAGON)],
         }],
         abilities: &[Ability::spell().effect(&gain_life(you(), 1))],

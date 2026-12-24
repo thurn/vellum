@@ -90,6 +90,11 @@ pub(super) fn count_spell<L: Layout>(
     {
         s.count(t, Count::SpellsCastFromHand, controller)?;
     }
+    if (t.tally_place(Count::InstantsAndSorceriesCast, vellum_card::Span::ThisTurn)).is_some()
+        && t.def(card).face(face).is_instant_or_sorcery()
+    {
+        s.count(t, Count::InstantsAndSorceriesCast, controller)?;
+    }
     if t.can(Capability::HeldAsCast) {
         remember_held(s, t, controller, object.slot, card, face)?;
     }
@@ -166,4 +171,45 @@ pub(crate) fn cast_before<L: Layout>(s: &State<L>, t: &GameTable) -> Result<L::C
             .to_i64();
     }
     L::Count::try_from_i64((total - 1).max(0)).ok_or(Full::here())
+}
+
+/// The number of instant and sorcery spells `player` cast this turn before `spell`, which has just
+/// become cast and was counted with them if it is one of theirs, for "copy it for each other
+/// instant and sorcery spell you've cast before it this turn"
+/// ([`vellum_card::Amount::YourInstantsAndSorceriesCastBefore`]). A copy is never counted (see
+/// [CR 707.10]): "a copy of a spell isn’t cast". Out of line: only a game with a card that counts
+/// them comes here.
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the spell was cast as, which is what was counted"
+)]
+pub(crate) fn own_instants_and_sorceries_before<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: crate::state::ObjectRef<L>,
+) -> Result<L::Count, Full> {
+    let cast = s
+        .counted(
+            t,
+            Count::InstantsAndSorceriesCast,
+            vellum_card::Span::ThisTurn,
+            player,
+        )
+        .to_i64();
+    let its = s
+        .stack()
+        .iter()
+        .find(|entry| (entry.spell()).is_some_and(|on_stack| s.object_ref(on_stack.slot) == spell));
+    let counted = its.is_some_and(|entry| {
+        entry.controller() == player
+            && t.def(entry.card())
+                .face(entry.face())
+                .is_instant_or_sorcery()
+    });
+    L::Count::try_from_i64((cast - i64::from(counted)).max(0)).ok_or(Full::here())
 }

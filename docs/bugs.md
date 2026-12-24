@@ -6762,3 +6762,12 @@ was not found and fixed in the same session. Newest first.
   permission for a face with no mana cost. Guard:
   `a_card_with_no_mana_cost_is_cast_for_flashback_zero_only` in
   `engine/crates/vellum_rules_tests/tests/all/no_mana_cost.rs`.
+
+- Many identical "you gain 1 life" triggers that resolved together counted as
+  one life gain, so with a thousand Soul Warden triggers an ability that
+  triggers whenever you gain life triggered once instead of a thousand times.
+  The batch gained its whole total as one event. It now gains it as one event
+  for each trigger (`gain_apart` in
+  `engine/crates/vellum_rules/src/game/life.rs`). Guard:
+  `every_trigger_of_a_batch_is_a_life_gain_event` in
+  `engine/crates/vellum_rules_tests/tests/all/batched_triggers/events_apart.rs`.

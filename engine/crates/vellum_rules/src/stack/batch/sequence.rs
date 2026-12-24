@@ -202,7 +202,8 @@ fn apply_linear_step<L: Layout>(
                 let total = a.saturating_mul(k).min(headroom);
                 if total > 0 {
                     let life_amt = L::Life::try_from_i64(total.cast_signed()).ok_or(Full::here())?;
-                    life::gain(game, p, life_amt)?;
+                    let events = L::Count::try_from_u64(k).ok_or(Full::here())?;
+                    life::gain_apart(game, p, life_amt, events)?;
                 }
             }
         }
