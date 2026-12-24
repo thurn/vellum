@@ -111,13 +111,22 @@ def ability(
     activation = node.take("cost")
     duration = node.take("duration")
     child = node.take("sub_ability")
-    counts = target_counts(
-        node.take("multi_target"),
-        node.take("optional_targeting", False),
-        node.take("distribute"),
-    )
+    several = node.take("multi_target")
+    up_to_one = node.take("optional_targeting", False)
+    divided = node.take("distribute")
     body = Node(node.take("effect"), "effect")
     effect_type = body.fields.get("type")
+    # The bridge module is imported when a translation runs, as it imports this package.
+    from .bridge.b14_unless import one_reflexive, own_optional_targeting
+
+    up_to_one = own_optional_targeting(
+        up_to_one,
+        effect_type,
+        child,
+        node.fields.get("description") or build.description,
+    )
+    child = one_reflexive(child, build.description)
+    counts = target_counts(several, up_to_one, divided)
     scope = node.take("player_scope")
     description = node.take("description")
     if isinstance(description, str) and description:

@@ -90,5 +90,9 @@ def test_it_beside_a_triggering_land_is_refused() -> None:
     }
 
 
-def test_a_creature_named_after_a_payment_is_refused() -> None:
-    assert rejection("Skyrider Patrol") == {"target:ParentTarget@NoTarget"}
+def test_a_creature_named_after_a_payment_is_the_reflexive_target() -> None:
+    drafted = expression("Skyrider Patrol")
+    assert drafted.count("Trigger::REFLEXIVE") == 1
+    assert (
+        "add_counters(target(), CounterKind::PlusOne, 1), modify(target()," in drafted
+    )

@@ -95,9 +95,11 @@ def body(link: Node, build: Build) -> str:
     return f"sequence(&[{', '.join(drafted.effects)}])"
 
 
-def copies_for_payer(chain: list[Node]) -> None:
+def copies_for_payer(chain: list[Node], build: Build) -> None:
     """Rejects a payment whose sub-ability copies the spell: the copy's controller is the
     payer, who may be another player (Chain Lightning)."""
+    if "you may " in build.description.lower():
+        return
     for first, then in zip(chain, chain[1:], strict=False):
         effect = first.fields.get("effect")
         following = then.fields.get("effect")
@@ -116,7 +118,7 @@ def copies_for_payer(chain: list[Node]) -> None:
 def pay_cost(chain: list[Node], build: Build) -> str | None:
     """`sequence(&[may_pay(..), if_then(if_you_do(), &..)])`, its "When you do" form, or
     `unless(&.., Players::You, ..)`, for a chain that begins with a `PayCost`."""
-    copies_for_payer(chain)
+    copies_for_payer(chain, build)
     head = chain[0]
     effect = head.fields.get("effect")
     if not isinstance(effect, dict) or cast(Json, effect).get("type") != "PayCost":
@@ -160,6 +162,13 @@ def pay_cost(chain: list[Node], build: Build) -> str | None:
             f"sequence(&[{constructor}(you(), {cost}), "
             f"reflexive(Condition::Did, {index})])"
         )
+    not_done = cast(Json, condition).get("condition") if kind == "Not" else None
+    if not_done == {"type": "IfYouDo"}:
+        says(build, f"you may {words}. If you don't, ")
+        return (
+            f"sequence(&[{constructor}(you(), {cost}), "
+            f"if_then(Condition::Not(&Condition::Did), &{body(then, build)})])"
+        )
     if kind == "IfYouDont":
         says(build, f"unless you {words}")
         unless_cost = f"Cost::mana({cost})" if constructor == "may_pay" else cost
@@ -193,9 +202,19 @@ def payment_triggers(
         effect = cast(Json, execute).get("effect")
         if not isinstance(effect, dict) or cast(Json, effect).get("type") != "PayCost":
             continue
-        if node.fields.get("optional") is not True:
+        offered = cast(Json, execute).get("optional") is True
+        # A payment to copy the spell is the "may" though the trigger has no flag.
+        following = cast(Json, execute).get("sub_ability")
+        then = (
+            cast(Json, following).get("effect") if isinstance(following, dict) else None
+        )
+        if node.fields.get("optional") is not True and (
+            not isinstance(then, dict) or cast(Json, then).get("type") != "CopySpell"
+        ):
             continue
-        if cast(Json, execute).get("optional") is not True:
+        if node.fields.get("optional") is not True and not offered:
+            continue
+        if not offered:
             raise Unsupported(
                 "PayCost: an optional trigger whose payment is not optional",
                 "trigger.optional",

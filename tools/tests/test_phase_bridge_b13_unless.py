@@ -1,5 +1,6 @@
 """Phase's `unless_pay`, read as `Effect::Unless`."""
 
+import copy
 import json
 from pathlib import Path
 
@@ -14,13 +15,13 @@ FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b13-unless.js
 CARDS: dict[str, dict[str, object]] = json.loads(FIXTURE.read_text())
 
 
-def draft(card: str, field: str, index: int = 0) -> str:
-    """The expression of the card's `index`th trigger or ability."""
-    raw = CARDS[card]
+def draft(card: str, field: str, raw: dict[str, object] | None = None) -> str:
+    """The expression of the card's first trigger or ability."""
+    raw = raw or CARDS[card]
     lines = str(raw["oracle_text"]).split("\n")
     context = render_diff.context_of(card, [card], False)
     entry = shapes.card(dict(raw), lines, context)
-    node = cast(list[object], entry[field])[index]
+    node = cast(list[object], entry[field])[0]
     build = Build(oracle_lines=lines, card_type=entry["card_type"])
     if field == "triggers":
         return phase_draft.triggers.read(node, build)[-1].expression()
@@ -93,19 +94,10 @@ def test_any_player_paying_is_rejected() -> None:
     assert rejected("Nakaya Shade", "abilities") == "unless_pay.payer:AllPlayers"
 
 
-def test_sacrificing_another_is_rejected() -> None:
-    assert (
-        rejected("Apocalypse Demon", "triggers") == "unless_pay.cost:Sacrifice.another"
-    )
-
-
-def test_returning_to_hand_is_rejected() -> None:
-    assert rejected("Dromar's Cavern", "triggers") == "unless_pay.cost:ReturnToHand"
-
-
-def test_a_random_discard_is_rejected() -> None:
-    assert rejected("Balduvian Horde", "triggers") == "unless_pay.cost:Discard.random"
-
-
-def test_sacrificing_two_is_rejected() -> None:
-    assert rejected("Cosmic Larva", "triggers") == "unless_pay.cost:Sacrifice.count"
+def test_a_cost_no_reader_knows_is_rejected() -> None:
+    changed = copy.deepcopy(CARDS["Cosmic Larva"])
+    trigger = cast(list[dict[str, dict[str, object]]], changed["triggers"])[0]
+    trigger["unless_pay"]["cost"] = {"type": "NoSuchKind"}
+    with pytest.raises(Unsupported) as raised:
+        draft("Cosmic Larva", "triggers", changed)
+    assert raised.value.node_kind == "unless_pay.cost:NoSuchKind"
