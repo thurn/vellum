@@ -15,7 +15,11 @@ static WARRIOR: CardDef = Token::WarriorToken.card();
 
 pub static CARD: CardDef = Printed::ReigningVictor
     .abilities(&[
-        Ability::mobilize(&sequence(&Ability::mobilize_steps(Amount::Fixed(1), 1, &WARRIOR))),
+        Ability::mobilize(&sequence(&Ability::mobilize_steps(
+            Amount::Fixed(1),
+            1,
+            &WARRIOR,
+        ))),
         Ability::mobilize_sacrifice(),
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::creature())
