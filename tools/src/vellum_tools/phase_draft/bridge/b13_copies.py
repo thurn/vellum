@@ -74,7 +74,7 @@ def changes_of(value: object) -> list[str]:
                 raise Unsupported(f"{COPY}: colors", f"{COPY}:SetColor")
             words = [f"Colors::{str(color).upper()}" for color in colors]
             union = words[0] + "".join(f".union({word})" for word in words[1:])
-            changes.append(f"CopyChange::Colors(ColorWords::new({union}))")
+            changes.append(f"CopyChange::Colors(vellum_card::ColorWords::new({union}))")
         elif kind == "SetName":
             node.take("type")
             name = node.take("name")

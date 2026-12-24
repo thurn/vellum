@@ -1,6 +1,6 @@
 //! Neighbours of a look at the top of a library ([`Effect::Dig`]).
 
-use vellum_card::{Amount, Choose, Condition, Effect, Players, PutTo, Taken, Types};
+use vellum_card::{Amount, Choose, Condition, Effect, Filter, Players, PutTo, Taken, Types};
 
 use super::super::super::operands::{amounts_matching, conditions_matching, recipients};
 use super::super::super::targets::{Scope, filters_matching};
@@ -77,6 +77,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 add(Kind::SearchFilter, name, build(changed));
             }
         }
+        Taken::OneOfEach(filter, to) => one_of_each(*filter, to, &with_take, add),
         // Hideaway's one card is its keyword's, and every other count is the card's.
         Taken::FaceDown(n) if library.is_some() => {
             for n in costs::unsigned(n).filter(|&n| n >= 1) {
@@ -108,6 +109,27 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         |player, look| dig(player, library, look, take),
         add,
     );
+}
+
+/// The kinds of a [`Taken::OneOfEach`] changed, and one card of any of them in place of one of
+/// each.
+fn one_of_each(
+    filter: Filter,
+    to: PutTo,
+    with_take: &impl Fn(Taken) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |filter| with_take(Taken::OneOfEach(leak(filter), to));
+    for (name, changed) in filters_matching(filter, Scope::Card, &|f| accepted(build(f))) {
+        add(Kind::SearchFilter, name, build(changed));
+    }
+    let one = with_take(Taken::ChooseRevealed(leak(Choose {
+        count: 1,
+        up_to: true,
+        filter,
+        to,
+    })));
+    add(Kind::Amount, "one card of any kind".to_owned(), one);
 }
 
 /// Changes which revealed cards may be picked, and picks among cards that are only looked at

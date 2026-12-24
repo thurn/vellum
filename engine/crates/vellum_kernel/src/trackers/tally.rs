@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Reads the per-turn counts that `vellum_card`'s `Amount::Tally` names.
 
-use vellum_card::{Comparison, Players, Span, Tally};
+use vellum_card::{Comparison, ManaColor, Players, Span, Tally};
 
 use super::{Count, TurnFlag};
 use crate::ids::Seat;
@@ -39,6 +39,7 @@ impl Count {
             Tally::ExhaustActivations => Some(Count::ExhaustActivations),
             Tally::CreaturesExiled => Some(Count::CreaturesExiled),
             Tally::SpellsCastFromHand => Some(Count::SpellsCastFromHand),
+            Tally::NoncombatDamage(color) => Count::noncombat_damage(color),
             Tally::PermanentsLeft
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
@@ -46,6 +47,25 @@ impl Count {
             | Tally::PlayedFromElsewhere
             | Tally::EnteredMatching(_)
             | Tally::SpellsCastMatching(_) => None,
+        }
+    }
+}
+
+impl Count {
+    /// The count of the noncombat damage dealt by sources of `color`, or `None` for colorless,
+    /// which is no color (see [CR 105.1]): "There are five colors in the Magic game: white, blue,
+    /// black, red, and green."
+    ///
+    /// [CR 105.1]: https://yawgatog.com/resources/magic-rules/#R1051
+    #[inline]
+    pub const fn noncombat_damage(color: ManaColor) -> Option<Count> {
+        match color {
+            ManaColor::White => Some(Count::NoncombatDamageWhite),
+            ManaColor::Blue => Some(Count::NoncombatDamageBlue),
+            ManaColor::Black => Some(Count::NoncombatDamageBlack),
+            ManaColor::Red => Some(Count::NoncombatDamageRed),
+            ManaColor::Green => Some(Count::NoncombatDamageGreen),
+            ManaColor::Colorless => None,
         }
     }
 }
@@ -77,6 +97,7 @@ impl TurnFlag {
             | Tally::CardsLeftGraveyard
             | Tally::ArtifactsEntered
             | Tally::CombatDamageTaken
+            | Tally::NoncombatDamage(_)
             | Tally::ExhaustActivations
             | Tally::CreaturesEntered
             | Tally::SpellsCastFromHand
@@ -101,6 +122,8 @@ impl<L: Layout> State<L> {
         }
         match Count::of_tally(tally) {
             Some(count) => self.counted(t, count, span, player).to_i64(),
+            // Of colorless sources, which the definition check refuses.
+            None if matches!(tally, Tally::NoncombatDamage(_)) => 0,
             None => i64::from(self.tally_happened(t, tally, span, player)),
         }
     }

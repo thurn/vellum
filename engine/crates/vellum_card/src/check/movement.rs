@@ -44,8 +44,10 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         Effect::Meld(_) | Effect::CumulativeUpkeep => Some(&Objects::This),
         // Ward, unpaid, counters the spell or ability that targeted.
         Effect::OnStack(crate::StackEffect::Ward) => Some(&Objects::TriggeredOn),
-        // Changing a target moves nothing.
-        Effect::OnStack(crate::StackEffect::ChangeTargets { .. })
+        // Changing a target and giving a spell rebound move nothing.
+        Effect::OnStack(
+            crate::StackEffect::ChangeTargets { .. } | crate::StackEffect::GainsRebound(_),
+        )
         | Effect::Sequence(_)
         | Effect::RollDie(crate::Roll { .. })
         | Effect::If { .. }
@@ -365,6 +367,19 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         // The cards are taken from among those looked at, none kept back for the top.
         (Taken::ExiledOneOfEachType | Taken::ChooseRevealed(_), _) if *top > 0 => {
             Err(Malformed::Dig)
+        }
+        // One card for each of two or more kinds, all to one place where nothing more is asked.
+        (Taken::OneOfEach(filter, to), _) => {
+            let kinds = matches!(filter, Filter::AnyOf([_, _, ..]));
+            let place = matches!(
+                to,
+                PutTo::Battlefield { .. } | PutTo::Hand { reveal: false }
+            );
+            if *top == 0 && kinds && place {
+                Ok(())
+            } else {
+                Err(Malformed::Dig)
+            }
         }
         // A card revealed is not revealed again, and none is offered the battlefield alone.
         (

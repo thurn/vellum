@@ -310,6 +310,10 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::LifeGain;
             }
+            (Replaced::LoseLife(players), Rewrite::Multiply(n)) if n > 1 => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::LifeLoss;
+            }
             (Replaced::CoinFlips { players, .. }, Rewrite::WinFlips) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::CoinFlips;
@@ -332,6 +336,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             (
                 Replaced::Damage(matching),
                 Rewrite::PlusAmount(_)
+                | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
                 | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
             ) => {
@@ -413,6 +418,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Replaced::Tokens { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
+                | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::Counters { .. },
                 Rewrite::None
@@ -440,6 +446,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusAmount(_)
+                | Rewrite::AtLeast(_)
                 | Rewrite::PlusToken(_)
                 | Rewrite::WinFlips
                 | Rewrite::Madness

@@ -1,6 +1,6 @@
 //! Prelude functions that compose the card vocabulary.
 
-use crate::continuous::{DamageMatch, Replaced, Replacement, Rewrite};
+use crate::continuous::{Replacement, Rewrite};
 use crate::effect::build::{
     choose, exists, its_controller, permanents, return_to_hand, sequence, unless_pays,
 };
@@ -11,6 +11,9 @@ use crate::{
     Modification, Objects, PlayerRules, Players, Prompt, Purpose, PutOnto, RuleChange, Span,
     SpecIx, Subtype, SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
 };
+
+mod damage;
+pub use damage::{damage_at_least, damage_plus, damage_times};
 
 /// The creature subtype and the printed 0/0 black Army token for an amass instruction.
 #[derive(Clone, Copy, Debug)]
@@ -670,32 +673,6 @@ const fn drain(n: u8) -> [Effect; 2] {
 pub const fn drain_each_opponent(n: u8) -> Effect {
     assert!(n >= 1 && n <= DRAIN_MOST, "a drain runs from 1 to 5");
     Effect::Sequence(&DRAINS[n as usize])
-}
-
-/// "If [a source the match accepts] would deal damage [to the recipients it accepts], it deals
-/// that much damage plus N instead" ([`Replaced::Damage`] with [`Rewrite::Plus`]), as Torbran,
-/// Thane of Red Fell's "If a red source you control would deal damage to an opponent or a
-/// permanent an opponent controls, it deals that much damage plus 2 instead." and Artist's
-/// Talent's third level's "noncombat damage" say. Each recipient of divided or combat damage
-/// gets its own N.
-pub const fn damage_plus(matching: &'static DamageMatch, n: u8) -> Replacement {
-    Replacement {
-        replaces: Replaced::Damage(matching),
-        rewrite: Rewrite::Plus(n),
-    }
-}
-
-/// "If [a source the match accepts] would deal damage to [the recipients it accepts], it deals
-/// double (triple) that damage to that permanent or player instead" ([`Replaced::Damage`] with
-/// [`Rewrite::Multiply`]), as Fiery Emancipation's "If a source you control would deal damage
-/// to a permanent or player, it deals triple that damage to that permanent or player instead."
-/// and Twinflame Tyrant's and City on Fire's say. Furnace of Rath's, of any source, is
-/// [`Replacement::multiplies_damage`].
-pub const fn damage_times(matching: &'static DamageMatch, n: u8) -> Replacement {
-    Replacement {
-        replaces: Replaced::Damage(matching),
-        rewrite: Rewrite::Multiply(n),
-    }
 }
 
 /// "If you gained N or more life this turn" (Silversmote Ghoul's 3, Resplendent Angel's 5),

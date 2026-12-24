@@ -118,6 +118,7 @@ pub mod target_words;
 pub mod targets_and_piles;
 pub mod targets_filter;
 pub mod targets_together;
+pub mod temples;
 pub mod this_way;
 pub mod tokens;
 pub mod tokens_pay;
@@ -259,6 +260,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     tallies::BY_CARD,
     target_amounts::BY_CARD,
     target_words::BY_CARD,
+    temples::BY_CARD,
     this_way::BY_CARD,
     permanent_statics::BY_CARD,
     turn_facts::BY_CARD,

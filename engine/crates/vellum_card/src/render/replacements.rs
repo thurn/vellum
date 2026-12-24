@@ -79,7 +79,10 @@ impl Ctx {
             }
             (_, Rewrite::EntersTapped) => vec![format!("{this} enters tapped")],
             (
-                Replaced::Mill(_) | Replaced::GainLife(_) | Replaced::CoinFlips { .. },
+                Replaced::Mill(_)
+                | Replaced::GainLife(_)
+                | Replaced::LoseLife(_)
+                | Replaced::CoinFlips { .. },
                 Rewrite::Plus(_) | Rewrite::Multiply(_) | Rewrite::WinFlips,
             )
             | (Replaced::Tokens { .. }, Rewrite::PlusToken(_))
@@ -215,6 +218,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::PlusAmount(amount)) => {
                 vec![self.replaced_damage(*matching, super::prevention::Dealt::PlusAmount(*amount))]
             }
+            (Replaced::Damage(matching), Rewrite::AtLeast(amount)) => {
+                vec![self.replaced_damage(*matching, super::prevention::Dealt::AtLeast(*amount))]
+            }
             (Replaced::Damage(matching), Rewrite::PreventAll) => vec![self.prevented(*matching)],
             (Replaced::Damage(matching), Rewrite::PreventAndMill(players)) => {
                 vec![self.prevented_to_mill(*matching, players)]
@@ -261,6 +267,7 @@ impl Ctx {
                 | Replaced::Tokens { .. }
                 | Replaced::Mill(_)
                 | Replaced::GainLife(_)
+                | Replaced::LoseLife(_)
                 | Replaced::CoinFlips { .. }
                 | Replaced::Counters { .. },
                 Rewrite::None
@@ -273,6 +280,7 @@ impl Ctx {
                 | Rewrite::Dredge(_)
                 | Rewrite::Multiply(_)
                 | Rewrite::PlusAmount(_)
+                | Rewrite::AtLeast(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusToken(_)
                 | Rewrite::EntersUntapped
@@ -483,6 +491,7 @@ impl Ctx {
             | Replaced::DamageTo(_)
             | Replaced::Mill(_)
             | Replaced::GainLife(_)
+            | Replaced::LoseLife(_)
             | Replaced::CoinFlips { .. }
             | Replaced::DamageToThis => String::new(),
         }
@@ -676,6 +685,7 @@ impl Count {
             Rewrite::Multiply(n) => Count::Multiply(n),
             Rewrite::Plus(n) => Count::Plus(n),
             Rewrite::PlusAmount(_)
+            | Rewrite::AtLeast(_)
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)

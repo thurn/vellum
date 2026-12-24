@@ -9,7 +9,7 @@ use crate::filter::Filter;
 
 use super::super::amounts::{has_done, span_words};
 use super::super::filters::Kind;
-use super::super::words::{how_many, with_article};
+use super::super::words::{how_many, mana_color, with_article};
 use super::Ctx;
 
 /// Whether a comparison with `n` asks that the tally happened (`Some(true)`), that it didn't
@@ -241,6 +241,10 @@ impl Ctx {
                 "{who} {} dealt {life} combat damage {when}",
                 if you { "were" } else { "was" }
             ),
+            Tally::NoncombatDamage(color) => format!(
+                "{} sources {who} controlled dealt {life} noncombat damage {when}",
+                mana_color(color)
+            ),
             Tally::CreaturesDied if who == "a player" => format!("{many} creatures died {when}"),
             Tally::CreaturesDied => format!(
                 "{many} creatures died under {} control {when}",
@@ -395,6 +399,10 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             "{who} {} dealt combat damage {when}",
             if you { "were" } else { "was" }
         ),
+        Tally::NoncombatDamage(color) => format!(
+            "a {} source {who} controlled dealt noncombat damage {when}",
+            mana_color(color)
+        ),
         Tally::PlayedFromElsewhere => format!(
             "{who} played a land or cast a spell {when} from anywhere other than {} hand",
             if you { "your" } else { "their" }
@@ -439,6 +447,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::NonlandsLeft
         | Tally::DealtDamage
         | Tally::CombatDamageTaken
+        | Tally::NoncombatDamage(_)
         | Tally::CardsLeftGraveyard
         | Tally::LandsEntered
         | Tally::ArtifactsEntered

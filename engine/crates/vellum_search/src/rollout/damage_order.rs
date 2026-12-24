@@ -1,13 +1,17 @@
 //! The rollout policy's answer to the affected player's choice of which modifier of damage
 //! applies next ([`Purpose::Replace`] among a prevention shield, a multiplier such as Furnace
-//! of Rath's and an addition such as Torbran, Thane of Red Fell's).
+//! of Rath's, an addition such as Torbran, Thane of Red Fell's and a minimum such as Ojer Axonil,
+//! Deepest Might's).
 //!
 //! A pick among objects is scored by their value, which says nothing of the damage each order
 //! deals. The policy takes the order that deals the least damage to the deciding player or
 //! their permanent, which it can tell from the kinds of modifier alone: a shield's card first,
-//! then a multiplier, then an addition. Preventing before multiplying never deals more
+//! then a multiplier, then an addition, then a minimum. Preventing before multiplying never deals
+//! more
 //! (`(a - s) * n <= a * n - s`), nor before adding, and multiplying before adding never deals
-//! more (`a * n + k <= (a + k) * n`). It reads only the objects offered, which are public.
+//! more (`a * n + k <= (a + k) * n`). Raising the damage to a minimum last never deals more than
+//! multiplying or adding after it (`max(a * n, m) <= max(a, m) * n`). It reads only the objects
+//! offered, which are public.
 //!
 //! [`Purpose::Replace`]: vellum_engine::card::Purpose::Replace
 
@@ -19,7 +23,7 @@ use super::policy::Policy;
 
 impl<L: Layout> Policy<'_, L> {
     /// Whether `d` asks which modifier of damage applies next: a replacement choice among
-    /// objects, one of them a permanent whose static ability multiplies or adds to damage.
+    /// objects, one of them a permanent whose static ability multiplies, adds to or raises damage.
     pub(super) fn orders_damage(&self, d: &Decision<L>) -> bool {
         d.prompt.purpose == Purpose::Replace
             && (0..d.len()).filter_map(|i| u16::try_from(i).ok()).any(|i| {
@@ -34,7 +38,8 @@ impl<L: Layout> Policy<'_, L> {
             let slot = c.object()?;
             Some(match self.damage_change(slot) {
                 // A permanent that counts what it prevents gets the most counters last.
-                Some(Rewrite::PreventAndAddCounters(_)) => -1,
+                Some(Rewrite::PreventAndAddCounters(_)) => -2,
+                Some(Rewrite::AtLeast(_)) => -1,
                 None => 3,
                 // It deals nothing, but has the player mill what a shield did not prevent.
                 Some(Rewrite::PreventAndMill(_)) => 2,
@@ -63,6 +68,7 @@ impl<L: Layout> Policy<'_, L> {
                     rewrite @ (Rewrite::Multiply(_)
                     | Rewrite::PlusAmount(_)
                     | Rewrite::Plus(_)
+                    | Rewrite::AtLeast(_)
                     | Rewrite::PreventAndMill(_)),
                 )
                 | (Replaced::DamageToThis, rewrite @ Rewrite::PreventAndAddCounters(_)) => {

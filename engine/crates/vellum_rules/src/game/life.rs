@@ -125,6 +125,9 @@ pub fn lose<L: Layout>(game: &mut Game<'_, L>, player: Seat, amount: L::Life) ->
     if !rule_change::life_can_change(game.state, game.table, player) {
         return Ok(());
     }
+    // "If an opponent would lose life, they lose twice that much life instead", after the test of
+    // whether the player can lose life at all.
+    let amount = crate::replacement::life_lost(game, player, amount)?;
     let e = game.state.lose_life(player, amount)?;
     note_life_lost(game.state, game.table, player, amount)?;
     game.settle(e)

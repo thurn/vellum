@@ -311,6 +311,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::PlusAmount(_)
+            | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EnterAsCopy { .. } => true,

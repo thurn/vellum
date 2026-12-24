@@ -14,8 +14,8 @@
 use std::cell::Cell;
 
 use vellum_engine::card::{
-    AbilityKind, Amount, Behavior, CardDef, Choose, Effect, Face, Found, Modification, Objects,
-    Players, PutTo, Recipients, Taken, TriggerEvent, Types,
+    AbilityKind, Amount, Behavior, CardDef, Choose, Effect, Face, Filter, Found, Modification,
+    Objects, Players, PutTo, Recipients, Taken, TriggerEvent, Types,
 };
 use vellum_engine::{TurnPhase, Zone};
 
@@ -384,6 +384,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
             _,
         ) => i16::from(count),
         Taken::MayTakeRevealed(_) => 1,
+        Taken::OneOfEach(Filter::AnyOf(kinds), PutTo::Hand { .. }) => kinds.len() as i16,
         // Exiled ones reach the hand too, but for the one cast.
         Taken::OneOfEachType | Taken::ExiledOneOfEachType => {
             amount(look).min(Types::NAMED.len() as i16)
@@ -399,6 +400,7 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         | Taken::FaceDown(_)
         | Taken::Choose(_)
         | Taken::ChooseRevealed(_)
+        | Taken::OneOfEach(..)
         | Taken::ChooseThen(..) => 0,
     }
 }

@@ -1,8 +1,8 @@
 //! Damage proposed before it is dealt, and the replacement and prevention effects that
 //! modify it ([CR 616.1]): protection, prevention shields from the Effects store, the
 //! prevention effect of shield counters ([CR 122.1c]), static abilities that prevent all
-//! damage to players, and static abilities that multiply damage or add to it
-//! ([`modifiers`]).
+//! damage to players, and static abilities that multiply damage, add to it or raise it to a
+//! minimum ([`modifiers`]).
 //!
 //! Implements: CR 122.1c, CR 614.9, CR 615.6, CR 615.9, CR 615.12, CR 702.16e, CR 702.16j
 //!
@@ -205,6 +205,9 @@ enum Change {
     Multiply(u8),
     /// Adds N to it: "it deals that much damage plus N instead".
     Plus(u32),
+    /// Raises it to N, which it was below as the effects that apply were found: "that source
+    /// deals damage equal to [this]'s power instead".
+    AtLeast(u32),
     /// Deals it to the permanent with the ability, or to that permanent's host, instead of to
     /// the player or permanent it would be dealt to ([CR 614.9]): "Some effects replace damage dealt to one battle, creature,
     /// planeswalker, or player with the same damage dealt to another battle, creature,
@@ -305,6 +308,8 @@ fn replaced<L: Layout>(
                     .ok_or_else(Full::here)?;
                 vellum_kernel::Number::checked_add(p.amount, n).ok_or(Full::here())?
             }
+            Change::AtLeast(n) => <L::Count as vellum_kernel::Number>::try_from_i64(i64::from(n))
+                .ok_or_else(Full::here)?,
             Change::PreventForCounters { kind, prevents } => {
                 if let (Recipient::Permanent(on), Key::Ability(_, ability)) = (p.to, c.key) {
                     counters.add(on, ability, kind, p.amount)?;

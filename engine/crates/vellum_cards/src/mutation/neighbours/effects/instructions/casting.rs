@@ -10,7 +10,8 @@ use super::super::super::operands::{fixed_object, objects_in, objects_of, valid_
 use super::{Kind, leak};
 
 /// Ward reads the cost on the ability. A change of targets can name only a spell
-/// or ability on the stack. When there is no other target, omit the instruction.
+/// or ability on the stack, and rebound is given only to the spell that triggered. When there
+/// is no other target, omit the instruction.
 pub(super) fn on_stack(instruction: StackEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     let mut found = Vec::new();
     if let StackEffect::ChangeTargets { of, how } = instruction {

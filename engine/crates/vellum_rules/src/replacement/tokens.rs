@@ -113,6 +113,7 @@ impl Change {
             Rewrite::Plus(n) => Some(Change::Plus(n)),
             Rewrite::PlusToken(token) => Some(Change::PlusToken(token)),
             Rewrite::PlusAmount(_)
+            | Rewrite::AtLeast(_)
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)

@@ -1335,5 +1335,19 @@
     "scenario": "generated 35: become a creature type after having another on the battlefield",
     "cr": "CR 205.1b (https://yawgatog.com/resources/magic-rules/#R2051b): \"Some effects change an object's card type, supertype, or subtype but specify that the object retains a prior card type, supertype, or subtype. In such cases, all the object's prior card types, supertypes, and subtypes are retained. This rule applies to effects that use phrases such as 'in addition to its other types' or that state that something is 'still a [type, supertype, or subtype].' Some effects state that an object becomes an 'artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes. Some effects state that an object becomes a '[creature type or types] artifact creature'; these effects also allow the object to retain all of its prior card types and subtypes other than creature types, but replace any existing creature types.\"",
     "reason": "XMage removes the creature types a land already has when it becomes a creature that is \"still a land\", though the rule keeps all of its prior subtypes. Forge keeps them."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ojer Pakpatiq, Deepest Epoch",
+    "scenario": "a God returns as a tapped temple with three time counters",
+    "cr": "CR 122.6 (https://yawgatog.com/resources/magic-rules/#R1226): \"Some spells and abilities refer to counters being put on an object. This refers to putting counters on that object while it’s on the battlefield and also to an object that’s given counters as it enters the battlefield.\"",
+    "reason": "The card says that it returns with three time counters on it. XMage keeps those counters for the God's half of the card and looks for them by the permanent's own ID, so the temple enters with none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ojer Pakpatiq, Deepest Epoch",
+    "scenario": "generated 16: destroy a creature on the battlefield",
+    "cr": "CR 122.6 (https://yawgatog.com/resources/magic-rules/#R1226): \"Some spells and abilities refer to counters being put on an object. This refers to putting counters on that object while it’s on the battlefield and also to an object that’s given counters as it enters the battlefield.\"",
+    "reason": "The card says that it returns with three time counters on it. XMage keeps those counters for the God's half of the card and looks for them by the permanent's own ID, so the temple enters with none."
   }
 ]

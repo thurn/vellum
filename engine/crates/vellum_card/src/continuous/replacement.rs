@@ -459,6 +459,9 @@ pub enum Replaced {
     /// One of these players gaining life ([`Replacement::multiplies_life_gained`]), "you" being
     /// the permanent's controller.
     GainLife(Players),
+    /// One of these players losing life, to an effect, to damage or by paying it
+    /// ([`Replacement::multiplies_life_lost`]), "you" being the permanent's controller.
+    LoseLife(Players),
     /// One of these players flipping one or more coins at the bidding of one instruction
     /// ([`Replacement::wins_flips`]), "you" being the permanent's controller.
     CoinFlips {
@@ -593,6 +596,14 @@ pub enum Rewrite {
     WinFlips,
     /// Damage plus an amount read for the replacement's source.
     PlusAmount(&'static Amount),
+    /// Raises the damage ([`Replaced::Damage`]) to an amount read for the replacement's source:
+    /// "If a red source you control would deal an amount of noncombat damage less than [this]'s
+    /// power to an opponent, that source deals damage equal to [this]'s power instead." It
+    /// applies only to damage below the amount, never to 0 damage ([CR 120.8]): "If a source
+    /// would deal 0 damage, it does not deal damage at all." Ojer Axonil, Deepest Might.
+    ///
+    /// [CR 120.8]: https://yawgatog.com/resources/magic-rules/#R1208
+    AtLeast(&'static Amount),
     /// "You may have this enter as a copy of [an object the filter accepts] in [`zone`]", with
     /// the exception at `except` of the face's list ([`crate::Face::excepts`]) if it has one.
     /// `when_you_do` names the face's linked "When you do" ability

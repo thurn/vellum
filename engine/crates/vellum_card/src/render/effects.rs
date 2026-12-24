@@ -39,6 +39,9 @@ impl Ctx {
             Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => {
                 vec![self.change_targets(of, how)]
             }
+            Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
+                vec![format!("{} gains rebound", self.objects(spells))]
+            }
             Effect::Proliferate => vec!["proliferate".to_owned()],
             Effect::LoseLifeUnlessEach {
                 players,
@@ -246,9 +249,10 @@ impl Ctx {
             }
             Effect::ReturnTransformed {
                 cards,
+                tapped,
                 under,
                 counters,
-            } => self.return_transformed(cards, under, counters),
+            } => self.return_transformed(cards, tapped, under, counters),
             Effect::Search {
                 player,
                 filter,
@@ -406,7 +410,12 @@ impl Ctx {
             }
             // What a player gets, loses or counts out.
             Effect::Draw { player, count } => vec![self.draw(player, count)],
-            Effect::Discard { player, count } => self.discard(player, count),
+            Effect::Discard { player, count } => {
+                if matches!(player, Players::EachPlayer | Players::EachOpponent) {
+                    self.sacrificers = Some(player);
+                }
+                self.discard(player, count)
+            }
             Effect::DiscardCards(cards) => vec![self.discard_named(cards, None)],
             Effect::DiscardUpTo { player, count } => self.discard_up_to(player, count),
             Effect::DiscardAtRandom { player, count } => self.discard_at_random(player, count),

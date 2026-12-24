@@ -141,6 +141,7 @@ impl Ability {
                 | Replaced::Tokens { players, .. }
                 | Replaced::Mill(players)
                 | Replaced::GainLife(players)
+                | Replaced::LoseLife(players)
                 | Replaced::CoinFlips { players, .. },
             ) => {
                 players.walk(visit);
@@ -199,7 +200,7 @@ impl Ability {
                     visit(Node::PlacedCounter(*kind));
                     amount.walk(visit);
                 }
-                Rewrite::PlusAmount(amount) => amount.walk(visit),
+                Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => amount.walk(visit),
                 Rewrite::LookAtHand(players) | Rewrite::PreventAndMill(players) => {
                     players.walk(visit);
                 }

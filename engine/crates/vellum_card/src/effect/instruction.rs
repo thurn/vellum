@@ -218,10 +218,10 @@ pub enum Effect {
         host: &'static Filter,
     },
     /// "Return [cards] to the battlefield transformed" ([`super::build::return_transformed`]),
-    /// under their owners' control unless `under` names a player (see CR 110.2a), each with
-    /// `counters` on it as it enters ([`super::build::return_transformed_with`]).
+    /// under `under`'s or their owners' control (see CR 110.2a), with `counters`, or `tapped`.
     ReturnTransformed {
         cards: Objects,
+        tapped: bool,
         under: Option<Players>,
         counters: Option<(CounterKind, u8)>,
     },

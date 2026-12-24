@@ -144,14 +144,14 @@ pub mod prelude {
         PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER,
         a_player_cast_at_least_last_turn, amass, assigns_combat_damage, attack_despite_defender,
         battalion, blocked_by, bolster, clash_with_an_opponent, connives, connives_n,
-        creature_you_control, crews_with, damage_plus, damage_times, drain_each_opponent,
-        earthbend_target, enters_tapped_with_counters, firebending, firebending_mana,
-        instant_or_sorcery, learn, no_spells_last_turn, nonbasic_land, not_creature_below_devotion,
-        partner_with_search, partner_with_trigger, populate, power_is, pt_are,
-        returns_as_an_enchantment, stations_with_toughness, tap_and_sacrifice, targets_this,
-        toughness_is, unless_its_controller_pays, werewolf_back, werewolf_front, when_enters,
-        when_leaves, when_unlocked, whenever_attacks, you_descended, you_gained_life_at_least,
-        your_commander_in_command_zone,
+        creature_you_control, crews_with, damage_at_least, damage_plus, damage_times,
+        drain_each_opponent, earthbend_target, enters_tapped_with_counters, firebending,
+        firebending_mana, instant_or_sorcery, learn, no_spells_last_turn, nonbasic_land,
+        not_creature_below_devotion, partner_with_search, partner_with_trigger, populate, power_is,
+        pt_are, returns_as_an_enchantment, stations_with_toughness, tap_and_sacrifice,
+        targets_this, toughness_is, unless_its_controller_pays, werewolf_back, werewolf_front,
+        when_enters, when_leaves, when_unlocked, whenever_attacks, you_descended,
+        you_gained_life_at_least, your_commander_in_command_zone,
     };
     pub use crate::room;
     pub use crate::{

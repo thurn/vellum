@@ -10,7 +10,9 @@ use crate::ids::Zone;
 
 impl Ctx {
     /// "If an opponent would mill one or more cards, they mill that many cards plus four
-    /// instead", "if you would gain life, you gain twice that much life instead", "if one or
+    /// instead", "if you would gain life, you gain twice that much life instead", "if an opponent
+    /// would
+    /// lose life, they lose twice that much life instead", "if one or
     /// more tokens would be created under your control, those tokens plus a 1/1 green Frog
     /// creature token are created instead", "lands you control enter untapped" and "the first
     /// time you flip one or more coins each turn, those coins come up heads and you win those
@@ -33,6 +35,15 @@ impl Ctx {
                     format!("{} times", number(n))
                 };
                 format!("if {who} would gain life, {they} gain {times} that much life instead")
+            }
+            (Replaced::LoseLife(players), Rewrite::Multiply(n)) => {
+                let (who, they) = self.who_would(players);
+                let times = if n == 2 {
+                    "twice".to_owned()
+                } else {
+                    format!("{} times", number(n))
+                };
+                format!("if {who} would lose life, {they} lose {times} that much life instead")
             }
             (Replaced::Tokens { players, .. }, Rewrite::PlusToken(token)) => {
                 let under = if players == Players::You {

@@ -222,6 +222,15 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         {
             walked.set(walked.get() | Capability::ProtectsNextSpell.bit());
         }
+        // Whether the spell given rebound was cast from a hand is asked as it resolves (see
+        // CR 702.88a), and the spell's own face does not say that it will be.
+        if let Effect::OnStack(vellum_card::StackEffect::GainsRebound(_)) = instruction {
+            walked.set(
+                walked.get()
+                    | Capability::RemembersCast.bit()
+                    | Capability::RemembersCastZone.bit(),
+            );
+        }
         if let Effect::PermitCast {
             duration, terms, ..
         } = instruction

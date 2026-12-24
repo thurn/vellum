@@ -4137,6 +4137,22 @@ def test_spellskite_declines_each_target_before_the_one_it_changes(
     assert lines == [f"setChoice(playerB, {a});" for a in answers]
 
 
+@pytest.mark.parametrize(
+    ("source", "targets"),
+    [
+        ("new DiscardEachPlayerEffect()", True),
+        ("new TargetDiscard(1, 1); player.chooseTarget(target)", True),
+        ("new TargetDiscard(1, 1); player.choose(target)", False),
+        ("player.discard(1)", False),
+    ],
+)
+def test_each_player_discards_from_the_queue_the_class_reads(
+    source: str, targets: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(xmage_classes, "uses", lambda _, name: name in source)
+    assert xmage_take.discards_as_targets("Aclazotz, Deepest Betrayal") is targets
+
+
 @pytest.mark.parametrize("with_life", [0, 1, 2])
 def test_phyrexian_life_follows_the_answer_under_a_tax(with_life: int) -> None:
     # Thalia adds {1} to Dismember, so the mana paid does not say how many symbols it paid.

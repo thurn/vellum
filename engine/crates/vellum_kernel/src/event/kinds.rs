@@ -348,6 +348,9 @@ vellum_card::bit_kinds! {
         /// [reads them](vellum_card::Face::reads_exiled_with)). Each such card also has
         /// [`ReplacementKind::Move`] and [`ReplacementKind::MoveChoice`].
         ExileLink,
+        /// Losing life, to an effect, to damage or by paying it (`vellum_card`'s
+        /// `Replaced::LoseLife`).
+        LifeLoss,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

@@ -2526,5 +2526,35 @@
     "card": "Paranormal Analyst",
     "scenario": "Paranormal Analyst takes one of two cards that couldn't be manifested",
     "gap": "XMage asks which of two cards to manifest even when neither can enter. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ojer Kaslem, Deepest Growth",
+    "scenario": "a creature card and a land card enter from among the six revealed",
+    "gap": "XMage asks once for the creature card and the land card, from its choice queue. Vellum asks about each in turn, and where one card fits it is not named, so the exporter has no answer to queue. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ojer Kaslem, Deepest Growth",
+    "scenario": "a land card enters alone where the creature card is declined",
+    "gap": "XMage asks once for the creature card and the land card, from its choice queue. Vellum asks about each in turn, and where one card fits it is not named, so the exporter has no answer to queue. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ojer Kaslem, Deepest Growth",
+    "scenario": "generated 30: destroy a creature on the battlefield",
+    "gap": "XMage asks once for the creature card and the land card, from its choice queue. Vellum asks about each in turn, and where one card fits it is not named, so the exporter has no answer to queue. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aclazotz, Deepest Betrayal",
+    "scenario": "an opponent with no card in hand has you draw one",
+    "gap": "XMage asks each opponent for a card to discard even with none or one in hand, where Vellum asks nothing, so the exporter queues no answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aclazotz, Deepest Betrayal",
+    "scenario": "generated 55: attack a player with less life",
+    "gap": "XMage asks each opponent for a card to discard even with none or one in hand, where Vellum asks nothing, so the exporter queues no answer. Forge plays the scenario."
   }
 ]

@@ -108,6 +108,15 @@ impl Scope<'_> {
                     Err(Malformed::ChangeTargets)
                 }
             }
+            Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
+                if matches!(spells, Objects::TriggeredOn) {
+                    Ok(())
+                } else {
+                    Err(Malformed::NotYet(
+                        "rebound given to other than \"that spell\"",
+                    ))
+                }
+            }
             // "For as long as [this permanent] ...": the duration follows the source of the
             // resolving ability, so a spell, which has no permanent as its source, cannot say
             // it, and nor can a static ability, whose effect lasts as long as the ability does

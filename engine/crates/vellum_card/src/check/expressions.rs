@@ -214,6 +214,9 @@ impl Scope<'_> {
             | Amount::Speed(players)
             | Amount::StartingLife(players)
             | Amount::Party(players) => self.players(players),
+            Amount::Tally(_, crate::Tally::NoncombatDamage(crate::ManaColor::Colorless), _) => {
+                Err(Malformed::Tally)
+            }
             // Each permanent is judged as it enters, and each spell as it becomes cast, when
             // nothing resolves and no permanent reads the filter.
             Amount::Tally(

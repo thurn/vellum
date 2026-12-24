@@ -332,6 +332,14 @@ impl Ctx {
         transformed: bool,
         under: Option<Players>,
     ) -> Vec<String> {
+        let how = if transformed { " transformed" } else { "" };
+        self.returned(objects, how, under)
+    }
+
+    /// [`Ctx::return_to_battlefield`], where `how` is how the cards enter: " transformed", " tapped
+    /// and transformed" or nothing.
+    fn returned(&mut self, objects: Objects, how: &str, under: Option<Players>) -> Vec<String> {
+        let transformed = !how.is_empty();
         // "Return this card from your graveyard to the battlefield": a card goes to its
         // owner's graveyard (CR 404.1), and a triggered ability of an object with no
         // controller is its owner's (CR 113.8), so "your" names the card's owner, under whose
@@ -353,7 +361,6 @@ impl Ctx {
                     .to_owned(),
             ];
         }
-        let how = if transformed { " transformed" } else { "" };
         // "Return target creature card from your graveyard to the battlefield": a permanent
         // enters under the control of the player who put it there unless the effect says
         // otherwise (CR 110.2), and a card from your own graveyard is yours.
@@ -374,11 +381,17 @@ impl Ctx {
     pub(super) fn return_transformed(
         &mut self,
         cards: Objects,
+        tapped: bool,
         under: Option<Players>,
         counters: Option<(CounterKind, u8)>,
     ) -> Vec<String> {
         let Some((kind, n)) = counters else {
-            return self.return_to_battlefield(cards, true, under);
+            let how = if tapped {
+                " tapped and transformed"
+            } else {
+                " transformed"
+            };
+            return self.returned(cards, how, under);
         };
         let name = kind.name();
         let what = counted(n, &format!("{name} counter"), &format!("{name} counters"));
@@ -388,6 +401,14 @@ impl Ctx {
             |player| format!("{} control", self.possessive(player)),
         );
         let on = if plural { "each of them" } else { "it" };
+        // "Return it to the battlefield tapped and transformed under its owner's control with
+        // three time counters on it" (Ojer Pakpatiq, Deepest Epoch).
+        if tapped {
+            let rest = format!(
+                " to the battlefield tapped and transformed under {control} with {what} on {on}"
+            );
+            return vec![self.acts(("return", "returns"), cards, &rest)];
+        }
         let rest = format!(" onto the battlefield transformed under {control} with {what} on {on}");
         vec![self.acts(("put", "puts"), cards, &rest)]
     }

@@ -330,8 +330,10 @@ pub enum Players {
     /// sacrifice permanents of their choice ([`crate::Effect::SacrificeChosen`]): the players
     /// among them who controlled none to sacrifice (see [CR 701.21a]): "A player can't
     /// sacrifice something that isn't a permanent, or something that's a permanent they don't
-    /// control." Read for the last such instruction of the resolution, and nobody before one.
-    /// Momentum Breaker.
+    /// control." Also after an instruction that has each of them discard cards
+    /// ([`crate::Effect::Discard`]): those with no card in hand. Read for the last such
+    /// instruction of the resolution, and nobody before one. Momentum Breaker, and Aclazotz,
+    /// Deepest Betrayal's "for each opponent who can't, you draw a card".
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     Unable,

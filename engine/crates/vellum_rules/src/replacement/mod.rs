@@ -9,7 +9,8 @@
 //! abilities." A creature exiled instead of being put into a graveyard did not die.
 //!
 //! The replacements come from three places: an entry of the Effects store on the object
-//! ([`MoveReplacement`]), a static ability of a permanent ([`Replaced`]), and the entering
+//! ([`MoveReplacement`]), a static ability of a permanent ([`vellum_card::Replaced`]), and the
+//! entering
 //! object's own abilities. The card table holds only replacements this module has code for
 //! ([`vellum_kernel::replacement::check`]).
 //!
@@ -18,11 +19,8 @@
 //! [CR 614.1]: https://yawgatog.com/resources/magic-rules/#R6141
 //! [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
 
-use crate::card::{
-    Ability, AbilityKind, ObjectAbility, Prompt, Purpose, Replaced, Replacement, Rewrite,
-};
+use crate::card::{Ability, ObjectAbility, Prompt, Purpose, Replacement};
 use crate::decision::{Choice, Decision, DecisionKind, OPTIONS, Opt};
-use crate::filter::Evaluate;
 use crate::fixed::{Fixed, Full};
 use crate::interpret;
 use crate::layout::{Layout, Queue};
@@ -30,18 +28,19 @@ use crate::profile::Stops;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{CounterKind, MoveReplacement, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
-use vellum_card::Filter;
 use vellum_kernel::Number as _;
 use vellum_kernel::reference::Spell;
 
 mod amounts;
 mod counters;
 pub(crate) mod damage;
+mod destinations;
+use destinations::static_destinations;
 mod destruction;
 mod exiled_by;
 mod finality;
 mod tokens;
-pub(crate) use amounts::{cards_milled, life_gained, wins_flips};
+pub(crate) use amounts::{cards_milled, life_gained, life_lost, wins_flips};
 pub(crate) use counters::{Counters, Entering, counters, entering_counters, player_counters};
 pub(crate) use damage::{Damage, Prevented, damage, puts_counters, redirects};
 mod umbra_armor;
@@ -102,7 +101,8 @@ pub(crate) struct Move<L: Layout> {
     /// [CR 608.3a]: https://yawgatog.com/resources/magic-rules/#R6083a
     pub cast: bool,
     /// A replacement effect put it into its owner's library to be revealed and shuffled
-    /// there ([`Rewrite::RevealAndShuffleIntoLibrary`]), which the batch does once it has
+    /// there ([`vellum_card::Rewrite::RevealAndShuffleIntoLibrary`]), which the batch does once it
+    /// has
     /// moved.
     pub shuffle: bool,
 }
@@ -162,8 +162,8 @@ enum Source<S> {
 
 /// The new destination, the counter the move itself puts on the object, whether the
 /// object is revealed and its new zone, its owner's library, shuffled
-/// ([`Rewrite::RevealAndShuffleIntoLibrary`]), and the permanent whose ability does something
-/// more once it is exiled ([`Rewrite::ExileLinked`]), or only links the card to its permanent.
+/// ([`vellum_card::Rewrite::RevealAndShuffleIntoLibrary`]), and the permanent whose ability does something
+/// more once it is exiled ([`vellum_card::Rewrite::ExileLinked`]), or only links the card to its permanent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Destination<S> {
     zone: Zone,
@@ -374,6 +374,8 @@ fn effect_destination(r: MoveReplacement, to: Zone) -> Option<Zone> {
     let applies = match r {
         MoveReplacement::ExileInsteadOfGraveyard => to == Zone::Graveyard,
         MoveReplacement::Flashback | MoveReplacement::ExileInsteadOfLeaving => to != Zone::Exile,
+        // Read only as the spell resolves (`crate::casting::finish_resolving`).
+        MoveReplacement::Rebound => false,
     };
     applies.then_some(Zone::Exile)
 }
@@ -455,69 +457,6 @@ pub(crate) fn replacements<'a, L: Layout, T: 'a>(
             statics(s, t, p, move |a, r| pick(p, a, r))
                 .map(move |(ability, a, picked)| (p, ability, a, picked))
         })
-}
-
-/// The static abilities of permanents that replace the object in `slot` being put into `to`,
-/// each with the zone it goes to instead, in the order of the battlefield: "If a card or token
-/// would be put into a graveyard from anywhere, exile it instead." The filter is read for the
-/// permanent's controller. A permanent's replacement of its own move ("If this would be put
-/// into a graveyard from anywhere, reveal it and shuffle it into its owner's library
-/// instead", [`Replaced::ThisPutInto`]) applies to that permanent alone.
-fn static_destinations<'a, L: Layout>(
-    s: &'a State<L>,
-    t: &'a GameTable,
-    slot: L::Slot,
-    from: Zone,
-    to: Zone,
-) -> impl Iterator<Item = (L::Slot, ObjectAbility, Destination<L::Slot>)> + 'a {
-    let put_into = move |p, a: &Ability, r: &Replacement| match *r {
-        Replacement {
-            replaces: Replaced::PutInto(objects, zone),
-            rewrite: Rewrite::ToZone(instead),
-        } if a.kind() == AbilityKind::Replacement && zone == to => Some((objects, instead.into())),
-        Replacement {
-            replaces: Replaced::PutInto(objects, zone),
-            rewrite: Rewrite::ToZoneWithCounter(instead, counter),
-        } if a.kind() == AbilityKind::Replacement && zone == to => Some((
-            objects,
-            Destination {
-                zone: instead,
-                counter: Some(counter),
-                shuffle: false,
-                then: None,
-            },
-        )),
-        Replacement {
-            replaces: Replaced::Dies(objects),
-            rewrite: Rewrite::ExileLinked,
-        } if from == Zone::Battlefield && to == Zone::Graveyard => {
-            Some((objects, Zone::Exile.into()))
-        }
-        Replacement {
-            replaces: Replaced::ThisPutInto(zone),
-            rewrite: Rewrite::RevealAndShuffleIntoLibrary,
-        } if p == slot && a.kind() == AbilityKind::Replacement && zone == to => {
-            Some((&Filter::Any, Destination::SHUFFLED_INTO_LIBRARY))
-        }
-        _ => None,
-    };
-    replacements(s, t, ReplacementKind::Move, put_into).filter_map(
-        move |(p, ability, a, (objects, instead))| {
-            if !objects.matches(s, t, slot, s.controller(p), &s.words_of(p)) {
-                return None;
-            }
-            crate::coverage::hit(a);
-            // Each such ability exiles it with its own permanent, so each is another result.
-            // So does "exile it instead" of a permanent with an ability about "cards exiled
-            // with" it (see CR 607.2b).
-            let rewrite = a.replacement().map(|r| r.rewrite);
-            let linked = rewrite == Some(Rewrite::ExileLinked)
-                || rewrite == Some(Rewrite::ToZone(Zone::Exile))
-                    && may_replace(s, t, p, ReplacementKind::ExileLink);
-            let then = linked.then_some((p, ability));
-            Some((p, ability, Destination { then, ..instead }))
-        },
-    )
 }
 
 /// Whether `spell`, about to move to `to`, is exiled instead by an entry of the Effects store
@@ -748,9 +687,11 @@ fn body_may_enter_choosing<L: Layout>(
 }
 
 /// Whether the permanent spell of `entry` has a replacement effect of its own entering that
-/// asks its controller: a value it chooses as it enters ([`Rewrite::Choose`]), a permanent
-/// it may enter as a copy of ([`Rewrite::EnterAsCopy`]) or a cost it enters only if they pay
-/// ([`Rewrite::EntersUnless`]). Read from its copiable values, which
+/// asks its controller: a value it chooses as it enters ([`vellum_card::Rewrite::Choose`]), a
+/// permanent
+/// it may enter as a copy of ([`vellum_card::Rewrite::EnterAsCopy`]) or a cost it enters only if
+/// they pay
+/// ([`vellum_card::Rewrite::EntersUnless`]). Read from its copiable values, which
 /// are what it enters with (see CR 614.12: "To determine which replacement effects apply and
 /// how they apply, check the characteristics of the permanent as it would exist on the
 /// battlefield"), as entering replacements are read (`entering`). An entry with no spell may ask.

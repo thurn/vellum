@@ -112,6 +112,8 @@ impl Ctx {
         let each = match players {
             Players::EachOpponent => "opponent".to_owned(),
             Players::EachPlayer => "player".to_owned(),
+            // "For each opponent who can't", not "for each each opponent who can't".
+            Players::Unable => self.player(players).replacen("each ", "", 1),
             other @ (Players::You
             | Players::Target(_)
             | Players::ControllerOf(_)
@@ -123,10 +125,13 @@ impl Ctx {
             | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
-            | Players::Unable
             | Players::EachOther(_)) => self.player(other),
         };
         let mut clauses = self.effect(effect);
+        // "For each opponent who can't, you draw a card", where "you" is not the one spoken of.
+        if players == Players::Unable && subject_of(effect) == Some(Players::You) {
+            prefix(&mut clauses, "you ");
+        }
         prefix(&mut clauses, &format!("for each {each}, "));
         clauses
     }
@@ -260,12 +265,7 @@ impl Ctx {
         let state_you = self.other_subject && matches!(condition, Condition::HasChosenName(_))
             || did
                 && matches!(previous, Some(Effect::Unless { player, .. }) if *player != Players::You);
-        // "You may play the exiled card ... if a library has twenty or fewer cards in it."
-        let trailing = otherwise.is_none()
-            && matches!(
-                condition,
-                Condition::CastSpellOfColor(..) | Condition::Compare(Amount::Fewest(..), ..)
-            );
+        let trailing = trails(condition, otherwise);
         // "Create a 1/1 white Cat creature token. Then if you have the city's blessing, ...":
         // a check of the city's blessing after another instruction starts its own sentence
         // with "Then", because that instruction can be what gives the blessing.
@@ -670,6 +670,23 @@ impl Ctx {
 pub(super) fn prefix(clauses: &mut [String], words: &str) {
     if let Some(first) = clauses.first_mut() {
         *first = format!("{words}{}", super::words::uncapitalized(first));
+    }
+}
+
+/// Whether Oracle text says `condition` after the instruction it holds for: "You may play the
+/// exiled card ... if a library has twenty or fewer cards in it.", and "Draw a card if it was
+/// attacking. Otherwise, [this] deals 1 damage to each opponent."
+fn trails(condition: Condition, otherwise: Option<&Effect>) -> bool {
+    if otherwise.is_some() {
+        matches!(
+            condition,
+            Condition::Is(Objects::TriggeredOn, Filter::Attacking)
+        )
+    } else {
+        matches!(
+            condition,
+            Condition::CastSpellOfColor(..) | Condition::Compare(Amount::Fewest(..), ..)
+        )
     }
 }
 

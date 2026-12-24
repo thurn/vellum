@@ -81,6 +81,10 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             .copied()
             .map(Recipe::GainLife)
             .collect(),
+        // Damage makes a player lose life, in a turn of either player.
+        Replaced::LoseLife(_) => {
+            vec![Recipe::DamagePlayer, Recipe::Attack(P0), Recipe::Attack(P1)]
+        }
         // A planeswalker entering puts its loyalty counters on it by an effect.
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],
     }

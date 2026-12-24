@@ -202,7 +202,7 @@ pub fn return_transformed<L: Layout>(
     player: Seat,
     card: ObjectRef<L>,
 ) -> Result<(), Full> {
-    return_with_controller(game, player, card, None, None)
+    return_with_controller(game, player, card, false, None, None)
 }
 
 /// Shares the transformed-entry checks between the owner and specified-controller
@@ -219,6 +219,7 @@ fn return_with_controller<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     card: ObjectRef<L>,
+    tapped: bool,
     controller: Option<Seat>,
     counters: Option<(CounterKind, u8)>,
 ) -> Result<(), Full> {
@@ -245,6 +246,7 @@ fn return_with_controller<L: Layout>(
         .unwrap_or(player);
     let entry = Entry {
         controller: Some(controller),
+        tapped,
         face: FaceIx::BACK,
         counters: counters.map(|(kind, n)| (kind, L::Count::from(n))),
         ..Entry::default()
@@ -274,13 +276,15 @@ fn return_with_controller<L: Layout>(
 
 /// Returns each card transformed (CR 712.11a) in the order the game lists them. The outcome
 /// is the permanents that entered. An effect that names a controller must name one player.
-/// Each enters with `counters` on it, among the counters its own text or a rule gives it
+/// Each enters tapped if `tapped`, and with `counters` on it, among the counters its own text or a
+/// rule gives it
 /// (see CR 614.12).
 #[cold]
 #[inline(never)]
 pub(crate) fn return_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     cards: Objects,
+    tapped: bool,
     controller: Option<Players>,
     counters: Option<(CounterKind, u8)>,
 ) -> Result<Outcome<L>, Full> {
@@ -295,7 +299,7 @@ pub(crate) fn return_instruction<L: Layout>(
     let taker = run.taker();
     for &slot in run.in_game_order(cards)?.iter() {
         let card = run.state().object_ref(slot);
-        return_with_controller(run.game(), taker, card, controller, counters)?;
+        return_with_controller(run.game(), taker, card, tapped, controller, counters)?;
     }
     Ok(run.now_in(cards, Zone::Battlefield))
 }

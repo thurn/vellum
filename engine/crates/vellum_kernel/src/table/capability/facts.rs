@@ -327,6 +327,9 @@ fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     if tally == Tally::CombatDamageTaken {
         return Capability::CombatDamageDealt.bit();
     }
+    if matches!(tally, Tally::NoncombatDamage(_)) {
+        return Capability::NoncombatDamageByColor.bit();
+    }
     Count::of_tally(tally)
         .and_then(Count::capability)
         .map_or(Capabilities::NONE, Capability::bit)

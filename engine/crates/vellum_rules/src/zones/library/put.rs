@@ -191,6 +191,44 @@ pub(super) fn choose_twice<L: Layout>(
     Ok(taken | more)
 }
 
+/// [`vellum_card::Taken::OneOfEach`]: for each of `kinds`, `player` may choose one of the cards
+/// `looked` at that it accepts and that is not chosen yet, and then they all go to `to` in one
+/// event. A kind that no card is left for is not asked about. Returns the cards chosen.
+#[cold]
+#[inline(never)]
+pub(super) fn choose_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    looked: Bitboard<L::Slot>,
+    kinds: Filter,
+    to: PutTo,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let one = [kinds];
+    let kinds = if let Filter::AnyOf(kinds) = kinds {
+        kinds
+    } else {
+        &one
+    };
+    let look = Prompt::new(Purpose::Look)
+        .count(u16::try_from(looked.count()).unwrap_or(u16::MAX))
+        .most(1)
+        .places(place_of(to), prompt::Place::None);
+    let mut taken = Bitboard::EMPTY;
+    for &kind in kinds {
+        // As [`may_take_from_look`] reads it (see CR 607.2d).
+        let eligible = run.scene().passing(looked & !taken, kind);
+        let (game, resolution) = run.resolving();
+        let slot = resolution.described_by(kind, |resolution| {
+            choices::may_pick(game, resolution, player, eligible, look)
+        })?;
+        if let Some(slot) = slot {
+            taken.insert(slot);
+        }
+    }
+    put_to(run.game(), player, taken, to)?;
+    Ok(taken)
+}
+
 /// [`PutTo::BattlefieldOrHand`]: `player` may put the card onto the battlefield, if `may`
 /// accepts it. A card they don't, and one that can't enter, goes to its owner's hand (see
 /// CR 609.3): "If an effect attempts to do something impossible, it does only as much as

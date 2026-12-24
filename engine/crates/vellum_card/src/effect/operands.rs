@@ -192,6 +192,7 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::ChooseRevealed(Choose { filter, .. })
         | Taken::ChooseThen(_, Choose { filter, .. })
         | Taken::MayTakeRevealed(filter) => Some(filter),
+        Taken::OneOfEach(filter, _) => Some(filter),
     }
 }
 
@@ -226,6 +227,9 @@ impl Effect {
                 },
                 ..Operands::of_objects(of)
             },
+            Effect::OnStack(crate::StackEffect::GainsRebound(spells)) => {
+                Operands::of_objects(spells)
+            }
             Effect::ChangeMana { change, .. } => match change {
                 crate::ManaChange::Adds {
                     tapped: crate::Tapped::A(filter) | crate::Tapped::Your(filter),
@@ -550,6 +554,7 @@ impl Effect {
                     | Taken::ChooseRevealed(_)
                     | Taken::ChooseThen(..)
                     | Taken::MayTakeRevealed(_)
+                    | Taken::OneOfEach(..)
                     | Taken::OneOfEachType
                     | Taken::ExiledOneOfEachType
                     | Taken::IntoHand(_)

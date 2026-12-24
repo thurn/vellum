@@ -3,8 +3,8 @@
 
 use crate::effect::Objects;
 
-/// An instruction about a spell or ability on the stack: ward, and changing the targets of a
-/// spell or ability.
+/// An instruction about a spell or ability on the stack: ward, changing the targets of a spell
+/// or ability, and giving a spell rebound.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum StackEffect {
     /// Ward's effect (see CR 702.21a): "counter that spell or ability unless that player pays
@@ -23,6 +23,16 @@ pub enum StackEffect {
     /// among them, trigger (see CR 603.2e). A spell or ability that has left the stack is
     /// not changed.
     ChangeTargets { of: Objects, how: TargetChange },
+    /// "It gains rebound", of a spell on the stack ([CR 702.88a]): "If this spell was cast from
+    /// your hand, instead of putting it into your graveyard as it resolves, exile it and, at the
+    /// beginning of your next upkeep, you may cast this card from exile without paying its mana
+    /// cost." It changes nothing about a spell that has rebound already ([CR 702.88c]):
+    /// "Multiple instances of rebound on the same spell are redundant." The spell is the one its
+    /// ability's trigger recorded ([`Objects::TriggeredOn`]). Ojer Pakpatiq, Deepest Epoch.
+    ///
+    /// [CR 702.88a]: https://yawgatog.com/resources/magic-rules/#R70288a
+    /// [CR 702.88c]: https://yawgatog.com/resources/magic-rules/#R70288c
+    GainsRebound(Objects),
 }
 
 /// How [`StackEffect::ChangeTargets`] changes the targets of a spell or ability.

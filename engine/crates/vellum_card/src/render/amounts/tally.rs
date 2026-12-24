@@ -5,8 +5,15 @@ use crate::effect::{Players, Span, Tally};
 
 use super::super::Ctx;
 use super::super::filters::Kind;
+use super::super::words::mana_color;
 
 impl Ctx {
+    /// "The number of [creatures] that entered the battlefield under [players'] control [when]".
+    fn entered_amount(&mut self, what: &str, players: Players, when: &str) -> String {
+        let whose = self.possessive(players);
+        format!("the number of {what} that entered the battlefield under {whose} control {when}")
+    }
+
     /// "The number of [tally] [players] [span]", the sum over the players: the life they
     /// gained or lost, the spells they cast, the cards they drew, the creatures that died.
     pub(in crate::render) fn tally_amount(
@@ -51,6 +58,10 @@ impl Ctx {
             Tally::CombatDamageTaken => {
                 format!("the amount of combat damage {who} was dealt {when}")
             }
+            Tally::NoncombatDamage(color) => format!(
+                "the amount of noncombat damage {} sources {who} controlled dealt {when}",
+                mana_color(color)
+            ),
             Tally::CreaturesDied if every => format!("the number of creatures that died {when}"),
             Tally::CreaturesDied => {
                 format!("the number of creatures {who} controlled that died {when}")
@@ -99,22 +110,13 @@ impl Ctx {
             Tally::ExhaustActivations => {
                 format!("the number of exhaust abilities {who} activated {when}")
             }
-            Tally::CreaturesEntered => format!(
-                "the number of creatures that entered the battlefield under {} control {when}",
-                self.possessive(players)
-            ),
-            Tally::ArtifactsEntered => format!(
-                "the number of artifacts that entered the battlefield under {} control {when}",
-                self.possessive(players)
-            ),
+            Tally::CreaturesEntered => self.entered_amount("creatures", players, when),
+            Tally::ArtifactsEntered => self.entered_amount("artifacts", players, when),
+            Tally::LandsEntered => self.entered_amount("lands", players, when),
             Tally::EnteredMatching(filter) => format!(
                 "the number of {} that entered the battlefield under {} control {when}",
                 self.noun(*filter, Kind::Permanent)
                     .some_of_each(Kind::Permanent),
-                self.possessive(players)
-            ),
-            Tally::LandsEntered => format!(
-                "the number of lands that entered the battlefield under {} control {when}",
                 self.possessive(players)
             ),
         }

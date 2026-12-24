@@ -112,17 +112,24 @@ impl Ctx {
         if reduced_first {
             self.reduction_sentence(ability, text);
         }
-        match ability.timing() {
-            Timing::Sorcery => text.push_str(" Activate only as a sorcery."),
-            Timing::YourTurn => text.push_str(" Activate only during your turn."),
-            // Suspend's special action says its timing in the keyword's own words.
-            Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
-        }
         let when = match ability.condition() {
             Some(Condition::TurnOf(Players::You)) => Some("during your turn".to_owned()),
             Some(&condition) => self.turn_point(condition),
             None => None,
         };
+        // "Activate only if you control ten or more permanents and only as a sorcery."
+        let as_a_sorcery = ability.timing() == Timing::Sorcery;
+        let one_sentence = as_a_sorcery
+            && ability.condition().is_some()
+            && when.is_none()
+            && ability.limit() == Limit::None;
+        match ability.timing() {
+            Timing::Sorcery if one_sentence => {}
+            Timing::Sorcery => text.push_str(" Activate only as a sorcery."),
+            Timing::YourTurn => text.push_str(" Activate only during your turn."),
+            // Suspend's special action says its timing in the keyword's own words.
+            Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
+        }
         match (ability.condition(), ability.limit()) {
             // "Activate only during your upkeep and only once each turn."
             (Some(_), limit) if let Some(when) = when => {
@@ -142,7 +149,12 @@ impl Ctx {
             }
             (Some(&condition), _) => {
                 let condition = self.condition(condition);
-                let _ = write!(text, " Activate only if {condition}.");
+                let sorcery = if one_sentence {
+                    " and only as a sorcery"
+                } else {
+                    ""
+                };
+                let _ = write!(text, " Activate only if {condition}{sorcery}.");
             }
             (None, Limit::OnceEachTurn) => text.push_str(" Activate only once each turn."),
             (None, Limit::Once) => text.push_str(" Activate only once."),

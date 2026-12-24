@@ -109,6 +109,12 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         Taken::PutIf { base, instead, .. } => {
             serde_json::json!({ "base": base, "instead": instead })
         }
+        Taken::OneOfEach(kinds, to) => serde_json::json!({
+            "one_of_each": if let vellum_card::Filter::AnyOf(kinds) = *kinds { kinds.len() } else { 1 },
+            "up_to": true,
+            "to": format!("{to:?}"),
+            "revealed": true,
+        }),
         Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
         Taken::OneOfEachType => Value::from("OneOfEachType"),
         Taken::ExiledOneOfEachType => Value::from("ExiledOneOfEachType"),

@@ -4619,6 +4619,37 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * "You may put a creature card and/or a land card from among them onto the battlefield": Forge
+         * asks once for a card of each kind, in no fixed order. Vellum asks for each kind the card
+         * names, in turn, whether to take one and then which, and asks which only of cards that
+         * differ. A kind with no card left is not asked about.
+         */
+        @Override
+        public CardCollection chooseCardsForEffectMultiple(Map<String, CardCollection> validMap, SpellAbility sa, String title, boolean isOptional) {
+            if (run.mode == Run.Mode.ADVANCE || !isOptional || !run.isAnswer(run.peekPastAsserts(), player, YES_NO)) {
+                return super.chooseCardsForEffectMultiple(validMap, sa, title, isOptional);
+            }
+            CardCollection chosen = new CardCollection();
+            for (String kind : sa.getParamOrDefault("ChangeValid", "").split(",")) {
+                CardCollection left = new CardCollection(validMap.getOrDefault(kind, new CardCollection()));
+                left.removeAll(chosen);
+                if (left.isEmpty() || !yes(YES_NO, "take a " + kind + " card", false)) {
+                    continue;
+                }
+                Card card = left.getFirst();
+                if (left.stream().map(Card::getName).distinct().count() > 1) {
+                    JsonObject pick = run.take(player, OBJECTS, "which " + kind + " card to take");
+                    if (pick != null) {
+                        card = (Card) run.resolvePick(pick, left);
+                    }
+                }
+                chosen.add(card);
+                lastPicks.add(card);
+            }
+            return chosen;
+        }
+
+        /**
          * Forge offers one type at a time from the revealed cards, which the host holds as
          * imprinted cards during these callbacks. Vellum offers one set, so assign each
          * scripted card a distinct type before answering Forge's first prompt.

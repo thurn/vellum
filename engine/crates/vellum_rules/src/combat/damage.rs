@@ -25,6 +25,7 @@ use crate::table::{Capability, GameTable};
 use crate::{continuous::rule_change, replacement};
 
 mod as_counters;
+mod by_color;
 mod dealer;
 pub(crate) mod excess;
 mod gathered;
@@ -268,36 +269,22 @@ fn apply<L: Layout, const GAIN: bool>(
     // damage.
     let (keywords, lifelink) = source_abilities(game.state, game.table, source);
     let as_counters = deals_counters(keywords);
+    // Read before the damage too: whose damage of which colors this is, in a game that counts it.
+    let by_color = if !combat && game.table.can(Capability::NoncombatDamageByColor) {
+        Some(by_color::dealer(game.state, game.table, source))
+    } else {
+        None
+    };
     let mut counters_on = None;
-    // The player who lost life to noncombat damage, in a game with a trigger on it.
+    // The player who lost life to noncombat damage, and how much, in a game with a trigger on it.
     let mut lost_life = None;
     let mut battle = false; // whether a permanent dealt damage may be a battle
     let e = match to {
-        // A player whose life total can't change is still dealt the damage, and loses no life
-        // (see [CR 119.8](https://yawgatog.com/resources/magic-rules/#R1198)): "If an effect says
-        // that a player can't lose life, that player can't make an exchange such that the
-        // player's life total would become lower".
         Recipient::Player(p) => {
-            // Damage from a source with infect loses no life (see CR 120.3a). Read before the
-            // damage is noted, which may make the layer results stale.
-            let loses_life = !keywords.contains(Keywords::INFECT)
-                && rule_change::life_can_change(game.state, game.table, p);
-            if game.table.can_either(
-                Capability::DealtDamageThisTurn,
-                Capability::CombatDamageDealt,
-            ) {
-                note_dealt_damage(game, source, p, amount, combat)?;
-            }
-            if loses_life
-                && game
-                    .table
-                    .can_either(Capability::LifeLost, Capability::Speed)
-                && life::lost_to_damage(game.state, game.table, p, amount, combat)?
-            {
-                lost_life = Some(p);
-            }
-            game.state
-                .damage_player(source, p, amount, combat, loses_life)?
+            let infect = keywords.contains(Keywords::INFECT);
+            let (e, lost) = deal_to_player(game, source, p, amount, combat, infect)?;
+            lost_life = lost;
+            e
         }
         Recipient::Permanent(r) => {
             let Some(permanent) = game.state.permanent(r) else {
@@ -337,6 +324,9 @@ fn apply<L: Layout, const GAIN: bool>(
             }
         }
     };
+    if let Some(dealer) = by_color {
+        by_color::note(game, dealer, amount)?;
+    }
     // Before the event settles, which recomputes the layers that read the mark: an ability that
     // triggers on this damage sees a source that has dealt damage.
     if game.table.can(Capability::DealtDamageMark) {
@@ -346,8 +336,8 @@ fn apply<L: Layout, const GAIN: bool>(
     if battle {
         super::battles::damaged(game, to, amount)?;
     }
-    if let Some(player) = lost_life {
-        life::lost(game.state, game.table, player, amount)?;
+    if let Some((player, life)) = lost_life {
+        life::lost(game.state, game.table, player, life)?;
     }
     if as_counters {
         let by = as_counters::source_controller(game.state, source);
@@ -375,6 +365,50 @@ fn apply<L: Layout, const GAIN: bool>(
     }
     Ok((amount, to, lifelink))
 }
+
+/// Deals `amount` damage to `player` ([CR 120.3a]): "Damage dealt to a player by a source without
+/// infect causes that player to lose that much life." Returns the event and, in a game with a
+/// trigger on it, the player and the life lost to noncombat damage, to be matched once the damage
+/// has settled ([`life::lost`]). A replacement of losing life changes the life lost and not the
+/// damage. A player whose life total can't change is still dealt the damage, and loses no life
+/// (see [CR 119.8]): "If an effect says that a player can't lose life, that player can't make an
+/// exchange such that the player's life total would become lower".
+///
+/// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
+/// [CR 120.3a]: https://yawgatog.com/resources/magic-rules/#R1203a
+#[inline]
+fn deal_to_player<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    player: Seat,
+    amount: L::Count,
+    combat: bool,
+    infect: bool,
+) -> Result<(vellum_kernel::event::Event<L>, LifeLost<L>), Full> {
+    // Read before the damage is noted, which may make the layer results stale.
+    let loses_life = !infect && rule_change::life_can_change(game.state, game.table, player);
+    if game.table.can_either(
+        Capability::DealtDamageThisTurn,
+        Capability::CombatDamageDealt,
+    ) {
+        note_dealt_damage(game, source, player, amount, combat)?;
+    }
+    let life = if loses_life {
+        replacement::life_lost(game, player, amount)?
+    } else {
+        L::Count::ZERO
+    };
+    let lost = loses_life
+        && game
+            .table
+            .can_either(Capability::LifeLost, Capability::Speed)
+        && life::lost_to_damage(game.state, game.table, player, life, combat)?;
+    let e = (game.state).damage_player(source, player, amount, combat, life)?;
+    Ok((e, lost.then_some((player, life))))
+}
+
+/// A player who lost life to noncombat damage and how much, for the triggers on losing life.
+type LifeLost<L> = Option<(Seat, <L as Layout>::Count)>;
 
 /// Whether infect or wither makes this source deal damage to creatures as -1/-1 counters
 /// ([CR 702.90d]): "If an object is no longer in the zone it’s expected to be in as an effect

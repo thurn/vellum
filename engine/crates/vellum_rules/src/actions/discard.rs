@@ -4,6 +4,7 @@
 
 use vellum_card::{Amount, Objects, Players};
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::fixed::Full;
@@ -242,7 +243,8 @@ pub(crate) fn optional_one<L: Layout>(
 /// [`Effect::Discard`](vellum_card::Effect::Discard): "[Player] discards [count] cards", each
 /// of their choice (CR 701.9b), or their whole hand if it has fewer
 /// (see [CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)). The outcome is the cards
-/// discarded.
+/// discarded. Of "each opponent" or "each player", those with no card in hand are kept as the
+/// players who can't ([`Players::Unable`]).
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
@@ -270,6 +272,19 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(Outcome::acted_on(run.state(), cards));
     }
     let count = run.scene().count_amount(count)?;
+    // Whoever has no card to discard, for "each opponent who can't".
+    if matches!(
+        players,
+        Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)
+    ) {
+        let mut unable = PlayerSet::NOBODY;
+        for player in run.in_turn_order(players) {
+            if count > 0 && run.state().cards_in(player, Hand).slots().is_empty() {
+                unable.insert(player);
+            }
+        }
+        run.keep_unable(unable);
+    }
     if matches!(
         players,
         Players::EachPlayer | Players::EachOpponent | Players::EachOther(_) | Players::Unable

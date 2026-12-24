@@ -87,7 +87,7 @@ impl Scope<'_> {
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(Objects::AttachedTo) => Ok(()),
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
-                Rewrite::PlusAmount(amount) => self.amount(amount),
+                Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => self.amount(amount),
                 Rewrite::EntersWithCounters(_, Amount::TimesKicked) => self.kicked_counters(),
                 // "For each opponent who lost life this turn": its players and condition.
                 Rewrite::EntersWithCounters(_, amount @ Amount::PlayersWho(..)) => {

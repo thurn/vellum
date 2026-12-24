@@ -311,6 +311,31 @@ fn replacement_events(
     }
 }
 
+/// The amount that a replacement adds to damage or raises it to, changed.
+fn amount_rewrites(
+    replacement: &Replacement,
+    amount: vellum_card::Amount,
+) -> impl Iterator<Item = (&'static str, Kind, String, Replacement)> {
+    let least = matches!(replacement.rewrite, Rewrite::AtLeast(_));
+    operands::amounts(amount).into_iter().map(move |(name, n)| {
+        let rewrite = if least {
+            Rewrite::AtLeast(leak(n))
+        } else {
+            Rewrite::PlusAmount(leak(n))
+        };
+        let changed = Replacement {
+            rewrite,
+            ..*replacement
+        };
+        (
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            name,
+            changed,
+        )
+    })
+}
+
 fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, Replacement)> {
     let mut out = Vec::new();
     replacement_events(replacement, &mut out);
@@ -344,15 +369,8 @@ fn replacements(replacement: &Replacement) -> Vec<(&'static str, Kind, String, R
         Rewrite::Dredge(n) => numbers(n, Rewrite::Dredge),
         Rewrite::Multiply(n) => numbers(n, Rewrite::Multiply),
         Rewrite::Plus(n) => numbers(n, Rewrite::Plus),
-        Rewrite::PlusAmount(amount) => {
-            out.extend(operands::amounts(*amount).into_iter().map(|(name, n)| {
-                (
-                    "replacement rewrite",
-                    Kind::ReplacementRewrite,
-                    name,
-                    rewrite(Rewrite::PlusAmount(leak(n))),
-                )
-            }));
+        Rewrite::PlusAmount(amount) | Rewrite::AtLeast(amount) => {
+            out.extend(amount_rewrites(replacement, *amount));
         }
         Rewrite::Choose(kind, among) => {
             if let Some((name, other)) = small::chosen_kind(kind, among) {

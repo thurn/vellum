@@ -18,6 +18,7 @@ use super::{Ability, Behavior, OfKind, Timing};
 /// that object."
 const RETURN_THIS_TRANSFORMED: Effect = Effect::ReturnTransformed {
     cards: Objects::This,
+    tapped: false,
     under: None,
     counters: None,
 };
@@ -96,6 +97,7 @@ impl Ability {
                 self.body,
                 Behavior::Data(Effect::ReturnTransformed {
                     cards: Objects::This,
+                    tapped: false,
                     under: None,
                     counters: None,
                 })

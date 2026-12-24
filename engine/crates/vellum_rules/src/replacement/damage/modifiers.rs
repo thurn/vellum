@@ -17,10 +17,12 @@ use crate::table::GameTable;
 
 use vellum_card::prompt::Purpose;
 use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types, Words};
+use vellum_kernel::Number as _;
 
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
-/// ([`Rewrite::Plus`]), or prevent it ("prevent all combat damage that would be dealt to this",
+/// ([`Rewrite::Plus`]), raise it to an amount it is below ([`Rewrite::AtLeast`]), or prevent it
+/// ("prevent all combat damage that would be dealt to this",
 /// [`Rewrite::PreventAll`]) if it is `preventable`, or prevent it and have players mill cards
 /// ([`Rewrite::PreventAndMill`]), each where its [`DamageMatch`] accepts the
 /// source, the recipient and whether it is combat damage (see CR 614.1a). Out of line: only a
@@ -41,6 +43,7 @@ pub(super) fn changed<L: Layout>(
                 change @ (Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusAmount(_)
+                | Rewrite::AtLeast(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndMill(_)),
         } if a.kind() == AbilityKind::Replacement
@@ -65,6 +68,13 @@ pub(super) fn changed<L: Layout>(
                     continue;
                 }
                 Change::Plus(n)
+            } else if let Rewrite::AtLeast(amount) = rewrite {
+                // "Would deal an amount of damage less than" it: other damage is untouched.
+                let n = crate::interpret::amount_for(s, t, slot, s.controller(slot), *amount)?;
+                if p.amount.to_i64() >= i64::from(n) {
+                    continue;
+                }
+                Change::AtLeast(n)
             } else if rewrite == Rewrite::PreventAll {
                 Change::PreventAll
             } else if let Rewrite::PreventAndMill(players) = rewrite {
@@ -374,9 +384,10 @@ pub(super) fn redirected_to<L: Layout>(
 /// permanent it goes to is dealt it if that is applied first, so the choice is offered, the
 /// prevention by default.
 ///
-/// What is left are shields of an amount, multipliers, additions and redirections. Effects of
-/// one of those kinds give the same damage in any order, so shields are applied in the order they began,
-/// and multipliers and additions in the order found. Effects of two kinds give different
+/// What is left are shields of an amount, multipliers, additions, minimums ([`Change::AtLeast`])
+/// and redirections. Effects of one of those kinds give the same damage in any order, so shields
+/// are applied in the order they began, and multipliers, additions and minimums in the order found.
+/// Effects of two kinds give different
 /// damage in different orders (Furnace of Rath's ruling: "That player can either (a) prevent 4
 /// damage first and then let Furnace of Rath double the remaining 1 damage, taking 2 damage,
 /// or (b) double the damage to 10 and then prevent 4 damage, taking 6 damage."; Torbran,
@@ -384,7 +395,9 @@ pub(super) fn redirected_to<L: Layout>(
 /// deal, including preventing some of it, the player being dealt damage or the controller of
 /// the permanent being dealt damage chooses an order in which to apply those effects."). So
 /// the affected player chooses which applies next (see CR 616.1), offered the first of each
-/// kind: a shield, a multiplier, an addition, a redirection, the first offered by default. A
+/// kind: a shield, a multiplier, an addition, a minimum, a redirection, the first offered by
+/// default. 1 damage that one effect doubles and another raises to 4 is 4 if it is doubled first
+/// and 8 if it is raised first. A
 /// shield whose card is in no public zone cannot be shown, and is applied first without asking.
 ///
 /// An ability of the permanent that prevents the damage and puts that many counters on it
@@ -424,12 +437,14 @@ pub(super) fn choose<L: Layout>(
     let for_mill = found().find(|c| matches!(c.change, Change::PreventForMill { .. }));
     let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
+    let least = found().find(|c| matches!(c.change, Change::AtLeast(_)));
     let kinds = [
         prevention,
         shield,
         for_mill,
         multiplier,
         plus,
+        least,
         for_counters,
         redirect,
         other_redirect,

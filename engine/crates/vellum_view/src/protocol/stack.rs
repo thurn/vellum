@@ -438,6 +438,13 @@ fn warp_trigger_text<L: Layout>(
                 })
         })
     };
+    if of.ability.is_given_rebound() {
+        return Some(
+            "At the beginning of your next upkeep, you may cast this card from exile without \
+             paying its mana cost."
+                .to_owned(),
+        );
+    }
     (of.ability.is_given_warp() || printed()).then(|| "Exile this at the beginning of the next end step. You may cast it from exile on a later turn.".to_owned())
 }
 

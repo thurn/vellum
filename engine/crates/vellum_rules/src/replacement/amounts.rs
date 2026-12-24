@@ -1,7 +1,7 @@
-//! Replacement effects of how many cards a player mills, how much life a player gains and how a
-//! player's coins come up.
+//! Replacement effects of how many cards a player mills, how much life a player gains or loses
+//! and how a player's coins come up.
 //!
-//! Implements: none. Applies replacement effects to milling, gaining life and flipping coins.
+//! Implements: none. Applies replacement effects to milling, life totals and flipping coins.
 
 use vellum_card::{Ability, Players, Replaced, Replacement, Rewrite, Span};
 use vellum_kernel::Number;
@@ -77,6 +77,41 @@ pub(crate) fn life_gained<L: Layout>(
         pick,
         amount,
         |life, times| L::Life::try_from_i64(life.to_i64().checked_mul(times.into())?),
+    )
+}
+
+/// The life `player` loses where something would have them lose `amount`
+/// ([`Replacement::multiplies_life_lost`]): an effect, damage dealt to them, or a payment. Each
+/// effect applies once to each loss (see [CR 614.5]): "A replacement effect doesn't invoke itself
+/// repeatedly; it gets only one opportunity to affect an event". All of them multiply, so their
+/// order changes nothing, and losing no life is no event for one to replace (see CR 614.7). The
+/// caller has asked whether the player can lose life at all (see CR 119.8). One AND in a game
+/// with no such card.
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+#[inline]
+pub(crate) fn life_lost<L: Layout, N: Number>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    amount: N,
+) -> Result<N, Full> {
+    if !(game.table.replaces_any()).replaces(ReplacementKind::LifeLoss) || amount.is_zero() {
+        return Ok(amount);
+    }
+    let pick = |r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::LoseLife(players),
+            rewrite: Rewrite::Multiply(times),
+        } => Some((players, times)),
+        _ => None,
+    };
+    changed(
+        game,
+        player,
+        ReplacementKind::LifeLoss,
+        pick,
+        amount,
+        |life, times| N::try_from_i64(life.to_i64().checked_mul(times.into())?),
     )
 }
 
