@@ -636,7 +636,6 @@
     "tools/tests/test_phase_bridge_b13_kicked.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-kicked.json"
-
     ],
     "tools/tests/test_phase_bridge_b13_mana.py": [
       "data/catalogs.json",
@@ -727,7 +726,7 @@
     "tools/tests/test_phase_bridge_b13_trigsubj.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-trigsubj.json"
-      ],
+    ],
     "tools/tests/test_phase_bridge_b13_damage.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-damage.json"
@@ -1289,6 +1288,10 @@
     ],
     "tools/tests/test_xmage_gives_up.py": [
       "data/oracle-token-names.json"
+    ],
+    "tools/tests/test_phase_bridge_b13_acond.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-acond.json"
     ]
   }
 }
