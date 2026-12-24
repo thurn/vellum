@@ -4132,20 +4132,21 @@ releases the lease and exits with code 4.
   check aside: the gate runs again without it, so everything else is judged once
   and carried over. That pass cannot push. The next one rebases and first runs
   only the checks set aside, on its new tip. A check that fails there is filed
-  and left out. One that passes there runs with the change too: if it passes, the
-  landing goes on, and if it fails, the gate judges its family again and refuses
-  the landing. If `staging` moves once more, the pass ends and the next one asks
-  again. A cloud landing asks the fleet to verify the failure as soon as it sets
-  the check aside, so the next pass may find the regression filed. The time these
-  runs take counts when the landing decides whether its next pass may be a turn.
-  A check that passes on `staging` and fails with the change refuses the landing
-  at once, although `staging` has moved. Before December 24, 2026 the landing ran
-  the check again on up to five newer tips and then dropped every result of its
-  family: one cloud landing lost two passes in a row, 82 minutes, and 25 of the 42
-  minutes of the second were runs of one failing test on four `staging` commits.
-  A landing by verdict leaves the checks to its replay instead (see
-  [Landing by verdict](#landing-by-verdict)). A cloud session's landing posts
-  each pass that ended without landing, and why, as a comment on its ticket. If every failure fails there too, the gate runs again
+  and left out. One that passes there runs with the change too: if it passes,
+  the landing goes on, and if it fails, the gate judges its family again and
+  refuses the landing. If `staging` moves once more, the pass ends and the next
+  one asks again. A cloud landing asks the fleet to verify the failure as soon
+  as it sets the check aside, so the next pass may find the regression filed.
+  The time these runs take counts when the landing decides whether its next pass
+  may be a turn. A check that passes on `staging` and fails with the change
+  refuses the landing at once, although `staging` has moved. Before December 24,
+  2026 the landing ran the check again on up to five newer tips and then dropped
+  every result of its family: one cloud landing lost two passes in a row, 82
+  minutes, and 25 of the 42 minutes of the second were runs of one failing test
+  on four `staging` commits. A landing by verdict leaves the checks to its
+  replay instead (see [Landing by verdict](#landing-by-verdict)). A cloud
+  session's landing posts each pass that ended without landing, and why, as a
+  comment on its ticket. If every failure fails there too, the gate runs again
   with those checks `known-failing`, and the checks that already passed come
   from the cache. If any passes at the tip, the landing is refused and the
   `base` line says which check passed there. A check that fails at the tip
