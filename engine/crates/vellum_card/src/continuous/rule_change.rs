@@ -4,7 +4,7 @@ use crate::CounterKind;
 use crate::ZoneSet;
 use crate::characteristics::Keywords;
 use crate::cost::{CostKeyword, CostPart};
-use crate::effect::{Objects, Players};
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
@@ -208,6 +208,15 @@ pub enum Governed {
     /// artifact's activated abilities cost {2} less to activate." says
     /// ([`super::AbilityCost`]). Made with [`When::AsUsual`].
     AbilityCosts(super::AbilityCost),
+    /// [`Governed::AbilityCosts`] for a reduction by an amount that the game counts, as
+    /// "Activated abilities of creatures you control cost {X} less to activate, where X is
+    /// Agatha's power." says. `cost` has everything but the number, so its `less` and `more` are
+    /// 0. "This" of the amount is the permanent with the static ability, and "you" its
+    /// controller. Made with [`RuleChange::ability_costs_less_by`].
+    AbilityCostsBy {
+        cost: super::AbilityCost,
+        less: &'static Amount,
+    },
     /// Casting the spells a filter accepts from `from`, or from any zone where it is `None`,
     /// for `cost` rather than their mana costs, as "You may cast spells from your hand without
     /// paying their mana costs." says: an alternative cost ([CR 118.9]): "Some spells have

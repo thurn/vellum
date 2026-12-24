@@ -402,8 +402,16 @@ fn payable_on_stack<L: Layout>(
     );
     payable_modes(modal, picks, legal, min, |picks| {
         let cost = add_mode_costs(base, modal, picks);
-        let cost =
-            crate::continuous::rule_change::spell_cost(s, t, c.player, object.slot, face, x, cost)?;
+        let cost = crate::continuous::rule_change::spell_cost(
+            s,
+            t,
+            c.player,
+            object.slot,
+            face,
+            costs,
+            x,
+            cost,
+        )?;
         payability.covers(s, t, c, entry, fit_cost::<L>(cost)?)
     })
 }

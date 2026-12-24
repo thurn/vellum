@@ -305,7 +305,7 @@ impl RuleKind {
             } else {
                 RuleKind::CantActivateFiltered
             }),
-            (Governed::AbilityCosts(cost), when) => {
+            (Governed::AbilityCosts(cost) | Governed::AbilityCostsBy { cost, .. }, when) => {
                 of_ability_cost(cost, when).and_then(for_players)
             }
             (Governed::CastNamed(Named::Chosen), When::Never) => {

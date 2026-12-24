@@ -158,12 +158,14 @@ pub(crate) fn perform<L: Layout>(
                 unreachable!("an X answer");
             };
             s.announce_x(x);
+            super::super::costs::lock_reduction(s, t, &mut c)?;
             c.step = phyrexian::after_x(s, t, top(s), c.free());
             settle_optional_payment(s, t, &mut c)?;
         }
         CastStep::Phyrexian => {
             c.phyrexian_life = num("Phyrexian life");
             c.step = replicate::after_phyrexian(s, t, top(s));
+            super::super::costs::lock_reduction(s, t, &mut c)?;
             if matches!(c.step, CastStep::Replicate { .. }) {
                 replicate::settle(s, t, &mut c)?;
             }

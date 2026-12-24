@@ -62,7 +62,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     }
     if t.can(Capability::Phyrexian) && cost.phyrexian() > 0 {
         return (1..=mana::life_symbols(s, t, now.player, cost.phyrexian())).any(|life| {
-            now.reduce_spell_cost(s, t, slot, face, x, base.paying_life(life), less)
+            now.reduce_spell_cost(s, t, slot, face, costs, x, base.paying_life(life), less)
                 .and_then(fit_cost::<L>)
                 .is_ok_and(pays_cost)
         });
@@ -101,14 +101,8 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     let player = now.player;
     let paying = mana::Paying::casting(s, t, slot, face_index);
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
-    let paid = if t.can(Capability::SelfCostReduction) {
-        crate::casting::costs::paid_reduction(face, costs, t.keyed_grants())
-    } else {
-        0
-    };
     let tries = |by: u64, mut kept: Bitboard<L::Slot>| {
-        let by = by.saturating_add(paid);
-        let cost = now.reduce_spell_cost(s, t, slot, face, x, base, by);
+        let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by);
         let Ok(cost) = cost.and_then(fit_cost::<L>) else {
             now.probe.mark_incomplete();
             return Some(Refusal::Mana);

@@ -276,6 +276,32 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
     out
 }
 
+/// The neighbours of "[sources'] activated abilities cost {X} less to activate, where X is
+/// [`less`]": the amount's, and those of the rest of the change that give it no other number.
+pub(super) fn ability_costs_by_neighbours(
+    cost: AbilityCost,
+    less: &'static vellum_card::Amount,
+) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = operands::amounts(*less)
+        .into_iter()
+        .map(|(name, less)| {
+            let less = leak(less);
+            (name, Governed::AbilityCostsBy { cost, less })
+        })
+        .collect();
+    out.extend(
+        ability_cost_neighbours(cost)
+            .into_iter()
+            .filter_map(|(name, what)| match what.ability_cost() {
+                Some((cost, None)) if cost.less == 0 => {
+                    Some((name, Governed::AbilityCostsBy { cost, less }))
+                }
+                _ => None,
+            }),
+    );
+    out
+}
+
 /// The same change of an amount, by `amount`.
 fn by_another(change: SpellCost, amount: &'static vellum_card::Amount) -> SpellCost {
     if let SpellCost::MoreBy(_) = change {

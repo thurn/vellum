@@ -4,14 +4,16 @@
 
 use super::Situation;
 use crate::card::{Castings, Face, ManaCost};
-use crate::casting::costs::paid_reduction;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::{RuleKind, State};
-use crate::table::{Capability, GameTable};
+use crate::table::GameTable;
 
 impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
+    /// `cost`, the total cost before the rule changes of a cast of `face` with the options
+    /// `costs`, as those rule changes leave it ([`rule_change::spell_cost`]).
+    #[allow(clippy::too_many_arguments)]
     #[inline]
     pub(super) fn apply_spell_cost(
         &self,
@@ -19,6 +21,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         t: &GameTable,
         spell: L::Slot,
         face: &Face,
+        costs: Castings,
         x: u64,
         cost: ManaCost<u64>,
     ) -> Result<ManaCost<u64>, Full> {
@@ -27,7 +30,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         } else {
             self.spell_costs
                 .get_or_init(|| rule_change::SpellCosts::of(s, t, self.player))
-                .apply(s, t, self.player, spell, face, x, cost)?
+                .apply(s, t, self.player, spell, face, costs, x, cost)?
         };
         Ok(crate::casting::exiled::as_paid(
             s,
@@ -51,11 +54,13 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         t: &GameTable,
         spell: L::Slot,
         face: &Face,
+        costs: Castings,
         x: u64,
         cost: ManaCost<u64>,
         less: u64,
     ) -> Result<ManaCost<u64>, Full> {
-        let cost = rule_change::reduced_spell_cost(s, t, self.player, spell, face, x, cost, less)?;
+        let cost =
+            rule_change::reduced_spell_cost(s, t, self.player, spell, face, costs, x, cost, less)?;
         Ok(crate::casting::exiled::as_paid(
             s,
             t,
@@ -64,28 +69,5 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
             face,
             cost,
         ))
-    }
-
-    /// [`Situation::apply_spell_cost`] of a cast with the options `costs`, with what the face
-    /// takes off for a cost among them ([`paid_reduction`]).
-    #[allow(clippy::too_many_arguments)]
-    #[inline]
-    pub(super) fn spell_cost_with(
-        &self,
-        s: &State<L>,
-        t: &GameTable,
-        spell: L::Slot,
-        face: &Face,
-        costs: Castings,
-        x: u64,
-        cost: ManaCost<u64>,
-    ) -> Result<ManaCost<u64>, Full> {
-        if t.can(Capability::SelfCostReduction) {
-            let less = paid_reduction(face, costs, t.keyed_grants());
-            if less > 0 {
-                return self.reduce_spell_cost(s, t, spell, face, x, cost, less);
-            }
-        }
-        self.apply_spell_cost(s, t, spell, face, x, cost)
     }
 }

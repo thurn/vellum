@@ -198,6 +198,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PreventDamage { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
+        | Governed::AbilityCostsBy { .. }
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }
@@ -456,6 +457,10 @@ impl RuleChange {
             (Governed::AbilityCosts(cost), _) => format!(
                 "paying {} less to activate the abilities of {}",
                 cost.less,
+                cost.sources.words()
+            ),
+            (Governed::AbilityCostsBy { cost, .. }, _) => format!(
+                "paying less to activate the abilities of {} by a count",
                 cost.sources.words()
             ),
             (

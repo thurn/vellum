@@ -119,7 +119,17 @@ fn blue(generic: u64) -> ManaCost<u64> {
 fn a_reduction_takes_generic_mana_down_to_none() {
     let (t, s, spell) = with_permanent_of("Test Discount");
     let cost = |player, generic| {
-        rule_change::spell_cost(&s, &t, player, spell, &SORCERY, 0, blue(generic)).unwrap()
+        rule_change::spell_cost(
+            &s,
+            &t,
+            player,
+            spell,
+            &SORCERY,
+            Castings::NONE,
+            0,
+            blue(generic),
+        )
+        .unwrap()
     };
     assert_eq!(cost(Seat::P0, 3), blue(1));
     assert_eq!(cost(Seat::P0, 1), blue(0));
@@ -131,8 +141,9 @@ fn a_reduction_takes_generic_mana_down_to_none() {
 #[test]
 fn an_increase_is_for_the_players_and_spells_it_names() {
     let (t, s, spell) = with_permanent_of("Test Tax");
-    let cost =
-        |player, face| rule_change::spell_cost(&s, &t, player, spell, face, 0, blue(1)).unwrap();
+    let cost = |player, face| {
+        rule_change::spell_cost(&s, &t, player, spell, face, Castings::NONE, 0, blue(1)).unwrap()
+    };
     assert_eq!(cost(Seat::P1, &INSTANT), blue(2));
     assert_eq!(cost(Seat::P1, &SORCERY), blue(1));
     assert_eq!(cost(Seat::P0, &INSTANT), blue(1));
@@ -144,8 +155,9 @@ fn an_increase_is_for_the_players_and_spells_it_names() {
 #[test]
 fn a_floor_makes_up_the_total_in_generic_mana() {
     let (t, s, spell) = with_permanent_of("Test Floor");
-    let cost =
-        |player, cost| rule_change::spell_cost(&s, &t, player, spell, &SORCERY, 0, cost).unwrap();
+    let cost = |player, cost| {
+        rule_change::spell_cost(&s, &t, player, spell, &SORCERY, Castings::NONE, 0, cost).unwrap()
+    };
     assert_eq!(
         cost(Seat::P1, ManaCost::default()),
         ManaCost::generic(3).map_generic(u64::from)

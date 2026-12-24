@@ -710,7 +710,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         Capability::RemembersCastZone,
     );
     found |= Capabilities::when(
-        matches!(rule.what, Governed::AbilityCosts(_)),
+        rule.what.ability_cost().is_some(),
         Capability::AbilityCostReduction,
     );
     // A mana ability whose cost is raised has a price, whatever its card says.

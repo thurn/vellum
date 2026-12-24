@@ -5,7 +5,9 @@
 //!
 //! Implements: none. Finds the cost changes that an activation's total cost counts.
 
-use vellum_card::{AbilitySources, CostedAbilities, Governed, Limit, ManaCost, Zone, names_maker};
+use vellum_card::mana::{HybridCounts as _, SymbolCount};
+use vellum_card::{AbilitySources, CostedAbilities, Limit, ManaCost, Zone, names_maker};
+use vellum_kernel::layout::UnsignedNumber;
 
 use super::rule_change::{maker_of, object_rules, own_condition_holds};
 use crate::card::{Ability, AbilityKind};
@@ -16,8 +18,8 @@ use crate::state::{RuleKind, Rules, State};
 use crate::table::{Capability, GameTable};
 
 /// The changes the static abilities in force make to what activating `ability` of the
-/// object in `source` costs `player`: the generic mana they add and take off, each summed, and
-/// the greatest floor any of them sets on the mana they leave ([`vellum_card::AbilityCost`]).
+/// object in `source` costs `player`: the generic mana they add and take off, each summed, with
+/// those that leave a least mana apart from the others ([`vellum_card::AbilityCost`]).
 /// None, and no search, in a game whose cards make no such change.
 #[inline]
 pub(crate) fn reductions<L: Layout>(
@@ -46,10 +48,7 @@ pub(crate) fn any_aimed(t: &GameTable) -> bool {
 #[inline(never)]
 fn aimed_among(t: &GameTable, rules: Rules) -> bool {
     rules.iter().any(|id| {
-        matches!(
-            t.rule(id).what,
-            Governed::AbilityCosts(cost) if cost.targeting.is_some()
-        )
+        (t.rule(id).what.ability_cost()).is_some_and(|(cost, _)| cost.targeting.is_some())
     })
 }
 
@@ -86,11 +85,15 @@ pub(crate) fn aimed_reduction<L: Layout>(
     own.saturating_add(rules)
 }
 
-/// What [`reductions`] finds: generic mana added and taken off, and the least mana left.
+/// What [`reductions`] finds: generic mana added and taken off, and the least mana left by the
+/// reductions that say "This effect can't reduce the mana in that cost to less than one mana.",
+/// whose sum is `floored`. Such a floor limits its own reduction and no other, so the reductions
+/// without one are summed in `less`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct Reductions {
     pub(crate) more: u32,
     pub(crate) less: u32,
+    pub(crate) floored: u32,
     pub(crate) min_mana: u8,
 }
 
@@ -98,6 +101,7 @@ impl Reductions {
     pub(crate) const NONE: Reductions = Reductions {
         more: 0,
         less: 0,
+        floored: 0,
         min_mana: 0,
     };
 
@@ -140,7 +144,7 @@ fn reductions_in_force<L: Layout>(
     for (maker, d) in s.permanents_with_derived() {
         for id in object_rules(s, t, maker).common(rules).iter() {
             let rule = t.rule(id);
-            let Governed::AbilityCosts(cost) = rule.what else {
+            let Some((cost, by_amount)) = rule.what.ability_cost() else {
                 unreachable!("a rule change about what an activation costs");
             };
             if cost.targeting.is_some() != aimed.is_some()
@@ -194,66 +198,64 @@ fn reductions_in_force<L: Layout>(
                 let itself = source == maker && matches!(cost.sources, AbilitySources::Others(_));
                 let makers = s.multiplicity(maker) - u64::from(itself);
                 let makers = u32::try_from(makers).unwrap_or(u32::MAX);
-                let by = |n: u8| u32::from(n).saturating_mul(makers);
-                out.more = out.more.saturating_add(by(cost.more));
-                out.less = out.less.saturating_add(by(cost.less));
-                out.min_mana = out.min_mana.max(cost.min_mana);
+                // An amount reads the permanent that says it as "this", and is never below 0. One
+                // too large to count takes off all of the generic mana.
+                let less = by_amount.map_or(u32::from(cost.less), |amount| {
+                    crate::interpret::amount_for(s, t, maker, d.controller, *amount)
+                        .unwrap_or(u32::MAX)
+                });
+                let less = less.saturating_mul(makers);
+                let more = u32::from(cost.more).saturating_mul(makers);
+                out.more = out.more.saturating_add(more);
+                if cost.min_mana > 0 {
+                    out.floored = out.floored.saturating_add(less);
+                    out.min_mana = out.min_mana.max(cost.min_mana);
+                } else {
+                    out.less = out.less.saturating_add(less);
+                }
             }
         }
     }
     out
 }
 
-/// The reduction of a cost whose mana is `mana`, X counted as none: the ability's own
-/// reduction `own`, then the reductions static abilities make, each only of generic mana
-/// (see [CR 118.7a]: "Effects that reduce a cost by an amount of generic mana affect only
-/// the generic mana component of that cost."). A floor on the mana those leave limits them alone,
-/// as "This effect can't reduce the mana in that cost to less than one mana." says.
+/// The reduction of a cost whose mana is `mana`, an X in it counted as none: the ability's own
+/// reduction `own` and those static abilities make, each only of generic mana (see [CR 118.7a]:
+/// "Effects that reduce a cost by an amount of generic mana affect only the generic mana
+/// component of that cost."). "This effect can't reduce the mana in that cost to less than
+/// one mana." limits the reduction that says it and no other. The player may choose the order
+/// (see [CR 601.2f]: "If multiple cost reductions apply, the player may apply them in any
+/// order."), so such a reduction comes first: it then takes the most that it can, and the others
+/// may leave nothing.
 ///
 /// [CR 118.7a]: https://yawgatog.com/resources/magic-rules/#R1187a
-pub(crate) fn fixed_reduction(mana: ManaCost, own: u32, rules: Reductions) -> u32 {
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+pub(crate) fn reduction_of<N: UnsignedNumber, S: SymbolCount>(
+    mana: ManaCost<N, S>,
+    own: u32,
+    rules: Reductions,
+) -> u64 {
     // A monocolored hybrid symbol paid as {2} has generic mana to reduce too.
-    let generic = u32::try_from(crate::mana::most_generic(mana)).unwrap_or(u32::MAX);
-    let own = own.min(generic);
-    let mut more = rules.less.min(generic - own);
-    if rules.min_mana > 0 {
-        let others = mana.symbol_count() - u32::from(mana.hybrid.monocolored().least_mana());
-        let left = generic.saturating_add(others).saturating_sub(own);
-        more = more.min(left.saturating_sub(u32::from(rules.min_mana)));
+    let generic = crate::mana::most_generic(mana);
+    let mut floored = generic.min(rules.floored.into());
+    if floored > 0 {
+        let others = mana.payment_symbols() - u64::from(mana.hybrid.monocolored().least_mana());
+        let mana = generic.saturating_add(others);
+        floored = floored.min(mana.saturating_sub(rules.min_mana.into()));
     }
-    own + more
+    let others = u64::from(own).saturating_add(rules.less.into());
+    floored + others.min(generic - floored)
 }
 
-/// `cost`, the cost of activating `ability` of the object in `source` with
-/// X known, once the locked-in `reduction` is taken off. Where a static ability's reduction
-/// sets a floor on the mana it leaves and the cost has X, the floor is applied here: the
-/// reduction is found as the activation starts, before X is announced. The floor limits the
-/// ability's own reduction as well, which no printed card makes meet one.
-#[allow(clippy::too_many_arguments)]
-pub(crate) fn reduced<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    source: Option<L::Slot>,
-    ability: &Ability,
-    cost: ManaCost<u64>,
-    reduction: u64,
-) -> ManaCost<u64> {
+/// `cost`, the cost of activating an ability with X known, once the `reduction` found for it is
+/// taken off.
+pub(crate) fn reduced(cost: ManaCost<u64>, reduction: u64) -> ManaCost<u64> {
     if cost.hybrid.has_monocolored() {
         return crate::mana::reduced_cost(cost, cost.generic, reduction, 0);
     }
-    let after = ManaCost {
+    ManaCost {
         generic: cost.generic.saturating_sub(reduction),
         ..cost
-    };
-    let Some(source) = source.filter(|_| ability.cost().mana.x > 0) else {
-        return after;
-    };
-    let floor = reductions(s, t, player, source, ability).min_mana;
-    let least = u64::from(floor).saturating_sub(cost.payment_symbols());
-    ManaCost {
-        generic: after.generic.max(least.min(cost.generic)),
-        ..after
     }
 }
 
@@ -276,7 +278,7 @@ pub(crate) fn is_raised<L: Layout>(
 /// The mana in the cost of `ability` of the object in `source`, X as printed, once the
 /// increases that static abilities make for `player` are added and their reductions taken off: what a mana ability's
 /// price is as the mana that pays a cost is found, where the activation path's
-/// [`fixed_reduction`] is not on the way. Power Artifact's "Enchanted artifact's activated
+/// [`reduction_of`] is not on the way. Power Artifact's "Enchanted artifact's activated
 /// abilities cost {2} less to activate." makes "{2}, {T}: Add {C}{C}{C}." cost {1}. The
 /// printed mana, and no search, in a game whose cards make no such change.
 #[inline]
@@ -295,6 +297,6 @@ pub(crate) fn reduced_mana<L: Layout>(
     }
     let rules = reductions_in_force(s, t, player, source, ability, None);
     let mana = rules.raised(mana);
-    let less = fixed_reduction(mana, 0, rules);
+    let less = reduction_of(mana, 0, rules);
     mana.map_generic(|n| n.saturating_sub(u8::try_from(less).unwrap_or(u8::MAX)))
 }

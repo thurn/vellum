@@ -622,7 +622,7 @@ pub(crate) fn changes_ability_costs(ability: &Ability) -> bool {
     ability.kind() == AbilityKind::Static
         && ability
             .rule()
-            .is_some_and(|rule| matches!(rule.what, vellum_card::Governed::AbilityCosts(_)))
+            .is_some_and(|rule| rule.what.ability_cost().is_some())
 }
 
 /// Whether the engine finds `ability` wherever it says it works (see [CR 113.6b]): "An ability

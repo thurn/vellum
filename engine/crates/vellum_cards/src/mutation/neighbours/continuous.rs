@@ -30,8 +30,8 @@ use small::{
     triggers_again, you_control, zone_governed,
 };
 use spells::{
-    ability_cost_neighbours, alternative_cost_neighbours, spell_cap_neighbours,
-    spell_cost_neighbours, untap_limit_neighbours,
+    ability_cost_neighbours, ability_costs_by_neighbours, alternative_cost_neighbours,
+    spell_cap_neighbours, spell_cost_neighbours, untap_limit_neighbours,
 };
 
 pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, Ability)> {
@@ -663,6 +663,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             pay_life,
         } => exiled::neighbours(flash, any_mana, lands, pay_life),
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
+        G::AbilityCostsBy { cost, less } => ability_costs_by_neighbours(cost, less),
         G::AlternativeCost {
             spells,
             from,

@@ -23,6 +23,7 @@ use super::legal::{only_for_mayhem, spent_by_cost};
 use super::steps::top;
 use super::targets::source_of;
 
+mod activations;
 mod exiled;
 mod foretell;
 mod modes;
@@ -32,6 +33,10 @@ mod payability;
 mod picks;
 mod reductions;
 mod x_range;
+pub use activations::activation_mana;
+pub(super) use activations::{
+    activation_mana_at, lock_activation_changes, lock_aimed_reduction, lock_reduction,
+};
 pub use exiled::cost_from_exile;
 pub(super) use foretell::foretold_sets;
 pub(super) use modes::add_mode_costs;
@@ -42,7 +47,6 @@ pub(super) use options::{From, Only, option_sets, window_sets};
 pub(super) use payability::Payability;
 pub(super) use picks::{graveyard_start, remember_cost_pick};
 use reductions::optional_spell_cost;
-pub(in crate::casting) use reductions::paid_reduction;
 pub(super) use x_range::x_range_start;
 
 /// Whether the spell of `entry`, cast with no payment of its mana cost if `free`, announces
@@ -130,16 +134,13 @@ pub(super) fn spell_cost<L: Layout>(
     if t.can(Capability::SelfCostReduction) {
         cost = super::strive::add_costs(face, targets, cost);
     }
-    let paid = if t.can(Capability::SelfCostReduction) {
-        paid_reduction(face, costs, t.keyed_grants())
-    } else {
-        0
-    };
-    let optional = u64::from(cost.phyrexian()) | c.replicates.to_u64() | paid;
+    let optional = u64::from(cost.phyrexian()) | c.replicates.to_u64();
     if optional | c.activation_reduction.to_u64() != 0 {
-        return optional_spell_cost(s, t, player, spell, face, x, cost, c, paid);
+        return optional_spell_cost(s, t, player, spell, face, costs, x, cost, c);
     }
-    fit_cost::<L>(rule_change::spell_cost(s, t, player, spell, face, x, cost)?)
+    fit_cost::<L>(rule_change::spell_cost(
+        s, t, player, spell, face, costs, x, cost,
+    )?)
 }
 
 /// Checks the adjusted generic requirement after decreases and the minimum have applied.
@@ -305,29 +306,10 @@ pub(super) fn total_cost_with<L: Layout>(
         }
         (_, Some(ability)) => {
             let a = face.ability(ability);
-            let mut printed = a.cost().mana;
-            if c.cost_choice().is_some() {
-                printed = super::cost_choice::with_ability_choice(a.cost(), c, printed);
-            }
-            if t.can(Capability::AbilityCostReduction)
-                && let Some(source) = entry.source().filter(|&o| s.is_current(o))
-            {
-                printed = super::power_up::powered_up(s, t, source.slot, a, printed);
-            }
-            // Increases before reductions (see CR 601.2f), as they were when the activation began.
-            let more = c.activation_increase().to_u64();
-            let mut cost = printed.map_generic(|n| {
-                (u64::from(n).saturating_add(more))
-                    .saturating_add(u64::from(printed.x).saturating_mul(entry.x.to_u64()))
-            });
-            if cost.phyrexian() > 0 {
-                cost = super::phyrexian::paying_life(cost, c);
-            }
-            cost.x = 0;
+            let mut cost = activations::before_reductions(s, t, entry, c, a);
             if t.can(Capability::AbilityCostReduction) {
-                let source = entry.source().filter(|&o| s.is_current(o)).map(|o| o.slot);
-                let reduction = c.activation_reduction.to_u64();
-                cost = ability_cost::reduced(s, t, c.player, source, a, cost, reduction);
+                let reduction = activations::reduction(s, t, entry, c, a, cost)?;
+                cost = ability_cost::reduced(cost, reduction);
             }
             if cost.hybrid.has_monocolored() {
                 cost = crate::mana::paying_generic(cost, c.substituted.into());
@@ -354,146 +336,6 @@ fn less_symbols_paid<L: Layout>(cost: &mut PaymentCost<L>, c: &Casting<L>) {
     if !c.paid_hybrid.is_empty() {
         cost.hybrid = cost.hybrid.after_paying(c.paid_hybrid);
     }
-}
-
-/// The generic mana reduction before payment (see [CR 601.2f]). See [CR 118.7a]:
-/// "Effects that reduce a cost by an amount of generic mana affect only the generic mana
-/// component of that cost."
-///
-/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-/// [CR 118.7a]: https://yawgatog.com/resources/magic-rules/#R1187a
-#[cold]
-#[inline(never)]
-fn activation_reduction<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    ability: &Ability,
-) -> Result<u32, Full> {
-    // What the target decides is added once it is chosen ([`lock_aimed_reduction`]).
-    if ability.aimed_cost_reduction().is_some() {
-        return Ok(0);
-    }
-    match ability.cost_reduction() {
-        Some(amount) => crate::interpret::amount_for(s, t, slot, player, *amount),
-        None => Ok(0),
-    }
-}
-
-/// Keeps in `c`, an activation that is beginning, what its cost is raised and reduced by
-/// through payment. A fixed cost can use a reduction only against the generic mana printed on it
-/// and added to it. A cost with X can also use the reduction against the mana added by X.
-#[cold]
-#[inline(never)]
-pub(super) fn lock_activation_changes<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    ability: &Ability,
-    c: &mut Casting<L>,
-) -> Result<(), Full> {
-    let player = c.player;
-    let own = activation_reduction(s, t, player, slot, ability)?;
-    let rules = ability_cost::reductions(s, t, player, slot, ability);
-    if rules.more > 0 {
-        let more = L::Count::try_from_u64(rules.more.into()).ok_or(Full::here())?;
-        c.set_activation_increase(more);
-    }
-    let mana = rules.raised(ability.cost().mana);
-    let reduction = if mana.x == 0 {
-        ability_cost::fixed_reduction(mana, own, rules)
-    } else {
-        own.saturating_add(rules.less)
-    };
-    c.activation_reduction = L::Mana::try_from_u64(u64::from(reduction)).ok_or(Full::here())?;
-    Ok(())
-}
-
-/// The most that reductions read from the targets
-/// ([`ability_cost::aimed_reduction`]) take off `ability` of the object in `slot`, an equip
-/// ability or one that reads its own target, over the objects it may target.
-#[cold]
-#[inline(never)]
-fn best_aimed_reduction<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    ability: &Ability,
-) -> u32 {
-    let targets = super::targets::sole_targets(s, t, player, slot, ability);
-    targets
-        .sorted(|slot| slot)
-        .into_iter()
-        .map(|target| ability_cost::aimed_reduction(s, t, player, slot, ability, target))
-        .max()
-        .unwrap_or(0)
-}
-
-/// Adds to the reduction `c` keeps through payment what reductions read from the targets take
-/// off the activation on top of the stack, now that its targets are chosen: the total cost
-/// is found after them and then locked in (see [CR 601.2f]).
-///
-/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-#[cold]
-#[inline(never)]
-pub(super) fn lock_aimed_reduction<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    c: &mut Casting<L>,
-) -> Result<(), Full> {
-    let entry = super::steps::top(s);
-    let Some(ability) = entry.ability_in(t) else {
-        return Ok(());
-    };
-    let Some(source) = entry.source().filter(|&o| s.is_current(o)) else {
-        return Ok(());
-    };
-    let mut less = 0u64;
-    for target in entry.targets.iter().filter_map(|x| x.as_object()) {
-        less += u64::from(ability_cost::aimed_reduction(
-            s,
-            t,
-            c.player,
-            source.slot,
-            ability,
-            target.slot,
-        ));
-    }
-    if less > 0 {
-        let total = c.activation_reduction.to_u64().saturating_add(less);
-        c.activation_reduction = L::Mana::try_from_u64(total).ok_or(Full::here())?;
-    }
-    Ok(())
-}
-
-/// The effective mana cost of an activation before a value for X has been chosen.
-#[inline]
-pub fn activation_mana<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    ability: &Ability,
-) -> Result<ManaCost, Full> {
-    let mut cost = ability.cost().mana;
-    if t.can(Capability::CostChoices) && ability.cost().pays_player_resources_or_chooses() {
-        cost = super::cost_choice::least_ability_cost(s, t, player, slot, ability, cost);
-    }
-    if !t.can(Capability::AbilityCostReduction) {
-        return Ok(cost);
-    }
-    let cost = super::power_up::powered_up(s, t, slot, ability, cost);
-    let own = activation_reduction(s, t, player, slot, ability)?;
-    let rules = ability_cost::reductions(s, t, player, slot, ability);
-    let cost = rules.raised(cost);
-    let mut reduction = ability_cost::fixed_reduction(cost, own, rules);
-    // Before a target is chosen, the cost is the least that some legal target leaves.
-    if ability_cost::may_be_aimed(t, ability) {
-        reduction = reduction.saturating_add(best_aimed_reduction(s, t, player, slot, ability));
-    }
-    Ok(cost.map_generic(|n| n.saturating_sub(u8::try_from(reduction).unwrap_or(u8::MAX))))
 }
 
 /// What casting the card in `slot` from its owner's hand would cost now, when the rule
@@ -538,7 +380,7 @@ fn changed_cost_in_hand<L: Layout>(
     if object.zone() == Zone::Graveyard && t.can(Capability::Mayhem) {
         let (player, face, cost) = only_for_mayhem(s, t, slot)?;
         let cost = cost.map_generic(u64::from);
-        return rule_change::spell_cost(s, t, player, slot, face, 0, cost).ok();
+        return rule_change::spell_cost(s, t, player, slot, face, Castings::NONE, 0, cost).ok();
     }
     if object.zone() != Zone::Hand {
         return None;
@@ -546,7 +388,8 @@ fn changed_cost_in_hand<L: Layout>(
     let player = object.owner()?;
     let face = s.copiable(slot).face(t);
     let printed = face.cost.map_generic(u64::from);
-    let cost = rule_change::spell_cost(s, t, player, slot, face, 0, printed).ok()?;
+    let cost =
+        rule_change::spell_cost(s, t, player, slot, face, Castings::NONE, 0, printed).ok()?;
     (cost != printed).then_some(cost)
 }
 

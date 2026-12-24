@@ -3,16 +3,15 @@
 //!
 //! Implements: none. Adds up the spell-cost rule changes that read what a spell targets.
 
-use vellum_card::{Face, Filter, Governed, Players, Recipients, SpellCost, Zone};
+use vellum_card::{Castings, Face, Filter, Governed, Players, Recipients, SpellCost, Zone};
 use vellum_kernel::layout::Layout;
 use vellum_kernel::rule_changes::RuleKind;
 
 use super::changes::CostChanges;
-use super::{accepts, cost_rule_holds, count_of};
+use super::{accepts, cost_rule_holds, count_of, own};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::interpret;
 use crate::state::{State, Target};
 use crate::table::{Capability, GameTable};
 
@@ -38,16 +37,18 @@ pub(crate) struct TargetPrices<'a, L: Layout> {
 }
 
 impl<'a, L: Layout> TargetPrices<'a, L> {
-    /// The rules that may change what `player` pays for `face` of `spell`, the spell's own
-    /// abilities among them.
+    /// The rules that may change what `player` pays for `face` of `spell` cast with
+    /// the options `costs`, the spell's own abilities among them.
     #[cold]
     #[inline(never)]
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn of(
         s: &'a State<L>,
         t: &'a GameTable,
         player: Seat,
         spell: Option<L::Slot>,
         face: &'a Face,
+        costs: Castings,
         x: u64,
     ) -> Result<Self, Full> {
         let mut rules = Vec::new();
@@ -79,16 +80,16 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                     && let Governed::SpellCosts { spells, change, .. } = rule.what
                     && ability.zones().contains(Zone::Stack)
                     && may_apply(spells, &rule.players, player)
-                    && interpret::condition_holds_for(s, t, spell, player, ability)
+                    && own::condition_holds(s, t, spell, player, face, costs, ability)
                 {
                     add(spells, spell, player, change)?;
                 }
             }
         }
-        let costs = t.rules_of(RuleKind::SpellCost);
+        let cost_rules = t.rules_of(RuleKind::SpellCost);
         let lost = s.any_abilities_lost();
         for (slot, d) in s.permanents_with_derived() {
-            for id in s.definition(slot).rules(t).common(costs).iter() {
+            for id in s.definition(slot).rules(t).common(cost_rules).iter() {
                 let rule = t.rule(id);
                 let Governed::SpellCosts { spells, change, .. } = rule.what else {
                     unreachable!("a rule change about what a spell costs");

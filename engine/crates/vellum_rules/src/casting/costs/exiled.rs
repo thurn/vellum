@@ -4,7 +4,7 @@
 
 use vellum_card::PermitStatus;
 
-use crate::card::{FaceIx, ManaCost, Types};
+use crate::card::{Castings, FaceIx, ManaCost, Types};
 use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -62,6 +62,6 @@ pub fn cost_from_exile<L: Layout>(
             super::super::exiled::permission(s, t, player, slot)?;
             printed
         };
-    let cost = rule_change::spell_cost(s, t, player, slot, face, 0, base).ok()?;
+    let cost = rule_change::spell_cost(s, t, player, slot, face, Castings::NONE, 0, base).ok()?;
     (cost != printed).then_some(cost)
 }

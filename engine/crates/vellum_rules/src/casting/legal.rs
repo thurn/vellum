@@ -238,7 +238,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         least
     };
     let cost_refusal = |x, base| {
-        let cost = now.spell_cost_with(s, t, slot, face, costs, x, base);
+        let cost = now.apply_spell_cost(s, t, slot, face, costs, x, base);
         let Ok(cost) = cost.and_then(super::costs::fit_cost::<L>) else {
             now.probe.mark_incomplete();
             return Some(Refusal::Mana);

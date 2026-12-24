@@ -3,8 +3,8 @@
 
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::state::CounterKind;
-use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, P0, P1, Pick, Scenario};
+use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
@@ -144,6 +144,89 @@ pub const BARGAIN: &[Scenario] = &[Scenario::new(
     ME.has(Zone::Graveyard, names::LIGHTNING_BOLT, 1),
     ME.has(Zone::Graveyard, names::MISHRAS_BAUBLE, 1),
 ])];
+
+/// `player` casts `card`, bargained.
+const fn bargained(player: Seat, card: &'static str) -> Action {
+    Action::Cast {
+        player,
+        card,
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    }
+}
+
+/// "This spell costs {2} less to cast if it's bargained." The caster chooses to bargain before
+/// the total cost is found ([CR 601.2f]), so the choice pays for itself.
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+pub const BARGAINED_FOR_LESS: &[Scenario] = &[
+    Scenario::new("Hamlet Glutton costs {3}{G}{G} when it is bargained")
+        .interaction(&[names::MISHRAS_BAUBLE])
+        .battlefield(P0, &[names::FOREST; 5])
+        .permanents(P0, &[Permanent::new(names::MISHRAS_BAUBLE)])
+        .hand(P0, &[names::HAMLET_GLUTTON])
+        .actions(&[
+            bargained(P0, names::HAMLET_GLUTTON),
+            ME.tapped(names::FOREST, 5),
+            ME.has(Zone::Graveyard, names::MISHRAS_BAUBLE, 1),
+            Resolve,
+            Resolve,
+            ME.life(23),
+            ME.controls(names::HAMLET_GLUTTON, 1),
+        ]),
+    Scenario::new("Hamlet Glutton costs {5}{G}{G} when it isn't bargained")
+        .interaction(&[names::MISHRAS_BAUBLE])
+        .battlefield(P0, &[names::FOREST; 7])
+        .permanents(P0, &[Permanent::new(names::MISHRAS_BAUBLE)])
+        .hand(P0, &[names::HAMLET_GLUTTON])
+        .actions(&[
+            ME.casts(names::HAMLET_GLUTTON),
+            ME.tapped(names::FOREST, 7),
+            ME.controls(names::MISHRAS_BAUBLE, 1),
+        ]),
+];
+
+/// Ice Out costs {1} less when it is bargained.
+pub const COUNTERED_FOR_LESS: &[Scenario] =
+    &[
+        Scenario::new("Ice Out costs {U}{U} when it is bargained and counters the spell")
+            .interaction(&[names::MISHRAS_BAUBLE, names::LIGHTNING_BOLT])
+            .battlefield(P0, &[names::MOUNTAIN])
+            // The land to play stops the game in P0's main phase once the stack is empty.
+            .hand(P0, &[names::LIGHTNING_BOLT, names::MOUNTAIN])
+            .battlefield(P1, &[names::ISLAND, names::ISLAND, names::MISHRAS_BAUBLE])
+            .hand(P1, &[names::ICE_OUT])
+            .actions(&[
+                ME.casts(names::LIGHTNING_BOLT),
+                ME.targets_player(THEM),
+                bargained(P1, names::ICE_OUT),
+                THEM.tapped(names::ISLAND, 2),
+                // Neither player can respond, so it resolves at once.
+                stack(0),
+                THEM.life(20),
+                ME.has(Zone::Graveyard, names::LIGHTNING_BOLT, 1),
+            ]),
+    ];
+
+/// Johann's Stopgap costs {2} less when it is bargained.
+pub const RETURNED_FOR_LESS: &[Scenario] =
+    &[
+        Scenario::new("Johann's Stopgap costs {1}{U} when it is bargained")
+            .interaction(&[names::MISHRAS_BAUBLE])
+            .battlefield(P0, &[names::ISLAND, names::ISLAND, names::MISHRAS_BAUBLE])
+            .battlefield(P1, &[props::VANILLA.card])
+            .hand(P0, &[names::JOHANNS_STOPGAP])
+            .library(P0, &[names::PLAINS, names::PLAINS])
+            .actions(&[
+                bargained(P0, names::JOHANNS_STOPGAP),
+                ME.targets(props::VANILLA.card),
+                ME.tapped(names::ISLAND, 2),
+                ME.has(Zone::Graveyard, names::MISHRAS_BAUBLE, 1),
+                Resolve,
+                THEM.has(Zone::Hand, props::VANILLA.card, 1),
+                ME.has(Zone::Hand, names::PLAINS, 1),
+            ]),
+    ];
 
 /// Emerge ([CR 702.119](https://yawgatog.com/resources/magic-rules/#R702119)): sacrificing
 /// Currency Converter (mana value 1) reduces Crabomination's {5}{B}{B} emerge cost to {4}{B}{B}.
@@ -326,6 +409,9 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     ),
     (names::THREE_STEPS_AHEAD, SPREE),
     (names::BESEECH_THE_MIRROR, BARGAIN),
+    (names::HAMLET_GLUTTON, BARGAINED_FOR_LESS),
+    (names::ICE_OUT, COUNTERED_FOR_LESS),
+    (names::JOHANNS_STOPGAP, RETURNED_FOR_LESS),
     (names::CRABOMINATION, EMERGE),
     (names::CAPSIZE, BUYBACK),
     (names::TOOTH_AND_NAIL, ENTWINE),

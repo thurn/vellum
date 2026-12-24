@@ -1,7 +1,7 @@
 //! A change to what activating some activated abilities costs ([`AbilityCost`]).
 
 use super::rule_change::{AbilitySources, Governed, RuleChange, When};
-use crate::effect::Players;
+use crate::effect::{Amount, Players};
 use crate::filter::Filter;
 
 /// Which activated abilities of its sources an [`AbilityCost`] is about.
@@ -52,6 +52,9 @@ pub enum CostedAbilities {
 ///   activate." is [`AbilitySources::Named`], for each player, with `more`. It reaches a source
 ///   in any zone, and an ability with no mana in its cost then costs mana.
 ///
+/// A reduction by an amount rather than a number, as Agatha of the Vile Cauldron's by her power,
+/// is [`RuleChange::ability_costs_less_by`] with `less` 0 here.
+///
 /// With `mana_abilities` false, mana abilities are not reduced.
 ///
 /// With `only` [`CostedAbilities::Equip`], only equip abilities are reduced, and `targeting`
@@ -84,6 +87,23 @@ pub struct AbilityCost {
     pub targeting: Option<&'static Filter>,
 }
 
+impl AbilityCost {
+    /// Whether its fields say one change, a reduction or an increase, that the engine can find.
+    /// `by_amount` is whether it is a reduction by an amount
+    /// ([`RuleChange::ability_costs_less_by`]), which has no other number and reads no targets.
+    /// Only a reduction reads targets or has a floor, and one read from the targets has none.
+    pub(crate) const fn is_one_change(&self, by_amount: bool) -> bool {
+        let targets = self.targeting.is_some();
+        if by_amount {
+            return self.less == 0 && self.more == 0 && !targets;
+        }
+        if self.more > 0 {
+            return self.less == 0 && self.min_mana == 0 && !targets;
+        }
+        !(targets && self.min_mana > 0)
+    }
+}
+
 /// "~" as a filter: the permanent with the static ability, in [`AbilityCost::targeting`] and
 /// [`AbilitySources::Matching`].
 pub const fn names_maker(filter: &Filter) -> bool {
@@ -99,6 +119,41 @@ impl RuleChange {
             players,
             what: Governed::AbilityCosts(cost),
             when: When::AsUsual,
+        }
+    }
+
+    /// "[Sources'] activated abilities cost {X} less to activate, where X is [`less`]." for
+    /// `players` ([`Governed::AbilityCostsBy`]). `cost` says the rest, with its `less` and `more`
+    /// 0. The amount is read as an activation starts, and the reduction is part of the total cost,
+    /// which is then fixed ([CR 601.2f]): "Once the total cost is determined, any effects that
+    /// directly affect the total cost are applied. Then the resulting total cost becomes “locked
+    /// in.”"
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    pub const fn ability_costs_less_by(
+        players: Players,
+        cost: AbilityCost,
+        less: &'static Amount,
+    ) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::AbilityCostsBy { cost, less },
+            when: When::AsUsual,
+        }
+    }
+}
+
+impl Governed {
+    /// The change this makes to what activating abilities costs, and the amount it takes off
+    /// beside the change's own numbers ([`Governed::AbilityCostsBy`]). None for any other rule.
+    #[inline]
+    pub const fn ability_cost(&self) -> Option<(AbilityCost, Option<&'static Amount>)> {
+        if let Governed::AbilityCosts(cost) = *self {
+            Some((cost, None))
+        } else if let Governed::AbilityCostsBy { cost, less } = *self {
+            Some((cost, Some(less)))
+        } else {
+            None
         }
     }
 }
