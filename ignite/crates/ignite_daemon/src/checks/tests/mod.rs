@@ -451,6 +451,7 @@ fn world(manifest: &str, changed: &[&str], history: FakeHistory) -> World {
         toolchain: "1.0".to_owned(),
         outputs: dir.join("results"),
         cores: 4,
+        growing_cores: 6,
         nextest_list_cores: 3,
         ignite: "test".to_owned(),
         ignite_exe: {

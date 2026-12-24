@@ -161,6 +161,9 @@ pub struct CheckSettings {
     pub outputs: PathBuf,
     /// The cores each check command asks the scheduler for.
     pub cores: u32,
+    /// The cores a check command that `grows` asks for: all of a container's, since it can give
+    /// them back, and [`CheckSettings::cores`] on a fleet machine.
+    pub growing_cores: u32,
     /// The cores a cargo-nextest listing asks for, unless its family sets `list_cores`. One on a
     /// fleet machine, where many listings share the cores. A container runs one session, and
     /// there a listing that compiled 144 crates on one core took 697 to 972 seconds.

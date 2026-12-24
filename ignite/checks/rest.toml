@@ -455,6 +455,9 @@ needs = ["python-env"]
 always = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rest list ignite-clippy"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rest run ignite-clippy {checks}"
+# The run is one Cargo build started from Python, and Cargo's jobserver follows the grant. So
+# alone in a cloud container it takes all four cores instead of two, where it took 76 seconds.
+grows = true
 inputs = [
   "ignite/**",
   "tools/src/vellum_tools/champion_counts.py",

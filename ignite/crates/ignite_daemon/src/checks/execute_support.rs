@@ -83,7 +83,8 @@ pub(super) const RUN: &str = "run";
 
 /// Most listings only print check names. A family that prepares checks in parallel
 /// can request more cores for `list` independently of its `run` request. A cargo-nextest listing
-/// first compiles whatever is out of date, so it asks for `settings.nextest_list_cores`.
+/// first compiles whatever is out of date, so it asks for `settings.nextest_list_cores`. A run
+/// that `grows` asks for `settings.growing_cores`.
 pub(super) fn cores_for(command: &str, family: &Family, settings: &CheckSettings) -> u32 {
     if command == LIST {
         family.list_cores.unwrap_or(match family.adapter {
@@ -91,7 +92,11 @@ pub(super) fn cores_for(command: &str, family: &Family, settings: &CheckSettings
             Adapter::Jsonl => 1,
         })
     } else {
-        family.cores.unwrap_or(settings.cores)
+        family.cores.unwrap_or(if family.grows {
+            settings.growing_cores
+        } else {
+            settings.cores
+        })
     }
 }
 

@@ -275,6 +275,8 @@ fn list_and_run_commands_request_their_own_cores() {
         ("", 1, None),
         ("list_cores = 4", 4, None),
         ("list_cores = 3\ncores = 2", 3, Some(2)),
+        ("grows = true", 1, Some(6)),
+        ("grows = true\ncores = 2", 1, Some(2)),
     ] {
         let config = MANIFEST.replace(
             "list = \"lister\"",

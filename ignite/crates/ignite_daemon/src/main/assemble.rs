@@ -310,6 +310,7 @@ pub fn checking_with(
             toolchain: super::toolchain(&base.options.repo),
             outputs: base.home("outputs"),
             cores: per_command,
+            growing_cores: base.limits.max_alone(),
             nextest_list_cores: base.limits.listing_cores(),
             ignite: base.options.version.clone(),
             ignite_exe: base.options.ignite.clone(),

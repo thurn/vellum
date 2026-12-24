@@ -1805,7 +1805,7 @@ Rules for cores:
 - A build that runs alone in a cloud container takes all of the container's
   cores, because no other session needs them. This holds for a build that can
   return cores while it runs: a Cargo command that only compiles, or a product
-  with `grows = true`. While another command waits for cores, or holds fewer
+  or family with `grows = true`. While another command waits for cores, or holds fewer
   than its two thirds, the build gives one core back each second until it is
   down to two thirds. Two builds therefore end with 2 of the 4 cores each.
   Before this rule, none of the 515 cloud builds longer than two minutes in the
