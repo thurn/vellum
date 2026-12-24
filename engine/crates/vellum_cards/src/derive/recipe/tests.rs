@@ -56,6 +56,8 @@ fn every_event_has_a_recipe() {
             objects: &Filter::Any,
             kind: None,
             only_effects: true,
+            by: None,
+            players: None,
         },
     ];
     for event in events {

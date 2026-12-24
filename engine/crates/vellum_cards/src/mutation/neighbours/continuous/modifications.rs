@@ -69,6 +69,11 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 add(M::SetBasePower(leak(p)));
             }
         }
+        M::SetBaseToughness(t) => {
+            for (_, t) in operands::amounts(*t) {
+                add(M::SetBaseToughness(leak(t)));
+            }
+        }
         M::ControlBy(player) => {
             for (_, player) in operands::players(*player) {
                 add(M::ControlBy(leak(player)));

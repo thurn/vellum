@@ -45,6 +45,10 @@ pub trait LayerResults {
     /// The number of distinct card types in the named graveyards.
     fn graveyard_types(&self, scope: GraveyardScope) -> usize;
 
+    /// The number of card types among the cards exiled with the permanent with the ability
+    /// (see [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
+    fn exiled_card_types(&self) -> u32;
+
     /// The number of different powers among the permanents that pass `filter`, read for the
     /// controller of the permanent with the ability ([`vellum_card::Amount::Distinct`] of powers).
     /// Only a condition read after every layer has applied asks it.
@@ -100,6 +104,10 @@ impl LayerResults for NoResults {
 
     fn graveyard_types(&self, _: GraveyardScope) -> usize {
         unreachable!("graveyard types are counted as the layer applies")
+    }
+
+    fn exiled_card_types(&self) -> u32 {
+        unreachable!("exiled cards are counted as the layer applies")
     }
 
     fn different_powers(&self, _: Filter) -> usize {

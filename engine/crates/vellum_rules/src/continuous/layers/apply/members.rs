@@ -262,6 +262,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::ManaCostIs(_)
             | Filter::HasWarp
             | Filter::Warped
+            | Filter::ManaCostHasX
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -339,6 +340,11 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     fn graveyard_types(&self, scope: GraveyardScope) -> usize {
         self.s
             .card_types_in_graveyard_scope(self.t, scope, Some(self.by.you))
+    }
+
+    fn exiled_card_types(&self) -> u32 {
+        let source = self.s.object_ref(self.s.battlefield()[self.at]);
+        self.s.exiled_card_types(self.t, source)
     }
 
     fn any(&self, filter: Filter) -> bool {

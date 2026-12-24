@@ -93,6 +93,7 @@ fn add_entering<L: Layout>(
         kind,
         amount,
         by_effect: true,
+        by: player,
     };
     let count = super::entering_counters(s, t, sink, proposal, entering)?;
     m.entry.enters_with(kind, count)

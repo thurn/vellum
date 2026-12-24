@@ -364,6 +364,9 @@ fn large_life_and_counters_compare_in_i64() {
         fn graveyard_types(&self, _: GraveyardScope) -> usize {
             0
         }
+        fn exiled_card_types(&self) -> u32 {
+            0
+        }
         fn count(&self, _: Filter) -> usize {
             0
         }

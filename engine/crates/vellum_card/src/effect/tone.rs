@@ -212,6 +212,9 @@ impl Effect {
             | Effect::Discard { player, .. }
             | Effect::DiscardUpTo { player, .. }
             | Effect::DiscardAtRandom { player, .. }
+            | Effect::LoseLifeUnlessEach {
+                players: player, ..
+            }
             | Effect::Mill { player, .. }
             | Effect::LoseGame(player)
             | Effect::ControlPlayer(player, _)
@@ -228,7 +231,7 @@ impl Effect {
             | Effect::Surveil { player, .. }
             | Effect::AddMana { player, .. }
             | Effect::AddManaOfKind { player, .. }
-            | Effect::AddManaUntilEndOfCombat { player, .. }
+            | Effect::AddManaKept { player, .. }
             | Effect::AddManaInAnyCombination { player, .. }
             | Effect::AddManaOfOneColor { player, .. }
             | Effect::AddProduct { player }
@@ -527,6 +530,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::SetName(_)
             | Modification::ControlBy(_)
             | Modification::SetBasePower(_)
+            | Modification::SetBaseToughness(_)
             | Modification::AddSupertypes(_) => ToneAcc::None,
         };
         acc = acc.merge(tone);

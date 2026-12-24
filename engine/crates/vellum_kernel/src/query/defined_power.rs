@@ -24,7 +24,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::object::Flag;
 use crate::player_set::PlayerSet;
-use crate::state::{State, ZoneKey};
+use crate::state::{ObjectRef, State, ZoneKey};
 use crate::static_ability::{GraveyardScope, exiled_you_own, graveyard_cards};
 use crate::table::{Capability, GameTable};
 
@@ -129,6 +129,7 @@ impl<L: Layout> State<L> {
                     | Modification::SetName(_)
                     | Modification::ControlBy(_)
                     | Modification::SetBasePower(_)
+                    | Modification::SetBaseToughness(_)
                     | Modification::AddEveryCreatureType
                     | Modification::GrantOthers
                     | Modification::Lend(_) => {}
@@ -188,10 +189,17 @@ impl<L: Layout> State<L> {
             Amount::CreatureTypesOf(Objects::Those) => {
                 (self.copiable(slot).subtypes(t)).creature_type_count(t.subtypes())
             }
-            Amount::Count(&Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            }) => self
+            // Off the battlefield the object is no permanent, so "other" leaves none out.
+            Amount::Count(
+                &(Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                }
+                | Objects::Other(&Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                })),
+            ) => self
                 .permanents_passing(t, filter, you, words)
                 .map(|slot| usize::try_from(self.multiplicity(slot)).unwrap_or(usize::MAX))
                 .fold(0, usize::saturating_add),
@@ -512,6 +520,27 @@ impl<L: Layout> State<L> {
             .expect("a bit count fits in usize")
     }
 
+    /// The number of card types among the cards exiled with `source` (see
+    /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability
+    /// refers only to cards in the exile zone that were put there as a result of an
+    /// instruction to exile them in the first ability." A token is not a card.
+    #[cold]
+    #[inline(never)]
+    pub fn exiled_card_types(&self, t: &GameTable, source: ObjectRef<L>) -> u32 {
+        let mut types = Types::NONE;
+        for slot in self.exiled_with(source).iter() {
+            if self.object(slot).is_token() {
+                continue;
+            }
+            types = types.union(if t.can(Capability::OtherZoneCharacteristics) {
+                self.types_without_reach(t, slot)
+            } else {
+                self.definition(slot).face(t).types
+            });
+        }
+        types.0.count_ones()
+    }
+
     /// The card types counted by [`Self::card_types_in_graveyard_scope`], also used by the
     /// inspector to list the distinct types behind a count.
     pub fn graveyard_card_types(&self, t: &GameTable, owners: PlayerSet) -> Types {
@@ -563,6 +592,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::Warped

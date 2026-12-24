@@ -126,6 +126,7 @@ impl Ctx {
                 | Modification::SetName(_)
                 | Modification::ControlBy(_)
                 | Modification::SetBasePower(_)
+                | Modification::SetBaseToughness(_)
                 | Modification::Lend(_)
                 | Modification::AddEveryBasicLandType
                 | Modification::GrantOthers

@@ -147,6 +147,9 @@ pub enum LayerChange<L: Layout = Small> {
     /// and the mana abilities that basic ones give, with the abilities of the rules text kept.
     /// Last, for the same reason as [`LayerChange::SetSubtype`].
     LoseLandTypes,
+    /// Layer 7b: "has base toughness [toughness]" ([`Modification::SetBaseToughness`]), the
+    /// number settled: the base power stays.
+    SetBaseToughness(L::Pt),
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -214,6 +217,10 @@ impl<L: Layout> LayerChange<L> {
             Modification::SetBasePower(&Amount::Fixed(power)) => {
                 LayerChange::SetBasePower(L::Pt::try_from_i64(power.into()).ok_or(Full::here())?)
             }
+            Modification::SetBaseToughness(&Amount::Fixed(toughness)) => {
+                let toughness = L::Pt::try_from_i64(toughness.into()).ok_or(Full::here())?;
+                LayerChange::SetBaseToughness(toughness)
+            }
             // No layer result holds a name: the state reads the ability that sets one as a name
             // is asked for ([`crate::State::name_set`]). And only a resolving effect, which
             // finds the player itself, names who gains control.
@@ -259,6 +266,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::DefinePt { .. }
             | Modification::SetBasePt(..)
             | Modification::SetBasePower(_)
+            | Modification::SetBaseToughness(_)
             | Modification::ModifyPtBy { .. }
             | Modification::Lend(_) => {
                 return Ok(Resolved::ReadInLayers);
@@ -325,7 +333,9 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::DefinedPower(_)
             | LayerChange::DefinedToughness(_)
             | LayerChange::DefinedPt(..) => Layer::PtDefining,
-            LayerChange::SetBasePt(..) | LayerChange::SetBasePower(_) => Layer::PtSetting,
+            LayerChange::SetBasePt(..)
+            | LayerChange::SetBasePower(_)
+            | LayerChange::SetBaseToughness(_) => Layer::PtSetting,
             LayerChange::ModifyPt(..) => Layer::PtModifying,
             LayerChange::SwitchPt => Layer::PtSwitching,
             LayerChange::Read { layer, .. } => layer,
@@ -340,7 +350,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::DefinedPower(p) | LayerChange::SetBasePower(p) => {
                 fits_number::<M::Pt>("effect power", p.to_i64())
             }
-            LayerChange::DefinedToughness(t) => {
+            LayerChange::DefinedToughness(t) | LayerChange::SetBaseToughness(t) => {
                 fits_number::<M::Pt>("effect toughness", t.to_i64())
             }
             LayerChange::SetBasePt(p, t)
@@ -404,6 +414,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::SetBasePt(p, t) => LayerChange::SetBasePt(number(p), number(t)),
             LayerChange::ModifyPt(p, t) => LayerChange::ModifyPt(number(p), number(t)),
             LayerChange::SetBasePower(p) => LayerChange::SetBasePower(number(p)),
+            LayerChange::SetBaseToughness(t) => LayerChange::SetBaseToughness(number(t)),
             LayerChange::GrantFlashback => LayerChange::GrantFlashback,
             LayerChange::SwitchPt => LayerChange::SwitchPt,
             LayerChange::Read {
@@ -536,6 +547,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::DefinedPt(..)
             | LayerChange::SetBasePt(..)
             | LayerChange::SetBasePower(_)
+            | LayerChange::SetBaseToughness(_)
             | LayerChange::ModifyPt(..)
             | LayerChange::SwitchPt
             | LayerChange::Read { .. } => Characteristics::PT,
@@ -583,6 +595,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::SetName(_)
         | Modification::ControlBy(_)
         | Modification::SetBasePower(_)
+        | Modification::SetBaseToughness(_)
         | Modification::AddEveryCreatureType
         | Modification::GrantOthers
         | Modification::Lend(_) => Layer::PtSetting,

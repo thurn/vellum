@@ -52,7 +52,8 @@ pub(super) fn source<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
 
 /// Whether a rule change in force for `player` lets them cast `face` from the top of their
 /// library, for life rather than its mana cost if `pay_life`: its filter accepts the spell's
-/// own characteristics (see CR 601.3).
+/// own characteristics (see CR 601.3). A face with {X} in its mana cost passes if some X makes
+/// the filter accept it ([`library_least_x`]).
 #[cold]
 #[inline(never)]
 pub(super) fn permits<L: Layout>(
@@ -62,8 +63,52 @@ pub(super) fn permits<L: Layout>(
     face: &Face,
     pay_life: bool,
 ) -> bool {
-    rules(s, t, player)
-        .any(|(spells, life)| life == pay_life && rule_change::accepts(spells, face, 0))
+    if pay_life {
+        // X is 0 when life pays for the spell (see CR 107.3b).
+        rules(s, t, player).any(|(spells, life)| life && rule_change::accepts(spells, face, 0))
+    } else {
+        library_least_x(s, t, player, face).is_some()
+    }
+}
+
+/// The least X with which a rule change in force for `player` lets them cast `face` from the top
+/// of their library for its costs, or none if no X does. X counts in the mana value of the
+/// spell (see CR 202.3e), so "cast spells with mana value 4 or greater from the top of your
+/// library" asks for a large enough X. A face with no {X} has an X of 0.
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn library_least_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    face: &Face,
+) -> Option<u8> {
+    rules(s, t, player).next()?;
+    let last = if face.cost.x > 0 { u8::MAX } else { 0 };
+    (0..=last).find(|&x| {
+        rules(s, t, player)
+            .any(|(spells, life)| !life && rule_change::accepts(spells, face, x.into()))
+    })
+}
+
+/// The least X that the permission to cast `face` of the card in `slot` for its costs asks for,
+/// if it is in a library ([`library_least_x`]), or 0. No other permission asks for one, so a cast
+/// for life or during a resolution (`from`) has none.
+#[cold]
+#[inline(never)]
+pub(super) fn asked_x<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    from: From,
+) -> u8 {
+    if from == From::Priority && s.object(slot).zone() == Zone::Library {
+        library_least_x(s, t, player, face).unwrap_or(0)
+    } else {
+        0
+    }
 }
 
 /// The spells each such rule change in force for `player` accepts, and whether it asks for
@@ -139,7 +184,8 @@ pub fn library_life_cost<L: Layout>(
 /// a permission that asks for no life, and a rule change that gives the free cost.
 fn free<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L::Slot, face: &Face) -> bool {
     t.can(Capability::AlternativeCostRule)
-        && permits(s, t, player, face, false)
+        // X is 0 when the spell is cast for nothing (see CR 107.3b).
+        && library_least_x(s, t, player, face) == Some(0)
         && free_by_rule(s, t, player, slot, face)
 }
 

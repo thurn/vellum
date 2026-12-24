@@ -241,6 +241,9 @@ pub(crate) fn instruction<L: Layout>(
             Modification::SetBasePower(power) => {
                 LayerChange::SetBasePower(settle_base(run, power)?)
             }
+            Modification::SetBaseToughness(toughness) => {
+                LayerChange::SetBaseToughness(settle_base(run, toughness)?)
+            }
             // "Gets +1/+1 for each [object]" and "gets -X/-X" are settled as the effect begins
             // too (see CR 608.2h), each amount then raising or lowering as its sign says.
             Modification::ModifyPtBy {
@@ -415,6 +418,7 @@ fn on_spells<L: Layout>(
                 modification,
                 Modification::SetBasePt(..)
                     | Modification::SetBasePower(_)
+                    | Modification::SetBaseToughness(_)
                     | Modification::ModifyPtBy { .. }
                     | Modification::MultiplyPt { .. }
                     | Modification::AddProtection(Protection::ChosenColor)

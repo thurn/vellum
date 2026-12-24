@@ -272,7 +272,9 @@ impl Replacement {
     /// apply and how they apply, check the characteristics of the permanent as it would exist
     /// on the battlefield". The permanent with the ability is not yet on the battlefield as it
     /// enters itself, so its own ability never gives it counters. The amount is
-    /// [`Amount::Fixed`]: the card table refuses any other.
+    /// [`Amount::Fixed`], [`Amount::PlayersWho`] ("for each opponent who lost life this turn")
+    /// or the lands that entered under your control this turn: the card table refuses any
+    /// other.
     ///
     /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
     pub const fn others_enter_with_counters(
@@ -328,6 +330,32 @@ impl Replacement {
                 objects,
                 kind,
                 only_effects,
+                by: None,
+                players: None,
+            },
+            rewrite,
+        }
+    }
+
+    /// "If you would put one or more counters on a permanent or player, [rewrite] instead":
+    /// counters of every kind, put by an effect, a cost or a rule, each kind rewritten on
+    /// its own. The player affected, or the controller of the permanent affected, orders
+    /// this with other replacements
+    /// ([CR 616.1](https://yawgatog.com/resources/magic-rules/#R6161)): "the affected
+    /// object's controller (or its owner if it has no controller) or the affected player
+    /// chooses one to apply".
+    pub const fn counters_you_put(
+        objects: &'static Filter,
+        players: Players,
+        rewrite: Rewrite,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::Counters {
+                objects,
+                kind: None,
+                only_effects: false,
+                by: Some(Players::You),
+                players: Some(players),
             },
             rewrite,
         }
@@ -412,6 +440,15 @@ pub enum Replaced {
         objects: &'static Filter,
         kind: Option<CounterKind>,
         only_effects: bool,
+        /// Who must be putting the counters, or `None` for anyone: "If you would put one or
+        /// more counters on ...". An object that enters with counters has them put by the
+        /// effect's chosen player, else by its controller
+        /// ([CR 122.6a](https://yawgatog.com/resources/magic-rules/#R1226a)): "If the effect
+        /// doesn't specify a player, the object's controller puts those counters on it."
+        by: Option<Players>,
+        /// The players whose counters are replaced too, or `None` where only permanents
+        /// are: "on a permanent or player".
+        players: Option<Players>,
     },
     /// An instruction for these players to draw one or more cards, before its individual
     /// draws (see CR 121.2a).

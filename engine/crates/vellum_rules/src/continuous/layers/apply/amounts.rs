@@ -9,7 +9,7 @@ use vellum_kernel::static_ability::{self, GraveyardScope};
 use vellum_card::{Amount, Stat, Zone};
 
 use super::Reader;
-use super::filtering::{devotion, greatest_mana_value, passes};
+use super::filtering::{count_permanents, devotion, greatest_mana_value, passes};
 use crate::card::{Colors, Objects};
 use crate::fixed::Full;
 use crate::layout::Layout;
@@ -62,25 +62,17 @@ pub(super) fn defined<L: Layout>(
                 whole / 2
             }
         }
-        Amount::Count(&Objects::All {
-            zone: Zone::Battlefield,
-            filter,
-        }) => {
-            if s.has_stacks() {
-                let battlefield = s.battlefield();
-                (0..battlefield.len())
-                    .filter(|&i| passes(s, t, filter, i, by))
-                    .fold(0usize, |acc, i| {
-                        let mult =
-                            usize::try_from(s.multiplicity(battlefield[i])).unwrap_or(usize::MAX);
-                        acc.saturating_add(mult)
-                    })
-            } else {
-                (0..s.battlefield().len())
-                    .filter(|&i| passes(s, t, filter, i, by))
-                    .count()
+        // "For each other Rat you control" leaves out the permanent with the ability.
+        Amount::Count(
+            objects @ &(Objects::All {
+                zone: Zone::Battlefield,
+                filter,
             }
-        }
+            | Objects::Other(&Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            })),
+        ) => count_permanents(s, t, filter, matches!(objects, Objects::Other(_)), by),
         Amount::Count(&Objects::InZoneOf {
             zone: Zone::Hand,
             players: crate::card::Players::You,

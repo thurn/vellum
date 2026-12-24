@@ -71,7 +71,8 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
         let kinds = kinds::<L>(game.state.player_counters(player).map(|(kind, _)| kind))?;
         for &kind in kinds.as_slice() {
             let kind = CounterKind::ALL[usize::from(kind)];
-            counters::give_player_counters(game, player, kind, L::Count::ONE)?;
+            let by = resolution.controller();
+            counters::give_player_counters(game, player, by, kind, L::Count::ONE)?;
         }
     }
     Ok(Outcome::acted_on(game.state, permanents))
