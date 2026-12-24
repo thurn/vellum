@@ -72,6 +72,14 @@ impl Ctx {
                 "the number of cards that left {} graveyard {when}",
                 self.possessive(players)
             ),
+            Tally::CreaturesExiled => {
+                let whose = if players == Players::EachOpponent {
+                    "your opponents'".to_owned()
+                } else {
+                    self.possessive(players)
+                };
+                format!("the number of creatures that were exiled under {whose} control {when}")
+            }
             Tally::CardsDiscarded => format!("the number of cards {who} discarded {when}"),
             Tally::ExhaustActivations => {
                 format!("the number of exhaust abilities {who} activated {when}")

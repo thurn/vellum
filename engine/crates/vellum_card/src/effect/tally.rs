@@ -82,6 +82,14 @@ pub enum Tally {
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     EnteredMatching(&'static Filter),
+    /// The creatures the player controlled that were exiled this turn, tokens included, from
+    /// whatever cause: Vren, the Relentless's "the number of creatures that were exiled under
+    /// your opponents' control this turn". A description by card type alone "means a permanent
+    /// of that card type or subtype on the battlefield" ([CR 109.2]), so a creature card exiled
+    /// from another zone is not counted.
+    ///
+    /// [CR 109.2]: https://yawgatog.com/resources/magic-rules/#R1092
+    CreaturesExiled,
     /// Whether the player played a land or cast a spell from anywhere other than their hand:
     /// kept as yes or no. Spider-Man 2099's "if you've played a land or cast a spell this turn
     /// from anywhere other than your hand".

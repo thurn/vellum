@@ -16,7 +16,8 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 mod happening;
-use happening::{replacement_destination, shuffled_instead};
+pub(super) use happening::replacement_destination;
+use happening::shuffled_instead;
 
 /// Whether `filter` asks for a basic land type
 /// ([CR 305.6](https://yawgatog.com/resources/magic-rules/#R3056)): "The basic land types are
@@ -384,6 +385,11 @@ impl Ctx {
         // "If a permanent would be put into a graveyard, exile it instead": the filter is the
         // battlefield, so the move is from there and Oracle text does not say "from anywhere"
         // (Samurai of the Pale Curtain).
+        if counter.is_none()
+            && let Some(clause) = self.battlefield_put_into(objects, zone, instead)
+        {
+            return clause;
+        }
         let from_battlefield = objects == Filter::InZone(Zone::Battlefield);
         // The face's own move: "If Luminous Phantom would be put into a graveyard from anywhere,
         // exile it instead." Its filter is its own name, which Oracle says as the card's name.
@@ -509,7 +515,9 @@ impl Ctx {
                 objects,
                 kind,
                 only_effects,
-            } => self.replaced_counters(objects, kind, only_effects, count),
+                by,
+                players,
+            } => self.replaced_counters(objects, kind, only_effects, [by, players], count),
             Replaced::None
             | Replaced::ThisEnters
             | Replaced::ThisTransforms
@@ -570,6 +578,7 @@ impl Ctx {
         objects: &Filter,
         kind: Option<CounterKind>,
         only_effects: bool,
+        [by, players]: [Option<Players>; 2],
         count: Count,
     ) -> String {
         let noun = self.noun(*objects, Kind::Permanent);
@@ -583,6 +592,9 @@ impl Ctx {
             Count::Multiply(n) => format!("{} times that many", number(n)),
             Count::Plus(n) => format!("that many plus {}", number(n)),
         };
+        if let Some(by) = by {
+            return self.counters_put_by(by, objects, players, kind.is_none(), &counters, &many);
+        }
         if only_effects {
             let that = noun.that_permanent();
             format!(

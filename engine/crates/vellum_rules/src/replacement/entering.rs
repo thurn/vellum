@@ -215,6 +215,7 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(
                 kind,
                 &amount @ (Amount::Tally(..)
+                | Amount::PlayersWho(..)
                 | Amount::Count(
                     Objects::All {
                         zone: vellum_card::Zone::Battlefield,

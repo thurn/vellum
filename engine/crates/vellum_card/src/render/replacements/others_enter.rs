@@ -76,6 +76,9 @@ impl Ctx {
         let noun = Kind::Permanent;
         let what = self.noun(objects, noun).phrase_joined(noun, false, joiner);
         let name = kind.name();
+        if let Amount::PlayersWho(players, condition) = n {
+            return self.others_enter_for_players_who(&what, kind, players, *condition);
+        }
         if let Amount::Tally(players, crate::Tally::LandsEntered, _) = n {
             let lands = self.lands_entered(players);
             return format!(

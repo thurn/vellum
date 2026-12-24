@@ -1,5 +1,5 @@
-//! How often an activated ability may be activated, beyond its timing: once each turn, and the
-//! keywords boast, exhaust and power-up.
+//! How often an activated ability may be activated, beyond its timing: once each turn, only
+//! once, and the keywords boast, exhaust and power-up.
 
 use super::{Ability, AbilityKind};
 use crate::trigger::{Subject, Trigger, TriggerEvent};
@@ -35,6 +35,12 @@ pub enum Limit {
     /// a choice ([`Ability::do_only_once_each_turn`]): Irreverent Gremlin's and Ancient
     /// Cornucopia's.
     DoOnceEachTurn,
+    /// "Activate only once." ([CR 602.5b]): "If an activated ability has a restriction on its
+    /// use ..., the restriction continues to apply to that object even if its controller
+    /// changes." Not an exhaust ability (see CR 702.177a). Thought Shucker's "and only once".
+    ///
+    /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
+    Once,
 }
 
 impl Limit {
@@ -48,14 +54,15 @@ impl Limit {
             Limit::None
             | Limit::OnceEachTurn
             | Limit::FirstTimeEachTurn
-            | Limit::DoOnceEachTurn => None,
+            | Limit::DoOnceEachTurn
+            | Limit::Once => None,
         }
     }
 
     /// Whether the limit is once for the object's life rather than once each turn.
     #[inline]
     pub const fn is_once(self) -> bool {
-        matches!(self, Limit::Exhaust | Limit::PowerUp)
+        matches!(self, Limit::Exhaust | Limit::PowerUp | Limit::Once)
     }
 }
 
@@ -71,6 +78,21 @@ impl Ability {
             "only an activated or mana ability is activated once each turn"
         );
         self.limited(Limit::OnceEachTurn)
+    }
+
+    /// "Activate only once." ([`Limit::Once`]); with [`Ability::only_if`], "Activate only if
+    /// ... and only once."
+    ///
+    /// # Panics
+    ///
+    /// If this is not an activated ability.
+    #[must_use]
+    pub const fn activate_only_once(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated),
+            "only an activated ability is activated once"
+        );
+        self.limited(Limit::Once)
     }
 
     /// "This ability triggers only once each turn.", said after a triggered ability's effect:

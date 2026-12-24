@@ -256,7 +256,8 @@ fn limit_allows<L: Layout>(
         // See CR 702.177a: "Activate only once." See CR 702.193a: "Activate this ability only
         // once." The memo ends with the object, so a permanent that returns is a new object
         // that may activate it again (see CR 400.7).
-        Limit::PowerUp => !s.ability_used_once(slot, key),
+        // "Activate only once." (see CR 602.5b) is kept the same way.
+        Limit::PowerUp | Limit::Once => !s.ability_used_once(slot, key),
         // Or an effect lets the player activate it as though it hadn't been (see CR 702.177b).
         Limit::Exhaust => {
             !s.ability_used_once(slot, key) || rule_change::exhausts_again(s, t, player)

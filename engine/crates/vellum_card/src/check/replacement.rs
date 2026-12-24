@@ -74,6 +74,10 @@ impl Scope<'_> {
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
                 Rewrite::PlusAmount(amount) => self.amount(amount),
                 Rewrite::EntersWithCounters(_, Amount::TimesKicked) => self.kicked_counters(),
+                // "For each opponent who lost life this turn": its players and condition.
+                Rewrite::EntersWithCounters(_, amount @ Amount::PlayersWho(..)) => {
+                    self.amount(amount)
+                }
                 Rewrite::EntersWithCounters(..) => Err(Malformed::EntersWith),
                 // Madness's discard works in the hand, and only with a madness cost to cast for.
                 Rewrite::Madness => self.madness(),
