@@ -5,6 +5,7 @@
 //! {T}: Add {B}.
 //! {T}: Add {R}. Activate only if you control a Swamp or a Mountain.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

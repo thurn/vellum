@@ -6,6 +6,7 @@
 //! This land enters tapped. As it enters, choose a color.
 //! {T}: Add one mana of the chosen color.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! At the beginning of your upkeep, you may mill a card. (You may put the top card of your library
 //! into your graveyard.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

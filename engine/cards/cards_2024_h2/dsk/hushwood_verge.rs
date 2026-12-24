@@ -5,6 +5,7 @@
 //! {T}: Add {G}.
 //! {T}: Add {W}. Activate only if you control a Forest or a Plains.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,6 +7,7 @@
 //! Delirium — This creature gets +1/+2 and has vigilance as long as there are four or more card
 //! types among cards in your graveyard.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

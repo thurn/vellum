@@ -8,6 +8,7 @@
 //! {4}{B}{G}, {T}, Sacrifice this creature: Create a number of 1/1 black and green Insect creature
 //! tokens with flying equal to the number of card types among cards in your graveyard.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Broodspinner

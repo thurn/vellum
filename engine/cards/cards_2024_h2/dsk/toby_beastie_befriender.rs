@@ -6,6 +6,7 @@
 //! alone."
 //! As long as you control four or more creature tokens, creature tokens you control have flying.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -42,3 +43,24 @@ pub static CARD: CardDef = Printed::TobyBeastieBefriender
     ])
     .card()
     .creating(&[&BEAST]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const TOBY: &str = Card::TobyBeastieBefriender;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // One Beast is short of the four creature tokens that give them flying.
+        Scenario::new("Toby enters with a single 4/4 Beast token")
+            .hand(P0, &[TOBY])
+            .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
+            .actions(&[
+                ME.casts(TOBY),
+                Resolve,
+                Resolve,
+                ME.controls("Beast", 1),
+                ME.pt("Beast", 4, 4),
+            ]),
+    ];
+}

@@ -6,6 +6,7 @@
 //! {T}, Sacrifice this creature: Create a 2/2 green Spider creature token with reach for each
 //! counter on this creature. Activate only as a sorcery.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

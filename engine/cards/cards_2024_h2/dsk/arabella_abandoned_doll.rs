@@ -5,6 +5,7 @@
 //! Whenever Arabella attacks, it deals X damage to each opponent and you gain X life, where X is
 //! the number of creatures you control with power 2 or less.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

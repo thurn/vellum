@@ -5,6 +5,7 @@
 //! Whenever this creature attacks, you may have it get +4/+0 until end of turn. If you do,
 //! sacrifice it at the beginning of the next end step.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

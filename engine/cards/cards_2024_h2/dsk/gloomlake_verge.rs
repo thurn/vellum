@@ -5,6 +5,7 @@
 //! {T}: Add {U}.
 //! {T}: Add {B}. Activate only if you control an Island or a Swamp.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
