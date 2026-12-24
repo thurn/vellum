@@ -2496,16 +2496,16 @@ The fields:
   `ignite land` and `ignite check` leave the family in the same way when the
   declared cost is more than `[gate] total_cpu_minutes`, the CPU that a whole
   gate may spend. They then list the files the change edits together with the
-  groups of the checks they must name: those of a regression the ticket
-  repairs and of recent product catches. The `list` command gets the paths in
+  groups of the checks they must name: those of a regression the ticket repairs
+  and of recent product catches. The `list` command gets the paths in
   `IGNITE_GATE_PATHS` and the groups as arguments, and prints the checks of
   both. This holds even when the gate runs with full coverage or the change
   deletes such a file. A listing of part of the family is never kept as the
   family's own, so a check it leaves out keeps its last result and is not taken
   for a deleted one. `ignite test`, tip verification and a landing with
   `--retire-check` for one of the family's checks still list the whole family on
-  a fleet machine. On December 24, 2026 the gates of one landing spent 10, 20, 12 and
-  32 minutes listing every card of `script`, and it lost five landings to
+  a fleet machine. On December 24, 2026 the gates of one landing spent 10, 20,
+  12 and 32 minutes listing every card of `script`, and it lost five landings to
   conflicts that arrived meanwhile.
 - `list_without_resources = true` lets `list` run without the family's shared
   resources when it does not use them. The benchmark families use it to list
