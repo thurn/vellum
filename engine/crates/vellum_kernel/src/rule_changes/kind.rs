@@ -11,7 +11,7 @@ use vellum_card::{TurnStep, Zone};
 
 use super::{
     Unchecked, of_a_permanent, of_a_spells_characteristics, of_ability_cost, of_casting, of_combat,
-    of_cost,
+    of_cost, of_library_casts,
 };
 
 /// What the rules check a rule change at: the kinds of change the engine has code for,
@@ -649,7 +649,7 @@ impl RuleKind {
                 for_players(RuleKind::PlayLandsFrom)
             }
             (Governed::CastFromLibraryTop { spells, .. }, When::AsUsual) => {
-                if !of_a_spells_characteristics(spells) {
+                if !of_library_casts(spells) {
                     return Err(Unchecked::Filter);
                 }
                 for_players(RuleKind::CastFromLibraryTop)

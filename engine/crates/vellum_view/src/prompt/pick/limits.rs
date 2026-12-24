@@ -164,7 +164,8 @@ impl Limit {
             return Self::None;
         };
         let s = table.shown;
-        if spec.same_owner || spec.per_opponent {
+        let two_controllers = spec.different == Some(Quality::Controller);
+        if spec.same_owner || spec.per_opponent || two_controllers {
             let seats = eligible.iter().filter_map(|&on| {
                 let Subject::Object { slot: id } = on else {
                     return None;

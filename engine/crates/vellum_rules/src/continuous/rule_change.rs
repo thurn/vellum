@@ -656,7 +656,6 @@ pub(super) fn merged_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot
         .fold(Rules::NONE, Rules::union)
 }
 
-
 pub use super::spell_cost::spell_cost;
 pub(crate) use super::spell_cost::{SpellCosts, reduced_spell_cost};
 

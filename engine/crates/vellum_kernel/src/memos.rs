@@ -357,8 +357,10 @@ impl<L: Layout> State<L> {
         self.memos.kinds.0 |= memo.kinds();
         self.keyed.insert(slot);
         if memo.layer_input()
-            || (matches!(memo, Memo::ExiledWith(_) | Memo::LastChosenBy(_))
-                && self.layers_read_linked())
+            || (matches!(
+                memo,
+                Memo::ExiledWith(_) | Memo::ExiledUntil(_) | Memo::LastChosenBy(_)
+            ) && self.layers_read_linked())
         {
             self.flags.derived_dirty = true;
         }
@@ -526,7 +528,7 @@ impl<L: Layout> State<L> {
     /// its base controller ([`Memo::PhasedOutUnder`]). With no permanent in the game that
     /// remembers one, one AND.
     #[inline]
-    pub(crate) fn phased_out_under(&self, slot: L::Slot) -> Option<Seat> {
+    pub fn phased_out_under(&self, slot: L::Slot) -> Option<Seat> {
         let under = |memo| {
             if let Memo::PhasedOutUnder(p) = memo {
                 Some(p)

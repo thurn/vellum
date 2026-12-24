@@ -129,6 +129,42 @@ was not found and fixed in the same session. Newest first.
   with its loyalty and both of the counters it is given" in
   `vellum_cards/src/library/counters_and_shields.rs`.
 
+- **"Copy that spell" copied nothing once the spell was countered.** A cast
+  trigger that copies the spell it triggered on, as Alania, Divergent Storm has,
+  did nothing if the spell had left the stack before the trigger resolved. The
+  copy instruction read a departed spell only for "this spell". It now reads the
+  row kept for it (`DepartedSpell`), which also holds the opponent promised a
+  gift (CR 608.2h). Guard: "Alania copies a spell that was countered before its
+  trigger resolved" in `vellum_cards/src/library/remembered_turn.rs`. The row
+  still lacks how often the spell was kicked with multikicker and the cards
+  spliced onto it.
+
+- **An emerge cost's reduction paid no cost increase.** The mana value of the
+  sacrificed creature came off the emerge cost before "spells cost {2} more to
+  cast" was added, so whatever exceeded the printed generic mana was lost. All
+  reductions come after all increases, and a minimum comes last (CR 601.2f).
+  `reduced_spell_cost` in `vellum_rules/src/continuous/spell_cost.rs` now takes
+  the reduction and applies it with the others. Guard:
+  `the_reduction_of_an_emerge_cost_also_pays_a_cost_increase` in
+  `vellum_rules_tests/tests/all/reducing_costs.rs`.
+
+- **A creature chosen for an emerge cost could also be sacrificed for mana.**
+  With "Sacrifice a creature: Add one mana", the chosen creature could pay for
+  the spell twice, and a cast that needed both was offered. It must still be
+  there to be sacrificed (CR 601.2h). `held` in
+  `vellum_rules/src/casting/reduced.rs` now keeps it from every mana ability
+  that would sacrifice it. Guard:
+  `a_permanent_given_up_for_a_spell_is_not_also_sacrificed_for_mana` in the same
+  test file.
+
+- **Counting a sacrifice could make the next count read stale results.** Where a
+  static ability reads a count of this turn, writing the first count of a batch
+  of moves marked the layers stale, and the count of creatures that died then
+  read types and controllers. `note_departures` in
+  `vellum_rules/src/replacement/event/left.rs` now reads everything before it
+  writes. Guard: the assertion in `State::derived` that no stale result is read,
+  in every debug build.
+
 - **The lore counter a Saga gets each turn triggered no "counters are put on"
   ability.** With "Whenever one or more counters are put on a creature you
   control" on the battlefield, a Saga creature got its lore counter as the main
