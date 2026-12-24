@@ -2393,5 +2393,26 @@
     "card": "Kaito, Bane of Nightmares",
     "scenario": "ninjutsu is paid with the mana of the attacker it returns",
     "gap": "XMage pays the {2} of Pili-Pala's mana ability from the pool in its own order and spends the blue mana that ninjutsu needs. The exporter has no way to say which mana pays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Guidelight Optimizer",
+    "scenario": "generated 3: spend restricted Blue mana on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for a target while the restricted mana is spent and the exporter queues no answer. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Riverchurn Monument",
+    "scenario": "generated 11: pay exactly for ability 0 on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for the target players of the ability, which may be any number including none, and the exporter queues no answer. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Riverchurn Monument",
+    "scenario": "generated 19: pay exactly for ability 1 on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks for the target players of the ability, which may be any number including none, and the exporter queues no answer. Forge plays the scenario successfully."
   }
 ]
