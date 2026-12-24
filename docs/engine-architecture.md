@@ -2835,8 +2835,8 @@ other key is refused with `Refusal::Started`.
 
 **Connecting.** An app has one iroh endpoint for each key it uses
 (`vellum_link_iroh::Endpoints`), and hosting, joining and the search for open
-games share it. A relay delivers the traffic for a key only to the endpoint
-that registered with that key last, so a second endpoint takes the room's or the
+games share it. A relay delivers the traffic for a key only to the endpoint that
+registered with that key last, so a second endpoint takes the room's or the
 join's traffic and the other player's dial times out. A direct path between the
 two apps hides this, which is why it shows only when packets must cross a relay.
 

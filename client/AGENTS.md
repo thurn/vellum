@@ -106,25 +106,19 @@ them.
 ## Multiplayer
 
 The host's app runs the only engine; guests' apps show their seat's views and
-send commands. `docs/engine-architecture.md` §19.2 gives the recovery paths.
+send commands. `docs/engine-architecture.md` §19.2 covers connecting and recovery.
 
 - Link: `engine/crates/vellum_link/` (frames, `Connection`, `Invite`,
   `MemoryLink`), `vellum_link_iroh/` (iroh), messages in
   `vellum_protocol/src/multiplayer.rs`.
 - App: `crates/vellum_client/src/multiplayer/` (`host.rs` and `host/room.rs`;
   `guest.rs`, `Remote`), page in `app_screens/src/screens/start/multiplayer.rs`.
-- Recovery: the host keeps `multiplayer/room.json` and a guest `last.json`;
-  Continue sends `ResumeRoom` or `Rejoin`, and a dropped guest redials forever.
-- `just mp-pair` plays a whole host and guest game over iroh on loopback
-  (`--seed N`, `--commander`, `--dandan`), the game of `tests/all/pair.rs`.
-- Tests: `multiplayer*.rs`, `rejoin.rs` and `recovery.rs` (a crash at each
-  stage) in `vellum_client/tests/all/`, and the `iroh` family, all offline.
-- `engine/crates/vellum_test_relay` runs a relay on loopback (`TestRelay`,
-  optionally throttled), and its `network()` gives endpoints no direct path.
-  Test a change to how apps connect through it: with a direct path, or
-  `MemoryLink`, a fault in what the relay delivers goes unseen. The installed
-  app's version of this is `tests/all/ffi/relay_play.rs` and
-  `relay_refusals.rs`; the link's is `vellum_link_iroh/tests/relay.rs`.
+- `just mp-pair` plays a host and guest game over iroh on loopback (`--seed N`,
+  `--commander`, `--dandan`).
+- Tests, all offline: `multiplayer*.rs`, `rejoin.rs` and `recovery.rs` in
+  `vellum_client/tests/all/`, and the `iroh` family. Test a change to how apps
+  connect through the local relay `TestRelay` (`vellum_test_relay`), with no
+  direct path: a direct path or `MemoryLink` hides relay faults (`ffi/relay_*`).
 
 ## Sizes on a phone
 
