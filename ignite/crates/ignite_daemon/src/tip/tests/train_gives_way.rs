@@ -4,6 +4,7 @@
 //! only machine that verifies trains was undoing the culprit on `staging` too, and listed every
 //! check there first, while idle work ran beside it.
 use super::deferred::{promoting, round, ship};
+use super::propagation::queued;
 use super::undo::UNDO;
 use super::*;
 use crate::idle::IdleJobVerb;
@@ -80,6 +81,37 @@ fn the_search_for_a_new_culprit_comes_before_the_undo_of_the_last_one_on_staging
     let next = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
     assert_eq!(next.recovery, Some(Operation::Attribute(Os::Linux)));
     assert_eq!(fleet.decisions()[0].staging, Branch::Pending);
+}
+
+/// On December 24 release train 35 waited for a repair's `staging` copy before it searched
+/// for the failing landing, so nothing was undone until the train was cut again.
+#[test]
+fn past_the_repair_window_the_search_comes_before_a_repairs_copy_to_staging() {
+    let fleet = queued();
+    let head = fleet.active().pin.head;
+    let failing = check("a", 'f');
+    let work = &fleet.world.work;
+    work.set_checks(&head, vec![failing.clone()]);
+    work.set_outcome(&head, &failing.check, Outcome::Fail);
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+    fleet.peer().verify(&fleet.windows, &head).unwrap();
+    let record = fleet.active();
+    assert_eq!(record.phase, Phase::Repairing);
+    let offered = || {
+        let next = fleet.local().next_candidate(&fleet.linux).unwrap().unwrap();
+        next.recovery
+    };
+
+    fleet.world.clock.set(record.defer_at.unwrap());
+    assert_eq!(offered(), Some(Operation::Attribute(Os::Linux)));
+
+    let claim = Action::Claim {
+        pin: record.pin,
+        operation: Operation::Attribute(Os::Linux),
+    };
+    train::send(&fleet.linux, claim).unwrap();
+    let copy = Operation::Propagate(fleet.decisions()[0].source.clone());
+    assert_eq!(offered(), Some(copy));
 }
 
 /// The undo ends whether it lists `staging` or gates the revert. It stays pending: a cancelled
