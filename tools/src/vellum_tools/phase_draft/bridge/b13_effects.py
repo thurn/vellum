@@ -19,10 +19,10 @@ from ..registry import DURATIONS, EFFECTS, duration_key
 from ..targets import target
 
 # The permanent with the ability, as the card names itself.
-THIS = r"(?:~|this creature)"
-NAMES_THIS = re.compile(rf"\bblocks? {THIS} this ", re.IGNORECASE)
+THIS: str = r"(?:~|this creature)"
+NAMES_THIS: re.Pattern[str] = re.compile(rf"\bblocks? {THIS} this ", re.IGNORECASE)
 # A trigger of the permanent itself, in which "it" can only be that permanent.
-BLOCKS_IT = re.compile(
+BLOCKS_IT: re.Pattern[str] = re.compile(
     rf"^(?:when|whenever) {THIS} (?:enters|attacks), (?:you may have )?target creature"
     r"(?: defending player controls)? blocks? it this (?:combat|turn) if able\.$",
     re.IGNORECASE,
