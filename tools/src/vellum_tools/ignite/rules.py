@@ -74,7 +74,7 @@ COMMIT: re.Pattern[str] = re.compile(
 COMMIT_MAX = 60
 # The files that are scanned for conflict markers, by suffix.
 TEXT_SUFFIXES = (".py", ".rs", ".md", ".toml", ".json", ".ts", ".tsx", ".css", ".html")
-FORMER_LINE = re.compile(r"^// Phase draft ", re.M)
+FORMER_LINE: re.Pattern[str] = re.compile(r"^// Phase draft ", re.M)
 MARKER: re.Pattern[str] = re.compile(r"^(<{7}|>{7}|={7})( |$)")
 # How many problem lines a result quotes.
 QUOTED = 20
