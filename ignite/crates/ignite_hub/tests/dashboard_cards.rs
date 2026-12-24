@@ -7,7 +7,7 @@ use std::process::Command;
 
 use rusqlite::Connection;
 
-use ignite_core::cards::{Cards, Fileless};
+use ignite_core::cards::{Bar, Cards, Fileless, Sets};
 use ignite_core::time::Timestamp;
 use ignite_hub::card_counts::CardFiles;
 use ignite_hub::dashboard::serve::{Site, serve_with};
@@ -72,8 +72,23 @@ impl Repo {
                 ],
                 fileless,
                 note: "One file per card.".to_owned(),
+                sets: Some(Sets {
+                    label: "sets".to_owned(),
+                    bars: vec![
+                        bar("playable", "Playable sets"),
+                        bar("proven", "Proven sets"),
+                    ],
+                }),
             },
         )
+    }
+}
+
+fn bar(name: &str, heading: &str) -> Bar {
+    Bar {
+        name: name.to_owned(),
+        heading: heading.to_owned(),
+        note: format!("What {name} means."),
     }
 }
 
@@ -210,4 +225,65 @@ fn cards_without_a_file_are_added_as_the_command_counts_them() {
         "{failed}"
     );
     assert!(failed.contains("Cards without a file are missing"));
+}
+
+#[test]
+fn a_set_is_listed_at_each_bar_whose_epic_is_closed() {
+    let repo = Repo::new("sets");
+    repo.add("new/lea/a.rs");
+    repo.land("2026-12-05T12:00:00Z");
+    let files = repo.files();
+    let conn = hub::open_in_memory().unwrap();
+    let insert = |id: &str, title: &str, kind: &str, labels: &str, closed: Option<&str>| {
+        conn.execute(
+            "INSERT INTO tickets (id, title, type, status, labels, created_at, updated_at,
+                                  created_by, closed_at, version)
+             VALUES (?1, ?2, ?3, ?4, ?5, '2026-11-01T00:00:00.000Z',
+                     '2026-11-01T00:00:00.000Z', 'x', ?6, 1)",
+            (
+                id,
+                title,
+                kind,
+                closed.map_or("open", |_| "closed"),
+                labels,
+                closed,
+            ),
+        )
+        .unwrap();
+    };
+    let sets = r#"["sets"]"#;
+    // 11 PM on Dec 3 in Pacific time.
+    let (early, late) = ("2026-12-04T07:00:00.000Z", "2026-12-05T20:00:00.000Z");
+    insert("EAAAA", "Alpha (lea), playable", "epic", sets, Some(early));
+    insert(
+        "EBBBB",
+        "Fire & Ice (fai), playable",
+        "epic",
+        sets,
+        Some(late),
+    );
+    insert("ECCCC", "Gamma (gam), playable", "epic", sets, None);
+    insert("EDDDD", "Delta (del), playable", "epic", "[]", Some(late));
+    insert("TEEEE", "Echo (ech), playable", "task", sets, Some(late));
+
+    let none_proven = page(&conn, Some(&files), None);
+    let (playable, proven) = none_proven.split_once("Proven sets").unwrap();
+    let (_, playable) = playable.split_once("Playable sets").unwrap();
+    assert!(playable.contains("What playable means."), "{playable}");
+    let newer = playable.find("Fire &amp; Ice (fai)<").unwrap();
+    let older = playable.find("Alpha (lea)<").unwrap();
+    assert!(newer < older, "{playable}");
+    assert!(playable.contains("href=\"/EAAAA\""), "{playable}");
+    assert!(playable.contains("Dec 3<"), "{playable}");
+    for absent in ["Gamma", "Delta", "Echo"] {
+        assert!(!none_proven.contains(absent), "{absent}: {none_proven}");
+    }
+    assert!(proven.contains("No sets yet."), "{proven}");
+
+    insert("EFFFF", "Alpha (lea), proven", "epic", sets, Some(late));
+    let page = page(&conn, Some(&files), None);
+    let (playable, proven) = page.split_once("Proven sets").unwrap();
+    assert!(playable.contains("Alpha (lea)<"), "{playable}");
+    assert!(proven.contains("Alpha (lea)<"), "{proven}");
+    assert!(!proven.contains("No sets yet."), "{proven}");
 }

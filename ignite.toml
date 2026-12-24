@@ -288,6 +288,22 @@ inputs = [
   "tools/src/vellum_tools/fileless_history.py",
 ]
 
+# The sets that the Cards page lists as complete. The `set-epic` skill files two epics for a set,
+# such as `The Hobbit (hob), playable` and `The Hobbit (hob), proven`, and each closes when the set
+# meets that bar.
+[cards.sets]
+label = "set-epic"
+
+[[cards.sets.bars]]
+name = "playable"
+heading = "Playable sets"
+note = "Every card is in the game, with its prompts and effects built."
+
+[[cards.sets.bars]]
+name = "proven"
+heading = "Proven sets"
+note = "Playable, and every remaining check is done, including the match to Arena."
+
 # The install and publish buttons in the dashboard's Builds dialog (docs/ignite.md, "Dashboard actions").
 # Each install makes a release build from the newest commit on `staging` on jarvis, where the
 # iPhone and iPad are paired, installs it and opens it. The commands print `ignite-step:` lines

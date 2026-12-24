@@ -1,15 +1,21 @@
 //! The `cards` page: how many cards are implemented, and a chart of that number over the last
 //! 6 hours, 24 hours, 7 days or 30 days, which the `range` parameter picks. The numbers come
-//! from git ([`crate::card_counts`]). Times are Pacific, like the reports'.
+//! from git ([`crate::card_counts`]). Below them are the sets that are complete at each bar of
+//! `[cards.sets]`, read from the tickets. Times are Pacific, like the reports'.
 // Pages are built from many small fragments; building them with `format!` reads better than
 // the allocation-free forms these lints suggest.
 #![allow(clippy::format_collect, clippy::format_push_string)]
 
+use rusqlite::{Connection, params};
+
+use ignite_core::cards::{Bar, Sets};
 use ignite_core::shutdown::local_text;
 use ignite_core::time::{Timestamp, pacific_offset_minutes};
 
 use super::attention::frame;
 use super::components::{self as c, PageOptions, esc};
+use super::data::ReadError;
+use super::references::ticket_url;
 use crate::card_counts::{CardFiles, History};
 
 /// The page's path after the dashboard root.
@@ -80,15 +86,16 @@ struct Point {
 /// The page at `/cards` for the range named `range`. `files` is `None` on a hub with no
 /// checkout, or when `ignite.toml` names no card files.
 pub(crate) fn options(
+    conn: &Connection,
     root: &str,
     seq: &str,
     files: Option<&CardFiles>,
     range: Option<&str>,
     now: Timestamp,
-) -> PageOptions {
+) -> Result<PageOptions, ReadError> {
     let Some(files) = files else {
         let body = c::empty("No card files are configured in ignite.toml.");
-        return frame(root, seq, PATH, "", &body);
+        return Ok(frame(root, seq, PATH, "", &body));
     };
     let body = match files.history(now) {
         Ok(history) => {
@@ -107,7 +114,71 @@ pub(crate) fn options(
         }
         Err(error) => c::empty(&format!("The card files could not be read: {error}")),
     };
-    frame(root, seq, PATH, files.note(), &body)
+    let sets = files
+        .sets()
+        .map_or_else(|| Ok(String::new()), |sets| complete_sets(conn, root, sets))?;
+    Ok(frame(root, seq, PATH, files.note(), &(body + &sets)))
+}
+
+/// A section for each bar of `sets` with the sets that have met it.
+fn complete_sets(conn: &Connection, root: &str, sets: &Sets) -> Result<String, ReadError> {
+    sets.bars
+        .iter()
+        .map(|bar| {
+            let complete = sets_at(conn, &sets.label, bar)?;
+            let list = if complete.is_empty() {
+                c::empty("No sets yet.")
+            } else {
+                c::rows(complete.iter().map(|set| {
+                    c::row(
+                        &esc(&set.name),
+                        &set.closed_at.map_or_else(String::new, |at| esc(&date(at))),
+                        Some(&ticket_url(root, &set.epic)),
+                    )
+                }))
+            };
+            let note = format!("<p class=\"c-cards-bar\">{}</p>", esc(&bar.note));
+            let count = Some(complete.len());
+            Ok(c::section(&bar.heading, &(note + &list), count, None, 3))
+        })
+        .collect()
+}
+
+/// A set that has met a bar.
+struct CompleteSet {
+    epic: String,
+    name: String,
+    closed_at: Option<Timestamp>,
+}
+
+/// The sets whose epic for `bar` is closed, the most recently closed first.
+fn sets_at(conn: &Connection, label: &str, bar: &Bar) -> Result<Vec<CompleteSet>, ReadError> {
+    let mut statement = conn.prepare(
+        "SELECT id, title, closed_at FROM tickets
+         WHERE type = 'epic' AND status = 'closed'
+           AND EXISTS (SELECT 1 FROM json_each(tickets.labels) WHERE value = ?1)
+         ORDER BY closed_at DESC, id",
+    )?;
+    let closed = statement
+        .query_map(params![label], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, Option<String>>(2)?,
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    let ending = format!(", {}", bar.name);
+    Ok(closed
+        .into_iter()
+        .filter_map(|(epic, title, closed_at)| {
+            Some(CompleteSet {
+                epic,
+                name: title.strip_suffix(&ending)?.to_owned(),
+                closed_at: closed_at.and_then(|at| Timestamp::parse(&at).ok()),
+            })
+        })
+        .collect())
 }
 
 fn content(root: &str, history: &History, range: &Range, now: Timestamp) -> String {

@@ -6979,6 +6979,12 @@ files that answer depends on. The hub runs the command at the first view and
 again when one of those files changes. If it fails, the page shows the count of
 files and the error.
 
+Below the chart, the page lists the sets that are complete at each bar, the most
+recently completed first, with the date and a link to the epic. `[cards.sets]`
+names the label that the sets' epics carry and the bars. A set has met a bar
+when its epic titled `<set>, <bar>` is closed, whatever the reason it was closed
+for, and leaves the list if that epic is reopened.
+
 On the private listener, a person edits a ticket from its page. The public
 listener shows no edit controls and refuses every write.
 

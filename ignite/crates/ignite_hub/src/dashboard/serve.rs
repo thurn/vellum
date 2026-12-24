@@ -557,7 +557,7 @@ fn fleet_options(
     let editor = site.editable.then_some(site.project);
     match page {
         available::PATH => available::options(conn, root, seq, now),
-        cards::PATH => Ok(cards::options(root, seq, site.cards, range, now)),
+        cards::PATH => cards::options(conn, root, seq, site.cards, range, now),
         "fleet" => {
             // The action buttons and their runs are served only on the private listener
             // (`routes::actions`), so the public page lists no scheduled actions either.

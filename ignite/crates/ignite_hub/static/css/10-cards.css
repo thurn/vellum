@@ -26,3 +26,9 @@
 .c-eff-point:hover .c-cards-cross {
   opacity: 1;
 }
+
+.c-cards-bar {
+  margin: 0 0 var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}

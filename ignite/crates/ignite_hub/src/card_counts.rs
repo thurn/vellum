@@ -12,7 +12,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::Deserialize;
 
-use ignite_core::cards::{Cards, Fileless};
+use ignite_core::cards::{Cards, Fileless, Sets};
 use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Result};
@@ -94,6 +94,11 @@ impl CardFiles {
     /// What the count covers, as `ignite.toml` says it.
     pub fn note(&self) -> &str {
         &self.cards.note
+    }
+
+    /// How to find the complete sets, if `ignite.toml` says.
+    pub fn sets(&self) -> Option<&Sets> {
+        self.cards.sets.as_ref()
     }
 
     /// The history as of the last fetch of `staging`, read from git again only when the tip has

@@ -1,4 +1,5 @@
-//! The `[cards]` table of `ignite.toml`: which files the dashboard's Cards page counts.
+//! The `[cards]` table of `ignite.toml`: which files the dashboard's Cards page counts,
+//! and which tickets say that a set of cards is complete.
 
 use serde::{Deserialize, Serialize};
 
@@ -13,6 +14,31 @@ pub struct Cards {
     #[serde(default)]
     pub fileless: Option<Fileless>,
     /// A sentence under the page's title that says what the count leaves out.
+    #[serde(default)]
+    pub note: String,
+    /// How the page finds the sets that are complete; unset, it lists none.
+    #[serde(default)]
+    pub sets: Option<Sets>,
+}
+
+/// How the Cards page learns which sets are complete. Each set has one epic per bar, titled
+/// `<set>, <bar>`, and has met the bar once that epic is closed.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Sets {
+    /// The label that every such epic carries.
+    pub label: String,
+    /// The bars, in the order the page lists them.
+    pub bars: Vec<Bar>,
+}
+
+/// One standard of completeness that a set can meet.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Bar {
+    /// The bar's name as the epics' titles end with it, such as `playable`.
+    pub name: String,
+    /// The heading over the sets that have met the bar.
+    pub heading: String,
+    /// A sentence that says what meeting the bar means.
     #[serde(default)]
     pub note: String,
 }
