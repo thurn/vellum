@@ -304,6 +304,9 @@ def move(code: Node, build: Build) -> str:
         if not says(build, r"\bput (?:its|those) counters on\b"):
             raise refused(label, "wording")
         first = side(source, build, distinct=False)
+        # "Those counters" are the ones the permanent that left had.
+        if source == {"type": "SelfRef"} and says(build, r"\bput those counters on\b"):
+            first = "Objects::TriggeredOn"
         second = side(destination, build, distinct=False)
         return f"put_counters_of({first}, {second})"
     if mode != "Move":
@@ -321,11 +324,17 @@ def move(code: Node, build: Build) -> str:
 
 
 def doubles_each(code: Node, build: Build) -> bool:
-    """Whether this is "double the number of counters on each [permanent]", which Phase may
-    mark as a choice made at resolution though it chooses nothing."""
+    """Whether this is "double the number of counters on each [permanent]"."""
     return tag(code.fields.get("target")) == "Typed" and says(
         build, r"\bcounters? on each\b"
     )
+
+
+def chooses_nothing(code: Node, build: Build) -> bool:
+    """Whether a doubling that Phase marks as a choice made at resolution has none to
+    make: it is of each permanent, or of the one a pronoun names."""
+    pronoun = tag(code.fields.get("target")) in ("ParentTarget", "TriggeringSource")
+    return pronoun or doubles_each(code, build)
 
 
 def multiply(code: Node, build: Build) -> str:
