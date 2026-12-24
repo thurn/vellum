@@ -566,6 +566,7 @@ impl Ctx {
             Amount::Plus(n, amount) => format!("{} plus {n}", self.amount(*amount)),
             // The "if" before it has said both numbers.
             Amount::Difference(..) => "the difference".to_owned(),
+            Amount::Sum(a, b) if a == b => format!("twice {}", self.amount(*a)),
             Amount::Sum(a, b) => format!("{} plus {}", self.amount(*a), self.amount(*b)),
             Amount::DividedBy { of, by } => self.divided_amount(*of, by),
             Amount::Half { of, round_up } => self.half(*of, round_up),

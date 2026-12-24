@@ -11,19 +11,18 @@
 
 use crate::prelude::*;
 use crate::tokens::CLUE;
-use vellum_card::Subject;
+use vellum_card::{KeywordEffect, Subject};
 
 pub static CARD: CardDef = Printed::TamiyoMeetsTheStoryCircle
     .abilities(&[
         Ability::chapter(1).effect(&grant_trigger(3)),
         Ability::chapter(2).effect(&sequence(&[
             discard_up_to(you(), u8::MAX),
-            create_tokens_arriving(
-                you(),
-                &CLUE,
-                Amount::Times(2, &Amount::ThatMany),
-                Arrival::NONE,
-            ),
+            Effect::Keyword(&KeywordEffect::InvestigateTimes {
+                player: you(),
+                times: &Amount::Times(2, &Amount::ThatMany),
+                token: &CLUE,
+            }),
         ])),
         Ability::chapter(3)
             .target(&TargetSpec::up_to(3, TargetKind::GraveyardCard, yours()))

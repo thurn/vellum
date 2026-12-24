@@ -337,6 +337,7 @@ impl Ctx {
             Effect::ShuffleInto { player, cards } => {
                 vec![self.clause(player, ("shuffle", "shuffles"), |c| {
                     let cards = c.objects(cards);
+                    let cards = cards.replacen(" in your graveyard", " from your graveyard", 1);
                     format!("{cards} into {} library", c.possessive(player))
                 })]
             }

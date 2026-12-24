@@ -45,6 +45,9 @@ impl Ctx {
     /// graveyard".
     #[allow(clippy::too_many_lines)] // One arm per condition, each a line or few.
     pub(super) fn condition(&mut self, condition: Condition) -> String {
+        if let Some(text) = self.another_than_those_and_this(condition) {
+            return text;
+        }
         match condition {
             Condition::AbilityNotUsedThisTurn => {
                 "you haven't added mana with this ability this turn".to_owned()

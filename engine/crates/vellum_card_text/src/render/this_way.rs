@@ -80,7 +80,10 @@ impl Ctx {
                     TriggerEvent::Casts | TriggerEvent::CastsFrom(_) | TriggerEvent::CastsOrCopies
                 )
             });
+        // A power carried into the ability is named by what it is: "damage equal to its power".
+        self.carried_as = carrying.filter(|amount| matches!(amount, Amount::Power(_))).copied();
         let clauses = self.reflexive(condition, ability);
+        self.carried_as = None;
         self.carried_x = false;
         self.carried_cast_spell = false;
         clauses

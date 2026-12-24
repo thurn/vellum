@@ -38,6 +38,8 @@ impl Ctx {
             } => format!("X {plural}"),
             // The trigger's amount, "that many": Light of Promise's "put that many +1/+1
             // counters on this creature" after "whenever you gain life".
+            // After a payment of {X}, the number is X.
+            Amount::ThatMany if self.paid_x => format!("X {plural}"),
             Amount::ThatMany | Amount::Carried => format!("that many {plural}"),
             Amount::Plus(n, Amount::ThatMany) => {
                 format!("that many {plural} plus {}", super::super::words::number(n))

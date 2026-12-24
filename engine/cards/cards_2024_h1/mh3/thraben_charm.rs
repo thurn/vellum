@@ -12,8 +12,8 @@
 use crate::prelude::*;
 
 /// "Twice the number of creatures you control".
-const TWICE_YOUR_CREATURES: Amount =
-    Amount::Times(2, &Amount::Count(&permanents(creature_you_control())));
+const TWICE_YOUR_CREATURES: Amount = Amount::Sum(&YOUR_CREATURES, &YOUR_CREATURES);
+const YOUR_CREATURES: Amount = Amount::Count(&permanents(creature_you_control()));
 
 pub static CARD: CardDef = Printed::ThrabenCharm
     .abilities(&[Ability::modal(&Modal::choose_one(&[

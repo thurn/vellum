@@ -274,6 +274,8 @@ struct Ctx {
     paid_x: bool,
     /// Whether the reflexive ability being written calls what it carries "X" ([`Ctx::paid_x`]).
     carried_x: bool,
+    /// What the reflexive ability being written carries, where it is named by what it is.
+    carried_as: Option<Amount>,
     /// Whether the instruction before lost a player life, for the life gained for it
     /// ([`Amount::ThatMany`]): "life equal to the life lost this way".
     lost_this_way: bool,
@@ -488,6 +490,7 @@ impl Ctx {
             paid_this_way: None,
             paid_x: false,
             carried_x: false,
+            carried_as: None,
             lost_this_way: false,
             destroyed_this_way: None,
             destroyed_target: None,

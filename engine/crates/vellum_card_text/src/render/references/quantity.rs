@@ -13,6 +13,11 @@ impl Ctx {
         if let Some(number) = super::super::amounts::fixed_product(amount) {
             return format!("{number} {unit}");
         }
+        if amount == Amount::Carried
+            && let Some(carried) = self.carried_as
+        {
+            return self.quantity(carried, unit);
+        }
         match amount {
             Amount::Fixed(n) => format!("{n} {unit}"),
             Amount::X => format!("X {unit}"),

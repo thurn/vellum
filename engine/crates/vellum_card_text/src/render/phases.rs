@@ -183,6 +183,17 @@ impl Ctx {
         );
         self.begin(reflexive.targets(), reflexive.trigger());
         let lead = self.trigger_condition(format!("when {lead}"), reflexive);
+        if let Some(modal) = reflexive.modes() {
+            let paragraph = self.modal_after(&lead, reflexive, modal);
+            (
+                self.targets,
+                self.mentioned,
+                self.trigger,
+                self.subject,
+                self.group,
+            ) = saved;
+            return vec![super::words::uncapitalized(&paragraph)];
+        }
         let source_was_named = named
             || matches!(
                 reflexive.condition(),

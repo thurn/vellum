@@ -6,7 +6,7 @@
 
 use super::super::filters::Kind;
 use super::super::{Ctx, words};
-use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players};
+use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players};
 use crate::{Duration, Filter, Modification, Zone};
 
 /// What an ability's choice of any number of objects ([`Effect::ChooseCards`] with
@@ -26,6 +26,11 @@ impl Ctx {
     /// The choice of any number of objects and the instruction that acts on them, as one clause.
     /// Choosing none is declining, so Oracle text says "you may".
     pub(super) fn any_number_and(&mut self, choose: &Effect, act: &Effect) -> Option<String> {
+        self.any_number_of(choose, act, true)
+    }
+
+    /// [`Ctx::any_number_and`], where `may` says whether the text says "you may".
+    fn any_number_of(&mut self, choose: &Effect, act: &Effect, may: bool) -> Option<String> {
         let Effect::ChooseCards {
             player,
             among,
@@ -79,12 +84,110 @@ impl Ctx {
         };
         // A player sacrifices only what they control (see CR 701.21a), which goes unsaid.
         let unsaid = matches!(act, Effect::Sacrifice(_));
-        self.may = true;
+        self.may = may;
         self.plural = true;
         Some(self.clause(player, verb, |c| {
             let said = c.several(among, unsaid);
             format!("{before}any number of {said}{after}")
         }))
+    }
+
+    /// "Sacrifice any number of creatures. Search your library and/or graveyard for a
+    /// creature card with mana value less than or equal to the number of creatures sacrificed
+    /// this way": the search counts the sacrifice, so the text offers no "may".
+    pub(super) fn any_number_sacrificed_then_sought(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            choose @ Effect::ChooseCards { among, .. },
+            sacrifice @ Effect::Sacrifice(Objects::Those),
+            search @ Effect::SearchZones { .. },
+        ] = effects
+        else {
+            return None;
+        };
+        let first = self.any_number_of(choose, sacrifice, false)?;
+        let sacrificed = self.several(*among, true);
+        self.paid_this_way = Some(format!("the number of {sacrificed} sacrificed this way"));
+        let mut clauses = vec![first];
+        clauses.extend(self.effect(search));
+        Some(clauses)
+    }
+
+    /// "Discard any number of cards, then investigate twice for each card discarded this
+    /// way."
+    pub(super) fn discard_any_number_then_investigate(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            Effect::DiscardUpTo {
+                player: Players::You,
+                count: Amount::Fixed(u8::MAX),
+            },
+            Effect::Keyword(&KeywordEffect::InvestigateTimes {
+                player: Players::You,
+                times: &Amount::Times(n, &Amount::ThatMany),
+                ..
+            }),
+        ] = effects
+        else {
+            return None;
+        };
+        let times = match n {
+            1 => "once".to_owned(),
+            2 => "twice".to_owned(),
+            n => format!("{} times", words::number(n)),
+        };
+        self.discarded = Some(true);
+        self.those_named = None;
+        self.plural = true;
+        Some(vec![format!(
+            "discard any number of cards, then investigate {times} for each card discarded \
+             this way"
+        )])
+    }
+
+    /// "Reveal a card from your hand or the top card of your library. If you reveal a
+    /// creature card this way, put it onto the battlefield."
+    pub(super) fn reveal_from_hand_or_top(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::And(
+                        &Objects::InZoneOf {
+                            zone: Zone::Hand,
+                            players: &Players::You,
+                            filter: Filter::Any,
+                        },
+                        &Objects::LibraryTop {
+                            players: &Players::You,
+                            count: 1,
+                        },
+                    ),
+                ..
+            },
+            Effect::Reveal(Objects::Those),
+            Effect::If {
+                condition: Condition::Is(Objects::Those, filter),
+                then: &Effect::PutOntoBattlefield(onto),
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if onto.objects != Objects::Those {
+            return None;
+        }
+        let kind = super::super::filters::Kind::Card(None);
+        let card = self.noun(*filter, kind).indefinite(kind);
+        Some(vec![
+            "reveal a card from your hand or the top card of your library".to_owned(),
+            format!("if you reveal {card} this way, put it onto the battlefield"),
+        ])
     }
 
     /// "Tap any number of untapped creatures you control. This creature gets +1/+1 until end

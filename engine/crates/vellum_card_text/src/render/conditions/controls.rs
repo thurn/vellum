@@ -7,6 +7,30 @@ use super::Ctx;
 use crate::phrases::YOUR_COMMANDER;
 
 impl Ctx {
+    /// "You control a white permanent other than that creature or Sorin": one exists beside
+    /// the source and what the instruction before acted on.
+    pub(in crate::render) fn another_than_those_and_this(
+        &mut self,
+        condition: Condition,
+    ) -> Option<String> {
+        use crate::{Amount, Comparison};
+        let Condition::Compare(
+            Amount::Count(&Objects::ExceptThose(&Objects::Other(&Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }))),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ) = condition
+        else {
+            return None;
+        };
+        let kind = Kind::Permanent;
+        let one = self.noun(filter, kind).indefinite(kind);
+        let one = one.strip_suffix(" you control")?;
+        Some(format!("you control {one} other than that creature or {}", self.this))
+    }
+
     /// When a permanent gets a counter and immediately checks the total,
     /// the second instruction refers to it as "it".
     pub(in crate::render) fn counter_total_after(

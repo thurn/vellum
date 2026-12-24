@@ -178,6 +178,9 @@ impl Ctx {
         if yours && step == TurnStep::BeginningOfCombat {
             return "at the beginning of combat on your turn".to_owned();
         }
+        if yours && step == TurnStep::PostcombatMain {
+            return "at the beginning of each of your postcombat main phases".to_owned();
+        }
         if step == TurnStep::BeginningOfCombat
             && trigger.whose == Players::EachPlayer
             && !trigger.delayed

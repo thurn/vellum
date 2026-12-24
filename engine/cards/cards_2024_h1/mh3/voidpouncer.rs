@@ -29,11 +29,13 @@ pub static CARD: CardDef = Printed::Voidpouncer
             CounterKind::Trample,
             &Amount::Fixed(1),
         ))
-        .only_if(&KICKED),
+        .only_if(&KICKED)
+        .in_paragraph_before(),
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: Some(KICKED),
             modifications: &[Modification::AddKeywords(Keywords::HASTE)],
-        }),
+        })
+        .in_paragraph_before(),
     ])
     .card();

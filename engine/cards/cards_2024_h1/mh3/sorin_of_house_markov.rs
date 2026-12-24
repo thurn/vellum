@@ -58,12 +58,10 @@ pub static CARD: CardDef = card_with_shape(
             Ability::loyalty(-6)
                 .target(&TargetSpec::permanent(creature()))
                 .effect(&sequence(&[
+                    modify(target(), &[Modification::Control], Duration::Indefinite),
                     modify(
                         target(),
-                        &[
-                            Modification::Control,
-                            Modification::AddSubtype(Subtype::Vampire),
-                        ],
+                        &[Modification::AddSubtype(Subtype::Vampire)],
                         Duration::Indefinite,
                     ),
                     if_then(
