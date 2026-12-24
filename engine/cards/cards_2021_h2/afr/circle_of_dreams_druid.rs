@@ -4,7 +4,7 @@
 //!
 //! {T}: Add {G} for each creature you control.
 // End of the generated card header.
-// Phase draft 87d99e8ede59: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 928db4cf35de: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -13,7 +13,10 @@ pub static CARD: CardDef = Printed::CircleOfDreamsDruid
         Cost::TAP,
         &[Term::counted(
             ManaColor::Green,
-            Amount::Count(&permanents(creature_you_control())),
+            Amount::Count(&permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+            ]))),
         )],
     )])
     .card();
