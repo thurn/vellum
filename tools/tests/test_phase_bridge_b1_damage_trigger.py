@@ -197,7 +197,7 @@ def test_the_controller_of_a_destroyed_target_is_read_by_last_known_information(
 
 def test_a_flicker_returns_what_the_exile_moved_by_those() -> None:
     assert chain("cloudshift")[1].startswith(
-        "put_onto_battlefield(&PutOnto { objects: those(), under: Some(you()),"
+        "put_onto_battlefield(&onto_battlefield_under(those(), you()))"
     )
 
 
@@ -259,8 +259,7 @@ def test_a_parent_target_after_a_mass_effect_is_those() -> None:
 
 def test_a_parent_target_after_exiling_itself_is_those() -> None:
     assert chain("flickering spirit")[1] == (
-        "put_onto_battlefield(&PutOnto { objects: those(), under: None, tapped: false, "
-        "linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None })"
+        "put_onto_battlefield(&onto_battlefield(those()))"
     )
 
 

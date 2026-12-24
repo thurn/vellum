@@ -242,8 +242,8 @@ def test_a_target_deals_its_power_back() -> None:
     assert drafted_ability(shaped("karplusan_yeti", "abilities")) == (
         "Ability::activated(Cost::TAP).target(&TargetSpec::creature()).effect("
         "&sequence(&[Effect::DealDamage { to: Recipients::Permanents(target()), "
-        "amount: Amount::Power(Objects::This) }, Effect::DealDamageFrom { from: target(), "
-        "to: this(), amount: Amount::Power(target()) }]))"
+        "amount: Amount::Power(Objects::This) }, damage_from(target(), "
+        "&Recipients::Permanents(this()), Amount::Power(target()))]))"
     )
 
 

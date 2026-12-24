@@ -74,7 +74,7 @@ def test_the_adventure_face_is_drafted_from_its_own_entry() -> None:
         "Printed::Stomp.abilities(&[\n"
         "    Ability::spell().target(&TargetSpec::any_target()).effect(&sequence(&["
         "change_rule(&RuleChange { players: Players::EachPlayer, "
-        "what: Governed::PreventDamage, when: When::Never }, Duration::EndOfTurn), "
+        "what: Governed::PreventDamage { combat_only: false }, when: When::Never }, Duration::EndOfTurn), "
         "deal_damage_to_any_target(2)])),\n"
         "])"
     )

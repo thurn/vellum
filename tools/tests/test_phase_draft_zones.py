@@ -138,9 +138,8 @@ def test_translates_a_hand_to_battlefield_choice_and_rejects_a_targeted_one() ->
     assert phase_draft.ability(ability).expression() == (
         "Ability::activated(Cost::TAP).effect(&sequence(&[may_choose_hidden(you(), "
         "cards_in(Zone::Hand, &you(), Filter::Types(Types::LAND)), Prompt::new(Purpose::Look)"
-        ".most(1).places(Place::Battlefield, Place::None)), put_onto_battlefield(&PutOnto { "
-        "objects: those(), under: None, tapped: false, linked: false, attacking: None, "
-        "counters: &[], changed: &[], attacking_if: None })]))"
+        ".most(1).places(Place::Battlefield, Place::None)), put_onto_battlefield("
+        "&onto_battlefield(those()))]))"
     )
     ability["description"] = (
         "{T}: Put target land card from your hand onto the battlefield."
@@ -174,10 +173,8 @@ def test_rejects_a_counted_amount_of_mana_that_phase_could_not_resolve() -> None
 def test_translates_a_dig_of_x_cards_and_rejects_x_without_a_cost() -> None:
     build = phase_draft.Build(has_x=True, is_spell=True)
     assert phase_draft.ability(node("dig_x"), build).expression() == (
-        "Ability::spell().effect(&Effect::Dig { player: you(), library: None, "
-        "look: Amount::X, "
-        "take: taken_into_hand(1), top: 0, top_optional: false, "
-        "rest: LibraryRest::Bottom(LibraryOrder::Any) })"
+        "Ability::spell().effect(&dig_looking(you(), Amount::X, "
+        "taken_into_hand(1), LibraryRest::Bottom(LibraryOrder::Any)))"
     )
     with pytest.raises(phase_draft.Unsupported) as error:
         phase_draft.ability(node("dig_x"), phase_draft.Build(is_spell=True))
@@ -446,17 +443,15 @@ def test_rejects_a_sacrificer_the_text_does_not_name(
         (
             "graveyard_lands_tapped",
             'Ability::activated(Cost::of(mana("{3}{G}"), &[CostPart::SACRIFICE]))'
-            ".effect(&put_onto_battlefield(&PutOnto { objects: "
-            "cards_in(Zone::Graveyard, &you(), Filter::Types(Types::LAND)), "
-            "under: None, tapped: true, linked: false, attacking: None, "
-            "counters: &[], changed: &[], attacking_if: None }))",
+            ".effect(&put_onto_battlefield(&PutOnto { tapped: true, "
+            "..onto_battlefield(cards_in(Zone::Graveyard, &you(), "
+            "Filter::Types(Types::LAND))) }))",
         ),
         (
             "graveyard_all_under_you",
-            "Ability::spell().effect(&put_onto_battlefield(&PutOnto { objects: "
+            "Ability::spell().effect(&put_onto_battlefield(&onto_battlefield_under("
             "Objects::All { zone: Zone::Graveyard, "
-            "filter: Filter::Types(Types::CREATURE) }, under: Some(you()), "
-            "tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None }))",
+            "filter: Filter::Types(Types::CREATURE) }, you())))",
         ),
         (
             "graveyard_to_battlefield",
