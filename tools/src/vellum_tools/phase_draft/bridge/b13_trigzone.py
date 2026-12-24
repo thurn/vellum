@@ -125,7 +125,8 @@ def return_this(code: Node, build: Build) -> str:
     if destination == "Battlefield" and tapped is True:
         return (
             "put_onto_battlefield(&PutOnto { objects: this(), under: None, "
-            "tapped: true, linked: false, attacking: None, counters: None })"
+            "tapped: true, linked: false, attacking: None, "
+            "counters: &[], changed: &[], attacking_if: None })"
         )
     raise Unsupported(
         "effect: a tapped card moved off the battlefield",
