@@ -482,183 +482,6 @@
   "toughness": null,
   "triggers": []
  },
- "beacon of unrest": {
-  "abilities": [
-   {
-    "condition": null,
-    "cost": null,
-    "description": "Put target artifact or creature card from a graveyard onto the battlefield under your control. Shuffle ~ into its owner's library.",
-    "duration": null,
-    "effect": {
-     "destination": "Battlefield",
-     "enter_tapped": false,
-     "enter_transformed": false,
-     "enters_attacking": false,
-     "enters_under": "You",
-     "origin": "Graveyard",
-     "owner_library": false,
-     "target": {
-      "filters": [
-       {
-        "controller": null,
-        "properties": [
-         {
-          "type": "InZone",
-          "zone": "Graveyard"
-         }
-        ],
-        "type": "Typed",
-        "type_filters": [
-         "Artifact"
-        ]
-       },
-       {
-        "controller": null,
-        "properties": [
-         {
-          "type": "InZone",
-          "zone": "Graveyard"
-         }
-        ],
-        "type": "Typed",
-        "type_filters": [
-         "Creature"
-        ]
-       }
-      ],
-      "type": "Or"
-     },
-     "type": "ChangeZone"
-    },
-    "forward_result": false,
-    "kind": "Spell",
-    "optional": false,
-    "optional_targeting": false,
-    "sub_ability": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "destination": "Library",
-      "enter_tapped": false,
-      "enter_transformed": false,
-      "enters_attacking": false,
-      "library_shuffle": {
-       "type": "TerminalShuffle"
-      },
-      "origin": null,
-      "owner_library": true,
-      "target": {
-       "type": "SelfRef"
-      },
-      "type": "ChangeZone"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "sub_ability": {
-      "condition": null,
-      "cost": null,
-      "description": null,
-      "duration": null,
-      "effect": {
-       "target": {
-        "type": "Owner"
-       },
-       "type": "Shuffle"
-      },
-      "forward_result": false,
-      "kind": "Spell",
-      "optional": false,
-      "optional_targeting": false,
-      "sub_ability": null,
-      "target_prompt": null
-     },
-     "sub_link": "SequentialSibling",
-     "target_prompt": null
-    },
-    "target_prompt": null
-   }
-  ],
-  "card_type": {
-   "core_types": [
-    "Sorcery"
-   ],
-   "subtypes": [],
-   "supertypes": []
-  },
-  "color_identity": [
-   "Black"
-  ],
-  "color_override": null,
-  "defense": null,
-  "flavor_name": null,
-  "keywords": [],
-  "legalities": {
-   "commander": "legal",
-   "duel": "legal",
-   "legacy": "legal",
-   "modern": "legal",
-   "oathbreaker": "legal",
-   "vintage": "legal"
-  },
-  "loyalty": null,
-  "mana_cost": {
-   "generic": 3,
-   "shards": [
-    "Black",
-    "Black"
-   ],
-   "type": "Cost"
-  },
-  "metadata": {
-   "source_printing_ids": [
-    "06bd199b-1855-4208-8bf7-8930e91ab139",
-    "12f1428e-39ab-464e-a7b3-585f06fb8051",
-    "1ee97c64-39ab-4967-a7e4-3fc5e793d534",
-    "86572488-16e7-4df3-945a-93288cb0d5ce",
-    "bbf0f0e4-5b79-4e49-b876-99196323200f",
-    "d64d2c32-245c-469a-9592-c31130b1c28b",
-    "e313ae8b-f77b-47a4-9202-305bf6deb3dc"
-   ]
-  },
-  "name": "Beacon of Unrest",
-  "non_ability_text": null,
-  "oracle_text": "Put target artifact or creature card from a graveyard onto the battlefield under your control. Shuffle Beacon of Unrest into its owner's library.",
-  "power": null,
-  "printings": [
-   "10E",
-   "2XM",
-   "40K",
-   "5DN",
-   "ARC",
-   "C16",
-   "C19",
-   "HOP",
-   "PLST",
-   "PRM"
-  ],
-  "rarities": [
-   "rare"
-  ],
-  "replacements": [],
-  "rulings": [
-   {
-    "date": "2020-08-07",
-    "text": "If the target card is an illegal target by the time Beacon of Unrest tries to resolve, the spell won't resolve. You won't shuffle it into your library."
-   },
-   {
-    "date": "2020-08-07",
-    "text": "In a multiplayer game, if a player leaves the game, all cards that player owns leave as well. If you leave the game, the permanent you control from Beacon of Unrest is exiled."
-   }
-  ],
-  "scryfall_oracle_id": "aef874fa-93c0-4f86-8b0d-dc24ec51467d",
-  "static_abilities": [],
-  "toughness": null,
-  "triggers": []
- },
  "debtors' knell": {
   "abilities": [],
   "card_type": {
@@ -1244,6 +1067,185 @@
     "valid_source": null,
     "valid_target": null
    }
+  ]
+ },
+ "rise from the grave": {
+  "name": "Rise from the Grave",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Put target creature card from a graveyard onto the battlefield under your control. That creature is a black Zombie in addition to its other colors and types.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enters_under": "You",
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddColor",
+          "color": "Black"
+         },
+         {
+          "type": "AddSubtype",
+          "subtype": "Zombie"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "is a black Zombie in addition to its other colors and types"
+       }
+      ],
+      "duration": "Permanent",
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "Permanent",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling",
+     "entry_onset": "WithEntry"
+    },
+    "duration": null,
+    "description": "Put target creature card from a graveyard onto the battlefield under your control. That creature is a black Zombie in addition to its other colors and types.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "4e769107-0f32-4181-9e57-ffebc2228d3a",
+  "metadata": {
+   "source_printing_ids": [
+    "0c80f7c7-64a1-4171-a899-2277adf8f758",
+    "30edf8dd-03f7-4db3-919d-8b7687b4ccb6",
+    "5d2b187e-c489-4652-a638-390fc9ecef0e",
+    "8ee3e6f2-a87f-415a-96f3-b72fa6f3eb07",
+    "9f739b70-882c-437c-8cdb-434f37ab7164",
+    "ac837b09-80d8-46b5-86bd-9ab0416ef7e2",
+    "bc73644e-884c-47cd-aeec-ab80360dd5ae",
+    "cb9dd0d9-8e35-4a8c-af6f-83c7d2a3ea7d",
+    "d2e5b5d5-691c-44f0-8fab-fdecdd4c721d",
+    "dcd502af-7e79-459b-89ab-7d1c753e768b",
+    "f0f85057-5f4b-47d8-bb00-d993bed1a755",
+    "f826da19-e1bd-4494-94c0-1fbea79f4d46"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ANA",
+   "C15",
+   "CM2",
+   "CMA",
+   "CMD",
+   "DCI",
+   "DDD",
+   "EMN",
+   "GN2",
+   "GVL",
+   "M10",
+   "M11",
+   "M13",
+   "M19",
+   "PRM",
+   "SIR",
+   "XANA",
+   "ZNC"
+  ],
+  "rulings": [
+   {
+    "date": "2018-07-13",
+    "text": "A later effect that changes the affected creature’s colors will overwrite that part of Rise from the Grave’s effect; the creature will be only the new color. The same is true about an effect that changes the affected creature’s types or subtypes."
+   },
+   {
+    "date": "2018-07-13",
+    "text": "If the creature is normally colorless, it will simply become black. It can’t be both black and colorless."
+   },
+   {
+    "date": "2018-07-13",
+    "text": "Rise from the Grave doesn’t overwrite any previous colors or types. Rather, it adds another color and another subtype."
+   }
+  ],
+  "rarities": [
+   "uncommon"
   ]
  },
  "squee, goblin nabob": {
