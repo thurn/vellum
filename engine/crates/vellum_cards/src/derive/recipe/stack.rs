@@ -17,6 +17,8 @@ use crate::derive::position::targets::without_targets;
 use crate::derive::position::{LAST_TURN, Place, start};
 use crate::{CARDS, names, props};
 
+pub(super) mod aimed;
+
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut openings = Vec::new();
     for face_ix in def.printed_face_ixs() {

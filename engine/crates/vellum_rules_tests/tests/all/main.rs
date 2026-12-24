@@ -30,6 +30,7 @@ mod any_target;
 mod attached_durations;
 mod attack_keywords;
 mod attackers_count;
+mod attacking_groups;
 mod banned;
 mod batched_storm;
 mod batched_triggers;

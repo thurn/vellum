@@ -11,7 +11,7 @@
 
 use std::ops::Deref;
 
-use vellum_card::{AbilityIx, Colors, FaceIx};
+use vellum_card::{AbilityIx, FaceIx};
 
 use crate::bitboard::Bitboard;
 use crate::definition::Definition;
@@ -19,6 +19,7 @@ use crate::event::{Listens, Replaces};
 use crate::ids::SlotId;
 use crate::layout::{Layout, PerPlayer, Queue, Table};
 use crate::object::{AbilityMask, Derived, Flag, GrantRow, Object};
+use crate::protection::Protections;
 use crate::rule_changes::Rules;
 use crate::state::State;
 use crate::static_ability::Inputs;
@@ -210,7 +211,7 @@ impl<L: Layout> Rederive<'_, L> {
             supertypes: face.supertypes,
             colors: face.colors,
             controller: object.base_controller,
-            protection: Colors::NONE,
+            protection: Protections::NONE,
             keywords: face.keywords,
             subtypes: definition.subtypes(t),
             granted: Default::default(),

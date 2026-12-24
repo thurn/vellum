@@ -52,6 +52,8 @@ pub(super) fn passes<L: Layout>(
         }
         Filter::Tapped => s.object(s.battlefield()[i]).is_tapped(),
         Filter::Attacking => s.object(s.battlefield()[i]).is_attacking(),
+        // A permanent is face down until it is turned face up (see CR 708.2).
+        Filter::FaceDown => s.object(s.battlefield()[i]).face().is_face_down(),
         Filter::WithCounter(Some(kind)) => {
             !vellum_kernel::Number::is_zero(s.counters_of(s.battlefield()[i], kind))
         }
@@ -126,7 +128,6 @@ pub(super) fn passes<L: Layout>(
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
-        | Filter::FaceDown
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::SharesCreatureTypeWithThis

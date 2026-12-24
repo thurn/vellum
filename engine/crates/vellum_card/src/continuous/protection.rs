@@ -26,8 +26,10 @@ pub enum Protection {
     /// [CR 105.4]: https://yawgatog.com/resources/magic-rules/#R1054
     ChosenColor,
     /// From each source of a class, as "protection from creatures" or "protection from spells
-    /// that are one or more colors". The engine reads it only on the face of the permanent
-    /// that prints it: the card table refuses an effect that gives it to anything else.
+    /// that are one or more colors". An effect may give a permanent protection from creatures,
+    /// instants or artifacts. The engine reads the other classes only on the face of the
+    /// permanent that prints them: the card table refuses an effect that gives one to anything
+    /// else.
     From(SourceClass),
 }
 

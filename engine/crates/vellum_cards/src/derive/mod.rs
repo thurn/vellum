@@ -40,6 +40,7 @@ mod position;
 mod recipe;
 mod token_mana;
 mod touch;
+mod unreached;
 mod witness;
 
 use play::{Answers, Walk, openings, walk};
@@ -332,18 +333,7 @@ impl Generator<'_> {
                 starts.push((start, "exclusive partners"));
             }
             if let Some(bare) = without_targets(def, place, &base) {
-                if let Some(action) = unavailable(self.cards, def, place, &base, &bare) {
-                    let name = String::leak(format!(
-                        "{PREFIX} {}: unavailable {} without targets",
-                        self.generated.scenarios.len() + 1,
-                        place.words(),
-                    ));
-                    self.generated.scenarios.push(Scenario {
-                        name,
-                        actions: Vec::leak(vec![action]),
-                        ..bare
-                    });
-                }
+                self.push_unavailable(place, &base, &bare);
                 if has_optional_target(def) {
                     starts.push((bare, "no targets"));
                 }
@@ -362,6 +352,23 @@ impl Generator<'_> {
                 }
                 self.generated.failures.truncate(failures);
             }
+        }
+    }
+
+    /// Add the scenario that the card can't be cast or activated from `bare`, when it can be from
+    /// `start` ([`unavailable`]).
+    fn push_unavailable(&mut self, place: Place, start: &Scenario, bare: &Scenario) {
+        if let Some(action) = unavailable(self.cards, self.def, place, start, bare) {
+            let name = String::leak(format!(
+                "{PREFIX} {}: unavailable {} without targets",
+                self.generated.scenarios.len() + 1,
+                place.words(),
+            ));
+            self.generated.scenarios.push(Scenario {
+                name,
+                actions: Vec::leak(vec![action]),
+                ..*bare
+            });
         }
     }
 
@@ -508,6 +515,7 @@ impl Generator<'_> {
         self.variant_openings();
         self.standing_openings();
         self.told_apart_openings();
+        self.unreached_openings();
     }
 
     /// Play the openings added after every other one, so the numbers of the scenarios before

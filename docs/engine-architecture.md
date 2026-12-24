@@ -1668,7 +1668,11 @@ Combat is factored into single picks with legality-aware candidates:
   `SourceClass` (spells that are one or more colors, creatures, instants,
   artifacts) instead of a color, tested in `replacement/protection.rs` and
   `casting/targets.rs` under `Capability::ClassProtection`. A colored spell is
-  the only colored source the first class stops.
+  the only colored source the first class stops. An effect can give another
+  permanent protection from creatures, instants or artifacts, which have bits in
+  the layer results (`vellum_kernel::protection`). The other classes are read
+  from the face that prints them, and the card table refuses them given to
+  anything else.
 - **Special actions.** Ninjutsu (CR 702.49) is an activated ability from the
   hand whose cost returns an unblocked attacker, offered to the attacking player
   in the declare blockers step while an unblocked attacker exists. As the cost

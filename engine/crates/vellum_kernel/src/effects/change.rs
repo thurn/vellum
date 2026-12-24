@@ -17,6 +17,7 @@ use crate::fit::{Misfit, fits_number};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number, Small};
+use crate::protection::Protections;
 use crate::relayout::number;
 use crate::table::GameTable;
 
@@ -89,9 +90,9 @@ pub enum LayerChange<L: Layout = Small> {
     /// a characteristic-defining ability defines, read as the layer applies. Last, for the
     /// same reason as [`LayerChange::SetSubtype`].
     DefinedPt(L::Pt, L::Pt),
-    /// Layer 6: "gains protection from [colors]", the colors settled. Last, for the same
-    /// reason as [`LayerChange::SetSubtype`].
-    AddProtection(Colors),
+    /// Layer 6: "gains protection from [colors or a class of source]", the colors settled. Last,
+    /// for the same reason as [`LayerChange::SetSubtype`].
+    AddProtection(Protections),
     /// Layer 6: "has escape", of a card in a graveyard ([`Modification::GrantEscape`]). It
     /// changes nothing of a permanent. Last, for the same reason as
     /// [`LayerChange::SetSubtype`].
@@ -259,7 +260,9 @@ impl<L: Layout> LayerChange<L> {
                 }
             }
             Modification::AddProtection(Protection::ChosenColor) => match chosen() {
-                Some(ChosenValue::Color(colors)) => LayerChange::AddProtection(colors),
+                Some(ChosenValue::Color(colors)) => {
+                    LayerChange::AddProtection(Protections::from_colors(colors))
+                }
                 _ => return Ok(Resolved::Skip),
             },
             // Read as the layers apply: an amount or a lending static ability.
@@ -280,14 +283,15 @@ impl<L: Layout> LayerChange<L> {
             ),
             Modification::SwitchPt => LayerChange::SwitchPt,
             Modification::AddProtection(Protection::ColorWords(colors)) => {
-                LayerChange::AddProtection(colors.read(words))
+                LayerChange::AddProtection(Protections::from_colors(colors.read(words)))
             }
-            // Protection from a class of source adds no color. Applied, it still marks that a
-            // permanent may have protection, and the rules read the class from the face of the
-            // permanent that prints it, the only place the card table allows it.
-            Modification::AddProtection(Protection::From(_)) => {
-                LayerChange::AddProtection(Colors::NONE)
-            }
+            // A class of source the layer results have no room for adds nothing to them.
+            // Applied, it still marks that a permanent may have protection, and the rules read
+            // the class from the face of the permanent that prints it, the only place the card
+            // table allows it.
+            Modification::AddProtection(Protection::From(class)) => LayerChange::AddProtection(
+                Protections::from_class(class).unwrap_or(Protections::NONE),
+            ),
             Modification::GrantOthers | Modification::MultiplyPt { .. } => {
                 unreachable!("a resolving effect settles each one by itself")
             }

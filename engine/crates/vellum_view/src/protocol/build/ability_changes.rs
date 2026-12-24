@@ -1,7 +1,8 @@
 //! Which abilities a permanent has gained and lost, compared with the face it shows.
 
 use vellum_card::{Modification, Objects};
-use vellum_engine::card::{Colors, Face, Keywords};
+use vellum_engine::card::{Face, Keywords};
+use vellum_engine::protection::Protections;
 use vellum_engine::{GameTable, Layout, Observation, Zone};
 
 use crate::protocol::{AbilityChange, MarkedAbility};
@@ -111,9 +112,9 @@ pub(super) fn of<L: Layout>(
     if restricted.block {
         gain(MarkedAbility::CantBlock);
     }
-    // The layer results hold the colors a permanent has protection from, its own printed
-    // protection included. Only a permanent that prints none has gained what they say.
-    if derived.protection != Colors::NONE && !face.is_some_and(prints_protection) {
+    // The layer results hold the colors and classes a permanent has protection from, its own
+    // printed protection included. Only a permanent that prints none has gained what they say.
+    if derived.protection != Protections::NONE && !face.is_some_and(prints_protection) {
         gain(MarkedAbility::Protection);
     }
     changes.sort_by_key(|change| (change.lost, change.ability));

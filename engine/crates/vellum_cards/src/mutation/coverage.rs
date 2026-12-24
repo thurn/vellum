@@ -22,6 +22,7 @@ mod standing;
 mod static_conditions;
 mod targets;
 mod triggers;
+mod unplayed;
 mod variants;
 
 /// `card`'s generated scenarios. Only that card is generated, once in this process: each test

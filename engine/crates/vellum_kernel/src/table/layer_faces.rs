@@ -2,12 +2,13 @@
 //!
 //! Implements: none. Indexes layer inputs without applying effects.
 
-use vellum_card::{Colors, Face};
+use vellum_card::Face;
 
 use crate::event::{Listens, Replaces};
 use crate::ids::CardId;
 use crate::layout::{Large, Layout, PerLayout, Small};
 use crate::object::Derived;
+use crate::protection::Protections;
 use crate::rule_changes::Rules;
 use crate::subtypes::GameSubtypes;
 
@@ -49,7 +50,7 @@ impl LayerFace {
                 types: face.types,
                 supertypes: face.supertypes,
                 colors: face.colors,
-                protection: Colors::NONE,
+                protection: Protections::NONE,
                 keywords: face.keywords,
                 subtypes,
                 ..Derived::default()

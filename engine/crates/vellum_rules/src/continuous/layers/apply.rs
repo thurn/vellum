@@ -12,12 +12,13 @@ mod positions;
 mod reads;
 
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::protection::Protections;
 use vellum_kernel::static_ability;
 
 use vellum_card::{Modification, Words};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Colors, Keywords, Types};
+use crate::card::{Keywords, Types};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -498,7 +499,7 @@ fn modify<L: Layout>(
         // CR 613.1f: "Layer 6: Ability-adding effects, keyword counters, ability-removing
         // effects, and effects that say an object can't have an ability are applied."
         LayerChange::AddKeywords(k) => d.keywords = d.keywords.union(k),
-        LayerChange::AddProtection(colors) => d.protection = d.protection.union(colors),
+        LayerChange::AddProtection(from) => d.protection = d.protection.union(from),
         // Escape (see CR 702.138a), retrace, mayhem and flashback work only from a graveyard.
         LayerChange::GrantEscape
         | LayerChange::GrantRetrace
@@ -516,7 +517,7 @@ fn modify<L: Layout>(
         LayerChange::LoseAllAbilities => {
             d.lost = L::AbilityMask::ALL;
             d.keywords = Keywords::NONE;
-            d.protection = Colors::NONE;
+            d.protection = Protections::NONE;
             d.granted = L::AbilityMask::default();
         }
         LayerChange::LoseAbility(_) => unreachable!("applied by `apply`"),

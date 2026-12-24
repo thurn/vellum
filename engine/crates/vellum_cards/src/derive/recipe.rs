@@ -32,6 +32,7 @@ mod replacement;
 mod rules;
 mod spells;
 mod stack;
+mod unreached;
 
 pub(super) use ability_costs::{
     activation_openings, last_activation_cost_openings, late_activation_cost_openings,
@@ -61,6 +62,8 @@ pub(super) use spells::{casting_option_and_free_cast_openings, exact_alternative
 pub(super) use stack::{
     openings as stack_openings, spell_target_openings, spell_target_unavailable,
 };
+
+pub(super) use unreached::{openings as unreached_openings, position as unreached_position};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(in crate::derive) enum Recipe {
