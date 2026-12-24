@@ -6,7 +6,7 @@
 //! alone."
 //! As long as you control four or more creature tokens, creature tokens you control have flying.
 // End of the generated card header.
-// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
