@@ -6,7 +6,7 @@
 //! Madness {U} (If you discard this card, discard it into exile. When you do, cast it for its
 //! madness cost or put it into your graveyard.)
 // End of the generated card header.
-// Provisional (unread 30d3c75e8bd0, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 30d3c75e8bd0, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Flying, protection from artifacts
 // End of the generated card header.
-// Provisional (unread 04605547e123, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 04605547e123, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -503,7 +503,7 @@ fn dies_targeting_own_creature_openings(def: &'static CardDef, out: &mut Vec<Ope
     }
 }
 
-fn equip_ability(face: &Face) -> Option<u8> {
+pub(super) fn equip_ability(face: &Face) -> Option<u8> {
     face.abilities
         .iter()
         .position(|a| {

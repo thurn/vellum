@@ -4,7 +4,7 @@
 //!
 //! Flying, protection from creatures
 // End of the generated card header.
-// Provisional (unread 363617ee5197, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 363617ee5197, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

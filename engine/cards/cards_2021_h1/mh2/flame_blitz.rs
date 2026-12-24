@@ -5,7 +5,7 @@
 //! At the beginning of your end step, this enchantment deals 5 damage to each planeswalker.
 //! Cycling {2} ({2}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Provisional (unread d1621e471222, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread d1621e471222, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

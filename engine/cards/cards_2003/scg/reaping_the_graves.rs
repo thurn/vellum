@@ -6,7 +6,7 @@
 //! Storm (When you cast this spell, copy it for each spell cast before it this turn. You may choose
 //! new targets for the copies.)
 // End of the generated card header.
-// Provisional (unread 463ea8e4ed27, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 463ea8e4ed27, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

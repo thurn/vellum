@@ -290,7 +290,7 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
         "Hardened Scales",
         "ability 0, replacement event",
-        "Counters { objects: All([Types(Types(4)), Whose(You)]), kind: Some(PlusOne), only_effects: true }",
+        "Counters { objects: All([Types(Types(4)), Whose(You)]), kind: Some(PlusOne), only_effects: true, by: None, players: None }",
         "no cost or rule of a card in the pool puts +1/+1 counters on a creature: every +1/+1 \
          counter is put by an effect, so limiting the replacement to effects changes nothing",
     ),
@@ -299,6 +299,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "ability 1, modification",
         "1 SetSubtypeWord(SubtypeWord(Ninja))",
         "setting his type to creature already drops his Kaito subtype, so adding Ninja and replacing his subtypes with Ninja leave him a Ninja only",
+    ),
+    (
+        "Dovin, Grand Arbiter",
+        "ability 3, trigger duration",
+        "UntilYourNextTurn",
+        "a creature you control deals combat damage to a player only as an attacker, in your own turn (CR 510.1b-d), so the trigger sees nothing between this turn and your next",
     ),
     (
         "Aang's Iceberg",

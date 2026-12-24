@@ -5,7 +5,7 @@
 //! This spell costs {1} less to cast for each creature card in your graveyard.
 //! Once during each of your turns, you may cast a creature spell from your graveyard.
 // End of the generated card header.
-// Provisional (unread f77785faacb2, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread f77785faacb2, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

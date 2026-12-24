@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use vellum_engine::card::{Ability, CardDef, FaceIx, TargetKind, TriggerEvent};
 
 use vellum_card::{Players, Purpose, Seat};
-use vellum_engine::{CardTable, Decision, DecisionKind, Opt, Outcome, Step, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, Ending, Live, P0, Pick, Scenario};
+use vellum_engine::{CardTable, Decision, DecisionKind, Opt, Step, TurnStep, Zone};
+use vellum_scenario::{Action, Live, P0, Pick, Scenario};
 
 use super::position::{LAST_TURN, Place, TURN};
 use super::recipe::next_delayed_step;
@@ -16,6 +16,7 @@ use crate::generate::unambiguous;
 use crate::props;
 
 mod activations;
+mod finish;
 mod names;
 mod openings;
 mod silent;
@@ -390,25 +391,6 @@ impl Walk {
             self.run.unavailable = true;
         }
         true
-    }
-
-    /// The run, done: a script that ends the game says so, or the runner, which plays no
-    /// further than its last action asks, would stop before the end. In a mana opening, keep
-    /// the run when the card produced mana, even if its activation cost removed it.
-    pub(super) fn finish(self, def: &'static CardDef, place: Place) -> Run {
-        let Walk { live, mut run, .. } = self;
-        let s = live.state();
-        let ending = match s.outcome() {
-            Some(Outcome::Win(player)) => Some(Ending::Win { player }),
-            Some(Outcome::Draw) => Some(Ending::Draw),
-            _ => None,
-        };
-        let outcome = ending.map(|outcome| Action::assert(Assertion::Outcome { outcome }));
-        run.actions.extend(outcome);
-        if let Place::Mana(face, _) = place {
-            run.touched = live.made_mana(def.face_name(face)) || live.made_mana(def.name);
-        }
-        run
     }
 }
 

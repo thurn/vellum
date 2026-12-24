@@ -23,6 +23,7 @@ mod bans;
 mod board;
 mod rules;
 mod thresholds;
+mod untap_lock;
 
 /// The openings that the generator plays last of all: those that show a condition's number,
 /// which permanents an ability changes, and which creature may not attack or block.
@@ -33,6 +34,7 @@ pub(in crate::derive) fn last_openings(def: &'static CardDef) -> Vec<Opening> {
         affected::openings(def, place, &mut out);
         bans::openings(def, place, &mut out);
         rules::openings(def, place, &mut out);
+        untap_lock::openings(def, place, &mut out);
     }
     out
 }
