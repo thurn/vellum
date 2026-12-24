@@ -44,6 +44,7 @@ from .render_order import (
     drop_doubled_duration,
     drop_idle_words,
     join_bonus_and_gain,
+    lead_with_costs,
     order_activation_limits,
     say_instead_for_otherwise,
     say_one_condition,
@@ -526,6 +527,7 @@ NORMALIZATIONS: list[Normalization] = [
     sort_mana_choices,
     unify_mana_symbols,
     lower_sentence_starts,
+    lead_with_costs,
     join_spell_paragraphs,
     sort_keyword_lines,
 ]

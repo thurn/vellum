@@ -81,9 +81,7 @@ def count_one_side(text: str, context: Context) -> str:
     text = re.sub(r"-X/\+0\b", "-X/-0", text)
     text = re.sub(r"\+0/-X\b", "-0/-X", text)
     text = ONE_SIDE_X.sub(
-        lambda m: (
-            f"+{m[1].replace('X', '1')} for each {one_of(m[3])}{m[2] or ''}"
-        ),
+        lambda m: (f"+{m[1].replace('X', '1')} for each {one_of(m[3])}{m[2] or ''}"),
         text,
     )
     return ONE_SIDE_EACH.sub(
@@ -152,10 +150,15 @@ def share_where_x(text: str, context: Context) -> str:
     """Says "where X is" once after two instructions that use X: "you gain X life and each
     opponent loses X life, where X is ..." and "you gain X life, where X is .... Each opponent
     loses X life." take the same number."""
+
+    def shared(match: re.Match[str]) -> str:
+        second = match[2][0].lower() + match[2][1:]
+        return f" and {second}{match[1]}."
+
     return re.sub(
         r"(, where X is [^.\"\n]+)\. (?:that player |~ )?"
         r"((?:each opponent loses|loses|put|deals) X [^.,\"\n]+|X damage to itself)\.",
-        r" and \2\1.",
+        shared,
         re.sub(
             r"(\. )(?:that player (?=loses X\b)|~ deals (?=X damage to itself\b))",
             r"\1",
