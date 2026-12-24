@@ -79,9 +79,10 @@ pub mod scenarios {
                 ME.casts(CHARM),
                 ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
                 ME.target_count(2),
+                ME.targets_player(ME),
                 Resolve,
-                ME.has(Zone::Exile, Prop::Vanilla, 1),
                 THEM.has_cards(Zone::Graveyard, 0),
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
             ]),
     ];
 }
