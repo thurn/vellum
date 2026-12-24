@@ -495,15 +495,8 @@ def queue_answer(
         exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
         if card is not None:
             exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
-    elif (
-        purpose_of(action, p) == "tap-cost"
-        and card is not None
-        and exporter.cards.taps_as_cost(resolving)
-    ):
-        # An additional cost to cast: XMage asks which permanent, with no yes or no first.
-        exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
     elif action.get("purpose", p.purpose) == "tap-cost":
-        xmage_exile.tap_cost(exporter, who, p, card)
+        xmage_exile.tap_cost(exporter, who, p, card, resolving)
     elif action.get("purpose", p.purpose) == "enlist":
         xmage_exile.enlist(exporter, who, p, card)
     elif (

@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+from .additional_costs import taps_as_cost
 from . import card_store, oracle_names
 from .casting_facts import without_graveyard_way
 from .forge_payment import (
@@ -278,7 +279,7 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         if chooses_as_cost(cards, card, face):
             # The picks of `forge_payment.record_payment_pick` join it.
             out["choose-cost"] = []
-        if cards.taps_as_cost(card, face):
+        if taps_as_cost(cards, card, face):
             out["tap-chosen"] = []
         return out
     if kind == "Activate":
