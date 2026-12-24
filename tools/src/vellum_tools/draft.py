@@ -476,7 +476,7 @@ def compose_face(
             ability = match[1].ability
             if word:
                 ability = b13_words.worded(ability, word[0])
-        if match is not None and from_phase and audit:
+        if match is not None and ability is not None and from_phase and audit:
             same = find(fallback())
             if same is not None and same[0] == match[0]:
                 audited.append(
@@ -513,6 +513,7 @@ def compose_face(
         else:
             size, candidate = match
             used.append(candidate)
+            assert ability is not None
             abilities = (ability, *candidate.following)
             covered.extend(abilities)
             # A keyword, or a rule about the spell itself, is no part of the spell body.
