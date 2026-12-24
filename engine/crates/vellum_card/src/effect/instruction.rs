@@ -3,9 +3,9 @@
 use crate::{
     AbilityIx, Amount, CardDef, CastFace, CastTerms, ChosenKind, Condition, Cost, CounterKind,
     Departure, Duration, ExceptIx, ExileMatch, Filter, Found, GraveyardKeyword, LibraryPosition,
-    LibraryRest, ManaColor, ManaSet, Modification, Objects, Players, PreventSide, Prevention,
-    Prompt, PutOnto, Recipients, Regeneration, Revealed, RuleChange, Stop, Taken, TurnPhase, Types,
-    Zone,
+    LibraryRest, ManaColor, ManaSet, Modification, Objects, PickLimit, Players, PreventSide,
+    Prevention, Prompt, PutOnto, Recipients, Regeneration, Revealed, RuleChange, Stop, Taken,
+    TurnPhase, Types, Zone,
 };
 
 /// One or more instructions (CR 609.1). An effect does as much as possible (CR 609.3).
@@ -88,14 +88,14 @@ pub enum Effect {
         optional: bool,
         hidden: bool,
     },
-    /// "[Player] searches [zones] for [count] cards": exactly `count` of `among`, or all if there
-    /// are fewer (CR 609.3), or with `up_to` any number up to `count`. The next instruction acts on
+    /// "[Player] searches [zones] for [count] cards": `count` of `among`, or as few as the
+    /// [`PickLimit`] allows. The next instruction acts on
     /// [`Objects::Those`]. A hidden zone's cards are looked at, not revealed (CR 701.23e).
     ChooseCards {
         player: Players,
         among: Objects,
         count: Amount,
-        up_to: bool,
+        limit: PickLimit,
         prompt: Prompt,
     },
     /// "[Player] chooses a [kind]" as reached (CR 608.2d), kept for "the chosen name": a game

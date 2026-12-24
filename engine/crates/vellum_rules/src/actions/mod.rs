@@ -28,6 +28,7 @@ pub mod adapt;
 pub(crate) mod airbend;
 pub(crate) mod amass;
 pub mod attach;
+pub(crate) mod choose_cards;
 pub mod coins;
 pub mod counter;
 pub mod destroy;

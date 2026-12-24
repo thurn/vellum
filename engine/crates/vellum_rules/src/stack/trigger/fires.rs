@@ -8,8 +8,10 @@ use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, Tar
 
 use super::entered::entered_amount;
 use super::subject::MatchSubject;
-use super::{attack, begins, blocked, cast_number, counters, damage, doors, graveyard, permanents};
-use crate::card::{Act, CastingKinds, Castings, Trigger, Words};
+use super::{
+    acts, attack, begins, blocked, cast_number, counters, damage, doors, graveyard, permanents,
+};
+use crate::card::{CastingKinds, Castings, Trigger, Words};
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -565,11 +567,6 @@ pub(super) fn fires<L: Layout>(
             };
             counters::put(&subject, wanted, (object, kind, count, by), whose, words)
         }
-        // The player who acted, and for a crew or saddle the Vehicle or Mount. An act of the
-        // trigger's set by a player it is for, or an expend whose threshold was crossed
-        // (see CR 700.14). The subject is the creature that crewed or saddled, or the Vehicle
-        // or Mount that became crewed or saddled; a player's act and day and night changing
-        // have none.
         MatchedEvent::Acted {
             act,
             player,
@@ -577,52 +574,14 @@ pub(super) fn fires<L: Layout>(
             object,
             before,
             after,
-            ..
-        } => {
-            if let ClassifiedTrigger::Acted(acts) = classified {
-                let about = match act {
-                    Act::Crews | Act::Saddles => Some(by),
-                    Act::BecomesCrewed | Act::BecomesSaddled => Some(object),
-                    Act::Scry
-                    | Act::Surveil
-                    | Act::SearchOwnLibrary
-                    | Act::DayNightChanges
-                    | Act::GivesGift
-                    | Act::ManifestsDread
-                    | Act::Expend
-                    | Act::ActivatesExhaust
-                    | Act::ActivatesExhaustMana
-                    | Act::Airbends
-                    | Act::Earthbends
-                    | Act::Firebends
-                    | Act::Waterbends
-                    | Act::Forages => None,
-                };
-                let subject_matches = match about {
-                    Some(Some(about)) => subject.matches(about, words),
-                    Some(None) => false,
-                    None => true,
-                };
-                (acts.has(act) && whose(player) && subject_matches).then(|| {
-                    let info = info(object, player, L::Count::ZERO);
-                    // The exhaust ability is on top of the stack, and is no object: the
-                    // trigger records its place, for "copy it".
-                    if act == Act::ActivatesExhaust {
-                        info.with_stack_entry(s.stack().len() - 1)
-                    } else {
-                        info
-                    }
-                })
-            } else if let ClassifiedTrigger::Expended(n) = classified {
-                (act == Act::Expend
-                    && before.to_i64() < i64::from(n)
-                    && i64::from(n) <= after.to_i64()
-                    && whose(player))
-                .then(|| info(None, player, L::Count::ZERO))
-            } else {
-                return Ok(None);
-            }
-        }
+        } => acts::acted(
+            &subject,
+            &classified,
+            (act, player, by, object),
+            (before, after),
+            whose(player),
+            words,
+        ),
         // The cycled card where it now is, the cycler, and the X paid in the cycling cost (see
         // CR 702.29c). "This card" is the card's own ability, found where the card went.
         MatchedEvent::Cycled { player, card, x } => {

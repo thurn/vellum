@@ -3,17 +3,19 @@
 //! resolves ([CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)). The cards say
 //! "that share a creature type" and "with total mana value X or less". The second reads an X
 //! chosen as an earlier ability resolves
-//! ([CR 107.3f](https://yawgatog.com/resources/magic-rules/#R1073f)).
+//! ([CR 107.3f](https://yawgatog.com/resources/magic-rules/#R1073f)). Also cards that are chosen
+//! with a total as the spell resolves, and are no targets.
 
 use vellum_card::{CounterKind, Zone};
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Permanent, Resolve, THEM, advance_to};
+use vellum_scenario::{P0, P1, Pick, Scenario};
+use vellum_scenario_types::{ME, Permanent, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
 const TUNNEL: &str = names::SECRET_TUNNEL;
 const SOZIN: &str = names::THE_RISE_OF_SOZIN;
+const DIRGE: &str = names::LIVELY_DIRGE;
 const FIRE_LORD: &str = "Fire Lord Sozin";
 const ELVES: &str = names::LLANOWAR_ELVES;
 const VISIONARY: &str = names::ELVISH_VISIONARY;
@@ -307,6 +309,89 @@ const TOTAL: &[Scenario] = &[
         ]),
 ];
 
+/// "Return up to two creature cards with total mana value 4 or less from your graveyard to the
+/// battlefield." They are no targets: the player picks them as the spell resolves, one at a time,
+/// each from those that still fit, and the card the first mode found may be one of them. The {X} of
+/// a card in a graveyard is 0.
+pub const CHOSEN_TOTAL: &[Scenario] = &[
+    Scenario::new("Lively Dirge returns two creature cards whose mana values add up to 4")
+        .interaction(&[
+            names::DIVINATION,
+            names::LLANOWAR_ELVES,
+            names::MERFOLK_LOOTER,
+        ])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .hand(P0, &[DIRGE])
+        .graveyard(
+            P0,
+            &[
+                props::FLIER.card,
+                names::LLANOWAR_ELVES,
+                names::MERFOLK_LOOTER,
+                names::DIVINATION,
+            ],
+        )
+        .actions(&[
+            ME.casts(DIRGE),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            Resolve,
+            ME.picks_up_to(props::FLIER.card),
+            // The Elves alone still fit beside the 3 of the first card, or no more.
+            ME.deciding(DecisionKind::ChooseUpTo, 2),
+            ME.picks_up_to(names::LLANOWAR_ELVES),
+            ME.controls(props::FLIER.card, 1),
+            ME.controls(names::LLANOWAR_ELVES, 1),
+            ME.has(Zone::Graveyard, names::MERFOLK_LOOTER, 1),
+        ]),
+    Scenario::new("Lively Dirge returns the card it put into the graveyard")
+        .interaction(&[names::LLANOWAR_ELVES])
+        .battlefield(P0, &[names::SWAMP; 5])
+        .hand(P0, &[DIRGE])
+        .graveyard(P0, &[names::LLANOWAR_ELVES])
+        .library(P0, &[names::HILL_GIANT, names::ISLAND, names::ISLAND])
+        .actions(&[
+            ME.casts(DIRGE),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            Resolve,
+            ME.picks(names::HILL_GIANT),
+            // Nothing fits beside its 4, so nothing more is asked.
+            ME.picks_up_to(names::HILL_GIANT),
+            ME.controls(names::HILL_GIANT, 1),
+            ME.has(Zone::Graveyard, names::LLANOWAR_ELVES, 1),
+        ]),
+    Scenario::new("Lively Dirge may return nothing")
+        .interaction(&[names::LLANOWAR_ELVES])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .hand(P0, &[DIRGE])
+        .graveyard(P0, &[names::LLANOWAR_ELVES])
+        .actions(&[
+            ME.casts(DIRGE),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            Resolve,
+            ME.done_picking(),
+            ME.has(Zone::Graveyard, names::LLANOWAR_ELVES, 1),
+        ]),
+    Scenario::new("Lively Dirge counts the X of a card in a graveyard as 0")
+        .interaction(&[names::HANGARBACK_WALKER])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .hand(P0, &[DIRGE])
+        .graveyard(P0, &[names::HANGARBACK_WALKER, names::HILL_GIANT])
+        .actions(&[
+            ME.casts(DIRGE),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+            Resolve,
+            ME.picks_up_to(names::HILL_GIANT),
+            ME.picks_up_to(names::HANGARBACK_WALKER),
+            // It returned as a 0/0 and died.
+            stack(1),
+            Resolve,
+            ME.controls(names::HILL_GIANT, 1),
+            ME.has(Zone::Graveyard, names::HANGARBACK_WALKER, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(TUNNEL, SHARING), (SOZIN, TOTAL)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(TUNNEL, SHARING), (SOZIN, TOTAL), (DIRGE, CHOSEN_TOTAL)];

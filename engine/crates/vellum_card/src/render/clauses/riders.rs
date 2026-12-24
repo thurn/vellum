@@ -60,7 +60,7 @@ impl Ctx {
                         filter,
                     },
                 count,
-                up_to: true,
+                limit: crate::PickLimit::UpTo,
                 ..
             },
             Effect::PutOntoBattlefield(PutOnto {

@@ -2,9 +2,14 @@
 
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
+
+const NEWT: &str = names::ARCHMAGES_NEWT;
+const BOLT: &str = names::LIGHTNING_BOLT;
+/// A 3/3, which saddles 3 alone.
+const RIDER: &str = props::GREEN_WHITE_CREATURE.card;
 
 /// A sorcery card that gains flashback is cast from its owner's graveyard for its mana cost,
 /// and exiled as it resolves
@@ -101,10 +106,86 @@ pub const RETURN_TO_HAND: &[Scenario] =
             ]),
     ];
 
+/// The attack of Archmage's Newt that deals combat damage to the other player.
+const NEWT_DEALS_DAMAGE: [Action; 4] = [
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(NEWT),
+    advance_to(1, TurnStep::CombatDamage),
+];
+
+/// "That card gains flashback {0} until end of turn instead if this creature is saddled." The card
+/// asks whether it is saddled as the ability resolves, a card with flashback for its mana cost and
+/// flashback {0} is cast for nothing, and an additional cost is still paid.
+pub const FOR_A_COST: &[Scenario] = &[
+    Scenario::new("Archmage's Newt unsaddled gives flashback for the mana cost")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[NEWT, names::MOUNTAIN])
+        .graveyard(P0, &[BOLT])
+        .actions(&[
+            NEWT_DEALS_DAMAGE[0],
+            NEWT_DEALS_DAMAGE[1],
+            NEWT_DEALS_DAMAGE[2],
+            NEWT_DEALS_DAMAGE[3],
+            THEM.life(18),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(15),
+            ME.tapped(names::MOUNTAIN, 1),
+            ME.has(Zone::Exile, BOLT, 1),
+        ]),
+    Scenario::new("Archmage's Newt saddled gives flashback {0}")
+        .interaction(&[names::DIVINATION])
+        .battlefield(P0, &[NEWT, RIDER, names::ISLAND])
+        .graveyard(P0, &[names::DIVINATION])
+        .library(P0, &[names::PLAINS, names::PLAINS, names::PLAINS])
+        .actions(&[
+            ME.activates(NEWT, 1),
+            Resolve,
+            NEWT_DEALS_DAMAGE[0],
+            NEWT_DEALS_DAMAGE[1],
+            NEWT_DEALS_DAMAGE[2],
+            NEWT_DEALS_DAMAGE[3],
+            Resolve,
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.casts(names::DIVINATION),
+            Resolve,
+            ME.has(Zone::Hand, names::PLAINS, 2),
+            ME.tapped(names::ISLAND, 0),
+            ME.has(Zone::Exile, names::DIVINATION, 1),
+        ]),
+    Scenario::new("a card given flashback for its mana cost and then flashback {0} is free")
+        .interaction(&[BOLT, names::SNAPCASTER_MAGE])
+        .battlefield(P0, &[NEWT, RIDER, names::ISLAND, names::ISLAND])
+        .hand(P0, &[names::SNAPCASTER_MAGE])
+        .graveyard(P0, &[BOLT])
+        .actions(&[
+            ME.casts(names::SNAPCASTER_MAGE),
+            Resolve,
+            Resolve,
+            ME.activates(NEWT, 1),
+            ME.picks(RIDER),
+            Resolve,
+            NEWT_DEALS_DAMAGE[0],
+            NEWT_DEALS_DAMAGE[1],
+            NEWT_DEALS_DAMAGE[2],
+            NEWT_DEALS_DAMAGE[3],
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(15),
+            ME.has(Zone::Exile, BOLT, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SNAPCASTER_MAGE, INSTANT_RESPONSE),
     (names::SNAPCASTER_MAGE, SCENARIOS),
     (names::SNAPCASTER_MAGE, RETURN_TO_HAND),
+    (NEWT, FOR_A_COST),
 ];

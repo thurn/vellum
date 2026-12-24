@@ -4,7 +4,8 @@
 
 use super::Ctx;
 use super::words::list;
-use crate::trigger::{Act, Acts, Trigger, TriggerEvent};
+use crate::filter::Filter;
+use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// "Whenever [who] [acts]" for a player's acts, given the player as the trigger names
@@ -18,7 +19,13 @@ impl Ctx {
         third: bool,
     ) -> String {
         if acts.of_players() {
-            return format!("whenever {who} {}", player_acts(acts, third));
+            // "Whenever you activate an ability that targets a creature or player".
+            let aimed = if let Subject::A(Filter::Targets { what, only }) = trigger.subject {
+                format!(" that targets {}", self.targeted_by_spell(*what, only))
+            } else {
+                String::new()
+            };
+            return format!("whenever {who} {}{aimed}", player_acts(acts, third));
         }
         if acts.has(Act::DayNightChanges) {
             return "whenever day becomes night or night becomes day".to_owned();
@@ -54,12 +61,13 @@ pub(super) fn act_verb(acts: Acts) -> String {
 }
 
 /// What an act trigger's effect calls the object it records: the Vehicle or Mount a creature
-/// crewed or saddled ("that Vehicle", "that Mount"), or "it" for an act with no object.
+/// crewed or saddled ("that Vehicle", "that Mount"), the ability a player activated, or "it" for an act with no object.
 pub(super) fn act_object(acts: Acts) -> &'static str {
     match (acts.has(Act::Crews), acts.has(Act::Saddles)) {
         (true, false) => "that Vehicle",
         (false, true) => "that Mount",
         (true, true) => "that permanent",
+        (false, false) if acts.has(Act::ActivatesAbility) => "that ability",
         (false, false) => "it",
     }
 }
@@ -104,6 +112,13 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "activates an exhaust ability that isn't a mana ability"
         } else {
             "activate an exhaust ability that isn't a mana ability"
+        });
+    }
+    if acts.has(Act::ActivatesAbility) {
+        verbs.push(if third {
+            "activates an ability"
+        } else {
+            "activate an ability"
         });
     }
     if acts.has(Act::GivesGift) {

@@ -52,7 +52,7 @@ mod zone_batch;
 pub(crate) use limits::{action_not_taken, took_action_once};
 
 pub(crate) use acts::{
-    act_resolved, exhaust_activated, expended, player_acted, player_acted_on, tapped_for_mount,
+    ability_activated, act_resolved, expended, player_acted, player_acted_on, tapped_for_mount,
 };
 pub(crate) use batches::discard_batch;
 pub(crate) use control::match_control_changes;

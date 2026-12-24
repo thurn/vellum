@@ -2,7 +2,8 @@
 //! ([CR 708](https://yawgatog.com/resources/magic-rules/#R708)): an effect turns one face up, an
 //! Aura keeps one face down, a condition asks whether one entered or was turned up this turn, and
 //! an ability triggers on manifesting dread
-//! ([CR 701.62b](https://yawgatog.com/resources/magic-rules/#R70162b)).
+//! ([CR 701.62b](https://yawgatog.com/resources/magic-rules/#R70162b)). Also a card that names the
+//! face-up cards in exile ([CR 406.3](https://yawgatog.com/resources/magic-rules/#R4063)).
 
 use vellum_card::{CounterKind, DecisionKind, Subtype, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
@@ -17,6 +18,10 @@ const BOOKWORM: &str = names::OBLIVIOUS_BOOKWORM;
 const ANALYST: &str = names::PARANORMAL_ANALYST;
 const ONSLAUGHT: &str = names::VALGAVOTHS_ONSLAUGHT;
 const FOOTAGE: &str = names::FOUND_FOOTAGE;
+const NEGOTIATION: &str = names::BINDING_NEGOTIATION;
+/// "Foretell {W}": exiled face down from its owner's hand for {2}.
+const FORETOLD: &str = names::KAYAS_ONSLAUGHT;
+const SWAMP: &str = names::SWAMP;
 const VANILLA: &str = props::VANILLA.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const INSTANT: &str = props::INSTANT.card;
@@ -302,6 +307,73 @@ pub const LOOKED_AT: &[Scenario] =
             ]),
     ];
 
+/// "You may put a face-up exiled card they own into their graveyard." A foretold card is exiled
+/// face down (see CR 702.143a), and a card of another player is not theirs.
+pub const FACE_UP_IN_EXILE: &[Scenario] = &[
+    Scenario::new("Binding Negotiation discards the nonland card you choose")
+        .battlefield(P0, &[SWAMP, SWAMP])
+        .hand(P0, &[NEGOTIATION])
+        .hand(P1, &[VANILLA, ISLAND])
+        .exile(P1, &[INSTANT])
+        .actions(&[
+            ME.casts(NEGOTIATION),
+            Resolve,
+            ME.yes(),
+            THEM.has(Zone::Graveyard, VANILLA, 1),
+            THEM.has(Zone::Exile, INSTANT, 1),
+        ]),
+    Scenario::new("Binding Negotiation puts an exiled card of a player with only lands in hand")
+        .battlefield(P0, &[SWAMP, SWAMP])
+        .hand(P0, &[NEGOTIATION])
+        .exile(P0, &[VANILLA])
+        .hand(P1, &[ISLAND])
+        .exile(P1, &[INSTANT, FOREST])
+        .actions(&[
+            ME.casts(NEGOTIATION),
+            Resolve,
+            ME.yes(),
+            // The two cards they own, not the one you own.
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.picks(INSTANT),
+            THEM.has(Zone::Graveyard, INSTANT, 1),
+            THEM.has(Zone::Exile, FOREST, 1),
+            ME.has(Zone::Exile, VANILLA, 1),
+        ]),
+    Scenario::new("Binding Negotiation may choose no card in hand and then no exiled card")
+        .battlefield(P0, &[SWAMP, SWAMP])
+        .hand(P0, &[NEGOTIATION])
+        .hand(P1, &[VANILLA])
+        .exile(P1, &[INSTANT])
+        .actions(&[
+            ME.casts(NEGOTIATION),
+            Resolve,
+            ME.no(),
+            ME.no(),
+            THEM.has(Zone::Hand, VANILLA, 1),
+            THEM.has(Zone::Exile, INSTANT, 1),
+        ]),
+    Scenario::new("Binding Negotiation can't take a foretold card")
+        .at(1, P1, TurnStep::PrecombatMain)
+        .interaction(&[FORETOLD])
+        .battlefield(P0, &[SWAMP, SWAMP])
+        .hand(P0, &[NEGOTIATION])
+        .library(P0, &[ISLAND, ISLAND])
+        .battlefield(P1, &[FOREST, FOREST])
+        .hand(P1, &[FORETOLD])
+        .exile(P1, &[INSTANT])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            THEM.activates(FORETOLD, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            ME.casts(NEGOTIATION),
+            Resolve,
+            // The Instant is the only card to choose, so it is not asked which.
+            ME.yes(),
+            THEM.has(Zone::Graveyard, INSTANT, 1),
+            THEM.has(Zone::Exile, FORETOLD, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -311,4 +383,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ANALYST, TRIGGERS),
     (ONSLAUGHT, TIMES),
     (FOOTAGE, LOOKED_AT),
+    (NEGOTIATION, FACE_UP_IN_EXILE),
 ];

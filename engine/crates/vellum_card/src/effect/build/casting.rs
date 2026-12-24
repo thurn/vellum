@@ -1,6 +1,6 @@
 //! Builders for instructions that let a player cast a card.
 
-use crate::continuous::Duration;
+use crate::continuous::{Duration, FlashbackCost};
 use crate::effect::{Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objects, Players};
 
 /// [`Effect::GainGraveyardCast`] of flashback: "[cards] gain flashback until end of turn. The
@@ -9,7 +9,18 @@ use crate::effect::{Amount, CastFace, CastTerms, Effect, GraveyardKeyword, Objec
 pub const fn gain_flashback(cards: Objects) -> Effect {
     Effect::GainGraveyardCast {
         objects: cards,
-        keyword: GraveyardKeyword::Flashback,
+        keyword: GraveyardKeyword::Flashback(FlashbackCost::ItsManaCost),
+    }
+}
+
+/// [`Effect::GainGraveyardCast`] of flashback for a cost of its own: "[cards] gain flashback {n}
+/// until end of turn", as Archmage's Newt gives flashback {0}. It is [`gain_flashback`] with
+/// generic mana paid rather than the card's mana cost, so an X in that mana cost is 0 (see CR
+/// 107.3b).
+pub const fn gain_flashback_for(cards: Objects, generic: u8) -> Effect {
+    Effect::GainGraveyardCast {
+        objects: cards,
+        keyword: GraveyardKeyword::Flashback(FlashbackCost::Generic(generic)),
     }
 }
 

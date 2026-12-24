@@ -10,9 +10,7 @@ use crate::characteristics::Keywords;
 use crate::continuous::{
     Duration, Governed, ManaChange, Modification, PlayerRules, RuleChange, When,
 };
-use crate::effect::{
-    Amount, CastFace, CastTerms, Condition, Effect, GraveyardKeyword, Objects, Players,
-};
+use crate::effect::{Amount, CastFace, CastTerms, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -432,28 +430,6 @@ impl Ctx {
     pub(super) fn change_mana(&mut self, change: &ManaChange, duration: Duration) -> Vec<String> {
         let prefix = self.duration_prefix(duration);
         vec![format!("{prefix}{}", self.mana_change_clause(change))]
-    }
-
-    /// "Target instant card in your graveyard gains flashback until end of turn. The
-    /// flashback cost is equal to its mana cost." and the same of harmonize: "Its harmonize cost
-    /// is equal to its mana cost."
-    pub(super) fn gain_graveyard_cast(
-        &mut self,
-        cards: Objects,
-        keyword: GraveyardKeyword,
-    ) -> Vec<String> {
-        let plural = self.is_plural(cards);
-        let what = self.objects(cards);
-        let gains = if plural { "gain" } else { "gains" };
-        let name = keyword.name();
-        let whose = match keyword {
-            GraveyardKeyword::Flashback => "the",
-            GraveyardKeyword::Harmonize => "its",
-        };
-        vec![
-            format!("{what} {gains} {name} until end of turn"),
-            format!("{whose} {name} cost is equal to its mana cost"),
-        ]
     }
 
     /// How long a permission for `cards`, said as `what`, lasts: what goes before the clause,

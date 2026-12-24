@@ -3,6 +3,7 @@
 
 use super::super::Ctx;
 use super::super::clauses::prefix;
+use crate::Found;
 use crate::continuous::{Duration, Modification};
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::effect::{Amount, Effect, Players};
@@ -63,6 +64,55 @@ impl Ctx {
         ))
     }
 
+    /// "You may search your library for a Plains card and put it onto the battlefield tapped. Then
+    /// if [condition], repeat this process once. If you search your library this way, shuffle.": an
+    /// offer to search, under a condition the same offer again, and one shuffle after both. The
+    /// second offer is inside the first, since searching once and searching only when offered again
+    /// are the same.
+    fn search_repeated_once(&mut self, effect: &Effect) -> Option<Vec<String>> {
+        let &Effect::Sequence(
+            &[
+                search @ Effect::Search {
+                    player: Players::You,
+                    filter,
+                    count,
+                    found: Found::OntoBattlefieldTappedWithoutShuffle,
+                },
+                Effect::If {
+                    condition,
+                    then:
+                        &Effect::May {
+                            player: Players::You,
+                            effect:
+                                &Effect::Search {
+                                    player: Players::You,
+                                    filter: same_filter,
+                                    count: same_count,
+                                    found: Found::OntoBattlefieldTappedWithoutShuffle,
+                                },
+                        },
+                    otherwise: None,
+                },
+                Effect::Shuffle {
+                    player: Players::You,
+                },
+            ],
+        ) = effect
+        else {
+            return None;
+        };
+        if filter != same_filter || count != same_count {
+            return None;
+        }
+        self.may = true;
+        let mut clauses = self.effect(&search);
+        self.may = false;
+        let condition = self.condition(condition);
+        clauses.push(format!("then if {condition}, repeat this process once"));
+        clauses.push("if you search your library this way, shuffle".to_owned());
+        Some(clauses)
+    }
+
     /// "You may draw a card", or "you may have target player draw a card" where the
     /// instruction's own clause did not take the "may".
     pub(super) fn may(&mut self, player: Players, effect: &Effect) -> Vec<String> {
@@ -70,6 +120,11 @@ impl Ctx {
             && let Some(clause) = self.may_have_base_pt_become(effect)
         {
             return vec![clause];
+        }
+        if player == Players::You
+            && let Some(clauses) = self.search_repeated_once(effect)
+        {
+            return clauses;
         }
         self.may = true;
         let mut clauses = self.effect(effect);

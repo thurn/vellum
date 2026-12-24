@@ -2592,5 +2592,11 @@
     "card": "Demonic Pact",
     "scenario": "generated 52: wait for a step twice on the battlefield",
     "gap": "The opponent has no more cards than the discard mode asks for, so XMage discards them without asking and the exporter's queued choice of Grizzly Bears is left unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archmage's Newt",
+    "scenario": "generated 21: cannot pay ability 1 with power 2 on the battlefield",
+    "gap": "XMage lets a player start to activate saddle 3 with creatures of too little total power and fails only as the cost is paid, so the harness's check that the activation is not available fails. Forge plays the scenario successfully."
   }
 ]

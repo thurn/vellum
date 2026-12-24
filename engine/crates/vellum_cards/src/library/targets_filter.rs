@@ -1,6 +1,6 @@
 //! A cast trigger whose spell is one that targets the trigger's source ([CR 115.9b]): "An
 //! object that looks for a '[spell or ability] that targets [something]' checks the current
-//! state of that spell or ability's targets."
+//! state of that spell or ability's targets." And a trigger on activating an ability with such a target.
 //!
 //! Also an effect on the creatures of a player the spell targets, settled as it resolves
 //! ([CR 611.2c]).
@@ -8,13 +8,17 @@
 //! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 //! [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
 
-use vellum_engine::Zone;
+use vellum_card::CounterKind;
+use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM};
+use vellum_scenario_types::{ME, Resolve, THEM, stack};
 
 use crate::{names, props};
 
 const OTHER: &str = props::VANILLA.card;
+const ERTHA: &str = names::ERTHA_JO_FRONTIER_MENTOR;
+/// "{T}: This creature deals 1 damage to any target."
+const PINGER: &str = names::PRODIGAL_SORCERER;
 
 /// Gnarlback Rhino's "Whenever you cast a spell that targets this creature, draw a card"
 /// triggers for Giant Growth on it, and not for Giant Growth on another creature.
@@ -96,9 +100,148 @@ pub const CREATURES_OF_A_TARGET_PLAYER: &[Scenario] = &[Scenario::new(
     ME.pt(props::COLORLESS_CREATURE.card, 0, 2),
 ])];
 
+/// "Whenever you activate an ability that targets a creature or player, copy that ability. You may
+/// choose new targets for the copy." ([CR 707.10](https://yawgatog.com/resources/magic-rules/#R70710)):
+/// "a copy of an activated ability isn’t activated", so the copy is not copied again. Equip and
+/// loyalty abilities are activated abilities, and a card in a graveyard is no creature.
+pub const ACTIVATED: &[Scenario] = &[
+    Scenario::new("Ertha Jo copies an ability that targets a player, with a new target")
+        .interaction(&[PINGER])
+        .battlefield(P0, &[ERTHA, PINGER])
+        .battlefield(P1, &[props::FLIER.card])
+        .actions(&[
+            ME.activates(PINGER, 0),
+            ME.targets_player(THEM),
+            stack(2),
+            Resolve,
+            ME.targets(props::FLIER.card),
+            stack(2),
+            Resolve,
+            THEM.has(Zone::Graveyard, props::FLIER.card, 1),
+            THEM.life(20),
+            Resolve,
+            THEM.life(19),
+        ]),
+    Scenario::new("Ertha Jo copies an ability that targets its controller")
+        .interaction(&[PINGER])
+        .battlefield(P0, &[ERTHA, PINGER])
+        .actions(&[
+            ME.activates(PINGER, 0),
+            ME.targets_player(ME),
+            stack(2),
+            Resolve,
+            ME.targets_player(ME),
+            Resolve,
+            Resolve,
+            ME.life(18),
+        ]),
+    Scenario::new("Ertha Jo copies an ability whose source was sacrificed to pay for it")
+        .interaction(&[names::AETHER_SPELLBOMB])
+        .battlefield(P0, &[ERTHA, names::AETHER_SPELLBOMB, names::ISLAND])
+        .battlefield(P1, &[props::FLIER.card, OTHER])
+        .actions(&[
+            ME.activates(names::AETHER_SPELLBOMB, 0),
+            ME.targets(OTHER),
+            stack(2),
+            Resolve,
+            ME.targets(props::FLIER.card),
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Hand, OTHER, 1),
+            THEM.has(Zone::Hand, props::FLIER.card, 1),
+        ]),
+    Scenario::new("Ertha Jo ignores an ability that targets nothing")
+        .interaction(&[names::AETHER_SPELLBOMB])
+        .battlefield(P0, &[ERTHA, names::AETHER_SPELLBOMB, names::ISLAND])
+        .library(P0, &[names::PLAINS, names::PLAINS, names::PLAINS])
+        .actions(&[
+            ME.activates(names::AETHER_SPELLBOMB, 1),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, names::PLAINS, 1),
+        ]),
+    Scenario::new("Ertha Jo ignores an ability that targets a creature card in a graveyard")
+        .interaction(&[names::DEATHRITE_SHAMAN])
+        .battlefield(P0, &[ERTHA, names::DEATHRITE_SHAMAN, names::FOREST])
+        .graveyard(P1, &[OTHER])
+        .actions(&[
+            ME.activates(names::DEATHRITE_SHAMAN, 2),
+            stack(1),
+            Resolve,
+            ME.life(22),
+        ]),
+    Scenario::new("Ertha Jo ignores an opponent's ability")
+        .interaction(&[PINGER])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[ERTHA])
+        .battlefield(P1, &[PINGER])
+        .actions(&[
+            THEM.activates(PINGER, 0),
+            THEM.targets_player(ME),
+            stack(1),
+            Resolve,
+            ME.life(19),
+        ]),
+    Scenario::new("Ertha Jo copies an equip ability")
+        .battlefield(P0, &[ERTHA, names::LEONIN_SCIMITAR, OTHER, names::PLAINS])
+        .actions(&[
+            ME.activates(names::LEONIN_SCIMITAR, 1),
+            ME.targets(OTHER),
+            stack(2),
+            Resolve,
+            ME.targets(ERTHA),
+            Resolve,
+            ME.pt(ERTHA, 3, 5),
+            Resolve,
+            ME.pt(ERTHA, 2, 4),
+        ]),
+    // CR 702.177a: "'Exhaust — [Cost]: [Effect]' means '[Cost]: [Effect]. Activate only once.'"
+    Scenario::new("Ertha Jo copies an exhaust ability with its X")
+        .interaction(&[names::BOOMMOBILE])
+        .battlefield(
+            P0,
+            &[
+                ERTHA,
+                names::BOOMMOBILE,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .actions(&[
+            ME.activates(names::BOOMMOBILE, 1),
+            ME.x(2),
+            ME.targets_player(THEM),
+            stack(2),
+            Resolve,
+            ME.targets_player(THEM),
+            Resolve,
+            Resolve,
+            THEM.life(16),
+        ]),
+    Scenario::new("Ertha Jo copies a loyalty ability")
+        .interaction(&[names::AJANI_CALLER_OF_THE_PRIDE])
+        .battlefield(P0, &[ERTHA, OTHER, names::AJANI_CALLER_OF_THE_PRIDE])
+        .actions(&[
+            ME.activates(names::AJANI_CALLER_OF_THE_PRIDE, 0),
+            ME.target_count(1),
+            ME.targets(ERTHA),
+            stack(2),
+            Resolve,
+            ME.targets(ERTHA),
+            Resolve,
+            Resolve,
+            ME.counters(ERTHA, CounterKind::PlusOne, 2),
+            ME.has_loyalty(names::AJANI_CALLER_OF_THE_PRIDE, 5),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::GNARLBACK_RHINO, TARGETS_THIS),
     (names::HOW_TO_START_A_RIOT, CREATURES_OF_A_TARGET_PLAYER),
+    (ERTHA, ACTIVATED),
 ];

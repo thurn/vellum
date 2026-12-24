@@ -1,8 +1,8 @@
 //! Neighbours of stack instructions, cast offers and casting permissions.
 
 use vellum_card::{
-    CastFace, CastTerms, Duration, Effect, GraveyardKeyword, ManaCost, Objects, StackEffect,
-    TargetChange,
+    CastFace, CastTerms, Duration, Effect, FlashbackCost, GraveyardKeyword, ManaCost, Objects,
+    StackEffect, TargetChange,
 };
 
 use super::super::super::here;
@@ -159,7 +159,8 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
     out
 }
 
-/// The keyword given to other cards, and the other keyword given instead.
+/// The keyword given to other cards, the other keyword given instead, and flashback for another
+/// cost.
 pub(super) fn graveyard_cast(
     objects: Objects,
     keyword: GraveyardKeyword,
@@ -168,10 +169,20 @@ pub(super) fn graveyard_cast(
     let gain = |objects, keyword| Effect::GainGraveyardCast { objects, keyword };
     objects_of(objects, |objects| gain(objects, keyword), add);
     let other = match keyword {
-        GraveyardKeyword::Flashback => GraveyardKeyword::Harmonize,
-        GraveyardKeyword::Harmonize => GraveyardKeyword::Flashback,
+        GraveyardKeyword::Flashback(_) => GraveyardKeyword::Harmonize,
+        GraveyardKeyword::Harmonize => GraveyardKeyword::Flashback(FlashbackCost::ItsManaCost),
     };
     add(Kind::Keyword, other.name().to_owned(), gain(objects, other));
+    if let GraveyardKeyword::Flashback(cost) = keyword {
+        let (name, cost) = match cost {
+            FlashbackCost::ItsManaCost => ("flashback {0}", FlashbackCost::Generic(0)),
+            FlashbackCost::Generic(_) => {
+                ("flashback for its mana cost", FlashbackCost::ItsManaCost)
+            }
+        };
+        let keyword = GraveyardKeyword::Flashback(cost);
+        add(Kind::Amount, name.to_owned(), gain(objects, keyword));
+    }
 }
 
 /// `effect`, an offer to cast any number of spells, for one spell.

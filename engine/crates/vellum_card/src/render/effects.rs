@@ -85,9 +85,9 @@ impl Ctx {
                 player,
                 among,
                 count,
-                up_to,
+                limit,
                 prompt,
-            } => self.choose_cards(player, among, count, (up_to, prompt)),
+            } => self.choose_cards(player, among, count, (limit, prompt)),
             Effect::ChooseValue {
                 player,
                 kind,

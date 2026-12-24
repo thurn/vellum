@@ -237,12 +237,14 @@ pub enum Filter {
     ///
     /// [CR 701.54e]: https://yawgatog.com/resources/magic-rules/#R70154e
     RingBearer(&'static Players),
-    /// Is a face-down permanent ([`crate::FaceIx::is_face_down`]): Ixidron's "face-down
-    /// creatures" and Expose the Culprit's "target face-down creature";
-    /// `Filter::Not(&Filter::FaceDown)` is Whisperwood Elemental's "face-up". A card in any
-    /// other zone than the battlefield never passes. A rule change about spells reads it of the
-    /// face the spell is cast with ([`crate::is_face_down_face`]): Goblin Maskmaker's "face-down
-    /// spells you cast".
+    /// Is a face-down permanent ([`crate::FaceIx::is_face_down`]) or a card exiled face down
+    /// ([CR 406.3]): Ixidron's "face-down creatures" and Expose the Culprit's "target face-down
+    /// creature"; `Filter::Not(&Filter::FaceDown)` is Whisperwood Elemental's "face-up" and
+    /// Binding Negotiation's "face-up exiled card". A card in any other zone never passes. A rule
+    /// change about spells reads it of the face the spell is cast with
+    /// ([`crate::is_face_down_face`]): Goblin Maskmaker's "face-down spells you cast".
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     FaceDown,
     /// Is saddled ([CR 702.171b]): "Saddled is a designation that has no rules meaning other
     /// than to act as a marker that spells and abilities can identify." Only a permanent can
@@ -322,9 +324,9 @@ pub enum Filter {
     /// A spell or ability on the stack that targets what `what` names ([CR 115.9b]): Akroan
     /// Skyguard's and Gnarlback Rhino's "a spell that targets this creature", Leyline of
     /// Resonance's "targets only a single creature you control" (`only`, [CR 115.9c]), Icefall
-    /// Regent's "Spells your opponents cast that target this creature". Read only by a cast
-    /// trigger's subject, by a target spec's filter for a spell and by a rule that changes
-    /// what spells cost, where the caller passes the source's slot as X
+    /// Regent's "Spells your opponents cast that target this creature". Read only by the
+    /// subject of a trigger on casting a spell or activating an ability, by a target spec's
+    /// filter for a spell and by a rule that changes what spells cost, where the caller passes the source's slot as X
     /// ([`Filter::reads_spell_targets`]).
     ///
     /// A spell with several targets, one of them what `what` names, passes. It is one spell,
@@ -332,7 +334,8 @@ pub enum Filter {
     ///
     /// `what` is [`crate::Objects::This`] or [`crate::Objects::All`] on the battlefield among
     /// [`Recipients::Permanents`], or [`crate::Players::You`] or
-    /// [`crate::Players::EachOpponent`] among [`Recipients::Players`].
+    /// [`crate::Players::EachOpponent`] among [`Recipients::Players`], or
+    /// [`Recipients::Both`] of them, with [`crate::Players::EachPlayer`] for "a creature or player".
     ///
     /// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
     /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c

@@ -108,7 +108,13 @@ pub(super) fn combined<L: Layout>(
                 is_for(players, controller, you) && s.ring_bearer(controller) == Some(slot)
             }
         }
-        Filter::FaceDown => s.object(slot).on_battlefield() && s.object(slot).face().is_face_down(),
+        // See CR 406.3: "Exiled cards are, by default, kept face up and may be examined by any
+        // player at any time. Cards “exiled face down” can’t be examined by any player except when
+        // instructions allow it." A foretold card is one of those.
+        Filter::FaceDown => {
+            let o = s.object(slot);
+            (o.on_battlefield() || o.zone == Zone::Exile) && o.face().is_face_down()
+        }
         // See CR 702.171b: "Once a permanent has become saddled, it stays saddled until the end
         // of the turn or it leaves the battlefield." The mark ends with its permanent.
         Filter::Saddled => s.marks(slot).contains(crate::memos::ObjectMarks::SADDLED),
@@ -356,26 +362,30 @@ fn targeted_is<L: Layout>(
     words: &Words,
     x: u32,
 ) -> bool {
+    let (players, objects) = match what {
+        Recipients::Players(players) => (Some(players), None),
+        Recipients::Permanents(objects) => (None, Some(objects)),
+        Recipients::Both(players, objects) => (Some(players), Some(objects)),
+        Recipients::PlayersWho(..) => (None, None),
+    };
     if let Some(object) = target.as_object() {
         if !s.is_current(object) {
             return false;
         }
-        return match what {
-            Recipients::Permanents(Objects::This) => x
-                .checked_sub(1)
-                .and_then(|index| usize::try_from(index).ok())
-                .is_some_and(|index| object.slot.index() == index),
-            Recipients::Permanents(Objects::All { zone, filter }) => {
-                s.object(object.slot).zone == *zone && filter.matches(s, t, object.slot, you, words)
-            }
-            Recipients::Permanents(_)
-            | Recipients::Players(_)
-            | Recipients::Both(..)
-            | Recipients::PlayersWho(..) => false,
+        let Some(objects) = objects else {
+            return false;
         };
+        if let Objects::All { zone, filter } = objects {
+            return s.object(object.slot).zone == *zone
+                && filter.matches(s, t, object.slot, you, words);
+        }
+        return matches!(objects, Objects::This)
+            && x.checked_sub(1)
+                .and_then(|index| usize::try_from(index).ok())
+                .is_some_and(|index| object.slot.index() == index);
     }
-    match (target.as_player(), what) {
-        (Some(player), Recipients::Players(players)) => {
+    match (target.as_player(), players) {
+        (Some(player), Some(players)) => {
             s.players().contains(player) && is_for(players, player, you)
         }
         _ => false,

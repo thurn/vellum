@@ -3,8 +3,8 @@
 
 use crate::continuous::ChosenKind;
 use crate::cost::Cost;
-use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop};
-use crate::filter::Filter;
+use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players, Stop};
+use crate::filter::{Filter, Stat};
 use crate::index::AbilityIx;
 use crate::mana::ManaCost;
 use crate::prompt::Prompt;
@@ -200,7 +200,7 @@ pub const fn choose_cards(player: Players, among: Objects, count: u8) -> Effect 
         player,
         among,
         count: Amount::Fixed(count),
-        up_to: false,
+        limit: PickLimit::Exactly,
         prompt: Prompt::new(crate::Purpose::Search),
     }
 }
@@ -214,7 +214,7 @@ pub const fn choose_cards_among(player: Players, among: Objects, count: u8) -> E
         player,
         among,
         count: Amount::Fixed(count),
-        up_to: false,
+        limit: PickLimit::Exactly,
         prompt: Prompt::new(crate::Purpose::Choose),
     }
 }
@@ -231,7 +231,27 @@ pub const fn choose_any_number(player: Players, among: Objects, prompt: Prompt) 
         player,
         among,
         count: Amount::Fixed(u8::MAX),
-        up_to: true,
+        limit: PickLimit::UpTo,
+        prompt,
+    }
+}
+
+/// [`Effect::ChooseCards`] of "up to [count] [among] with total [stat] [total] or less", none
+/// included ([`PickLimit::UpToTotal`]): Lively Dirge's "up to two creature cards with total mana
+/// value 4 or less from your graveyard", which targets none of them. The cards chosen are
+/// [`Objects::Those`] to the next instruction.
+pub const fn choose_up_to_total(
+    player: Players,
+    among: Objects,
+    count: u8,
+    (stat, total): (Stat, u8),
+    prompt: Prompt,
+) -> Effect {
+    Effect::ChooseCards {
+        player,
+        among,
+        count: Amount::Fixed(count),
+        limit: PickLimit::UpToTotal(stat, total),
         prompt,
     }
 }

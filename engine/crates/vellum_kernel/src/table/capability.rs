@@ -762,6 +762,10 @@ vellum_card::bit_kinds! {
         /// control", "a creature you control"), so a permanent about to leave keeps its last-known
         /// information for its damage to be matched by ([`crate::State::record_departing_sources`]).
         DamageTriggersReadSource = 174,
+        /// An ability triggers on a player activating any ability
+        /// ([`vellum_card::Act::ActivatesAbility`]), so each activation is matched against the
+        /// game's act triggers, and not only that of an exhaust ability.
+        WatchesActivations = 189,
     }
     numbers below Capabilities::BITS;
 }

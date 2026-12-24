@@ -1,0 +1,122 @@
+//! A choice of several objects as an instruction is followed: "search your library and graveyard
+//! for five cards", "any number of other creatures", "up to two creature cards with total mana value
+//! 4 or less from your graveyard".
+//!
+//! Implements: none. The search module declares the rules of searching (CR 701.23).
+
+use vellum_card::{Amount, Objects, PickLimit, Players};
+
+use crate::actions::search::searched;
+use crate::bitboard::Bitboard;
+use crate::card::{Prompt, Stop};
+use crate::ids::Seat;
+use crate::interpret::{Outcome, Run, choices};
+use crate::layout::Layout;
+use crate::state::Zone;
+use crate::zones;
+
+/// [`Effect::ChooseCards`](vellum_card::Effect::ChooseCards): "[Player] searches [zones] for
+/// [count] cards", as Doomsday searches "your library and graveyard for five cards". The
+/// player looks at the cards of a hidden zone among them
+/// (see [CR 701.23a](https://yawgatog.com/resources/magic-rules/#R70123a)): "look at all cards in
+/// that zone (even if it's a hidden zone)". With no quality stated, they must find as many as
+/// there are up to `count` (see CR 701.23b), so the pick offers no end, and with no more than
+/// that, all of them are found unasked. Nothing is revealed
+/// (see [CR 701.23e](https://yawgatog.com/resources/magic-rules/#R70123e)): "If the effect that
+/// contains the search instruction doesn't also contain instructions to reveal the found
+/// card(s), then they're not revealed." Nothing is shuffled: the instructions after say what
+/// happens to the cards found, which are the outcome.
+#[cold]
+#[inline(never)]
+pub(crate) fn cards_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    among: Objects,
+    count: Amount,
+    (limit, prompt): (PickLimit, Prompt),
+) -> Result<Outcome<L>, Stop> {
+    let count = run.scene().count_amount(count)?;
+    let candidates = run.scene().objects(among);
+    let Some(player) = run.one(players) else {
+        return Ok(Outcome::NOTHING);
+    };
+    if count == 0 {
+        return Ok(Outcome::NOTHING);
+    }
+    // Doomsday's "Search your library and graveyard": a search of the player's own library,
+    // whatever it finds. The player looks at the hidden cards even when there are no more than
+    // `count` and all are found unasked (see CR 701.23a), so the player who then puts them in any
+    // order knows them, in the game and in every world a search deals from it.
+    if let Objects::CardsIn { players, zones } = among
+        && zones.contains(&Zone::Library)
+        && let Some(owner) = run.one(*players)
+    {
+        let (game, _) = run.resolving();
+        searched(game, player, owner)?;
+        let s = &*game.state;
+        let hidden = candidates.filter(|slot| !s.object(slot).zone().is_public());
+        zones::look_at(game, player, hidden);
+    }
+    if candidates.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    if limit.is_up_to() {
+        return any_number(run, player, candidates, count, (limit, prompt));
+    }
+    if count >= candidates.count() {
+        return Ok(Outcome::acted_on(run.state(), candidates));
+    }
+    let (game, resolution) = run.resolving();
+    let s = &*game.state;
+    let hidden = candidates.filter(|slot| !s.object(slot).zone().is_public());
+    zones::look_at(game, player, hidden);
+    let prompt = prompt.most(u16::try_from(count).unwrap_or(u16::MAX));
+    let found = choices::pick_up_to(game, resolution, player, candidates, count, count, prompt)?;
+    Ok(Outcome::acted_on(run.state(), found))
+}
+
+/// "Any number of [candidates]", up to `count`, none included (see [CR 107.1c]): `player` picks
+/// them one at a time, and may end at each pick. The run keeps the order they were chosen in, for
+/// an instruction that acts on one after another ([`Run::picked`]).
+///
+/// With a total ([`PickLimit::UpToTotal`]), each pick offers only the candidates whose number still
+/// fits beside those picked, and with none left the player is asked no more.
+///
+/// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
+fn any_number<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    candidates: Bitboard<L::Slot>,
+    count: u32,
+    (limit, prompt): (PickLimit, Prompt),
+) -> Result<Outcome<L>, Stop> {
+    let (game, resolution) = run.resolving();
+    let most = count.min(candidates.count());
+    let shown = u16::try_from(most).unwrap_or(u16::MAX);
+    let prompt = prompt.most(shown);
+    let mut picked = Vec::new();
+    let mut left = candidates;
+    let mut spent = 0_i64;
+    while (picked.len() as u64) < u64::from(most) {
+        if let PickLimit::UpToTotal(stat, total) = limit {
+            let (s, t) = (&*game.state, game.table);
+            left = left.filter(|slot| {
+                spent.saturating_add(s.filter_stat(t, slot, stat)) <= i64::from(total)
+            });
+            if left.is_empty() {
+                break;
+            }
+        }
+        let Some(slot) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
+            break;
+        };
+        if let PickLimit::UpToTotal(stat, _) = limit {
+            spent = spent.saturating_add(game.state.filter_stat(game.table, slot, stat));
+        }
+        left.remove(slot);
+        picked.push(slot);
+    }
+    let chosen = picked.iter().copied().collect();
+    run.picked(picked);
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
