@@ -101,9 +101,7 @@ def test_moves_out_of_a_graveyard(name: str, expected: list[str]) -> None:
         assert part in proposal.expression
 
 
-def test_a_move_that_goes_on_to_a_library_is_rejected() -> None:
-    proposal = drafted("beacon of unrest")
+def test_a_returned_permanent_that_gains_a_type_is_rejected() -> None:
+    proposal = drafted("rise from the grave")
     assert not proposal.complete
-    assert {issue.node_kind for issue in proposal.unresolved} == {
-        "effect.owner_library"
-    }
+    assert {issue.node_kind for issue in proposal.unresolved} == {"ability.entry_onset"}
