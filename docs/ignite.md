@@ -4628,18 +4628,18 @@ single listing and the families run at once above, prevent it:
   work between commands, the round files an improvement ticket. Listing beside a
   build or another family's checks delays nothing, so it never counts. Waiting
   for cores, and for a landing tree that a landing or an agent held, are shown
-  apart but never file a ticket: the round's commands run in the `tip` class, which
-  yields to landings and agents by design. For a week after a person closes that
-  ticket, slow rounds file nothing: round times vary, and a ticket closed after
-  finding nothing to cut would otherwise come back within the hour. The record
-  also holds each family's phases as intervals from the round's start: waiting
-  for cores, listing, building, and running checks before and after `master`
-  moved. A build that no single family asked for is charged to its product.
-  Intervals of one family and phase less than a second apart are merged, and a
-  family keeps at most 64. The hub keeps them for 30 days, so the dashboard can
-  draw a round over time. The time left over, shown as "other", does not say
-  where it went, so the round's log line also names the eight hub requests and
-  `git` commands that took longest since the round began
+  apart but never file a ticket: the round's commands run in the `tip` class,
+  which yields to landings and agents by design. For a week after a person
+  closes that ticket, slow rounds file nothing: round times vary, and a ticket
+  closed after finding nothing to cut would otherwise come back within the hour.
+  The record also holds each family's phases as intervals from the round's
+  start: waiting for cores, listing, building, and running checks before and
+  after `master` moved. A build that no single family asked for is charged to
+  its product. Intervals of one family and phase less than a second apart are
+  merged, and a family keeps at most 64. The hub keeps them for 30 days, so the
+  dashboard can draw a round over time. The time left over, shown as "other",
+  does not say where it went, so the round's log line also names the eight hub
+  requests and `git` commands that took longest since the round began
   (`ignite_core::own_work`). The tally covers the whole daemon, so a landing
   running at the same time adds its calls: read it as an upper bound. When a
   later slow-round ticket arrives, read that line in the daemon log first.
