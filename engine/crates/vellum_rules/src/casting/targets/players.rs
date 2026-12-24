@@ -36,6 +36,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::Named(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped

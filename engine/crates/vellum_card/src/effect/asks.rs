@@ -39,6 +39,7 @@ impl Effect {
             })
             | Effect::May { .. }
             | Effect::Unless { .. }
+            | Effect::LoseLifeUnlessEach { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Discard { .. }
@@ -200,7 +201,7 @@ impl Effect {
             | Effect::ItBecomes(_)
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddProduct { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
@@ -344,6 +345,7 @@ impl Effect {
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
@@ -368,7 +370,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }

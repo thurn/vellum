@@ -162,6 +162,10 @@ pub enum Filter {
     /// [CR 202.1a]: https://yawgatog.com/resources/magic-rules/#R2021a
     /// [CR 202.1b]: https://yawgatog.com/resources/magic-rules/#R2021b
     ManaCostIs(&'static [crate::mana::ManaCost]),
+    /// "With {X} in its mana cost"
+    /// ([CR 107.3](https://yawgatog.com/resources/magic-rules/#R1073)): read of the printed
+    /// mana cost, whatever value X was given.
+    ManaCostHasX,
     Not(&'static Filter),
     All(&'static [Filter]),
     AnyOf(&'static [Filter]),

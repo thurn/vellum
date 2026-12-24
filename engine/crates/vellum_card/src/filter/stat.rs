@@ -137,6 +137,7 @@ impl Filter {
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::InZone(_)
             | Filter::Attacking
             | Filter::Unblocked

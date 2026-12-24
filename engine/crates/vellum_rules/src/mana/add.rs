@@ -2,7 +2,9 @@
 //!
 //! Implements: CR 106.3
 
-use vellum_card::{Amount, ChosenKind, ColorChooser, Colors, OneColorTerms, Players, Prompt};
+use vellum_card::{
+    Amount, ChosenKind, ColorChooser, Colors, Duration, OneColorTerms, Players, Prompt,
+};
 use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::{Number, UnsignedNumber as _, chosen::ChosenValue};
 
@@ -149,18 +151,19 @@ pub(crate) fn add_of_kind_instruction<L: Layout>(
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
 }
 
-/// [`Effect::AddManaUntilEndOfCombat`](vellum_card::Effect::AddManaUntilEndOfCombat):
-/// "[Player] adds [amount] mana of [kind]. Until end of combat, you don't lose this mana as
-/// steps and phases end." (see CR 702.189a) The mana goes into the pool as any mana does,
-/// with a marker per mana that the turn's step ends read (`turn::next_step`). The outcome is
-/// the mana added.
+/// [`Effect::AddManaKept`](vellum_card::Effect::AddManaKept):
+/// "[Player] adds [amount] mana of [kind]. Until [end of turn or end of combat], you don't
+/// lose this mana as steps and phases end." (see CR 702.189a) The mana goes into the pool as
+/// any mana does, with a marker that the turn's step ends read (`turn::next_step`). The
+/// outcome is the mana added.
 #[cold]
 #[inline(never)]
-pub(crate) fn add_until_end_of_combat_instruction<L: Layout>(
+pub(crate) fn add_kept_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     kind: ManaColor,
     amount: Amount,
+    until: Duration,
 ) -> Result<Outcome<L>, Full> {
     let source = run.resolution().entry.object();
     let count = run.scene().amount(amount)?;
@@ -172,7 +175,7 @@ pub(crate) fn add_until_end_of_combat_instruction<L: Layout>(
         let game = run.game();
         let event = game
             .state
-            .add_kept_mana(player, source, kind, count.to_u64())?;
+            .add_kept_mana(player, source, kind, count.to_u64(), until)?;
         game.sink.note(event);
         added = added.checked_add(count).ok_or(Full::here())?;
     }

@@ -2044,7 +2044,7 @@
     {
       "published_at": "2025-10-02",
       "hash": "2740f9dc72da",
-      "covered": "Effect::AddManaUntilEndOfCombat"
+      "covered": "Effect::AddManaKept"
     },
     {
       "published_at": "2025-10-02",
@@ -2069,7 +2069,7 @@
     {
       "published_at": "2025-10-02",
       "hash": "40c5b808e69f",
-      "covered": "Effect::AddManaUntilEndOfCombat"
+      "covered": "Effect::AddManaKept"
     },
     {
       "published_at": "2025-10-02",
@@ -6472,7 +6472,7 @@
     {
       "published_at": "2025-10-02",
       "hash": "40c5b808e69f",
-      "covered": "Effect::AddManaUntilEndOfCombat"
+      "covered": "Effect::AddManaKept"
     },
     {
       "published_at": "2025-10-02",
@@ -18149,7 +18149,7 @@
     {
       "published_at": "2025-10-02",
       "hash": "40c5b808e69f",
-      "covered": "Effect::AddManaUntilEndOfCombat"
+      "covered": "Effect::AddManaKept"
     },
     {
       "published_at": "2025-10-02",

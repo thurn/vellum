@@ -99,6 +99,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
+        | Effect::LoseLifeUnlessEach { .. }
         | Effect::SetLife { .. }
         | Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_)
@@ -125,7 +126,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Proliferate
         | Effect::AddMana { .. }
         | Effect::AddManaOfKind { .. }
-        | Effect::AddManaUntilEndOfCombat { .. }
+        | Effect::AddManaKept { .. }
         | Effect::AddManaInAnyCombination { .. }
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }

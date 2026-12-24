@@ -58,6 +58,7 @@ pub mod gift_targets;
 pub mod given_rules;
 pub mod granted_storm;
 pub(crate) mod interactions;
+mod kept_and_restricted;
 pub mod keywords;
 pub mod layer_amounts;
 #[expect(
@@ -73,12 +74,16 @@ pub mod mana_triggers;
 pub mod modal_triggers;
 pub mod modified;
 pub mod multiplayer;
+pub mod odd_costs;
 pub mod one_object;
 pub mod paid;
 pub mod pawprints;
+pub mod permanent_statics;
 pub mod pilots;
+pub mod punisher;
 pub mod references;
 pub mod replaced_events;
+pub mod remembered_turn;
 pub mod replacement;
 pub mod resolving_choices;
 pub mod retarget;
@@ -106,6 +111,7 @@ pub mod trigger_clauses;
 pub mod trigger_events;
 pub mod triggers;
 pub mod turn;
+pub mod turn_facts;
 pub mod turn_history;
 pub mod x_costs;
 pub mod zone_triggers;
@@ -190,6 +196,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     granted_storm::BY_CARD,
     entering_ways::BY_CARD,
     interactions::BY_CARD,
+    kept_and_restricted::BY_CARD,
     layer_amounts::BY_CARD,
     library::BY_CARD,
     library_acts::BY_CARD,
@@ -224,7 +231,12 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     tallies::BY_CARD,
     target_words::BY_CARD,
     this_way::BY_CARD,
+    permanent_statics::BY_CARD,
+    turn_facts::BY_CARD,
+    punisher::BY_CARD,
     turn_history::BY_CARD,
+    odd_costs::BY_CARD,
+    remembered_turn::BY_CARD,
     targets_and_piles::BY_CARD,
     targets_filter::BY_CARD,
     targets_together::BY_CARD,

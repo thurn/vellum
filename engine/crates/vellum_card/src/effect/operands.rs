@@ -261,6 +261,9 @@ impl Effect {
             Effect::RollDie(crate::Roll { player, .. }) => Operands::of_players(player),
             Effect::ChooseValue { player, among, .. } => Operands::of_players(player).filter(*among),
             Effect::CopySpell { spells, count, .. } => Operands::of_objects(spells).amount(count),
+            Effect::LoseLifeUnlessEach { players, times, .. } => {
+                Operands::of_players(players).amount(times)
+            }
             Effect::Unless { player, cost, .. } | Effect::MayPay { player, cost } => {
                 let operands = Operands::of_players(player).filter(chosen_for(cost));
                 match cost.parts() {
@@ -406,7 +409,7 @@ impl Effect {
                 amount: count,
                 ..
             }
-            | Effect::AddManaUntilEndOfCombat {
+            | Effect::AddManaKept {
                 player,
                 amount: count,
                 ..

@@ -219,6 +219,7 @@ impl Evaluate for Filter {
             Filter::Named(name) => s.permanent_name(t, slot) == name,
             // Its copiable mana cost, which a face with no mana cost lacks (see CR 202.1b).
             Filter::ManaCostIs(costs) => mana_cost_is(s, t, slot, costs),
+            Filter::ManaCostHasX => mana_cost_has_x(s, t, slot),
             // Only a resolution names the other objects or chooses a name, and its interpreter
             // reads them itself (`vellum_rules`' `Scene::passing`): here there is no object
             // or name to compare with.
@@ -270,6 +271,17 @@ pub fn mana_cost_is<L: Layout>(
     let face = s.definition(slot).face(t);
     face.has_mana_cost
         && costs.contains(&face.cost)
+        && !(s.object(slot).flags.has(Flag::Copy) && copy_lacks_mana_cost(s, t, slot))
+}
+
+/// Whether the object in `slot` has {X} in its mana cost ([`Filter::ManaCostHasX`]), read of
+/// its copiable mana cost as [`mana_cost_is`] reads it.
+#[cold]
+#[inline(never)]
+pub fn mana_cost_has_x<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let face = s.definition(slot).face(t);
+    face.has_mana_cost
+        && face.cost.x > 0
         && !(s.object(slot).flags.has(Flag::Copy) && copy_lacks_mana_cost(s, t, slot))
 }
 
@@ -327,6 +339,7 @@ pub fn matches_cast_face(
 /// Tests printed characteristics: of `front`, joined with those of `back` where both halves
 /// of a split card count. `x` is the value a filter's X reads, and `x_paid` the value of X in
 /// the mana cost.
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 fn matches_printed(
     filter: &Filter,
     front: &Face,
@@ -394,6 +407,11 @@ fn matches_printed(
         // one cost of a list such as {0} and {1}, so only a card of one face is compared.
         Filter::ManaCostIs(costs) => {
             back.is_none() && front.has_mana_cost && costs.contains(&front.cost)
+        }
+        // A split card has the {X} of either half (see CR 709.4b).
+        Filter::ManaCostHasX => {
+            front.has_mana_cost && front.cost.x > 0
+                || back.is_some_and(|f| f.has_mana_cost && f.cost.x > 0)
         }
         Filter::HasFlashback => combined::prints_flashback(front),
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
@@ -592,6 +610,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::Warped

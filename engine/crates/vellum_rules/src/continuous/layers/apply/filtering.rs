@@ -65,6 +65,7 @@ pub(super) fn passes<L: Layout>(
         } => u64::try_from(n).is_ok_and(|n| s.mana_value(t, s.battlefield()[i]) <= n),
         // A mana cost is a copiable value too.
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
+        Filter::ManaCostHasX => filter::mana_cost_has_x(s, t, s.battlefield()[i]),
         // The layers apply to permanents, which are on the battlefield.
         Filter::InZone(zone) => zone == Zone::Battlefield,
         // The designation is the memo's player's while they control it (see CR 701.54e),
@@ -205,6 +206,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
         | Filter::Warped
+        | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
@@ -286,6 +288,29 @@ pub(super) fn devotion<L: Layout>(
             each.saturating_mul(usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX))
         })
         .fold(0, usize::saturating_add)
+}
+
+/// The number of permanents that pass `filter`, each token of a stack counted. With `other`,
+/// the permanent with the ability is left out, or one token of its stack.
+pub(super) fn count_permanents<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    filter: Filter,
+    other: bool,
+    by: Reader,
+) -> usize {
+    let battlefield = s.battlefield();
+    let passing = (0..battlefield.len()).filter(|&i| passes(s, t, filter, i, by));
+    let count = if s.has_stacks() {
+        passing.fold(0usize, |count, i| {
+            let each = usize::try_from(s.multiplicity(battlefield[i])).unwrap_or(usize::MAX);
+            count.saturating_add(each)
+        })
+    } else {
+        passing.count()
+    };
+    let left_out = other && by.at.is_some_and(|at| passes(s, t, filter, at, by));
+    count - usize::from(left_out)
 }
 
 /// "The greatest mana value among [permanents]" that pass `filter`, and 0 with none, as a

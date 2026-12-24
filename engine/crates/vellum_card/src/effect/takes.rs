@@ -109,6 +109,7 @@ impl Effect {
             | Effect::SearchZones { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
@@ -134,7 +135,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }

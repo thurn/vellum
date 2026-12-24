@@ -554,7 +554,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::AddManaOfKind { .. }
-        | Effect::AddManaUntilEndOfCombat { .. }
+        | Effect::AddManaKept { .. }
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddManaInAnyCombination { .. } => mana::neighbours(effect, &mut add),
         Effect::Modify { .. } => modify::modify(effect, &mut add),
@@ -750,6 +750,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::EffectPlayers, name, Effect::FlipCoin(player));
             }
         }
+        each @ Effect::LoseLifeUnlessEach { .. } => flow::lose_life_unless_each(each, &mut add),
         Effect::CumulativeUpkeep | Effect::Proliferate => {
             add(Kind::Keyword, "no effect".to_owned(), Effect::NOTHING);
         }

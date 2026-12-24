@@ -18,6 +18,7 @@ use crate::facade::card::{
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, Choice, Decision, Decklist, Opt, Profile};
+use vellum_kernel::mana_memory::Keeps;
 
 static BASIC_FOREST: CardDef = vellum_card::definition::card(
     "Test Forest",
@@ -317,7 +318,7 @@ fn utopia_sprawl_chosen_color_by_hand_and_in_payment() {
     // Untap forest and empty pool, then cast GU_SPELL using only the enchanted forest.
     // Give a 0-mana instant so the turn does not auto-pass after GU_SPELL resolves.
     g.s.board().set_tapped(target_forest, false);
-    g.s.empty_mana_pools(false);
+    g.s.empty_mana_pools(Keeps::default());
     let _hold = g.give(g.me, DARK_RITUAL_LIKE.name, Zone::Hand);
     refresh(&mut g);
     cast_hand_card(&mut g, spell);

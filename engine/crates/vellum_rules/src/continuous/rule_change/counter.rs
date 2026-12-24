@@ -93,6 +93,7 @@ fn matches_spell<L: Layout>(
         | Filter::Colored
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Stat {
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,

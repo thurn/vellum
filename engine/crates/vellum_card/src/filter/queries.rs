@@ -66,6 +66,7 @@ impl Filter {
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -135,6 +136,7 @@ impl Filter {
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -200,6 +202,7 @@ impl Filter {
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -254,6 +257,7 @@ impl Filter {
             | Filter::Chosen(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::Not(_)
             | Filter::AnyOf(_)
@@ -324,6 +328,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -371,6 +376,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -485,6 +491,7 @@ impl Filter {
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -550,6 +557,7 @@ impl Filter {
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -618,6 +626,7 @@ impl Filter {
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -686,6 +695,7 @@ impl Filter {
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped
@@ -773,6 +783,7 @@ impl Filter {
             | Filter::Chosen(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped

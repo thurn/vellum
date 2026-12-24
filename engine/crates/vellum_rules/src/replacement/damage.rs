@@ -637,6 +637,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::DealDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
+        | Effect::LoseLifeUnlessEach { .. }
         | Effect::SetLife { .. }
         | Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_)
@@ -663,7 +664,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::Proliferate
         | Effect::AddMana { .. }
         | Effect::AddManaOfKind { .. }
-        | Effect::AddManaUntilEndOfCombat { .. }
+        | Effect::AddManaKept { .. }
         | Effect::AddManaInAnyCombination { .. }
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }

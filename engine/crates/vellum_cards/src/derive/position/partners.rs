@@ -522,6 +522,7 @@ pub(in crate::derive) fn printed(
         }
         .is_some_and(|have| cmp.holds_wide(have, i64::from(n))),
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
+        Filter::ManaCostHasX => face.has_mana_cost && face.cost.x > 0,
         Filter::InZone(expected) => zone == expected,
         Filter::Keywords(keywords) => face.keywords.contains(keywords),
         // Another object's colors, the spell's, or the other creatures of its controller.

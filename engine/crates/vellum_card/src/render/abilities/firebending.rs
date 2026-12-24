@@ -21,8 +21,7 @@ impl Ctx {
         if !ability.is_firebending() {
             return None;
         }
-        let Behavior::Data(&Effect::AddManaUntilEndOfCombat { color, amount, .. }) = ability.body()
-        else {
+        let Behavior::Data(&Effect::AddManaKept { color, amount, .. }) = ability.body() else {
             return None;
         };
         let (keyword, mana) = if let Amount::Fixed(n) = amount {

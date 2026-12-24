@@ -38,6 +38,7 @@ pub(super) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::Warped

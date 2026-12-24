@@ -69,7 +69,7 @@ impl Effect {
             self,
             Effect::AddMana { .. }
                 | Effect::AddManaOfKind { .. }
-                | Effect::AddManaUntilEndOfCombat { .. }
+                | Effect::AddManaKept { .. }
                 | Effect::AddManaInAnyCombination { .. }
                 | Effect::AddManaOfOneColor { .. }
                 | Effect::AddProduct { .. }
@@ -215,6 +215,7 @@ impl Effect {
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
@@ -240,7 +241,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
@@ -551,7 +552,7 @@ impl Effect {
             self,
             Effect::AddMana { .. }
                 | Effect::AddManaOfKind { .. }
-                | Effect::AddManaUntilEndOfCombat { .. }
+                | Effect::AddManaKept { .. }
                 | Effect::AddManaInAnyCombination { .. }
                 | Effect::AddManaOfOneColor { .. }
                 | Effect::AddProduct { .. }
@@ -568,7 +569,11 @@ impl Effect {
         {
             changed |= Quantities::OPPONENT_LIFE;
         }
-        if let Effect::LoseLife { player, .. } | Effect::SetLife { player, .. } = self
+        if let Effect::LoseLife { player, .. }
+        | Effect::SetLife { player, .. }
+        | Effect::LoseLifeUnlessEach {
+            players: player, ..
+        } = self
             && includes_opponent(player)
         {
             changed |= Quantities::OPPONENT_LIFE;

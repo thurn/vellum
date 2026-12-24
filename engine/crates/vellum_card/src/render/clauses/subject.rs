@@ -49,7 +49,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::CreateSizedTokens(&crate::SizedTokens { player, .. })
         | Effect::AddMana { player, .. }
         | Effect::AddManaOfKind { player, .. }
-        | Effect::AddManaUntilEndOfCombat { player, .. }
+        | Effect::AddManaKept { player, .. }
         | Effect::AddManaInAnyCombination { player, .. }
         | Effect::AddManaOfOneColor { player, .. }
         | Effect::AddProduct { player, .. }
@@ -76,6 +76,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ItBecomes(_)
         | Effect::Subgame
         | Effect::CumulativeUpkeep
+        | Effect::LoseLifeUnlessEach { .. }
         | Effect::OnStack(_)
         | Effect::EndTurn
         | Effect::AdditionalStep(_)

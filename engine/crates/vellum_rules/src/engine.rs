@@ -272,7 +272,7 @@ fn advance<L: Layout>(
                     let advanced = if t.can(crate::table::Capability::TurnStructure) {
                         turn::finish_planned_cleanup(s, t, &mut x.events)
                     } else {
-                        turn::begin_turn(s, t, &mut x.events)
+                        turn::finish_unplanned_cleanup(s, t, &mut x.events)
                     };
                     stall_if_full(advanced, s, x);
                     continue;

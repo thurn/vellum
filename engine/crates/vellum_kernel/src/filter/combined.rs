@@ -161,6 +161,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::Commander
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
@@ -407,6 +408,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
         | Filter::Warped
+        | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

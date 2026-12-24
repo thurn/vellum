@@ -77,6 +77,15 @@ impl Ctx {
                 "Spend this mana only to cast {spell} from anywhere other than your hand{rider}."
             );
         }
+        if let Filter::AnyOf(groups) = restriction.cast
+            && groups.iter().all(|group| matches!(group, Filter::All(_)))
+            && restriction.from == ZoneSet::ALL
+        {
+            // "Spend this mana only to cast creature spells with mana value 4 or greater or
+            // creature spells with {X} in their mana costs.": a plural noun for each group.
+            let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
+            return format!("Spend this mana only to cast {spells}{rider}.");
+        }
         if restriction.from != ZoneSet::ALL {
             // "Spend this mana only to cast spells from exile.": the plural, before the zones.
             let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);

@@ -213,7 +213,7 @@ fn produced_colors(a: &Ability) -> u8 {
     match a.body() {
         Behavior::Data(Effect::AddMana { mana, .. }) => mana.colors,
         Behavior::Data(Effect::AddManaOfKind { kind, .. }) => 1 << kind.index(),
-        Behavior::Data(Effect::AddManaUntilEndOfCombat { color, .. }) => 1 << color.index(),
+        Behavior::Data(Effect::AddManaKept { color, .. }) => 1 << color.index(),
         Behavior::Data(Effect::AddManaInAnyCombination { colors, .. }) => colors.0,
         Behavior::Data(Effect::AddManaOfOneColor { .. }) => 0b1_1111,
         _ => 0b11_1111,
