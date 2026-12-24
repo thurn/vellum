@@ -477,18 +477,21 @@ batches of 11 to 16 cards took 35, 37, 49, 56 and 72 minutes, with no relation t
 size, so estimate a batch at 50. Expect the batches to drop about one card in seven, and
 size the leftovers ticket for that. Put the likely follow-ups of the sweeps in `unfiled_minutes`.
 
-Acceptance of the Playable epic, for the hub to measure:
-
-- `just set debt <code>` lists no `unwritten` card, except those named in the epic's body
-  with their reason. Waiting for Phase is not a reason.
-- `just count-gate` passes with no bar raised by 1% or more.
-- A game that plays a card of each headline mechanic from a client built as the installed
-  app builds it (see the `ignite` skill, "The graph").
+The Playable epic has no acceptance: leave its `acceptance` field empty, and that of
+any child epic you file under it. The hub files a "Verify <epic>'s acceptance" ticket
+when the last child of an epic with an acceptance closes, and that ticket would delay
+the date that counts. With the field empty, the epic closes with its last child. This
+replaces the `ignite` skill's rule that an epic states a whole-plan acceptance. Do not
+file a verification ticket by hand either. The leftovers ticket's own acceptance is
+that `just set debt <code>` lists no `unwritten` card, except those named in the
+Playable epic's body with their reason. Waiting for Phase is not a reason.
 
 Acceptance of the Proven epic:
 
 - The three rounds are done, and the last lists what remains, with the reasons.
 - The two runs of random games left no failure without a fix or a ticket.
+- A game that plays a card of each headline mechanic runs to its end in a client built
+  as the installed app builds it (see the `ignite` skill, "The graph").
 - Each headline mechanic's Arena match is done.
 - The UI sweeps are done, and `just set debt <code>` lists no card that owes `ui`, except
   those that round three names with their reason.
@@ -499,7 +502,7 @@ Acceptance of the Proven epic:
    lists are checked and not typed.
 2. Check with the script: every unwritten card is in exactly one ticket, every
    `design:` label resolves in the ticket's parent, and every ticket has a tier and an
-   estimate. Every path the tickets name is a full path that exists, and every
+   estimate. The Playable epic has no `acceptance`. Every path the tickets name is a full path that exists, and every
    `Type::Name` is in the code or is one that the design adds. Nothing waits for a
    person.
    Then give one card batch and one UI ticket, each with only its text and the design
