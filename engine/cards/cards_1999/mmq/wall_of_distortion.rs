@@ -5,7 +5,7 @@
 //! Defender (This creature can't attack.)
 //! {2}{B}, {T}: Target player discards a card. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft a55527881062: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a55527881062, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

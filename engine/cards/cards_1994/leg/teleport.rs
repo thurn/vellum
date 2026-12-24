@@ -5,7 +5,7 @@
 //! Cast this spell only during the declare attackers step.
 //! Target creature can't be blocked this turn.
 // End of the generated card header.
-// Phase draft 655fe2eae64e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 655fe2eae64e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

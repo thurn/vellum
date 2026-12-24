@@ -5,7 +5,7 @@
 //! Flash
 //! When this creature enters, you may counter target spell.
 // End of the generated card header.
-// Phase draft 38e2e2b2aae2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 38e2e2b2aae2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

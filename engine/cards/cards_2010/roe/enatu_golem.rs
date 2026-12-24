@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, you gain 4 life.
 // End of the generated card header.
-// Phase draft faed7f5a8611: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread faed7f5a8611, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

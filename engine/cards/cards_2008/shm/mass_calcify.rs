@@ -4,7 +4,7 @@
 //!
 //! Destroy all nonwhite creatures.
 // End of the generated card header.
-// Phase draft 54b5e5ebb5a9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 54b5e5ebb5a9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Flying
 //! This creature has vigilance as long as you control another Dinosaur.
 // End of the generated card header.
-// Phase draft 276a4720a418: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 276a4720a418, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

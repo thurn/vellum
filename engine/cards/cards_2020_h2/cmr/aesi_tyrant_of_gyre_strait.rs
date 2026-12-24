@@ -5,7 +5,7 @@
 //! You may play an additional land on each of your turns.
 //! Landfall — Whenever a land you control enters, you may draw a card.
 // End of the generated card header.
-// Phase draft 547848664ee6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 547848664ee6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -6,7 +6,7 @@
 //! At the beginning of your upkeep, you may untap target tapped creature an opponent controls. If
 //! you do, untap this creature.
 // End of the generated card header.
-// Phase draft a497bb4db0ba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a497bb4db0ba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! When this enchantment enters, you may exile target creature with toughness 3 or greater until
 //! this enchantment leaves the battlefield. (That creature returns under its owner's control.)
 // End of the generated card header.
-// Phase draft c9faa7b97f3f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c9faa7b97f3f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

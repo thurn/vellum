@@ -6,7 +6,7 @@
 //! Modified creatures you control have trample. (Equipment, Auras you control, and counters are
 //! modifications.)
 // End of the generated card header.
-// Phase draft 77ca6f7e32ce: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 77ca6f7e32ce, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

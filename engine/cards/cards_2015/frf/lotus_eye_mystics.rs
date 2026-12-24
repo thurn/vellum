@@ -5,7 +5,7 @@
 //! Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 //! When this creature enters, return target enchantment card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 75fbcef14f83: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 75fbcef14f83, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

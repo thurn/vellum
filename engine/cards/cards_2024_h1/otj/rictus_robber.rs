@@ -7,7 +7,7 @@
 //! Plot {2}{B} (You may pay {2}{B} and exile this card from your hand. Cast it as a sorcery on a
 //! later turn without paying its mana cost. Plot only as a sorcery.)
 // End of the generated card header.
-// Phase draft 7efbdccfb02b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7efbdccfb02b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Rictus Robber

@@ -6,7 +6,7 @@
 //! When Sephiroth enters, creatures your opponents control get -2/-2 until end of turn.
 //! Whenever a creature an opponent controls dies, put a +1/+1 counter on Sephiroth.
 // End of the generated card header.
-// Phase draft 2dd5d5b40088: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2dd5d5b40088, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

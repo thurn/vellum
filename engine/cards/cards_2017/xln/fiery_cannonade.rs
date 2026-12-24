@@ -4,7 +4,7 @@
 //!
 //! Fiery Cannonade deals 2 damage to each non-Pirate creature.
 // End of the generated card header.
-// Phase draft aedef62399ca: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aedef62399ca, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

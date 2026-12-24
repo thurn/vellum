@@ -5,7 +5,7 @@
 //! Trample
 //! When this creature enters, you gain 5 life.
 // End of the generated card header.
-// Phase draft 8c1fbb168d42: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8c1fbb168d42, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

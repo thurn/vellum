@@ -5,7 +5,7 @@
 //! When this creature dies, you may search your library for a Dragon card, reveal it, put it into
 //! your hand, then shuffle.
 // End of the generated card header.
-// Phase draft 92f5fe943911: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 92f5fe943911, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

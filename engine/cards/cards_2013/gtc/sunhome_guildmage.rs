@@ -5,7 +5,7 @@
 //! {1}{R}{W}: Creatures you control get +1/+0 until end of turn.
 //! {2}{R}{W}: Create a 1/1 red and white Soldier creature token with haste.
 // End of the generated card header.
-// Phase draft 9ade52634075: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9ade52634075, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Sunhome Guildmage

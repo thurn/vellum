@@ -6,7 +6,7 @@
 //! You control enchanted creature.
 //! At the beginning of the end step, if you control no Demons, sacrifice this Aura.
 // End of the generated card header.
-// Phase draft 70006f0fe199: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 70006f0fe199, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

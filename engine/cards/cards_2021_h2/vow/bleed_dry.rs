@@ -5,7 +5,7 @@
 //! Target creature gets -13/-13 until end of turn. If that creature would die this turn, exile it
 //! instead.
 // End of the generated card header.
-// Phase draft df5c4f293c56: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread df5c4f293c56, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

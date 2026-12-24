@@ -4,7 +4,7 @@
 //!
 //! This creature can't attack or block unless you control another Giant.
 // End of the generated card header.
-// Phase draft dd21ca05a034: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dd21ca05a034, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

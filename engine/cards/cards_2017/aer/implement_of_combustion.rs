@@ -5,7 +5,7 @@
 //! {R}, Sacrifice this artifact: It deals 1 damage to target player or planeswalker.
 //! When this artifact is put into a graveyard from the battlefield, draw a card.
 // End of the generated card header.
-// Phase draft d09351714779: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d09351714779, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

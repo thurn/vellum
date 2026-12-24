@@ -6,7 +6,7 @@
 //! Whenever equipped creature attacks, create a 4/4 white Angel creature token with flying.
 //! Equip {4}
 // End of the generated card header.
-// Phase draft a0577f882935: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a0577f882935, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Moonsilver Spear

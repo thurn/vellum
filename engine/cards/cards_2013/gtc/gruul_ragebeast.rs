@@ -5,7 +5,7 @@
 //! Whenever this creature or another creature you control enters, that creature fights target
 //! creature an opponent controls.
 // End of the generated card header.
-// Phase draft b930b10efd92: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b930b10efd92, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

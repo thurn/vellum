@@ -5,7 +5,7 @@
 //! Switch target creature's power and toughness until end of turn.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft c1b3bc0fa57a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c1b3bc0fa57a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

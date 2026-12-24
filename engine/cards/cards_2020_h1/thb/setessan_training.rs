@@ -7,7 +7,7 @@
 //! Enchanted creature gets +1/+0 and has trample. (It can deal excess combat damage to the player
 //! or planeswalker it's attacking.)
 // End of the generated card header.
-// Phase draft e2bde8caed7c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e2bde8caed7c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

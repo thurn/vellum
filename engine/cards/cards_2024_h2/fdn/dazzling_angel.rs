@@ -5,7 +5,7 @@
 //! Flying
 //! Whenever another creature you control enters, you gain 1 life.
 // End of the generated card header.
-// Phase draft ffd0efe49388: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ffd0efe49388, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

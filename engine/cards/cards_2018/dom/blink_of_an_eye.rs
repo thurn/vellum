@@ -5,7 +5,7 @@
 //! Kicker {1}{U} (You may pay an additional {1}{U} as you cast this spell.)
 //! Return target nonland permanent to its owner's hand. If this spell was kicked, draw a card.
 // End of the generated card header.
-// Phase draft df2cb875307c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread df2cb875307c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Create two 2/2 white Knight Ally creature tokens.
 // End of the generated card header.
-// Phase draft eba01c9cc64e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread eba01c9cc64e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Allied Reinforcements

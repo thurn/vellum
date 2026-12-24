@@ -7,7 +7,7 @@
 //! When this enchantment enters and at the beginning of your first main phase, exile target
 //! creature an opponent controls until this enchantment leaves the battlefield.
 // End of the generated card header.
-// Phase draft 2cbf55639de7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2cbf55639de7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static JOINED_EFFECT_0: Effect = exile_until_this_leaves(target());

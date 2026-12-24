@@ -7,7 +7,7 @@
 //! it has a +1/+1 counter on it.)
 //! This creature has trample as long as it has a +1/+1 counter on it.
 // End of the generated card header.
-// Phase draft 8b2b1465b32f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8b2b1465b32f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

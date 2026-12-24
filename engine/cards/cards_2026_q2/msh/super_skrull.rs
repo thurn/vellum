@@ -8,7 +8,7 @@
 //! {4}{R}: Super-Skrull deals 4 damage to target creature.
 //! {5}{U}: Target player draws four cards.
 // End of the generated card header.
-// Phase draft 927c45ced1dd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 927c45ced1dd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Super-Skrull

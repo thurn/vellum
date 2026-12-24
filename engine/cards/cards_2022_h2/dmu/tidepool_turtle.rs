@@ -4,7 +4,7 @@
 //!
 //! {2}{U}: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
 // End of the generated card header.
-// Phase draft 1be2f367243a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1be2f367243a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

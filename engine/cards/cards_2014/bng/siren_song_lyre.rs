@@ -5,7 +5,7 @@
 //! Equipped creature has "{2}, {T}: Tap target creature."
 //! Equip {2}
 // End of the generated card header.
-// Phase draft b4769df76232: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b4769df76232, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

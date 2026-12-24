@@ -6,7 +6,7 @@
 //! Whenever The Unspeakable deals combat damage to a player, you may return target Arcane card from
 //! your graveyard to your hand.
 // End of the generated card header.
-// Phase draft ae5c4ed9ccb3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ae5c4ed9ccb3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

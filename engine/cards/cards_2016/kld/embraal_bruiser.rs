@@ -5,7 +5,7 @@
 //! This creature enters tapped.
 //! This creature has menace as long as you control an artifact.
 // End of the generated card header.
-// Phase draft 2fa6be44efa5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2fa6be44efa5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

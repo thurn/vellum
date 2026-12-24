@@ -5,7 +5,7 @@
 //! {T}: Target creature gets -1/-1 until end of turn.
 //! {4}{B}{B}, {T}, Sacrifice this creature: Target creature gets -6/-6 until end of turn.
 // End of the generated card header.
-// Phase draft cd522ead13f8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cd522ead13f8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

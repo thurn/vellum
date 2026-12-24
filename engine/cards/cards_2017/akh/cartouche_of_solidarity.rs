@@ -7,7 +7,7 @@
 //! Enchanted creature gets +1/+1 and has first strike. (It deals combat damage before creatures
 //! without first strike.)
 // End of the generated card header.
-// Phase draft 8fc844af052d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8fc844af052d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Cartouche of Solidarity

@@ -4,7 +4,7 @@
 //!
 //! {U}{U}, {T}, Discard a card: Counter target noncreature spell.
 // End of the generated card header.
-// Phase draft 83d7b51b3518: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 83d7b51b3518, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

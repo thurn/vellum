@@ -6,7 +6,7 @@
 //! {2}, Sacrifice this creature: Search your library for up to two basic land cards, reveal them,
 //! put them into your hand, then shuffle.
 // End of the generated card header.
-// Phase draft 1ac86f0ae19f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1ac86f0ae19f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

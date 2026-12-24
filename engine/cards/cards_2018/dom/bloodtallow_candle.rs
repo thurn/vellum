@@ -4,7 +4,7 @@
 //!
 //! {6}, {T}, Sacrifice this artifact: Target creature gets -5/-5 until end of turn.
 // End of the generated card header.
-// Phase draft 01eae0b87146: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 01eae0b87146, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

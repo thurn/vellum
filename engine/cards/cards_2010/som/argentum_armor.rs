@@ -6,7 +6,7 @@
 //! Whenever equipped creature attacks, destroy target permanent.
 //! Equip {6}
 // End of the generated card header.
-// Phase draft bf78826de966: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bf78826de966, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

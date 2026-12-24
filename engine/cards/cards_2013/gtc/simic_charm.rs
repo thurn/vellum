@@ -7,7 +7,7 @@
 //! • Permanents you control gain hexproof until end of turn.
 //! • Return target creature to its owner's hand.
 // End of the generated card header.
-// Phase draft bd27a19f9024: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bd27a19f9024, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

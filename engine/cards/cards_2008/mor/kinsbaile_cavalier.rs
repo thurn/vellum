@@ -4,7 +4,7 @@
 //!
 //! Knight creatures you control have double strike.
 // End of the generated card header.
-// Phase draft 26e3e7522577: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 26e3e7522577, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

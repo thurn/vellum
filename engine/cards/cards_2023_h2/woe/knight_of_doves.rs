@@ -5,7 +5,7 @@
 //! Whenever an enchantment you control is put into a graveyard from the battlefield, create a 1/1
 //! white Bird creature token with flying.
 // End of the generated card header.
-// Phase draft c2550a1713b6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c2550a1713b6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Knight of Doves

@@ -6,7 +6,7 @@
 //! pays for {1} or one mana of that creature's color.)
 //! Draw X cards.
 // End of the generated card header.
-// Phase draft c95b0662260d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c95b0662260d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! Dragon card from among them and put it into your hand. Put the rest on the bottom of your
 //! library in a random order.
 // End of the generated card header.
-// Phase draft 5e529ba5d3c0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5e529ba5d3c0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

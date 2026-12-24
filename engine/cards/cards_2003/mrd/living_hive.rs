@@ -6,7 +6,7 @@
 //! Whenever this creature deals combat damage to a player, create that many 1/1 green Insect
 //! creature tokens.
 // End of the generated card header.
-// Phase draft daab90f5a9a7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread daab90f5a9a7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Living Hive

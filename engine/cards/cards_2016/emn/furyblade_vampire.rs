@@ -6,7 +6,7 @@
 //! At the beginning of combat on your turn, you may discard a card. If you do, this creature gets
 //! +3/+0 until end of turn.
 // End of the generated card header.
-// Phase draft 659de4cea6be: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 659de4cea6be, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

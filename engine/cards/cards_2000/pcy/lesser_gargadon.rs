@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature attacks or blocks, sacrifice a land.
 // End of the generated card header.
-// Phase draft d6be9dcd058d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d6be9dcd058d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = sacrifice_chosen(you(), Filter::Types(Types::LAND), 1);

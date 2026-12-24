@@ -5,7 +5,7 @@
 //! Defender (This creature can't attack.)
 //! Sacrifice three lands: This creature loses defender until end of turn.
 // End of the generated card header.
-// Phase draft 3cf39d46d48d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3cf39d46d48d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

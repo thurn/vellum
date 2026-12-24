@@ -4,7 +4,7 @@
 //!
 //! Sacrifice a Goblin: Regenerate this creature.
 // End of the generated card header.
-// Phase draft ae54810c9924: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ae54810c9924, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

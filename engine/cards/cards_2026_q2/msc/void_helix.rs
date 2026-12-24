@@ -4,7 +4,7 @@
 //!
 //! Void Helix deals 5 damage to any target and you gain 5 life.
 // End of the generated card header.
-// Phase draft ea6dd2f1d4ad: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ea6dd2f1d4ad, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

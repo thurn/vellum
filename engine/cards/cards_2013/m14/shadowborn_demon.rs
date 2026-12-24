@@ -7,7 +7,7 @@
 //! At the beginning of your upkeep, if there are fewer than six creature cards in your graveyard,
 //! sacrifice a creature.
 // End of the generated card header.
-// Phase draft 4f079730fa04: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4f079730fa04, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

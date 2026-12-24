@@ -5,7 +5,7 @@
 //! {T}: Destroy target tapped nonblack creature. Activate only during your turn, before attackers
 //! are declared.
 // End of the generated card header.
-// Phase draft 034467d5f569: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 034467d5f569, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

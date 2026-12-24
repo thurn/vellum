@@ -6,7 +6,7 @@
 //! At the beginning of each combat, if you control a creature with power 4 or greater, this
 //! creature gets +1/+1 until end of turn.
 // End of the generated card header.
-// Phase draft bfbffaf3cd6a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bfbffaf3cd6a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

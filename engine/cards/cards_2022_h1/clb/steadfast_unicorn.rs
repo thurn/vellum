@@ -5,7 +5,7 @@
 //! {3}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn. Activate only
 //! during your turn. (Attacking doesn't cause them to tap.)
 // End of the generated card header.
-// Phase draft bfd7d7a59573: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bfd7d7a59573, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

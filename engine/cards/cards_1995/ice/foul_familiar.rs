@@ -5,7 +5,7 @@
 //! This creature can't block.
 //! {B}, Pay 1 life: Return this creature to its owner's hand.
 // End of the generated card header.
-// Phase draft ad6e95692371: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ad6e95692371, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

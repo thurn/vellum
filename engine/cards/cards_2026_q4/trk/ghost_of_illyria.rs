@@ -6,7 +6,7 @@
 //! When this creature enters, exile up to one other target nonland permanent you control. Return
 //! that card to the battlefield under its owner's control at the beginning of the next end step.
 // End of the generated card header.
-// Phase draft 3fe2f42f1354: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3fe2f42f1354, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

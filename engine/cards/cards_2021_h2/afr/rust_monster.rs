@@ -5,7 +5,7 @@
 //! First strike
 //! Sacrifice an artifact: This creature gets +2/+0 until end of turn.
 // End of the generated card header.
-// Phase draft 79aad4216103: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 79aad4216103, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

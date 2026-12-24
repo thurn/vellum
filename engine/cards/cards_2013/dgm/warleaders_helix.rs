@@ -4,7 +4,7 @@
 //!
 //! Warleader's Helix deals 4 damage to any target and you gain 4 life.
 // End of the generated card header.
-// Phase draft be92e2910a45: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread be92e2910a45, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Lord of Chaos — At the beginning of combat on your turn, another target creature you control
 //! gains double strike until end of turn.
 // End of the generated card header.
-// Phase draft 5fb00f2ec677: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5fb00f2ec677, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

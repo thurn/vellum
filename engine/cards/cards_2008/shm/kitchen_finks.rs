@@ -6,7 +6,7 @@
 //! Persist (When this creature dies, if it had no -1/-1 counters on it, return it to the
 //! battlefield under its owner's control with a -1/-1 counter on it.)
 // End of the generated card header.
-// Phase draft dd6416638ab1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dd6416638ab1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

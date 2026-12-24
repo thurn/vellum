@@ -7,7 +7,7 @@
 //! {C}. This mana can't be spent to cast a nonartifact spell.")
 //! When this creature leaves the battlefield, sacrifice a Powerstone.
 // End of the generated card header.
-// Phase draft dab3a6f96d57: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dab3a6f96d57, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::POWERSTONE;

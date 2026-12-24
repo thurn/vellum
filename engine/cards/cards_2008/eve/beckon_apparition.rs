@@ -5,7 +5,7 @@
 //! Exile target card from a graveyard. Create a 1/1 white and black Spirit creature token with
 //! flying.
 // End of the generated card header.
-// Phase draft 246426def832: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 246426def832, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Beckon Apparition

@@ -5,7 +5,7 @@
 //! ({G/W} can be paid with either {G} or {W}.)
 //! When this creature dies, you may gain 3 life.
 // End of the generated card header.
-// Phase draft b7603b109619: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b7603b109619, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

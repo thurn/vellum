@@ -5,7 +5,7 @@
 //! Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
 //! When Sun Ce enters, you may return target creature to its owner's hand.
 // End of the generated card header.
-// Phase draft a1537447b8cb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a1537447b8cb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

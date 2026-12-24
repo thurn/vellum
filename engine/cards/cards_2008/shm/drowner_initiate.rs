@@ -4,7 +4,7 @@
 //!
 //! Whenever a player casts a blue spell, you may pay {1}. If you do, target player mills two cards.
 // End of the generated card header.
-// Phase draft 20e995171e70: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 20e995171e70, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

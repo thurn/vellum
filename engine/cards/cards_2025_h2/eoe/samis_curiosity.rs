@@ -5,7 +5,7 @@
 //! You gain 2 life. Create a Lander token. (It's an artifact with "{2}, {T}, Sacrifice this token:
 //! Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.")
 // End of the generated card header.
-// Phase draft b15722db72ea: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b15722db72ea, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::LANDER;

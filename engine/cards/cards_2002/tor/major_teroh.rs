@@ -5,7 +5,7 @@
 //! Flying
 //! {3}{W}{W}, Sacrifice Major Teroh: Exile all black creatures.
 // End of the generated card header.
-// Phase draft 13cf0b9c508a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 13cf0b9c508a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

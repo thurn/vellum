@@ -5,7 +5,7 @@
 //! {G}{U}: Target creature can't be blocked this turn. If that creature is a Snake, it gets +2/+2
 //! until end of turn.
 // End of the generated card header.
-// Phase draft 3fa5d6e39224: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3fa5d6e39224, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

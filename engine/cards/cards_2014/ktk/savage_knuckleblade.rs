@@ -6,7 +6,7 @@
 //! {2}{U}: Return this creature to its owner's hand.
 //! {R}: This creature gains haste until end of turn.
 // End of the generated card header.
-// Phase draft 808778bace7c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 808778bace7c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

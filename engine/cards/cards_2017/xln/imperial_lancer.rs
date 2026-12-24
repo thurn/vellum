@@ -4,7 +4,7 @@
 //!
 //! This creature has double strike as long as you control a Dinosaur.
 // End of the generated card header.
-// Phase draft fba709a8d036: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fba709a8d036, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

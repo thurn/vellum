@@ -5,7 +5,7 @@
 //! Destroy target creature or planeswalker. Create two Blood tokens. (They're artifacts with "{1},
 //! {T}, Discard a card, Sacrifice this token: Draw a card.")
 // End of the generated card header.
-// Phase draft fd2da86fdd8f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fd2da86fdd8f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::BLOOD;

@@ -5,7 +5,7 @@
 //! Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)
 //! This creature attacks each combat if able.
 // End of the generated card header.
-// Phase draft ef0359f08093: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ef0359f08093, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

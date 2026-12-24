@@ -5,7 +5,7 @@
 //! {5}{U}: Adapt 2. (If this creature has no +1/+1 counters on it, put two +1/+1 counters on it.)
 //! Each creature you control with a +1/+1 counter on it has flying.
 // End of the generated card header.
-// Phase draft d9d25ecada73: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d9d25ecada73, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

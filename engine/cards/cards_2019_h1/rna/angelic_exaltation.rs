@@ -5,7 +5,7 @@
 //! Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the
 //! number of creatures you control.
 // End of the generated card header.
-// Phase draft 01488f7c3c77: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 01488f7c3c77, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::attacks_alone(

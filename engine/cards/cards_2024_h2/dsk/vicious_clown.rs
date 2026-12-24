@@ -5,7 +5,7 @@
 //! Whenever another creature you control with power 2 or less enters, this creature gets +2/+0
 //! until end of turn.
 // End of the generated card header.
-// Phase draft 9359c342a761: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9359c342a761, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

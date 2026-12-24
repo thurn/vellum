@@ -4,7 +4,7 @@
 //!
 //! {T}: Destroy target Wall.
 // End of the generated card header.
-// Phase draft a2c54eb7d994: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a2c54eb7d994, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

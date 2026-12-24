@@ -6,7 +6,7 @@
 //! • Molten Rebuke deals 5 damage to target creature or planeswalker.
 //! • Destroy target Equipment.
 // End of the generated card header.
-// Phase draft 40ea39b8a370: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 40ea39b8a370, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

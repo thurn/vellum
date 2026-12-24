@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature deals combat damage to a player, that player mills that many cards.
 // End of the generated card header.
-// Phase draft 3998724818e1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3998724818e1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Whenever a creature an opponent controls dies, you may pay {1}. If you do, create a 1/1 white
 //! Spirit creature token with flying.
 // End of the generated card header.
-// Phase draft ffe2edf0bbee: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ffe2edf0bbee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Haunted Library

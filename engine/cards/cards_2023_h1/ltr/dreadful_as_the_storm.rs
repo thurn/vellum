@@ -4,7 +4,7 @@
 //!
 //! Target creature has base power and toughness 5/5 until end of turn. The Ring tempts you.
 // End of the generated card header.
-// Phase draft 69c15db8e240: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 69c15db8e240, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

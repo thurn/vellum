@@ -4,7 +4,7 @@
 //!
 //! {2}, Sacrifice a permanent: Return target creature to its owner's hand.
 // End of the generated card header.
-// Phase draft 3a1046efa27e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3a1046efa27e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

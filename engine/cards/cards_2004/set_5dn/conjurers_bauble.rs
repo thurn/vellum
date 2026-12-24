@@ -5,7 +5,7 @@
 //! {T}, Sacrifice this artifact: Put up to one target card from your graveyard on the bottom of
 //! your library. Draw a card.
 // End of the generated card header.
-// Phase draft 2151b06528db: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2151b06528db, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

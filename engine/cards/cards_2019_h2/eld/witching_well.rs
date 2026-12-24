@@ -6,7 +6,7 @@
 //! number of them on the bottom and the rest on top in any order.)
 //! {3}{U}, Sacrifice this artifact: Draw two cards.
 // End of the generated card header.
-// Phase draft 9c2faac43c97: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9c2faac43c97, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

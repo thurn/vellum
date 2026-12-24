@@ -4,7 +4,7 @@
 //!
 //! This creature has trample as long as you control a snow land.
 // End of the generated card header.
-// Phase draft d159b0fbe4e2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d159b0fbe4e2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

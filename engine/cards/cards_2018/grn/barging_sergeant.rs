@@ -6,7 +6,7 @@
 //! Mentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with
 //! lesser power.)
 // End of the generated card header.
-// Phase draft c545c101a31e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c545c101a31e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! When this creature dies, it deals damage equal to its power to target creature an opponent
 //! controls.
 // End of the generated card header.
-// Phase draft 3ce8afc622e3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3ce8afc622e3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

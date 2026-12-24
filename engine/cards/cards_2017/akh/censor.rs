@@ -5,7 +5,7 @@
 //! Counter target spell unless its controller pays {1}.
 //! Cycling {U} ({U}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft acaf27925149: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread acaf27925149, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

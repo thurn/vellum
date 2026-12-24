@@ -4,7 +4,7 @@
 //!
 //! Whenever a creature an opponent controls becomes tapped, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft 4a9ef4fa8872: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4a9ef4fa8872, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::becomes_tapped(vellum_card::Subject::A(Filter::All(&[

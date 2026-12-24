@@ -7,7 +7,7 @@
 //! {3}{R}{G}{G}, {T}, Sacrifice this land: Destroy target land. Create a 4/4 green Troll Warrior
 //! creature token with trample.
 // End of the generated card header.
-// Phase draft f440e7c76980: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f440e7c76980, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Gnottvold Slumbermound

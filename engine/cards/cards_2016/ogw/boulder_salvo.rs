@@ -6,7 +6,7 @@
 //! spell this turn.)
 //! Boulder Salvo deals 4 damage to target creature.
 // End of the generated card header.
-// Phase draft d9f1772a4b06: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d9f1772a4b06, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

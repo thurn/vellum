@@ -7,7 +7,7 @@
 //! Any number of target nonland permanents you control phase out. (Treat them and anything attached
 //! to them as though they don't exist until your next turn.)
 // End of the generated card header.
-// Phase draft b9bdfab46464: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b9bdfab46464, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

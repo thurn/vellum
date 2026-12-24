@@ -6,7 +6,7 @@
 //! When this Aura enters, draw two cards, then discard a card.
 //! Enchanted creature gets +1/+1 and has flying.
 // End of the generated card header.
-// Phase draft ee039da2866e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ee039da2866e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

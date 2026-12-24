@@ -6,7 +6,7 @@
 //! When this land enters, you gain 2 life.
 //! {T}: Add {W}.
 // End of the generated card header.
-// Phase draft 5acd95bcef5c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5acd95bcef5c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

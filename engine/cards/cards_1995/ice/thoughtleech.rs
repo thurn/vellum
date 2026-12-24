@@ -4,7 +4,7 @@
 //!
 //! Whenever an Island an opponent controls becomes tapped, you may gain 1 life.
 // End of the generated card header.
-// Phase draft f8d9e0d603b6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f8d9e0d603b6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::becomes_tapped(vellum_card::Subject::A(Filter::All(&[

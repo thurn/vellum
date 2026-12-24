@@ -5,7 +5,7 @@
 //! Flying (This creature can't be blocked except by creatures with flying or reach.)
 //! When this creature enters, it deals 4 damage to target tapped creature an opponent controls.
 // End of the generated card header.
-// Phase draft 0af9923a5bd7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0af9923a5bd7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

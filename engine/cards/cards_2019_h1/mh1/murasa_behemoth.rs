@@ -5,7 +5,7 @@
 //! Trample
 //! This creature gets +3/+3 as long as there is a land card in your graveyard.
 // End of the generated card header.
-// Phase draft fba2797706b6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fba2797706b6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

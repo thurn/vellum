@@ -6,7 +6,7 @@
 //! (You still pay its costs. You can play a land this way only if you have an available land play
 //! remaining.)
 // End of the generated card header.
-// Phase draft d6bb573eca39: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d6bb573eca39, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

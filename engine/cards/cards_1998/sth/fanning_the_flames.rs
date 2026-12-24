@@ -6,7 +6,7 @@
 //! your hand as it resolves.)
 //! Fanning the Flames deals X damage to any target.
 // End of the generated card header.
-// Phase draft bc0374e52619: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bc0374e52619, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

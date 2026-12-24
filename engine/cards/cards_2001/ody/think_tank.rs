@@ -5,7 +5,7 @@
 //! At the beginning of your upkeep, surveil 1. (Look at the top card of your library. You may put
 //! that card into your graveyard.)
 // End of the generated card header.
-// Phase draft 38b57a82b3f6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 38b57a82b3f6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

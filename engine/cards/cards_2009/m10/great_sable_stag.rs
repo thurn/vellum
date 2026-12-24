@@ -6,7 +6,7 @@
 //! Protection from blue and from black (This creature can't be blocked, targeted, dealt damage, or
 //! enchanted by anything blue or black.)
 // End of the generated card header.
-// Phase draft a8b89e88d4ce: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a8b89e88d4ce, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

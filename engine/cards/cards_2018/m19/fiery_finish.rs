@@ -4,7 +4,7 @@
 //!
 //! Fiery Finish deals 7 damage to target creature.
 // End of the generated card header.
-// Phase draft 8cddb83a0bae: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8cddb83a0bae, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

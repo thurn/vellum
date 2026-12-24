@@ -5,7 +5,7 @@
 //! Whenever another artifact you control enters, create a 2/2 colorless Robot artifact creature
 //! token. This ability triggers only once each turn.
 // End of the generated card header.
-// Phase draft 963a34467798: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 963a34467798, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Mechan Assembler

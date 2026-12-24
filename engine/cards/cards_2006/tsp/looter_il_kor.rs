@@ -5,7 +5,7 @@
 //! Shadow (This creature can block or be blocked by only creatures with shadow.)
 //! Whenever this creature deals damage to an opponent, draw a card, then discard a card.
 // End of the generated card header.
-// Phase draft 88878ab2695c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 88878ab2695c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

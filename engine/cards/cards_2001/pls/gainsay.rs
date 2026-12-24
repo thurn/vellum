@@ -4,7 +4,7 @@
 //!
 //! Counter target blue spell.
 // End of the generated card header.
-// Phase draft 63584a3fdca6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 63584a3fdca6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

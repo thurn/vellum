@@ -5,7 +5,7 @@
 //! {1}{R}, Sacrifice another creature: Tymaret deals 2 damage to target player or planeswalker.
 //! {1}{B}, Sacrifice a creature: Return this card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 111912cbbb9d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 111912cbbb9d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

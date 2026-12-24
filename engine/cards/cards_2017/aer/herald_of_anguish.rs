@@ -8,7 +8,7 @@
 //! At the beginning of your end step, each opponent discards a card.
 //! {1}{B}, Sacrifice an artifact: Target creature gets -2/-2 until end of turn.
 // End of the generated card header.
-// Phase draft 71b46dc3cd01: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 71b46dc3cd01, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

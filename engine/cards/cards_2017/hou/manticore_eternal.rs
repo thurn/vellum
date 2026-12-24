@@ -5,7 +5,7 @@
 //! Afflict 3 (Whenever this creature becomes blocked, defending player loses 3 life.)
 //! This creature attacks each combat if able.
 // End of the generated card header.
-// Phase draft d12d1061e2b6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d12d1061e2b6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

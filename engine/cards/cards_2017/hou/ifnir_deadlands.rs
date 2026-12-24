@@ -7,7 +7,7 @@
 //! {2}{B}{B}, {T}, Sacrifice a Desert: Put two -1/-1 counters on target creature an opponent
 //! controls. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 489c524a622b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 489c524a622b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

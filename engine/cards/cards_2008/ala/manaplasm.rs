@@ -5,7 +5,7 @@
 //! Whenever you cast a spell, this creature gets +X/+X until end of turn, where X is that spell's
 //! mana value.
 // End of the generated card header.
-// Phase draft 7470e22771d0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7470e22771d0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

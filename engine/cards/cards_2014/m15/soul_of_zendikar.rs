@@ -6,7 +6,7 @@
 //! {3}{G}{G}: Create a 3/3 green Beast creature token.
 //! {3}{G}{G}, Exile this card from your graveyard: Create a 3/3 green Beast creature token.
 // End of the generated card header.
-// Phase draft 827afc11625f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 827afc11625f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Soul of Zendikar

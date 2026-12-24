@@ -12,7 +12,7 @@
 //! Target creature gains indestructible until end of turn. (Then exile this card. You may cast the
 //! creature later from exile.)
 // End of the generated card header.
-// Phase draft 4c688c8ccf37: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4c688c8ccf37, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

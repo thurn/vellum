@@ -5,7 +5,7 @@
 //! Bot Bashing Time deals 6 damage to target creature. If that creature would die this turn, exile
 //! it instead.
 // End of the generated card header.
-// Phase draft bd0cde0afaee: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bd0cde0afaee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

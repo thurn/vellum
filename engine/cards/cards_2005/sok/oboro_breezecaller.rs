@@ -5,7 +5,7 @@
 //! Flying
 //! {2}, Return a land you control to its owner's hand: Untap target land.
 // End of the generated card header.
-// Phase draft 80d275c18466: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 80d275c18466, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

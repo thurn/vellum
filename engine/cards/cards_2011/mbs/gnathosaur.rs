@@ -4,7 +4,7 @@
 //!
 //! Sacrifice an artifact: This creature gains trample until end of turn.
 // End of the generated card header.
-// Phase draft 4ce9b9f56080: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4ce9b9f56080, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

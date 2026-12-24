@@ -5,7 +5,7 @@
 //! Flying
 //! Whenever this creature deals combat damage to an opponent, target player mills four cards.
 // End of the generated card header.
-// Phase draft 3405b1c70f25: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3405b1c70f25, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

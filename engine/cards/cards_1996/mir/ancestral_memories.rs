@@ -5,7 +5,7 @@
 //! Look at the top seven cards of your library. Put two of them into your hand and the rest into
 //! your graveyard.
 // End of the generated card header.
-// Phase draft 3427e2cad87b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3427e2cad87b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

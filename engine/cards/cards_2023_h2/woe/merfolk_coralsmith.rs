@@ -5,7 +5,7 @@
 //! {1}: This creature gets +1/-1 until end of turn.
 //! When this creature dies, scry 2.
 // End of the generated card header.
-// Phase draft f3f4df62c936: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f3f4df62c936, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

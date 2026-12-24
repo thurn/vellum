@@ -7,7 +7,7 @@
 //! Target creature gets +5/+5 and gains shroud until end of turn. (It can't be the target of spells
 //! or abilities.)
 // End of the generated card header.
-// Phase draft cb3977d0627b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cb3977d0627b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

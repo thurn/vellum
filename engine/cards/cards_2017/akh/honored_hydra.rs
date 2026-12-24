@@ -6,7 +6,7 @@
 //! Embalm {3}{G} ({3}{G}, Exile this card from your graveyard: Create a token that's a copy of it,
 //! except it's a white Zombie Snake Hydra with no mana cost. Embalm only as a sorcery.)
 // End of the generated card header.
-// Phase draft 2bdd7ce8d07a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2bdd7ce8d07a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

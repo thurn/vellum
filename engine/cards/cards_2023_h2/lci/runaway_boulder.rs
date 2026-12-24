@@ -6,7 +6,7 @@
 //! When this artifact enters, it deals 6 damage to target creature an opponent controls.
 //! Cycling {2} ({2}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft e7e5398eb312: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e7e5398eb312, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

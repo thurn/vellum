@@ -4,7 +4,7 @@
 //!
 //! Sacrifice a creature: This creature gets +2/+2 until end of turn.
 // End of the generated card header.
-// Phase draft 5c5b27b1cab8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5c5b27b1cab8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

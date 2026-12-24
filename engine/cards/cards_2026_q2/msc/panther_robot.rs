@@ -5,7 +5,7 @@
 //! Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
 //! Reach, trample
 // End of the generated card header.
-// Phase draft aee2a2f5da40: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aee2a2f5da40, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

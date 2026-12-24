@@ -5,7 +5,7 @@
 //! Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
 //! You draw three cards and gain 3 life.
 // End of the generated card header.
-// Phase draft 975ddc1b759a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 975ddc1b759a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

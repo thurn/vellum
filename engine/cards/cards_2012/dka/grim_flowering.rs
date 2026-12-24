@@ -4,7 +4,7 @@
 //!
 //! Draw a card for each creature card in your graveyard.
 // End of the generated card header.
-// Phase draft 14263eda41a3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 14263eda41a3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

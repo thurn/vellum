@@ -5,7 +5,7 @@
 //! Whenever this creature becomes tapped, you may pay {1}{U}. If you do, return target permanent to
 //! its owner's hand.
 // End of the generated card header.
-// Phase draft 3c7378d4d55a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3c7378d4d55a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

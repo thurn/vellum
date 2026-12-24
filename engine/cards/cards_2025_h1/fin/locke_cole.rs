@@ -5,7 +5,7 @@
 //! Deathtouch, lifelink
 //! Whenever Locke Cole deals combat damage to a player, draw a card, then discard a card.
 // End of the generated card header.
-// Phase draft c44d61c88c62: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c44d61c88c62, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

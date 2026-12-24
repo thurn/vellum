@@ -5,7 +5,7 @@
 //! Enchant land
 //! You control enchanted land.
 // End of the generated card header.
-// Phase draft 832748469751: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 832748469751, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

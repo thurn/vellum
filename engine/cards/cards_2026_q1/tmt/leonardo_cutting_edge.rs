@@ -7,7 +7,7 @@
 //! Lifelink
 //! Whenever you gain life, put a +1/+1 counter on Leonardo.
 // End of the generated card header.
-// Phase draft a3c9288d7800: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a3c9288d7800, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

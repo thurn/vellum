@@ -6,7 +6,7 @@
 //! Whenever you expend 4, this creature deals 2 damage to each opponent. (You expend 4 as you spend
 //! your fourth total mana to cast spells during a turn.)
 // End of the generated card header.
-// Phase draft fc5b9367c090: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fc5b9367c090, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

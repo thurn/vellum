@@ -5,7 +5,7 @@
 //! When this creature enters, search your library for a creature card with power 2 or less, reveal
 //! it, put it into your hand, then shuffle.
 // End of the generated card header.
-// Phase draft 896459fb9af5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 896459fb9af5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

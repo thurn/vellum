@@ -4,7 +4,7 @@
 //!
 //! Afflict 1 (Whenever this creature becomes blocked, defending player loses 1 life.)
 // End of the generated card header.
-// Phase draft 70e15b969e29: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 70e15b969e29, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

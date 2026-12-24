@@ -5,7 +5,7 @@
 //! {G}: Target creature loses flying until end of turn.
 //! Sacrifice this enchantment: It deals 2 damage to each creature with flying.
 // End of the generated card header.
-// Phase draft c5e2421587e3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c5e2421587e3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

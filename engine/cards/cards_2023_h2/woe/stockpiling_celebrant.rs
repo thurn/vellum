@@ -5,7 +5,7 @@
 //! When this creature enters, you may return another target nonland permanent you control to its
 //! owner's hand. If you do, scry 2.
 // End of the generated card header.
-// Phase draft c1967427a09e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c1967427a09e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

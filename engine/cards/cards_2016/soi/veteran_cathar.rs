@@ -4,7 +4,7 @@
 //!
 //! {3}{W}: Target Human gains double strike until end of turn.
 // End of the generated card header.
-// Phase draft 2a3a8a983267: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2a3a8a983267, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

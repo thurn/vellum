@@ -7,7 +7,7 @@
 //! the form of poison counters.)
 //! Sacrifice a creature: This creature gets +1/+1 until end of turn.
 // End of the generated card header.
-// Phase draft 8deca394aced: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8deca394aced, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

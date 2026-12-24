@@ -6,7 +6,7 @@
 //! Enchanted creature has intimidate. (It can't be blocked except by artifact creatures and/or
 //! creatures that share a color with it.)
 // End of the generated card header.
-// Phase draft c625e961a8d4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c625e961a8d4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

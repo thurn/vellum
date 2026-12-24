@@ -7,7 +7,7 @@
 //! Lifelink (Damage dealt by this creature also causes you to gain that much life.)
 //! Whenever you gain life, draw a card.
 // End of the generated card header.
-// Phase draft 4465a15f6ce2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4465a15f6ce2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

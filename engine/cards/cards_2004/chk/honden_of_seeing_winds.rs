@@ -4,7 +4,7 @@
 //!
 //! At the beginning of your upkeep, draw a card for each Shrine you control.
 // End of the generated card header.
-// Phase draft 6b99651d8b71: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6b99651d8b71, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

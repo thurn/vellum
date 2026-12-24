@@ -6,7 +6,7 @@
 //! Whenever this creature deals combat damage to a player, that player discards a card at random.
 //! {B}: Regenerate this creature.
 // End of the generated card header.
-// Phase draft a61d0c23e768: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a61d0c23e768, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

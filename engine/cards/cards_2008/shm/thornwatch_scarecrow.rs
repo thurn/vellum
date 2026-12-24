@@ -6,7 +6,7 @@
 //! in the form of -1/-1 counters.)
 //! This creature has vigilance as long as you control a white creature.
 // End of the generated card header.
-// Phase draft 17e2dba6b958: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 17e2dba6b958, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

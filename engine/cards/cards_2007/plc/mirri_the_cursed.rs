@@ -5,7 +5,7 @@
 //! Flying, first strike, haste
 //! Whenever Mirri deals combat damage to a creature, put a +1/+1 counter on Mirri.
 // End of the generated card header.
-// Phase draft c7f455b76f20: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c7f455b76f20, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

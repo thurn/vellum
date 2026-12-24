@@ -9,7 +9,7 @@
 //!
 //! Create a 4/4 white and blue Sphinx creature token with flying and vigilance.
 // End of the generated card header.
-// Phase draft 2d92d4a2335b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2d92d4a2335b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Warrant // Warden

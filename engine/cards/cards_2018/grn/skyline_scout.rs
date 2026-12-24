@@ -5,7 +5,7 @@
 //! Whenever this creature attacks, you may pay {1}{W}. If you do, it gains flying until end of
 //! turn.
 // End of the generated card header.
-// Phase draft 58d2527da55a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 58d2527da55a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

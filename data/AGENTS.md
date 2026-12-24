@@ -107,7 +107,7 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   `just card ingest --crate <name>` writes the files of the cards with a
   complete draft that pass the landing rule and writes its report to
   `$VELLUM_CACHE/phase/ingest-<crates>.json`. `just card recall` drafts every
-  file that carries the `// Phase draft` line again after the translator or the
+  file whose `// Provisional` line says `unread` again after the translator or the
   pin changes, rewrites or withdraws the ones nobody edited, and writes
   `$VELLUM_CACHE/phase/recall.json`.
 - `rulings-groups.json`: Scryfall rulings of marked card files (drafts nobody

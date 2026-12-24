@@ -6,7 +6,7 @@
 //! Whenever you cast a Spirit or Arcane spell, create a 3/3 white Spirit creature token with
 //! flying.
 // End of the generated card header.
-// Phase draft 6870d07d2199: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6870d07d2199, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Oyobi, Who Split the Heavens

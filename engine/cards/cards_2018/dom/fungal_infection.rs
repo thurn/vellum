@@ -4,7 +4,7 @@
 //!
 //! Target creature gets -1/-1 until end of turn. Create a 1/1 green Saproling creature token.
 // End of the generated card header.
-// Phase draft d9e1c9c3c297: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d9e1c9c3c297, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Fungal Infection

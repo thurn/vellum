@@ -4,7 +4,7 @@
 //!
 //! {T}, Sacrifice this creature: It deals damage equal to its power to any target.
 // End of the generated card header.
-// Phase draft 417567be88b4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 417567be88b4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

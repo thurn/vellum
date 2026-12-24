@@ -4,7 +4,7 @@
 //!
 //! {B/G}{B/G}: Exile target card from a graveyard. You gain 1 life.
 // End of the generated card header.
-// Phase draft 53fb7a5dda56: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 53fb7a5dda56, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

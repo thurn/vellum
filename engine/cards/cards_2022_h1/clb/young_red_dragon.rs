@@ -10,7 +10,7 @@
 //!
 //! Create a Treasure token. (Then exile this card. You may cast the creature later from exile.)
 // End of the generated card header.
-// Phase draft 7b64b1935599: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7b64b1935599, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

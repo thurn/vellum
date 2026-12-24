@@ -6,7 +6,7 @@
 //! Sacrifice this token: You gain 3 life.")
 //! Sacrifice two Foods: Draw a card.
 // End of the generated card header.
-// Phase draft b8c20170e749: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b8c20170e749, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

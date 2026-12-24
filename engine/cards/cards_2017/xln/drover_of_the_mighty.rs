@@ -5,7 +5,7 @@
 //! This creature gets +2/+2 as long as you control a Dinosaur.
 //! {T}: Add one mana of any color.
 // End of the generated card header.
-// Phase draft 7a513b7e6c5a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7a513b7e6c5a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

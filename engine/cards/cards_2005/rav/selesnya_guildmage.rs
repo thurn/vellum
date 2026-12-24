@@ -5,7 +5,7 @@
 //! {3}{G}: Create a 1/1 green Saproling creature token.
 //! {3}{W}: Creatures you control get +1/+1 until end of turn.
 // End of the generated card header.
-// Phase draft 2e582b2d2b4a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2e582b2d2b4a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Selesnya Guildmage

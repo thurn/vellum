@@ -6,7 +6,7 @@
 //! {T}: This creature deals 1 damage to each opponent.
 //! Whenever you cast a multicolored spell, untap this creature.
 // End of the generated card header.
-// Phase draft c158bc1bda79: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c158bc1bda79, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

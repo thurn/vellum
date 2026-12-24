@@ -6,7 +6,7 @@
 //! When this creature enters, if you control a black permanent, target player loses 2 life and you
 //! gain 2 life.
 // End of the generated card header.
-// Phase draft d7042444ae67: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d7042444ae67, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

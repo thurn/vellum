@@ -4,7 +4,7 @@
 //!
 //! {B}, Pay 2 life: Draw a card.
 // End of the generated card header.
-// Phase draft cf6cd6bf88f9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cf6cd6bf88f9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

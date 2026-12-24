@@ -6,7 +6,7 @@
 //! {3}{R}, Sacrifice a land: This creature deals 2 damage to target player or planeswalker.
 //! {3}{G}: Target creature gets +2/+2 until end of turn.
 // End of the generated card header.
-// Phase draft 65405833517f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 65405833517f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

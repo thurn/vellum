@@ -5,7 +5,7 @@
 //! When Oath of Ajani enters, put a +1/+1 counter on each creature you control.
 //! Planeswalker spells you cast cost {1} less to cast.
 // End of the generated card header.
-// Phase draft 4b0e9bd0ec31: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4b0e9bd0ec31, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

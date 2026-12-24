@@ -5,7 +5,7 @@
 //! Reach (This creature can block creatures with flying.)
 //! {5}: This creature deals 2 damage to each opponent. Create a 2/2 red Soldier creature token.
 // End of the generated card header.
-// Phase draft 38ed6b4bc1d7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 38ed6b4bc1d7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Fire Nation Archers

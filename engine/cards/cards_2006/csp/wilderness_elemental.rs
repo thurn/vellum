@@ -5,7 +5,7 @@
 //! Trample
 //! Wilderness Elemental's power is equal to the number of nonbasic lands your opponents control.
 // End of the generated card header.
-// Phase draft 922f1f1280ea: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 922f1f1280ea, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

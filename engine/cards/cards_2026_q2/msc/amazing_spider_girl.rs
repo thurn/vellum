@@ -6,7 +6,7 @@
 //! control to its owner's hand.)
 //! Flying, vigilance
 // End of the generated card header.
-// Phase draft 6e079d6cba07: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6e079d6cba07, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! Megamorph {4}{R}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up
 //! any time for its megamorph cost and put a +1/+1 counter on it.)
 // End of the generated card header.
-// Phase draft 8212fd4e1757: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8212fd4e1757, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

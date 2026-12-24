@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, target opponent creates a 4/4 black Horror creature token.
 // End of the generated card header.
-// Phase draft f9e58f46428e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f9e58f46428e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Hunted Lammasu

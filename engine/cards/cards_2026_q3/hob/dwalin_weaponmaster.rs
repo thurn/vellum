@@ -6,7 +6,7 @@
 //! Whenever Dwalin enters or attacks, put a hone counter on each Equipment you control. (Each hone
 //! counter on an Equipment grants +1/+0 to equipped creature.)
 // End of the generated card header.
-// Phase draft ec8cd02aafca: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ec8cd02aafca, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = add_counters(

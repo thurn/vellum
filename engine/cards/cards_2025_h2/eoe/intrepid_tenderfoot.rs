@@ -4,7 +4,7 @@
 //!
 //! {3}: Put a +1/+1 counter on this creature. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 74e4c1cd4a0c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 74e4c1cd4a0c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

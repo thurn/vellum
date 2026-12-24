@@ -4,7 +4,7 @@
 //!
 //! Destroy all Forests.
 // End of the generated card header.
-// Phase draft 04d204b817ae: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 04d204b817ae, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

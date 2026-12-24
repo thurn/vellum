@@ -5,7 +5,7 @@
 //! When this creature enters, create three 1/1 white Kithkin Soldier creature tokens.
 //! {G}, Sacrifice a Kithkin: You gain 1 life.
 // End of the generated card header.
-// Phase draft 635b48d3b678: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 635b48d3b678, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Guardian of Cloverdell

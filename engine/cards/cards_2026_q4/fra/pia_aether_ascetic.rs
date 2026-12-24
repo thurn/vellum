@@ -5,7 +5,7 @@
 //! When Pia enters, you may discard a card. If you do, search your library for an enchantment card,
 //! reveal it, put it into your hand, then shuffle.
 // End of the generated card header.
-// Phase draft 89f747b868fe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 89f747b868fe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

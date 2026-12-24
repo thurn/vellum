@@ -5,7 +5,7 @@
 //! When this enchantment enters, exile target nonland permanent an opponent controls with mana
 //! value 2 or less until this enchantment leaves the battlefield.
 // End of the generated card header.
-// Phase draft 4a1b4abe68e9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4a1b4abe68e9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

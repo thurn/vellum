@@ -4,7 +4,7 @@
 //!
 //! {2}{G}: This creature gets +3/+3 until end of turn. Activate only once each turn.
 // End of the generated card header.
-// Phase draft 34e96169ee52: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 34e96169ee52, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

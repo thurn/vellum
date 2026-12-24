@@ -5,7 +5,7 @@
 //! {W}, {T}: Prevent the next 1 damage that would be dealt to any target this turn.
 //! {U}, {T}: Target creature gains flying until end of turn.
 // End of the generated card header.
-// Phase draft a2b67c6b0c37: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a2b67c6b0c37, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

@@ -4,7 +4,7 @@
 //!
 //! Destroy target artifact or enchantment. You gain 4 life.
 // End of the generated card header.
-// Phase draft 0a715f00107a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0a715f00107a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

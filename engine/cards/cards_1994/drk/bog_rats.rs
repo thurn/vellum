@@ -4,7 +4,7 @@
 //!
 //! This creature can't be blocked by Walls.
 // End of the generated card header.
-// Phase draft 416f3a72fc30: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 416f3a72fc30, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

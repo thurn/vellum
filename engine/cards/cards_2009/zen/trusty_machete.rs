@@ -5,7 +5,7 @@
 //! Equipped creature gets +2/+1.
 //! Equip {2}
 // End of the generated card header.
-// Phase draft 58720db30caa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 58720db30caa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

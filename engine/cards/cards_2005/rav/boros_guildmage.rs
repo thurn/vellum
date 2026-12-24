@@ -5,7 +5,7 @@
 //! {1}{R}: Target creature gains haste until end of turn.
 //! {1}{W}: Target creature gains first strike until end of turn.
 // End of the generated card header.
-// Phase draft 613b3f7c3d92: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 613b3f7c3d92, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Ward {2}
 //! At the beginning of your first main phase, add {G}{G}.
 // End of the generated card header.
-// Phase draft 73562f8cbabe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 73562f8cbabe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Trample
 //! When Child of Alara dies, destroy all nonland permanents. They can't be regenerated.
 // End of the generated card header.
-// Phase draft 987580170612: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 987580170612, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

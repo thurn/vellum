@@ -5,7 +5,7 @@
 //! Reach (This creature can block creatures with flying.)
 //! {2}{G}: This creature deals 1 damage to target creature with flying.
 // End of the generated card header.
-// Phase draft 5b3edb4b8e8e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5b3edb4b8e8e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

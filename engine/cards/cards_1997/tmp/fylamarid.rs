@@ -6,7 +6,7 @@
 //! This creature can't be blocked by blue creatures.
 //! {U}: Target creature becomes blue until end of turn.
 // End of the generated card header.
-// Phase draft ef8baf1cf457: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ef8baf1cf457, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

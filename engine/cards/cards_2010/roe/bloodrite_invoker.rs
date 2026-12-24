@@ -4,7 +4,7 @@
 //!
 //! {8}: Target player loses 3 life and you gain 3 life.
 // End of the generated card header.
-// Phase draft 1e418e9126bd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1e418e9126bd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

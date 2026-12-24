@@ -4,7 +4,7 @@
 //!
 //! Other creatures you control get +1/+0 as long as you control an Equipment.
 // End of the generated card header.
-// Phase draft 8e1b4877113e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8e1b4877113e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

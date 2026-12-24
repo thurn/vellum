@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +3/+3 and has haste.
 // End of the generated card header.
-// Phase draft 1768abacea2d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1768abacea2d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

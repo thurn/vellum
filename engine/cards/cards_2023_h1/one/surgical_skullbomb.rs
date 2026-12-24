@@ -6,7 +6,7 @@
 //! {2}{U}, Sacrifice this artifact: Return target creature to its owner's hand. Draw a card.
 //! Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 24a93cf75b12: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 24a93cf75b12, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

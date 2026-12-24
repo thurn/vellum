@@ -5,7 +5,7 @@
 //! Rally — Whenever this creature or another Ally you control enters, creatures you control gain
 //! lifelink until end of turn.
 // End of the generated card header.
-// Phase draft a9f2f92dcf96: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a9f2f92dcf96, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

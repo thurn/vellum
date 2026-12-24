@@ -5,7 +5,7 @@
 //! ({T}: Add {B} or {R}.)
 //! As this land enters, you may pay 2 life. If you don't, it enters tapped.
 // End of the generated card header.
-// Phase draft 79cbb938e17c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 79cbb938e17c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

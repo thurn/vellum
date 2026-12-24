@@ -6,7 +6,7 @@
 //! your opponents control.)
 //! Equip {3}
 // End of the generated card header.
-// Phase draft 42a75b622ef8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 42a75b622ef8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

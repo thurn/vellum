@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast an Elf spell, you may create a 1/1 green Elf Warrior creature token.
 // End of the generated card header.
-// Phase draft ebbd3f9a35af: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ebbd3f9a35af, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Lys Alana Huntmaster

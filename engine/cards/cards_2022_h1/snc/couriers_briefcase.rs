@@ -6,7 +6,7 @@
 //! {T}, Sacrifice this artifact: Add one mana of any color.
 //! {W}{U}{B}{R}{G}, {T}, Sacrifice this artifact: Draw three cards.
 // End of the generated card header.
-// Phase draft 3eaf1cd47d29: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3eaf1cd47d29, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Courier's Briefcase

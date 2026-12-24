@@ -5,7 +5,7 @@
 //! When this creature dies, you gain 3 life.
 //! Whenever a player casts a white spell, you may pay {1}. If you do, you gain 1 life.
 // End of the generated card header.
-// Phase draft 65ea48b60deb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 65ea48b60deb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

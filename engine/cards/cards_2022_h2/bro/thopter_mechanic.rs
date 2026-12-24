@@ -5,7 +5,7 @@
 //! Whenever you draw your second card each turn, put a +1/+1 counter on this creature.
 //! When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying.
 // End of the generated card header.
-// Phase draft 3e2046dbaf56: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3e2046dbaf56, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Thopter Mechanic

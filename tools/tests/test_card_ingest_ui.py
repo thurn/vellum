@@ -324,8 +324,7 @@ def test_update_names_the_drafts_to_leave_out(
     files = {}
     for name, line in (
         ("Kept Bear", "// Provisional (unread 0123456789ab, proof): x\n"),
-        # The line that ingest wrote before 2026-12-24.
-        ("Æther Bear", "// Phase draft 0123456789ab: x\n"),
+        ("Æther Bear", "// Provisional (unread 0123456789ab, ui): x\n"),
         ("Seen", "// Provisional (sampled): x\n"),
         ("Unseen", "// Provisional (proof, ui): x\n"),
         ("Weak", "// Provisional (proof): x\n"),

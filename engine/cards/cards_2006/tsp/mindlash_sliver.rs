@@ -4,7 +4,7 @@
 //!
 //! All Slivers have "{1}, Sacrifice this permanent: Each player discards a card."
 // End of the generated card header.
-// Phase draft c78e30385975: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c78e30385975, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

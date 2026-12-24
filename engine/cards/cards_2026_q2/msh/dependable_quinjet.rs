@@ -7,7 +7,7 @@
 //! Crew 4 (Tap any number of creatures you control with total power 4 or more: This Vehicle becomes
 //! an artifact creature until end of turn.)
 // End of the generated card header.
-// Phase draft 117b971dfac7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 117b971dfac7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Protection from creatures
 // End of the generated card header.
-// Phase draft fa5b278e6676: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fa5b278e6676, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

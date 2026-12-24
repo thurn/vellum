@@ -5,7 +5,7 @@
 //! Destroy target creature.
 //! All creatures get -3/-3 until end of turn.
 // End of the generated card header.
-// Phase draft 027b64758275: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 027b64758275, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

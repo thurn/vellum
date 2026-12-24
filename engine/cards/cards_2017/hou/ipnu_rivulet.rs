@@ -7,7 +7,7 @@
 //! {1}{U}, {T}, Sacrifice a Desert: Target player mills four cards. (They put the top four cards of
 //! their library into their graveyard.)
 // End of the generated card header.
-// Phase draft 0d1dc1621632: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0d1dc1621632, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

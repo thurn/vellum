@@ -4,7 +4,7 @@
 //!
 //! Sacrifice an enchantment: This creature gets +2/+2 until end of turn.
 // End of the generated card header.
-// Phase draft ae8e922e5262: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ae8e922e5262, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

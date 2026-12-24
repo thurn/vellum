@@ -6,7 +6,7 @@
 //! activating mana abilities pays for {1}.)
 //! Target creature gets -X/-X until end of turn. You gain X life.
 // End of the generated card header.
-// Phase draft 12706540b6b4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 12706540b6b4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

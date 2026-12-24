@@ -5,7 +5,7 @@
 //! Flying, ward {3}
 //! Architect of Deception — When this creature enters, draw three cards.
 // End of the generated card header.
-// Phase draft 412efec76deb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 412efec76deb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

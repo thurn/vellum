@@ -7,7 +7,7 @@
 //! Equipped creature gets +0/+2 and has vigilance.
 //! Equip {3} ({3}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Phase draft ba5fe9bbb36a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ba5fe9bbb36a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

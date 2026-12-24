@@ -5,7 +5,7 @@
 //! Landfall — Whenever a land you control enters, target player mills three cards. (They put the
 //! top three cards of their library into their graveyard.)
 // End of the generated card header.
-// Phase draft bf90e5ff5514: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bf90e5ff5514, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

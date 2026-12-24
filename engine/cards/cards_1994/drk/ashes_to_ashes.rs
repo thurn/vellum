@@ -4,7 +4,7 @@
 //!
 //! Exile two target nonartifact creatures. Ashes to Ashes deals 5 damage to you.
 // End of the generated card header.
-// Phase draft d309faf174f4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d309faf174f4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

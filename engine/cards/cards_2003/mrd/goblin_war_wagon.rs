@@ -5,7 +5,7 @@
 //! This creature doesn't untap during your untap step.
 //! At the beginning of your upkeep, you may pay {2}. If you do, untap this creature.
 // End of the generated card header.
-// Phase draft 13acc73c79f5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 13acc73c79f5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

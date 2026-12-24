@@ -4,7 +4,7 @@
 //!
 //! Put target creature into its owner's library second from the top.
 // End of the generated card header.
-// Phase draft df7f0e2811f3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread df7f0e2811f3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

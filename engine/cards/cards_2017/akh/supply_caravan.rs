@@ -5,7 +5,7 @@
 //! When this creature enters, if you control a tapped creature, create a 1/1 white Warrior creature
 //! token with vigilance.
 // End of the generated card header.
-// Phase draft ed2534ea5088: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ed2534ea5088, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Supply Caravan

@@ -6,7 +6,7 @@
 //! Menace
 //! Whenever another nontoken creature you control dies, you draw a card and lose 1 life.
 // End of the generated card header.
-// Phase draft b2f7a1e6c9fd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b2f7a1e6c9fd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

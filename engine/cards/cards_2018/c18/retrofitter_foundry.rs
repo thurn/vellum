@@ -7,7 +7,7 @@
 //! {1}, {T}, Sacrifice a Servo: Create a 1/1 colorless Thopter artifact creature token with flying.
 //! {T}, Sacrifice a Thopter: Create a 4/4 colorless Construct artifact creature token.
 // End of the generated card header.
-// Phase draft 6f2baf38f91b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6f2baf38f91b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Retrofitter Foundry

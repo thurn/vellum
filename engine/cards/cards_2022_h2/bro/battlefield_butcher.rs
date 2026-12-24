@@ -5,7 +5,7 @@
 //! {5}, {T}: Each opponent loses 2 life. This ability costs {1} less to activate for each creature
 //! card in your graveyard.
 // End of the generated card header.
-// Phase draft af93b5ccfe84: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread af93b5ccfe84, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

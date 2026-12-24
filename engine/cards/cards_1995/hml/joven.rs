@@ -4,7 +4,7 @@
 //!
 //! {R}{R}{R}, {T}: Destroy target noncreature artifact.
 // End of the generated card header.
-// Phase draft 9d14f64c6df4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9d14f64c6df4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

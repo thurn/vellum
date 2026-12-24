@@ -6,7 +6,7 @@
 //! This land enters tapped.
 //! Cycling {2} ({2}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft 49b5479f1603: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 49b5479f1603, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

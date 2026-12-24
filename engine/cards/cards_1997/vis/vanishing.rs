@@ -6,7 +6,7 @@
 //! {U}{U}: Enchanted creature phases out. (While it's phased out, it's treated as though it doesn't
 //! exist. It phases in before its controller untaps during their next untap step.)
 // End of the generated card header.
-// Phase draft 0d287898ccf6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0d287898ccf6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

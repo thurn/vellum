@@ -5,7 +5,7 @@
 //! Feed the Flames deals 5 damage to target creature. If that creature would die this turn, exile
 //! it instead.
 // End of the generated card header.
-// Phase draft abb11bb9c5f3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread abb11bb9c5f3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

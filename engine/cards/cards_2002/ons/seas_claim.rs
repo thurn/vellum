@@ -5,7 +5,7 @@
 //! Enchant land (Target a land as you cast this. This card enters attached to that land.)
 //! Enchanted land is an Island.
 // End of the generated card header.
-// Phase draft c526f668a00b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c526f668a00b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

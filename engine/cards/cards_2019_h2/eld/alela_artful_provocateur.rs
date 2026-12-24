@@ -7,7 +7,7 @@
 //! Whenever you cast an artifact or enchantment spell, create a 1/1 blue Faerie creature token with
 //! flying.
 // End of the generated card header.
-// Phase draft 472f382298c6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 472f382298c6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Alela, Artful Provocateur

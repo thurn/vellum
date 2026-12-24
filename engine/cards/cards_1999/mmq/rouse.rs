@@ -5,7 +5,7 @@
 //! If you control a Swamp, you may pay 2 life rather than pay this spell's mana cost.
 //! Target creature gets +2/+0 until end of turn.
 // End of the generated card header.
-// Phase draft f6d0bfd86ffd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f6d0bfd86ffd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

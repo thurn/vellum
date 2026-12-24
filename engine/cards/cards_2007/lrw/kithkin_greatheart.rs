@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Giant, this creature gets +1/+1 and has first strike.
 // End of the generated card header.
-// Phase draft b99ac94ffcd5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b99ac94ffcd5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

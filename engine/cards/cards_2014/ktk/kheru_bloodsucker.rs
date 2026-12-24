@@ -6,7 +6,7 @@
 //! you gain 2 life.
 //! {2}{B}, Sacrifice another creature: Put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft b335a9915765: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b335a9915765, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

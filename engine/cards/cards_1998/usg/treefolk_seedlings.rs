@@ -4,7 +4,7 @@
 //!
 //! Treefolk Seedlings's toughness is equal to the number of Forests you control.
 // End of the generated card header.
-// Phase draft 7181fa6992cf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7181fa6992cf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

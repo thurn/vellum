@@ -5,7 +5,7 @@
 //! Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
 //! This creature can't block.
 // End of the generated card header.
-// Phase draft ce64f6b7a47d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ce64f6b7a47d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

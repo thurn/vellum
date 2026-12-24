@@ -4,7 +4,7 @@
 //!
 //! Whenever a Merfolk you control becomes tapped, you may gain 1 life.
 // End of the generated card header.
-// Phase draft a9c2728412d6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a9c2728412d6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::becomes_tapped(vellum_card::Subject::A(Filter::All(&[

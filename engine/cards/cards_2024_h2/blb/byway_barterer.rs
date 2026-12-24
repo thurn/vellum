@@ -6,7 +6,7 @@
 //! Whenever you expend 4, you may discard your hand. If you do, draw two cards. (You expend 4 as
 //! you spend your fourth total mana to cast spells during a turn.)
 // End of the generated card header.
-// Phase draft 562ccd89102f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 562ccd89102f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

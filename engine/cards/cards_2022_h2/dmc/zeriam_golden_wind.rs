@@ -6,7 +6,7 @@
 //! Whenever a Griffin you control deals combat damage to a player, create a 2/2 white Griffin
 //! creature token with flying.
 // End of the generated card header.
-// Phase draft b07413bf5e4b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b07413bf5e4b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Zeriam, Golden Wind

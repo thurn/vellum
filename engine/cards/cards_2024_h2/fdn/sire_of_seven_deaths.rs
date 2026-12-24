@@ -7,7 +7,7 @@
 //! Trample, lifelink
 //! Ward—Pay 7 life.
 // End of the generated card header.
-// Phase draft 653457d7caee: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 653457d7caee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

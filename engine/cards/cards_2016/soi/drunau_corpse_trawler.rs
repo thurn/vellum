@@ -5,7 +5,7 @@
 //! When this creature enters, create a 2/2 black Zombie creature token.
 //! {2}{B}: Target Zombie gains deathtouch until end of turn.
 // End of the generated card header.
-// Phase draft 2413dfaa6353: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2413dfaa6353, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Drunau Corpse Trawler

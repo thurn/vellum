@@ -5,7 +5,7 @@
 //! When this artifact enters, create two 1/1 colorless Gnome artifact creature tokens.
 //! {W}, Sacrifice this artifact: You gain 3 life.
 // End of the generated card header.
-// Phase draft 45f444b867e5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 45f444b867e5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Tinker's Tote

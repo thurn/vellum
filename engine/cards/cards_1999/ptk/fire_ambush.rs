@@ -4,7 +4,7 @@
 //!
 //! Fire Ambush deals 3 damage to any target.
 // End of the generated card header.
-// Phase draft 7c81e6fd597a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7c81e6fd597a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

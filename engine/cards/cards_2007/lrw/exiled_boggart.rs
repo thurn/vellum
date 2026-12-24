@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, discard a card.
 // End of the generated card header.
-// Phase draft 603cd5a90b92: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 603cd5a90b92, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

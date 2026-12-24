@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying.
 // End of the generated card header.
-// Phase draft 8b122624e069: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8b122624e069, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Filigree Crawler

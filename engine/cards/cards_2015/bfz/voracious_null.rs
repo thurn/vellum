@@ -5,7 +5,7 @@
 //! {1}{B}, Sacrifice another creature: Put two +1/+1 counters on this creature. Activate only as a
 //! sorcery.
 // End of the generated card header.
-// Phase draft 60e8c72f94d3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 60e8c72f94d3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

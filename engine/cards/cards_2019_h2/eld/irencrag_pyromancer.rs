@@ -4,7 +4,7 @@
 //!
 //! Whenever you draw your second card each turn, this creature deals 3 damage to any target.
 // End of the generated card header.
-// Phase draft 0ab64ebceb1a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0ab64ebceb1a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

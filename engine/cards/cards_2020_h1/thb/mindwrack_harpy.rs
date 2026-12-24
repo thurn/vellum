@@ -5,7 +5,7 @@
 //! Flying
 //! At the beginning of combat on your turn, each player mills three cards.
 // End of the generated card header.
-// Phase draft 841ff81cafc7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 841ff81cafc7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

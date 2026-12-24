@@ -4,7 +4,7 @@
 //!
 //! {2}{W}, {Q}: This creature gets +0/+2 until end of turn. ({Q} is the untap symbol.)
 // End of the generated card header.
-// Phase draft 2969a5b08d29: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2969a5b08d29, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

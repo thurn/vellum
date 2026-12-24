@@ -5,7 +5,7 @@
 //! Toxic 6 (Players dealt combat damage by this creature also get six poison counters.)
 //! This creature can't be blocked by creatures with power 2 or less.
 // End of the generated card header.
-// Phase draft 57d622a604ab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 57d622a604ab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

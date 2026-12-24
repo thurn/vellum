@@ -6,7 +6,7 @@
 //! • Consuming Bonfire deals 4 damage to target non-Elemental creature.
 //! • Consuming Bonfire deals 7 damage to target Treefolk creature.
 // End of the generated card header.
-// Phase draft f8e6c44b6cdd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f8e6c44b6cdd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

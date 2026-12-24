@@ -6,7 +6,7 @@
 //! of your last upkeep, sacrifice it unless you pay its echo cost.)
 //! {1}, {T}: Tap target artifact, creature, or land.
 // End of the generated card header.
-// Phase draft c14ec65639a4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c14ec65639a4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

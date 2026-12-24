@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +2/+0 and has flying.
 // End of the generated card header.
-// Phase draft 9095049336bb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9095049336bb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

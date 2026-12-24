@@ -5,7 +5,7 @@
 //! Rally — Whenever this creature or another Ally you control enters, you may pay {1}. If you do,
 //! create a 1/1 green Plant creature token.
 // End of the generated card header.
-// Phase draft f6f873bfc819: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f6f873bfc819, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Grovetender Druids

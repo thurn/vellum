@@ -5,7 +5,7 @@
 //! Whenever you scry or surveil, you may pay {2}. If you do, put a +1/+1 counter on Proft and draw
 //! a card. (Draw after you scry or surveil.)
 // End of the generated card header.
-// Phase draft c7730d1cf648: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c7730d1cf648, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

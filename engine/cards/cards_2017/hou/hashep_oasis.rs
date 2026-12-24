@@ -7,7 +7,7 @@
 //! {1}{G}{G}, {T}, Sacrifice a Desert: Target creature gets +3/+3 until end of turn. Activate only
 //! as a sorcery.
 // End of the generated card header.
-// Phase draft 811ce62acd0b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 811ce62acd0b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! Foretell {1}{G} (During your turn, you may pay {2} and exile this card from your hand face down.
 //! Cast it on a later turn for its foretell cost.)
 // End of the generated card header.
-// Phase draft eba999bf74d3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread eba999bf74d3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

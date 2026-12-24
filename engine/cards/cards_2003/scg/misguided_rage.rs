@@ -4,7 +4,7 @@
 //!
 //! Target player sacrifices a permanent of their choice.
 // End of the generated card header.
-// Phase draft 1bc7ea9b9526: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1bc7ea9b9526, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! library into your graveyard.)
 //! {T}: Add an amount of {G} equal to this creature's power.
 // End of the generated card header.
-// Phase draft ced84000077e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ced84000077e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

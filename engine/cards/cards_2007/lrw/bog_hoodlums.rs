@@ -7,7 +7,7 @@
 //! creature. (Each clashing player reveals the top card of their library, then puts that card on
 //! their choice of the top or bottom. A player wins if their card had a greater mana value.)
 // End of the generated card header.
-// Phase draft 3c2f09137740: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3c2f09137740, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -11,7 +11,7 @@
 //! Counter target noncreature spell. (Then exile this card. You may cast the creature later from
 //! exile.)
 // End of the generated card header.
-// Phase draft 4b1f8387d5bf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4b1f8387d5bf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = scry(you(), 2);

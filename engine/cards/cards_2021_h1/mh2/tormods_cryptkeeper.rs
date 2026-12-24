@@ -5,7 +5,7 @@
 //! Vigilance
 //! {T}, Sacrifice this creature: Exile target player's graveyard.
 // End of the generated card header.
-// Phase draft f210293c6fba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f210293c6fba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

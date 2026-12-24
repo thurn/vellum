@@ -5,7 +5,7 @@
 //! Whenever equipped creature deals combat damage to a player, you may draw a card.
 //! Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Phase draft 660aee15a9ed: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 660aee15a9ed, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

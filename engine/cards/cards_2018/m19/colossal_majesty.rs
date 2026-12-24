@@ -4,7 +4,7 @@
 //!
 //! At the beginning of your upkeep, if you control a creature with power 4 or greater, draw a card.
 // End of the generated card header.
-// Phase draft 9786fc8879c1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9786fc8879c1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

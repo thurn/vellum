@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature becomes tapped, you may create a 1/1 blue Merfolk Wizard creature token.
 // End of the generated card header.
-// Phase draft ce76de5a3841: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ce76de5a3841, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Stonybrook Schoolmaster

@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Bird, this creature gets +2/+2 and has flying.
 // End of the generated card header.
-// Phase draft a73946a57a5c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a73946a57a5c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

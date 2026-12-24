@@ -5,7 +5,7 @@
 //! Black creature spells you cast cost {1} less to cast.
 //! Whenever you cast a creature spell, each opponent loses 1 life and you gain 1 life.
 // End of the generated card header.
-// Phase draft 7f41b14cd15d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7f41b14cd15d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

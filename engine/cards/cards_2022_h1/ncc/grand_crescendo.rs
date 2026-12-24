@@ -5,7 +5,7 @@
 //! Create X 1/1 green and white Citizen creature tokens. Creatures you control gain indestructible
 //! until end of turn.
 // End of the generated card header.
-// Phase draft 9aedff4b1d9d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9aedff4b1d9d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Grand Crescendo

@@ -4,7 +4,7 @@
 //!
 //! Prevent all damage that would be dealt to this creature by creatures.
 // End of the generated card header.
-// Phase draft 21d143dfa73a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 21d143dfa73a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Replaced;

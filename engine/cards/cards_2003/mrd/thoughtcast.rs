@@ -5,7 +5,7 @@
 //! Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
 //! Draw two cards.
 // End of the generated card header.
-// Phase draft 2c29ddd918db: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2c29ddd918db, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

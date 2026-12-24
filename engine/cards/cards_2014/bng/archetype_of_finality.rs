@@ -5,7 +5,7 @@
 //! Creatures you control have deathtouch.
 //! Creatures your opponents control lose deathtouch and can't have or gain deathtouch.
 // End of the generated card header.
-// Phase draft ffc5d7b3f9a6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ffc5d7b3f9a6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

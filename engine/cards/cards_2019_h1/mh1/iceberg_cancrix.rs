@@ -4,7 +4,7 @@
 //!
 //! Whenever another snow permanent you control enters, you may have target player mill two cards.
 // End of the generated card header.
-// Phase draft 87cade5c0cc2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 87cade5c0cc2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

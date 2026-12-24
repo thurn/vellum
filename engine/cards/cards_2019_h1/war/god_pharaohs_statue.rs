@@ -5,7 +5,7 @@
 //! Spells your opponents cast cost {2} more to cast.
 //! At the beginning of your end step, each opponent loses 1 life.
 // End of the generated card header.
-// Phase draft a56a55fa186a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a56a55fa186a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

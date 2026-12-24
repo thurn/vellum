@@ -6,7 +6,7 @@
 //! Rebound (If you cast this spell from your hand, exile it as it resolves. At the beginning of
 //! your next upkeep, you may cast this card from exile without paying its mana cost.)
 // End of the generated card header.
-// Phase draft c754a3af8afc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c754a3af8afc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

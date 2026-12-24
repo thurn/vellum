@@ -5,7 +5,7 @@
 //! {T}: Add one mana of any color.
 //! Sacrifice this creature: Return target Dinosaur card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 6d6f0247f752: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6d6f0247f752, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

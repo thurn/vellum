@@ -4,7 +4,7 @@
 //!
 //! Destroy target untapped creature.
 // End of the generated card header.
-// Phase draft 346849a65592: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 346849a65592, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

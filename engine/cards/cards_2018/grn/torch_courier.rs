@@ -5,7 +5,7 @@
 //! Haste
 //! Sacrifice this creature: Another target creature gains haste until end of turn.
 // End of the generated card header.
-// Phase draft cb690f717b9c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cb690f717b9c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

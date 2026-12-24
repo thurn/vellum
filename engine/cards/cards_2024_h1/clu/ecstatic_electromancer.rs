@@ -5,7 +5,7 @@
 //! Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 //! Whenever this creature enters or attacks, you may discard a card. If you do, draw a card.
 // End of the generated card header.
-// Phase draft 38476f9974af: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 38476f9974af, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = may(

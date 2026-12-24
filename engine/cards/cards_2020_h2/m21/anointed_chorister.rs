@@ -5,7 +5,7 @@
 //! Lifelink (Damage dealt by this creature also causes you to gain that much life.)
 //! {4}{W}: This creature gets +3/+3 until end of turn.
 // End of the generated card header.
-// Phase draft 34d1d8e7ef6b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 34d1d8e7ef6b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

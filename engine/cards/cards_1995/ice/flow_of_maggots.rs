@@ -6,7 +6,7 @@
 //! then sacrifice it unless you pay its upkeep cost for each age counter on it.)
 //! This creature can't be blocked by non-Wall creatures.
 // End of the generated card header.
-// Phase draft 011774fe94a8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 011774fe94a8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

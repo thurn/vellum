@@ -9,7 +9,7 @@
 //! onto the battlefield tapped, then shuffle.
 //! Equip {3}
 // End of the generated card header.
-// Phase draft 90503a6cdcb6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 90503a6cdcb6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{PHYREXIAN_GERM, living_weapon};

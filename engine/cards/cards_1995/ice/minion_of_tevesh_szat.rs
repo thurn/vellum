@@ -5,7 +5,7 @@
 //! At the beginning of your upkeep, this creature deals 2 damage to you unless you pay {B}{B}.
 //! {T}: Target creature gets +3/-2 until end of turn.
 // End of the generated card header.
-// Phase draft 4f3255f02ab4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4f3255f02ab4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

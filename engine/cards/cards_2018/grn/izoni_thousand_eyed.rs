@@ -6,7 +6,7 @@
 //! creature card in your graveyard.
 //! {B}{G}, Sacrifice another creature: You gain 1 life and draw a card.
 // End of the generated card header.
-// Phase draft cfb969624ee9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cfb969624ee9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Izoni, Thousand-Eyed

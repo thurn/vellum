@@ -4,7 +4,7 @@
 //!
 //! White creatures you control have "{T}: You gain 1 life."
 // End of the generated card header.
-// Phase draft 1af1cbf7ee05: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1af1cbf7ee05, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

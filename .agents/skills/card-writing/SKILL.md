@@ -79,8 +79,7 @@ card's outcome and bucket are in the run's report,
 whose `// Provisional` line says `unread` has been read by no one. Before you
 change such a file by hand, compare the whole definition with the Oracle text and
 the rulings, clause by clause, and fix what is wrong. Then run
-`just set read "<name>"` in the same change. A `// Phase draft` line is the older
-form of the same thing, and that command replaces it.
+`just set read "<name>"` in the same change.
 
 ## Composing a definition
 

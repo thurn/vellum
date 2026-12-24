@@ -6,7 +6,7 @@
 //! {T}: Add {W}.
 //! {3}{W}, {T}, Sacrifice this land: Create two 1/1 white Soldier creature tokens.
 // End of the generated card header.
-// Phase draft 66f885667cb0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 66f885667cb0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Memorial to Glory

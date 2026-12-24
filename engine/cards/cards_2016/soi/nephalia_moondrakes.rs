@@ -7,7 +7,7 @@
 //! {4}{U}{U}, Exile this card from your graveyard: Creatures you control gain flying until end of
 //! turn.
 // End of the generated card header.
-// Phase draft c274e3f28ba6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c274e3f28ba6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

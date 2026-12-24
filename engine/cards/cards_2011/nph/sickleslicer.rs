@@ -7,7 +7,7 @@
 //! Equipped creature gets +2/+2.
 //! Equip {4}
 // End of the generated card header.
-// Phase draft 3d7b093c272f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3d7b093c272f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{PHYREXIAN_GERM, living_weapon};

@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature attacks, another target attacking creature can't be blocked this turn.
 // End of the generated card header.
-// Phase draft 552d7bbec422: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 552d7bbec422, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

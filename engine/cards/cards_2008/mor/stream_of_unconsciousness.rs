@@ -4,7 +4,7 @@
 //!
 //! Target creature gets -4/-0 until end of turn. If you control a Wizard, draw a card.
 // End of the generated card header.
-// Phase draft 133b8f29cf8c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 133b8f29cf8c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

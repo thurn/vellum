@@ -6,7 +6,7 @@
 //! life. (A permanent with hexproof and indestructible can't be the target of spells or abilities
 //! your opponents control. Damage and effects that say "destroy" don't destroy it.)
 // End of the generated card header.
-// Phase draft 5120dcc9035d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5120dcc9035d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

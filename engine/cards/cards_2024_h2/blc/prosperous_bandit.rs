@@ -7,7 +7,7 @@
 //! First strike
 //! Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens.
 // End of the generated card header.
-// Phase draft a38dcc579f57: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a38dcc579f57, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

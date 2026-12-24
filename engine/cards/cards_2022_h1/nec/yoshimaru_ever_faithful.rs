@@ -5,7 +5,7 @@
 //! Whenever another legendary permanent you control enters, put a +1/+1 counter on Yoshimaru.
 //! Partner (You can have two commanders if both have partner.)
 // End of the generated card header.
-// Phase draft 88f56d65c17e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 88f56d65c17e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

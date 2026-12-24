@@ -5,7 +5,7 @@
 //! This creature can't be blocked by artifact creatures.
 //! {7}: Put two +1/+1 counters on this creature.
 // End of the generated card header.
-// Phase draft e9e6f7e5ed1e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e9e6f7e5ed1e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

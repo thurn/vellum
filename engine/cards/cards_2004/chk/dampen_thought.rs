@@ -6,7 +6,7 @@
 //! Splice onto Arcane {1}{U} (As you cast an Arcane spell, you may reveal this card from your hand
 //! and pay its splice cost. If you do, add this card's effects to that spell.)
 // End of the generated card header.
-// Phase draft 35fa331041a0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 35fa331041a0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static ARCANE: Filter = Filter::SubtypeWord(vellum_card::SubtypeWord::new(Subtype::Arcane));

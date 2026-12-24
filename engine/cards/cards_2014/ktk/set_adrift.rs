@@ -5,7 +5,7 @@
 //! Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
 //! Put target nonland permanent on top of its owner's library.
 // End of the generated card header.
-// Phase draft 7d2e0500e711: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7d2e0500e711, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

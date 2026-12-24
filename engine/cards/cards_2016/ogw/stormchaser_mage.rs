@@ -5,7 +5,7 @@
 //! Flying, haste
 //! Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 // End of the generated card header.
-// Phase draft 18482ee9bc92: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 18482ee9bc92, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

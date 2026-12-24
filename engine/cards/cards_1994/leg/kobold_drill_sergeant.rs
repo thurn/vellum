@@ -4,7 +4,7 @@
 //!
 //! Other Kobold creatures you control get +0/+1 and have trample.
 // End of the generated card header.
-// Phase draft 2f32095779ca: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2f32095779ca, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! When this Aura enters, put a +1/+1 counter on target creature you control.
 //! Enchanted creature gets -1/-1.
 // End of the generated card header.
-// Phase draft 8f4b62a40f4a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8f4b62a40f4a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast an enchantment spell, draw a card.
 // End of the generated card header.
-// Phase draft a2fbc341c0bb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a2fbc341c0bb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

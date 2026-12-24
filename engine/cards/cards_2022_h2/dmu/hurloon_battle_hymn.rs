@@ -6,7 +6,7 @@
 //! Hurloon Battle Hymn deals 4 damage to target creature or planeswalker. If this spell was kicked,
 //! you gain 4 life.
 // End of the generated card header.
-// Phase draft 88774f7ba0b7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 88774f7ba0b7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! {2}, {T}: Tap target non-Mount creature.
 // End of the generated card header.
-// Phase draft 451263838e33: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 451263838e33, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

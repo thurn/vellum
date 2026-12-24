@@ -4,7 +4,7 @@
 //!
 //! Sacrifice a land: You gain 3 life.
 // End of the generated card header.
-// Phase draft e3891ab3d113: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e3891ab3d113, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

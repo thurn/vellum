@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast a Hero spell, draw a card.
 // End of the generated card header.
-// Phase draft 25ab40b01afc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 25ab40b01afc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

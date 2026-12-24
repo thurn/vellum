@@ -5,7 +5,7 @@
 //! Flying
 //! At the beginning of your upkeep, sacrifice this creature unless you pay {B}{B}.
 // End of the generated card header.
-// Phase draft c54c5b23017f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c54c5b23017f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

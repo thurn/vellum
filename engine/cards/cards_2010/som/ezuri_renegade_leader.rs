@@ -5,7 +5,7 @@
 //! {G}: Regenerate another target Elf.
 //! {2}{G}{G}{G}: Elf creatures you control get +3/+3 and gain trample until end of turn.
 // End of the generated card header.
-// Phase draft 22dabae2b73a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 22dabae2b73a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! {1}{G}, Remove a +1/+1 counter from this creature: Target player searches their library for a
 //! basic land card, puts it onto the battlefield tapped, then shuffles.
 // End of the generated card header.
-// Phase draft 5d516d3c6207: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5d516d3c6207, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

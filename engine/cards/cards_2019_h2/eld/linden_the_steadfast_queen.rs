@@ -5,7 +5,7 @@
 //! Vigilance (Attacking doesn't cause this creature to tap.)
 //! Whenever a white creature you control attacks, you gain 1 life.
 // End of the generated card header.
-// Phase draft 4e40d8b7ddad: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4e40d8b7ddad, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

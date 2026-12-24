@@ -5,7 +5,7 @@
 //! When this creature dies, create three 1/1 green Elf Warrior creature tokens, then mill three
 //! cards. (Put the top three cards of your library into your graveyard.)
 // End of the generated card header.
-// Phase draft d93e33322275: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d93e33322275, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Eyeblight Cullers

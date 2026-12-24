@@ -4,7 +4,7 @@
 //!
 //! This creature can't be blocked by creatures with power 4 or greater.
 // End of the generated card header.
-// Phase draft cbc056e3b097: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cbc056e3b097, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

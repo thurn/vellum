@@ -6,7 +6,7 @@
 //! {4}, {T}: This artifact deals 2 damage to any target.
 //! At the beginning of your upkeep, you may discard a card. If you do, untap this artifact.
 // End of the generated card header.
-// Phase draft a4d5ee1b9bbe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a4d5ee1b9bbe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

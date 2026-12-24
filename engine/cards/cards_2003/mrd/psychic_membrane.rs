@@ -5,7 +5,7 @@
 //! Defender (This creature can't attack.)
 //! Whenever this creature blocks, you may draw a card.
 // End of the generated card header.
-// Phase draft 9e99a4742913: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9e99a4742913, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! Whenever this creature enters or attacks, you may search your library for a basic land card, put
 //! it onto the battlefield tapped, then shuffle.
 // End of the generated card header.
-// Phase draft 0b38e3dab070: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0b38e3dab070, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = may(

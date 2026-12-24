@@ -6,7 +6,7 @@
 //! When this enchantment is put into a graveyard from the battlefield, scry 2.
 //! {2}{W}: Sacrifice this enchantment.
 // End of the generated card header.
-// Phase draft ea1f4263277d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ea1f4263277d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Hopeful Vigil

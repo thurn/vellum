@@ -5,7 +5,7 @@
 //! Haste
 //! Toxic 3 (Players dealt combat damage by this creature also get three poison counters.)
 // End of the generated card header.
-// Phase draft d97ff4fc5f89: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d97ff4fc5f89, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

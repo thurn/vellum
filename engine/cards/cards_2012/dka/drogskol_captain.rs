@@ -6,7 +6,7 @@
 //! Other Spirit creatures you control get +1/+1 and have hexproof. (They can't be the targets of
 //! spells or abilities your opponents control.)
 // End of the generated card header.
-// Phase draft f882ae5ad2b9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f882ae5ad2b9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, search your library for a card, put it into your hand, then shuffle.
 // End of the generated card header.
-// Phase draft f8d47bbc5780: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f8d47bbc5780, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

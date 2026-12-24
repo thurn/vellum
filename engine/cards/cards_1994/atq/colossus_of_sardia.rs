@@ -7,7 +7,7 @@
 //! This creature doesn't untap during your untap step.
 //! {9}: Untap this creature. Activate only during your upkeep.
 // End of the generated card header.
-// Phase draft ae2b02e1b30b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ae2b02e1b30b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! Whenever this creature deals combat damage to a player, you may discard a card. If you do, draw
 //! a card.
 // End of the generated card header.
-// Phase draft aa9e4863a37b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aa9e4863a37b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

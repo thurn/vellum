@@ -5,7 +5,7 @@
 //! Haste
 //! {T}, Discard a card: Draw a card.
 // End of the generated card header.
-// Phase draft 7897f9cc1d0e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7897f9cc1d0e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

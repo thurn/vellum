@@ -7,7 +7,7 @@
 //! • Fiery Confluence deals 2 damage to each opponent.
 //! • Destroy target artifact.
 // End of the generated card header.
-// Phase draft c26fd7822969: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c26fd7822969, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

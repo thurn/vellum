@@ -6,7 +6,7 @@
 //! the form of poison counters.)
 //! You may have this creature assign its combat damage as though it weren't blocked.
 // End of the generated card header.
-// Phase draft 97f9ad0ce76a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 97f9ad0ce76a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature has base power and toughness 9/10 and has indestructible.
 // End of the generated card header.
-// Phase draft 66881aa87451: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 66881aa87451, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Heat Ray deals X damage to target creature.
 // End of the generated card header.
-// Phase draft 98b467e24ede: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 98b467e24ede, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

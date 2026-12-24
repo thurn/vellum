@@ -6,7 +6,7 @@
 //! Embalm {3}{W} ({3}{W}, Exile this card from your graveyard: Create a token that's a copy of it,
 //! except it's a white Zombie Human Cleric with no mana cost. Embalm only as a sorcery.)
 // End of the generated card header.
-// Phase draft 621d242207ae: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 621d242207ae, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

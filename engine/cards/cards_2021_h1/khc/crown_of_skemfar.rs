@@ -6,7 +6,7 @@
 //! Enchanted creature gets +1/+1 for each Elf you control and has reach.
 //! {2}{G}: Return this card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft cb9483b9df2f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cb9483b9df2f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

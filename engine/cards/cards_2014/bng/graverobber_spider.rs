@@ -6,7 +6,7 @@
 //! {3}{B}: This creature gets +X/+X until end of turn, where X is the number of creature cards in
 //! your graveyard. Activate only once each turn.
 // End of the generated card header.
-// Phase draft 95fe941eb21d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 95fe941eb21d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

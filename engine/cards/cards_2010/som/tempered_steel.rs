@@ -4,7 +4,7 @@
 //!
 //! Artifact creatures you control get +2/+2.
 // End of the generated card header.
-// Phase draft e943492d6e10: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e943492d6e10, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

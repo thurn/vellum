@@ -6,7 +6,7 @@
 //! At the beginning of your upkeep, sacrifice this creature unless you pay {G}{G}.
 //! {1}{G}: Regenerate this creature.
 // End of the generated card header.
-// Phase draft b4259754b6ad: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b4259754b6ad, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

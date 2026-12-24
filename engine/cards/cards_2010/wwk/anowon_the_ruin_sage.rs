@@ -4,7 +4,7 @@
 //!
 //! At the beginning of your upkeep, each player sacrifices a non-Vampire creature of their choice.
 // End of the generated card header.
-// Phase draft 9c8a06510adc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9c8a06510adc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

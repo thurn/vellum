@@ -5,7 +5,7 @@
 //! {G}, {T}: Target creature gains trample until end of turn.
 //! {U}, {T}: Target creature gains flying until end of turn.
 // End of the generated card header.
-// Phase draft aca443f03a02: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aca443f03a02, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

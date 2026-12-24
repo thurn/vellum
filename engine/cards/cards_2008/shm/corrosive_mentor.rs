@@ -5,7 +5,7 @@
 //! Black creatures you control have wither. (They deal damage to creatures in the form of -1/-1
 //! counters.)
 // End of the generated card header.
-// Phase draft ee7b6ba93c5f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ee7b6ba93c5f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, create two 1/1 white Rabbit creature tokens.
 // End of the generated card header.
-// Phase draft 6a8e9eeb9f14: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6a8e9eeb9f14, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Head of the Homestead

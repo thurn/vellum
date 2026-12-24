@@ -5,7 +5,7 @@
 //! {T}: Target creature you control gets +1/+1 and gains vigilance until end of turn. Activate only
 //! as a sorcery.
 // End of the generated card header.
-// Phase draft 6742cae36992: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6742cae36992, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

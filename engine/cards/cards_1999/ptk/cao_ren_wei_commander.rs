@@ -5,7 +5,7 @@
 //! Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
 //! When Cao Ren enters, you lose 3 life.
 // End of the generated card header.
-// Phase draft 6e534271daa5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6e534271daa5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

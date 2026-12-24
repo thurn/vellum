@@ -6,7 +6,7 @@
 //! {1}, Discard a card: Put a +1/+1 counter on this creature.
 //! Remove two +1/+1 counters from this creature: Draw a card.
 // End of the generated card header.
-// Phase draft 83df04595c7e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 83df04595c7e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

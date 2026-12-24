@@ -5,7 +5,7 @@
 //! This creature enters with X +1/+1 counters on it.
 //! {2}{G}, Remove a +1/+1 counter from this creature: Destroy target artifact or enchantment.
 // End of the generated card header.
-// Phase draft be58a2c8db6a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread be58a2c8db6a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

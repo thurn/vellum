@@ -5,7 +5,7 @@
 //! Target creature gets +3/+1 until end of turn.
 //! Exile the top card of your library. Until the end of your next turn, you may play that card.
 // End of the generated card header.
-// Phase draft 1c16ffc6ea62: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1c16ffc6ea62, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

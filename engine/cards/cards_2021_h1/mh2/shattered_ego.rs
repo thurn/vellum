@@ -6,7 +6,7 @@
 //! Enchanted creature gets -3/-0.
 //! {3}{U}{U}: Put enchanted creature into its owner's library third from the top.
 // End of the generated card header.
-// Phase draft c11fc745fdfb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c11fc745fdfb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

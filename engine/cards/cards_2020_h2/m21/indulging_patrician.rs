@@ -7,7 +7,7 @@
 //! At the beginning of your end step, if you gained 3 or more life this turn, each opponent loses 3
 //! life.
 // End of the generated card header.
-// Phase draft 5c9a1fc4dd73: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5c9a1fc4dd73, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

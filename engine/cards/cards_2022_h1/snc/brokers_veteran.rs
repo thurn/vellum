@@ -5,7 +5,7 @@
 //! When this creature dies, put a shield counter on target creature you control. (If it would be
 //! dealt damage or destroyed, remove a shield counter from it instead.)
 // End of the generated card header.
-// Phase draft 372cbe92d4ee: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 372cbe92d4ee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

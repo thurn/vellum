@@ -5,7 +5,7 @@
 //! Target opponent reveals their hand. You choose an artifact card from it. That player discards
 //! that card.
 // End of the generated card header.
-// Phase draft d9670aa6c4c3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d9670aa6c4c3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

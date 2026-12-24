@@ -5,7 +5,7 @@
 //! {T}: Add one mana of any color.
 //! {2}, {T}, Discard a card: Draw a card.
 // End of the generated card header.
-// Phase draft abbcf826e49f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread abbcf826e49f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

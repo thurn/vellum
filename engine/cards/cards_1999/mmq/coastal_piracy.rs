@@ -4,7 +4,7 @@
 //!
 //! Whenever a creature you control deals combat damage to an opponent, you may draw a card.
 // End of the generated card header.
-// Phase draft 5f89938e42cb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5f89938e42cb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

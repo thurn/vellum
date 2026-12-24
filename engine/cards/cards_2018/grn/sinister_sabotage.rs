@@ -5,7 +5,7 @@
 //! Counter target spell.
 //! Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
 // End of the generated card header.
-// Phase draft 54f6afe51af8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 54f6afe51af8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

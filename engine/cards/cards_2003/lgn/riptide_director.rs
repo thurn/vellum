@@ -4,7 +4,7 @@
 //!
 //! {2}{U}{U}, {T}: Draw a card for each Wizard you control.
 // End of the generated card header.
-// Phase draft a65d4b9887c9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a65d4b9887c9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

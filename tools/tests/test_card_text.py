@@ -226,8 +226,6 @@ def test_drafts_and_cards_no_oracle_confirmed_need_their_exact_text(
     assert not needs(owes.format("proof, oracle-gap, ui"))
     assert needs(owes.format("no-oracle, ui"))
     assert needs(owes.format("unread 3f9c2a41d07b, proof, rulings, ui"))
-    # The line that ingest wrote before 2026-12-24.
-    assert needs("// Phase draft 3f9c2a41d07b: written by `just card ingest`.\n")
 
 
 def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:

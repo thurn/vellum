@@ -7,7 +7,7 @@
 //! on the bottom in a random order.)
 //! Bituminous Blast deals 4 damage to target creature.
 // End of the generated card header.
-// Phase draft 4b94a0522c96: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4b94a0522c96, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

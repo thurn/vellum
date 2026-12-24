@@ -5,7 +5,7 @@
 //! Double strike (This creature deals both first-strike and regular combat damage.)
 //! Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
 // End of the generated card header.
-// Phase draft 2d1f031b3a50: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2d1f031b3a50, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

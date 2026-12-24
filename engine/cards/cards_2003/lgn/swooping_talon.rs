@@ -7,7 +7,7 @@
 //! Provoke (Whenever this creature attacks, you may have target creature defending player controls
 //! untap and block it if able.)
 // End of the generated card header.
-// Phase draft 5c7511750610: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5c7511750610, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

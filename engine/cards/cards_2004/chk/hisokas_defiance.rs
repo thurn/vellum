@@ -4,7 +4,7 @@
 //!
 //! Counter target Spirit or Arcane spell.
 // End of the generated card header.
-// Phase draft 99dc3b524cdb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 99dc3b524cdb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

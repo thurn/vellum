@@ -6,7 +6,7 @@
 //! Whenever you gain life, create a colorless artifact token named Lotus with "{T}, Sacrifice this
 //! token: Add three mana of any one color." This ability triggers only once each turn.
 // End of the generated card header.
-// Phase draft 36792e055624: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 36792e055624, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Kwia Vigorbloom

@@ -11,7 +11,7 @@
 //! Search your library for a legendary creature card, reveal it, put it into your hand, then
 //! shuffle. (Then exile this card. You may cast the artifact later from exile.)
 // End of the generated card header.
-// Phase draft 22a6331608fa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 22a6331608fa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

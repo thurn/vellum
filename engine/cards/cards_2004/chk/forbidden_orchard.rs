@@ -6,7 +6,7 @@
 //! Whenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature
 //! token.
 // End of the generated card header.
-// Phase draft cc601c8214ea: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cc601c8214ea, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Forbidden Orchard

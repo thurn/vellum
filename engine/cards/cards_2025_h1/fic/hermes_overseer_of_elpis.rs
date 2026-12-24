@@ -6,7 +6,7 @@
 //! vigilance.
 //! Whenever you attack with one or more Birds, scry 2.
 // End of the generated card header.
-// Phase draft 89bc8631c8c7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 89bc8631c8c7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Hermes, Overseer of Elpis

@@ -5,7 +5,7 @@
 //! Whenever this creature or another Ally you control enters, you may have target player lose life
 //! equal to the number of Allies you control.
 // End of the generated card header.
-// Phase draft 880e741689db: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 880e741689db, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

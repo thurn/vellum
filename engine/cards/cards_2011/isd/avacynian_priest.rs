@@ -4,7 +4,7 @@
 //!
 //! {1}, {T}: Tap target non-Human creature.
 // End of the generated card header.
-// Phase draft 593fb56415a4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 593fb56415a4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

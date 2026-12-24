@@ -6,7 +6,7 @@
 //! Whenever another creature you control with power 2 or less enters, surveil 1. (Look at the top
 //! card of your library. You may put it into your graveyard.)
 // End of the generated card header.
-// Phase draft 7ec527a9c6ea: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7ec527a9c6ea, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -6,7 +6,7 @@
 //! Whenever you cast an instant or sorcery spell, you may draw a card. If you do, discard a card.
 //! This ability triggers only once each turn.
 // End of the generated card header.
-// Phase draft e1447815ac22: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e1447815ac22, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

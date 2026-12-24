@@ -5,7 +5,7 @@
 //! Reach
 //! When this creature dies, create a 2/4 black Spider creature token with reach.
 // End of the generated card header.
-// Phase draft 09fcd5c9490a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 09fcd5c9490a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Penumbra Spider

@@ -7,7 +7,7 @@
 //! Equipped creature gets +2/+4 and has reach.
 //! Equip {4}
 // End of the generated card header.
-// Phase draft abcbf0b13e9d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread abcbf0b13e9d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{PHYREXIAN_GERM, living_weapon};

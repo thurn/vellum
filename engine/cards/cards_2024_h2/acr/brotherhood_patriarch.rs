@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, each opponent loses 2 life and you gain 2 life.
 // End of the generated card header.
-// Phase draft c7a61353d3bd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c7a61353d3bd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

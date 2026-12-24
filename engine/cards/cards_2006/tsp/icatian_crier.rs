@@ -4,7 +4,7 @@
 //!
 //! {1}{W}, {T}, Discard a card: Create two 1/1 white Citizen creature tokens.
 // End of the generated card header.
-// Phase draft aefc958aa660: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aefc958aa660, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Icatian Crier

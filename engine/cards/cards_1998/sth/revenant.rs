@@ -5,7 +5,7 @@
 //! Flying
 //! Revenant's power and toughness are each equal to the number of creature cards in your graveyard.
 // End of the generated card header.
-// Phase draft 00cf468d30fe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 00cf468d30fe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

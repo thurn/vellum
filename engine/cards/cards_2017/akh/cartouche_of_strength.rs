@@ -7,7 +7,7 @@
 //! controls. (Each deals damage equal to its power to the other.)
 //! Enchanted creature gets +1/+1 and has trample.
 // End of the generated card header.
-// Phase draft 545c64c112b9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 545c64c112b9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

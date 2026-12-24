@@ -6,7 +6,7 @@
 //! {2}{W}, Exile this card from your graveyard: Create two 1/1 white Spirit creature tokens with
 //! flying. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 61d813f201dc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 61d813f201dc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Nearheath Chaplain

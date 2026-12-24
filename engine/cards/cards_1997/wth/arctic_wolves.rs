@@ -6,7 +6,7 @@
 //! then sacrifice it unless you pay its upkeep cost for each age counter on it.)
 //! When this creature enters, draw a card.
 // End of the generated card header.
-// Phase draft 9d0e9157176e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9d0e9157176e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

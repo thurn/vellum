@@ -4,7 +4,7 @@
 //!
 //! {8}, {T}: Target player mills eight cards.
 // End of the generated card header.
-// Phase draft f38e27ff1bc2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f38e27ff1bc2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! {1}{B}: Regenerate this creature.
 //! Sacrifice this creature: Target player discards two cards. Activate only during your upkeep.
 // End of the generated card header.
-// Phase draft 952805a7f6ac: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 952805a7f6ac, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

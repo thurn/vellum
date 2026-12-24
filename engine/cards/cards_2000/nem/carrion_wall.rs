@@ -5,7 +5,7 @@
 //! Defender (This creature can't attack.)
 //! {1}{B}: Regenerate this creature.
 // End of the generated card header.
-// Phase draft 503849d9be4f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 503849d9be4f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

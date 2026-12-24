@@ -6,7 +6,7 @@
 //! Whenever you discard one or more cards, put that many +1/+1 counters on this creature.
 //! Cycling {2} ({2}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft 8769984d9f15: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8769984d9f15, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

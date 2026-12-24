@@ -7,7 +7,7 @@
 //! Whenever Madame Hydra enters or attacks, mill two cards. (Put the top two cards of your library
 //! into your graveyard.)
 // End of the generated card header.
-// Phase draft f42283dcc019: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f42283dcc019, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = mill(you(), 2);

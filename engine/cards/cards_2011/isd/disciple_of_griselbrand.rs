@@ -4,7 +4,7 @@
 //!
 //! {1}, Sacrifice a creature: You gain life equal to the sacrificed creature's toughness.
 // End of the generated card header.
-// Phase draft 1520b7ba7b17: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1520b7ba7b17, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

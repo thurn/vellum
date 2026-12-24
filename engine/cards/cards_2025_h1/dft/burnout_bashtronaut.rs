@@ -8,7 +8,7 @@
 //! {2}: This creature gets +1/+0 until end of turn.
 //! Max speed — This creature has double strike.
 // End of the generated card header.
-// Phase draft a38762c44ad2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a38762c44ad2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

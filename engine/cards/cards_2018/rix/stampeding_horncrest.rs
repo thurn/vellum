@@ -4,7 +4,7 @@
 //!
 //! This creature has haste as long as you control another Dinosaur.
 // End of the generated card header.
-// Phase draft 82cfceb8388d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 82cfceb8388d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

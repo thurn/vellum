@@ -5,7 +5,7 @@
 //! {W}: This creature gains shadow until end of turn. (It can block or be blocked by only creatures
 //! with shadow.)
 // End of the generated card header.
-// Phase draft cb119b902fd9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cb119b902fd9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

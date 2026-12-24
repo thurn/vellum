@@ -4,7 +4,7 @@
 //!
 //! Destroy target attacking or blocking creature with power 3 or less.
 // End of the generated card header.
-// Phase draft 64453640bc37: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 64453640bc37, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

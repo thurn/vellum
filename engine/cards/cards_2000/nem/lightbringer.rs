@@ -4,7 +4,7 @@
 //!
 //! {T}, Sacrifice this creature: Exile target black creature.
 // End of the generated card header.
-// Phase draft 5b6ca30c9808: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5b6ca30c9808, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

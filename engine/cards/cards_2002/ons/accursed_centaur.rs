@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, sacrifice a creature.
 // End of the generated card header.
-// Phase draft dac14b4808e9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dac14b4808e9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

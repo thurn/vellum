@@ -5,7 +5,7 @@
 //! Hexproof (This creature can't be the target of spells or abilities your opponents control.)
 //! When this creature enters, put a +1/+1 counter on target Merfolk you control.
 // End of the generated card header.
-// Phase draft 043365470a1f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 043365470a1f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

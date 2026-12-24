@@ -6,7 +6,7 @@
 //! • Target Human creature you control gets +1/+1 and gains indestructible until end of turn.
 //! • Target non-Human creature you control gets +1/+1 and gains indestructible until end of turn.
 // End of the generated card header.
-// Phase draft 6035df075393: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6035df075393, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

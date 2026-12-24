@@ -6,7 +6,7 @@
 //! When this creature enters, create two 1/1 black Goblin Rogue creature tokens.
 //! Sacrifice a Goblin: This creature has base power and toughness 3/3 until end of turn.
 // End of the generated card header.
-// Phase draft de6f41c22df4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread de6f41c22df4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Marsh Flitter

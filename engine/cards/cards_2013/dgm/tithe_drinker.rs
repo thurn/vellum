@@ -6,7 +6,7 @@
 //! Extort (Whenever you cast a spell, you may pay {W/B}. If you do, each opponent loses 1 life and
 //! you gain that much life.)
 // End of the generated card header.
-// Phase draft 5b9c95468611: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5b9c95468611, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

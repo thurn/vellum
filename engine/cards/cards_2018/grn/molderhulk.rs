@@ -5,7 +5,7 @@
 //! Undergrowth — This spell costs {1} less to cast for each creature card in your graveyard.
 //! When this creature enters, return target land card from your graveyard to the battlefield.
 // End of the generated card header.
-// Phase draft fcc4c1791ce8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fcc4c1791ce8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

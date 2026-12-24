@@ -4,7 +4,7 @@
 //!
 //! Create a tapped 4/4 green Rhino Warrior creature token for each tapped creature you control.
 // End of the generated card header.
-// Phase draft b60d9b788d66: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b60d9b788d66, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Crash the Party

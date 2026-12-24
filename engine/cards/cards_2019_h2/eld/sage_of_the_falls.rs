@@ -5,7 +5,7 @@
 //! Whenever this creature or another non-Human creature you control enters, you may draw a card. If
 //! you do, discard a card.
 // End of the generated card header.
-// Phase draft 867565b0d7eb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 867565b0d7eb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

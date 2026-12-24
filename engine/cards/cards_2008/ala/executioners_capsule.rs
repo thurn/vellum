@@ -4,7 +4,7 @@
 //!
 //! {1}{B}, {T}, Sacrifice this artifact: Destroy target nonblack creature.
 // End of the generated card header.
-// Phase draft e9a07458cef4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e9a07458cef4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

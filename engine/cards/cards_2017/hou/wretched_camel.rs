@@ -5,7 +5,7 @@
 //! When this creature dies, if you control a Desert or there is a Desert card in your graveyard,
 //! target player discards a card.
 // End of the generated card header.
-// Phase draft ef7eb9a02e94: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ef7eb9a02e94, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

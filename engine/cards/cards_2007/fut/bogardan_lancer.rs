@@ -7,7 +7,7 @@
 //! Flanking (Whenever a creature without flanking blocks this creature, the blocking creature gets
 //! -1/-1 until end of turn.)
 // End of the generated card header.
-// Phase draft 65071202dffb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 65071202dffb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

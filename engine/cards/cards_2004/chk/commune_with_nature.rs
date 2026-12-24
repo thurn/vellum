@@ -5,7 +5,7 @@
 //! Look at the top five cards of your library. You may reveal a creature card from among them and
 //! put it into your hand. Put the rest on the bottom of your library in any order.
 // End of the generated card header.
-// Phase draft 4f3f784bb781: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4f3f784bb781, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

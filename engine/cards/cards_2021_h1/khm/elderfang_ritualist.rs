@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, return another target Elf card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 101f9675ebdb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 101f9675ebdb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

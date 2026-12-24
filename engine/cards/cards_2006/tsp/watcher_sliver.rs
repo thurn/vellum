@@ -4,7 +4,7 @@
 //!
 //! All Sliver creatures get +0/+2.
 // End of the generated card header.
-// Phase draft 030d849120bc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 030d849120bc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

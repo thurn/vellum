@@ -6,7 +6,7 @@
 //! {B}{R}, Sacrifice another creature: This creature gains menace until end of turn. (It can't be
 //! blocked except by two or more creatures.)
 // End of the generated card header.
-// Phase draft 1df9a911bbc7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1df9a911bbc7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

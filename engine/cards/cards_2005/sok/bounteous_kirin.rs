@@ -5,7 +5,7 @@
 //! Flying
 //! Whenever you cast a Spirit or Arcane spell, you may gain life equal to that spell's mana value.
 // End of the generated card header.
-// Phase draft 7c643ed7010e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7c643ed7010e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

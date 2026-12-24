@@ -5,7 +5,7 @@
 //! {T}: Put target creature card from your graveyard on top of your library. Activate only during
 //! your turn, before attackers are declared.
 // End of the generated card header.
-// Phase draft dd80c976a6df: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dd80c976a6df, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

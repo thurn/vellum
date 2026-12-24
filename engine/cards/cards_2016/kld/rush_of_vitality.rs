@@ -6,7 +6,7 @@
 //! dealt by that creature also causes its controller to gain that much life, and it can't be
 //! destroyed by damage or effects that say "destroy.")
 // End of the generated card header.
-// Phase draft 65dc952f9faf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 65dc952f9faf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

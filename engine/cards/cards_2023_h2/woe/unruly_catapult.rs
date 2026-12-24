@@ -6,7 +6,7 @@
 //! {T}: This creature deals 1 damage to each opponent.
 //! Whenever you cast an instant or sorcery spell, untap this creature.
 // End of the generated card header.
-// Phase draft 7bd818eaf58b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7bd818eaf58b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

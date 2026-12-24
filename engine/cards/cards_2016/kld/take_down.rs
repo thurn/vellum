@@ -6,7 +6,7 @@
 //! • Take Down deals 4 damage to target creature with flying.
 //! • Take Down deals 1 damage to each creature with flying.
 // End of the generated card header.
-// Phase draft 3ce14beef615: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3ce14beef615, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

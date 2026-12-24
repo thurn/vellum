@@ -8,7 +8,7 @@
 //! • Target creature gains swampwalk until end of turn. (It can't be blocked as long as defending
 //! player controls a Swamp.)
 // End of the generated card header.
-// Phase draft 256a3ab0f37b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 256a3ab0f37b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

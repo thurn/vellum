@@ -5,7 +5,7 @@
 //! {T}: Add {U} or {B}.
 //! {U}{B}, {T}, Sacrifice this artifact: Draw a card.
 // End of the generated card header.
-// Phase draft 3c863e8bce71: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3c863e8bce71, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

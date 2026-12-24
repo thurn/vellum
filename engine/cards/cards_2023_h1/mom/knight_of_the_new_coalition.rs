@@ -5,7 +5,7 @@
 //! Vigilance
 //! When this creature enters, create a 2/2 white and blue Knight creature token with vigilance.
 // End of the generated card header.
-// Phase draft 5eac4bd91bcb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5eac4bd91bcb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Knight of the New Coalition

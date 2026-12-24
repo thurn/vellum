@@ -5,7 +5,7 @@
 //! {U}, {T}: Draw a card, then discard a card.
 //! Whenever you cast a noncreature spell, untap this creature.
 // End of the generated card header.
-// Phase draft f2addd57cefa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f2addd57cefa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

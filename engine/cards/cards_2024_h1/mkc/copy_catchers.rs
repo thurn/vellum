@@ -6,7 +6,7 @@
 //! Whenever you surveil, you may pay {1}{U}. If you do, create a token that's a copy of this
 //! creature.
 // End of the generated card header.
-// Phase draft e64b2a1a898f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e64b2a1a898f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

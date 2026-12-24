@@ -7,7 +7,7 @@
 //! Whenever you cast a Wizard spell, you may untap this creature.
 //! {T}: Draw a card, then discard a card.
 // End of the generated card header.
-// Phase draft 20f41867de46: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 20f41867de46, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! Whenever another Spirit you control enters, you gain 2 life.
 //! {3}{W}: Create a 1/1 white Spirit creature token with flying.
 // End of the generated card header.
-// Phase draft 3fe98f381d24: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3fe98f381d24, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Drogskol Cavalry

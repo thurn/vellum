@@ -6,7 +6,7 @@
 //! Whenever this creature attacks, if you control another nontoken Pirate, you may pay {2}. If you
 //! do, create a 2/2 black Pirate creature token with menace.
 // End of the generated card header.
-// Phase draft 12823bbe986c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 12823bbe986c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Fathom Fleet Captain

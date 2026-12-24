@@ -5,7 +5,7 @@
 //! {T}, Pay 2 life, Discard a card, Sacrifice a creature: Create a 5/5 black Demon creature token
 //! with flying. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 5cac41f93724: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5cac41f93724, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Bloodsoaked Altar

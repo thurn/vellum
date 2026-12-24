@@ -7,7 +7,7 @@
 //! Whenever enchanted creature deals combat damage to a player, create that many 1/1 green
 //! Saproling creature tokens.
 // End of the generated card header.
-// Phase draft 509bfe9d34e8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 509bfe9d34e8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Pollenbright Wings

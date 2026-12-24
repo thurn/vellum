@@ -5,7 +5,7 @@
 //! {T}: Target creature can't be blocked this turn. Activate only during your turn, before
 //! attackers are declared.
 // End of the generated card header.
-// Phase draft a4a59a6c10ca: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a4a59a6c10ca, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

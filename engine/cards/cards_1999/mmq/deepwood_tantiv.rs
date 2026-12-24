@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature becomes blocked, you gain 2 life.
 // End of the generated card header.
-// Phase draft ef2e918ab565: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ef2e918ab565, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

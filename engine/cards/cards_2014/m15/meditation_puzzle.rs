@@ -6,7 +6,7 @@
 //! pays for {1} or one mana of that creature's color.)
 //! You gain 8 life.
 // End of the generated card header.
-// Phase draft 465eba5bcbad: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 465eba5bcbad, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

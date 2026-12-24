@@ -7,7 +7,7 @@
 //! Creature spells you control can't be countered.
 //! Other creatures you control have trample.
 // End of the generated card header.
-// Phase draft 1ad448621fc6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1ad448621fc6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

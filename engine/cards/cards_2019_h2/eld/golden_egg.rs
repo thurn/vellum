@@ -6,7 +6,7 @@
 //! {1}, {T}, Sacrifice this artifact: Add one mana of any color.
 //! {2}, {T}, Sacrifice this artifact: You gain 3 life.
 // End of the generated card header.
-// Phase draft d632f7229653: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d632f7229653, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

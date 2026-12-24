@@ -5,7 +5,7 @@
 //! Whenever this creature deals combat damage to a player, if you control an Island, you may draw a
 //! card.
 // End of the generated card header.
-// Phase draft 22a379a4b57b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 22a379a4b57b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

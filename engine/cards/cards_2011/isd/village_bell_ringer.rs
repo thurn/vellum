@@ -5,7 +5,7 @@
 //! Flash (You may cast this spell any time you could cast an instant.)
 //! When this creature enters, untap all creatures you control.
 // End of the generated card header.
-// Phase draft e213a8f13ebb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e213a8f13ebb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

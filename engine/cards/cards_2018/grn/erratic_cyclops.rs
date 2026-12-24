@@ -6,7 +6,7 @@
 //! Whenever you cast an instant or sorcery spell, this creature gets +X/+0 until end of turn, where
 //! X is that spell's mana value.
 // End of the generated card header.
-// Phase draft 3baeb61a8b26: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3baeb61a8b26, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

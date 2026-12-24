@@ -4,7 +4,7 @@
 //!
 //! Whenever you draw a card, you may have target player mill a card.
 // End of the generated card header.
-// Phase draft 519120589ebb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 519120589ebb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

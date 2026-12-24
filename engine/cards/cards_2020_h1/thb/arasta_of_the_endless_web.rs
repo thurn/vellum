@@ -6,7 +6,7 @@
 //! Whenever an opponent casts an instant or sorcery spell, create a 1/2 green Spider creature token
 //! with reach.
 // End of the generated card header.
-// Phase draft 3c2daab7ed69: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3c2daab7ed69, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Arasta of the Endless Web

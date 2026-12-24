@@ -5,7 +5,7 @@
 //! {T}: Add {B}.
 //! {1}{B}{B}, {T}, Sacrifice this artifact: You draw two cards and lose 2 life.
 // End of the generated card header.
-// Phase draft 37dafe30d67b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 37dafe30d67b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Flying
 //! {2}{W}, {T}: This creature deals 2 damage to target attacking or blocking creature.
 // End of the generated card header.
-// Phase draft 903ce2f4b968: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 903ce2f4b968, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

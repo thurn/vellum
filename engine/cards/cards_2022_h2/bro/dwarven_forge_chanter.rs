@@ -6,7 +6,7 @@
 //! controls, counter it unless that player pays 2 life.)
 //! Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 // End of the generated card header.
-// Phase draft 111228f3651f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 111228f3651f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

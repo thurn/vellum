@@ -6,7 +6,7 @@
 //! {1}, Remove a +1/+1 counter from this creature: This creature gains hexproof until end of turn.
 //! (It can't be the target of spells or abilities your opponents control.)
 // End of the generated card header.
-// Phase draft 131f149f3bbb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 131f149f3bbb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

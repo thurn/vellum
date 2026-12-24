@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, you may destroy target Aura.
 // End of the generated card header.
-// Phase draft da09837a903a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread da09837a903a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Constellation — Whenever an enchantment you control enters, this creature gains double strike
 //! until end of turn. (It deals both first-strike and regular combat damage.)
 // End of the generated card header.
-// Phase draft 4cfcb58f8018: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4cfcb58f8018, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

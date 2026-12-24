@@ -5,7 +5,7 @@
 //! Discard a card: This creature gains shadow until end of turn. (It can block or be blocked by
 //! only creatures with shadow.)
 // End of the generated card header.
-// Phase draft 01c9824a9c73: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 01c9824a9c73, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

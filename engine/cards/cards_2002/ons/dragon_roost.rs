@@ -5,7 +5,7 @@
 //! {5}{R}{R}: Create a 5/5 red Dragon creature token with flying. (It can't be blocked except by
 //! creatures with flying or reach.)
 // End of the generated card header.
-// Phase draft 61c6c7756297: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 61c6c7756297, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Dragon Roost

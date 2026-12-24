@@ -5,7 +5,7 @@
 //! Ward {3} (Whenever this creature becomes the target of a spell or ability an opponent controls,
 //! counter it unless that player pays {3}.)
 // End of the generated card header.
-// Phase draft 439504760cd1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 439504760cd1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

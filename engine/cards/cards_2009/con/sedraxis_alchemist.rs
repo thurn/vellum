@@ -5,7 +5,7 @@
 //! When this creature enters, if you control a blue permanent, return target nonland permanent to
 //! its owner's hand.
 // End of the generated card header.
-// Phase draft 810cf31c9715: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 810cf31c9715, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

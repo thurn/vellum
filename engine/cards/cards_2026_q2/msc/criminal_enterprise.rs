@@ -7,7 +7,7 @@
 //! Whenever a Villain you control dies, this enchantment deals 1 damage to each opponent and you
 //! gain 1 life.
 // End of the generated card header.
-// Phase draft 0f4e599f071e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0f4e599f071e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Criminal Enterprise

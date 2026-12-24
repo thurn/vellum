@@ -5,7 +5,7 @@
 //! Flying
 //! {W}, {T}: Target attacking Vampire gets +1/+1 until end of turn.
 // End of the generated card header.
-// Phase draft 02eb91f96dc5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 02eb91f96dc5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

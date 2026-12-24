@@ -6,7 +6,7 @@
 //! This creature has menace as long as you control an enchantment. (It can't be blocked except by
 //! two or more creatures.)
 // End of the generated card header.
-// Phase draft 90a9bbdca076: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 90a9bbdca076, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

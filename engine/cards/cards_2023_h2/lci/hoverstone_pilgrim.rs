@@ -7,7 +7,7 @@
 //! counter it unless that player pays {2}.)
 //! {2}: Put target card from a graveyard on the bottom of its owner's library.
 // End of the generated card header.
-// Phase draft 61f743b4fe20: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 61f743b4fe20, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

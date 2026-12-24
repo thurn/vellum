@@ -5,7 +5,7 @@
 //! When this creature enters, exchange control of target land you control and target land an
 //! opponent controls.
 // End of the generated card header.
-// Phase draft bf8d63ddc08d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bf8d63ddc08d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

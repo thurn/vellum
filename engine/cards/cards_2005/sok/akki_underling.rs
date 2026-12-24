@@ -4,7 +4,7 @@
 //!
 //! As long as you have seven or more cards in hand, this creature gets +2/+1 and has first strike.
 // End of the generated card header.
-// Phase draft 39815ba324ae: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 39815ba324ae, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

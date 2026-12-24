@@ -6,7 +6,7 @@
 //! {G}: This creature gets +1/+1 until end of turn.
 //! {3}{G}, Sacrifice this creature: It deals 2 damage to any target.
 // End of the generated card header.
-// Phase draft 1aca3d4f1d03: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1aca3d4f1d03, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

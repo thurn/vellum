@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {2}, {T}, Sacrifice a Desert: Exile all graveyards.
 // End of the generated card header.
-// Phase draft 9ca43350667d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9ca43350667d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

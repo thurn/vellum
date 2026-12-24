@@ -5,7 +5,7 @@
 //! Vigilance
 //! {1}{U}: This creature gets +3/-3 until end of turn.
 // End of the generated card header.
-// Phase draft dbb4047114f9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dbb4047114f9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

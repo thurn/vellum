@@ -6,7 +6,7 @@
 //! Other Faerie creatures you control get +0/+1.
 //! {T}: Other Faerie creatures you control get +1/+0 until end of turn.
 // End of the generated card header.
-// Phase draft 12bc2be875ad: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 12bc2be875ad, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

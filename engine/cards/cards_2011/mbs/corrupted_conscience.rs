@@ -7,7 +7,7 @@
 //! Enchanted creature has infect. (It deals damage to creatures in the form of -1/-1 counters and
 //! to players in the form of poison counters.)
 // End of the generated card header.
-// Phase draft c67a86ad4c98: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c67a86ad4c98, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

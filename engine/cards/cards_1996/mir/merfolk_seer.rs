@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, you may pay {1}{U}. If you do, draw a card.
 // End of the generated card header.
-// Phase draft 16b550c4516f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 16b550c4516f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

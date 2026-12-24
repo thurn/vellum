@@ -4,7 +4,7 @@
 //!
 //! Destroy target Spirit or enchantment.
 // End of the generated card header.
-// Phase draft 4f884d8beaba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4f884d8beaba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

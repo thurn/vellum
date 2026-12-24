@@ -7,7 +7,7 @@
 //! beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
 //! When this creature enters, destroy target land.
 // End of the generated card header.
-// Phase draft c637add0b36d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c637add0b36d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

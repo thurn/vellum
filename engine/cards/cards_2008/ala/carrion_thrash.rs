@@ -5,7 +5,7 @@
 //! When this creature dies, you may pay {2}. If you do, return another target creature card from
 //! your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 21daa6d968b6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 21daa6d968b6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

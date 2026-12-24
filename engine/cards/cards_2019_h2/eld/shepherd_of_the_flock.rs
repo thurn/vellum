@@ -8,7 +8,7 @@
 //! Return target permanent you control to its owner's hand. (Then exile this card. You may cast the
 //! creature later from exile.)
 // End of the generated card header.
-// Phase draft 1514b4a2597f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1514b4a2597f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

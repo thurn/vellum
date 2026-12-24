@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature can't attack or block.
 // End of the generated card header.
-// Phase draft 2b107914b5b6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2b107914b5b6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

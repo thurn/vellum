@@ -5,7 +5,7 @@
 //! Whenever you cast a Spirit or Arcane spell, this creature deals 2 damage to each creature
 //! without flying.
 // End of the generated card header.
-// Phase draft 47c0848a849c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 47c0848a849c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

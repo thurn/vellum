@@ -5,7 +5,7 @@
 //! When this creature enters, create a tapped Powerstone token for each other creature you control.
 //! (They're artifacts with "{T}: Add {C}. This mana can't be spent to cast a nonartifact spell.")
 // End of the generated card header.
-// Phase draft 3ce777d9e335: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3ce777d9e335, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::POWERSTONE;

@@ -6,7 +6,7 @@
 //! +1/+1 until end of turn for each Food you control. (A Food token is an artifact with "{2}, {T},
 //! Sacrifice this token: You gain 3 life.")
 // End of the generated card header.
-// Phase draft 7ab7cf9411a9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7ab7cf9411a9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

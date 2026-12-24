@@ -5,7 +5,7 @@
 //! You have no maximum hand size.
 //! {T}: Add one mana of any color.
 // End of the generated card header.
-// Phase draft 6e36efa158c7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6e36efa158c7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

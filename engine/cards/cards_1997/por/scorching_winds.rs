@@ -6,7 +6,7 @@
 //! step.
 //! Scorching Winds deals 1 damage to each attacking creature.
 // End of the generated card header.
-// Phase draft b32fae1a1046: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b32fae1a1046, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

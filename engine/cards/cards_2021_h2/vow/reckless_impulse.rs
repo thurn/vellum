@@ -5,7 +5,7 @@
 //! Exile the top two cards of your library. Until the end of your next turn, you may play those
 //! cards.
 // End of the generated card header.
-// Phase draft e5433f609ae1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e5433f609ae1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

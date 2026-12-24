@@ -8,7 +8,7 @@
 //! • Destroy target artifact.
 //! • Kolaghan's Command deals 2 damage to any target.
 // End of the generated card header.
-// Phase draft 8da150e26227: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8da150e26227, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

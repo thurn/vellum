@@ -6,7 +6,7 @@
 //! {T}: Add {C}.
 //! {1}, {T}: Add {U}, {B}, or {R}.
 // End of the generated card header.
-// Phase draft 24a0b262a2fd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 24a0b262a2fd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

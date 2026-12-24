@@ -4,7 +4,7 @@
 //!
 //! Tap X target artifacts, creatures, and/or lands. You lose X life.
 // End of the generated card header.
-// Phase draft 2d6c613cbba0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2d6c613cbba0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

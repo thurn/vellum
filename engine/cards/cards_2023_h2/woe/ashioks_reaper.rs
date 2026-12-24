@@ -4,7 +4,7 @@
 //!
 //! Whenever an enchantment you control is put into a graveyard from the battlefield, draw a card.
 // End of the generated card header.
-// Phase draft 19d916f5683f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 19d916f5683f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

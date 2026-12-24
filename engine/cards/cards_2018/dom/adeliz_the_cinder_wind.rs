@@ -5,7 +5,7 @@
 //! Flying, haste
 //! Whenever you cast an instant or sorcery spell, Wizards you control get +1/+1 until end of turn.
 // End of the generated card header.
-// Phase draft b76949578cf2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b76949578cf2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

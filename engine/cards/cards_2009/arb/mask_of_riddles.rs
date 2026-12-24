@@ -7,7 +7,7 @@
 //! Whenever equipped creature deals combat damage to a player, you may draw a card.
 //! Equip {2}
 // End of the generated card header.
-// Phase draft 191c0d971f7d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 191c0d971f7d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

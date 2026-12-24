@@ -5,7 +5,7 @@
 //! Flying
 //! Whenever another nontoken Bird you control enters, create a 1/1 blue Fish creature token.
 // End of the generated card header.
-// Phase draft 9394e7d5b4de: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9394e7d5b4de, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Knightfisher

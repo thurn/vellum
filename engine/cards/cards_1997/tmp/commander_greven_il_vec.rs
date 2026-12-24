@@ -5,7 +5,7 @@
 //! Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
 //! When Commander Greven il-Vec enters, sacrifice a creature.
 // End of the generated card header.
-// Phase draft 15e3bbeeef20: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 15e3bbeeef20, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

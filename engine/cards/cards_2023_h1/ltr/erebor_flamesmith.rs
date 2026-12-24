@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast an instant or sorcery spell, this creature deals 1 damage to each opponent.
 // End of the generated card header.
-// Phase draft a7ef3d918717: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a7ef3d918717, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

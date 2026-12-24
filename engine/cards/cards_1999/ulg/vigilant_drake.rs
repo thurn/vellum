@@ -5,7 +5,7 @@
 //! Flying
 //! {2}{U}: Untap this creature.
 // End of the generated card header.
-// Phase draft 63c4cb784a6d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 63c4cb784a6d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

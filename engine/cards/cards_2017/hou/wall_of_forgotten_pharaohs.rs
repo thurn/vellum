@@ -6,7 +6,7 @@
 //! {T}: This creature deals 1 damage to target player or planeswalker. Activate only if you control
 //! a Desert or there is a Desert card in your graveyard.
 // End of the generated card header.
-// Phase draft fdcc1c922bb7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fdcc1c922bb7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

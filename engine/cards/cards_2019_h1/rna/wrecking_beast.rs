@@ -5,7 +5,7 @@
 //! Riot (This creature enters with your choice of a +1/+1 counter or haste.)
 //! Trample
 // End of the generated card header.
-// Phase draft c6a688e93a29: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c6a688e93a29, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

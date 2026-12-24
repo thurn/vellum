@@ -5,7 +5,7 @@
 //! Flame-Blessed Bolt deals 2 damage to target creature or planeswalker. If that creature or
 //! planeswalker would die this turn, exile it instead.
 // End of the generated card header.
-// Phase draft c9957f5598cf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c9957f5598cf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

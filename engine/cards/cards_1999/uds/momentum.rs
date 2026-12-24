@@ -6,7 +6,7 @@
 //! At the beginning of your upkeep, you may put a growth counter on this Aura.
 //! Enchanted creature gets +1/+1 for each growth counter on this Aura.
 // End of the generated card header.
-// Phase draft 6023a19c7500: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6023a19c7500, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

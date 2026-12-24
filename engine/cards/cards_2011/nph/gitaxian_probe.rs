@@ -6,7 +6,7 @@
 //! Look at target player's hand.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft c50ddf30707f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c50ddf30707f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! {1}: This creature gains first strike until end of turn.
 // End of the generated card header.
-// Phase draft 94b95d4f59d4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 94b95d4f59d4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

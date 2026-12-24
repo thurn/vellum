@@ -5,7 +5,7 @@
 //! Artifacts you control have indestructible. (Effects that say "destroy" don't destroy them.
 //! Artifact creatures with indestructible can't be destroyed by damage.)
 // End of the generated card header.
-// Phase draft 9e5028b990bd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9e5028b990bd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

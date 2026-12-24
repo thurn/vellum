@@ -5,7 +5,7 @@
 //! When this creature dies, you gain 2 life.
 //! {G}, Sacrifice this creature: Exile target noncreature artifact or noncreature enchantment.
 // End of the generated card header.
-// Phase draft a01b8f7f0bfb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a01b8f7f0bfb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

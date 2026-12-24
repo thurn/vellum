@@ -5,7 +5,7 @@
 //! Discard a card: Regenerate this creature. (The next time this creature would be destroyed this
 //! turn, instead tap it, remove it from combat, and heal all damage on it.)
 // End of the generated card header.
-// Phase draft 70583edac139: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 70583edac139, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Target creature gets +3/+1 until end of turn.
 //! Create a Clue token. (It's an artifact with "{2}, Sacrifice this token: Draw a card.")
 // End of the generated card header.
-// Phase draft 12afcff27957: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 12afcff27957, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::CLUE;

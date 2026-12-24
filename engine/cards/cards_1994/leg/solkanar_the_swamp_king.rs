@@ -5,7 +5,7 @@
 //! Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
 //! Whenever a player casts a black spell, you gain 1 life.
 // End of the generated card header.
-// Phase draft e3797fac99d2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e3797fac99d2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

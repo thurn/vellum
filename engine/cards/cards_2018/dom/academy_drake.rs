@@ -6,7 +6,7 @@
 //! Flying
 //! If this creature was kicked, it enters with two +1/+1 counters on it.
 // End of the generated card header.
-// Phase draft 7c76fe699ccd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7c76fe699ccd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +8/+8 and has trample.
 // End of the generated card header.
-// Phase draft b43b250ab7a7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b43b250ab7a7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

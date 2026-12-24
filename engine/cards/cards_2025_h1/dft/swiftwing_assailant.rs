@@ -7,7 +7,7 @@
 //! turns when an opponent loses life. Max speed is 4.)
 //! Max speed — This creature gets +0/+1 and has vigilance.
 // End of the generated card header.
-// Phase draft 2638433c1de4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2638433c1de4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

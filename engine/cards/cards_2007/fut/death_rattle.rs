@@ -5,7 +5,7 @@
 //! Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
 //! Destroy target nongreen creature. It can't be regenerated.
 // End of the generated card header.
-// Phase draft bbbc44b696f7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bbbc44b696f7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

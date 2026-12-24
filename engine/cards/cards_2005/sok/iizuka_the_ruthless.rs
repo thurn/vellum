@@ -5,7 +5,7 @@
 //! Bushido 2 (Whenever this creature blocks or becomes blocked, it gets +2/+2 until end of turn.)
 //! {2}{R}, Sacrifice a Samurai: Samurai creatures you control gain double strike until end of turn.
 // End of the generated card header.
-// Phase draft 5c487d6d7ec6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5c487d6d7ec6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

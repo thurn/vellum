@@ -7,7 +7,7 @@
 //! Whenever this creature attacks, you may sacrifice a Food. If you do, attacking creatures get
 //! +1/+1 and gain trample until end of turn.
 // End of the generated card header.
-// Phase draft 829adc7a2190: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 829adc7a2190, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

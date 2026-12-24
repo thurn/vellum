@@ -6,7 +6,7 @@
 //! Jump-start (You may cast this card from your graveyard by discarding a card in addition to
 //! paying its other costs. Then exile this card.)
 // End of the generated card header.
-// Phase draft d6bb93653655: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d6bb93653655, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

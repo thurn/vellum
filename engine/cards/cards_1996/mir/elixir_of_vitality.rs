@@ -6,7 +6,7 @@
 //! {T}, Sacrifice this artifact: You gain 4 life.
 //! {8}, {T}, Sacrifice this artifact: You gain 8 life.
 // End of the generated card header.
-// Phase draft 05f9905b2902: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 05f9905b2902, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

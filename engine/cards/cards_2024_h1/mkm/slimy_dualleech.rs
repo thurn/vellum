@@ -5,7 +5,7 @@
 //! At the beginning of combat on your turn, target creature you control with power 2 or less gets
 //! +1/+0 and gains deathtouch until end of turn.
 // End of the generated card header.
-// Phase draft 42aac834de22: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 42aac834de22, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

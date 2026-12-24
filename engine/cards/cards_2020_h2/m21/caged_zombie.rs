@@ -4,7 +4,7 @@
 //!
 //! {1}{B}, {T}: Each opponent loses 2 life. Activate only if a creature died this turn.
 // End of the generated card header.
-// Phase draft 9c04cd9df711: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9c04cd9df711, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

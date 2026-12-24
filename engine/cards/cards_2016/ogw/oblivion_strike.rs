@@ -5,7 +5,7 @@
 //! Devoid (This card has no color.)
 //! Exile target creature.
 // End of the generated card header.
-// Phase draft 718a79877322: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 718a79877322, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

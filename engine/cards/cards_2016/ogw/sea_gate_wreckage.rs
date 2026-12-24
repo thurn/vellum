@@ -5,7 +5,7 @@
 //! {T}: Add {C}. ({C} represents colorless mana.)
 //! {2}{C}, {T}: Draw a card. Activate only if you have no cards in hand.
 // End of the generated card header.
-// Phase draft 4b86e1c79ddc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4b86e1c79ddc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

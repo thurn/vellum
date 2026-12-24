@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, draw a card for each black creature your opponents control.
 // End of the generated card header.
-// Phase draft acdc5debc4c1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread acdc5debc4c1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

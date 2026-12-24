@@ -6,7 +6,7 @@
 //! Flying, trample
 //! Whenever you draw a card, you gain 1 life.
 // End of the generated card header.
-// Phase draft 158e7421304d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 158e7421304d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

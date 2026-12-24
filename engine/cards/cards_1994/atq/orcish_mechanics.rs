@@ -4,7 +4,7 @@
 //!
 //! {T}, Sacrifice an artifact: This creature deals 2 damage to any target.
 // End of the generated card header.
-// Phase draft 916fa3234e47: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 916fa3234e47, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

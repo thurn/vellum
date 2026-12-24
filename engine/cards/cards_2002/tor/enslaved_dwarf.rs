@@ -5,7 +5,7 @@
 //! {R}, Sacrifice this creature: Target black creature gets +1/+0 and gains first strike until end
 //! of turn.
 // End of the generated card header.
-// Phase draft eb0a4b2b2c35: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread eb0a4b2b2c35, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

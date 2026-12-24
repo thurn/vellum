@@ -5,7 +5,7 @@
 //! Whenever this creature enters or attacks, put a +1/+1 counter on target creature you control
 //! with power 2 or less.
 // End of the generated card header.
-// Phase draft 3e795974e328: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3e795974e328, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = add_counters(target(), CounterKind::PlusOne, 1);

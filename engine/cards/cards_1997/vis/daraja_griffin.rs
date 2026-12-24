@@ -5,7 +5,7 @@
 //! Flying
 //! Sacrifice this creature: Destroy target black creature.
 // End of the generated card header.
-// Phase draft 668d45b434f2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 668d45b434f2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

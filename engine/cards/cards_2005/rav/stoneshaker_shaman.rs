@@ -5,7 +5,7 @@
 //! At the beginning of each player's end step, that player sacrifices an untapped land of their
 //! choice.
 // End of the generated card header.
-// Phase draft df2124ba0c8e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread df2124ba0c8e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

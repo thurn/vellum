@@ -7,7 +7,7 @@
 //! {4}{W}{W}, Exile this card from your graveyard: Creatures you control get +2/+2 and gain first
 //! strike and lifelink until end of turn.
 // End of the generated card header.
-// Phase draft dee13dd4b32a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dee13dd4b32a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

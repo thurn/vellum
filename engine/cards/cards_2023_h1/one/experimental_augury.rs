@@ -6,7 +6,7 @@
 //! bottom of your library in any order. Proliferate. (Choose any number of permanents and/or
 //! players, then give each another counter of each kind already there.)
 // End of the generated card header.
-// Phase draft 2d7bce64ddba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2d7bce64ddba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

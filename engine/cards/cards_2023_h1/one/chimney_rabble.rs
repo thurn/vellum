@@ -5,7 +5,7 @@
 //! Haste
 //! When this creature enters, create a 1/1 red Phyrexian Goblin creature token.
 // End of the generated card header.
-// Phase draft 6ea645d4b9fd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6ea645d4b9fd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Chimney Rabble

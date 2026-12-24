@@ -5,7 +5,7 @@
 //! Creatures you control have hexproof.
 //! Creatures your opponents control lose hexproof and can't have or gain hexproof.
 // End of the generated card header.
-// Phase draft 21e7e573eb3b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 21e7e573eb3b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

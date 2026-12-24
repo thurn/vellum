@@ -4,7 +4,7 @@
 //!
 //! Destroy target attacking or blocking creature.
 // End of the generated card header.
-// Phase draft b20a28cfc4a7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b20a28cfc4a7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! {T}, Discard a card: This artifact deals 2 damage to target player or planeswalker.
 // End of the generated card header.
-// Phase draft 920ea40a7b0a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 920ea40a7b0a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

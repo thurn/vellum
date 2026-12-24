@@ -5,7 +5,7 @@
 //! {3}{B}, Exile a creature card from your graveyard: Create a tapped 2/2 black Zombie creature
 //! token.
 // End of the generated card header.
-// Phase draft 59f49b910a9f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 59f49b910a9f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Null Caller

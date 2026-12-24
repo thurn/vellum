@@ -5,7 +5,7 @@
 //! When this artifact enters, it deals 2 damage to any target.
 //! {2}, {T}, Sacrifice another artifact: Create a 3/3 colorless Golem artifact creature token.
 // End of the generated card header.
-// Phase draft 85ee5d222dda: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 85ee5d222dda, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Legion Extruder

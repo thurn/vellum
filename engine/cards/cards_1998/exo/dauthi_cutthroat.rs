@@ -5,7 +5,7 @@
 //! Shadow (This creature can block or be blocked by only creatures with shadow.)
 //! {1}{B}, {T}: Destroy target creature with shadow.
 // End of the generated card header.
-// Phase draft 796d482ab627: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 796d482ab627, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

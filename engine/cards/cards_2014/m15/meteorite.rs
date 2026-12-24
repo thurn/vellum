@@ -5,7 +5,7 @@
 //! When this artifact enters, it deals 2 damage to any target.
 //! {T}: Add one mana of any color.
 // End of the generated card header.
-// Phase draft 13aded22e3b2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 13aded22e3b2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

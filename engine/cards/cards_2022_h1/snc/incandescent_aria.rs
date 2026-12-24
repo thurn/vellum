@@ -4,7 +4,7 @@
 //!
 //! Incandescent Aria deals 3 damage to each nontoken creature.
 // End of the generated card header.
-// Phase draft ff3e4d0aad15: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ff3e4d0aad15, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

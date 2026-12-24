@@ -6,7 +6,7 @@
 //! Target creature you control gets +2/+2 until end of turn. If this spell was kicked, put a +1/+1
 //! counter on each creature you control.
 // End of the generated card header.
-// Phase draft ca42e4533fec: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ca42e4533fec, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

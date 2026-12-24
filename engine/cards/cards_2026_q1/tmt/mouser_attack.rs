@@ -6,7 +6,7 @@
 //! • Create a 1/1 colorless Robot artifact creature token.
 //! • Target creature gets +3/+0 and gains first strike until end of turn.
 // End of the generated card header.
-// Phase draft 9bf5dea3ad88: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9bf5dea3ad88, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Mouser Attack!

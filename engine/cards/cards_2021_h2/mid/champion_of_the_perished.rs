@@ -4,7 +4,7 @@
 //!
 //! Whenever another Zombie you control enters, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft 076611a1512a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 076611a1512a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

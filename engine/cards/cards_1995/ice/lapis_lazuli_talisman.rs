@@ -4,7 +4,7 @@
 //!
 //! Whenever a player casts a blue spell, you may pay {3}. If you do, untap target permanent.
 // End of the generated card header.
-// Phase draft a653f49903aa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a653f49903aa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

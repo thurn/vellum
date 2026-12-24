@@ -5,7 +5,7 @@
 //! Whenever you gain life, you may pay {2}. If you do, draw a card.
 //! {3}{W}: Create a 1/1 white Soldier creature token with lifelink.
 // End of the generated card header.
-// Phase draft acc7e0eb0172: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread acc7e0eb0172, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Dawn of Hope

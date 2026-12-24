@@ -5,7 +5,7 @@
 //! Defender
 //! {2}{B}, Sacrifice a creature: You gain 1 life and draw a card.
 // End of the generated card header.
-// Phase draft 554a0ff08689: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 554a0ff08689, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

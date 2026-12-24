@@ -5,7 +5,7 @@
 //! Haste (This creature can attack and {T} as soon as it comes under your control.)
 //! {T}: Kamahl deals 3 damage to any target.
 // End of the generated card header.
-// Phase draft 6a378a9448d9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6a378a9448d9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

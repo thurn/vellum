@@ -6,7 +6,7 @@
 //! Whenever a creature you control with power or toughness 1 or less dies, target opponent loses 2
 //! life and you gain 2 life.
 // End of the generated card header.
-// Phase draft 991855ccfdf3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 991855ccfdf3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

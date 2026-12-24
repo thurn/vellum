@@ -5,7 +5,7 @@
 //! Sacrifice a land: This creature gets +2/+0 and gains first strike until end of turn. Activate
 //! only once each turn.
 // End of the generated card header.
-// Phase draft 7f2d453449fc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7f2d453449fc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

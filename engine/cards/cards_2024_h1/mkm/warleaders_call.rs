@@ -5,7 +5,7 @@
 //! Creatures you control get +1/+1.
 //! Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 // End of the generated card header.
-// Phase draft 1c55f2616b7d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1c55f2616b7d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

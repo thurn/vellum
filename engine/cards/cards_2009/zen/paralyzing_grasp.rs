@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature doesn't untap during its controller's untap step.
 // End of the generated card header.
-// Phase draft 4aab408be1e8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4aab408be1e8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

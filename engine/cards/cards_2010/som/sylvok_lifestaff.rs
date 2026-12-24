@@ -6,7 +6,7 @@
 //! Whenever equipped creature dies, you gain 3 life.
 //! Equip {1}
 // End of the generated card header.
-// Phase draft ecee77c97345: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ecee77c97345, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

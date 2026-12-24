@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature attacks, untap target nonland permanent.
 // End of the generated card header.
-// Phase draft 5f753394403f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5f753394403f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

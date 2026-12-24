@@ -6,7 +6,7 @@
 //! When this Aura enters, draw a card.
 //! Enchanted creature has reach. (It can block creatures with flying.)
 // End of the generated card header.
-// Phase draft b7114337eb44: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b7114337eb44, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

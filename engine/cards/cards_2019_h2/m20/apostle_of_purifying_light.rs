@@ -6,7 +6,7 @@
 //! equipped by anything black.)
 //! {2}: Exile target card from a graveyard.
 // End of the generated card header.
-// Phase draft 1e62b726f37e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1e62b726f37e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

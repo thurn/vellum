@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, exile all cards from your library.
 // End of the generated card header.
-// Phase draft 61a9c92c0e51: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 61a9c92c0e51, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

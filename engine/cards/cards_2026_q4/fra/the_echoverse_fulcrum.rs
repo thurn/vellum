@@ -5,7 +5,7 @@
 //! When The Echoverse Fulcrum enters, draw a card, then discard a card.
 //! {5}, {T}, Exile The Echoverse Fulcrum: Destroy all creatures. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 57dbf453c79a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 57dbf453c79a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

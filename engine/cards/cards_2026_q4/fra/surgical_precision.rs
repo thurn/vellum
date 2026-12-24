@@ -6,7 +6,7 @@
 //! • Destroy target creature with toughness 4 or greater. You gain 1 life.
 //! • You draw a card and gain 2 life.
 // End of the generated card header.
-// Phase draft 57b68756fe37: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 57b68756fe37, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Incinerating Blast deals 6 damage to target creature.
 //! You may discard a card. If you do, draw a card.
 // End of the generated card header.
-// Phase draft cb7e7c65478a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cb7e7c65478a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

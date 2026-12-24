@@ -6,7 +6,7 @@
 //! 1, look at the top card of your library, then you may put that card on the bottom.)
 //! Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Phase draft 9b7c8358bf35: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9b7c8358bf35, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

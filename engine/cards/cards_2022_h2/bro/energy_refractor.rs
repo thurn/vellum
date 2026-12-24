@@ -5,7 +5,7 @@
 //! When this artifact enters, draw a card.
 //! {2}: Add one mana of any color.
 // End of the generated card header.
-// Phase draft f5d1fe4eda1d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f5d1fe4eda1d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! say "destroy" don't destroy it.)
 //! • Reroute Systems deals 2 damage to target tapped creature.
 // End of the generated card header.
-// Phase draft 4449e784e79f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4449e784e79f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

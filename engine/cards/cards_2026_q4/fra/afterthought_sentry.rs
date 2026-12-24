@@ -5,7 +5,7 @@
 //! {2}: This creature gains flying until end of turn.
 //! Whenever this creature attacks, exile up to one target card from a graveyard.
 // End of the generated card header.
-// Phase draft 610a092dc6e0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 610a092dc6e0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

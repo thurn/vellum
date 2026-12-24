@@ -6,7 +6,7 @@
 //! card with power 2 or less from among them and put it into your hand. Put the rest on the bottom
 //! of your library in a random order.
 // End of the generated card header.
-// Phase draft a3ed0c890f93: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a3ed0c890f93, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

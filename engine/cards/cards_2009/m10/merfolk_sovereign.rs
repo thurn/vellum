@@ -5,7 +5,7 @@
 //! Other Merfolk creatures you control get +1/+1.
 //! {T}: Target Merfolk creature can't be blocked this turn.
 // End of the generated card header.
-// Phase draft 5077534a370e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5077534a370e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

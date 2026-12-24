@@ -6,7 +6,7 @@
 //! Enchanted land is an Island.
 //! Cycling {2} ({2}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft 2a60ac278e7d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2a60ac278e7d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

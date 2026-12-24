@@ -7,7 +7,7 @@
 //! {2}: Target creature with a +1/+1 counter on it gains shroud until end of turn. (It can't be the
 //! target of spells or abilities.)
 // End of the generated card header.
-// Phase draft 2b2a4a452bb3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2b2a4a452bb3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

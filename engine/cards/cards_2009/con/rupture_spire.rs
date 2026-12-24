@@ -6,7 +6,7 @@
 //! When this land enters, sacrifice it unless you pay {1}.
 //! {T}: Add one mana of any color.
 // End of the generated card header.
-// Phase draft d45ab1d3b979: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d45ab1d3b979, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

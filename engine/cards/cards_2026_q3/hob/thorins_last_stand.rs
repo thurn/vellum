@@ -6,7 +6,7 @@
 //! • Creatures you control get +2/+1 until end of turn.
 //! • Destroy target artifact or enchantment. You gain 2 life.
 // End of the generated card header.
-// Phase draft 35db9908e5bd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 35db9908e5bd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

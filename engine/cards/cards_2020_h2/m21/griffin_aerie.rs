@@ -5,7 +5,7 @@
 //! At the beginning of your end step, if you gained 3 or more life this turn, create a 2/2 white
 //! Griffin creature token with flying.
 // End of the generated card header.
-// Phase draft 7cd13c225678: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7cd13c225678, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Griffin Aerie

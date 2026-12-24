@@ -5,7 +5,7 @@
 //! When this creature enters, you may search your library for an instant or sorcery card with mana
 //! value 1, reveal it, put it into your hand, then shuffle.
 // End of the generated card header.
-// Phase draft d4cd01f860ff: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d4cd01f860ff, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

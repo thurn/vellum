@@ -5,7 +5,7 @@
 //! {T}: Add {U}.
 //! {U}, {T}: Untap target legendary permanent.
 // End of the generated card header.
-// Phase draft d6671e976edf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d6671e976edf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

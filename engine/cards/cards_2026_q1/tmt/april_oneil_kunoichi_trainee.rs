@@ -6,7 +6,7 @@
 //! number of them on the bottom and the rest on top in any order.)
 //! April O'Neil can't be blocked by creatures with power 3 or greater.
 // End of the generated card header.
-// Phase draft 649fa7461875: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 649fa7461875, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

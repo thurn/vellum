@@ -5,7 +5,7 @@
 //! Target creature gets +2/+2 until end of turn.
 //! Cycling {2} ({2}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft 69863dcd5f6e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 69863dcd5f6e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! creature enters, create a 1/1 token copy of it.)
 //! When this creature dies, it deals 1 damage to target player.
 // End of the generated card header.
-// Phase draft daec30fb9e4b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread daec30fb9e4b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

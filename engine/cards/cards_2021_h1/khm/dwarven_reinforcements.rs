@@ -6,7 +6,7 @@
 //! Foretell {1}{R} (During your turn, you may pay {2} and exile this card from your hand face down.
 //! Cast it on a later turn for its foretell cost.)
 // End of the generated card header.
-// Phase draft 8df606f6c7af: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8df606f6c7af, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Dwarven Reinforcements

@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {T}: Draw a card. Activate only if you have exactly seven cards in hand.
 // End of the generated card header.
-// Phase draft 8c670c5f5e2d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8c670c5f5e2d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

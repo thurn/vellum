@@ -6,7 +6,7 @@
 //! beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
 //! When this creature enters, it deals 4 damage to each other creature.
 // End of the generated card header.
-// Phase draft d4bb1dd31371: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d4bb1dd31371, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

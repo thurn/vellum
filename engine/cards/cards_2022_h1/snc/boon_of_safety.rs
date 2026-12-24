@@ -6,7 +6,7 @@
 //! shield counter from it instead.)
 //! Scry 1.
 // End of the generated card header.
-// Phase draft abf27aaf091b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread abf27aaf091b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

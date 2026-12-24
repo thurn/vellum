@@ -7,7 +7,7 @@
 //! turns when an opponent loses life. Max speed is 4.)
 //! Max speed — This creature has lifelink.
 // End of the generated card header.
-// Phase draft 52f563f00598: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 52f563f00598, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

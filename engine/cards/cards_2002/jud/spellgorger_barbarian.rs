@@ -5,7 +5,7 @@
 //! When this creature enters, discard a card at random.
 //! When this creature leaves the battlefield, draw a card.
 // End of the generated card header.
-// Phase draft fe561a9a7d99: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fe561a9a7d99, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

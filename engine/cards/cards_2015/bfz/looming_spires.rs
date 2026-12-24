@@ -6,7 +6,7 @@
 //! When this land enters, target creature gets +1/+1 and gains first strike until end of turn.
 //! {T}: Add {R}.
 // End of the generated card header.
-// Phase draft 7a6920109a3b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7a6920109a3b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

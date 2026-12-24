@@ -4,7 +4,7 @@
 //!
 //! Sacrifice this creature: Return target creature you control to its owner's hand.
 // End of the generated card header.
-// Phase draft f0092b2fbf8e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f0092b2fbf8e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

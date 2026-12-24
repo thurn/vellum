@@ -6,7 +6,7 @@
 //! summoning sickness. When you do, add its power to this creature's until end of turn.)
 //! When this creature dies, it deals damage equal to its power to any target.
 // End of the generated card header.
-// Phase draft 2e65cba3ccbe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2e65cba3ccbe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

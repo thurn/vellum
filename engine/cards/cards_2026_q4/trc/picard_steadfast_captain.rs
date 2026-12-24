@@ -5,7 +5,7 @@
 //! Whenever Picard enters or attacks, put two +1/+1 counters on another target creature you
 //! control.
 // End of the generated card header.
-// Phase draft c0248a80c8df: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c0248a80c8df, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = add_counters(target(), CounterKind::PlusOne, 2);

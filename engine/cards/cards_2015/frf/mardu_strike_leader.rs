@@ -6,7 +6,7 @@
 //! Dash {3}{B} (You may cast this spell for its dash cost. If you do, it gains haste, and it's
 //! returned from the battlefield to its owner's hand at the beginning of the next end step.)
 // End of the generated card header.
-// Phase draft 979ff302dfb1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 979ff302dfb1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Mardu Strike Leader

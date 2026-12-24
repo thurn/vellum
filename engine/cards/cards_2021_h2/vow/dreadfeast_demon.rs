@@ -6,7 +6,7 @@
 //! At the beginning of your end step, sacrifice a non-Demon creature. If you do, create a token
 //! that's a copy of this creature.
 // End of the generated card header.
-// Phase draft 4440f740c086: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4440f740c086, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

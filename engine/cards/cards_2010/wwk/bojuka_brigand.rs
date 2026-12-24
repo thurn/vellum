@@ -6,7 +6,7 @@
 //! Whenever this creature or another Ally you control enters, you may put a +1/+1 counter on this
 //! creature.
 // End of the generated card header.
-// Phase draft bf9cd4352055: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bf9cd4352055, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

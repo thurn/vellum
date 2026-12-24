@@ -6,7 +6,7 @@
 //! into your hand, then shuffle.
 //! {5}, {T}, Sacrifice this artifact: It deals 4 damage to target creature.
 // End of the generated card header.
-// Phase draft b50a936b0f9a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b50a936b0f9a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

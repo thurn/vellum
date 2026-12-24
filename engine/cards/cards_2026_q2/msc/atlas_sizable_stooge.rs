@@ -6,7 +6,7 @@
 //! Whenever Atlas attacks or blocks, you gain 1 life for each creature you control with power 4 or
 //! greater.
 // End of the generated card header.
-// Phase draft e5be6a11e5ab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e5be6a11e5ab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = Effect::GainLife {

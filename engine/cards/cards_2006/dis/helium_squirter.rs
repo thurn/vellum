@@ -6,7 +6,7 @@
 //! you may move a +1/+1 counter from this creature onto it.)
 //! {1}: Target creature with a +1/+1 counter on it gains flying until end of turn.
 // End of the generated card header.
-// Phase draft 2bf36bc59691: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2bf36bc59691, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

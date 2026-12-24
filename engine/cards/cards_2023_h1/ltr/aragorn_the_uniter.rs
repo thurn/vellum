@@ -7,7 +7,7 @@
 //! Whenever you cast a red spell, Aragorn deals 3 damage to target opponent.
 //! Whenever you cast a green spell, target creature gets +4/+4 until end of turn.
 // End of the generated card header.
-// Phase draft c8c8d2846e64: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c8c8d2846e64, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Aragorn, the Uniter

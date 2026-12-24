@@ -5,7 +5,7 @@
 //! Flying, vigilance
 //! {W}{B}, Pay 3 life: Regenerate this creature.
 // End of the generated card header.
-// Phase draft aab31e18d276: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aab31e18d276, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

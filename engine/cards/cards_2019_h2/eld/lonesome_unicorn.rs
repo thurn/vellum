@@ -10,7 +10,7 @@
 //! Create a 2/2 white Knight creature token with vigilance. (Then exile this card. You may cast the
 //! creature later from exile.)
 // End of the generated card header.
-// Phase draft a917dcc55904: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a917dcc55904, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Lonesome Unicorn // Rider in Need

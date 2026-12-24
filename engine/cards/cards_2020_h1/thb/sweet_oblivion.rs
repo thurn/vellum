@@ -6,7 +6,7 @@
 //! Escape—{3}{U}, Exile four other cards from your graveyard. (You may cast this card from your
 //! graveyard for its escape cost.)
 // End of the generated card header.
-// Phase draft 03cf2f59ea1a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 03cf2f59ea1a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

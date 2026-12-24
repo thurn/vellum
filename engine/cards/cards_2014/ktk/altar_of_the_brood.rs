@@ -4,7 +4,7 @@
 //!
 //! Whenever another permanent you control enters, each opponent mills a card.
 // End of the generated card header.
-// Phase draft 98d4ebc41f00: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 98d4ebc41f00, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

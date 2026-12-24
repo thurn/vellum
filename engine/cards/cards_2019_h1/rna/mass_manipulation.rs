@@ -4,7 +4,7 @@
 //!
 //! Gain control of X target creatures and/or planeswalkers.
 // End of the generated card header.
-// Phase draft 40a1cc9dc214: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 40a1cc9dc214, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

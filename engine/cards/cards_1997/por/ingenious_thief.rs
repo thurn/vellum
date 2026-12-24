@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, look at target player's hand.
 // End of the generated card header.
-// Phase draft fd0703b8eafb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fd0703b8eafb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

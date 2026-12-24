@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature deals damage to an opponent, target player draws a card.
 // End of the generated card header.
-// Phase draft 4680922bf722: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4680922bf722, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature dies, all creatures get -5/-5 until end of turn.
 // End of the generated card header.
-// Phase draft 5fb0db0bf7f9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5fb0db0bf7f9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

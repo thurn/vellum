@@ -6,7 +6,7 @@
 //! Whenever this creature deals combat damage to a player, proliferate. (Choose any number of
 //! permanents and/or players, then give each another counter of each kind already there.)
 // End of the generated card header.
-// Phase draft 5874acb5e6ba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5874acb5e6ba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

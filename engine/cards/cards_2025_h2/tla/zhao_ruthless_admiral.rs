@@ -5,7 +5,7 @@
 //! Firebending 2 (Whenever this creature attacks, add {R}{R}. This mana lasts until end of combat.)
 //! Whenever you sacrifice another permanent, creatures you control get +1/+0 until end of turn.
 // End of the generated card header.
-// Phase draft aa3e76826ca0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aa3e76826ca0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

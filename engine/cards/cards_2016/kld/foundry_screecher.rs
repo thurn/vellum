@@ -5,7 +5,7 @@
 //! Flying
 //! This creature gets +1/+0 as long as you control an artifact.
 // End of the generated card header.
-// Phase draft dd6251298247: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dd6251298247, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

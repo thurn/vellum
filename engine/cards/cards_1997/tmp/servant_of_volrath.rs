@@ -4,7 +4,7 @@
 //!
 //! When this creature leaves the battlefield, sacrifice a creature.
 // End of the generated card header.
-// Phase draft 6653baedbe73: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6653baedbe73, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

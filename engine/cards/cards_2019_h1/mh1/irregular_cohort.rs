@@ -5,7 +5,7 @@
 //! Changeling (This card is every creature type.)
 //! When this creature enters, create a 2/2 colorless Shapeshifter creature token with changeling.
 // End of the generated card header.
-// Phase draft c29501b3c5f9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c29501b3c5f9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Irregular Cohort

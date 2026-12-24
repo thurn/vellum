@@ -5,7 +5,7 @@
 //! When this enchantment enters, draw three cards.
 //! At the beginning of your end step, you lose 2 life for each card in your hand.
 // End of the generated card header.
-// Phase draft c73661a190cf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c73661a190cf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

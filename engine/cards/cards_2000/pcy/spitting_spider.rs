@@ -5,7 +5,7 @@
 //! Reach (This creature can block creatures with flying.)
 //! Sacrifice a land: This creature deals 1 damage to each creature with flying.
 // End of the generated card header.
-// Phase draft c88addb2991b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c88addb2991b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

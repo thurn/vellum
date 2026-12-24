@@ -6,7 +6,7 @@
 //! • Counter target multicolored spell.
 //! • Destroy target multicolored permanent.
 // End of the generated card header.
-// Phase draft b5e0e760e305: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b5e0e760e305, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

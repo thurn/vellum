@@ -5,7 +5,7 @@
 //! Creatures you control gain intimidate until end of turn. (Each of those creatures can't be
 //! blocked except by artifact creatures and/or creatures that share a color with it.)
 // End of the generated card header.
-// Phase draft c07d4ceac5f7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c07d4ceac5f7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

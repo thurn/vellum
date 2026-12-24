@@ -4,7 +4,7 @@
 //!
 //! Target player discards a card at random.
 // End of the generated card header.
-// Phase draft eec0d8d3c0eb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread eec0d8d3c0eb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

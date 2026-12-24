@@ -5,7 +5,7 @@
 //! Reach, vigilance
 //! Whenever a Dinosaur you control deals combat damage to a player, draw a card.
 // End of the generated card header.
-// Phase draft 550c57bbd6c8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 550c57bbd6c8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

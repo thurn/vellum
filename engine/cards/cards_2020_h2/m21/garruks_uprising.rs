@@ -7,7 +7,7 @@
 //! the player or planeswalker it's attacking.)
 //! Whenever a creature you control with power 4 or greater enters, draw a card.
 // End of the generated card header.
-// Phase draft 9d785802c2ea: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9d785802c2ea, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

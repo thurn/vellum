@@ -8,7 +8,7 @@
 //! • Destroy target artifact.
 //! • Target creature gets +3/+2 and gains trample until end of turn.
 // End of the generated card header.
-// Phase draft 6146b18f3a2b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6146b18f3a2b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

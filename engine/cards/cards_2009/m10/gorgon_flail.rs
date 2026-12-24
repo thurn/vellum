@@ -6,7 +6,7 @@
 //! enough to destroy that creature.)
 //! Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Phase draft 8d68ecd76d24: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8d68ecd76d24, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! As long as you have seven or more cards in hand, this creature gets +2/+1 and has fear. (It
 //! can't be blocked except by artifact creatures and/or black creatures.)
 // End of the generated card header.
-// Phase draft 262508603329: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 262508603329, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

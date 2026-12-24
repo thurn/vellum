@@ -5,7 +5,7 @@
 //! {W}, {T}: Put a +1/+1 counter on target creature with a +1/+1 counter on it.
 //! {4}{W}{W}, {T}: Put a +1/+1 counter on target creature.
 // End of the generated card header.
-// Phase draft d0d4f512baf3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d0d4f512baf3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

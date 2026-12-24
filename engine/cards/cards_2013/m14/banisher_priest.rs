@@ -5,7 +5,7 @@
 //! When this creature enters, exile target creature an opponent controls until this creature leaves
 //! the battlefield.
 // End of the generated card header.
-// Phase draft 14aa7b66c7da: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 14aa7b66c7da, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

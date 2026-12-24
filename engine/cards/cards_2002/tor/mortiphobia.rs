@@ -5,7 +5,7 @@
 //! {1}{B}, Discard a card: Exile target card from a graveyard.
 //! {1}{B}, Sacrifice this enchantment: Exile target card from a graveyard.
 // End of the generated card header.
-// Phase draft 258b1566f5e7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 258b1566f5e7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

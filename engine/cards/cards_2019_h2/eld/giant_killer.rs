@@ -10,7 +10,7 @@
 //! Destroy target creature with power 4 or greater. (Then exile this card. You may cast the
 //! creature later from exile.)
 // End of the generated card header.
-// Phase draft f90f774dfde3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f90f774dfde3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

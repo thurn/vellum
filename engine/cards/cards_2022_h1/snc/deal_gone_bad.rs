@@ -5,7 +5,7 @@
 //! Target creature gets -3/-3 until end of turn. Target player mills three cards. (They put the top
 //! three cards of their library into their graveyard.)
 // End of the generated card header.
-// Phase draft f97aa5aa3962: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f97aa5aa3962, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

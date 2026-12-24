@@ -4,7 +4,7 @@
 //!
 //! Morbid — At the beginning of each end step, if a creature died this turn, you may draw a card.
 // End of the generated card header.
-// Phase draft 6097b476e2ec: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6097b476e2ec, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

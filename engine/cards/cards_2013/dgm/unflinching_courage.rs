@@ -6,7 +6,7 @@
 //! Enchanted creature gets +2/+2 and has trample and lifelink. (Damage dealt by the creature also
 //! causes its controller to gain that much life.)
 // End of the generated card header.
-// Phase draft aa2666dd643f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aa2666dd643f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

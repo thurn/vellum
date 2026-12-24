@@ -6,7 +6,7 @@
 //! When this Aura enters, draw a card.
 //! Enchanted land is a Swamp.
 // End of the generated card header.
-// Phase draft b0b067a4b032: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b0b067a4b032, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Swampwalk (This creature can't be blocked as long as defending player controls a Swamp.)
 //! Whenever a player casts a Goblin spell, you may pay {G}. If you do, you gain 2 life.
 // End of the generated card header.
-// Phase draft f9f0ef3bfcf4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f9f0ef3bfcf4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

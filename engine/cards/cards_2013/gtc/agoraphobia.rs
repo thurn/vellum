@@ -6,7 +6,7 @@
 //! Enchanted creature gets -5/-0.
 //! {2}{U}: Return this Aura to its owner's hand.
 // End of the generated card header.
-// Phase draft a657208443b7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a657208443b7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

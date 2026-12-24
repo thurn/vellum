@@ -5,7 +5,7 @@
 //! This creature has haste as long as you control a red permanent.
 //! This creature has lifelink as long as you control a white permanent.
 // End of the generated card header.
-// Phase draft be292c669ce9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread be292c669ce9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

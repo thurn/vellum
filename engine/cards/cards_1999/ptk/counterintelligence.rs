@@ -4,7 +4,7 @@
 //!
 //! Return one or two target creatures to their owners' hands.
 // End of the generated card header.
-// Phase draft 14f672c7b621: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 14f672c7b621, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! {T}, Sacrifice a land: Destroy target land.
 // End of the generated card header.
-// Phase draft 7bb6ad28ab0e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7bb6ad28ab0e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

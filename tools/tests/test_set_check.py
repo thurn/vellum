@@ -262,16 +262,10 @@ def test_seen_and_read_settle_a_card_in_either_order(
     assert path.read_text() == after
 
 
-def test_the_former_line_reads_as_unread_and_is_never_written() -> None:
+def test_the_digits_of_an_unread_file_outlive_an_edit() -> None:
     bare = written(KEPT)
-    rest = bare.partition(card_header.END + "\n")[2]
-    digits = provisional.hashed(rest)
-    former = written(KEPT, f"// Phase draft {digits}: written by `just card ingest`.\n")
-    now = provisional.stamp(former, provisional.words(former))
-    assert f"\n// Provisional (unread {digits}, ui): " in now
-    assert provisional.split(former) == provisional.split(now)
-    assert "Phase draft" not in now
-    assert provisional.stamp(former, []) == bare
+    digits = provisional.hashed(bare.partition(card_header.END + "\n")[2])
+    now = provisional.stamp(bare, ["unread", "ui"])
     # The digits outlive an edit, which they then show.
     edited = provisional.stamp(now + "// edited\n", ["unread", "proof"])
     assert provisional.split(edited).digits == digits

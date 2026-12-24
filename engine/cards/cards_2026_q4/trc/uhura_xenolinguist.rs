@@ -4,7 +4,7 @@
 //!
 //! Whenever a non-Human creature enters, you may pay {1}. If you do, draw a card.
 // End of the generated card header.
-// Phase draft ae4beae9de57: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ae4beae9de57, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

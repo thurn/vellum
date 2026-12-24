@@ -5,7 +5,7 @@
 //! When Bilbo enters or leaves the battlefield, the Ring tempts you.
 //! Whenever Bilbo deals combat damage to a player, create a Treasure token.
 // End of the generated card header.
-// Phase draft d555f12a8854: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d555f12a8854, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

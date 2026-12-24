@@ -4,7 +4,7 @@
 //!
 //! All Sliver creatures have first strike.
 // End of the generated card header.
-// Phase draft f6a5d7dd2eab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f6a5d7dd2eab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! This creature can't be blocked.
 //! Whenever another Merfolk you control enters, this creature gets +1/+1 until end of turn.
 // End of the generated card header.
-// Phase draft 1cef310fac38: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1cef310fac38, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

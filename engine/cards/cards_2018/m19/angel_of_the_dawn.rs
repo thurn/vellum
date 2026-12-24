@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, creatures you control get +1/+1 and gain vigilance until end of turn.
 // End of the generated card header.
-// Phase draft c24bef80c1aa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c24bef80c1aa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

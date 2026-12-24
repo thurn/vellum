@@ -5,7 +5,7 @@
 //! When this creature enters, put a +1/+1 counter on each other Human you control.
 //! Whenever another Human you control enters, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft ff98ed98399a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ff98ed98399a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -5,7 +5,7 @@
 //! {1}{G}, Sacrifice this enchantment: Search your library for a basic land card, put it onto the
 //! battlefield tapped, then shuffle.
 // End of the generated card header.
-// Phase draft 2fac14f95f5a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2fac14f95f5a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

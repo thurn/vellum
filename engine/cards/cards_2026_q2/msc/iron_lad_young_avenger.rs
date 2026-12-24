@@ -5,7 +5,7 @@
 //! Flying (This creature can't be blocked except by creatures with flying or reach.)
 //! Noncreature spells you cast cost {1} less to cast.
 // End of the generated card header.
-// Phase draft 57dec4dc0234: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 57dec4dc0234, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

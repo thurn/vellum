@@ -5,7 +5,7 @@
 //! When this artifact enters, exile target creature an opponent controls with mana value 3 or less
 //! until this artifact leaves the battlefield.
 // End of the generated card header.
-// Phase draft c49884a52bec: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c49884a52bec, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Put target creature with flying on the bottom of its owner's library.
 // End of the generated card header.
-// Phase draft 8b92ff10e221: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8b92ff10e221, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

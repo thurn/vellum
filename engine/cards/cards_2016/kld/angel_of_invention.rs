@@ -7,7 +7,7 @@
 //! Servo artifact creature tokens.)
 //! Other creatures you control get +1/+1.
 // End of the generated card header.
-// Phase draft 1927579595cd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1927579595cd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{SERVO, fabricate};

@@ -5,7 +5,7 @@
 //! Other Merfolk creatures you control get +1/+1 and have islandwalk. (They can't be blocked as
 //! long as defending player controls an Island.)
 // End of the generated card header.
-// Phase draft 20deae112e4e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 20deae112e4e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

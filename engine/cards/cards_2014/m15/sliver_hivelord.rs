@@ -5,7 +5,7 @@
 //! Sliver creatures you control have indestructible. (Damage and effects that say "destroy" don't
 //! destroy them.)
 // End of the generated card header.
-// Phase draft 3767ab28db91: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3767ab28db91, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

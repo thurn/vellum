@@ -5,7 +5,7 @@
 //! {G}, {T}: Target creature gets +0/+1 until end of turn.
 //! {U}, {T}: Put target creature you control on top of its owner's library.
 // End of the generated card header.
-// Phase draft b06da4726903: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b06da4726903, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

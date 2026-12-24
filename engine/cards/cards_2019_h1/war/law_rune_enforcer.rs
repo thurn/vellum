@@ -4,7 +4,7 @@
 //!
 //! {1}, {T}: Tap target creature with mana value 2 or greater.
 // End of the generated card header.
-// Phase draft 3cf9881e7229: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3cf9881e7229, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

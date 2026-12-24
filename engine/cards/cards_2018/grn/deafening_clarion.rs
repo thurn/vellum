@@ -6,7 +6,7 @@
 //! • Deafening Clarion deals 3 damage to each creature.
 //! • Creatures you control gain lifelink until end of turn.
 // End of the generated card header.
-// Phase draft 6f576248956a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6f576248956a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

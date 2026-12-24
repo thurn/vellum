@@ -5,7 +5,7 @@
 //! Each player can't cast more than one spell each turn.
 //! {4}{R}, Sacrifice this enchantment: It deals 5 damage to any target.
 // End of the generated card header.
-// Phase draft 32437a1df667: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 32437a1df667, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

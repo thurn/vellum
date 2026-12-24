@@ -6,7 +6,7 @@
 //! Training (Whenever this creature attacks with another creature with greater power, put a +1/+1
 //! counter on this creature.)
 // End of the generated card header.
-// Phase draft c54d393cb1eb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c54d393cb1eb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Landfall — Whenever a land you control enters, add one mana of any color.
 // End of the generated card header.
-// Phase draft 7cea79103706: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7cea79103706, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

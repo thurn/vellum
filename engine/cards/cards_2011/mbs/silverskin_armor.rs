@@ -5,7 +5,7 @@
 //! Equipped creature gets +1/+1 and is an artifact in addition to its other types.
 //! Equip {2}
 // End of the generated card header.
-// Phase draft cfb41e9fe276: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cfb41e9fe276, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

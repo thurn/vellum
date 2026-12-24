@@ -4,7 +4,7 @@
 //!
 //! Target creature gets -1/-1 until end of turn. If you control a Faerie, draw a card.
 // End of the generated card header.
-// Phase draft 80267b107a0e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 80267b107a0e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

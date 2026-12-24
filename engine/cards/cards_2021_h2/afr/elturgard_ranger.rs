@@ -5,7 +5,7 @@
 //! Reach
 //! When this creature enters, create a 2/2 green Wolf creature token.
 // End of the generated card header.
-// Phase draft a9ab5ff4fbf3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a9ab5ff4fbf3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Elturgard Ranger

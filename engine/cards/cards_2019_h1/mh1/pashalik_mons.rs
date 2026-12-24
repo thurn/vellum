@@ -6,7 +6,7 @@
 //! target.
 //! {3}{R}, Sacrifice a Goblin: Create two 1/1 red Goblin creature tokens.
 // End of the generated card header.
-// Phase draft 5bf24f5cbe67: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5bf24f5cbe67, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Pashalik Mons

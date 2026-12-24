@@ -5,7 +5,7 @@
 //! At the beginning of combat on your turn, if you control a creature with power 4 or greater, you
 //! may discard a card. If you do, draw a card.
 // End of the generated card header.
-// Phase draft 14c6eab6da0d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 14c6eab6da0d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

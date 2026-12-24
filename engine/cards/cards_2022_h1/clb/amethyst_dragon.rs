@@ -10,7 +10,7 @@
 //! Explosive Crystal deals 4 damage divided as you choose among any number of targets. (Then exile
 //! this card. You may cast the creature later from exile.)
 // End of the generated card header.
-// Phase draft 6106894ff154: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6106894ff154, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

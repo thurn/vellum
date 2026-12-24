@@ -6,7 +6,7 @@
 //! game.)
 //! This creature has double strike as long as you have the city's blessing.
 // End of the generated card header.
-// Phase draft 10a70ba019aa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 10a70ba019aa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

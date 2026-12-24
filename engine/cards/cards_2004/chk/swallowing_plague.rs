@@ -4,7 +4,7 @@
 //!
 //! Swallowing Plague deals X damage to target creature and you gain X life.
 // End of the generated card header.
-// Phase draft 421ebe0f53f8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 421ebe0f53f8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

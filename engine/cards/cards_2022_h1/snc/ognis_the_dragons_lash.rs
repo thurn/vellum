@@ -5,7 +5,7 @@
 //! Haste
 //! Whenever a creature you control with haste attacks, create a tapped Treasure token.
 // End of the generated card header.
-// Phase draft 98d6d8b7477a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 98d6d8b7477a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

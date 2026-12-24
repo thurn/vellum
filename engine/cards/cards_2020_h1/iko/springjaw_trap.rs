@@ -5,7 +5,7 @@
 //! Flash
 //! {4}, {T}, Sacrifice this artifact: It deals 3 damage to any target.
 // End of the generated card header.
-// Phase draft b140a95b995a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b140a95b995a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

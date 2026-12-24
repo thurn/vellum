@@ -4,7 +4,7 @@
 //!
 //! {1}, {T}, Sacrifice this artifact: Add two mana of any one color.
 // End of the generated card header.
-// Phase draft 4923627d006f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4923627d006f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

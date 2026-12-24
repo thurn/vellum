@@ -5,7 +5,7 @@
 //! When this creature enters, put a trample counter on target non-Human creature you control.
 //! {2}{G}, {T}: Put a +1/+1 counter on each creature you control with trample.
 // End of the generated card header.
-// Phase draft f3b3f891ea68: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f3b3f891ea68, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

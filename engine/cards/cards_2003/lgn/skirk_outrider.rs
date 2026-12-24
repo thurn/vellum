@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Beast, this creature gets +2/+2 and has trample.
 // End of the generated card header.
-// Phase draft 6d873e047dba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6d873e047dba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

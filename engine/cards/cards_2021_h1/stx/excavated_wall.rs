@@ -5,7 +5,7 @@
 //! Defender
 //! {1}, {T}: Mill a card. (Put the top card of your library into your graveyard.)
 // End of the generated card header.
-// Phase draft a1526d399390: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a1526d399390, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

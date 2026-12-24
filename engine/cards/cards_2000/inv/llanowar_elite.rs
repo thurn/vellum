@@ -6,7 +6,7 @@
 //! Trample
 //! If this creature was kicked, it enters with five +1/+1 counters on it.
 // End of the generated card header.
-// Phase draft 482252cd11b7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 482252cd11b7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

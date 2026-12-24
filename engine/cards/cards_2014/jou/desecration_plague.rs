@@ -4,7 +4,7 @@
 //!
 //! Destroy target enchantment or land.
 // End of the generated card header.
-// Phase draft 3407d88fafdd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3407d88fafdd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

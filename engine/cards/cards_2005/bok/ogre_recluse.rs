@@ -4,7 +4,7 @@
 //!
 //! Whenever a player casts a spell, tap this creature.
 // End of the generated card header.
-// Phase draft 9d5f4be4be15: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9d5f4be4be15, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

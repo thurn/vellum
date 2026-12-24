@@ -6,7 +6,7 @@
 //! Whenever you scry or surveil, create a 1/1 colorless Thopter artifact creature token with
 //! flying. This ability triggers only once each turn.
 // End of the generated card header.
-// Phase draft 658881a5684e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 658881a5684e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Saheeli, Consul of Oversight

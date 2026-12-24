@@ -4,7 +4,7 @@
 //!
 //! {3}, Sacrifice a creature or planeswalker: You gain 1 life and draw a card.
 // End of the generated card header.
-// Phase draft 473b5b4a973d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 473b5b4a973d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

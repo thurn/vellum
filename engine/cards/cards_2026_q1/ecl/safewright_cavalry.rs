@@ -5,7 +5,7 @@
 //! This creature can't be blocked by more than one creature.
 //! {5}: Target Elf you control gets +2/+2 until end of turn.
 // End of the generated card header.
-// Phase draft ee4733ba4ba0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ee4733ba4ba0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

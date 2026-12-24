@@ -6,7 +6,7 @@
 //! Other Soldier creatures you control get +1/+1 and have vigilance.
 //! When this creature enters, create three 1/1 white Soldier creature tokens.
 // End of the generated card header.
-// Phase draft 734a0877a8dc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 734a0877a8dc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Captain of the Watch

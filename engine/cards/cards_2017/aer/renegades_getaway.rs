@@ -6,7 +6,7 @@
 //! creature token. (Effects that say "destroy" don't destroy a permanent with indestructible, and
 //! if it's a creature, it can't be destroyed by damage.)
 // End of the generated card header.
-// Phase draft 286bbbe897a4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 286bbbe897a4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Renegade's Getaway

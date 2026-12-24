@@ -7,7 +7,7 @@
 //! Basic landcycling {1}{G} ({1}{G}, Discard this card: Search your library for a basic land card,
 //! reveal it, put it into your hand, then shuffle.)
 // End of the generated card header.
-// Phase draft 40a0b9726652: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 40a0b9726652, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

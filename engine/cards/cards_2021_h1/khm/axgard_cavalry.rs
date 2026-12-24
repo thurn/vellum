@@ -4,7 +4,7 @@
 //!
 //! {T}: Target creature gains haste until end of turn. (It can attack and {T} this turn.)
 // End of the generated card header.
-// Phase draft b981fd507cac: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b981fd507cac, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

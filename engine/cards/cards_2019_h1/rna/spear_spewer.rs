@@ -5,7 +5,7 @@
 //! Defender
 //! {T}: This creature deals 1 damage to each player.
 // End of the generated card header.
-// Phase draft dc3843b681b0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dc3843b681b0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

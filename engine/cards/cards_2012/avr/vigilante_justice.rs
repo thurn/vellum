@@ -4,7 +4,7 @@
 //!
 //! Whenever a Human you control enters, this enchantment deals 1 damage to any target.
 // End of the generated card header.
-// Phase draft 67b7c467f300: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 67b7c467f300, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

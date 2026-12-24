@@ -6,7 +6,7 @@
 //! the form of poison counters.)
 //! {1}{G}: Regenerate this creature.
 // End of the generated card header.
-// Phase draft 95165f8356b6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 95165f8356b6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

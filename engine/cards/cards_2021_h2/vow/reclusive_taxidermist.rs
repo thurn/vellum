@@ -5,7 +5,7 @@
 //! This creature gets +3/+2 as long as there are four or more creature cards in your graveyard.
 //! {T}: Add one mana of any color.
 // End of the generated card header.
-// Phase draft 50e0d5e68529: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 50e0d5e68529, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

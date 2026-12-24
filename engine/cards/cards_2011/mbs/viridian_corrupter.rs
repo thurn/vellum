@@ -6,7 +6,7 @@
 //! the form of poison counters.)
 //! When this creature enters, destroy target artifact.
 // End of the generated card header.
-// Phase draft d747d2ffda7d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d747d2ffda7d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

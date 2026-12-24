@@ -5,7 +5,7 @@
 //! {2}, {T}: Surveil 1. (Look at the top card of your library. You may put it into your graveyard.)
 //! {6}, {T}, Sacrifice Lunatic Pandora: Destroy target nonland permanent.
 // End of the generated card header.
-// Phase draft 0f28699ba17d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0f28699ba17d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

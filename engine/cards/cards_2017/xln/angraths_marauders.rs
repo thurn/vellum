@@ -5,7 +5,7 @@
 //! If a source you control would deal damage to a permanent or player, it deals double that damage
 //! to that permanent or player instead.
 // End of the generated card header.
-// Phase draft 52004a227611: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 52004a227611, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! • Target creature gets +3/+3 until end of turn.
 //! • Destroy target creature with flying.
 // End of the generated card header.
-// Phase draft 14da4dfec6c4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 14da4dfec6c4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

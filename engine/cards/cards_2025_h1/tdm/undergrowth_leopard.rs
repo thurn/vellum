@@ -5,7 +5,7 @@
 //! Vigilance
 //! {1}, Sacrifice this creature: Destroy target artifact or enchantment.
 // End of the generated card header.
-// Phase draft 7b1f62918dd7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7b1f62918dd7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

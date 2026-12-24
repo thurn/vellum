@@ -6,7 +6,7 @@
 //! Soulshift 5 (When this creature dies, you may return target Spirit card with mana value 5 or
 //! less from your graveyard to your hand.)
 // End of the generated card header.
-// Phase draft ef86f11919a1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ef86f11919a1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

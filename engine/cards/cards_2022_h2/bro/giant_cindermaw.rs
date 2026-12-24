@@ -6,7 +6,7 @@
 //! attacking.)
 //! Players can't gain life.
 // End of the generated card header.
-// Phase draft 9f437a533c6a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9f437a533c6a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

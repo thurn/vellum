@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature or another creature you control dies, scry 1.
 // End of the generated card header.
-// Phase draft a99577179a71: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a99577179a71, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

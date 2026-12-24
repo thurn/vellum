@@ -7,7 +7,7 @@
 //! You may choose not to untap this artifact during your untap step.
 //! {2}, {T}: All creatures get +2/+2 for as long as this artifact remains tapped.
 // End of the generated card header.
-// Phase draft 4089bd1ab6f4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4089bd1ab6f4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

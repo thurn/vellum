@@ -6,7 +6,7 @@
 //! creature.)
 //! Whenever enchanted creature deals damage, you gain that much life.
 // End of the generated card header.
-// Phase draft 1c6b066681ab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1c6b066681ab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

@@ -6,7 +6,7 @@
 //! abilities that aren't mana abilities.)
 //! Target player sacrifices a creature of their choice.
 // End of the generated card header.
-// Phase draft cacf2baae76f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cacf2baae76f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

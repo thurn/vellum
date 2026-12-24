@@ -5,7 +5,7 @@
 //! Gain control of target creature until end of turn. Untap that creature. It gains haste until end
 //! of turn. Add two mana of any one color. (The creature can attack and {T} this turn.)
 // End of the generated card header.
-// Phase draft bef5aa4dd9d8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bef5aa4dd9d8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

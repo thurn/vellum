@@ -6,7 +6,7 @@
 //! Whenever this creature attacks and isn't blocked, you gain 2 life.
 //! When you control no Islands, sacrifice this creature.
 // End of the generated card header.
-// Phase draft 2ef5590b0011: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2ef5590b0011, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

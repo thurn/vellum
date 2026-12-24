@@ -4,7 +4,7 @@
 //!
 //! {R}: This creature gains flying until end of turn.
 // End of the generated card header.
-// Phase draft 01a0e78e84cb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 01a0e78e84cb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

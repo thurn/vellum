@@ -5,7 +5,7 @@
 //! Vigilance
 //! {1}{W}: Return this card from your graveyard to your hand. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 4e8c3f680294: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4e8c3f680294, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

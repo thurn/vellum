@@ -5,7 +5,7 @@
 //! Whenever you cast a noncreature spell, create a 1/1 white Spirit creature token with flying.
 //! This ability triggers only once each turn.
 // End of the generated card header.
-// Phase draft 4ea590f9d110: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4ea590f9d110, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Whispering Wizard

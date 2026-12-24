@@ -6,7 +6,7 @@
 //! flying.
 //! {2}{R}, Sacrifice an artifact: Pia and Kiran Nalaar deals 2 damage to any target.
 // End of the generated card header.
-// Phase draft ac83b68d7922: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ac83b68d7922, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Pia and Kiran Nalaar

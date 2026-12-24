@@ -5,7 +5,7 @@
 //! Flying
 //! Whenever this creature enters or attacks, you may discard a card. If you do, draw a card.
 // End of the generated card header.
-// Phase draft 13b8ca05307f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 13b8ca05307f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = may(

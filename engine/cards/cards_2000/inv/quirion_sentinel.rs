@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, add one mana of any color.
 // End of the generated card header.
-// Phase draft 7fdc23b67033: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7fdc23b67033, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
