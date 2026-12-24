@@ -1149,9 +1149,6 @@
     "tools/tests/test_phase_pin.py": [
       "data/phase-data.json"
     ],
-    "tools/tests/test_phase_registries.py": [
-      "tools/tests/fixtures/phase-registries.json"
-    ],
     "tools/tests/test_publish_command.py": [
       "client/crates/vellum_linux_launcher/icon.png"
     ],
