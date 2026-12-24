@@ -3765,5 +3765,10 @@
     "label": "The landing gate fails a card whose scenarios name a card they may not: each card's check applies the rule, and one 0.1 CPU-second test applies it to every hand-written scenario. Until then only the every_scenario tests in release trains did. Five of their parts were among the eight checks that held train 34 on December 23, 2026, whose repair took from 9:03 PM to 11:49 PM, and 7 of the 16 parts switched off after train 32 were this mistake or listed a prop.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The landing gate no longer builds or lists a test family when every package it would list is one the family's filterset leaves out (`listing_excludes`). On December 23, 2026 three such `client-test` listings took 697, 723 and 972 seconds, compiled 144 crates each and listed 0 tests.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

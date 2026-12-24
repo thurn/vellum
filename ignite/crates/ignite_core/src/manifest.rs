@@ -307,6 +307,11 @@ pub struct Family {
     /// on an edited member, directly or not, so a library's separate test package runs too.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scope_dependents: Vec<String>,
+    /// For `nextest`, the packages whose tests the filterset in `list` never selects. A gate
+    /// whose scope for the family holds only these neither builds nor lists for it: the
+    /// listing would compile them and list no test.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub listing_excludes: Vec<String>,
     /// A check whose `digest` differs from the base commit's listing runs in the landing gate,
     /// outside the budget, and requires passing results on every non-deferred platform of its
     /// family. Requires `adapter = "jsonl"` and non-empty `digest_inputs`.
@@ -429,6 +434,13 @@ fn is_gate(stage: &Stage) -> bool {
 mod gate;
 
 impl Family {
+    /// Whether a listing of `packages` alone can list no test, because `listing_excludes`
+    /// names every one of them.
+    #[must_use]
+    pub fn lists_none_of(&self, packages: &[String]) -> bool {
+        !packages.is_empty() && packages.iter().all(|p| self.listing_excludes.contains(p))
+    }
+
     /// The family's extra inputs for the checks of `package`, from `package_inputs`; none for a
     /// check that belongs to no package.
     pub fn package_patterns(&self, package: Option<&str>) -> &[InputPattern] {
