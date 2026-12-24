@@ -30,8 +30,8 @@ use vellum_protocol::{AgentView, CandidateIndex, SessionId};
 
 use game_hud::navigation::{Screen, Sheet};
 use game_probe::driver::{
-    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, LOBBIES, MULTIPLAYER, OPEN, RECORDINGS, ROOM,
-    SAVED_GAME, UPDATE,
+    ARRIVE, COLOURBLIND, EFFORT, FAILURE, HANDOFF, LINKS, LOBBIES, MULTIPLAYER, OPEN, RECORDINGS,
+    ROOM, SAVED_GAME, UPDATE,
 };
 
 /// One recording's messages for one seat: the session's views, as `game-update` events, and
@@ -279,6 +279,24 @@ impl Recording {
                 });
                 client::Input::Lobbies(lobbies)
             })
+        })
+    }
+
+    /// The connections its `LINKS` event gives, if it has one.
+    ///
+    /// # Panics
+    ///
+    /// When the event's payload is not an array of connections.
+    #[must_use]
+    pub fn links(&self) -> Option<client::Input> {
+        self.0.iter().find_map(|message| match message {
+            FixtureMessage::Event { event, payload } if event == LINKS => {
+                Some(client::Input::Links(
+                    Vec::deserialize(payload)
+                        .unwrap_or_else(|error| panic!("invalid connections: {error}")),
+                ))
+            }
+            _ => None,
         })
     }
 

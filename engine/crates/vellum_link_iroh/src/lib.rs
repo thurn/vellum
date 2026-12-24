@@ -52,8 +52,9 @@ pub const RELAYS: &[&str] = &[
 
 const RUNTIME_SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(1);
 
-/// Which network an endpoint uses. Production uses [`Network::Relays`]; the others keep a test's
-/// packets on this machine.
+/// Which network an endpoint uses. Production uses [`Network::Relays`], or
+/// [`Network::relays_only`] when the player asks for it; the others keep a test's packets on this
+/// machine.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Network {
     /// The relays in [`RELAYS`], on every interface, with port mapping.
@@ -69,6 +70,15 @@ pub enum Network {
     /// No relays, bound only on IPv4 loopback. A host binds this port (0 for any free one, which
     /// [`IrohHost::port`] then reports), and a guest dials the host at this port.
     Loopback(u16),
+}
+
+impl Network {
+    /// The relays in [`RELAYS`] and no direct path, so that two apps on one network still play
+    /// across the internet. One such endpoint is enough: a direct path needs both ends.
+    #[must_use]
+    pub fn relays_only() -> Self {
+        Self::RelayOnly(RELAYS.iter().map(|&url| url.to_owned()).collect())
+    }
 }
 
 /// The Tokio runtime shared by all live endpoints, each of which holds it.

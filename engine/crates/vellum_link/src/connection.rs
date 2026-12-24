@@ -27,6 +27,15 @@ use crate::{
 /// What [`Connection::watch_route`] is given.
 type RouteWatcher = Box<dyn FnMut(Route) + Send>;
 
+/// What a [`Connection`] calls as it receives.
+#[derive(Default)]
+struct Watchers {
+    /// The route last seen, and what [`Connection::watch_route`] calls when it changes.
+    routed: Option<(Route, RouteWatcher)>,
+    /// What [`Connection::watch_round_trip`] calls after each measurement.
+    measured: Option<Box<dyn FnMut(PeerInfo) + Send>>,
+}
+
 /// How long a side waits for the peer's first message, and for a final frame to be written.
 pub const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(15);
 /// How often each side pings the other.
@@ -177,8 +186,8 @@ pub struct Connection<M> {
     outbox: Outbox<M>,
     pings: Pings<M>,
     heartbeat: Heartbeat,
-    /// The route last seen, and what [`Connection::watch_route`] calls when it changes.
-    routed: Option<(Route, RouteWatcher)>,
+    /// Boxed, so that the results and events that hold a connection stay small.
+    watchers: Box<Watchers>,
     inbox: Option<mpsc::Receiver<Incoming>>,
     writer: Option<Handle<()>>,
     reader: Option<Handle<()>>,
@@ -233,7 +242,7 @@ impl<M: Serialize + DeserializeOwned> Connection<M> {
             },
             pings,
             heartbeat: Heartbeat::new(ping_interval),
-            routed: None,
+            watchers: Box::default(),
             inbox: Some(inbox),
             writer: Some(writer_thread),
             reader: Some(reader_thread),
@@ -252,7 +261,13 @@ impl<M: Serialize + DeserializeOwned> Connection<M> {
     /// Calls `changed` from [`Connection::receive`] when the transport's route is no longer
     /// the one it is now, or the one of the last call. A heartbeat is enough to show it.
     pub fn watch_route(&mut self, changed: impl FnMut(Route) + Send + 'static) {
-        self.routed = Some((self.peer().route, Box::new(changed)));
+        self.watchers.routed = Some((self.peer().route, Box::new(changed)));
+    }
+
+    /// Calls `measured` from [`Connection::receive`] with the peer after each round trip that a
+    /// heartbeat measures, in place of any earlier watcher.
+    pub fn watch_round_trip(&mut self, measured: impl FnMut(PeerInfo) + Send + 'static) {
+        self.watchers.measured = Some(Box::new(measured));
     }
 
     /// The next message, or `None` when none arrives within `timeout`. Sends no pings and
@@ -291,7 +306,7 @@ impl<M: Serialize + DeserializeOwned> Connection<M> {
                 continue;
             };
             let route = self.peer().route;
-            if let Some((last, changed)) = &mut self.routed
+            if let Some((last, changed)) = &mut self.watchers.routed
                 && *last != route
             {
                 *last = route;
@@ -306,6 +321,10 @@ impl<M: Serialize + DeserializeOwned> Connection<M> {
                             .lock()
                             .map_err(|_| LinkError::Closed)?
                             .round_trip = Some(round_trip);
+                        let peer = self.peer();
+                        if let Some(measured) = &mut self.watchers.measured {
+                            measured(peer);
+                        }
                     }
                 }
                 None => return Ok(message),

@@ -7,13 +7,24 @@ use std::time::{Duration, Instant};
 
 use app_client::{Failure, Input, JoinFailure};
 use vellum_host::{Inbox, spawn_named};
-use vellum_link::{Connection, HANDSHAKE_TIMEOUT, Invite, LinkError, Outbox};
+use vellum_link::{Connection, HANDSHAKE_TIMEOUT, Invite, LinkError, Outbox, PeerInfo};
 use vellum_protocol::multiplayer::{Message, Refusal, RoomState, RoomView, SeatPlayer, SeatReply};
 
 use super::super::attempt::{self, Attempt, Stage as Step};
+use super::super::links::peer_link;
 use super::super::peers::Peers;
 use super::{Guest, Last, PINGS, Phase, Stage, join_failed, lock};
 use crate::cards::CardFeed;
+
+/// The name of the host of `room`.
+fn host_name(room: &RoomView) -> String {
+    (room.seats.iter())
+        .find_map(|seat| match &seat.player {
+            SeatPlayer::Host { name } => Some(name.clone()),
+            _ => None,
+        })
+        .unwrap_or_default()
+}
 
 /// What the reading thread tells the command that waits for a reply.
 pub(super) enum Answer {
@@ -121,10 +132,12 @@ impl Reader {
         });
         while let Some(mut connection) = self.dial() {
             let Err(error) = self.read(&mut connection) else {
+                self.inbox.send(Input::Links(Vec::new()));
                 return;
             };
             drop(connection);
             lock(&self.outbox).take();
+            self.inbox.send(Input::Links(Vec::new()));
             let _ = self.answers.send(Answer::Down);
             if self.leaving() {
                 return;
@@ -166,6 +179,7 @@ impl Reader {
                         }
                     }
                     self.remember(&room);
+                    self.show_link(connection, &room);
                     self.show(room);
                 }
                 Message::Update(update) => {
@@ -212,19 +226,23 @@ impl Reader {
         self.inbox.send(Input::Room(room));
     }
 
+    /// Tells the client how the host of `room` is reached, now and after each round trip.
+    fn show_link(&self, connection: &mut Connection<Message>, room: &RoomView) {
+        let host = host_name(room);
+        let inbox = self.inbox.clone();
+        let show = move |peer: PeerInfo| {
+            inbox.send(Input::Links(vec![peer_link(&host, &peer)]));
+        };
+        show(connection.peer());
+        connection.watch_round_trip(show);
+    }
+
     /// Keeps the invite, the host's name and whether the room's game is over in `last.json`.
     fn remember(&self, room: &RoomView) {
         let Some(data) = lock(&self.guest).data.clone() else {
             return;
         };
-        let host = room
-            .seats
-            .iter()
-            .find_map(|seat| match &seat.player {
-                SeatPlayer::Host { name } => Some(name.clone()),
-                _ => None,
-            })
-            .unwrap_or_default();
+        let host = host_name(room);
         let mut last = Last {
             invite: self.invite.code(),
             host: host.clone(),

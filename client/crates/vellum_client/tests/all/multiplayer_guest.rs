@@ -118,9 +118,15 @@ pub(super) fn room(guest_connected: bool) -> RoomView {
 }
 
 fn next(inputs: &Receiver<Input>) -> Input {
-    inputs
-        .recv_timeout(WAIT)
-        .expect("an input reaches the inbox")
+    loop {
+        let input = inputs
+            .recv_timeout(WAIT)
+            .expect("an input reaches the inbox");
+        // Sent beside the room, and tested in `host_relay.rs`.
+        if !matches!(input, Input::Links(_)) {
+            return input;
+        }
+    }
 }
 
 /// Joins from the invite's link and welcomes the guest to seat 1.

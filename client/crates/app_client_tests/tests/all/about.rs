@@ -2,9 +2,10 @@
 //! midway through a visit or follow a shortcut back to the directory.
 
 use super::amethyst::home;
-use app_client::Input;
+use app_client::command::Request;
 use app_client::driver::Page;
 use app_client::settings::{FontScale, Settings};
+use app_client::{Input, PeerLink};
 use glam::Vec2;
 use kit_ui::input::{Insets, KeyCode, Nav, PadButton, PadEvent, Size, Window};
 
@@ -64,6 +65,37 @@ fn the_host_commit_and_release_stay_in_the_column_with_large_type() {
         let part = page.find(&format!("text \"{name}\"")).rect();
         assert!(part.x >= width.x && part.right() <= width.right());
     }
+}
+
+#[test]
+fn developer_settings_saves_the_relay_switch_and_goes_back() {
+    let mut page = home();
+    open_tools(&mut page);
+    page.press("button \"Developer Settings\"");
+    page.still();
+    page.find("text \"None\"");
+    page.press("toggle \"Always use relay\"");
+    let saved = std::iter::from_fn(|| page.client_mut().next_request())
+        .filter_map(|request| match request {
+            Request::SaveSettings(settings) => Some(settings.always_relay),
+            _ => None,
+        })
+        .last();
+    assert_eq!(saved, Some(true));
+
+    let link = |round_trip_ms| PeerLink {
+        player: "Sam".to_owned(),
+        relayed: true,
+        round_trip_ms,
+    };
+    page.give_input(Input::Links(vec![link(None)]));
+    page.still();
+    page.find("text \"Relayed\"");
+    page.give_input(Input::Links(vec![link(Some(84))]));
+    page.still();
+    page.find("text \"Relayed, 84 ms\"");
+    page.nav(Nav::Cancel);
+    page.assert_focus("Developer Settings");
 }
 
 #[test]

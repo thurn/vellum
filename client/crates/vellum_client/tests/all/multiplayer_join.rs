@@ -108,7 +108,13 @@ impl App {
     }
 
     fn next(&self) -> Input {
-        self.inputs.recv_timeout(WAIT).expect("an input")
+        loop {
+            let input = self.inputs.recv_timeout(WAIT).expect("an input");
+            // Sent beside the room, and tested in `host_relay.rs`.
+            if !matches!(input, Input::Links(_)) {
+                return input;
+            }
+        }
     }
 
     fn dial(&self) -> Dialing {
@@ -124,7 +130,12 @@ impl App {
     fn ends_once(mut self, ending: &Input) {
         assert_eq!(self.next(), *ending);
         self.live.end();
-        assert_eq!(self.inputs.try_iter().collect::<Vec<_>>(), []);
+        self.nothing_follows();
+    }
+
+    fn nothing_follows(&self) {
+        let left = (self.inputs.try_iter()).filter(|input| !matches!(input, Input::Links(_)));
+        assert_eq!(left.collect::<Vec<_>>(), []);
     }
 }
 
@@ -265,7 +276,7 @@ fn a_connection_that_completes_after_the_cancel_is_dropped() {
     // There is no join left to cancel.
     app.cancel();
     app.live.end();
-    assert_eq!(app.inputs.try_iter().collect::<Vec<_>>(), []);
+    app.nothing_follows();
 }
 
 #[test]
@@ -291,7 +302,7 @@ fn a_cancel_after_the_welcome_leaves_the_guest_in_the_room() {
     app.cancel();
     assert!(app.live.joined().unwrap().is_joined());
     app.live.end();
-    assert_eq!(app.inputs.try_iter().collect::<Vec<_>>(), []);
+    app.nothing_follows();
 }
 
 #[test]
@@ -317,7 +328,7 @@ fn closing_the_app_does_not_wait_for_a_dial() {
     app.join(INVITE);
     let dial = app.dial();
     app.live.end();
-    assert_eq!(app.inputs.try_iter().collect::<Vec<_>>(), []);
+    app.nothing_follows();
     dial.fail(LinkError::Closed);
 }
 

@@ -10,7 +10,7 @@ use app_screens::screens::{
 };
 use serde_json::{Map, Value, json};
 
-const PAGES: [(Page, &str); 17] = [
+const PAGES: [(Page, &str); 18] = [
     (Page::Home, "home"),
     (Page::SinglePlayer, "single-player"),
     (Page::Draft, "draft"),
@@ -46,6 +46,7 @@ const PAGES: [(Page, &str); 17] = [
         AmethystTopic::Motion.route(),
     ),
     (Page::DeveloperTools, "developer-tools"),
+    (Page::DeveloperSettings, "developer-settings"),
 ];
 
 fn route(page: Page) -> Option<&'static str> {
@@ -99,10 +100,15 @@ impl Menu {
 
     pub(super) fn path_to(&mut self, page: Page) {
         self.parents.clear();
-        if matches!(page, Page::DeveloperTools | Page::Tool(_)) {
+        if matches!(
+            page,
+            Page::DeveloperTools | Page::DeveloperSettings | Page::Tool(_)
+        ) {
             self.parent(Page::Home, Page::About);
             self.parent(Page::About, Page::DeveloperTools);
-            if let Page::Tool(tool) = page {
+            if page == Page::DeveloperSettings {
+                self.parent(Page::DeveloperTools, page);
+            } else if let Page::Tool(tool) = page {
                 self.parents.push((
                     Page::DeveloperTools,
                     Position {

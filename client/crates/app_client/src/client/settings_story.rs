@@ -44,7 +44,8 @@ macro_rules! controls {
 
 controls! {
     master, music, effects, muted, mute_in_background, full_control, auto_tap, auto_order,
-    auto_replacement, collect_crash_reports, collect_gameplay_logs, colourblind, fps_monitor;
+    auto_replacement, collect_crash_reports, collect_gameplay_logs, colourblind, fps_monitor,
+    always_relay;
     graphics => "graphics",
     locale => "locale",
     fps_limit => "fps-limit",

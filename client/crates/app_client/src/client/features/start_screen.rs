@@ -15,6 +15,7 @@ use super::{Client, Features, Mounted, SessionCommand, ViewInputs};
 use crate::client::menu::invite_code;
 use crate::client::{JoinFailure, JoinState};
 use crate::command::OpenRoom;
+use app_screens::links::PeerLink;
 use vellum_protocol::multiplayer::{LobbyOffer, RoomState, RoomView};
 
 impl Client {
@@ -65,6 +66,12 @@ impl Client {
 
     pub(in crate::client) fn take_lobbies(&mut self, lobbies: Vec<LobbyOffer>) {
         if super::update::<StartScreen>(self, &start::Message::Lobbies(lobbies)) {
+            self.show_screen();
+        }
+    }
+
+    pub(in crate::client) fn take_links(&mut self, links: Vec<PeerLink>) {
+        if super::update::<StartScreen>(self, &start::Message::Links(links)) {
             self.show_screen();
         }
     }
@@ -237,6 +244,7 @@ impl Mounted for StartScreen {
             saved_game: saved_game.as_ref(),
             session: inputs.session.filter(|_| in_progress),
             has_recordings,
+            always_relay: inputs.settings.always_relay,
             update_notice,
             fields: inputs.fields,
             words: inputs.hud.words,

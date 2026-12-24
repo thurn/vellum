@@ -4,6 +4,8 @@
 use kit_scene::Context;
 use vellum_protocol::multiplayer::LobbyOffer;
 
+use crate::links::PeerLink;
+
 use super::{Command, DeckPick, FormatPick, Message, Request, RoomCommand, State};
 
 /// The control whose press started the join in progress, which shows `Connecting…`.
@@ -27,6 +29,8 @@ pub(super) struct Multiplayer {
     pub(super) invite: String,
     /// The open rooms currently offered by known peers.
     pub(super) lobbies: Vec<LobbyOffer>,
+    /// The connections to the other players' apps, which Developer Settings lists.
+    pub(super) links: Vec<PeerLink>,
     watching_lobbies: bool,
     /// The join in progress, during which no other game can be joined or hosted.
     pub(super) connecting: Option<Connecting>,
@@ -58,6 +62,7 @@ pub(super) fn handles(message: &Message) -> bool {
             | Message::Join
             | Message::JoinLobby(_)
             | Message::Lobbies(_)
+            | Message::Links(_)
             | Message::WatchLobbies(_)
             | Message::Host(_)
             | Message::Rejoin
@@ -67,6 +72,15 @@ pub(super) fn handles(message: &Message) -> bool {
             | Message::JoinEnded
             | Message::Offers { .. }
     )
+}
+
+/// Makes `held` the same as `new`, and says whether it was different.
+fn replace<T: Clone + PartialEq>(held: &mut Vec<T>, new: &[T]) -> bool {
+    let changed = held != new;
+    if changed {
+        *held = new.to_vec();
+    }
+    changed
 }
 
 /// Handles the Multiplayer page's messages. Returns whether the screen changed.
@@ -104,11 +118,10 @@ pub(super) fn update(
         }
         Message::Invite(text) => state.multiplayer.invite.clone_from(text),
         Message::Lobbies(lobbies) => {
-            if !state.multiplayer.watching_lobbies || state.multiplayer.lobbies == *lobbies {
-                return false;
-            }
-            state.multiplayer.lobbies.clone_from(lobbies);
+            return state.multiplayer.watching_lobbies
+                && replace(&mut state.multiplayer.lobbies, lobbies);
         }
+        Message::Links(links) => return replace(&mut state.multiplayer.links, links),
         &Message::WatchLobbies(watch) => {
             if state.multiplayer.watching_lobbies == watch {
                 return false;

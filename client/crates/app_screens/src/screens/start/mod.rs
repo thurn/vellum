@@ -19,6 +19,7 @@ pub use effort::{NotASeed, effort_label, effort_level, seed, work};
 pub use keys::{SHORTCUTS, tool_press};
 pub use room::{RoomCommand, RoomMessage};
 
+use crate::links::PeerLink;
 use crate::screens::amethyst;
 use game_table::table::Window;
 use game_table::words::Words;
@@ -199,6 +200,8 @@ pub enum Message {
     JoinLobby(String),
     /// The current open lobbies from peer discovery.
     Lobbies(Vec<LobbyOffer>),
+    /// The connections to the other players' apps now.
+    Links(Vec<PeerLink>),
     /// Watch for open lobbies while the Multiplayer page offers games to join.
     WatchLobbies(bool),
     /// Open a room for a hosted game of this format.
@@ -297,6 +300,7 @@ pub enum Request {
 }
 
 #[derive(Clone, Copy)]
+#[allow(clippy::struct_excessive_bools)] // Each is one independent fact the page shows.
 pub struct Inputs<'a> {
     pub page: menu::Page,
     pub build: menu::Build,
@@ -309,6 +313,8 @@ pub struct Inputs<'a> {
     pub saved_game: Option<&'a Continuable>,
     pub session: Option<SessionId>,
     pub has_recordings: bool,
+    /// Whether `Settings::always_relay` is on.
+    pub always_relay: bool,
     /// Whether an update notice footer will be appended to the card, so the main menu reserves
     /// its height without scrolling.
     pub update_notice: bool,
@@ -318,6 +324,7 @@ pub struct Inputs<'a> {
 }
 
 #[derive(PartialEq)]
+#[allow(clippy::struct_excessive_bools)] // As in `Inputs`.
 pub struct ViewKey {
     page: menu::Page,
     build: menu::Build,
@@ -328,6 +335,7 @@ pub struct ViewKey {
     saved_game: Option<Continuable>,
     session: Option<SessionId>,
     has_recordings: bool,
+    always_relay: bool,
     update_notice: bool,
     words: Words,
 }
@@ -459,6 +467,7 @@ impl Feature for StartScreen {
             saved_game: inputs.saved_game.cloned(),
             session: inputs.session,
             has_recordings: inputs.has_recordings,
+            always_relay: inputs.always_relay,
             update_notice: inputs.update_notice,
             words: inputs.words.clone(),
         }

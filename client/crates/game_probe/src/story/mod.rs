@@ -35,6 +35,7 @@ pub struct SettingsStory {
     pub edit: Option<InputEdit>,
     pub enhanced_available: Option<bool>,
     pub fps_monitor: Option<bool>,
+    pub always_relay: Option<bool>,
     pub master: Option<u8>,
     pub mute_in_background: Option<bool>,
     pub auto_tap: Option<bool>,
@@ -496,6 +497,7 @@ impl SettingsStory {
             ("collect-gameplay-logs", self.collect_gameplay_logs),
             ("colourblind", self.colourblind),
             ("fps-monitor", self.fps_monitor),
+            ("always-relay", self.always_relay),
             ("enhanced-available", self.enhanced_available),
         ] {
             if let Some(value) = value {
@@ -571,6 +573,7 @@ impl SettingsStory {
             "muted" => self.muted = Some(boolean()?),
             "full-control" => self.full_control = Some(boolean()?),
             "fps-monitor" => self.fps_monitor = Some(boolean()?),
+            "always-relay" => self.always_relay = Some(boolean()?),
             "enhanced-available" => self.enhanced_available = Some(boolean()?),
             "master" => self.master = Some(level()?),
             "mute-in-background" => self.mute_in_background = Some(boolean()?),

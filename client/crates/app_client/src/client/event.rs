@@ -6,6 +6,8 @@ use vellum_protocol::{AgentView, GameUpdate, SessionId};
 
 use std::sync::Arc;
 
+use app_screens::links::PeerLink;
+
 use crate::command::Reply;
 use crate::settings::Settings;
 use kit_base::data::Data;
@@ -94,6 +96,9 @@ pub enum Input {
     },
     /// Open rooms discovered by probing past peers in `peers.json`.
     Lobbies(Vec<LobbyOffer>),
+    /// The connections to the other players' apps in a multiplayer game, sent when one opens,
+    /// closes or changes and after each round trip measured. Empty when there are none.
+    Links(Vec<PeerLink>),
     /// A `vellum://j/<code>` link the operating system opened the app with. The client shows
     /// the Multiplayer page with the code in its Join game field, unless a game is on screen.
     Invite(String),

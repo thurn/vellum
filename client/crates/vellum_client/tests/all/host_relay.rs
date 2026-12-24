@@ -8,7 +8,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
 use app_client::command::{OpenRoom, Reply, SessionCommand};
-use app_client::{Failure, Input};
+use app_client::{Failure, Input, PeerLink};
 use vellum_client::multiplayer::connect_endpoints;
 use vellum_client::multiplayer::host::Timing;
 use vellum_client::session::{Live, Session};
@@ -85,4 +85,49 @@ fn a_host_that_loses_its_relay_is_told_until_it_is_back() {
         matches!(room.seats[1].player, SeatPlayer::Guest { .. })
     });
     assert_eq!(notices, 0, "the notice was raised again");
+}
+
+/// The first connection an app is told of.
+fn link(inputs: &Receiver<Input>) -> PeerLink {
+    let deadline = Instant::now() + WAIT;
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        if let Input::Links(links) = inputs.recv_timeout(left).expect("a connection is shown")
+            && let [link] = &links[..]
+        {
+            return link.clone();
+        }
+    }
+}
+
+#[test]
+fn both_players_are_shown_their_relayed_connection_until_it_ends() {
+    let data = tempfile::tempdir().unwrap();
+    let relay = TestRelay::start();
+    let (mut host, host_inputs) = app(&data.path().join("host"), relay.network());
+    host.run(SessionCommand::OpenRoom(OpenRoom {
+        format: None,
+        seats: 2,
+        deck: "dimir-hogaak".into(),
+        name: "Ada".into(),
+    }));
+    let (opened, _) = room(&host_inputs, |room| !room.invite.is_empty());
+    let (mut guest, guest_inputs) = app(&data.path().join("guest"), relay.network());
+    guest.run(SessionCommand::Join {
+        invite: opened.invite,
+        name: "Bo".into(),
+    });
+    let (to_guest, to_host) = (link(&host_inputs), link(&guest_inputs));
+    assert_eq!((to_guest.player.as_str(), to_guest.relayed), ("Bo", true));
+    assert_eq!((to_host.player.as_str(), to_host.relayed), ("Ada", true));
+
+    guest.end();
+    let deadline = Instant::now() + WAIT;
+    loop {
+        let left = deadline.saturating_duration_since(Instant::now());
+        let input = host_inputs.recv_timeout(left).expect("the link's end");
+        if matches!(&input, Input::Links(links) if links.is_empty()) {
+            break;
+        }
+    }
 }

@@ -131,6 +131,10 @@ pub(super) fn tools(card: Card, input: &Inputs) -> Element {
         .children(input.has_recordings.then(|| {
             card.action(&words.format(&Msg::screen_testing()))
                 .on_press(Message::Open(Screen::Testing))
-        }));
+        }))
+        .child(
+            card.action(&words.format(&Page::DeveloperSettings.title()))
+                .on_press(Message::Menu(MenuAction::Visit(Page::DeveloperSettings))),
+        );
     card.body().gap(space::M).child(actions)
 }

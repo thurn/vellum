@@ -32,7 +32,8 @@ impl Client {
             Setting::ReduceMotion(_) => self.apply_motion(),
             Setting::FontScale(_) => self.apply_font_scale(),
             // Each of these is read from the saved settings that `Request::SaveSettings`
-            // carries. The host's frame loop changes the tier now. Not read yet: the host's
+            // carries. The host's frame loop changes the tier now, and `AlwaysRelay` is read when the
+            // app next starts. Not read yet: the host's
             // window and frame loop the frame limit, window mode, render scale and window size; and
             // it will send crash reports and game logs only while those are on.
             Setting::Graphics(_)
@@ -42,7 +43,8 @@ impl Client {
             | Setting::WindowSize(_)
             | Setting::CollectCrashReports(_)
             | Setting::CollectGameplayLogs(_)
-            | Setting::Locale(_) => {}
+            | Setting::Locale(_)
+            | Setting::AlwaysRelay(_) => {}
         }
     }
 

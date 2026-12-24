@@ -52,6 +52,33 @@ screen-uninstall-linux = This will quit Vellum and remove the game and its updat
 # Composed: the directory of utilities under About.
 screen-developer-tools = Developer Tools
 
+# Composed: the page of testing settings under Developer Tools.
+screen-developer-settings = Developer Settings
+
+# Composed: the switch that keeps multiplayer from connecting two players directly.
+screen-always-relay = Always use relay
+
+# Composed: under a setting that the app reads only when it starts.
+screen-after-restart = Applies after a restart.
+
+# Composed: the heading over the connections of a multiplayer game.
+screen-connections = Connections
+
+# Composed.
+screen-no-connections = None
+
+# Composed: a connection through a relay on the internet, before a round trip is measured.
+screen-link-relayed = Relayed
+
+# Composed: a connection through a relay and its round trip.
+screen-link-relayed-ms = Relayed, { $ms } ms
+
+# Composed: a connection straight to the other player's app, before a round trip is measured.
+screen-link-direct = Direct
+
+# Composed: a connection straight to the other player's app and its round trip.
+screen-link-direct-ms = Direct, { $ms } ms
+
 # Composed: headings in About.
 screen-about-credits = Credits
 

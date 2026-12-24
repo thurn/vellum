@@ -38,6 +38,7 @@ fn settings_written_read_back_equal() {
         Setting::FontScale(FontScale::Percent130),
         Setting::ReduceMotion(ReduceMotion::On),
         Setting::Colourblind(true),
+        Setting::AlwaysRelay(true),
     ] {
         changed.apply(setting);
     }

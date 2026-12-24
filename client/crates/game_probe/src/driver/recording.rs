@@ -42,6 +42,9 @@ pub const MULTIPLAYER: &str = "vellum-client-multiplayer";
 /// A discovery update for the Multiplayer page (`Input::Lobbies`), as an array of lobby offers.
 pub const LOBBIES: &str = "vellum-client-lobbies";
 
+/// The connections of a multiplayer game (`Input::Links`), as an array of `PeerLink`s.
+pub const LINKS: &str = "vellum-client-links";
+
 /// The event that a story holds to give the client the room of a game played with other
 /// people's apps (`Input::Room`), as the host sends it. Its payload is the `RoomView`.
 pub const ROOM: &str = "vellum-client-room";

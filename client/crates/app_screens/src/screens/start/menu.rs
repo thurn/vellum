@@ -57,6 +57,8 @@ pub enum Page {
     /// A topic detail page linked from the Amethyst design system gallery.
     AmethystTopic(AmethystTopic),
     DeveloperTools,
+    /// Settings for testing the app, under Developer Tools.
+    DeveloperSettings,
     Tool(Tool),
 }
 
@@ -87,6 +89,7 @@ impl Page {
             Self::Amethyst => Msg::screen_amethyst(),
             Self::AmethystTopic(topic) => topic.title(),
             Self::DeveloperTools => Msg::screen_developer_tools(),
+            Self::DeveloperSettings => Msg::screen_developer_settings(),
             Self::Tool(tool) => tool.title(),
         }
     }

@@ -367,6 +367,7 @@ pub(super) fn source(
         }),
         // Measuring needs a window that shows the start screen, and a data folder to save the
         // result in. The installed app always has both.
+        always_relay: settings.is_some_and(|s| s.always_relay),
         calibration: (window != Window::None && data_kept).then(|| session::Calibration {
             settings: settings.cloned(),
             telemetry: telemetry.weak_telemetry(),

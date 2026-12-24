@@ -249,6 +249,7 @@ impl Client {
                 self.show_screen();
             }
             Input::Lobbies(lobbies) => self.take_lobbies(lobbies),
+            Input::Links(links) => self.take_links(links),
             Input::Invite(link) => self.open_invite(&link),
             Input::Agents(agents) => {
                 self.update_start(&start::Message::Agents(agents, self.views == 0));

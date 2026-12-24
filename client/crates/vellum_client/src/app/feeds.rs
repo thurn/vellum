@@ -257,13 +257,14 @@ pub(crate) fn surface_live_feed(
         }),
         // An installed app has saved settings to keep the result in. A phone's unattended
         // runs, which have none, measure nothing.
+        always_relay: settings.as_ref().is_some_and(|s| s.always_relay),
         calibration: calibrate.then(|| session::Calibration {
             settings: settings.clone(),
             telemetry: telemetry.weak_telemetry(),
         }),
     };
     let recovery_reason = recovery.map(|marker| marker.reason.as_str().to_owned());
-    let connect = installed_connector();
+    let connect = installed_connector(setup.always_relay);
     let commands = session::spawn(
         vellum_host::Class::Default,
         {

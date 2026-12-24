@@ -35,6 +35,8 @@ pub struct Setup {
     pub played_by: Option<PlayedBy>,
     /// Measure the machine's search speed once the start screen shows (`Live::calibrating`).
     pub calibration: Option<Calibration>,
+    /// Play multiplayer games only through a relay (`Settings::always_relay`).
+    pub always_relay: bool,
 }
 
 /// A game that the agent `agent` plays for the viewer against `opponent`, with the deck `deck`
@@ -66,7 +68,9 @@ impl Setup {
     /// validates the deck before it builds a setup.
     #[must_use]
     pub fn build(&self, inbox: Inbox) -> Live {
-        self.build_connected(inbox, connect_iroh)
+        self.build_connected(inbox, |live, data| {
+            connect_iroh(live, data, self.always_relay)
+        })
     }
 
     /// As `build`, with `connect` in place of `connect_iroh`, so that a test can connect the

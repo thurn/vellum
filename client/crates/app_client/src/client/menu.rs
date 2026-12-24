@@ -400,6 +400,7 @@ impl Client {
                                 Page::About,
                                 Page::DeveloperTools | Page::Amethyst | Page::ConfirmUninstall(_)
                             )
+                            | (Page::DeveloperTools, Page::DeveloperSettings)
                             | (Page::Amethyst, Page::AmethystTopic(_))
                     )
                 {

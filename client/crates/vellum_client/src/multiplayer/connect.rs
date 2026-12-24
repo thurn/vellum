@@ -32,10 +32,16 @@ pub fn connect(
         .probing_with(probe)
 }
 
-/// `live`, connected to multiplayer over iroh, the network an installed app uses.
+/// `live`, connected to multiplayer over iroh, the network an installed app uses. With
+/// `always_relay` (`Settings::always_relay`) no game takes a direct path.
 #[must_use]
-pub fn connect_iroh(live: Live, data: Option<PathBuf>) -> Live {
-    connect_endpoints(live, data, Arc::new(Endpoints::new(Network::Relays)))
+pub fn connect_iroh(live: Live, data: Option<PathBuf>, always_relay: bool) -> Live {
+    let network = if always_relay {
+        Network::relays_only()
+    } else {
+        Network::Relays
+    };
+    connect_endpoints(live, data, Arc::new(Endpoints::new(network)))
 }
 
 /// `live`, connected to multiplayer over `endpoints`. Hosting, joining and searching for open
@@ -73,10 +79,12 @@ pub fn connect_this_thread_with(connector: Connector) {
     CONNECTOR.with(|slot| *slot.borrow_mut() = Some(connector));
 }
 
-/// How the installed app (`app/feeds.rs`) connects a `Live`: over iroh, unless a test on the
-/// thread that starts the app chose otherwise with `connect_this_thread_with`. Read on the
-/// starting thread, since the session thread that builds the `Live` is a new one.
-pub(crate) fn installed_connector() -> impl Fn(Live, Option<PathBuf>) -> Live + Send + 'static {
+/// How the installed app (`app/feeds.rs`) connects a `Live`: as [`connect_iroh`] does, unless a
+/// test on the thread that starts the app chose otherwise with `connect_this_thread_with`. Read
+/// on the starting thread, since the session thread that builds the `Live` is a new one.
+pub(crate) fn installed_connector(
+    always_relay: bool,
+) -> impl Fn(Live, Option<PathBuf>) -> Live + Send + 'static {
     #[cfg(feature = "tools")]
     let chosen = CONNECTOR.with(|slot| slot.borrow().clone());
     move |live, data| {
@@ -84,7 +92,7 @@ pub(crate) fn installed_connector() -> impl Fn(Live, Option<PathBuf>) -> Live + 
         if let Some(connector) = &chosen {
             return connector(live, data);
         }
-        connect_iroh(live, data)
+        connect_iroh(live, data, always_relay)
     }
 }
 

@@ -38,6 +38,7 @@ use vellum_protocol::{GameUpdate, SessionError, SessionId};
 use vellum_session::{Seat, Sessions, StartGame};
 
 use super::attempt::{self, GuestLink, Stage};
+use super::links::peer_link;
 pub use endpoint::{Accept, Endpoint, LOST, Online, Open, RETRY, Timing};
 use handle::handle;
 use probe::probe_summary;
@@ -351,7 +352,9 @@ impl Hosting {
     /// this returns, even by a guest's thread that is changing it now.
     fn stop(&self) {
         let _state = self.shared.lock();
-        self.shared.closing.store(true, Ordering::Release);
+        if !self.shared.closing.swap(true, Ordering::AcqRel) {
+            self.shared.inbox.send(Input::Links(Vec::new()));
+        }
     }
 
     /// Ends the room as `end` does, without waiting: it stops sending room views at once, and
@@ -479,11 +482,28 @@ impl State {
             }
         }
         shared.inbox.send(Input::Room(self.view(shared, 0)));
+        self.show_links(shared);
         if let Some(data) = &shared.data
             && let Err(error) = self.room.write(data)
         {
             warn("the room could not be saved", &error);
         }
+    }
+
+    /// Tells the host's client how each connected guest is reached.
+    fn show_links(&self, shared: &Shared) {
+        if shared.closing.load(Ordering::Acquire) {
+            return;
+        }
+        let links = (self.room.seats.iter().zip(&self.links))
+            .filter_map(|(place, linked)| match (&place.player, linked) {
+                (Player::Guest { name, .. }, Some(linked)) => {
+                    Some(peer_link(name, &linked.outbox.peer()))
+                }
+                _ => None,
+            })
+            .collect();
+        shared.inbox.send(Input::Links(links));
     }
 
     /// The seat whose guest's link is the one numbered `generation`, while it holds one. A
@@ -602,6 +622,8 @@ fn serve_link(
     log.finish("welcomed", connection.peer().route, None);
     let id = log.attempt().map(str::to_owned);
     connection.watch_route(move |route| attempt::route_changed(id.as_deref(), route));
+    let measured = Arc::clone(shared);
+    connection.watch_round_trip(move |_| measured.lock().show_links(&measured));
     if let Some(session) = take_back
         && let Err(error) = (shared.sessions).take_back(Seat::ALL[usize::from(seat)], session)
     {

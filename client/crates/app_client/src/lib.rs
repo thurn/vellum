@@ -6,6 +6,7 @@ pub mod driver;
 pub mod settings;
 pub mod stories;
 
+pub use app_screens::links::PeerLink;
 pub use app_screens::performance::FrameRates;
 pub use app_screens::screens::Screen;
 pub use client::{

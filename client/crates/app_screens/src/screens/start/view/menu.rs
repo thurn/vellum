@@ -2,6 +2,7 @@
 //! so that navigating between pages leaves edits in their owning feature.
 
 mod about;
+mod developer;
 mod room;
 
 use game_table::words::Words;
@@ -66,6 +67,7 @@ pub(super) fn view(page: Page, state: &State, input: &Inputs) -> Element {
         Page::AmethystTopic(topic) => {
             crate::screens::amethyst::detail(card, topic, state.amethyst(), input)
         }
+        Page::DeveloperSettings => developer::view(card, state, input),
         Page::DeveloperTools | Page::Tool(_) => about::tools(card, input),
     };
     // A guest's close button leaves the room. The host's goes back and keeps the room open.

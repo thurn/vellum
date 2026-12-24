@@ -6,6 +6,7 @@ pub mod connect;
 pub mod discover;
 pub mod guest;
 pub mod host;
+mod links;
 pub mod peers;
 
 use std::path::{Path, PathBuf};

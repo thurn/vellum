@@ -61,6 +61,31 @@ fn a_guest_joins_and_exchanges_frames_through_a_relay_alone() {
     join_and_exchange(&TestRelay::start(), 20, 1024);
 }
 
+/// Developer Settings' switch on one device is enough: the other device still has its direct
+/// path, and the connection never takes it.
+#[test]
+fn one_relay_only_end_keeps_the_connection_on_the_relay() {
+    let relay = TestRelay::start();
+    let Network::RelayOnly(urls) = relay.network() else {
+        panic!("the test relay's network has no direct path");
+    };
+    let (host, guest) = (
+        App::on(relay.network()),
+        App::on(Network::LoopbackRelays(urls)),
+    );
+    let (room, invite) = host.host();
+    let mut link = guest.connect(&invite).expect("the host answers");
+    let mut served = room.accept().expect("the host accepts");
+    for _ in 0..20 {
+        link.send(b"ping").unwrap();
+        assert_eq!(served.receive().unwrap(), b"ping");
+        served.send(b"pong").unwrap();
+        assert_eq!(link.receive().unwrap(), b"pong");
+    }
+    assert_eq!(link.peer().route, Route::Relayed);
+    assert_eq!(served.peer().route, Route::Relayed);
+}
+
 #[test]
 fn a_guest_joins_and_exchanges_frames_through_a_throttled_relay() {
     const RATE: u32 = 64 * 1024;

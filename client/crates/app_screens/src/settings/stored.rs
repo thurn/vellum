@@ -66,6 +66,9 @@ pub struct Settings {
     pub colourblind: bool,
     /// Whether to show and run the frame rate monitor.
     pub fps_monitor: bool,
+    /// Whether multiplayer sends every packet through a relay, and never takes a direct path to
+    /// another player, even one on the same network. The app reads it once, when it starts.
+    pub always_relay: bool,
     /// The AI effort the player chose on the start screen, or `None` until they move its
     /// slider. Not shown on the settings sheet.
     pub effort: Option<u8>,
@@ -112,6 +115,7 @@ impl Default for Settings {
             reduce_motion: ReduceMotion::default(),
             colourblind: false,
             fps_monitor: false,
+            always_relay: false,
             effort: None,
             calibrated_effort: None,
             calibrated_brand: None,
@@ -148,6 +152,7 @@ impl Settings {
             reduce_motion: self.reduce_motion,
             colourblind: self.colourblind,
             fps_monitor: self.fps_monitor,
+            always_relay: self.always_relay,
         }
     }
 
@@ -188,6 +193,7 @@ impl Settings {
             Setting::ReduceMotion(reduce) => self.reduce_motion = reduce,
             Setting::Colourblind(on) => self.colourblind = on,
             Setting::FpsMonitor(enabled) => self.fps_monitor = enabled,
+            Setting::AlwaysRelay(on) => self.always_relay = on,
         }
     }
 }

@@ -56,6 +56,8 @@ pub struct ScreenSettings {
     pub colourblind: bool,
     /// Whether to show and run the frame rate monitor.
     pub fps_monitor: bool,
+    /// Whether multiplayer games reach the other players only through a relay.
+    pub always_relay: bool,
 }
 
 /// One change to the settings, as a control on the settings sheet makes it.
@@ -85,6 +87,8 @@ pub enum Setting {
     ReduceMotion(ReduceMotion),
     Colourblind(bool),
     FpsMonitor(bool),
+    /// Read when the app starts, so a change waits for a restart.
+    AlwaysRelay(bool),
 }
 
 impl Setting {
@@ -110,7 +114,8 @@ impl Setting {
             | Self::FontScale(_)
             | Self::ReduceMotion(_)
             | Self::Colourblind(_)
-            | Self::FpsMonitor(_) => None,
+            | Self::FpsMonitor(_)
+            | Self::AlwaysRelay(_) => None,
         }
     }
 
@@ -138,7 +143,8 @@ impl Setting {
             | Self::FontScale(_)
             | Self::ReduceMotion(_)
             | Self::Colourblind(_)
-            | Self::FpsMonitor(_)) => switch,
+            | Self::FpsMonitor(_)
+            | Self::AlwaysRelay(_)) => switch,
         }
     }
 }
