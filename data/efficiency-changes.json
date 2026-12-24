@@ -3660,5 +3660,10 @@
     "label": "A release train completes 20 minutes after its promotion even if the ticket that adapts one of its repairs to staging is still open. The next train is cut on schedule, owes that adaptation, and is not promoted before it has it. Trains 29 to 33 waited 11 to 226 minutes there, with a median of 44.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just card recall` drafts in one process per granted core, renders with the `engine-bins` binary Ignite builds, and builds nothing when no draft borrows. On 10 cores with 6,681 drafts it took 542 s before (150 s in its own `cargo run`, about 380 s drafting one file at a time) and 26 s after with `engine-bins` built.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

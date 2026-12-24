@@ -3,6 +3,7 @@ landing rule's steps replaced: nothing is built and no oracle runs."""
 
 import argparse
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -14,11 +15,16 @@ from vellum_tools import (
     card_recall,
     card_store,
     draft,
+    draft_reading,
     paths,
+    phase_data,
+    render_diff,
     set_groups,
+    system,
 )
 from vellum_tools.card_ingest import driver, marker
 from vellum_tools.card_ingest.report import Report
+from vellum_tools.ignite import rust
 
 TEXT = "When this creature enters, draw a card."
 OLD = "Printed::Bear.card().with(when_enters(draw(1)))"
@@ -114,6 +120,29 @@ def sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> card.Sources:
     return card.Sources(store, tmp_path / "vocabulary", tmp_path / "cards")
 
 
+def fake_drafter(_: card.Sources, **__: object) -> draft.Drafter:
+    """A factory with the arguments of `card_recall.drafter`. It is a module's function, so
+    that a drafting process can unpickle it."""
+    return Drafter()  # type: ignore[return-value]
+
+
+def noting_drafter(sources: card.Sources, **_: object) -> draft.Drafter:
+    """`fake_drafter`, noting beside the store which process made it."""
+    with (sources.store.parent / "made-by").open("a", encoding="utf-8") as made:
+        made.write(f"{os.getpid()}\n")
+    return Drafter()  # type: ignore[return-value]
+
+
+def unavailable_drafter(_: card.Sources, **__: object) -> draft.Drafter:
+    raise card_recall.Unavailable("Phase data unavailable: offline")
+
+
+def no_build() -> Path:
+    """Stands in for `engine_bins`. The fake drafters render nothing, so the path is never
+    run."""
+    return Path("vellum_scenario")
+
+
 def path(sources: card.Sources, name: str) -> Path:
     return sources.cards / "cards_1993" / "lea" / f"{name.lower().replace(' ', '_')}.rs"
 
@@ -123,7 +152,7 @@ def test_recall_handles_each_case_and_withdraws_what_fails_a_step(
 ) -> None:
     verify = Verify()
     before = {n: path(sources, n).read_text() for n in ALL}
-    done = card_recall.recall(sources, lambda _: Drafter(), verify)  # type: ignore[arg-type,return-value]
+    done = card_recall.recall(sources, fake_drafter, verify, no_build)
     assert done.files == {
         "unchanged": [SAME],
         "rewritten": [REDRAWN],
@@ -158,7 +187,9 @@ def test_recall_exits_2_when_a_file_was_edited(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    monkeypatch.setattr(card_recall, "drafter", lambda _: Drafter())
+    monkeypatch.setattr(card_recall, "drafter", fake_drafter)
+    monkeypatch.setattr(card_recall, "engine_bins", no_build)
+    monkeypatch.setattr(card_recall, "granted_cores", lambda: 1)
     monkeypatch.setattr(driver, "verify", Verify())
     args = argparse.Namespace(report=str(tmp_path / "recall.json"))
     assert card_recall.run(args, sources) == 2
@@ -176,7 +207,7 @@ def test_recall_exits_2_when_a_file_was_edited(
 def test_recall_changes_nothing_without_its_inputs(
     sources: card.Sources, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    def unavailable(_: card.Sources) -> draft.Drafter:
+    def unavailable(_: card.Sources, **__: object) -> draft.Drafter:
         raise card_recall.Unavailable("Phase data unavailable: offline")
 
     monkeypatch.setattr(card_recall, "drafter", unavailable)
@@ -210,3 +241,131 @@ def test_the_check_drafts_nothing_in_a_tree_without_drafts(tmp_path: Path) -> No
     (cards / "bear.rs").write_text("pub static CARD: CardDef = todo!();\n")
     sources = card.Sources(tmp_path / "store.tsv", tmp_path / "v", tmp_path / "cards")
     assert card_recall.problems(sources, refuse) == []
+
+
+def test_drafting_in_several_processes_gives_the_same_report_as_in_one(
+    sources: card.Sources, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(card_recall, "CHUNK", 2)
+    before: dict[Path, str] = {p: p.read_text() for p in sources.cards.rglob("*.rs")}
+
+    def outcome(workers: int) -> tuple[object, object, dict[Path, str]]:
+        for p, text in before.items():
+            p.write_text(text)
+        done = card_recall.recall(sources, noting_drafter, Verify(), no_build, workers)
+        after = {p: p.read_text() for p in sources.cards.rglob("*.rs")}
+        return done.files, done.report.packet()["cards"], after
+
+    one = outcome(1)
+    made = sources.store.parent / "made-by"
+    made.unlink()
+    assert outcome(3) == one
+    assert set(made.read_text().split()) - {str(os.getpid())}
+
+
+def test_a_drafting_process_that_cannot_draft_says_why(
+    sources: card.Sources, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(card_recall, "CHUNK", 2)
+    with pytest.raises(card_recall.Unavailable, match="offline"):
+        card_recall.recall(sources, unavailable_drafter, Verify(), no_build, 2)
+
+
+class Borrowing:
+    """The real `drafter` over a fake translator: REDRAWN borrows the text of a rendered card,
+    and every other card drafts as it did. Records every program `recall` starts."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, engine: Path) -> None:
+        self.commands: list[list[str]] = []
+        # The text the hand-written card renders to, and the draft that borrows it.
+        self.rendered = "Draw a card."
+        self.build_status = 0
+        self.binary = system.exe(engine / rust.SCENARIO_BINARY)
+        self.binary.parent.mkdir(parents=True)
+        self.binary.touch()
+        monkeypatch.setattr(paths, "ENGINE", engine)
+        monkeypatch.setattr(phase_data, "read", lambda: {})
+        monkeypatch.setattr(draft, "rendered_candidates", self.candidates)
+
+        def made(drafter: draft.Drafter, record: card_store.Json) -> draft.Draft:
+            if record["name"] != REDRAWN:
+                return draft.Draft(OLD)
+            (lent,) = drafter.fallback
+            return draft.Draft(OLD if lent.text == "Draw a card." else NEW)
+
+        monkeypatch.setattr(draft.Drafter, "draft", made)
+        real = subprocess.run
+
+        def run(
+            command: list[str], *args: object, **kwargs: object
+        ) -> subprocess.CompletedProcess[str]:
+            self.commands.append([str(part) for part in command])
+            if tuple(command) == card_recall.ENGINE_BINS:
+                return subprocess.CompletedProcess(command, self.build_status, "no", "")
+            if command[0] == str(self.binary):
+                face = {"name": "Lender", "text": self.rendered}
+                line = json.dumps({"name": "Lender", "faces": [face]})
+                return subprocess.CompletedProcess(command, 0, line, "")
+            return real(command, *args, **kwargs)  # type: ignore[call-overload,no-any-return]
+
+        monkeypatch.setattr(subprocess, "run", run)
+
+    def candidates(
+        self, files: object, store: Path, renderer: render_diff.Renderer
+    ) -> tuple[draft_reading.Candidate, ...]:
+        rendered = renderer(["Lender"])
+        assert not isinstance(rendered, str)
+        ((name, faces),) = rendered
+        return (
+            draft_reading.Candidate(
+                faces[0].text, draft_reading.Ability("Ability::spell()"), name
+            ),
+        )
+
+    def started(self, program: str) -> int:
+        return sum(Path(c[0]).stem == program for c in self.commands)
+
+
+def test_recall_renders_with_the_engine_bins_binary_and_never_runs_cargo(
+    sources: card.Sources, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    borrowing = Borrowing(monkeypatch, tmp_path / "engine")
+    done = card_recall.recall(sources, verify=Verify())
+    assert done.files["rewritten"] == []
+    assert borrowing.started("ignite") == 1
+    assert borrowing.started("vellum_scenario") == 1
+    assert borrowing.started("cargo") == 0
+    # A change to the borrowed card or to the renderer shows in the rendered text: nothing of
+    # an earlier rendering is kept, so the next recall redrafts what borrows from it.
+    borrowing.rendered = "Draw two cards."
+    done = card_recall.recall(sources, verify=Verify())
+    assert done.files["rewritten"] == [REDRAWN]
+    assert NEW in path(sources, REDRAWN).read_text()
+    assert borrowing.started("cargo") == 0
+
+
+def test_recall_changes_nothing_when_ignite_cannot_build_the_renderer(
+    sources: card.Sources, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    borrowing = Borrowing(monkeypatch, tmp_path / "engine")
+    borrowing.build_status = 1
+    before = sorted(p.read_text() for p in sources.cards.rglob("*.rs"))
+    with pytest.raises(card_recall.Unavailable, match="card-text:allowlist"):
+        card_recall.recall(sources, verify=Verify())
+    assert sorted(p.read_text() for p in sources.cards.rglob("*.rs")) == before
+
+
+def test_recall_builds_nothing_when_no_draft_borrows_or_changes(
+    sources: card.Sources,
+) -> None:
+    def refuse() -> Path:
+        raise AssertionError("built")
+
+    class Unchanged(Drafter):
+        def draft(self, record: card_store.Json) -> draft.Draft:
+            return draft.Draft(OLD)
+
+    done = card_recall.recall(
+        sources, lambda *_, **__: Unchanged(), Verify(), refuse  # type: ignore[arg-type,return-value]
+    )
+    assert done.files["rewritten"] == []

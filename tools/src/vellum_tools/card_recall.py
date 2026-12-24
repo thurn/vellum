@@ -5,13 +5,18 @@ A marked card file (one with the Phase draft line, `card_ingest/marker.py`) is a
 has read. When a reader of the translator turns out to be wrong, the cards it drafted must be
 drafted again. The translator is deterministic, so recall does this for every marked file:
 
-1. It drafts the card again with the current translator and pin.
+1. It drafts the card again with the current translator and pin, on every core it was granted.
 2. When the new draft's file text (`driver.text`) equals the file, it does nothing
    (`unchanged`).
 3. Otherwise, when the file's digits no longer match its text, someone changed it by hand and
    kept the line. It lists the file as `edited` and never rewrites it.
 4. Otherwise, when the card has no complete draft now, it withdraws the file: it deletes it.
 5. Otherwise it rewrites the file with the new draft and a fresh marker line.
+
+It first makes the drafts that need no rendered card, which builds nothing. Only when a draft
+borrows an ability from a hand-written card, or a file is to be rewritten, does it have Ignite
+build the `engine-bins` product (`engine_bins`), and it renders cards with that product's
+`vellum_scenario`. It never runs a cargo build of its own to draft.
 
 Then it runs `driver.verify` (every step of the landing rule) over the rewritten files, and
 withdraws each one that fails a step. It is the one command that may delete a card file, and
@@ -32,9 +37,14 @@ binary that renders cards. The `phase-drafts-daily` family drafts every file.
 from __future__ import annotations
 
 import argparse
+import os
+import subprocess
 from collections.abc import Callable
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from enum import Enum
+from functools import partial
+from itertools import batched
 from pathlib import Path
 
 from . import (
@@ -48,12 +58,19 @@ from . import (
     phase_coverage,
     render_diff,
     set_groups,
+    system,
 )
 from .card_ingest import driver, marker
 from .card_ingest.report import Report
 
 Json = card_store.Json
 Verify = Callable[[list[driver.Card], Report, bool], list[driver.Card]]
+# How many files one drafting process takes at a time.
+CHUNK = 100
+# `ignite test` builds the products of the checks it runs, and skips a build the tree already
+# holds. This check is the cheapest one that needs `engine-bins`, and `--rerun` keeps a cached
+# pass from skipping the build.
+ENGINE_BINS: tuple[str, ...] = ("ignite", "test", "--rerun", "card-text:allowlist")
 
 RECALL = "run `just card recall`"
 EDITED = "this file was changed by hand: delete its Phase draft line"
@@ -136,33 +153,69 @@ class Redraft:
         return first.node_kind or first.reason
 
 
+# The drafter of this process, when it is one of `redraft`'s workers.
+_worker: dict[str, draft.Drafter] = {}
+
+
+def _attempt(
+    record: Json, make: draft.Drafter
+) -> tuple[draft.Draft | None, bool]:
+    """The draft of `record`, or `True` when its drafter lends none and it borrows."""
+    try:
+        return make.draft(record), False
+    except Borrows:
+        return None, True
+
+
+def _chunk(
+    make: Callable[[], draft.Drafter], records: tuple[Json, ...]
+) -> list[tuple[draft.Draft | None, bool]]:
+    # Made here rather than by the pool's initializer, so that `Unavailable` reaches the
+    # caller as itself.
+    if "drafter" not in _worker:
+        _worker["drafter"] = make()
+    return [_attempt(record, _worker["drafter"]) for record in records]
+
+
 def redraft(
     found: dict[str, Path],
     sources: card.Sources,
-    make: draft.Drafter,
+    make: Callable[[], draft.Drafter],
     left: list[str] | None = None,
+    workers: int = 1,
 ) -> list[Redraft]:
-    """Each marked file with what the current translator drafts for its card. It writes
-    nothing, so an `Unavailable` raised here leaves the tree as it was. The cards whose draft
-    raises `Borrows` are added to `left` instead."""
+    """Each marked file with what the current translator drafts for its card, in name order.
+    It writes nothing, so an `Unavailable` raised here leaves the tree as it was. The cards
+    whose draft raises `Borrows` are added to `left` instead. With `workers`, more than
+    `CHUNK` files are drafted by that many processes (drafting is Python that holds the
+    interpreter lock), each with a drafter of its own from `make`, which must then pickle."""
+    with card_store.Store(sources.store) as store:
+        records = [(name, path, store.card(name)) for name, path in sorted(found.items())]
+    known = [record for _, _, record in records if record is not None]
+    attempts: list[tuple[draft.Draft | None, bool]] = []
+    if workers > 1 and len(known) > CHUNK:
+        with ProcessPoolExecutor(workers) as pool:
+            for part in pool.map(partial(_chunk, make), batched(known, CHUNK)):
+                attempts += part
+    elif known:
+        drafts = make()
+        attempts = [_attempt(record, drafts) for record in known]
     out: list[Redraft] = []
     complete: list[tuple[int, Json, draft.Draft]] = []
-    with card_store.Store(sources.store) as store:
-        for name, path in sorted(found.items()):
-            record = store.card(name)
-            if record is None:
-                out.append(Redraft(name, path, None, None, None))
-                continue
-            try:
-                proposal = make.draft(record)
-            except Borrows:
-                if left is None:
-                    raise
-                left.append(name)
-                continue
-            if proposal.complete:
-                complete.append((len(out), record, proposal))
-            out.append(Redraft(name, path, record, proposal, None))
+    made = iter(attempts)
+    for name, path, record in records:
+        if record is None:
+            out.append(Redraft(name, path, None, None, None))
+            continue
+        proposal, borrows = next(made)
+        if proposal is None or borrows:
+            if left is None:
+                raise Borrows
+            left.append(name)
+            continue
+        if proposal.complete:
+            complete.append((len(out), record, proposal))
+        out.append(Redraft(name, path, record, proposal, None))
     if complete:
         formatted = driver.texts(
             [(record, proposal) for _, record, proposal in complete]
@@ -210,15 +263,64 @@ class Recall:
     edited: list[Path] = field(default_factory=list)
 
 
+def engine_bins() -> Path:
+    """The `vellum_scenario` of the `engine-bins` product, built by Ignite when the tree's is
+    missing or old."""
+    # Imported here: only a recall that renders cards needs it.
+    from .ignite.rust import SCENARIO_BINARY
+
+    # Its output goes through, so that a wait for cores or a build error is seen.
+    try:
+        built = subprocess.run(ENGINE_BINS, cwd=paths.REPO, check=False)
+    except OSError as error:
+        raise Unavailable(f"engine-bins was not built: {error}") from error
+    if built.returncode != 0:
+        raise Unavailable(f"`{' '.join(ENGINE_BINS)}` exited {built.returncode}")
+    return system.exe(paths.ENGINE / SCENARIO_BINARY)
+
+
+def granted_cores() -> int:
+    return int(os.environ.get("IGNITE_CORES") or os.cpu_count() or 1)
+
+
 def recall(
     sources: card.Sources,
-    make: Callable[[card.Sources], draft.Drafter] | None = None,
+    make: Callable[..., draft.Drafter] | None = None,
     verify: Verify | None = None,
+    build: Callable[[], Path] | None = None,
+    workers: int = 1,
 ) -> Recall:
+    """`make` takes the arguments of `drafter`, and `build` returns the binary that renders
+    cards."""
     make = make or drafter
     verify = verify or driver.verify
+    build = build or engine_bins
     found = marked(sources)
-    drafts = redraft(found, sources, make(sources)) if found else []
+    drafts: list[Redraft] = []
+    if found:
+        left: list[str] = []
+        # Without audits, which change no draft's text, so that only a clause Phase does not
+        # translate needs a rendered card.
+        translate = partial(make, sources, audit=False, lends=False)
+        drafts = redraft(found, sources, translate, left, workers)
+        binary: Path | None = None
+        if left:
+            binary = build()
+            borrowing = {name: found[name] for name in left}
+            lend = partial(make, sources, audit=False, binary=binary)
+            drafts += redraft(borrowing, sources, lend)
+        # The files to rewrite are drafted once more with their `audits`, which the `agree`
+        # step of `verify` reads. Comparing with the audited cards renders them.
+        changed = {
+            d.name: d.path
+            for d in drafts
+            if d.text is not None and not d.unchanged and marker.untouched(d.path)
+        }
+        if changed:
+            audit = partial(make, sources, audit=True, binary=binary or build())
+            again = {d.name: d for d in redraft(changed, sources, audit)}
+            drafts = [again.get(d.name, d) for d in drafts]
+        drafts.sort(key=lambda d: d.name)
     groups = set_groups.SetGroups()
     crates = sorted({groups.group_of(d.record) for d in drafts if d.record is not None})
     done = Recall(Report(crates, phase_coverage.release_of()))
@@ -268,7 +370,7 @@ def report_path() -> Path:
 
 def run(args: argparse.Namespace, sources: card.Sources = card.Sources()) -> int:
     try:
-        done = recall(sources)
+        done = recall(sources, workers=granted_cores())
     except Unavailable as reason:
         print(f"card recall: nothing changed: {reason}")
         return 1
@@ -337,7 +439,7 @@ def problems(
         rest = borrowing
     left: list[str] = []
     drafts = (
-        redraft(rest, sources, making(lends=part is not Part.TRANSLATED), left)
+        redraft(rest, sources, partial(making, part is not Part.TRANSLATED), left)
         if rest
         else []
     )
