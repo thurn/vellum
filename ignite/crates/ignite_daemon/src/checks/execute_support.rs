@@ -3,9 +3,9 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use ignite_core::protocol::Class;
 use ignite_core::protocol::hub::RunStage;
 
-use crate::checks::Listed;
+use crate::checks::{CheckSettings, Listed};
 
-use super::{Family, Keyed, Outcome, Reported, RunOptions, RunResult, repair, supervise};
+use super::{Adapter, Family, Keyed, Outcome, Reported, RunOptions, RunResult, repair, supervise};
 
 /// A verb process can read the result before the daemon tells it the verb was stopped.
 /// The supervisor marks the run before sending SIGTERM, which nextest can report as failure.
@@ -82,12 +82,21 @@ pub(in crate::checks) const LIST: &str = "list";
 pub(super) const RUN: &str = "run";
 
 /// Most listings only print check names. A family that prepares checks in parallel
-/// can request more cores for `list` independently of its `run` request.
-pub(super) fn cores_for(command: &str, family: &Family, default_cores: u32) -> u32 {
+/// can request more cores for `list` independently of its `run` request. A cargo-nextest listing
+/// first compiles whatever is out of date, so it asks for `settings.nextest_list_cores`. A run
+/// that `grows` asks for `settings.growing_cores`.
+pub(super) fn cores_for(command: &str, family: &Family, settings: &CheckSettings) -> u32 {
     if command == LIST {
-        family.list_cores.unwrap_or(1)
+        family.list_cores.unwrap_or(match family.adapter {
+            Adapter::Nextest => settings.nextest_list_cores,
+            Adapter::Jsonl => 1,
+        })
     } else {
-        family.cores.unwrap_or(default_cores)
+        family.cores.unwrap_or(if family.grows {
+            settings.growing_cores
+        } else {
+            settings.cores
+        })
     }
 }
 

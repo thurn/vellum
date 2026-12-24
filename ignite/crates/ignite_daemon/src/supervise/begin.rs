@@ -29,6 +29,9 @@ pub(super) const QUICK_CPU_MS: u64 = 2_000;
 /// The recorded runs a command needs before it counts as quick.
 const QUICK_RUNS: usize = 5;
 
+/// The variables of a grant that a test runner takes its number of threads from when it starts.
+const TEST_THREADS: [&str; 2] = ["NEXTEST_TEST_THREADS", "RUST_TEST_THREADS"];
+
 /// How [`SupervisedLauncher::launch`] ended.
 pub(super) enum Launch {
     /// The supervisor runs the command under the grant the guard holds.
@@ -135,7 +138,18 @@ impl SupervisedLauncher {
             priority_ticket: grant.priority_ticket.clone(),
             urgency: grant.urgency,
         };
-        let env = grant.env();
+        let mut env = grant.env();
+        if let Some(threads) = self
+            .scheduler
+            .as_ref()
+            .and_then(|scheduler| scheduler.test_threads(spec.class, spec.reserve))
+        {
+            for (name, value) in &mut env {
+                if TEST_THREADS.contains(&name.as_str()) {
+                    *value = threads.to_string();
+                }
+            }
+        }
         let queued_s = grant.queued_s as f64;
         match self.start_in(dir, spec, env, queued_s, jobserver, Some(file)) {
             Ok(started) => {

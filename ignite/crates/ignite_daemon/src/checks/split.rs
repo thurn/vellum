@@ -9,8 +9,15 @@
 //! totaling nearly 1 MB of names) fail `execve` with `E2BIG` if run in a single invocation.
 //! Linux also refuses any one argument over 128 KiB (`MAX_ARG_STRLEN`, 131,072 bytes), and a
 //! `nextest` family's filter is one argument: the `rust` family's filter for 1,766 tests was
-//! 186 KB, and its command never started. So on every platform the checks are run in as many commands as keep each line under
-//! [`MAX_COMMAND_LINE`], one after another, and each result stays with its own command.
+//! 186 KB, and its command never started. So the checks are run in as many commands as keep each
+//! line under a limit, one after another, and each result stays with its own command.
+//!
+//! Each further command costs time: near its end, the last tests of a command hold their cores
+//! while the others idle, and the next command starts only then. On Linux the limit on all
+//! arguments together is far higher than the limit on one, so there a `nextest` family's filter
+//! is passed as several `-E` arguments, whose union cargo-nextest runs ([`filter_args`]), and
+//! one command holds thousands of tests ([`MAX_NEXTEST_LINE`]). Before that, a landing ran the
+//! 5,584 tests of the `ignite` family in six commands.
 
 use std::ops::Range;
 use std::path::PathBuf;
@@ -38,6 +45,25 @@ const MAX_COMMAND_LINE: usize = if cfg!(windows) {
 // A whole command line within the limit holds no argument longer than it.
 #[cfg(target_os = "linux")]
 const _: () = assert!(MAX_COMMAND_LINE < 131_072);
+
+/// The longest command line of a `nextest` family's run, whose filter [`filter_args`] divides.
+/// Linux allows a quarter of the stack limit, 2 MiB of the usual 8, for the arguments and the
+/// environment together.
+const MAX_NEXTEST_LINE: usize = if cfg!(target_os = "linux") {
+    1_000_000
+} else {
+    MAX_COMMAND_LINE
+};
+
+/// The `-E` arguments that select every test of `filters`, one filter expression for each test,
+/// with no argument longer than [`MAX_COMMAND_LINE`].
+pub(super) fn filter_args(filters: &[String]) -> Vec<String> {
+    let lengths: Vec<usize> = filters.iter().map(|f| f.len() + " | ".len()).collect();
+    chunks(0, &lengths, MAX_COMMAND_LINE)
+        .into_iter()
+        .flat_map(|part| ["-E".to_owned(), filters[part].join(" | ")])
+        .collect()
+}
 
 /// Each command owns a contiguous slice of the request, including the
 /// checks it never reported. The hub may assign an ID to just one slice.
@@ -147,7 +173,11 @@ fn command_parts(family: &Family, checks: &[Keyed]) -> Vec<Range<usize>> {
         .map(|word| word.len() + 1)
         .sum();
     let lengths: Vec<usize> = checks.iter().map(|k| check_length(family, k)).collect();
-    chunks(fixed, &lengths, MAX_COMMAND_LINE)
+    let max = match family.adapter {
+        Adapter::Nextest => MAX_NEXTEST_LINE,
+        Adapter::Jsonl => MAX_COMMAND_LINE,
+    };
+    chunks(fixed, &lengths, max)
 }
 
 /// The bytes one check adds to its family's run command, including per-argument pointer overhead
@@ -191,6 +221,24 @@ mod tests {
         let one = |checks: usize| std::iter::once(0..checks).collect::<Vec<_>>();
         assert_eq!(chunks(10, &[5, 5, 5], 100), one(3));
         assert_eq!(chunks(10, &[], 100), one(0));
+    }
+
+    /// Linux refuses one argument over 128 KiB, which the filter of the `ignite` family's 5,584
+    /// tests is several times over.
+    #[test]
+    fn a_long_filter_is_several_arguments_that_together_name_every_test_once() {
+        let filters: Vec<String> = (0..6_000)
+            .map(|i| format!("(binary_id(=crate) & test(={}{i}))", "x".repeat(80)))
+            .collect();
+        let args = filter_args(&filters);
+        assert!(args.len() > 2, "{} arguments", args.len());
+        assert!(args.iter().all(|arg| arg.len() <= MAX_COMMAND_LINE));
+        let (flags, expressions): (Vec<&String>, Vec<&String>) =
+            args.iter().partition(|arg| *arg == "-E");
+        assert_eq!(flags.len(), expressions.len());
+        let named: Vec<&str> = expressions.iter().flat_map(|e| e.split(" | ")).collect();
+        assert_eq!(named, filters);
+        assert_eq!(filter_args(&filters[..1]), ["-E", filters[0].as_str()]);
     }
 
     #[test]

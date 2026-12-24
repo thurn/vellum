@@ -1805,11 +1805,22 @@ Rules for cores:
 - A build that runs alone in a cloud container takes all of the container's
   cores, because no other session needs them. This holds for a build that can
   return cores while it runs: a Cargo command that only compiles, or a product
-  with `grows = true`. While another command waits for cores, or holds fewer
-  than its two thirds, the build gives one core back each second until it is
-  down to two thirds. Two builds therefore end with 2 of the 4 cores each.
+  or family with `grows = true`. While another command waits for cores, or holds
+  fewer than its two thirds, the build gives one core back each second until it
+  is down to two thirds. Two builds therefore end with 2 of the 4 cores each.
   Before this rule, none of the 515 cloud builds longer than two minutes in the
   24 hours to 3:30 AM Pacific on 2026-12-23 averaged more than 2.1 cores.
+
+- In a cloud container, a landing's or a worker's test run starts one test per
+  core and one more for every four cores (`NEXTEST_TEST_THREADS`,
+  `RUST_TEST_THREADS`), whatever its grant. A test runner keeps the number of
+  threads it starts with, so a run that was granted 1 or 2 of the 4 cores used
+  no more until it ended, although the other commands beside it ended first. Its
+  grant stays at most two thirds, so a command that starts beside it gets cores
+  at once, and the two share the CPU. A cargo-nextest listing, which first
+  compiles what is out of date, asks for all of a container's cores and gives
+  them back as a build does. On a fleet machine it asks for one, unless its
+  family sets `list_cores`.
 
 - Agent commands for a regression or a master-lag justiciar ticket go ahead of
   other waiting agent commands, even ones that have waited two minutes. Tip
@@ -9783,7 +9794,9 @@ volume each file counts as shared under an ID made from its name, length and
 modification time, which a seeded copy keeps until a build replaces it. Windows
 refuses a command line over 32,767 characters, so there a family's run whose
 check names or test filter would pass that is split into several commands, one
-after another, and their reports are joined.
+after another, and their reports are joined. Linux refuses a single argument
+over 128 KiB, so there a `nextest` family's filter is passed as several `-E`
+arguments of one command, which runs about 8,000 tests.
 
 A machine lists a family it does not run only to key the checks other machines
 run. It keeps that listing, or its failure, for the family's current inputs, so

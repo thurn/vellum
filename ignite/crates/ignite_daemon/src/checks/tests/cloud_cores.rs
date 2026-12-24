@@ -183,6 +183,51 @@ fn a_command_that_cannot_give_cores_back_keeps_to_two_in_a_container() {
     assert!(step.resized.is_empty());
 }
 
+/// On 2026-12-23 cloud landings ran tests for 502 minutes on 1.5 of 4 cores: a run kept the one or
+/// two threads of the grant it started with, whatever ended meanwhile.
+#[test]
+fn a_test_runner_in_a_container_has_threads_for_every_core() {
+    let limits = cloud_limits();
+    for class in [Class::Land, Class::Agent] {
+        assert_eq!(limits.test_threads(class, None), Some(5), "{class:?}");
+    }
+    // An audit is held to its cores: four of them run side by side.
+    assert_eq!(limits.test_threads(Class::Batch, None), None);
+    assert_eq!(
+        limits.test_threads(Class::Agent, Some(Reserve::Audit)),
+        None
+    );
+    let fleet = Limits {
+        one_session: false,
+        ..limits
+    };
+    assert_eq!(fleet.test_threads(Class::Land, None), None);
+}
+
+/// A run on every core still counts as its share, so a build that starts beside it does not wait.
+#[test]
+fn a_build_beside_a_test_run_in_a_container_starts_at_once() {
+    let limits = cloud_limits();
+    let mut ledger = Ledger::new(limits.clone());
+    ledger.enqueue(build(limits.max_per_command()), T0);
+    assert_eq!(ledger.step(T0).granted.len(), 1);
+    ledger.enqueue(compile(Class::Land, &limits), at(1));
+    let step = ledger.step(at(1));
+    assert_eq!(step.granted[0].cores, 2);
+}
+
+/// Listing a changed crate's tests compiles them. On one core that took 697 to 972 seconds.
+#[test]
+fn a_listing_in_a_container_asks_for_every_core() {
+    let limits = cloud_limits();
+    assert_eq!(limits.listing_cores(), 4);
+    let fleet = Limits {
+        one_session: false,
+        ..limits
+    };
+    assert_eq!(fleet.listing_cores(), 1);
+}
+
 #[test]
 fn a_lone_build_on_a_fleet_machine_keeps_to_two_thirds() {
     let config = config();

@@ -3447,6 +3447,11 @@
     "expect": "down"
   },
   {
+    "label": "Cloud landings run their Rust tests and listings on all four cores. A test run starts five threads instead of the 1 or 2 it was granted, a listing that compiles asks for every core instead of one, and the `ignite` family runs in one command instead of six. Ignite's tests also cost a quarter less CPU, because SQLite is optimized in test builds and a tip round no longer sleeps out its last 0.1 seconds. On December 23 cloud landings spent 325 minutes running `ignite` (303 runs) and 177 running `rust` (41 runs) on 1.5 of 4 cores. In an idle container the 5,584 `ignite` tests took 369 seconds before and 107 after, and a recheck of a change to `ignite_core` 351 against the 533 a landing took that day.",
+    "metric": "ignite.gate-seconds",
+    "expect": "down"
+  },
+  {
     "label": "A cloud container no longer starts a listing of the whole `script` family, which needs 3,800 to 5,400 CPU-seconds and never finished there: it lists the cards a change edits or a command names and leaves the rest to the release train. A gate also asks again when the hub's audit health answer is lost, instead of listing every family. In the 48 hours to 2:37 PM Pacific on December 23, containers started that listing 11 times, each stopped at 30 minutes without a verdict: 5.5 hours of waiting and 14 core-hours.",
     "metric": "bead.agent-minutes",
     "expect": "down"

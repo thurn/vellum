@@ -103,3 +103,9 @@ codegen-units = 16
 [profile.dev.package."*"]
 debug = 0
 codegen-units = 16
+
+# SQLite, whose C code Cargo otherwise compiles without optimization in a test build. Every test
+# that opens a database runs all of its schema's migrations first, which took about 0.1 seconds
+# of CPU, and over a thousand of the workspace's tests do.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 2

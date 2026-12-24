@@ -289,7 +289,8 @@ impl TipVerifier {
             let watcher = scope.spawn(|| {
                 let mut schedule = TrainPollSchedule::new(ctx, canonical, TRAIN_POLL);
                 while !done.load(Ordering::SeqCst) {
-                    thread::sleep(nap);
+                    // Unparked when the listing ends, so a short listing does not wait here.
+                    thread::park_timeout(nap);
                     if done.load(Ordering::SeqCst) || !schedule.due(ctx.clock.now()) {
                         continue;
                     }
@@ -306,6 +307,7 @@ impl TipVerifier {
             });
             let result = self.candidate_checks(ctx, master, ListingPhase::All);
             done.store(true, Ordering::SeqCst);
+            watcher.thread().unpark();
             let _ = watcher.join();
             result
         });

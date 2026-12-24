@@ -273,6 +273,7 @@ impl Round<'_> {
                 }
             }
             done.store(true, Ordering::SeqCst);
+            renewer.thread().unpark();
             let _ = renewer.join();
             if self.own_stopped.load(Ordering::SeqCst)
                 && let Some(activity) = activity
@@ -784,7 +785,9 @@ impl Round<'_> {
         let mut last = Instant::now();
         let yields = self.phase == RunPhase::Deferred;
         while !done.load(Ordering::SeqCst) {
-            thread::sleep(nap);
+            // The round unparks this thread when it is done. Sleeping the nap out made every
+            // round, and so every test that runs one, last at least 0.1 seconds.
+            thread::park_timeout(nap);
             // The train lease's own timer records its loss (see `train::lease`). The batches
             // under way stop then, rather than run on for a generation the hub has retired.
             let lease_lost = self.phase == RunPhase::Train && self.verifier.train_lease_lost();

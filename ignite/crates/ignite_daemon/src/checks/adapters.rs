@@ -408,8 +408,7 @@ pub fn nextest_run_command(
         .iter()
         .map(|t| format!("(binary_id(={}) & test(={}))", t.binary_id, t.test))
         .collect();
-    args.push("-E".to_owned());
-    args.push(filter.join(" | "));
+    args.extend(super::split::filter_args(&filter));
     args
 }
 

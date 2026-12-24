@@ -112,7 +112,7 @@ fn quick(mut client: HubClient) -> HubClient {
 }
 
 /// A port where nothing listens.
-fn stopped_hub_port() -> u16 {
+pub(crate) fn stopped_hub_port() -> u16 {
     std::net::TcpListener::bind("127.0.0.1:0")
         .unwrap()
         .local_addr()
