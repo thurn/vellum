@@ -568,10 +568,16 @@ def equip(node: Json, lines: list[str]) -> Json | None:
         not wrapped(cost, "Mana", "cost")
         or not isinstance(line, str)
         or line not in lines
-        or not line.startswith("Equip {")
+        or not line.startswith("Equip ")
     ):
         return None
     mana = cast(Json, cost)["cost"]
+    # Imported here: the bridge modules import this one.
+    from .bridge.b14_words import equip_target
+
+    target = equip_target(line)
+    if target is None:
+        return None
     expected: Json = {
         **SPELL,
         "kind": "Activated",
@@ -580,12 +586,7 @@ def equip(node: Json, lines: list[str]) -> Json | None:
         "cost": cost,
         "effect": {
             "type": "Attach",
-            "target": {
-                "type": "Typed",
-                "type_filters": ["Creature"],
-                "controller": "You",
-                "properties": [],
-            },
+            "target": target,
             "selection": {"at_resolution": {}},
         },
         "description": line,

@@ -40,6 +40,7 @@ from ..costs import mana_cost
 from ..effects import effect
 from ..node import Json, Node, Unsupported
 from ..registry import EFFECTS, FOLDS, KEYWORDS
+from . import b14_words
 
 # "Equip <Subtype> {cost}" and "Equip legendary creature {cost}".
 EQUIP_LINE: re.Pattern[str] = re.compile(
@@ -107,11 +108,11 @@ def equip(value: object, build: Build) -> Ability:
     read, whose cost must be the keyword's."""
     mana = mana_cost(value)
     # Each equip keyword read before this one left a drop marked `equip`.
-    read = sum(1 for drop in build.drops if getattr(drop, "equip", False))
+    used = [str(getattr(drop, "equip")) for drop in build.drops if hasattr(drop, "equip")]
     lines = equip_lines(build)
-    if read >= len(lines):
+    if len(used) >= len(lines):
         raise Unsupported("keyword Equip: no Oracle line left", "keyword:Equip")
-    line = lines[read]
+    line = b14_words.equip_line(lines, mana, used) or lines[len(used)]
     build.description = line
     match = EQUIP_LINE.match(line)
     if match is None:
@@ -131,7 +132,7 @@ def equip(value: object, build: Build) -> Ability:
             and cast(Json, payment).get("cost") == raw
         )
 
-    setattr(drop, "equip", True)
+    setattr(drop, "equip", line)
     build.drops.append(drop)
     if quality is None:
         return Ability(f"Ability::equip({mana})")

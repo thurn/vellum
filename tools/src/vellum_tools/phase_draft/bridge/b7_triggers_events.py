@@ -11,6 +11,7 @@ from ..compose import ability
 from ..node import Json, Node, Unsupported, items, node_kind, tag
 from ..registry import TRIGGER_QUALIFIERS, TRIGGERS
 from ..targets import filter_of
+from . import b14_words
 
 SELF = {"type": "SelfRef"}
 ATTACHED = {"type": "AttachedTo"}
@@ -191,6 +192,9 @@ def finish(
 
     effect = Node(node.take("execute"), f"{node.path}.execute")
     optional = node.take("optional", False)
+    if optional is True and b14_words.head_says_may(effect.fields):
+        # The head's reader says who may, so the whole "may" is the effect's.
+        optional = False
     effect_optional = effect.take("optional", False)
     node.finish()
     if (

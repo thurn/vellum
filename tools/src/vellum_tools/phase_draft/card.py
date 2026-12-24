@@ -60,6 +60,7 @@ FIELDS = (
     "casting_options",
     "strive_cost",
     "solve_condition",
+    "deck_copy_limit",
 )
 
 # The most modes one casting picks (`ModePicks::MAX_PICKS`) and the most a spell has

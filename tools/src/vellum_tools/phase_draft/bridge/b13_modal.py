@@ -22,6 +22,7 @@ from ..costs import cost
 from ..modal_words import header, paragraph
 from ..node import Json, Node, Unsupported, items
 from ..registry import MODAL_ABILITIES
+from . import b14_words
 
 # The placeholder Phase writes as the effect of a modal ability.
 NOTHING: Json = {
@@ -46,12 +47,16 @@ def modal_ability(value: Json, build: Build, trigger: str) -> Ability:
     texts = [str(text) for text in items(descriptions)]
     if kind != ("Spell" if trigger else "Activated"):
         raise Unsupported(f"modal: unsupported kind {kind!r}", "modal.kind")
-    found = header(build.oracle_lines, texts, build.description if trigger else None)
+    words_of = build.description if trigger else None
+    found = header(build.oracle_lines, texts, words_of) or b14_words.mode_header(
+        build.oracle_lines, texts, words_of, build.card_name
+    )
     if found is None:
         raise Unsupported(
             "modal: no one Oracle header and lines for the modes", "modal.header"
         )
     heading, choice = found
+    texts = b14_words.mode_texts(build.oracle_lines, heading, texts)
     build.said = paragraph(heading, texts)
 
     node.expect("effect", NOTHING, required=True)
