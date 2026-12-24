@@ -348,8 +348,15 @@ impl Scope<'_> {
                 if !super::movement::enters_changed(changed) =>
             {
                 Err(Malformed::NotYet(
-                    "PutOnto::changed with other than added or set card types, a subtype, keywords, a fixed base power and toughness or losing all abilities",
+                    "PutOnto::changed with other than added or set card types, a subtype, keywords, a granted ability, a fixed base power and toughness or losing all abilities",
                 ))
+            }
+            Effect::PutOntoBattlefield(crate::PutOnto { changed, .. })
+            | Effect::PutOntoAttached {
+                put: crate::PutOnto { changed, .. },
+                ..
+            } if !super::movement::grants_listed(changed, self.face.grants.len()) => {
+                Err(Malformed::Grant)
             }
             // "An opponent's control" is `EachOpponent`, one of whom the controller chooses.
             Effect::PutOntoBattlefield(crate::PutOnto {

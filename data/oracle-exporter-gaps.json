@@ -2761,5 +2761,17 @@
     "card": "Evidence Examiner",
     "scenario": "Evidence Examiner investigates for evidence collected to cast a spell",
     "gap": "Vellum takes the one card that can pay without asking. XMage asks which card to exile for the spell's cost, and the exporter scripts only the choices Vellum asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Another Round",
+    "scenario": "a borrowed creature goes home in Another Round's first pass",
+    "gap": "The player controls no creature as a pass begins. Vellum asks nothing, while XMage asks for up to any number of targets, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Another Round",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The player controls no creature as a pass begins. Vellum asks nothing, while XMage asks for up to any number of targets, so the exporter has no answer to this extra choice."
   }
 ]

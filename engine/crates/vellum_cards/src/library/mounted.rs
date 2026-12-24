@@ -24,6 +24,10 @@ const TRAIN: &str = names::LUXURIOUS_LOCOMOTIVE;
 /// "Exile it and up to one creature that saddled it this turn, then return those cards."
 /// Saddle 1.
 const FORTUNE: &str = names::FORTUNE_LOYAL_STEED;
+/// "Choose a nonlegendary creature that saddled it this turn and create a tapped and attacking token
+/// that's a copy of it. Sacrifice that token at the beginning of the next end step. Repeat this
+/// process once." Saddle 1.
+const CALAMITY: &str = names::CALAMITY_GALLOPING_INFERNO;
 /// The saddle ability of each Mount but Fortune, after its attack trigger.
 const SADDLE: u8 = 1;
 const FORTUNE_SADDLE: u8 = 2;
@@ -310,6 +314,67 @@ const RETURNED_TOGETHER: &[Scenario] = &[
         ]),
 ];
 
+const COPIED_TWICE: &[Scenario] = &[
+    Scenario::new("Calamity copies the one creature that saddled it twice and sacrifices both")
+        .battlefield(P0, &[CALAMITY, WOLF])
+        .actions(&[
+            ME.activates(CALAMITY, SADDLE),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(CALAMITY),
+            Resolve,
+            ME.controls(WOLF, 3),
+            ME.tapped(WOLF, 3),
+            ME.attacking(WOLF, 2),
+            advance_to(1, TurnStep::End),
+            // Calamity's 4 and the 3 of each copy.
+            THEM.life(10),
+            stack(2),
+            Resolve,
+            ME.controls(WOLF, 2),
+            Resolve,
+            ME.controls(WOLF, 1),
+        ]),
+    Scenario::new("Calamity's controller chooses again for the second copy")
+        .battlefield(P0, &[CALAMITY, WOLF, ELK])
+        .actions(&[
+            ME.activates(CALAMITY, SADDLE),
+            taps(WOLF),
+            ME.picks_up_to(ELK),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(CALAMITY),
+            Resolve,
+            ME.picks(WOLF),
+            ME.picks(ELK),
+            ME.controls(WOLF, 2),
+            ME.controls(ELK, 2),
+            advance_to(1, TurnStep::CombatDamage),
+            // Calamity's 4, the Wolf copy's 3 and the Elk copy's 2.
+            THEM.life(11),
+        ]),
+    // "If an effect attempts to do something impossible, it does only as much as possible"
+    // (CR 609.3): with nothing to choose there is no token, and nothing waits for the end step.
+    Scenario::new("Calamity saddled by a legendary creature alone copies nothing")
+        .interaction(&[FORTUNE])
+        .battlefield(P0, &[CALAMITY, FORTUNE])
+        .actions(&[
+            ME.activates(CALAMITY, SADDLE),
+            Resolve,
+            TO_COMBAT,
+            ME.passes(),
+            ME.attacks_with(CALAMITY),
+            stack(1),
+            Resolve,
+            ME.controls(FORTUNE, 1),
+            advance_to(1, TurnStep::End),
+            stack(0),
+            THEM.life(16),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -318,4 +383,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (GITROG, SACRIFICED),
     (TRAIN, CREWED),
     (FORTUNE, RETURNED_TOGETHER),
+    (CALAMITY, COPIED_TWICE),
 ];

@@ -10,7 +10,7 @@
 //!
 //! Implements: none. It repeats instructions that other modules carry out.
 
-use vellum_card::{Effect, Players, Prompt, Purpose, Stop as Until};
+use vellum_card::{Effect, Objects, Players, Prompt, Purpose, Stop as Until};
 
 use crate::bitboard::Bitboard;
 use crate::card::Flow;
@@ -77,11 +77,37 @@ fn times_over<L: Layout>(
     let times = run.scene().count_amount(times)?;
     let mut outcome = Outcome::NOTHING;
     for _ in 0..times {
+        if chooses_from_nothing(run, body) {
+            break;
+        }
         run.carry_out(body)?;
         outcome = outcome.with(run.outcome())?;
     }
     run.set_outcome(outcome);
     Ok(())
+}
+
+/// Whether `body` begins by choosing among objects of which there are none now, and does nothing
+/// but act on what was chosen. Such a pass does nothing and so does every pass after it, so
+/// "exile any number of creatures you control, then return them", repeated X times, ends once
+/// no creature is left, however large X is.
+fn chooses_from_nothing<L: Layout>(run: &Run<'_, '_, L>, body: &'static Effect) -> bool {
+    let Effect::Sequence(
+        [
+            first @ (Effect::Choose { .. } | Effect::ChooseCards { .. }),
+            rest @ ..,
+        ],
+    ) = body
+    else {
+        return false;
+    };
+    let on_the_chosen = |effect: &Effect| {
+        effect
+            .operands()
+            .objects
+            .is_some_and(|objects| *objects == Objects::Those)
+    };
+    rest.iter().all(on_the_chosen) && starts_with_nothing(run, first)
 }
 
 /// Whether the first instruction of `effect` names objects to act on and none are there now,

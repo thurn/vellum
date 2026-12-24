@@ -584,6 +584,12 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             walk(body, shape, out);
             walk(then, shape, out);
         }
+        // "Repeat this process X more times": what each pass does, said once.
+        Effect::Repeat {
+            body,
+            stop: vellum_card::Stop::Times(_),
+            ..
+        } => walk(body, shape, out),
         Effect::May { effect, .. } => {
             let inner = Shape {
                 may: true,

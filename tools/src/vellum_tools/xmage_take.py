@@ -112,6 +112,7 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
         or chooses_destroyed(cards, source)
         or chooses_creature(source)
         or chooses_to_counter(cards, source)
+        or chooses_to_exile(cards, source)
     )
 
 
@@ -121,6 +122,16 @@ def chooses_to_counter(cards: Cards, source: str) -> bool:
     """
     kinds = [i["kind"] for i in cards.instructions(source)]
     return ("Choose", "AddCounters") in zip(kinds, kinds[1:]) and xmage_classes.uses(
+        source, "controller.chooseTarget("
+    )
+
+
+def chooses_to_exile(cards: Cards, source: str) -> bool:
+    """Whether resolving `source` chooses any number of permanents it then exiles, "Exile any
+    number of creatures you control", in a class of XMage's that asks for them as targets.
+    """
+    kinds = [i["kind"] for i in cards.instructions(source)]
+    return ("ChooseCards", "Exile") in zip(kinds, kinds[1:]) and xmage_classes.uses(
         source, "controller.chooseTarget("
     )
 
@@ -153,6 +164,7 @@ def choice_command(
         exporter.cards.choices_as_targets(source or "")
         or chooses_destroyed(exporter.cards, source or "")
         or chooses_creature(source or "")
+        or chooses_to_exile(exporter.cards, source or "")
         or (purpose == "choose" and chooses_to_counter(exporter.cards, source or ""))
     )
     return "addTarget" if targets else "setChoice"
@@ -162,8 +174,13 @@ def decline(
     exporter: Exporter, who: str, source: str | None, kind: str, purpose: object
 ) -> str:
     """Ends a choice of cards, or declines it, in the queue its picks would go to
-    (`choice_command`), which it returns."""
+    (`choice_command`), which it returns. Where XMage takes one target for the whole choice
+    (`chooses_to_exile`), a pick just made has ended it already."""
     command = choice_command(exporter, source, kind, purpose)
+    last = exporter.lines[-1] if exporter.lines else ""
+    picked = last.startswith(f"addTarget({who}, ") and "TARGET_SKIP" not in last
+    if picked and chooses_to_exile(exporter.cards, source or ""):
+        return command
     skip = "TARGET_SKIP" if command == "addTarget" else "CHOICE_SKIP"
     exporter.emit(f"{command}({who}, TestPlayer.{skip});")
     return command

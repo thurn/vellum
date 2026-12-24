@@ -432,6 +432,21 @@ pub(super) fn is_granted_restricted<L: Layout>(s: &State<L>, t: &GameTable, slot
     t.can(Capability::GrantsRestrictedMana) && has_restricted_grant(s, t, slot)
 }
 
+/// Whether the permanent in `slot` has a restricted mana ability for {T} beside one that
+/// sacrifices it, one of the two granted: a Treasure granted restricted mana, or a creature with
+/// restricted mana of its own that returned as a Treasure. Sacrificing it is then an option of
+/// its own, so that choosing a color never sacrifices what only had to be tapped.
+#[inline]
+pub(super) fn restricted_beside_sacrifice<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    is_granted_restricted(s, t, slot)
+        || (super::sources::is_granted_alternative(s, t, slot)
+            && s.definition(slot).facts(t).has_restricted_mana())
+}
+
 #[cold]
 #[inline(never)]
 fn has_restricted_grant<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
@@ -654,8 +669,8 @@ pub(super) fn makes<L: Layout>(
     })
 }
 
-/// Whether a source whose own mana ability sacrifices it taps for `color` with a restricted mana
-/// ability a continuous effect grants it instead, as a Treasure under Mm'menon, the Right Hand
+/// Whether a source with a mana ability that sacrifices it taps for `color` with a restricted mana
+/// ability instead ([`restricted_beside_sacrifice`]), as a Treasure under Mm'menon, the Right Hand
 /// does for {U}: at priority, or toward a payment that accepts that mana. The sacrifice is then
 /// an option of its own ([`super::sources::is_alternative`]).
 pub(super) fn taps_beside_sacrifice<L: Layout>(
@@ -665,7 +680,7 @@ pub(super) fn taps_beside_sacrifice<L: Layout>(
     color: ManaColor,
     paying: Option<&Paying<L>>,
 ) -> bool {
-    is_granted_restricted(s, t, slot)
+    restricted_beside_sacrifice(s, t, slot)
         && restricted_ability(s, t, s.controller(slot), slot, s.derived(slot), |_, a| {
             a.produces().includes(color)
                 && paying.is_none_or(|paying| {

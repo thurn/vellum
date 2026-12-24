@@ -14,6 +14,7 @@ pub use vellum_kernel::event::{
     Recipient, ReplacementKind, Replaces, Sink, Tagged, Work,
 };
 
+pub use crate::replacement::entry_choice::EntryChange;
 pub use crate::zones::tokens::TokenEntry;
 use vellum_kernel::{Attachment, mutate::Arrival, reference::Permanent};
 
@@ -121,7 +122,7 @@ pub struct Entry<L: Layout = Small> {
     pub attach: Option<Attachment<L::Slot>>,
     /// Changes it enters with and keeps as long as it stays ([`vellum_card::PutOnto`]'s
     /// `changed`): it is never on the battlefield without them (see CR 614.12).
-    pub changed: &'static [vellum_card::Modification],
+    pub changed: Option<EntryChange<L>>,
 }
 
 impl<L: Layout> Entry<L> {
@@ -168,8 +169,8 @@ pub(crate) fn arrive<L: Layout>(
     if entry.attach.is_some() && t.subtypes().has(Subtype::Equipment).possible() {
         crate::actions::attach::stop_being_a_creature(s, t, permanent)?;
     }
-    if !entry.changed.is_empty() {
-        super::entry_choice::changed_as_entered(s, t, permanent, entry.changed)?;
+    if let Some(change) = entry.changed {
+        super::entry_choice::changed_as_entered(s, t, permanent, change)?;
     }
     if entry.additional[0].is_some() {
         entry_counters::additional(s, permanent, entry.additional)?;

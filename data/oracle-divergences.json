@@ -1440,5 +1440,12 @@
     "scenario": "Lathril is not one of the ten Elves the ability taps",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
     "reason": "XMage lists the ability as available with Lathril and only nine other Elves: its check of the ten-Elf cost does not set aside Lathril, which the same cost's {T} has to tap. Lathril can't pay both parts (ruling of 2021-02-05: 'Lathril doesn't count as one of the ten')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vraska, the Silencer",
+    "scenario": "a mana creature that is a Treasure makes mana with either ability",
+    "cr": "CR 605.3a (https://yawgatog.com/resources/magic-rules/#R6053a): \"A player may activate an activated mana ability whenever they have priority, whenever they are casting a spell or activating an ability that requires a mana payment, or whenever a rule or effect asks for a mana payment, even if it's in the middle of casting or resolving a spell or activating or resolving an ability.\"",
+    "reason": "XMage counts only the green mana of the mana ability the creature card has of its own, and offers no spell that needs the red mana its granted Treasure ability could make. Its controller may activate either ability, so Lightning Bolt can be cast."
   }
 ]

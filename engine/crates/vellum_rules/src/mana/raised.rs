@@ -120,7 +120,8 @@ pub(super) fn kept_from_price<L: Layout>(
         let used_up = way.able.filter(|other| {
             way.action == CostAction::Tap
                 || (way.action == CostAction::Sacrifice
-                    && s.definition(other).facts(t).has_mana_beyond_tap())
+                    && (s.definition(other).facts(t).has_mana_beyond_tap()
+                        || super::sources::is_granted_alternative(s, t, other)))
         });
         if used_up.is_empty() {
             return itself;

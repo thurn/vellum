@@ -365,8 +365,12 @@ fn read_source<L: Layout>(
     );
     // A merged permanent's other cards may have other abilities: it is a class of its own.
     let face_other = facts.other().unwrap_or_else(|| has_other_ability(face));
-    // So is one granted restricted mana, whose two ways to be tapped are twin classes.
-    let other = face_other || merged(s, t, slot) || is_granted_restricted(s, t, slot);
+    // So is one granted restricted mana, or granted an ability that sacrifices it for mana,
+    // whose two ways to be tapped are twin classes.
+    let other = face_other
+        || merged(s, t, slot)
+        || is_granted_restricted(s, t, slot)
+        || super::is_granted_alternative(s, t, slot);
     Some((kinds, amount, conditional || other, false))
 }
 

@@ -44,3 +44,40 @@ fn one_card_enters_attached() {
     assert_eq!(checked(ONE), Ok(()));
     assert_eq!(checked(SET), Err(Malformed::PutOntoAttached));
 }
+
+/// "It's a Treasure artifact with "..."": the ability a permanent enters with is one its face
+/// lists, also when it enters attached.
+#[test]
+fn an_ability_a_permanent_enters_with_is_listed_on_the_face() {
+    const CARD: TargetSpec = TargetSpec::graveyard_card(Filter::Any);
+    const RETURNED: crate::PutOnto = crate::PutOnto {
+        changed: &[
+            Modification::SetTypes(crate::Types::ARTIFACT),
+            Modification::SetSubtype(crate::Subtype::Treasure),
+            Modification::grant(0),
+        ],
+        ..onto_battlefield(target())
+    };
+    const LOOSE: &[Ability] = &[Ability::spell()
+        .target(&CARD)
+        .effect(&Effect::PutOntoBattlefield(&RETURNED))];
+    const ATTACHED: &[Ability] = &[Ability::spell()
+        .target(&CARD)
+        .effect(&put_onto_attached(&RETURNED, &Filter::Any))];
+    const GRANTS: &[Ability] = &[Ability::tap_for_mana(crate::ManaSet::any_color(1))];
+    let with_grant = |abilities| {
+        let face: &'static Face =
+            Box::leak(Box::new(Face::EMPTY.abilities(abilities).grants(GRANTS)));
+        CardDef {
+            name: "Test",
+            shape: Shape::Single,
+            faces: std::slice::from_ref(face),
+            tokens: &[],
+        }
+        .check()
+    };
+    for abilities in [LOOSE, ATTACHED] {
+        assert_eq!(checked(abilities), Err(Malformed::Grant));
+        assert_eq!(with_grant(abilities), Ok(()));
+    }
+}

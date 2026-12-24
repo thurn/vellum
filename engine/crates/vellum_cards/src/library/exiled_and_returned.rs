@@ -7,10 +7,11 @@ use vellum_scenario::{Action, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
 use crate::names::{
-    AZULA_CUNNING_USURPER, CONTROL_MAGIC, DIABOLIC_EDICT, ENDURING_COURAGE, FEAR_OF_ABDUCTION,
-    FOREST, FRENZIED_BALOTH, FURNACE_OF_RATH, GHOST_VACUUM, GRIZZLY_BEARS, HILL_GIANT, ISLAND,
-    LIGHTNING_BOLT, MIND_ROT, MIRAGE_MIRROR, MOUNTAIN, MURDER, NATURALIZE, PLAINS, RAISE_THE_ALARM,
-    SOUL_WARDEN, SWAMP, THE_MINDSKINNER, VALGAVOTH_TERROR_EATER,
+    ANOTHER_ROUND, AZULA_CUNNING_USURPER, CONTROL_MAGIC, DIABOLIC_EDICT, ELVISH_VISIONARY,
+    ENDURING_COURAGE, FEAR_OF_ABDUCTION, FOREST, FRENZIED_BALOTH, FURNACE_OF_RATH, GHOST_VACUUM,
+    GRIZZLY_BEARS, HILL_GIANT, ISLAND, LIGHTNING_BOLT, LLANOWAR_ELVES, MIND_ROT, MIRAGE_MIRROR,
+    MOUNTAIN, MURDER, NATURALIZE, PLAINS, RAISE_THE_ALARM, SOUL_WARDEN, SWAMP, THE_MINDSKINNER,
+    VALGAVOTH_TERROR_EATER, VRASKA_THE_SILENCER,
 };
 
 const VALGAVOTH: &str = VALGAVOTH_TERROR_EATER;
@@ -398,6 +399,256 @@ pub const EXILED_FOR_ITS_COST: &[Scenario] =
         ]),
     ];
 
+/// "Exile any number of creatures you control, then return them to the battlefield under their
+/// owner's control. Then repeat this process X more times."
+pub const RETURNED_AGAIN: &[Scenario] = &[
+    Scenario::new("Another Round for one exiles and returns a creature twice")
+        .interaction(&[ELVISH_VISIONARY])
+        .battlefield(
+            P0,
+            &[ELVISH_VISIONARY, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS],
+        )
+        .library(P0, &[FOREST, FOREST, FOREST])
+        .hand(P0, &[ANOTHER_ROUND])
+        .actions(&[
+            ME.casts(ANOTHER_ROUND),
+            ME.x(1),
+            Resolve,
+            ME.picks_up_to(ELVISH_VISIONARY),
+            ME.picks_up_to(ELVISH_VISIONARY),
+            // Both enters abilities wait until the spell has resolved.
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Hand, FOREST, 2),
+        ]),
+    Scenario::new("Another Round for zero is one pass, which may choose no creature")
+        .interaction(&[ELVISH_VISIONARY])
+        .battlefield(P0, &[ELVISH_VISIONARY, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[ANOTHER_ROUND])
+        .actions(&[
+            ME.casts(ANOTHER_ROUND),
+            Resolve,
+            ME.done_picking(),
+            stack(0),
+            ME.controls(ELVISH_VISIONARY, 1),
+            ME.has(Zone::Graveyard, ANOTHER_ROUND, 1),
+        ]),
+    Scenario::new("Another Round chooses other creatures in the second pass")
+        .interaction(&[GRIZZLY_BEARS, HILL_GIANT])
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, PLAINS])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(GRIZZLY_BEARS).tapped(),
+                Permanent::new(HILL_GIANT).tapped(),
+            ],
+        )
+        .hand(P0, &[ANOTHER_ROUND])
+        .actions(&[
+            ME.casts(ANOTHER_ROUND),
+            ME.x(1),
+            Resolve,
+            ME.picks_up_to(GRIZZLY_BEARS),
+            ME.done_picking(),
+            ME.picks_up_to(HILL_GIANT),
+            ME.done_picking(),
+            ME.tapped(GRIZZLY_BEARS, 0),
+            ME.tapped(HILL_GIANT, 0),
+        ]),
+    // The borrowed creature returns under its owner's control in the first pass, so the second has
+    // no creature to choose and asks nothing.
+    Scenario::new("a borrowed creature goes home in Another Round's first pass")
+        .interaction(&[CONTROL_MAGIC, GRIZZLY_BEARS])
+        .battlefield(
+            P0,
+            &[
+                ISLAND, ISLAND, ISLAND, ISLAND, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+            ],
+        )
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .hand(P0, &[CONTROL_MAGIC, ANOTHER_ROUND])
+        .actions(&[
+            ME.casts(CONTROL_MAGIC),
+            Resolve,
+            ME.controls(GRIZZLY_BEARS, 1),
+            ME.casts(ANOTHER_ROUND),
+            ME.x(1),
+            Resolve,
+            ME.picks_up_to(GRIZZLY_BEARS),
+            THEM.controls(GRIZZLY_BEARS, 1),
+            ME.has(Zone::Graveyard, CONTROL_MAGIC, 1),
+            ME.has(Zone::Graveyard, ANOTHER_ROUND, 1),
+        ]),
+    Scenario::new("a token that Another Round exiles does not return")
+        .interaction(&[RAISE_THE_ALARM])
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, PLAINS])
+        .hand(P0, &[RAISE_THE_ALARM, ANOTHER_ROUND])
+        .actions(&[
+            ME.casts(RAISE_THE_ALARM),
+            Resolve,
+            ME.casts(ANOTHER_ROUND),
+            Resolve,
+            ME.picks_up_to("Soldier Token"),
+            ME.done_picking(),
+            ME.controls("Soldier Token", 1),
+        ]),
+];
+
+/// "Return that card to the battlefield tapped under your control. It's a Treasure artifact with
+/// "{T}, Sacrifice this artifact: Add one mana of any color," and it loses all other card types."
+pub const RETURNED_AS_A_TREASURE: &[Scenario] = &[
+    Scenario::new("Vraska returns an opponent's creature as a tapped Treasure artifact")
+        .interaction(&[MURDER, GRIZZLY_BEARS])
+        .battlefield(P0, &[VRASKA_THE_SILENCER, SWAMP, SWAMP, SWAMP, SWAMP])
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .hand(P0, &[MURDER])
+        .actions(&[
+            ME.casts(MURDER),
+            ME.targets(GRIZZLY_BEARS),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.yes(),
+            ME.controls(GRIZZLY_BEARS, 1),
+            ME.tapped(GRIZZLY_BEARS, 1),
+            ME.creature(GRIZZLY_BEARS, false),
+            ME.has_subtype(GRIZZLY_BEARS, Subtype::Treasure, true),
+            ME.has_subtype(GRIZZLY_BEARS, Subtype::Bear, false),
+        ]),
+    // "It will retain its supertypes as well as its abilities", and Vraska leaving changes nothing.
+    Scenario::new("the Treasure keeps its own abilities after Vraska has left")
+        .interaction(&[MURDER, ELVISH_VISIONARY])
+        .battlefield(
+            P0,
+            &[
+                VRASKA_THE_SILENCER,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+            ],
+        )
+        .battlefield(P1, &[ELVISH_VISIONARY])
+        .library(P0, &[FOREST, FOREST])
+        .hand(P0, &[MURDER, MURDER])
+        .actions(&[
+            ME.casts(MURDER),
+            ME.targets(ELVISH_VISIONARY),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            // Its own enters ability triggers.
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, FOREST, 1),
+            ME.casts(MURDER),
+            Resolve,
+            ME.has(Zone::Graveyard, VRASKA_THE_SILENCER, 1),
+            ME.controls(ELVISH_VISIONARY, 1),
+            ME.creature(ELVISH_VISIONARY, false),
+            ME.has_subtype(ELVISH_VISIONARY, Subtype::Treasure, true),
+        ]),
+    // Its only untapped source of red mana is the creature that became a Treasure.
+    Scenario::new("the Treasure's granted ability pays for a spell")
+        .interaction(&[MURDER, GRIZZLY_BEARS, LIGHTNING_BOLT])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP])
+        .permanents(P0, &[Permanent::new(VRASKA_THE_SILENCER).tapped()])
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .library(P0, &[FOREST, FOREST, FOREST])
+        .library(P1, &[FOREST, FOREST, FOREST])
+        .hand(P0, &[MURDER, LIGHTNING_BOLT])
+        .actions(&[
+            ME.casts(MURDER),
+            ME.targets(GRIZZLY_BEARS),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.tapped(GRIZZLY_BEARS, 0),
+            ME.casts(LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            THEM.has(Zone::Graveyard, GRIZZLY_BEARS, 1),
+            Resolve,
+            THEM.life(17),
+        ]),
+    Scenario::new("a mana creature that is a Treasure makes mana with either ability")
+        .interaction(&[MURDER, LLANOWAR_ELVES, LIGHTNING_BOLT])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP])
+        .permanents(P0, &[Permanent::new(VRASKA_THE_SILENCER).tapped()])
+        .battlefield(P1, &[LLANOWAR_ELVES])
+        .library(P0, &[FOREST, FOREST, FOREST])
+        .library(P1, &[FOREST, FOREST, FOREST])
+        .hand(P0, &[MURDER, LIGHTNING_BOLT])
+        .actions(&[
+            ME.casts(MURDER),
+            ME.targets(LLANOWAR_ELVES),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            advance_to(3, TurnStep::PrecombatMain),
+            // Its own ability makes only green mana.
+            ME.casts(LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            THEM.has(Zone::Graveyard, LLANOWAR_ELVES, 1),
+            Resolve,
+            THEM.life(17),
+        ]),
+    Scenario::new("a creature Vraska's controller doesn't pay for stays in the graveyard")
+        .interaction(&[MURDER, GRIZZLY_BEARS])
+        .battlefield(P0, &[VRASKA_THE_SILENCER, SWAMP, SWAMP, SWAMP, SWAMP])
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .hand(P0, &[MURDER])
+        .actions(&[
+            ME.casts(MURDER),
+            ME.targets(GRIZZLY_BEARS),
+            Resolve,
+            Resolve,
+            ME.no(),
+            THEM.has(Zone::Graveyard, GRIZZLY_BEARS, 1),
+        ]),
+    Scenario::new("Vraska ignores a creature of her controller's that dies")
+        .interaction(&[MURDER, GRIZZLY_BEARS])
+        .battlefield(
+            P0,
+            &[
+                VRASKA_THE_SILENCER,
+                GRIZZLY_BEARS,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+            ],
+        )
+        .hand(P0, &[MURDER])
+        .actions(&[
+            ME.casts(MURDER),
+            ME.targets(GRIZZLY_BEARS),
+            Resolve,
+            stack(0),
+            ME.has(Zone::Graveyard, GRIZZLY_BEARS, 1),
+        ]),
+    Scenario::new("Vraska ignores an opponent's token that dies")
+        .interaction(&[LIGHTNING_BOLT, RAISE_THE_ALARM])
+        .battlefield(P0, &[VRASKA_THE_SILENCER, MOUNTAIN, SWAMP])
+        .battlefield(P1, &[PLAINS, PLAINS])
+        .hand(P0, &[LIGHTNING_BOLT])
+        .hand(P1, &[RAISE_THE_ALARM])
+        .actions(&[
+            ME.passes(),
+            THEM.casts(RAISE_THE_ALARM),
+            Resolve,
+            ME.casts(LIGHTNING_BOLT),
+            ME.targets("Soldier Token"),
+            Resolve,
+            THEM.controls("Soldier Token", 1),
+            stack(0),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ENDURING_COURAGE, RETURNED_AS_AN_ENCHANTMENT),
     (GHOST_VACUUM, RETURNED_AS_SPIRITS),
@@ -405,4 +656,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (VALGAVOTH, EXILED_TO_PLAY),
     (AZULA_CUNNING_USURPER, EXILED_TO_CAST),
     (FEAR_OF_ABDUCTION, EXILED_FOR_ITS_COST),
+    (ANOTHER_ROUND, RETURNED_AGAIN),
+    (VRASKA_THE_SILENCER, RETURNED_AS_A_TREASURE),
 ];

@@ -106,3 +106,25 @@ fn a_legendary_cards_own_off_battlefield_characteristics_render_as_one_clause() 
         "As long as Test Walker isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types."
     );
 }
+
+/// Another Round's "repeat this process X more times", whose X is the passes after the first, and
+/// Calamity, Galloping Inferno's "Repeat this process once."
+#[test]
+fn a_process_done_again_a_number_of_times_says_how_many_more() {
+    use crate::effect::build::{do_times, draw, sequence};
+
+    static BODY: Effect = sequence(&[
+        reveal(top_of_library(&Players::You, 1)),
+        return_to_hand(those()),
+        draw(you(), 1),
+    ]);
+    static MORE: Effect = do_times(&Amount::Plus(1, &Amount::X), &BODY);
+    static ONCE: Effect = do_times(&Amount::Fixed(2), &BODY);
+    let more = render_ability(&Ability::spell().effect(&MORE));
+    assert!(
+        more.ends_with("hen repeat this process X more times."),
+        "{more}"
+    );
+    let once = render_ability(&Ability::spell().effect(&ONCE));
+    assert!(once.ends_with("epeat this process once."), "{once}");
+}

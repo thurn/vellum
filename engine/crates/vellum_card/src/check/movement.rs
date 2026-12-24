@@ -541,6 +541,7 @@ pub(super) const fn outlasts_no_exile(effect: &Effect) -> bool {
 }
 
 /// Whether each of `changed` is a change a permanent can enter with ([`PutOnto::changed`]).
+/// [`crate::Modification::Grant`] names one of the grants of the face the instruction is on.
 pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
     let mut i = 0;
     while i < changed.len() {
@@ -551,8 +552,25 @@ pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
                 | crate::Modification::AddTypes(_)
                 | crate::Modification::LoseAllAbilities
                 | crate::Modification::SetTypes(_)
+                | crate::Modification::SetSubtypeWord(_)
+                | crate::Modification::Grant(_)
                 | crate::Modification::SetBasePt(&Amount::Fixed(_), &Amount::Fixed(_))
         ) {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Whether each ability that `changed` grants is among the `grants` abilities its face lists
+/// ([`crate::Face::grants`]).
+pub(super) const fn grants_listed(changed: &[crate::Modification], grants: usize) -> bool {
+    let mut i = 0;
+    while i < changed.len() {
+        if let crate::Modification::Grant(grant) = changed[i]
+            && grant.index() >= grants
+        {
             return false;
         }
         i += 1;
