@@ -1,0 +1,1538 @@
+{
+ "gaze of adamaro": {
+  "name": "Gaze of Adamaro",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [
+    "Arcane"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Gaze of Adamaro deals damage to target player equal to the number of cards in that player's hand.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Ref",
+      "qty": {
+       "type": "TargetZoneCardCount",
+       "zone": "Hand",
+       "scope": "TargetPlayer"
+      }
+     },
+     "target": {
+      "type": "Player"
+     }
+    },
+    "declares_chosen_group": 2147483648,
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "~ deals damage to target player equal to the number of cards in that player's hand.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "91a69925-1e9b-433a-ad58-88bfd3c4bc46",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "SOK"
+  ]
+ },
+ "atarka beastbreaker": {
+  "name": "Atarka Beastbreaker",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Formidable — {4}{G}: This creature gets +4/+4 until end of turn. Activate only if creatures you control have total power 8 or greater.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 4
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 4
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Green"
+      ],
+      "generic": 4
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Formidable — {4}{G}: ~ gets +4/+4 until end of turn. Activate only if creatures you control have total power 8 or greater.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "RequiresCondition",
+      "data": {
+       "condition": {
+        "type": "QuantityComparison",
+        "lhs": {
+         "type": "Ref",
+         "qty": {
+          "type": "PropertyAggregate",
+          "function": "Sum",
+          "property": "Power",
+          "source": {
+           "type": "Objects",
+           "filter": {
+            "type": "Typed",
+            "type_filters": [
+             "Creature"
+            ],
+            "controller": "You",
+            "properties": []
+           }
+          }
+         }
+        },
+        "comparator": "GE",
+        "rhs": {
+         "type": "Fixed",
+         "value": 8
+        }
+       }
+      }
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "fdd4ef61-607a-4090-9380-dabbbb448519",
+  "metadata": {
+   "source_printing_ids": [
+    "c8ef9a03-3044-4e90-9409-c330972fcafb"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DTK"
+  ],
+  "rulings": [
+   {
+    "date": "2015-02-25",
+    "text": "If you control a creature with power less than 0, use its actual power when calculating the total power of creatures you control. For example, if you control three creatures with powers 4, 5, and -2, the total power of creatures you control is 7."
+   },
+   {
+    "date": "2015-02-25",
+    "text": "Other formidable abilities are triggered abilities with an \"intervening 'if'\" clause. Such abilities check the total power of creatures you control twice: once at the appropriate time to see if the ability will trigger, and again as the ability tries to resolve. If, at that time, the total power of creatures you control is no longer 8 or greater, the ability will have no effect."
+   },
+   {
+    "date": "2015-02-25",
+    "text": "Some formidable abilities are activated abilities that require creatures you control to have total power 8 or greater. Once you activate these abilities, it doesn't matter what happens to the total power of creatures you control."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "sinuous benthisaur": {
+  "name": "Sinuous Benthisaur",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dinosaur"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, look at the top X cards of your library, where X is the number of Caves you control plus the number of Cave cards in your graveyard. Put two of those cards into your hand and the rest on the bottom of your library in a random order.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Dig",
+      "player": {
+       "type": "Controller"
+      },
+      "count": {
+       "type": "Sum",
+       "exprs": [
+        {
+         "type": "Ref",
+         "qty": {
+          "type": "ObjectCount",
+          "filter": {
+           "type": "Typed",
+           "type_filters": [
+            {
+             "Subtype": "Cave"
+            }
+           ],
+           "controller": "You",
+           "properties": []
+          }
+         }
+        },
+        {
+         "type": "Ref",
+         "qty": {
+          "type": "ZoneCardCount",
+          "zone": "Graveyard",
+          "card_types": [
+           {
+            "Subtype": "Cave"
+           }
+          ],
+          "scope": "Controller"
+         }
+        }
+       ]
+      },
+      "destination": "Hand",
+      "keep_count": 2,
+      "up_to": false,
+      "filter": {
+       "type": "Any"
+      },
+      "rest_destination": "Library",
+      "rest_order": "random",
+      "reveal": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, look at the top X cards of your library, where X is the number of Caves you control plus the number of Cave cards in your graveyard. Put two of those cards into your hand and the rest on the bottom of your library in a random order.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "d3cad867-142c-4e9d-bcd8-0e7ed1fd2f77",
+  "metadata": {
+   "source_printing_ids": [
+    "7a58639c-001f-4cb1-89fd-0a0967b86977"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "LCI"
+  ],
+  "rulings": [
+   {
+    "date": "2023-11-10",
+    "text": "If X is 1, you'll look at the top card of your library and put it into your hand. If X is 0, you won't look at any cards from the top of your library."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "dreamborn muse": {
+  "name": "Dreamborn Muse",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of each player's upkeep, that player mills X cards, where X is the number of cards in their hand.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Mill",
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "TargetZoneCardCount",
+        "zone": "Hand",
+        "scope": "TargetPlayer"
+       }
+      },
+      "target": {
+       "type": "ScopedPlayer"
+      },
+      "destination": "Graveyard"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": null,
+    "description": "At the beginning of each player's upkeep, that player mills X cards, where X is the number of cards in their hand.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "68d7f338-c6e7-4372-b41c-901e39e08bde",
+  "metadata": {
+   "source_printing_ids": [
+    "53ebb96f-185b-4aa5-ad4b-9c02ce44d387",
+    "7dd811f0-5011-408e-af80-ebdcbc5d26d9",
+    "83ad2ba9-ab54-4abc-805d-dc9fe31bac7f"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "10E",
+   "CM2",
+   "CMD",
+   "LGN",
+   "PLST"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "skemfar shadowsage": {
+  "name": "Skemfar Shadowsage",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Cleric"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, choose one —\n• Each opponent loses X life, where X is the greatest number of creatures you control that have a creature type in common.\n• You gain X life, where X is the greatest number of creatures you control that have a creature type in common.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [],
+      "duration": null,
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "modal": {
+      "min_choices": 1,
+      "max_choices": 1,
+      "mode_count": 2,
+      "mode_descriptions": [
+       "Each opponent loses X life, where X is the greatest number of creatures you control that have a creature type in common.",
+       "You gain X life, where X is the greatest number of creatures you control that have a creature type in common."
+      ],
+      "allow_repeat_modes": false,
+      "chooser": {
+       "type": "Controller"
+      }
+     },
+     "mode_abilities": [
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "LoseLife",
+        "amount": {
+         "type": "Ref",
+         "qty": {
+          "type": "ObjectCountBySharedQuality",
+          "filter": {
+           "type": "Typed",
+           "type_filters": [
+            "Creature"
+           ],
+           "controller": "You",
+           "properties": []
+          },
+          "quality": "CreatureType",
+          "aggregate": "Max"
+         }
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false,
+       "player_scope": {
+        "type": "Opponent"
+       }
+      },
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "GainLife",
+        "amount": {
+         "type": "Ref",
+         "qty": {
+          "type": "ObjectCountBySharedQuality",
+          "filter": {
+           "type": "Typed",
+           "type_filters": [
+            "Creature"
+           ],
+           "controller": "You",
+           "properties": []
+          },
+          "quality": "CreatureType",
+          "aggregate": "Max"
+         }
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      }
+     ],
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "496ecb73-f508-4ac7-b101-23e03404580f",
+  "metadata": {
+   "source_printing_ids": [
+    "5fb40b82-ed28-451f-b191-b9eca2770ca5",
+    "c204130f-0483-49ed-8512-03a74894702e"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "J25",
+   "KHM",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2021-02-05",
+    "text": "The amount of life lost or gained is calculated as the triggered ability resolves based on the creatures you control at that time, including Skemfar Shadowsage itself if it's still under your control. You'll always use the greatest number possible. You don't need to choose any creature types. For example, if you control a Giant Wizard, a Giant Warrior, an Elf Warrior, and a Kor Warrior at that time, each opponent will lose 3 life or you'll gain 3 life."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "You choose which mode the triggered ability has as you put that ability on the stack. You can't change modes later."
+   }
+  ],
+  "rarities": [
+   "uncommon",
+   "rare"
+  ]
+ },
+ "ivory tower": {
+  "name": "Ivory Tower",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GainLife",
+      "amount": {
+       "type": "Offset",
+       "inner": {
+        "type": "Ref",
+        "qty": {
+         "type": "HandSize",
+         "player": {
+          "type": "Controller"
+         }
+        }
+       },
+       "offset": -4
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, you gain X life, where X is the number of cards in your hand minus 4.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "d416a4ed-9f16-4a8b-8aee-03c630e1eb6c",
+  "metadata": {
+   "source_printing_ids": [
+    "1a366864-7441-42b3-81fd-47a0362e1c13",
+    "2f018f7f-1150-448e-93fd-2a75a0fcb289",
+    "592c6991-2b40-4d8f-97ca-bb74ef3262e5",
+    "b0366004-6686-47bd-a531-1042a8cce2ed",
+    "d0a27482-7b08-4ed8-ae4b-9eaa6bed2019",
+    "fd8a1cb0-d748-45c1-90fb-6cf80c08d56d"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "3ED",
+   "4BB",
+   "4ED",
+   "ATQ",
+   "BRR",
+   "FBB",
+   "ME1",
+   "OLEP",
+   "PTC",
+   "SUM",
+   "V10",
+   "VMA"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "If you have four or fewer cards in your hand when Ivory Tower's ability resolves, the ability has no effect."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "bulwark": {
+  "name": "Bulwark",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of your upkeep, this enchantment deals X damage to target opponent, where X is the number of cards in your hand minus the number of cards in that player's hand.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Sum",
+       "exprs": [
+        {
+         "type": "Ref",
+         "qty": {
+          "type": "HandSize",
+          "player": {
+           "type": "Controller"
+          }
+         }
+        },
+        {
+         "type": "Multiply",
+         "factor": -1,
+         "inner": {
+          "type": "Ref",
+          "qty": {
+           "type": "TargetZoneCardCount",
+           "zone": "Hand",
+           "scope": "TargetPlayer"
+          }
+         }
+        }
+       ]
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [],
+       "controller": "Opponent",
+       "properties": []
+      }
+     },
+     "declares_chosen_group": 2147483648,
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, ~ deals X damage to target opponent, where X is the number of cards in your hand minus the number of cards in that player's hand.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "259da825-02f7-4e72-8f44-01683330f457",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "USG"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Counts cards during resolution."
+   }
+  ]
+ },
+ "anticognition": {
+  "name": "Anticognition",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Counter target creature or planeswalker spell unless its controller pays {2}. If an opponent has eight or more cards in their graveyard, instead counter that spell, then scry 2.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Counter",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": null,
+          "properties": []
+         }
+        ]
+       },
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Planeswalker"
+          ],
+          "controller": null,
+          "properties": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Counter",
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Scry",
+       "count": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "ConditionInstead",
+      "inner": {
+       "type": "QuantityCheck",
+       "lhs": {
+        "type": "Ref",
+        "qty": {
+         "type": "GraveyardSize",
+         "player": {
+          "type": "Opponent",
+          "aggregate": "Max"
+         }
+        }
+       },
+       "comparator": "GE",
+       "rhs": {
+        "type": "Fixed",
+        "value": 8
+       }
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Counter target creature or planeswalker spell unless its controller pays {2}. If an opponent has eight or more cards in their graveyard, instead counter that spell, then scry 2.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "unless_pay": {
+     "cost": {
+      "type": "Mana",
+      "cost": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 2
+      }
+     },
+     "payer": {
+      "type": "ParentTargetController"
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "4728e320-d29b-4019-8ab5-e45319c77c40",
+  "metadata": {
+   "source_printing_ids": [
+    "db99b872-77c7-4471-9c44-a36d4ff5d33f"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ZNR"
+  ],
+  "rulings": [
+   {
+    "date": "2020-09-25",
+    "text": "An ability that offers a bonus if an opponent has eight or more cards in their graveyard won’t provide additional benefits if more than one opponent has eight or more cards in their graveyard. There are also no additional benefits no matter how many cards are in an opponent’s graveyard, as long as there are at least eight."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "Anticognition can target a spell that can’t be countered. You’ll still scry 2 if an opponent has eight or more cards in their graveyard."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "Anticognition will counter the spell and let you scry 2 if any opponent has eight or more cards in their graveyard, not just that spell’s controller."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "If an opponent has eight or more cards in their graveyard, Anticognition can still target only a creature or planeswalker spell."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "In a multiplayer game, once an opponent leaves the game, they won’t be considered for such an effect, no matter how many cards they had in their graveyard before leaving the game."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "mechanized production": {
+  "name": "Mechanized Production",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Enchant artifact you control\nAt the beginning of your upkeep, create a token that's a copy of enchanted artifact. Then if you control eight or more artifacts with the same name as one another, you win the game.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Artifact"
+     ],
+     "controller": "You",
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "CopyTokenOf",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "EnchantedBy"
+        }
+       ]
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false,
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "WinTheGame",
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "QuantityCheck",
+       "lhs": {
+        "type": "Ref",
+        "qty": {
+         "type": "ObjectCountBySharedQuality",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           "Artifact"
+          ],
+          "controller": "You",
+          "properties": [
+           {
+            "type": "InZone",
+            "zone": "Battlefield"
+           }
+          ]
+         },
+         "quality": "Name",
+         "aggregate": "Max"
+        }
+       },
+       "comparator": "GE",
+       "rhs": {
+        "type": "Fixed",
+        "value": 8
+       }
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, create a token that's a copy of enchanted artifact. Then if you control eight or more artifacts with the same name as one another, you win the game.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "39d8406a-90c3-460c-b4e8-0f590573db51",
+  "metadata": {
+   "related_token_ids": [
+    "0a417209-92ea-5ce3-ae2c-251ee22f1b92",
+    "3ae3c4af-2b85-5943-bab1-760e1b7da047",
+    "3e14c94c-0678-506c-aeac-ca3a286c2343",
+    "79c46733-682f-5be1-b347-386901478499"
+   ],
+   "source_printing_ids": [
+    "104ce943-6887-4ed8-bab0-d9bf65a6e53b",
+    "235dd8f1-215a-4b0a-9e94-0d0d5a3c730b",
+    "40dca7cb-4724-48d6-a0e0-2cbb5a7fa4f7",
+    "4c37cc19-11f0-4deb-91b4-c61d95f85ed8",
+    "d9e5d9eb-a9e8-4d9e-946f-8549f4f9c616",
+    "deb47199-65d9-472b-ae8e-0c6580420b8f",
+    "e332f426-c6ef-4232-a250-694537c2510f",
+    "eaf86997-68e8-4c37-99f1-db10ac08f54c"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AER",
+   "J22",
+   "MAR",
+   "MKC",
+   "PAER",
+   "PIP",
+   "PLST",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2017-02-09",
+    "text": "All eight of the permanents sharing a name must be artifacts. If you control only seven artifacts with the same name and a nonartifact permanent with that same name, you won't win the game."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "Any abilities that trigger on the token being created won't resolve until after Mechanized Production's triggered ability has finished resolving entirely and performed its check for eight artifacts with the same name."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "Any enters-the-battlefield abilities of the copied artifact trigger when the artifact token enters the battlefield. The artifact token also has any \"this enters the battlefield with\" or \"as this enters the battlefield\" abilities that the copied artifact has."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "If Mechanized Production and the enchanted artifact leave the battlefield simultaneously in response to the triggered ability, then the effect creates a token that's a copy of the artifact as it last existed on the battlefield."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "If the copied artifact has {X} in its mana cost, X is considered to be zero."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "If the copied artifact is a token, the token that's created copies the original characteristics of that token as stated by the effect that created it."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "If the copied artifact is copying something else (for example, if the copied artifact is a Sculpting Steel), then the token enters the battlefield as whatever that artifact copied."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "If the enchanted artifact leaves the battlefield in response to Mechanized Production's triggered ability but Mechanized Production does not, Mechanized Production is put into its owner's graveyard as a state-based action with no enchanted artifact. The triggered ability creates no token, but you can still win the game if you control enough artifacts with the same name."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "If you control eight or more artifacts that share a name while you control Mechanized Production, you won't win the game yet. You'll win the game while resolving its triggered ability during your upkeep."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "The eight artifacts with the same name don't have to have the same name as the enchanted artifact. For example, you win the game if you control eight Thopter artifact creature tokens as Mechanized Production's ability resolves, even if Mechanized Production isn't attached to a Thopter."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "The token copies exactly what was printed on the original artifact and nothing else (unless that artifact is copying something else or is a token; see below). It doesn't copy whether that artifact is tapped or untapped, whether it has any counters on it or Auras attached to it, or any non-copy effects that have changed its types, color, or so on."
+   }
+  ],
+  "rarities": [
+   "mythic"
+  ]
+ },
+ "explosive prodigy": {
+  "name": "Explosive Prodigy",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental",
+    "Sorcerer"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Vivid — When this creature enters, it deals X damage to target creature an opponent controls, where X is the number of colors among permanents you control.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "DistinctColorsAmong",
+        "source": {
+         "type": "Objects",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           "Permanent"
+          ],
+          "controller": "You",
+          "properties": []
+         }
+        }
+       }
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "Opponent",
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, it deals X damage to target creature an opponent controls, where X is the number of colors among permanents you control.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "22d059fc-4e47-44b5-9e21-4a56f1dff6a7",
+  "metadata": {
+   "source_printing_ids": [
+    "5515ea5e-ce28-4938-a31e-5e48522a5f93"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ECL"
+  ],
+  "rulings": [
+   {
+    "date": "2025-11-17",
+    "text": "Lands are normally colorless permanents, even if they tap for mana of a certain color."
+   },
+   {
+    "date": "2025-11-17",
+    "text": "The colors are white, blue, black, red, and green. Colorless is not a color."
+   },
+   {
+    "date": "2025-11-17",
+    "text": "The value of X is calculated only once, as Explosive Prodigy's ability resolves."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ }
+}

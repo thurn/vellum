@@ -30,6 +30,7 @@ import re
 from ... import set_groups
 from ..amounts import amount
 from ..build import Build, token_constant, token_face
+from ..effects_zones import count_of
 from ..node import COLORS, Json, Node, Unsupported, fixed, number, tag
 from ..registry import EFFECTS, TOKEN_ABILITIES, TokenAbilities
 from ..targets import objects_of
@@ -433,10 +434,10 @@ def copy_token_of(code: Node, build: Build) -> str:
     attacking = flag(code, "enters_attacking")
     arrival = copy_arrival(tapped, attacking, build.description)
     objects = objects_of(code.take("target"), build)
-    count = fixed(code.take("count"))
+    count, expression = count_of(code.take("count"), build)
     if arrival == "Arrival::NONE" and count == 1:
         return f"create_copy(you(), {objects})"
-    return f"create_copies_arriving(you(), {objects}, Amount::Fixed({count}), None, {arrival})"
+    return f"create_copies_arriving(you(), {objects}, {expression}, None, {arrival})"
 
 
 EFFECTS.register("Token", token)

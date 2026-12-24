@@ -123,7 +123,13 @@ def monstrosity(code: Node, build: Build) -> str:
     if build.scope.duration is not None or build.scope.all_players:
         raise Unsupported("effect.type: unsupported Monstrosity with this duration")
     code.expect("target", None)
-    return f"monstrosity({fixed(code.take('count'))})"
+    # `effects_zones` imports this module.
+    from .effects_zones import count_of
+
+    count, expression = count_of(code.take("count"), build)
+    if count is None:
+        return f"Effect::Monstrosity({expression})"
+    return f"monstrosity({count})"
 
 
 def proliferate(code: Node, build: Build) -> str:

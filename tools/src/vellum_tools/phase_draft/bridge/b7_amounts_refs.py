@@ -11,6 +11,7 @@ from ..build import Build, Scope
 from ..node import COLORS, TYPES, Node, Unsupported, items, node_kind, tag
 from ..registry import EFFECTS, QUANTITIES
 from ..targets import filter_of, target
+from . import b14_aggregate
 from .b1_stat_filter import KINDS as STAT_PROPERTIES
 from .b2_attackers_count import NUMBERS
 
@@ -48,20 +49,6 @@ def devotion(node: Node, build: Build) -> str:
             raise reject("qty:Devotion.colors", f"unsupported color {color!r}")
         terms.append(f"Colors::{color.upper()}")
     return f"Amount::Devotion {{ players: Players::You, colors: {union(terms)} }}"
-
-
-def offset(node: Node, build: Build) -> str:
-    value = node.take("offset")
-    if type(value) is not int or not 1 <= value <= 3:
-        raise reject(f"{node.path}:Offset.offset", f"unsupported offset {value!r}")
-    return f"Amount::Plus({value}, &{amount(node.take('inner'), build)})"
-
-
-def multiply(node: Node, build: Build) -> str:
-    value = node.take("factor")
-    if type(value) is not int or not 2 <= value <= 4:
-        raise reject(f"{node.path}:Multiply.factor", f"unsupported factor {value!r}")
-    return f"Amount::Times({value}, &{amount(node.take('inner'), build)})"
 
 
 def half(node: Node, build: Build) -> str:
@@ -301,8 +288,8 @@ def exchange_control(node: Node, build: Build) -> str:
 
 for _kind, _reader in (
     ("Devotion", devotion),
-    ("Offset", offset),
-    ("Multiply", multiply),
+    ("Offset", b14_aggregate.offset),
+    ("Multiply", b14_aggregate.multiply),
     ("HalfRounded", half),
     ("SelfToughness", self_toughness),
     ("ZoneCardCount", zone_card_count),

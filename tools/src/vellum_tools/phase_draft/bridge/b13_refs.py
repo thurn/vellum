@@ -323,7 +323,7 @@ def first_argument(call: str) -> tuple[str, str]:
 
 
 def computed(value: object) -> bool:
-    return tag(value) == "Ref"
+    return tag(value) in ("Ref", "DivideRounded")
 
 
 def sacrifice_count(older: Reader) -> Reader:
