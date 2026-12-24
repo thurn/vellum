@@ -4,7 +4,7 @@
 //! Implements: none. An amount has no rule of its own: `apply` says when each layer reads one.
 
 use vellum_kernel::derive::Rederive;
-use vellum_kernel::static_ability::{self, GraveyardScope};
+use vellum_kernel::static_ability::{self, GraveyardScope, HandScope};
 
 use vellum_card::{Amount, Stat, Zone};
 
@@ -94,21 +94,6 @@ pub(super) fn defined<L: Layout>(
                 filter,
             })),
         ) => count_permanents(s, t, filter, matches!(objects, Objects::Other(_)), by),
-        Amount::Count(&Objects::InZoneOf {
-            zone: Zone::Hand,
-            players: crate::card::Players::You,
-            filter: crate::card::Filter::Any,
-        }) => usize::try_from(s.hand_size(by.you)).map_err(|_| Full::here())?,
-        Amount::Count(&Objects::InZoneOf {
-            zone: Zone::Hand,
-            players: crate::card::Players::Chosen,
-            filter: crate::card::Filter::Any,
-        }) => by
-            .at
-            .and_then(|at| s.chosen_player(s.battlefield()[at]))
-            .map_or(Ok(0), |seat| {
-                usize::try_from(s.hand_size(seat)).map_err(|_| Full::here())
-            })?,
         // "The number of +1/+1 counters on lands you control": layers 2 to 6 settled which
         // permanents those are.
         Amount::Counters(
@@ -152,6 +137,10 @@ pub(super) fn defined<L: Layout>(
         // permanent.
         Amount::Count(objects) if static_ability::exiled_you_own(objects) => {
             s.cards_owned_in_exile(Some(by.you))
+        }
+        Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
+            let chosen = (by.at).and_then(|at| s.chosen_player(s.battlefield()[at]));
+            s.cards_in_hand_scope(scope, Some(by.you), chosen)
         }
         Amount::Count(objects) => {
             let (scope, filter) = static_ability::graveyard_cards(objects)

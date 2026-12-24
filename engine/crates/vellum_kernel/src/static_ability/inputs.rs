@@ -13,7 +13,9 @@ use crate::table::GameTable;
 
 use super::condition::inputs_read;
 use super::mentions::{mentions_attacking, mentions_counter, mentions_tapped};
-use super::{GraveyardScope, exiled_you_own, graveyard_cards, reads_counters, state_condition};
+use super::{
+    GraveyardScope, HandScope, exiled_you_own, graveyard_cards, reads_counters, state_condition,
+};
 
 /// What a face's static abilities read as the layers apply that no layer writes, one bit
 /// each: the layer results are stale when one of these changes while a permanent on the
@@ -42,7 +44,7 @@ impl Inputs {
     /// "as long as an opponent has 10 or less life", or an amount reads: "gets -X/-X, where X
     /// is your life total".
     pub const LIFE: Inputs = Inputs(8);
-    /// The number of cards in the controller's hand.
+    /// The number of cards in a player's hand.
     pub const HAND: Inputs = Inputs(16);
     /// The cards exiled with a permanent (linked exile, [`LentFrom::ExiledWithThis`]).
     pub const LINKED: Inputs = Inputs(32);
@@ -452,13 +454,10 @@ fn reads_life(amount: &Amount) -> bool {
     }
 }
 
+/// Whether the layers' reading of `amount` counts the cards in a hand.
 fn reads_hand(amount: &Amount) -> bool {
     match amount {
-        Amount::Count(Objects::InZoneOf {
-            zone: vellum_card::Zone::Hand,
-            players: vellum_card::Players::You | vellum_card::Players::Chosen,
-            filter: vellum_card::Filter::Any,
-        }) => true,
+        Amount::Count(objects) if HandScope::of(objects).is_some() => true,
         Amount::Times(_, amount)
         | Amount::Plus(_, amount)
         | Amount::AtMost(_, amount)
