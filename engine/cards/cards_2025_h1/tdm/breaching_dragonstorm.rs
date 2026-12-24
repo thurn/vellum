@@ -33,6 +33,7 @@ pub static CARD: CardDef = Printed::BreachingDragonstorm
                         terms: &CastTerms::FREE,
                         free_below: Some(Amount::Fixed(9)),
                         copy: false,
+                        any_number: false,
                         face: CastFace::Up,
                         within_x: false,
                     },
