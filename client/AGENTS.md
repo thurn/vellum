@@ -119,6 +119,12 @@ send commands. `docs/engine-architecture.md` §19.2 gives the recovery paths.
   (`--seed N`, `--commander`, `--dandan`), the game of `tests/all/pair.rs`.
 - Tests: `multiplayer*.rs`, `rejoin.rs` and `recovery.rs` (a crash at each
   stage) in `vellum_client/tests/all/`, and the `iroh` family, all offline.
+- `engine/crates/vellum_test_relay` runs a relay on loopback (`TestRelay`,
+  optionally throttled), and its `network()` gives endpoints no direct path.
+  Test a change to how apps connect through it: with a direct path, or
+  `MemoryLink`, a fault in what the relay delivers goes unseen. The installed
+  app's version of this is `tests/all/ffi/relay_play.rs` and
+  `relay_refusals.rs`; the link's is `vellum_link_iroh/tests/relay.rs`.
 
 ## Sizes on a phone
 

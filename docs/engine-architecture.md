@@ -2833,6 +2833,29 @@ starts, the host may hand the seat of a guest whose link dropped to the agent
 (Let AI play), and the guest takes it back when the same key connects again; any
 other key is refused with `Refusal::Started`.
 
+**Connecting.** An app has one iroh endpoint for each key it uses
+(`vellum_link_iroh::Endpoints`), and hosting, joining and the search for open
+games share it. A relay delivers the traffic for a key only to the endpoint
+that registered with that key last, so a second endpoint takes the room's or the
+join's traffic and the other player's dial times out. A direct path between the
+two apps hides this, which is why it shows only when packets must cross a relay.
+
+`Join` and `Rejoin` reply at once and dial in the background, so that the player
+sees `Connecting…`, can cancel (`CancelJoin`, or leaving the page) and the
+session still answers other commands. A thread for each join dials every
+`Timing::retry` until the host's `Welcome` arrives or `Timing::first` has
+passed. The outcome arrives as `Input::Joining`, whose failures tell a bad
+invite, an app that reached no relay and a host that did not answer apart;
+success is the `Input::Room`.
+
+The search for open games dials past peers (`peers.json`) while the player
+watches for them (`SessionCommand::WatchLobbies`). It never runs while the app
+hosts a room, is joining or has joined a game, whatever the screen asks, and
+doing either cancels the probes in flight, so that a probe never competes with a
+game for the relay. A hosted room has no close command, so it keeps the search
+off until the session ends. A peer that does not answer is tried again after
+twice the wait, up to a minute (`multiplayer/discover.rs`).
+
 **Recovering a hosted game.** A hosted game survives a quit or a crash of any
 app, both apps included. The host keeps `<data>/multiplayer/room.json` (`Room`:
 the seats, the guests' keys, the endpoint's key file, the game's save, `over`
