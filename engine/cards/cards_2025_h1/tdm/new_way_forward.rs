@@ -6,6 +6,7 @@
 //! When damage is prevented this way, New Way Forward deals that much damage to that source's
 //! controller and you draw that many cards.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

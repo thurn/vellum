@@ -7,6 +7,7 @@
 //! Renew — {X}{B}{B}, Exile this card from your graveyard: Put a decayed counter on each of X
 //! target creatures. Activate only as a sorcery.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

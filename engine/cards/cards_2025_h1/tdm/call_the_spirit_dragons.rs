@@ -6,6 +6,7 @@
 //! At the beginning of your upkeep, for each color, put a +1/+1 counter on a Dragon you control of
 //! that color. If you put +1/+1 counters on five Dragons this way, you win the game.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
