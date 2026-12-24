@@ -264,10 +264,11 @@ impl Ledger {
 
     /// Grants what can be granted now and names the `idle` grants to stop.
     ///
-    /// Classes are served in order. Within a class, the requests that can run are served in the
-    /// order of [`Ledger::served_order`], each given what it asked for, capped at two thirds of
-    /// the machine, before the next gets anything ([`in_order`]); then the class's short growing
-    /// grants share what is left evenly. A class with a request left waiting
+    /// Checks of a tip round that find its reserve taken get a core each first
+    /// ([`Ledger::start_round`]). Then classes are served in order. Within a class, the requests
+    /// that can run are served in the order of [`Ledger::served_order`], each given what it asked
+    /// for, capped at two thirds of the machine, before the next gets anything ([`in_order`]);
+    /// then the class's short growing grants share what is left evenly. A class with a request left waiting
     /// for cores, or a short growing grant of `land`, stops every lower class from starting
     /// anything, except that `tip` and `batch` may still take their floors, and makes each
     /// shrinking grant of a lower class give back one core. A request left waiting that is
@@ -278,8 +279,6 @@ impl Ledger {
             resized: self.recall_agent_loans(),
             ..Step::default()
         };
-        let mut reserve =
-            BTreeMap::from(Class::ALL.map(|class| (class, self.floor_reserve(class))));
         let mut free = self
             .limits
             .cores
@@ -291,6 +290,9 @@ impl Ledger {
         // Cores each waiter on the tip reserve takes from it if it starts now,
         // beyond what its class gives it of the shared cores.
         let from_reserve = self.share_reserve(pressed, &mut step.resized);
+        let (first, round_waits) = self.start_round(&mut free, &from_reserve, pressed, now);
+        step.granted = first;
+        let mut reserve = Class::ALL.map(|c| (c, self.floor_reserve(c))).into();
         // Cores the higher classes' blocked requests want, to decide how much `idle` to stop.
         let mut wanted_by_blocked = 0;
         // The highest class left waiting; shrinking grants of lower classes give a core back.
@@ -304,9 +306,9 @@ impl Ledger {
                 self.class_room(class, &reserve, free, highest_blocked.is_some(), pressed);
             let (picked, mut left, mut loan_room) = self.pick(
                 class,
+                self.served_order(class, now),
                 usable,
                 highest_blocked.is_none() && !pressed,
-                now,
                 &from_reserve,
                 &mut step.blocked,
             );
@@ -370,7 +372,8 @@ impl Ledger {
             }
         }
         self.record_core_waits(&waiting_for_cores, now);
-        if let Some(class) = highest_blocked {
+        // A waiting check of a tip round goes ahead of every class but `land`.
+        if let Some(class) = round_waits.then_some(Class::Land).or(highest_blocked) {
             step.resized.extend(self.shrink_below(class));
         }
         if let Some(class) = highest_waiting {
@@ -379,12 +382,10 @@ impl Ledger {
         self.resize_alone(&waiting_for_cores, pressed, &mut step.resized);
         // When grants that lent cores use them again, the machine is over: `idle` work gives
         // them back first.
-        let over = self.over();
-        step.stop = self.stop_idle(wanted_by_blocked.saturating_sub(free).max(over));
+        let wanted = wanted_by_blocked.saturating_sub(free);
+        step.stop = self.stop_idle(wanted.max(self.over()));
         step.stop.extend(self.stop_idle_holding_wanted_resources());
-        if self.draining {
-            step.stop.extend(self.stop_all_idle());
-        }
+        step.stop.extend(self.stop_all_if_draining());
         step
     }
 
@@ -661,9 +662,13 @@ impl Ledger {
         stopped
     }
 
-    /// Marks every `idle` grant not yet stopping as stopping, and returns their IDs.
-    fn stop_all_idle(&mut self) -> Vec<u64> {
+    /// While draining, marks every `idle` grant not yet stopping as stopping, and returns their
+    /// IDs.
+    fn stop_all_if_draining(&mut self) -> Vec<u64> {
         let mut stopped = Vec::new();
+        if !self.draining {
+            return stopped;
+        }
         for (&id, held) in &mut self.held {
             if held.class == Class::Idle && !held.stopping {
                 held.stopping = true;

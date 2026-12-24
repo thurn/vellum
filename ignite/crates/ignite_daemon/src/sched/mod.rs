@@ -50,7 +50,9 @@
 //!   growing grant of `land` counts as a waiter, so freed cores go to it first.
 //! - A machine's `tip_build_cores` are kept for a tip round's work before `master` moves:
 //!   requests with `Reserve::TipBuild`, its build checks, first, then requests with
-//!   `Reserve::TipRound`, its other builds and checks. Agents borrow idle tip and express cores
+//!   `Reserve::TipRound`, its other builds and checks, then overdue platform sweeps
+//!   (`Reserve::Sweep`) on one core each. A check of the round that finds the reserve full takes
+//!   the next free shared core before every class (`ledger/order.rs`). Agents borrow idle tip and express cores
 //!   until an owner asks. A landing with no cores may borrow one the same way.
 //!   Owners still start on their reserve immediately. Reserve cores no request waits for go to
 //!   the running owners that hold fewer than they asked for, until another request wants them.

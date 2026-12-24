@@ -27,6 +27,8 @@ mod git_upkeep;
 mod loops;
 pub(crate) use loops::NativeSweep;
 #[cfg(test)]
+pub(crate) use loops::machine_is_quiet;
+#[cfg(test)]
 pub(crate) use loops::main_round;
 pub(crate) mod machine_state;
 mod restart_window;

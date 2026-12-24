@@ -387,7 +387,7 @@ fn an_overdue_native_sweep_builds_on_no_more_cores_than_it_was_given() {
             ticket: None,
             session: None,
             retry_failure: false,
-            reserve: Some(Reserve::TipRound),
+            reserve: Some(Reserve::Sweep),
             sweep_cores,
             family: None,
         };
@@ -399,7 +399,7 @@ fn an_overdue_native_sweep_builds_on_no_more_cores_than_it_was_given() {
             let build = launched.runs.iter().rfind(|r| r.args[1] == "test").unwrap();
             assert_eq!((build.cores, build.class), (cores, Class::Tip));
             for spec in &launched.runs {
-                assert_eq!(spec.reserve, Some(Reserve::TipRound));
+                assert_eq!(spec.reserve, Some(Reserve::Sweep));
                 assert!(cores > 1 || !spec.grows);
             }
         });

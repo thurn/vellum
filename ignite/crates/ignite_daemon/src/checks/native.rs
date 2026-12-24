@@ -177,7 +177,7 @@ impl Checks {
             verb: "native".into(),
             class: Class::Idle,
             stage: RunStage::TipAfter,
-            reserve: reserve.map(|_| Reserve::TipRound),
+            reserve: reserve.map(|_| Reserve::Sweep),
             // The adapter must validate the local measurement for this commit.
             rerun: declaration.schedule_commit,
             ticket: None,
@@ -380,8 +380,8 @@ fn diagnostic(failure: &Failure) -> String {
         .unwrap_or_default()
 }
 
-/// A late platform check gets up to `cores` of the cores available to tip rounds.
-/// A new candidate's build still gets first use of that reserve.
+/// A late platform check gets up to `cores` of the cores kept for tip rounds, one while a round
+/// wants the others (`Reserve::Sweep`).
 struct Reserved {
     launcher: Arc<dyn Launcher>,
     cores: u32,
@@ -392,7 +392,7 @@ impl Reserved {
         CommandSpec {
             cores: spec.cores.min(self.cores),
             grows: spec.grows && self.cores > 1,
-            reserve: Some(Reserve::TipRound),
+            reserve: Some(Reserve::Sweep),
             class: Class::Tip,
             ..spec.clone()
         }

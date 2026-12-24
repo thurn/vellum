@@ -766,6 +766,7 @@ mod elastic;
 mod lending;
 mod outside;
 mod reserve;
+mod round;
 mod urgency;
 
 /// A verb process asks again for a command after the daemon restarted, passing the moment it

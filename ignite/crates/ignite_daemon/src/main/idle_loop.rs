@@ -1,5 +1,6 @@
 //! Idle work normally waits for a quiet machine. A funded audit can request one
-//! preemptible core even when ordinary work is using the rest of the pool.
+//! preemptible core even when ordinary work is using the rest of the pool. While a release
+//! train verifies on the machine, no prebuild and no other idle work starts.
 
 use super::{Arc, IDLE_EVERY, IDLE_STALLS_AFTER, Parts, Result, Server, thread};
 use ignite_core::ids::Commit;
@@ -7,6 +8,8 @@ use ignite_core::protocol::tickets::TicketQuery;
 use ignite_core::traits::Hub;
 
 use crate::idle::ServerJobs;
+use crate::sched::Status;
+use crate::tip::TipRoundVerb;
 use crate::trees::Trees;
 
 impl Parts {
@@ -65,10 +68,7 @@ impl Parts {
                     {
                         return Ok(());
                     }
-                    if status.granted > 0
-                        || status.outside * 2 >= status.cores
-                        || !trees.build_disk_has_room()
-                    {
+                    if !machine_is_quiet(&jobs.server, &status) || !trees.build_disk_has_room() {
                         return Ok(());
                     }
                     let preparation = if let Some(build) = prebuild.take() {
@@ -110,6 +110,16 @@ impl Parts {
             }
         });
     }
+}
+
+/// Whether a prebuild or an unfunded idle job may start: no command holds cores, outside work
+/// leaves at least half the machine free, and no release train is verifying here. A train's
+/// round holds no cores for moments between its commands, and a prebuild started in one of them
+/// compiles for up to half an hour beside the rest of the round.
+pub(crate) fn machine_is_quiet(server: &Server, status: &Status) -> bool {
+    status.granted == 0
+        && status.outside * 2 < status.cores
+        && !TipRoundVerb::verifies_train(server)
 }
 
 /// The products a free tree's idle prebuild builds: what a lease would prebuild for any ticket

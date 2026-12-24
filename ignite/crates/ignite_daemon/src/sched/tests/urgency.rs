@@ -113,10 +113,10 @@ fn compiling_grants_shrink_for_a_rush_and_a_rush_does_not_shrink() {
 /// On 2026-12-09 shrinking agent builds held every shared core and the tip round's builds held
 /// the whole tip reserve, so the round's other checks waited in `tip` behind every agent request
 /// and `master` stood still for hours. Placed as an emergency while `master` lags (see
-/// `supervise/priority.rs`), such a check makes the agent builds give cores back and starts
-/// ahead of a newer agent request.
+/// `supervise/priority.rs`), such a check makes the agent builds give cores back until it starts
+/// on all it asked for. At other times it starts the same way on the first core given back.
 #[test]
-fn a_tip_rounds_check_waits_behind_agents_unless_it_is_an_emergency() {
+fn a_tip_rounds_check_starts_before_agents_on_one_core_or_on_all_in_an_emergency() {
     for emergency in [false, true] {
         let mut ledger = Ledger::new(crate::sched::Limits {
             reserved: 4,
@@ -159,17 +159,14 @@ fn a_tip_rounds_check_waits_behind_agents_unless_it_is_an_emergency() {
             },
             at(1.0),
         );
-        // A newer agent request, which the emergency goes ahead of.
+        // A newer agent request, which the check goes ahead of.
         ledger.enqueue(ask(Class::Agent, 4), at(2.0));
         let mut started = Vec::new();
         for t in 2..30 {
-            started.extend(granted(&mut ledger, f64::from(t)).iter().map(|g| g.0));
+            started.extend(granted(&mut ledger, f64::from(t)));
         }
-        if emergency {
-            assert_eq!(started.first(), Some(&check), "{started:?}");
-        } else {
-            assert!(!started.contains(&check), "{started:?}");
-        }
+        let cores = if emergency { 4 } else { 1 };
+        assert_eq!(started.first(), Some(&(check, cores)), "{started:?}");
     }
 }
 

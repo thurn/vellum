@@ -3520,5 +3520,10 @@
     "label": "A landing reruns a Python test only when a file that test reads has changed, and the two oracle exporters' test files take seconds. Every test had all of `tools/tests/fixtures` among its inputs, 170 of the 289 test files also had most of `engine/`, and each exporter test read all 8,600 implemented cards from the card store. On December 23 landings ran `pytest` for 5.0 hours, against 1.8 a day in the six days before, and one ticket spent 97 minutes on nine runs that all passed. Of that day's 628 commits, 459 selected `test_xmage.py` and 98 would now. In a cloud container one test also downloaded the oracles and compiled the engine.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A release train's check that finds the cores kept for tip rounds taken starts on the next free shared core, overdue platform sweeps leave the round all but one of the kept cores, and no idle prebuild starts while a train verifies on the machine. On December 23 cygnus's round for train 33 waited 7,158 seconds in all for cores, and a check of 82 seconds waited 1,022. In a replay of that afternoon the round's waits fall by 37 to 59 percent and the landings' waits do not rise.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

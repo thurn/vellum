@@ -319,7 +319,7 @@ fn two_overdue_families_retry_in_turn_when_a_landing_releases_the_only_tree() {
     }
     for command in world.launcher.runs.lock().unwrap().iter() {
         assert!((1..=REPAIR_CORES).contains(&command.cores));
-        assert_eq!(command.reserve, Some(Reserve::TipRound));
+        assert_eq!(command.reserve, Some(Reserve::Sweep));
     }
 }
 
@@ -551,4 +551,38 @@ fn a_sweep_running_as_idle_work_makes_way_for_an_overdue_one() {
     assert_eq!(job.schedule.family, "matrix");
     let request = NativeSweep::request(&ctx, &job, true);
     assert_eq!(NativeSweep::assignment(&request), Some((job, true)));
+}
+
+/// Beside a release train's round, a sweep that is only due stays unclaimed and an overdue one
+/// still starts.
+#[test]
+fn only_an_overdue_sweep_starts_while_a_train_verifies() {
+    let world = turns_world();
+    let pin = Commit::new("abc1234").unwrap();
+    let machine = &world.ctx.machine;
+    let mut trained = hub(&world);
+    let mut claims = |seconds: f64, train: bool| {
+        let ask = NativeSweep::first(pin.clone(), train);
+        native::apply(
+            &mut trained,
+            machine,
+            &ask,
+            Timestamp::EPOCH.plus_seconds(seconds),
+        )
+        .unwrap()
+        .job
+        .map(|job| job.schedule.family)
+    };
+    assert_eq!(claims(RESERVE_AFTER_S - 1., true), None);
+    assert_eq!(claims(RESERVE_AFTER_S, true).as_deref(), Some("matrix"));
+    // Without a train, the sweep starts as soon as it is due.
+    let mut hub = hub(&world);
+    let ask = NativeSweep::first(pin, false);
+    let due = Timestamp::EPOCH.plus_seconds(RESERVE_AFTER_S - 1.);
+    assert!(
+        native::apply(&mut hub, machine, &ask, due)
+            .unwrap()
+            .job
+            .is_some()
+    );
 }
