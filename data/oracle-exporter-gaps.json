@@ -2333,5 +2333,11 @@
     "card": "Jeskai Devotee",
     "scenario": "generated 5: tap ability 1 for mana on the battlefield",
     "gap": "XMage has one paid mana ability, \"{1}: Add {U}, {R}, or {W}\", that asks for the color as it resolves. The exporter looks for one ability per color and does not find \"{1}: Add {W}\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rediscover the Way",
+    "scenario": "generated 13: reach chapter 1 on the battlefield",
+    "gap": "XMage asks for a target when the chapter looks at the top three cards, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
   }
 ]

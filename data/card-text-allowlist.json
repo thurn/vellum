@@ -1212,5 +1212,33 @@
     "extra": [
       "source"
     ]
+  },
+  "Dragonstorm Globe": {
+    "reason": "wording",
+    "note": "The Globe is not a Dragon, so \"each other Dragon you control\" is every Dragon you control.",
+    "missing": [],
+    "extra": [
+      "other"
+    ]
+  },
+  "Revival of the Ancestors": {
+    "reason": "wording",
+    "note": "The one to three targets each get at least one of the three counters, so \"any number of\" them is one, two, or three.",
+    "missing": [
+      "1",
+      "2",
+      "3"
+    ],
+    "extra": [
+      "any"
+    ]
+  },
+  "Static Snare": {
+    "reason": "wording",
+    "note": "An attacking creature is always on the battlefield.",
+    "missing": [],
+    "extra": [
+      "battlefield"
+    ]
   }
 }
