@@ -49,7 +49,9 @@ QUOTED: re.Pattern[str] = re.compile(r'"([^"]*)"')
 # The card types no permanent has, which `NOUNS` does not spell.
 CARD_TYPES: tuple[str, ...] = ("Instant", "Sorcery")
 # A noun that the last alternative says for all of them: "a Spirit or Arcane card".
-SHARED_NOUNS = frozenset(NOUNS["Card"]) | frozenset(NOUNS["Permanent"]) | {"graveyard"}
+SHARED_NOUNS: frozenset[str] = (
+    frozenset(NOUNS["Card"]) | frozenset(NOUNS["Permanent"]) | {"graveyard"}
+)
 
 
 @dataclass(frozen=True)
