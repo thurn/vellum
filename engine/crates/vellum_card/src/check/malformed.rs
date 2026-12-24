@@ -363,6 +363,8 @@ pub enum Malformed {
     /// More than four target specs of one ability or mode are linked by
     /// [`crate::TargetSpec::distinct`]: from the first through the last distinct one.
     TooManyDistinct,
+    /// A face lists more casting options than a cast has bits for ([`crate::Castings::MOST`]).
+    TooManyCastingOptions,
     /// A [`Modification::LoseKeywords`] or [`Modification::CantHaveKeywords`] of no keyword,
     /// or of an intrinsic mana ability of a basic land type ([`crate::Keywords::PLAINS_MANA`]),
     /// which is not a keyword ability a card can lose by name.
@@ -676,6 +678,9 @@ impl Malformed {
             }
             Malformed::OtherOnSpell => {
                 "a spell has no source on the battlefield for `TargetSpec::other()` to exclude: for \"another target\" after an earlier target of the spell, use `TargetSpec::distinct()`"
+            }
+            Malformed::TooManyCastingOptions => {
+                "a cast names each casting option of its face by a bit, and has `Castings::MOST` of them: escalate a card that lists more in `data/card-escalations.json`"
             }
             Malformed::TooManyDistinct => {
                 "at most four target specs of one ability or mode are linked by `TargetSpec::distinct()` (from the first through the last distinct one): escalate the card in `data/card-escalations.json`"

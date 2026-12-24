@@ -6,8 +6,9 @@ from vellum_tools.casting_facts import (
     ESCAPE,
     FACE_DOWN,
     FREE,
-    GRANTED_MAYHEM,
+    GIVEN_WARP,
     GRANTED_HARMONIZE,
+    GRANTED_MAYHEM,
     GRANTED_RETRACE,
     KEYED,
     GRAVEYARD_KEYWORDS,
@@ -63,9 +64,8 @@ def test_granted_mayhem_has_a_bit_of_its_own() -> None:
 
 
 def test_granted_harmonize_is_told_from_the_other_granted_casts() -> None:
-    assert GRANTED_HARMONIZE == ESCAPE | GRANTED_MAYHEM
-    assert GRANTED_HARMONIZE & GRANTED_RETRACE != GRANTED_RETRACE
-    assert GRANTED_HARMONIZE & KEYED != KEYED
+    assert GRANTED_HARMONIZE == 1 << 4
+    assert GRANTED_HARMONIZE & (GRANTED_RETRACE | KEYED | GIVEN_WARP) == 0
 
 
 def test_every_keyword_fact_names_a_keyword_the_dump_writes() -> None:

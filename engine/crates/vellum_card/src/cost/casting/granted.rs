@@ -191,6 +191,8 @@ mod tests {
         assert!(!costs.retraces());
         assert_eq!(costs.indices().count(), 1);
         assert!(!Castings::NONE.with_keyed(0).pays_granted_warp());
+        assert!(!costs.has_granted_harmonize());
+        assert!(!Castings::GRANTED_HARMONIZE.pays_granted_warp());
         assert!(!Castings::GRANTED_RETRACE.with_keyed(0).pays_granted_warp());
 
         let warp = |cost| KeyedGrant {

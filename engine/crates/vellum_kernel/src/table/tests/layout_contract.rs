@@ -500,6 +500,7 @@ fn casting_values() {
         ),
         (1 << 5, 1 << 6, 1 << 7)
     );
+    assert_eq!(Castings::GRANTED_HARMONIZE.bits(), 1 << 4);
 
     let plain = Permission::new(Seat::P1);
     assert_eq!(plain.status, PermitStatus::None);

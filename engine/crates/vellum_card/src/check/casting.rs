@@ -48,10 +48,14 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
     Ok(())
 }
 
-/// Whether a face's casting options are within the vocabulary's limits: at most two
+/// Whether a face's casting options are within the vocabulary's limits: at most
+/// [`crate::Castings::MOST`] of them, which a cast names by a bit each, at most two
 /// [`CastingOption::Kicker`] entries (`Kicker [cost1] and/or [cost2]`), and megamorph or
 /// disguise only on a creature card.
 pub(super) const fn check_casting(face: &Face) -> Checked {
+    if face.casting.len() > crate::Castings::MOST {
+        return Err(Malformed::TooManyCastingOptions);
+    }
     let mut kickers = 0u8;
     let mut i = 0;
     while i < face.casting.len() {
@@ -85,4 +89,26 @@ fn cast_conditions_cannot_read_this_permanent_even_inside_another_condition() {
         tokens: &[],
     };
     assert_eq!(def.check(), Err(Malformed::CastCondition));
+}
+
+#[test]
+fn a_face_lists_at_most_the_casting_options_a_cast_can_name() {
+    use crate::{CardDef, definition::Shape, mana};
+    const WARP: CastingOption = CastingOption::warp(mana("{U}"));
+    static MOST: &[Face] = &[Face {
+        casting: &[WARP; crate::Castings::MOST],
+        ..Face::EMPTY
+    }];
+    static MORE: &[Face] = &[Face {
+        casting: &[WARP; crate::Castings::MOST + 1],
+        ..Face::EMPTY
+    }];
+    let def = |faces| CardDef {
+        name: "Test",
+        shape: Shape::Single,
+        faces,
+        tokens: &[],
+    };
+    assert_ne!(def(MOST).check(), Err(Malformed::TooManyCastingOptions));
+    assert_eq!(def(MORE).check(), Err(Malformed::TooManyCastingOptions));
 }

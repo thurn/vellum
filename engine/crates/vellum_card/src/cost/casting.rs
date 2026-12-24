@@ -19,7 +19,7 @@ pub use option::{
 
 /// A set of a face's casting options ([`Face::casting`]): those chosen for one cast, as its
 /// decision option and stack entry record them. A bit for each option the face lists, at
-/// most [`Castings::MOST`], and above them a code of three bits for a way of casting that no
+/// most [`Castings::MOST`], and above them a code of four bits for a way of casting that no
 /// face lists: [`Castings::FREE`] for a cast without paying its mana cost that a rule change
 /// gives, [`Castings::with_keyed`] for a cast for a keyword cost that a rule change gives, and
 /// [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`], [`Castings::GRANTED_MAYHEM`] and
@@ -40,12 +40,12 @@ impl Castings {
     /// The fuse option of the combined spell characteristics.
     pub const FUSE: Castings = Castings::only(0);
 
-    /// The most options a face lists: the last three bits are [`Castings::UNLISTED`].
-    pub const MOST: usize = 5;
+    /// The most options a face lists: the last four bits are [`Castings::UNLISTED`].
+    pub const MOST: usize = 4;
 
     /// The bits of the code of a way of casting that no face lists. A cast has at most one
     /// such way, except that a granted keyword cost may be paid with a granted retrace.
-    const UNLISTED: u8 = 0b1110_0000;
+    const UNLISTED: u8 = 0b1111_0000;
 
     /// Cast without paying its mana cost, the alternative cost a rule change in force gives
     /// ([`crate::Governed::AlternativeCost`]), as Omniscience's "You may cast spells from your
@@ -73,22 +73,20 @@ impl Castings {
 
     /// Cast with the harmonize an effect grants the card
     /// ([`crate::GraveyardKeyword::Harmonize`]): from a graveyard, for a harmonize cost equal to
-    /// the card's mana cost. Escape and mayhem are both alternative costs, so no cast has both of
-    /// their bits, and this is the value with both set.
-    pub const GRANTED_HARMONIZE: Castings =
-        Castings(Castings::ESCAPE.0 | Castings::GRANTED_MAYHEM.0);
+    /// the card's mana cost.
+    pub const GRANTED_HARMONIZE: Castings = Castings(1 << 4);
 
     /// The option at index `i` in [`Face::casting`] alone, counting from 0, as a scenario
     /// writes it.
     pub const fn only(i: u8) -> Castings {
-        assert!((i as usize) < Castings::MOST, "five options at most");
+        assert!((i as usize) < Castings::MOST, "four options at most");
         Castings(1 << i)
     }
 
     /// The same options, with the option at index `i` in [`Face::casting`] too, counting from 0.
     #[must_use]
     pub const fn with(self, i: u8) -> Castings {
-        assert!((i as usize) < Castings::MOST, "five options at most");
+        assert!((i as usize) < Castings::MOST, "four options at most");
         Castings(self.0 | (1 << i))
     }
 
@@ -96,7 +94,7 @@ impl Castings {
     pub fn subsets(face: &Face) -> impl Iterator<Item = Castings> {
         let n = face.casting.len();
         debug_assert!(n <= Castings::MOST);
-        (0..(1u16 << n)).map(|m| Castings(u8::try_from(m).expect("five options at most")))
+        (0..(1u8 << n)).map(Castings)
     }
 
     /// The same options, with the granted escape too.
