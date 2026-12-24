@@ -336,3 +336,57 @@ fn each_landings_hold_is_kept_with_the_passes_it_had_lost() {
         ]
     );
 }
+
+/// A cloud session may run an Ignite older than the limit it should keep to, and would renew the
+/// lease of its turn for as long as its checks run.
+#[test]
+fn a_turn_ends_five_minutes_after_it_began_however_often_it_is_renewed() {
+    let mut conn = open_in_memory().unwrap();
+    let at = |seconds: f64| START.plus_seconds(seconds);
+    let renew = LeaseOp::Renew {
+        holder: "turn".to_owned(),
+        ttl_s: 180,
+        payload: None,
+        if_revision: None,
+    };
+    held(apply(&mut conn, "staging", &landing("turn", 2), "m-1", START).unwrap());
+    for (asked, ends) in [
+        (60.0, 240.0),
+        (120.0, 300.0),
+        (180.0, 300.0),
+        (299.0, 300.0),
+    ] {
+        let lease = held(apply(&mut conn, "staging", &renew, "m-1", at(asked)).unwrap());
+        assert_eq!(lease.expires_at, at(ends), "renewed after {asked} s");
+    }
+    busy(apply(&mut conn, "staging", &landing("next", 0), "m-2", at(299.0)).unwrap());
+    busy(apply(&mut conn, "staging", &renew, "m-1", at(300.0)).unwrap());
+    held(apply(&mut conn, "staging", &landing("next", 0), "m-2", at(301.0)).unwrap());
+    let until: String = conn
+        .query_row("SELECT until FROM lease_holds", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(until, at(300.0).to_string());
+}
+
+/// A lease held for a push alone, or by a tip round or a train, is kept while it is renewed.
+#[test]
+fn a_lease_that_is_no_turn_has_no_such_limit() {
+    let mut conn = open_in_memory().unwrap();
+    for op in [landing("push", 0), acquire("train", 180)] {
+        let holder = match &op {
+            LeaseOp::Acquire { holder, .. } => holder.clone(),
+            _ => unreachable!(),
+        };
+        let renew = LeaseOp::Renew {
+            holder: holder.clone(),
+            ttl_s: 180,
+            payload: None,
+            if_revision: None,
+        };
+        held(apply(&mut conn, &holder, &op, "m-1", START).unwrap());
+        for minute in 1..=10 {
+            let now = START.plus_seconds(f64::from(minute) * 60.0);
+            held(apply(&mut conn, &holder, &renew, "m-1", now).unwrap());
+        }
+    }
+}

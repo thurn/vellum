@@ -10,6 +10,9 @@
 //!   ahead of every landing, and the landing of an open staging adaptation, which release trains
 //!   wait for, ahead of every other landing ([`rank`]).
 //! - When a lease is free, the head of the queue takes it, or a caller that ranks above the head.
+//! - A landing's turn, in which it holds a lease through its checks, ends
+//!   [`TURN_LIMIT_S`] + [`TURN_GRACE_S`] seconds after it took the lease, however often it renews
+//!   it ([`expiry`]).
 //! - A waiter that gives up says so with a release, which takes it out of the queue at once.
 //! - How long each landing held a lease, and how many passes it had lost, is kept in
 //!   `lease_holds`.
@@ -21,6 +24,7 @@
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::{Value, json};
 
+use ignite_core::protocol::leases::{TURN_GRACE_S, TURN_LIMIT_S};
 use ignite_core::protocol::tickets::{
     FeedChange, Lease, LeaseBusy, LeaseOp, LeaseReply, LeaseWaiter, Status, TRAIN_ADAPTATION_LABEL,
 };
@@ -145,7 +149,7 @@ fn update(
         expires_at: if releasing {
             now
         } else {
-            now.plus_seconds(ttl_s as f64)
+            expiry(&payload, ttl_s, now)
         },
         payload,
         waiters: waiters.into_iter().filter(|w| !caller(w)).collect(),
@@ -275,6 +279,23 @@ fn next_payload(
         payload["lost"] = kept["lost"].clone();
     }
     payload
+}
+
+/// When a lease with `payload` ends that is taken or renewed `now` for `ttl_s` seconds. A landing
+/// limits its own turn, but a cloud session runs the Ignite it started with, which may be older
+/// than that limit. On December 23, 2026 the limit of 4 minutes reached `staging` at 7:33 PM
+/// Pacific, and four sessions with an older Ignite then held the lease for 516 to 653 seconds
+/// each in their turns while about 20 landings waited. So the hub ends a turn as well. The
+/// holder's next renewal is refused, which an Ignite of any age takes as a lost lease: it
+/// rechecks and does not push.
+fn expiry(payload: &Value, ttl_s: u64, now: Timestamp) -> Timestamp {
+    let asked = now.plus_seconds(ttl_s as f64);
+    let since = payload.get(SINCE).and_then(Value::as_str);
+    let began = since.filter(|_| payload["turn"] == true);
+    match began.and_then(|began| Timestamp::parse(began).ok()) {
+        Some(began) => asked.min(began.plus_seconds(TURN_LIMIT_S + TURN_GRACE_S)),
+        None => asked,
+    }
 }
 
 /// Keeps how long a landing held `lease`, which was released `now` or expired before.

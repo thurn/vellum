@@ -5,6 +5,15 @@ use serde::{Deserialize, Serialize};
 use crate::ids::Seq;
 use crate::time::Timestamp;
 
+/// How long a landing's turn may last, in seconds: how long it may hold the integration
+/// branch's lease through its checks. The landing stops its checks then. Every other landing
+/// waits meanwhile, so the hub also ends a turn that goes on [`TURN_GRACE_S`] longer.
+pub const TURN_LIMIT_S: f64 = 4.0 * 60.0;
+
+/// How long after [`TURN_LIMIT_S`] the hub ends a turn. A turn whose checks passed just in time
+/// pushes within this, and one that was cut off has given the lease back.
+pub const TURN_GRACE_S: f64 = 60.0;
+
 /// One session waiting for a lease: the one that has lost the most passes first, then in arrival
 /// order.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

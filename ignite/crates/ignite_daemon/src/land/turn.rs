@@ -87,6 +87,7 @@ use std::time::Duration;
 use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::ResultKey;
+use ignite_core::protocol::leases::TURN_LIMIT_S;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 use ignite_store::local::land_lost_passes;
@@ -122,10 +123,6 @@ const REMEMBERED_S: f64 = 60.0 * 60.0;
 
 /// The passes a landing loses before it takes a turn that is known to be short enough.
 const LOST_PASSES_SHORT: u32 = 1;
-
-/// How long a turn may last. Every other landing waits for it, so it must end even when the
-/// recheck does not. A landing whose recheck is known to need longer takes no turn.
-const TURN_LIMIT_S: f64 = 4.0 * 60.0;
 
 /// How long a landing waits for a landing tree during its turn. Trees are held for minutes, and
 /// waiting for one with the lease would stop every other landing for as long.
