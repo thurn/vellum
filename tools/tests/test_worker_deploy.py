@@ -264,7 +264,7 @@ def test_status_uses_only_get(
     assert TOKEN not in out
 
 
-def test_join_deploy_uploads_page_and_adds_route(
+def test_join_deploy_uploads_page_and_adds_routes(
     secrets_file: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     with serve() as cloud:
@@ -278,9 +278,12 @@ def test_join_deploy_uploads_page_and_adds_route(
         "GET /zones?name=playvellum.com",
         "GET /zones/zone1/workers/routes",
     ]
-    # The second deploy finds the route and adds nothing.
-    assert cloud.calls() == [*one, "POST /zones/zone1/workers/routes", *one]
-    assert cloud.routes == [{"pattern": "playvellum.com/j*", "script": "vellum-join"}]
+    # The second deploy finds the routes and adds nothing.
+    assert cloud.calls() == [*one, *["POST /zones/zone1/workers/routes"] * 2, *one]
+    assert cloud.routes == [
+        {"pattern": "playvellum.com/*", "script": "vellum-join"},
+        {"pattern": "releases.playvellum.com/", "script": "vellum-join"},
+    ]
     _, _, headers, body = cloud.requests[0]
     message = message_from_bytes(
         b"Content-Type: " + headers["Content-Type"].encode() + b"\r\n\r\n" + body
@@ -294,7 +297,7 @@ def test_join_deploy_uploads_page_and_adds_route(
     assert "join page" in parts["worker.mjs"].get_payload()
     out = capsys.readouterr()
     assert "https://vellum-join.owner.workers.dev/j" in out.out
-    assert "added route playvellum.com/j*" in out.out
+    assert "added route playvellum.com/*" in out.out
     assert TOKEN not in out.out + out.err
     assert "worker_salt" not in secrets_file.read_text()
 
@@ -307,7 +310,7 @@ def test_join_deploy_succeeds_when_the_token_cannot_add_routes(
         assert run(cloud, "deploy", "join") == 0
     out = capsys.readouterr()
     assert "https://vellum-join.owner.workers.dev/j" in out.out
-    assert "Workers Routes" in out.err and "was not added" in out.err
+    assert "Workers Routes" in out.err and "were not all added" in out.err
     assert TOKEN not in out.out + out.err
 
 
@@ -318,4 +321,5 @@ def test_join_dry_run_lists_the_route(
     with serve() as cloud:
         assert run(cloud, "deploy", "join", "--dry-run") == 0
     assert cloud.requests == []
-    assert "playvellum.com/j*" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "(playvellum.com/*," in out and "(releases.playvellum.com/," in out

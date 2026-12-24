@@ -8,8 +8,15 @@
 // and shows an Open in Vellum link, the code with a Copy button, and steps to download
 // and install Vellum from `https://releases.playvellum.com` if it is not installed yet.
 //
-// `GET /j` and `HEAD /j` are 200. Any other method on `/j` is 405 with `Allow`, and any
-// other path is 404. The Worker writes no log lines and needs no bindings.
+// It also sends visitors to the download page, which is `index.html` on the releases host.
+// That host is an R2 bucket, which serves no index page at `/`, and nothing else answers
+// for `playvellum.com`. So `/` on either host is a 302 to the download page, and any other
+// path is a 302 to the same path on the releases host, so that `/privacy.html` works on
+// both. The route on the releases host matches only `/`. A wider one would make this
+// Worker redirect the bucket's files to themselves.
+//
+// `GET` and `HEAD` are the only methods; any other is 405 with `Allow`. The Worker writes
+// no log lines and needs no bindings.
 
 export const CODE_LENGTH = 46;
 export const DOWNLOAD_URL = "https://releases.playvellum.com";
@@ -97,11 +104,15 @@ p{color:#a8a59e}
 
 export function handle(request) {
   const url = new URL(request.url);
-  if (url.pathname !== "/j") {
-    return new Response("not found", { status: 404 });
-  }
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response("method not allowed", { status: 405, headers: { Allow: "GET, HEAD" } });
+  }
+  if (url.pathname !== "/j") {
+    const path = url.pathname === "/" ? "/index.html" : url.pathname;
+    return new Response(null, {
+      status: 302,
+      headers: { Location: DOWNLOAD_URL + path + url.search, "Cache-Control": "public, max-age=300" },
+    });
   }
   return new Response(request.method === "HEAD" ? null : PAGE, {
     status: 200,

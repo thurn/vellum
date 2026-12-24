@@ -22,9 +22,9 @@ salt. It runs these calls in order:
 1. `PUT  /accounts/<id>/workers/scripts/vellum-join` (multipart, no bindings), then the
    `workers.dev` switch and subdomain as for the intake Worker, and the URL
    `https://vellum-join.<subdomain>.workers.dev/j` is printed.
-2. `GET  /zones?name=playvellum.com`, `GET /zones/<zone>/workers/routes` and, when the route is
-   absent, `POST /zones/<zone>/workers/routes` with `{"pattern": "playvellum.com/j*", "script":
-   "vellum-join"}`. A 403 on any of these (the token lacks Zone | Workers Routes | Edit, or the
+2. `GET  /zones?name=playvellum.com`, `GET /zones/<zone>/workers/routes` and, for each of
+   `JOIN_ROUTES` that is absent, `POST /zones/<zone>/workers/routes` with `{"pattern": <route>,
+   "script": "vellum-join"}`. A 403 on any of these (the token lacks Zone | Workers Routes | Edit, or the
    zone) is printed with what to add, and the deploy still succeeds: the page is already live
    on `workers.dev`.
 
@@ -70,7 +70,8 @@ WORKER_FILE: Path = WORKER_DIR / MODULE
 JOIN_SCRIPT = "vellum-join"
 JOIN_FILE: Path = Path(__file__).resolve().parents[2] / "worker" / "join" / MODULE
 JOIN_ZONE = "playvellum.com"
-JOIN_ROUTE = "playvellum.com/j*"
+# The releases host's route has no `*`, so it matches only `/` and the bucket serves the rest.
+JOIN_ROUTES = ("playvellum.com/*", "releases.playvellum.com/")
 
 TOKEN_HELP = """worker: cloudflare_api_token is not set in the secrets file ({source}).
 Create an API token in the Cloudflare dashboard: My Profile > API Tokens > Create Token >
@@ -211,7 +212,10 @@ def plan(account: str, target: str = "intake") -> list[str]:
             f"GET  {a}/workers/subdomain",
             f"GET  /zones?name={JOIN_ZONE}",
             "GET  /zones/<zone>/workers/routes",
-            f"POST /zones/<zone>/workers/routes   ({JOIN_ROUTE}, only when absent)",
+            *(
+                f"POST /zones/<zone>/workers/routes   ({route}, only when absent)"
+                for route in JOIN_ROUTES
+            ),
         ]
     return [
         f"GET  {a}/r2/buckets/{BUCKET}",
@@ -311,13 +315,14 @@ def deploy(client: Client, salt_value: str) -> int:
     return 0
 
 
-ROUTE_HELP = """worker: the route {route} was not added ({why}). The page is live on workers.dev.
+ROUTE_HELP = """worker: the routes {routes} were not all added ({why}).
+The page is live on workers.dev.
 Give the API token the permission Zone | Workers Routes | Edit (and Zone | Zone | Read) for the
 zone {zone}, then run `just worker deploy join` again."""
 
 
 def deploy_join(client: Client) -> int:
-    """Uploads the join page and adds its route. A 403 on the route is reported and is not a
+    """Uploads the join page and adds its routes. A 403 on the routes is reported and is not a
     failure."""
     metadata = {
         "main_module": MODULE,
@@ -342,29 +347,32 @@ def deploy_join(client: Client) -> int:
         return 1
     print(f"https://{JOIN_SCRIPT}.{host}.workers.dev/j")
     try:
-        add_route(client)
+        add_routes(client)
     except ApiError as e:
         if e.status != 403:
             raise
         print(
-            ROUTE_HELP.format(route=JOIN_ROUTE, zone=JOIN_ZONE, why=e), file=sys.stderr
+            ROUTE_HELP.format(routes=", ".join(JOIN_ROUTES), zone=JOIN_ZONE, why=e),
+            file=sys.stderr,
         )
     return 0
 
 
-def add_route(client: Client) -> None:
+def add_routes(client: Client) -> None:
     zones = client.json_call("GET", f"/zones?name={JOIN_ZONE}", scope="") or []
     if not zones:
         raise ApiError(f"GET /zones: no zone named {JOIN_ZONE} is visible to the token")
     base = f"/zones/{zones[0]['id']}/workers/routes"
     routes = client.json_call("GET", base, scope="") or []
-    if any(r.get("pattern") == JOIN_ROUTE for r in routes):
-        print(f"route {JOIN_ROUTE} exists")
-        return
-    client.json_call(
-        "POST", base, {"pattern": JOIN_ROUTE, "script": JOIN_SCRIPT}, scope=""
-    )
-    print(f"added route {JOIN_ROUTE}")
+    present = {r.get("pattern") for r in routes}
+    for route in JOIN_ROUTES:
+        if route in present:
+            print(f"route {route} exists")
+            continue
+        client.json_call(
+            "POST", base, {"pattern": route, "script": JOIN_SCRIPT}, scope=""
+        )
+        print(f"added route {route}")
 
 
 def status_cmd(args: argparse.Namespace) -> int:
@@ -414,7 +422,7 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
         nargs="?",
         choices=["intake", "join"],
         default="intake",
-        help="intake (default): reports Worker and bucket; join: the invite page and its route",
+        help="intake (default): reports Worker and bucket; join: the invite page and its routes",
     )
     v.add_argument("--dry-run", action="store_true", help="print the calls, send none")
     v.set_defaults(func=deploy_cmd)

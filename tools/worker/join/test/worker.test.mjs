@@ -39,15 +39,27 @@ test("GET /j is the page, with no outside assets and a download link", async () 
   assert.deepEqual(externalHrefs, [DOWNLOAD_URL]);
 });
 
-test("HEAD /j has no body; other methods are 405; other paths are 404", async () => {
+test("HEAD /j has no body; other methods are 405", async () => {
   const head = handle(new Request(`${BASE}/j`, { method: "HEAD" }));
   assert.equal(head.status, 200);
   assert.equal(await head.text(), "");
   const post = handle(new Request(`${BASE}/j`, { method: "POST" }));
   assert.equal(post.status, 405);
   assert.equal(post.headers.get("Allow"), "GET, HEAD");
-  assert.equal(handle(new Request(`${BASE}/`)).status, 404);
-  assert.equal(handle(new Request(`${BASE}/j/x`)).status, 404);
+});
+
+test("other paths redirect to the releases host, and / to its download page", () => {
+  for (const [from, to] of [
+    ["https://playvellum.com/", "/index.html"],
+    ["https://playvellum.com/?a=b", "/index.html?a=b"],
+    ["https://releases.playvellum.com/", "/index.html"],
+    ["https://playvellum.com/privacy.html", "/privacy.html"],
+    ["https://playvellum.com//evil.example/", "//evil.example/"],
+  ]) {
+    const response = handle(new Request(from));
+    assert.equal(response.status, 302, from);
+    assert.equal(response.headers.get("Location"), DOWNLOAD_URL + to);
+  }
 });
 
 test("a valid code shows the link and the code, and tries the link once", () => {
