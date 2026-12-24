@@ -112,7 +112,9 @@ def onset_static(link: Json) -> tuple[Json, object]:
     return found, following
 
 
-def entering_changes(link: Json, moved: object, build: Build) -> tuple[list[str], object]:
+def entering_changes(
+    link: Json, moved: object, build: Build
+) -> tuple[list[str], object]:
     """The modifications a moved card enters with, and the chain after the link."""
     static, following = onset_static(link)
     subject = tag(static["affected"])
@@ -120,10 +122,7 @@ def entering_changes(link: Json, moved: object, build: Build) -> tuple[list[str]
         raise refused(f"a change to {subject}", ENTRY)
     if subject == "SelfRef" and not (
         tag(moved) == "SelfRef"
-        or (
-            tag(moved) == "TriggeringSource"
-            and tag(build.trigger_card) == "SelfRef"
-        )
+        or (tag(moved) == "TriggeringSource" and tag(build.trigger_card) == "SelfRef")
     ):
         raise refused("this permanent, which did not move", ENTRY)
     parts = modifications(items(static["modifications"]), build, build.description)
@@ -252,9 +251,7 @@ def arriving(
     )
 
 
-def battlefield_move(
-    previous: Reader, code: Node, build: Build, *, told: bool
-) -> str:
+def battlefield_move(previous: Reader, code: Node, build: Build, *, told: bool) -> str:
     """A move to the battlefield with what `previous` does not read taken off it, and
     added to what it writes. With `told`, `previous` is told "under your control" in the
     field it reads; without it, that is added to what it writes."""
