@@ -2528,6 +2528,14 @@ The fields:
   starts with the prefix runs in the landing gate, outside the budget, when the
   change touches one of the patterns. It does what `own_inputs_run_in_gate`
   does, for a few named checks of a family whose other checks keep their scores.
+  Such a check is held neither to its family's share nor to the CPU limit.
+- `gate_inputs_run_on_replay = true` also runs those checks on the replayed
+  commit of a landing by verdict, when the commits landed since its gated base
+  touch their inputs too. A family that is not declared `builds = true` is
+  otherwise not run on a replay. Vellum's `pytest` family sets it for the tests
+  of the translator of card data: on 2026-12-24 a landing's tests passed on its
+  gated base and failed on `staging`, where another change to the translator had
+  landed 19 minutes earlier, and the next landing was refused for them.
 - `gate_inputs_direct_nextest = true` lets a gate batch containing only tests
   named by `gate_inputs` run with `list_needs` alone. Use it only when those
   tests need none of the data the wrapper prepares. Ignite starts the command at

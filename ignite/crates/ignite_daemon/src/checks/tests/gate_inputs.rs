@@ -1,0 +1,165 @@
+//! Checks a change forces by name (`gate_inputs`): the landing gate runs them outside its CPU
+//! limit and their family's share, and a replay runs them again when what landed since touches
+//! them too (`gate_inputs_run_on_replay`). In these worlds `translator/**` is a program that many
+//! tests of one large family read.
+
+use ignite_core::traits::Builds;
+
+use super::*;
+use crate::land::both_sides::Sides;
+use crate::land::env::{ChecksGate, GateTree, LandGate};
+
+const MANIFEST: &str = r#"
+[product.interpreter]
+build = "build-interpreter"
+inputs = ["lock"]
+outputs = ["out"]
+
+[family.py]
+stage = "gate"
+cpu_minutes = 1.0
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+needs = ["interpreter"]
+list = "lister"
+run = "runner {checks}"
+inputs = ["lock"]
+"#;
+
+const NAMED: &str = r#"gate_inputs_run_on_replay = true
+gate_inputs = { "py:tests/test_phase" = ["translator/**"] }
+"#;
+
+const READER: &str = "translator/costs.py";
+const OTHER_READER: &str = "translator/words.py";
+const ELSEWHERE: &str = "cli/main.py";
+
+/// A tree that never built the interpreter, and a priced gate with no CPU left for any check it may choose, for a change to `changed`. No
+/// translator test has a record. `named` says whether the manifest forces the translator's tests.
+fn landing(changed: &[&str], named: bool) -> World {
+    let manifest = format!("{MANIFEST}{}", if named { NAMED } else { "" });
+    let mut history = FakeHistory::default();
+    let area = ignite_core::inputs::area(ELSEWHERE, &CrateGraph::default()).to_string();
+    let caught = CheckStats {
+        last_result: None,
+        check: name("py:tests/test_cli::reads"),
+        family: "py".into(),
+        state: CheckState::On,
+        areas: vec![AreaStats {
+            area,
+            runs: 20,
+            failures: 10,
+        }],
+        median_cost: Some(5.0),
+        unit: "instructions".into(),
+    };
+    let py = CheckStatsReply {
+        startup_billions: None,
+        startup_cpu_s: None,
+        family: "py".into(),
+        family_rate: 0.01,
+        runs: None,
+        checks: vec![caught],
+    };
+    history.replies.insert("py".to_owned(), py);
+    let mut w = world(&manifest, changed, history);
+    w.ctx.config.candidate.enabled = true;
+    w.ctx.config.gate.family_shares = true;
+    w.ctx.config.gate.zero_extra_builds = true;
+    w.ctx.config.gate.total_cpu_minutes = 0;
+    let tracked = ["lock", READER, OTHER_READER, ELSEWHERE];
+    for path in tracked.into_iter().chain(["translator", "cli"]) {
+        w.git.set_object(path, Oid::new("a".repeat(40)).unwrap());
+    }
+    let mut trees = FakeTrees::new(&w.dir, changed);
+    trees.tracked = tracked.map(str::to_owned).to_vec();
+    w.checks = daemon(&w, ignite_store::local::open_in_memory().unwrap(), trees);
+    *w.launcher.listing.lock().unwrap() = [
+        r#"{"check": "py:tests/test_phase_costs::reads", "inputs": ["translator/costs.py"]}"#,
+        r#"{"check": "py:tests/test_phase_all::reads", "inputs": ["translator/costs.py", "translator/words.py"]}"#,
+        r#"{"check": "py:tests/test_cli::reads", "inputs": ["translator/costs.py", "cli/main.py"]}"#,
+    ]
+    .join("\n");
+    w
+}
+
+fn gate(w: &World) -> Vec<String> {
+    let tree = TreeId::new("tree-01").unwrap();
+    let mut land = options(false);
+    land.verb = "land".to_owned();
+    land.class = Class::Land;
+    land.stage = RunStage::Gate;
+    let gated = w.checks.gate(&w.ctx, &tree, &land);
+    assert!(gated.run.passed(), "{gated:?}");
+    let ran = gated.run.outcomes.iter();
+    let mut names: Vec<_> = ran.map(|(check, _)| check.to_string()).collect();
+    names.sort_unstable();
+    names
+}
+
+#[test]
+fn a_named_check_with_no_record_runs_although_the_gate_has_no_cpu_left() {
+    assert!(gate(&landing(&[READER], false)).is_empty());
+    assert_eq!(
+        gate(&landing(&[READER], true)),
+        [
+            "py:tests/test_phase_all::reads",
+            "py:tests/test_phase_costs::reads"
+        ]
+    );
+}
+
+#[test]
+fn a_change_to_no_named_path_selects_what_it_did_without_the_names() {
+    let plan = |named| {
+        let mut w = landing(&[ELSEWHERE], named);
+        // With CPU to spend, the gate chooses the one check that reads the file by its score.
+        w.ctx.config.gate.total_cpu_minutes = 12;
+        w.ctx.config.gate.threshold = 0.0;
+        w.builds
+            .ensure(&TreeId::new("tree-01").unwrap(), "interpreter", &[]);
+        gate(&w)
+    };
+    assert_eq!(plan(true), ["py:tests/test_cli::reads"]);
+    assert_eq!(plan(true), plan(false));
+    assert!(gate(&landing(&[ELSEWHERE], true)).is_empty());
+}
+
+/// What a replay of a change to `change` runs of the family over commits that edited `landed`.
+fn replayed(change: &str, landed: &str) -> Vec<String> {
+    let w = landing(&[change], true);
+    let gate = ChecksGate {
+        checks: w.checks.clone(),
+    };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: w.dir.clone(),
+    };
+    let sides = Sides {
+        change: vec![change.to_owned()],
+        landed: vec![landed.to_owned()],
+    };
+    let families = gate.replayed_gate_families(&sides.change);
+    if families.is_empty() {
+        return Vec::new();
+    }
+    let mut replay = options(false);
+    replay.verb = "replay".to_owned();
+    gate.run_checks_and_families(&w.ctx, &tree, &[], &families, Some(&sides), &replay)
+        .iter()
+        .map(|verdict| verdict.check.to_string())
+        .collect()
+}
+
+#[test]
+fn a_replay_runs_the_named_checks_that_both_sides_touch() {
+    assert_eq!(
+        replayed(READER, OTHER_READER),
+        ["py:tests/test_phase_all::reads"]
+    );
+    // `test_cli` reads both files here, but the change does not name it.
+    assert!(replayed(READER, ELSEWHERE).is_empty());
+    // A change that touches no path of `gate_inputs` replays nothing of the family.
+    assert!(replayed(ELSEWHERE, READER).is_empty());
+}

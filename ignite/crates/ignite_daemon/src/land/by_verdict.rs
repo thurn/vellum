@@ -510,7 +510,7 @@ impl Landing {
         } else {
             changed.iter().map(String::as_str).collect()
         };
-        let replay_builds = self.replay_builds(ctx, &judged);
+        let replay_families = self.replay_families(ctx, &judged, &changed);
         // The base the change was judged on: the branch's own, or a reused verdict's earlier one.
         let gated_on = judged.gated_on(&at.onto).clone();
         // Step 4: replay, check overlapping edits, then take the lease and push.
@@ -570,10 +570,11 @@ impl Landing {
             }
             // The gate never compiled the change together with the commits landed since its
             // base, so a build family it judged runs again on the replay, where both touch it.
+            // So do the checks the change names for its replay.
             let families: &[String] = if gated_on == onto {
                 &[]
             } else {
-                &replay_builds
+                &replay_families
             };
             let sides = if families.is_empty() {
                 Sides::default()

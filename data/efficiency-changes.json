@@ -3670,5 +3670,10 @@
     "label": "A landing that changes an interface rule plays every recording at the plain desktop and phone windows in its first gate, about 11 CPU-minutes, so a rule that existing recordings fail is refused there instead of by a release train. On December 23 one such rule held train 34 for 99 minutes, and four sessions worked on the faults of two rules at once.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing that changes the translator of Phase's card data runs all of the translator's tests in its first gate, whatever the budget, and runs them again on the replay when another translator change landed meanwhile. The 2,141 tests take 9 CPU seconds in one process. Before, the gate chose among them by their record, which new tests lack, and a replay ran none. From midnight to 3:32 AM Pacific on December 24, 2026, four requests to verify a failure on `staging` named such tests, and each held up a finished landing for up to two hours.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

@@ -11,13 +11,26 @@ use ignite_core::traits::Result;
 
 use super::output::{build_failure_text, failure_text, family_fault, unfinished};
 use super::{CheckVerdict, GateTree, LandGate};
-use crate::checks::{Carried, CheckRun, Checks, Excused, GateRun, RunOptions, Stopwatch};
+use crate::checks::{
+    Carried, CheckRun, Checks, Excused, GateRun, Prepared, RunOptions, Stopwatch,
+};
 use crate::land::both_sides::Sides;
 use crate::server::Context;
 
 /// [`LandGate`] over the check runner.
 pub struct ChecksGate {
     pub checks: Arc<Checks>,
+}
+
+/// Keeps, of the checks of `family` in `prepared`, those `checks` names and those whose name
+/// starts with one of `prefixes`.
+fn keep_named(prepared: &mut [Prepared], family: &str, checks: &[CheckName], prefixes: &[&str]) {
+    for listed in prepared.iter_mut().filter(|p| p.family == family) {
+        listed.keyed.retain(|keyed| {
+            let check = &keyed.listed.check;
+            checks.contains(check) || prefixes.iter().any(|p| check.as_str().starts_with(p))
+        });
+    }
 }
 
 impl LandGate for ChecksGate {
@@ -121,6 +134,14 @@ impl LandGate for ChecksGate {
             .collect()
     }
 
+    fn replayed_gate_families(&self, changed: &[String]) -> Vec<String> {
+        self.checks
+            .families()
+            .filter(|(_, family)| !family.replayed_gate_inputs(changed).is_empty())
+            .map(|(name, _)| name.to_owned())
+            .collect()
+    }
+
     fn family_products(&self, families: &[String]) -> Vec<String> {
         let mut products: Vec<String> = self
             .checks
@@ -175,6 +196,12 @@ impl LandGate for ChecksGate {
         let mut keyed_checks = BTreeMap::new();
         if let Some(sides) = both {
             sides.narrow(ctx, &open, &mut prepared, checks, &whole);
+            for (name, family) in runner.families().filter(|(_, family)| !family.builds) {
+                if whole.contains(&name) {
+                    let prefixes = family.replayed_gate_inputs(&sides.change);
+                    keep_named(&mut prepared, name, checks, &prefixes);
+                }
+            }
         }
         for listed in &mut prepared {
             listed.keep(

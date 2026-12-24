@@ -87,12 +87,23 @@ kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 needs = ["python-env"]
+# The keys of `gate_inputs`, at the end of this family, name the tests that a change to certain
+# files runs in the gate, outside the budget.
+#
 # The relink tests build a scratch workspace under the profiles that the client workspace's root `Cargo.toml` sets, so
 # an edit to those profiles changes what they assert. Their records were earned on the old
 # profiles and score zero, which left them to the tip, where the Dec 5 profile change first
 # failed them. These two variants run in the gate, outside the budget, for such an edit; the
 # family's other tests keep their scores.
-gate_inputs = { "pytest:tools/tests/test_client_profiles.py::test_native_profiles_relink" = ["Cargo.toml"] }
+#
+# So do the tests of the translator that turns Phase's card data into card definitions. Most of
+# them are hours old and have no record, so they score too low for the budget: on December 24,
+# 2026 a change that seven of them failed with landed at 12:35 AM Pacific, and two later
+# landings were refused for them. About ten translator changes are in work at any time, so
+# `gate_inputs_run_on_replay` runs the tests again on a replay over another one: at 2:52 AM that
+# day a change landed whose own test passed on the base its gate used and failed on `staging`.
+# A new test file of the translator takes one of these two prefixes.
+gate_inputs_run_on_replay = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.python list pytest"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.python run pytest {checks}"
 inputs = [
@@ -104,4 +115,17 @@ inputs = [
   "tools/src/vellum_tools/__init__.py",
   "tools/src/vellum_tools/ignite/__init__.py",
   "tools/src/vellum_tools/ignite/names.py",
+]
+
+[family.pytest.gate_inputs]
+"pytest:tools/tests/test_client_profiles.py::test_native_profiles_relink" = ["Cargo.toml"]
+"pytest:tools/tests/test_draft" = [
+  "data/phase-data.json",
+  "tools/src/vellum_tools/draft*.py",
+  "tools/src/vellum_tools/phase_draft/**",
+]
+"pytest:tools/tests/test_phase" = [
+  "data/phase-data.json",
+  "tools/src/vellum_tools/draft*.py",
+  "tools/src/vellum_tools/phase_draft/**",
 ]

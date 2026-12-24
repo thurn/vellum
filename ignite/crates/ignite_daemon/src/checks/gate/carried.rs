@@ -43,7 +43,8 @@ pub struct Carried {
     /// inputs these files touch is judged again. Any other family reads the patch that already
     /// passed, so it is carried over whatever landed since, as it is when a landing replays a
     /// passed change onto a newer tip. `moved` sends back only the families a replay runs again,
-    /// which are those that build and those of `recheck_on_overlap`, and those that block every
+    /// which are those that build, those of `recheck_on_overlap` and those with checks the change
+    /// names for its replay (`gate_inputs_run_on_replay`), and those that block every
     /// landing whatever it changed, which read the whole repository. A family with an
     /// `always_when` blocks only the landings that change those paths, so the commits landed
     /// since that could alter its answer each passed it themselves.
@@ -127,7 +128,7 @@ impl Checks {
     /// Splits the families the change can affect into those to judge again and the names of
     /// those `carried` carries over: a family the earlier gate judged, whose inputs the files
     /// in `carried.moved` touch none of or that `carried` does not judge again whatever moved
-    /// (see [`Carried::rejudges`]). A family the earlier gate did not judge, such as one the
+    /// (see [`Carried::rejudges`]). `changed` holds the change's own files. A family the earlier gate did not judge, such as one the
     /// commits landed since declared, is always judged.
     pub(super) fn carry<'a>(
         &self,
@@ -135,11 +136,13 @@ impl Checks {
         tree: &OpenTree,
         among: Vec<(&'a str, &'a Family)>,
         carried: &Carried,
+        changed: &[String],
     ) -> (Vec<(&'a str, &'a Family)>, Vec<String>) {
         if let Some(repatched) = &carried.repatched {
             let (kept, again): (Vec<_>, Vec<_>) = among.into_iter().partition(|(name, family)| {
                 let whole_repository = family.always && family.always_when.is_empty();
                 let on_replay = family.builds
+                    || !family.replayed_gate_inputs(changed).is_empty()
                     || whole_repository
                     || ctx
                         .config

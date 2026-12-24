@@ -304,6 +304,17 @@ fn gate_inputs_force_only_the_checks_whose_name_prefix_they_are_keyed_by() {
     // An unrelated change, or an unrelated check, keeps its normal score.
     assert!(!touched("rust:a::relink[dev]", &["rust/src/lib.rs"]));
     assert!(!touched("rust:a::other", &["rust/Cargo.toml"]));
+    // A replay runs them again only where the family says so.
+    let edited = changed(&["rust/Cargo.toml"]);
+    assert!(family.replayed_gate_inputs(&edited).is_empty());
+    let mut replayed = family.clone();
+    replayed.gate_inputs_run_on_replay = true;
+    assert_eq!(replayed.replayed_gate_inputs(&edited), ["rust:a::relink"]);
+    assert!(
+        replayed
+            .replayed_gate_inputs(&changed(&["rust/src/lib.rs"]))
+            .is_empty()
+    );
 }
 
 #[test]

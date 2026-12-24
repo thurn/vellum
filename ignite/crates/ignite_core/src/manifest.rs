@@ -293,6 +293,11 @@ pub struct Family {
     /// checks must keep their scores.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub gate_inputs: BTreeMap<String, Vec<String>>,
+    /// The checks `gate_inputs` forces for a change also run on its replay by verdict, when the
+    /// commits landed since its gated base touch their inputs too. The gate judged them on that
+    /// base alone, and two changes to the same program can each pass there and fail together.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gate_inputs_run_on_replay: bool,
     /// The tests named by `gate_inputs` can run with the listing's products alone.
     /// The gate may invoke the same nextest command without its setup wrapper.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

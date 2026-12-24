@@ -300,7 +300,8 @@ pub trait LandGate: Send + Sync {
     }
     /// [`LandGate::run_checks`] for `checks` and for every check of each of `families`, in one
     /// run; with `both`, only for the checks of `families` whose inputs both sides touch (see
-    /// [`crate::land::both_sides`]). A family this machine does not run gives no verdicts.
+    /// [`crate::land::both_sides`]) and, of a family that is not a build family, only those the
+    /// change names for its replay ([`LandGate::replayed_gate_families`]). A family this machine does not run gives no verdicts.
     fn run_checks_and_families(
         &self,
         ctx: &Context,
@@ -314,6 +315,11 @@ pub trait LandGate: Send + Sync {
     /// the code does not compile, each with the products it needs.
     fn build_families(&self) -> BTreeMap<String, Vec<String>> {
         BTreeMap::new()
+    }
+    /// The families this machine runs with checks that a replay of a change to `changed` runs
+    /// again by name (`gate_inputs_run_on_replay`).
+    fn replayed_gate_families(&self, _changed: &[String]) -> Vec<String> {
+        Vec::new()
     }
     /// The products that any of `families` needs, whether or not the family is declared
     /// `builds = true`, sorted and without repeats, so a landing can lease the landing tree that

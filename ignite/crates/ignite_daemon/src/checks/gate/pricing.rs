@@ -286,9 +286,9 @@ impl Prices {
             });
             // A family that lists checks from a file the change edits, and must run those
             // checks in the gate, builds what it needs as the always set does.
-            // So does a family whose rules the change edits, for its rule sample.
-            let own =
-                family.lists_edited_own_inputs(changes.paths) || changes.rules.contains_key(name);
+            // So does a family whose rules the change edits, for its rule sample, and one with
+            // checks the change forces by name.
+            let own = family.forces_builds(changes.paths) || changes.rules.contains_key(name);
             if ((family.always_for(changes.paths) || own) && !family.scheduled(&ctx.config))
                 || repair
             {

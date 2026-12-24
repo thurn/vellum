@@ -20,6 +20,7 @@ mod early_failures;
 mod express;
 mod fail_fast;
 mod flaky;
+mod gate_inputs;
 mod hardening;
 mod held;
 mod large_change;

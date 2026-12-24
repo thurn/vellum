@@ -9,6 +9,12 @@ pub(super) fn validate(family: &Family) -> Result<(), (String, String)> {
             "requires adapter = \"jsonl\", whose list lines name the rule sample".to_owned(),
         ));
     }
+    if family.gate_inputs_run_on_replay && family.gate_inputs.is_empty() {
+        return Err((
+            "gate_inputs_run_on_replay".to_owned(),
+            "requires gate_inputs, which names the checks and the paths".to_owned(),
+        ));
+    }
     if family.gate_inputs_direct_nextest
         && (family.adapter != Adapter::Nextest
             || family.gate_inputs.is_empty()
@@ -96,6 +102,25 @@ impl Family {
             })
             .map(|(prefix, _)| prefix.as_str())
             .collect()
+    }
+
+    /// The check-name prefixes whose checks a replay of a change to `changed` runs again:
+    /// those of [`Family::touched_gate_inputs`] with `gate_inputs_run_on_replay`, else none.
+    pub fn replayed_gate_inputs(&self, changed: &[String]) -> Vec<&str> {
+        if self.gate_inputs_run_on_replay {
+            self.touched_gate_inputs(changed)
+        } else {
+            Vec::new()
+        }
+    }
+
+    /// Whether `changed` forces checks of this family that need the products its other checks
+    /// need, so that the gate builds them as for the always set: those from an edited file
+    /// ([`Family::lists_edited_own_inputs`]) and those `gate_inputs` names, unless they run
+    /// without those products (`gate_inputs_direct_nextest`).
+    pub fn forces_builds(&self, changed: &[String]) -> bool {
+        self.lists_edited_own_inputs(changed)
+            || (!self.gate_inputs_direct_nextest && !self.touched_gate_inputs(changed).is_empty())
     }
 
     /// Keep the exact test profile, package selection and flags of the normal command.

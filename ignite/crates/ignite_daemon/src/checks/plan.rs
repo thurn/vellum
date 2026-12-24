@@ -292,16 +292,17 @@ impl GateView {
                     .iter()
                     .flatten()
                     .any(|p| check.as_str().starts_with(p));
-                // Reserve direct tests before ranking, without widening the build scope.
-                let direct = named && declared.gate_inputs_direct_nextest;
-                scored.always = always || direct;
-                if direct && let Some(products) = &declared.list_needs {
+                // A named check is reserved before ranking, which would hold it to its family's
+                // share and the CPU limit. A direct test does not widen the build scope.
+                scored.always = always || named;
+                if named
+                    && declared.gate_inputs_direct_nextest
+                    && let Some(products) = &declared.list_needs {
                     scored.needs.clone_from(products);
                 }
                 scored.edited = edited(check, &index);
-                scored.inputs_changed = named
-                    || (declared.own_inputs_run_in_gate
-                        && own_inputs_changed(&keyed.listed.inputs, &index));
+                scored.inputs_changed = declared.own_inputs_run_in_gate
+                    && own_inputs_changed(&keyed.listed.inputs, &index);
                 scored.digest_changed = digest_changed.contains(check);
                 scored.rule_changed =
                     keyed.listed.rule_sample && rules.contains_key(&prepared.family);

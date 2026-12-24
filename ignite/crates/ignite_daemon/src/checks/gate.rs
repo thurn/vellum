@@ -258,7 +258,7 @@ impl Checks {
         // `source` family (over 400 s), a clippy build and the release family's tests in each
         // of its eight passes, though one commit landed meanwhile touched nothing of Ignite.
         let (among, carried) = match carried {
-            Some(carried) => self.carry(ctx, tree, among, carried),
+            Some(carried) => self.carry(ctx, tree, among, carried, changes.paths),
             None => (among, Vec::new()),
         };
         run.stage(ctx, "finding the scope", scoping);
@@ -308,7 +308,7 @@ impl Checks {
             }
             let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
             let required = family.always_for(changes.paths)
-                || family.lists_edited_own_inputs(changes.paths)
+                || family.forces_builds(changes.paths)
                 || changes.need_listing(name, family)
                 || required.contains(name);
             !required && needs.iter().any(|need| unbuilt.contains(need))

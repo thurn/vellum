@@ -375,3 +375,21 @@ fn replay_does_not_compile_a_deferred_client() {
         }
     }
 }
+
+#[test]
+fn a_replay_that_breaks_a_check_the_change_names_is_refused_without_the_build_setting() {
+    // Two changes to one program each passed on their own base, and its tests fail on both
+    // together. `unit` compiles nothing, so only the names in its manifest send it to a replay.
+    let mut world = gated_ticket();
+    world.ctx.config.land.recheck_builds = false;
+    world.gate.builds.lock().unwrap().clear();
+    world.gate.replayed.lock().unwrap().push("unit");
+    world.git.land_other(&[("b.txt", OLD_CALL)]);
+    does_not_compile_with(&world, vec![("a.txt", NEW_SIGNATURE), ("b.txt", OLD_CALL)]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert_eq!(world.gate.checks_runs.lock().unwrap()[0].1, ["unit:both"]);
+    assert!(world.git.pushes().is_empty());
+}

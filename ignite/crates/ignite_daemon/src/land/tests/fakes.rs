@@ -378,6 +378,9 @@ pub struct CacheGate {
     pub edited: Mutex<Vec<&'static str>>,
     /// Families declared `builds = true`, which `build_families` answers.
     pub builds: Mutex<Vec<&'static str>>,
+    /// Families with checks that every change names for its replay, which
+    /// `replayed_gate_families` answers.
+    pub replayed: Mutex<Vec<&'static str>>,
     /// Checks whose build fails in a tree where every one of the files holds its text, as two
     /// changes that each compile alone fail to compile together: check, then (path, text).
     pub unbuildable_with: Mutex<Vec<Unbuildable>>,
@@ -568,6 +571,11 @@ impl LandGate for CacheGate {
             }
         }
         self.run_checks(ctx, tree, &named, options)
+    }
+
+    fn replayed_gate_families(&self, _changed: &[String]) -> Vec<String> {
+        let replayed = self.replayed.lock().unwrap();
+        replayed.iter().map(|family| (*family).to_owned()).collect()
     }
 
     /// Each family needs one product, `<family>-build`, as `build_families` says.

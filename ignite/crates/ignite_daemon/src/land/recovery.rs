@@ -1,5 +1,7 @@
 //! Reopened tickets must pass the checks which caused their revert.
 
+use std::collections::BTreeSet;
+
 use super::args::LandArgs;
 use super::by_verdict::Judged;
 use super::env::{CheckVerdict, GateTree};
@@ -163,17 +165,19 @@ impl Landing {
         }
     }
 
-    /// The families declared `builds = true` that the verdict's gate judged, with `[land]
-    /// recheck_builds`; none without it. A verdict once let a change that added an argument to
+    /// The families the verdict's gate judged that a replay runs again: with `[land]
+    /// recheck_builds`, those declared `builds = true`, and whatever that setting says, those
+    /// with checks that the change to `changed` names for its replay. A verdict once let a change that added an argument to
     /// a kernel function land over a commit that added a call with the old arguments in
     /// another crate: the gate had compiled only the change on its own base, and the replay
     /// onto the tip compiled nothing, so the tip stopped compiling until a tip round reverted
     /// the landing.
-    pub(super) fn replay_builds(&self, ctx: &Context, judged: &Judged) -> Vec<String> {
-        if !ctx.config.land.recheck_builds {
-            return Vec::new();
+    pub(super) fn replay_families(&self, ctx: &Context, judged: &Judged, changed: &[String]) -> Vec<String> {
+        let mut again: BTreeSet<String> = BTreeSet::new();
+        if ctx.config.land.recheck_builds {
+            again.extend(self.gate.build_families().into_keys());
         }
-        let builds = self.gate.build_families();
+        again.extend(self.gate.replayed_gate_families(changed));
         let deferred = judged.deferred_builds();
         let judged = match judged {
             Judged::Reused { families, .. } => families,
@@ -181,7 +185,7 @@ impl Landing {
         };
         judged
             .iter()
-            .filter(|family| builds.contains_key(*family) && !deferred.contains(*family))
+            .filter(|family| again.contains(*family) && !deferred.contains(*family))
             .cloned()
             .collect()
     }
