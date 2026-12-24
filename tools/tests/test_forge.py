@@ -1499,6 +1499,35 @@ def test_a_loyalty_ability_is_picked_by_its_loyalty_change() -> None:
     assert selector(5) == "0:"
 
 
+def test_loyalty_abilities_of_one_change_are_told_apart_by_their_effects() -> None:
+    plus_one: Json = {
+        "kind": "Loyalty",
+        "cost": {"parts": [{"action": "Loyalty", "amount": 1}]},
+    }
+    sample: Json = {
+        "cards": {
+            "Made-Up Twins": [
+                {
+                    "name": "Made-Up Twins",
+                    "abilities": [
+                        {**plus_one, "index": "Own 0"},
+                        {**plus_one, "index": "Own 1"},
+                    ],
+                }
+            ]
+        }
+    }
+    oracle = {
+        "Made-Up Twins": "+1: Draw a card, then discard a card.\n"
+        "+1: Target creature gets +2/+0 until end of turn."
+    }
+    cards = Cards(sample, oracle)
+    picked = [
+        forge.ability_selector(cards, "Made-Up Twins", "Own", n) for n in range(2)
+    ]
+    assert picked == ["+1: Draw a card", "+1: Target creature gets"]
+
+
 def test_a_keyword_ability_is_picked_by_its_keyword() -> None:
     assert selector(3) == "Cycling"
 
