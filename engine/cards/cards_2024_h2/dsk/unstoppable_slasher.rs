@@ -18,7 +18,7 @@ const HALF_THEIR_LIFE: Effect = Effect::LoseLife {
     },
 };
 const RETURN_STUNNED: Effect = put_onto_battlefield(&PutOnto {
-    objects: that_card(),
+    objects: Objects::TriggeredOnIn(Zone::Graveyard),
     under: None,
     tapped: true,
     linked: false,
@@ -45,5 +45,21 @@ pub static CARD: CardDef = Printed::UnstoppableSlasher
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SLASHER: &str = Card::UnstoppableSlasher;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("dies with no counters and returns tapped with two stun counters")
+                .interaction(&[Card::LightningBolt])
+                .battlefield(P0, &[SLASHER, Card::Mountain])
+                .hand(P0, &[Card::LightningBolt])
+                .actions(&[
+                    ME.casts(Card::LightningBolt),
+                    ME.targets(SLASHER),
+                    Resolve,
+                    Resolve,
+                    ME.controls(SLASHER, 1),
+                    ME.counters(SLASHER, CounterKind::Stun, 2),
+                ]),
+        ];
 }
