@@ -71,7 +71,7 @@ def test_a_word_that_is_not_the_cards_name_is_not_its_short_name() -> None:
 
 def test_the_added_instant_timing_leaves_the_real_blocker() -> None:
     reasons = [clause.reason for clause in proposal("Chromatic Sphere").unresolved]
-    assert reasons == ["ability.sub_ability: unsupported on a mana ability"]
+    assert reasons == ["restriction: unsupported AsInstant"]
 
 
 @pytest.mark.parametrize(
