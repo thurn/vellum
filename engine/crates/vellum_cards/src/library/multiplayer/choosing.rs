@@ -49,7 +49,7 @@ pub const CARPET_TARGETS: &[Scenario] = &[STOCKED
 /// separated.
 pub const PILE_CHOOSER: &[Scenario] = &[STOCKED
     .titled("Curator of Destinies' controller picks the opponent who chooses a pile")
-    .interaction(&[ADELINE, URZA, REKI])
+    .interaction(&[ADELINE, URZA, REKI, BOLT])
     .battlefield(P0, &[names::ISLAND; 6])
     .hand(P0, &[names::CURATOR_OF_DESTINIES])
     .library(P0, &[BOLT, names::PLAINS, names::FOREST])
