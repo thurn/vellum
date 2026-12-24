@@ -1,11 +1,12 @@
-//! Which instructions need their ability's source object.
+//! Which instructions need the object their ability is from, and which objects can be it.
 
+use super::Source;
 use crate::effect::{Effect, Objects};
 
 /// Whether `effect` needs its ability's source object (`Resolution::needed_source` in
-/// `vellum_rules`), so a dungeon room, an emblem's ability or a designation's ability cannot
-/// use it ([`Malformed::NeedsSource`]).
-pub(super) const fn needs_source(effect: &Effect) -> bool {
+/// `vellum_rules`), so a dungeon room or a designation's ability cannot use it, and an emblem's
+/// only to deal damage ([`Malformed::NeedsSource`]).
+const fn needs_source(effect: &Effect) -> bool {
     matches!(
         effect,
         Effect::DealDamage { .. }
@@ -37,4 +38,22 @@ pub(super) const fn needs_source(effect: &Effect) -> bool {
                 } | crate::PutOnto { linked: true, .. }
             )
     )
+}
+
+impl Source {
+    /// Whether `effect` needs a source this is not. "This emblem deals 3 damage to any target"
+    /// has the emblem as the source of the damage (see
+    /// [CR 113.7](https://yawgatog.com/resources/magic-rules/#R1137)). What else needs a source
+    /// needs a permanent or a card.
+    pub(super) const fn is_missing_for(self, effect: &Effect) -> bool {
+        needs_source(effect)
+            && match self {
+                Self::None => true,
+                Self::Emblem => !matches!(
+                    effect,
+                    Effect::DealDamage { .. } | Effect::DealDamageSplit { .. }
+                ),
+                Self::Object | Self::ProposedSpell => false,
+            }
+    }
 }

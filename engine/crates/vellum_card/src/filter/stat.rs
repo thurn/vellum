@@ -106,8 +106,7 @@ impl Filter {
     /// [`Filter::Targets`] counts as one, since its reader passes the source's slot where it
     /// would pass X, and so does a [`Filter::SharesColorWithThis`], whose reader passes the
     /// spell's colors.
-    /// [`Filter::Targets`] or [`Filter::SharesCreatureTypeWithThis`] counts as one, since its
-    /// reader passes the source's slot where it would pass X.
+    /// [`Filter::SharesCreatureTypeWithThis`] counts as one too, since its reader passes the source's slot where it would pass X.
     pub const fn stat_values(&self) -> usize {
         match self {
             Filter::Stat {
@@ -131,6 +130,7 @@ impl Filter {
             Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
+            | Filter::NoAbilities
             | Filter::Keywords(_)
             | Filter::SubtypeWord(_)
             | Filter::ColorWords(_)
@@ -348,6 +348,7 @@ impl Filter {
             | Filter::Enchanted { .. }
             | Filter::EnchantedByYou
             | Filter::Multicolored
+            | Filter::NoAbilities
             | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::InZone(_) => false,

@@ -321,6 +321,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
         | Filter::InZone(_)

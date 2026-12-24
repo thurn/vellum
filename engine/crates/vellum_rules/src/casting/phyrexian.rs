@@ -55,7 +55,7 @@ fn extra_payment<L: Layout>(
     entry: &StackEntry<L>,
     free: bool,
 ) -> CastStep<L> {
-    if t.can(Capability::Phyrexian) && symbols(t, entry, free) > 0 {
+    if t.can(Capability::Phyrexian) && symbols(s, t, entry, free) > 0 {
         CastStep::Phyrexian
     } else {
         super::replicate::after_phyrexian(s, t, entry)
@@ -70,13 +70,16 @@ fn extra_payment<L: Layout>(
 )]
 #[cold]
 #[inline(never)]
-fn symbols<L: Layout>(t: &GameTable, entry: &StackEntry<L>, free: bool) -> u8 {
+fn symbols<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>, free: bool) -> u8 {
     let face = t.def(entry.card()).face(entry.face());
     match (entry.item, entry.ability()) {
         (StackItem::Spell { costs, .. }, _) => {
             base_spell_cost(face, costs, t.keyed_grants(), 0, 0, free).phyrexian()
         }
-        (_, Some(ability)) => face.ability(ability).cost().mana.phyrexian(),
+        (_, Some(ability)) => {
+            let source = entry.source().map(|o| o.slot);
+            super::own_mana_cost::of(s, t, source, face.ability(ability)).phyrexian()
+        }
         (_, None) => 0,
     }
 }
@@ -135,7 +138,7 @@ fn options<L: Layout>(
         StackItem::Spell { object, .. } => super::graveyard::life_owed(s, t, object),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => 0,
     };
-    for life in 0..=mana::life_symbols(s, t, c.player, symbols(t, entry, c.free())) {
+    for life in 0..=mana::life_symbols(s, t, c.player, symbols(s, t, entry, c.free())) {
         // The life a permission to cast it from a graveyard asks for is paid too.
         if owed > 0 && !life::can_pay(s, t, c.player, (2 * life).saturating_add(owed)) {
             break;
@@ -175,7 +178,7 @@ pub(super) fn decision<L: Layout>(
     let cost = total_cost(s, t, entry, c)?;
     let prompt = Prompt::new(Purpose::PhyrexianCost)
         .cost(cost.prompt_cost())
-        .most(u16::from(symbols(t, entry, c.free())));
+        .most(u16::from(symbols(s, t, entry, c.free())));
     Ok(Decision::options(
         c.player,
         DecisionKind::Mode,

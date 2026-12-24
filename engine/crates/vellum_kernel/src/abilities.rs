@@ -41,7 +41,7 @@ impl<L: Layout> State<L> {
     /// face up is that of its copiable values ([`State::copiable`]), so a face-down
     /// permanent has none of its hidden card's. An object in a zone other than the
     /// battlefield has no layer results, so it has every ability of its face and none
-    /// granted.
+    /// granted by them; what a resolved effect gave a card is [`State::card_grant`]'s.
     ///
     /// It costs what walking the face costs: with no permanent missing an ability, as most
     /// games go, the face's abilities come with no test each, after one test of a flag the
@@ -134,6 +134,7 @@ impl<L: Layout> State<L> {
             ObjectAbility::Granted(k) => self.granted_row(slot, k).is_some(),
             ObjectAbility::Merged(place, _) => self.has_merged(slot, place),
             ObjectAbility::Lent(row, _) => self.has_lent_row(slot, row),
+            ObjectAbility::CardGrant(k) => self.card_grant(slot, k).is_some(),
         }
     }
 
@@ -323,6 +324,9 @@ impl<L: Layout> State<L> {
             ObjectAbility::Granted(k) => self
                 .granted_row(slot, k)
                 .map_or(vellum_card::Words::NONE, |(_, row)| self.grant_words(row)),
+            // The ability is given to a card, whose text no effect changes, and it reads its
+            // own words as printed (see CR 612.3).
+            ObjectAbility::CardGrant(_) => vellum_card::Words::NONE,
             ObjectAbility::Lent(row, k) => self.lent_words(t, row, k),
         }
     }

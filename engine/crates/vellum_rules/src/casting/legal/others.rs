@@ -73,7 +73,7 @@ pub(super) fn granted<'a, L: Layout>(
             ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => {
                 crate::objects::designation::available(s, t, slot, a)
             }
-            ObjectAbility::Own(_) => false,
+            ObjectAbility::Own(_) | ObjectAbility::CardGrant(_) => false,
         })
         .map(|(ability, a)| (ability, Some(a)));
     printed.chain(others)

@@ -414,6 +414,7 @@ impl Ctx {
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
             CostPart::Granter(CostAction::Tap) => format!("tap {}", self.name),
             CostPart::Granter(_) => format!("exile {}", self.name),
+            CostPart::ItsManaCost => "pay its mana cost".to_owned(),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::Mill(1) => "mill a card".to_owned(),
             CostPart::Mill(n) => format!("mill {} cards", number(n)),

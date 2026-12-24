@@ -1,8 +1,9 @@
 //! End-to-end verification of every sourceless ability in [`CARDS`]: every room of every
 //! dungeon, every ability of every emblem, and every ability of every player designation.
 //!
-//! Dungeon rooms, emblems, and designations have no source object on the battlefield or stack,
-//! so resolving them calls [`Resolution::source`] with `None` and triggers the debug assertion
+//! Dungeon rooms and designations have no source object, and an emblem's is in the command
+//! zone. Resolving one of the first two calls [`Resolution::source`] with `None` and triggers the
+//! debug assertion
 //! in `Resolution::needed_source` if any instruction requires a source object. Generated card
 //! scenarios only venture into a dungeon once (reaching only its topmost room) and do not check
 //! coverage of created emblems or designations, so this test walks every room and exercises
@@ -63,6 +64,14 @@ static INSTANT: CardDef = vellum_card::definition::card(
         .abilities(&[Ability::spell().effect(&gain_life(you(), 1))])],
 );
 
+/// A zero-mana artifact, for an emblem that watches artifacts enter.
+static ARTIFACT: CardDef = vellum_card::definition::card(
+    "Sourceless Test Artifact",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ARTIFACT)],
+);
+
 /// A test game with the helper cards plus `extra`, started at P0's precombat main phase.
 struct Harness {
     table: GameTable,
@@ -78,7 +87,7 @@ impl Harness {
         extra_cards: &[&'static CardDef],
         sideboard: &[&'static str],
     ) -> Harness {
-        let mut all_cards = vec![&BASIC_LAND, &CREATURE, &INSTANT, driver];
+        let mut all_cards = vec![&BASIC_LAND, &CREATURE, &INSTANT, &ARTIFACT, driver];
         all_cards.extend_from_slice(extra_cards);
         let cards: &'static [&'static CardDef] = Box::leak(all_cards.into_boxed_slice());
         let card_table: &'static CardTable = Box::leak(Box::new(CardTable::new(cards)));
@@ -87,6 +96,7 @@ impl Harness {
                 (16, BASIC_LAND.name),
                 (16, CREATURE.name),
                 (8, INSTANT.name),
+                (4, ARTIFACT.name),
                 (12, driver.name),
             ]
             .into_boxed_slice(),
@@ -461,13 +471,14 @@ fn every_room_of_every_dungeon_resolves_without_a_source() {
 }
 
 #[test]
-fn every_emblem_ability_resolves_without_a_source() {
+fn every_emblem_ability_resolves() {
     let mut seen: BTreeSet<usize> = BTreeSet::new();
-    let mut emblems: Vec<&'static CardDef> = Vec::new();
+    // Each emblem with the tokens and emblems its card creates, among them any the emblem does.
+    let mut emblems: Vec<(&'static CardDef, &'static [&'static CardDef])> = Vec::new();
     for &card in CARDS.cards() {
         card.emblems(&mut |emblem| {
             if seen.insert(std::ptr::from_ref(emblem) as usize) {
-                emblems.push(emblem);
+                emblems.push((emblem, card.tokens));
             }
         });
     }
@@ -476,7 +487,7 @@ fn every_emblem_ability_resolves_without_a_source() {
         "CARDS should contain at least one emblem"
     );
 
-    for emblem in emblems {
+    for (emblem, creating) in emblems {
         let effect: &'static vellum_card::Effect = Box::leak(Box::new(get_emblem(you(), emblem)));
         let abilities: &'static [Ability] =
             Box::leak(vec![Ability::spell().effect(effect)].into_boxed_slice());
@@ -489,7 +500,6 @@ fn every_emblem_ability_resolves_without_a_source() {
             ]
             .into_boxed_slice(),
         );
-        let creating: &'static [&'static CardDef] = Box::leak(vec![emblem].into_boxed_slice());
         let driver: &'static CardDef = Box::leak(Box::new(
             vellum_card::definition::card("Sourceless Test Emblem", faces).creating(creating),
         ));
@@ -526,6 +536,8 @@ fn every_emblem_ability_resolves_without_a_source() {
 
         // Cast a spell to exercise cast triggers.
         harness.cast_and_resolve(Seat::P0, INSTANT.name, None);
+        // And an artifact, which enters.
+        harness.cast_and_resolve(Seat::P0, ARTIFACT.name, None);
 
         // Run through P0's combat, end step, cleanup, P1's turn (with combat damage to P0),
         // and P0's next upkeep/draw/main (exercising draw, step, and combat triggers).

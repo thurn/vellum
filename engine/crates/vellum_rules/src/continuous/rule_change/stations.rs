@@ -144,7 +144,8 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesColorWithThis
-        | Filter::SharesCreatureTypeWithThis => {
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities => {
             unreachable!("a filter the card table admits for a rule about stationing")
         }
     }

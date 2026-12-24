@@ -47,7 +47,8 @@ pub(super) fn check_grants<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(),
                         found_lent.push((card.index(), face.get(), index.number()));
                     }
                 }
-                ObjectAbility::Own(_) | ObjectAbility::Merged(..) => {}
+                ObjectAbility::Own(_) | ObjectAbility::Merged(..) | ObjectAbility::CardGrant(_) => {
+                }
             }
         }
         let grants_match = found.len() == expected.len()
@@ -295,7 +296,9 @@ fn lent_by_permanents<L: Layout>(
                     let number = vellum_card::FaceAbility::Grant(index).number();
                     out.push((grant.card.index(), face.get(), number));
                 }
-                ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => {}
+                ObjectAbility::Merged(..)
+                | ObjectAbility::Lent(..)
+                | ObjectAbility::CardGrant(_) => {}
             }
         }
     }

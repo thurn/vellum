@@ -155,6 +155,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ReplaceUntil { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
+        | Effect::GrantCardAbility(_)
         | Effect::ControlPlayer(..)
         | Effect::Wish { .. }
         | Effect::Delay { .. }

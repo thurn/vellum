@@ -797,6 +797,11 @@ vellum_card::bit_kinds! {
         /// so such an activation is checked against who chose, its resolution reads the value, and
         /// a state dealt for another player draws the choice anew ([`crate::Memo::SecretChoice`]).
         SecretChoices = 197,
+        /// An effect gives a card that is no permanent an activated ability
+        /// ([`vellum_card::Effect::GrantCardAbility`]), so the priority decision looks for such
+        /// cards, and an activation may cost its card's mana cost
+        /// ([`vellum_card::CostPart::ItsManaCost`]).
+        GivesCardAbilities = 198,
     }
     numbers below Capabilities::BITS;
 }

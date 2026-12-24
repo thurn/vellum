@@ -21,7 +21,7 @@ mod by_choice;
 pub mod combat_rules;
 mod control;
 pub(crate) mod control_changes;
-mod grants;
+pub(crate) mod grants;
 pub(crate) mod land_plays;
 pub mod layers;
 mod multiply;
@@ -643,7 +643,8 @@ pub fn change_rule_about<L: Layout>(
 /// token takes the token's X, which sizes it ([`sized_x`](crate::zones::tokens::sized_x)).
 /// What it copies is the first permanent `of` names, or a target an instruction before moved, as
 /// it last was on the battlefield (see [CR 608.2h]), as "Exile target creature. Shards you control
-/// become copies of it" does; with neither, nothing happens. The
+/// become copies of it" does, or a target card in exile, as "target creature card exiled with it"
+/// names one. With none of them, nothing happens. The
 /// exception at `except` of the resolving ability's face goes after the values it copies
 /// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
 /// copies.
@@ -660,19 +661,24 @@ pub(crate) fn become_copy_instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let mut originals = run.permanents(of);
     // An X/X token's size is one of its copiable values, so a copy of it has its X.
+    let of_object = |s: &crate::state::State<L>, slot: L::Slot| (s.copiable(slot), s.x_of(slot));
     let (mut values, x) = if let Some(original) = run.state().next_permanent(&mut originals) {
-        (
-            run.state().copiable(original.slot()),
-            run.state().x_of(original.slot()),
-        )
+        of_object(run.state(), original.slot())
     } else {
         let scene = run.scene();
-        let Some(moved) =
-            (scene.moved(of)).find_map(|known| known.copiable.map(|values| (values, known.x)))
-        else {
+        let moved =
+            (scene.moved(of)).find_map(|known| known.copiable.map(|values| (values, known.x)));
+        if let Some(moved) = moved {
+            moved
+        } else if matches!(of, Objects::Target(_)) {
+            let exiled = scene.objects(of) & run.state().in_zone(crate::state::Zone::Exile);
+            let Some(&card) = run.in_game_order(exiled)?.iter().next() else {
+                return Ok(Outcome::NOTHING);
+            };
+            of_object(run.state(), card)
+        } else {
             return Ok(Outcome::NOTHING);
-        };
-        moved
+        }
     };
     let attachment = bound::attachment(run, duration);
     let duration = lasting(duration, run.resolution().entry.controller());

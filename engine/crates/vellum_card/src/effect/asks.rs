@@ -181,6 +181,7 @@ impl Effect {
             | Effect::ChooseFor(_)
             | Effect::PutIntoLibrary { .. }
             | Effect::GainGraveyardCast { .. }
+            | Effect::GrantCardAbility(_)
             | Effect::PermitCast { .. }
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }
@@ -422,6 +423,7 @@ impl Effect {
             | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
+            | Effect::GrantCardAbility(_)
             | Effect::PermitCast { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

@@ -273,7 +273,7 @@ fn a_condition_the_layers_cannot_read_is_refused() {
             1,
         ),
         at_least(Amount::Times(2, &TIME_COUNTERS), 2),
-        Condition::Is(Objects::AttachedTo, Filter::Types(Types::CREATURE)),
+        Condition::Is(Objects::Pair, Filter::Types(Types::CREATURE)),
     ] {
         assert_eq!(
             applied(&spec(Objects::This, Some(condition))),

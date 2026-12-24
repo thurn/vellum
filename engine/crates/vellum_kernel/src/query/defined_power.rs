@@ -714,6 +714,7 @@ fn depends_on_you(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)

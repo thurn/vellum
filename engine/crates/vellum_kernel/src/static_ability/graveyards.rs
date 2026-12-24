@@ -168,6 +168,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)

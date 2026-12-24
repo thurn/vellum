@@ -219,6 +219,9 @@ impl<L: Layout> Policy<'_, L> {
                 ObjectAbility::Granted(_) | ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => {
                     0
                 }
+                // Worth what an activated ability printed on a graveyard card is: it costs
+                // the card there and no other.
+                ObjectAbility::CardGrant(_) => 15,
             },
             // A locked half does for its cost what casting it would have done.
             Opt::Unlock { slot, door } => self.cast(slot, door.face(), Castings::NONE),

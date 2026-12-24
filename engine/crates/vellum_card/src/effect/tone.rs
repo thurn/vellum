@@ -102,6 +102,7 @@ impl Effect {
             | Effect::Regenerate(objects)
             | Effect::Explore(objects)
             | Effect::GainGraveyardCast { objects, .. }
+            | Effect::GrantCardAbility(crate::effect::CardGrant { cards: objects, .. })
             | Effect::Earthbend {
                 target: objects, ..
             } => {
@@ -564,6 +565,7 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
     acc
 }
 
+#[allow(clippy::too_many_lines)] // One exhaustive match over what a rule change governs.
 fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
     let matches_obj = |objects: Objects| match target {
         Some(spec) => is_target_obj(objects, spec),
@@ -620,6 +622,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
+        | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::CastSpells(_)

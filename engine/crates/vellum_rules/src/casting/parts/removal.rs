@@ -37,6 +37,7 @@ pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::Behold(_)
+        | CostPart::ItsManaCost
         | CostPart::Granter(_) => None,
     }
 }

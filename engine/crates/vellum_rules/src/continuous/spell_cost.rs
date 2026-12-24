@@ -386,6 +386,7 @@ fn last_drop_in_filter(
         | Filter::EnchantedByYou
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

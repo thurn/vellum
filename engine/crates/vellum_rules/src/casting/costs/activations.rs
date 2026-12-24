@@ -8,6 +8,7 @@
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::{Ability, ManaCost};
+use crate::casting::own_mana_cost;
 use crate::continuous::ability_cost;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -25,7 +26,7 @@ pub(super) fn before_reductions<L: Layout>(
     c: &Casting<L>,
     a: &Ability,
 ) -> ManaCost<u64> {
-    let mut printed = a.cost().mana;
+    let mut printed = own_mana_cost::of(s, t, entry.source().map(|o| o.slot), a);
     if c.cost_choice().is_some() {
         printed = super::super::cost_choice::with_ability_choice(a.cost(), c, printed);
     }
@@ -257,7 +258,7 @@ fn changed_mana<L: Layout>(
     ability: &Ability,
     with: Option<(u64, u8)>,
 ) -> Result<ManaCost, Full> {
-    let mut cost = ability.cost().mana;
+    let mut cost = own_mana_cost::of(s, t, Some(slot), ability);
     if t.can(Capability::CostChoices) && ability.cost().pays_player_resources_or_chooses() {
         cost = super::super::cost_choice::least_ability_cost(s, t, player, slot, ability, cost);
     }

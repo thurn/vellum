@@ -1,0 +1,28 @@
+//! An ability an effect gives cards that are not permanents ([`CardGrant`]).
+
+use crate::effect::{Effect, Objects};
+use crate::index::GrantIx;
+
+/// "Target creature card in your graveyard gains embalm until end of turn"
+/// ([`Effect::GrantCardAbility`]): the cards, and the ability each gains, one of the face's
+/// [`crate::Face::grants`]. That is an activated ability that works in the graveyard, such as
+/// [`crate::Ability::embalm_for_its_mana_cost`]. The effect applies to no other object
+/// ([CR 611.2c]): "the set of objects it affects is determined when that continuous effect
+/// begins. After that point, the set won't change." So it ends as the card changes zones (see
+/// CR 400.7), or as the turn ends. Cursecloth Wrappings has it.
+///
+/// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CardGrant {
+    pub cards: Objects,
+    pub grant: GrantIx,
+}
+
+/// [`Effect::GrantCardAbility`]: "[cards] gain [the face's `index`th granted ability] until end
+/// of turn".
+pub const fn grant_card_ability(cards: Objects, index: u8) -> Effect {
+    Effect::GrantCardAbility(CardGrant {
+        cards,
+        grant: GrantIx::new(index),
+    })
+}

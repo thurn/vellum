@@ -285,6 +285,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
             | Filter::AttachedTo(_)
@@ -322,6 +323,13 @@ impl<L: Layout> SoFar<'_, '_, L> {
 impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
     fn is(&self, filter: Filter) -> bool {
         self.passes_at(filter, self.at)
+    }
+
+    fn host_is(&self, filter: Filter) -> bool {
+        let slot = self.s.battlefield()[self.at];
+        (self.s.object(slot).attached_to())
+            .and_then(|host| self.s.battlefield_position(host))
+            .is_some_and(|host| self.passes_at(filter, host))
     }
 
     fn tally(&self, players: crate::card::Players, tally: crate::card::Tally) -> i64 {

@@ -102,6 +102,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::Multicolored
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
+        | Filter::NoAbilities
         | Filter::Not(_)
         | Filter::AnyOf(_)
         | Filter::InZone(_)

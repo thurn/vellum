@@ -305,6 +305,8 @@ pub mod profile {
 }
 
 pub use bodies::{CustomBody, custom_body};
+pub use combat::cant_be_attacked;
+
 pub use casting::{
     Together, activation_mana, cast_payable, castable_from_exile, castable_from_graveyard,
     choosing_emerge_sacrifice, chosen_cost_being_paid, converge_x, cost_alternatives,

@@ -321,6 +321,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::Materials(_)
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::Behold(_)
+                | CostPart::ItsManaCost
                 | CostPart::Granter(_) => {
                     unreachable!("unsupported spell cost");
                 }

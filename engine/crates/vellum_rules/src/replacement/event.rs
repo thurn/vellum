@@ -664,6 +664,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if !sink.chosen.is_empty() {
         remember_chosen(s, sink)?;
     }
+    if !sink.exiled.is_empty() {
+        super::entry_choice::link_exiled(s, t, sink)?;
+    }
     if arrived.len() > 1 {
         layers::refresh(s, t, sink)?;
         crate::continuous::arrival_timestamps::order(s, t, arrived.as_slice())?;

@@ -5,7 +5,8 @@
 use vellum_kernel::stacks::{MAX_MULTIPLICITY, TokenMultiplicity as _};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use super::{attack_targets, class_of, declare_attacker, eligible_attackers};
+use super::unattackable::declared_targets;
+use super::{class_of, declare_attacker, eligible_attackers};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
@@ -45,7 +46,7 @@ pub(super) fn attack_all<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Result<(), Full> {
-    let single_target = attack_targets(s)?.len() == 1;
+    let single_target = declared_targets(s, t)?.len() == 1;
     let stacked = L::Multiplicity::SUPPORTED && s.multiplicity(slot) > 1;
     let expand_class = single_target
         && !t.can(crate::table::Capability::CombatRequirements)

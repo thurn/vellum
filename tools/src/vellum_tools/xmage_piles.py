@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import Json, Unsupported
 from .xmage_java import java_string
 
@@ -14,6 +15,11 @@ if TYPE_CHECKING:
 
 # `Purpose::SEARCH_HAND_GRAVEYARD` and `Purpose::SEARCH_ALL`, of a search of three zones.
 SEARCH_HAND_GRAVEYARD, SEARCH_ALL = 3, 4
+
+
+# "You may search your library and/or graveyard" of an XMage class that only writes the "may": its
+# effect asks of each zone in turn, and nothing before that.
+SEARCHES_WITHOUT_MAY = "SearchLibraryGraveyardPutInHandEffect(filter, false, true)"
 
 
 def answered(
@@ -28,6 +34,15 @@ def answered(
     left to queue."""
     pick = cast(Json, action["pick"])
     card = cast("str | None", pick.get("card"))
+    if (
+        purpose == "may-search"
+        and p.stack
+        and xmage_classes.uses(cast(str, p.stack[-1]["name"]), SEARCHES_WITHOUT_MAY)
+    ):
+        if pick["pick"] == "No":
+            exporter.emit(f"setChoice({who}, false);")
+            exporter.emit(f"setChoice({who}, false);")
+        return True
     if purpose == "search-zone" and pick["pick"] == "Number":
         # XMage's `SearchLibraryGraveyardPutInHandEffect` asks whether to search the library,
         # and then, if nothing was found there, whether to search the graveyard.
@@ -70,6 +85,9 @@ def answered(
         zone, exporter.searching_zones = exporter.searching_zones, None
         if zone != 1 and card is not None:
             exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+            return True
+        if zone == 1 and card is not None:
+            exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
             return True
         if zone == 0:
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")

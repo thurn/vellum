@@ -172,6 +172,7 @@ impl<L: Layout> Relayout for Payload<L> {
                 slot: slot(source.slot),
                 incarnation: source.incarnation,
             }),
+            Payload::CardAbility(grant) => Payload::CardAbility(grant),
             Payload::Prevent(Shield {
                 limit,
                 scope,
@@ -314,6 +315,7 @@ impl<L: Layout> State<L> {
                 | Payload::EntersWith(..)
                 | Payload::Replacing(_)
                 | Payload::DamageSource(_)
+                | Payload::CardAbility(..)
                 | Payload::Mana(_) => None,
             })
     }

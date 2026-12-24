@@ -118,10 +118,10 @@ impl CardDef {
                 && face.types.0 & crate::Types::DUNGEON.0 == 0;
             let abilities = both(
                 both(casting::check_casting(face), face_generic_x(face)),
-                check_abilities(face, face.abilities, has_source),
+                check_abilities(face, face.abilities, Source::of_ability(has_source)),
             );
             let grants = both(
-                check_abilities(face, face.grants, true),
+                check_abilities(face, face.grants, Source::Object),
                 both(check_excepts(face), check_granted_riders(face.grants)),
             );
             let rules = both(casting::conditions(face, has_source), flanking::face(face));
@@ -158,7 +158,7 @@ const fn check_excepts(face: &Face) -> Checked {
     Ok(())
 }
 
-const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -> Checked {
+const fn check_abilities(face: &Face, abilities: &[Ability], source: Source) -> Checked {
     if let Err(malformed) = both(check_rooms(face, abilities), choices::revealed(abilities)) {
         return Err(malformed);
     }
@@ -169,7 +169,11 @@ const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -
             ability: &abilities[i],
             for_a_player: abilities[i].replaces_draws(),
             for_an_object: false,
-            source: Source::of_ability(has_source && abilities[i].room_of().is_none()),
+            source: if abilities[i].room_of().is_none() {
+                source
+            } else {
+                Source::None
+            },
             moved: Moved::NONE,
         };
         if let Err(malformed) = both(scope.ability(), distinct::ability(&abilities[i])) {
@@ -256,14 +260,15 @@ const fn is_reflexive(abilities: &[Ability], ix: crate::AbilityIx) -> bool {
         )
 }
 
-/// Checks every own ability on every face of `emblem` with no source object: an emblem sits
-/// in the command zone and has no source ([`Malformed::NeedsSource`]). Its `face.grants` are
-/// granted to permanents, which do have a source, and are already checked by `emblem.check()`.
+/// Checks every own ability on every face of `emblem`, whose source is the emblem: an object in
+/// the command zone, which can deal damage but does nothing else a permanent does
+/// ([`Malformed::NeedsSource`]). Its `face.grants` are granted to permanents, and are already
+/// checked by `emblem.check()`.
 const fn check_emblem(emblem: &CardDef) -> Checked {
     let mut i = 0;
     while i < emblem.faces.len() {
         let face = &emblem.faces[i];
-        if let Err(malformed) = check_abilities(face, face.abilities, false) {
+        if let Err(malformed) = check_abilities(face, face.abilities, Source::Emblem) {
             return Err(malformed);
         }
         i += 1;
@@ -274,9 +279,13 @@ const fn check_emblem(emblem: &CardDef) -> Checked {
 /// What a condition can know about the object it belongs to.
 #[derive(Clone, Copy)]
 enum Source {
-    /// Dungeon rooms, emblems and designations have no source object.
+    /// Dungeon rooms and designations have no source object.
     None,
     Object,
+    /// An emblem in the command zone (see
+    /// [CR 114.1](https://yawgatog.com/resources/magic-rules/#R1141)): an object with no
+    /// characteristics but its abilities.
+    Emblem,
     /// The proposed spell has no targets, payments or battlefield state yet.
     ProposedSpell,
 }

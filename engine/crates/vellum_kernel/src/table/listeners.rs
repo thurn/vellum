@@ -4,7 +4,9 @@
 //!
 //! Implements: none. Indexes each game's triggered abilities by event kind and zone.
 
-use vellum_card::{AbilityIx, AbilityKind, CardDef, CounterKind, Face, FaceIx, GrantIx, ZoneSet};
+use vellum_card::{
+    AbilityIx, AbilityKind, Behavior, CardDef, CounterKind, Effect, Face, FaceIx, GrantIx, ZoneSet,
+};
 
 use super::{GameTable, TableError};
 use crate::event::{EventKind, Listens};
@@ -269,12 +271,30 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
                 || ((ability.kind() == AbilityKind::Triggered
                     || listener::changes_ability_costs(ability))
                     && listener::given_by_exception(f, i))
+                || given_to_cards(f, i)
         })
     };
     if def.faces.iter().map(|f| f.grants.len()).sum::<usize>() > 128 || !faces.all(read) {
         return Err(TableError::Granted { card });
     }
     Ok(())
+}
+
+/// Whether `face` gives the granted ability `grant` to cards in a graveyard
+/// ([`Effect::GrantCardAbility`]), and it is one the graveyard's activations offer
+/// ([`crate::State::card_grant`]).
+fn given_to_cards(face: &Face, grant: usize) -> bool {
+    let ability = &face.grants[grant];
+    ability.kind() == AbilityKind::Activated
+        && ability.zones() == vellum_card::ZoneSet::GRAVEYARD
+        && (face.abilities.iter()).any(|giver| {
+            let Behavior::Data(effect) = giver.body() else {
+                return false;
+            };
+            effect.any(&|effect| {
+                matches!(effect, Effect::GrantCardAbility(given) if given.grant.index() == grant)
+            })
+        })
 }
 
 /// Whether every continuous effect of `face` that grants its ability at `grant` grants it to the

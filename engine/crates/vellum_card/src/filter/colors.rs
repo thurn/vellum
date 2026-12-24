@@ -75,6 +75,7 @@ impl Filter {
             | Filter::EnchantedByYou
             | Filter::Multicolored
             | Filter::SharesCreatureTypeWithThis
+            | Filter::NoAbilities
             | Filter::InZone(_) => false,
         }
     }

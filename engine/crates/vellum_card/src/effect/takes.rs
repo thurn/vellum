@@ -174,6 +174,7 @@ impl Effect {
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::GainGraveyardCast { .. }
+            | Effect::GrantCardAbility(_)
             | Effect::PermitCast { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)

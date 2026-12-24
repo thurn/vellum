@@ -458,6 +458,15 @@ pub enum Filter {
     ///
     /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
     Modal,
+    /// Has no abilities: "a creature card with no abilities". A permanent is read after the
+    /// layers, so one that lost its abilities has none and one that was given flying has one. A
+    /// quality an effect states is no ability ([CR 113.12]): "A Runeclaw Bear enchanted by an
+    /// Aura that says “Enchanted creature is red” or “Enchanted creature can’t be blocked” would
+    /// get +2/+2." A card elsewhere also has the ways its text gives to cast it, such as kicker,
+    /// and what an effect gives it there. Fang-Druid Summoner and Rise from the Wreck.
+    ///
+    /// [CR 113.12]: https://yawgatog.com/resources/magic-rules/#R11312
+    NoAbilities,
 }
 
 mod cast;

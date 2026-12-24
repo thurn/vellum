@@ -2,6 +2,12 @@
 
 mod discover;
 
+mod of_itself;
+pub use of_itself::{
+    ATTACHED_CANT_BE_TURNED_FACE_UP, CANT_BE_ATTACKED, CANT_BE_SACRIFICED, KEEPS_DAMAGE,
+    MAY_STAY_TAPPED,
+};
+
 use crate::continuous::{Replacement, Rewrite};
 use crate::effect::build::{
     choose, exists, its_controller, permanents, return_to_hand, sequence, unless_pays,
@@ -435,39 +441,6 @@ pub const fn blocked_by(attackers: Objects, by: BlockedBy) -> RuleChange {
         when: When::AsUsual,
     }
 }
-
-/// "You may choose not to untap this artifact during your untap step.": the rule change of
-/// Amber Prison, Rubinia Soulsinger, Rust Tick and Old Man of the Sea, a static ability of
-/// the permanent itself ([`When::Optionally`]).
-pub const MAY_STAY_TAPPED: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::UntapInUntapStep(Objects::This),
-    when: When::Optionally,
-};
-
-/// "Damage isn't removed from this creature during cleanup steps.": the rule change of Ancient
-/// Adamantoise ([`Governed::RemoveDamageInCleanup`]), a static ability of the permanent itself.
-pub const KEEPS_DAMAGE: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::RemoveDamageInCleanup(Objects::This),
-    when: When::Never,
-};
-
-/// "This token can't be sacrificed.": the rule change Zurgo, Thunder's Decree gives tokens
-/// ([`Governed::BeSacrificed`]), a static ability of the permanent itself.
-pub const CANT_BE_SACRIFICED: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::BeSacrificed(Objects::This),
-    when: When::Never,
-};
-
-/// "As long as enchanted creature is face down, it can't be turned face up."
-/// ([`Governed::TurnFaceUp`]): Unable to Scream's.
-pub const ATTACHED_CANT_BE_TURNED_FACE_UP: RuleChange = RuleChange {
-    players: Players::You,
-    what: Governed::TurnFaceUp(Objects::AttachedTo),
-    when: When::Never,
-};
 
 /// "[Players] can't gain life [duration]" from a resolving spell or ability: Skullcrack's
 /// "Players can't gain life this turn" ([`Duration::EndOfTurn`]), and Stigma Lasher's and

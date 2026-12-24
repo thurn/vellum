@@ -326,6 +326,7 @@ impl Effect {
             | Effect::TurnFaceDown(objects)
             | Effect::Reveal(objects)
             | Effect::GainGraveyardCast { objects, .. }
+            | Effect::GrantCardAbility(crate::effect::CardGrant { cards: objects, .. })
             | Effect::PutIntoLibrary { objects, .. }
             | Effect::Explore(objects)
             | Effect::Mutate(objects)

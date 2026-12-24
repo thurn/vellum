@@ -216,6 +216,9 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                     | Capability::GivesHarmonize.bit(),
             );
         }
+        if let Effect::GrantCardAbility(_) = instruction {
+            walked.set(walked.get() | Capability::GivesCardAbilities.bit());
+        }
         if let Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_)) = instruction {
             walked.set(walked.get() | Capability::GivesSuspend.bit());
         }

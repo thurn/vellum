@@ -32,6 +32,8 @@ pub struct AbilityKey {
 impl AbilityKey {
     /// The kind byte of an ability granted by another object.
     const GRANTED: u8 = 1;
+    /// The kind byte of an ability an effect gave a card that is no permanent.
+    const CARD_GRANT: u8 = 2;
     /// The kind bit of an ability of a card under a merged permanent; its place in the pile
     /// takes the low six bits.
     const MERGED: u8 = 0x40;
@@ -70,7 +72,11 @@ impl AbilityKey {
             ObjectAbility::Merged(place, i) => {
                 (place.wrapping_add(1).wrapping_mul(16)).wrapping_add(i.get()) & 0x3f
             }
-            ObjectAbility::Granted(k) | ObjectAbility::Lent(_, k) => 0x40 | (k & 0x3f),
+            // Only a permanent lends an ability it was granted, and no permanent has one that an
+            // effect gave to a card ([`ObjectAbility::CardGrant`]).
+            ObjectAbility::Granted(k) | ObjectAbility::Lent(_, k) | ObjectAbility::CardGrant(k) => {
+                0x40 | (k & 0x3f)
+            }
         };
         AbilityKey {
             kind: Self::LENT | number,
@@ -92,6 +98,7 @@ impl AbilityKey {
                 debug_assert!(row < Self::LENT, "at most 128 rows of lent abilities");
                 (Self::LENT | (row & (Self::LENT - 1)), k)
             }
+            ObjectAbility::CardGrant(k) => (Self::CARD_GRANT, k),
         };
         AbilityKey { kind, index }
     }

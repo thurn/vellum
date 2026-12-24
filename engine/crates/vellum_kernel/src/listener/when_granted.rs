@@ -82,8 +82,10 @@ fn rule_of_its_own(ability: &Ability) -> bool {
     let of_this = ability.rule().is_some_and(|rule| {
         rule.what.about() == Some(Objects::This)
             && RuleKind::of(rule).is_ok_and(|kind| {
-                matches!(kind, RuleKind::CantBeSacrificed | RuleKind::UmbraArmor)
-                    || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)
+                matches!(
+                    kind,
+                    RuleKind::CantBeSacrificed | RuleKind::CantBeAttacked | RuleKind::UmbraArmor
+                ) || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)
             })
     });
     of_this && ability.layer().is_none() && ability.replacement().is_none()

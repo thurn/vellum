@@ -18,7 +18,7 @@ use crate::ids::Zone;
 mod counters;
 mod happening;
 pub(super) use happening::replacement_destination;
-use happening::shuffled_instead;
+use happening::{card_type_among, shuffled_instead};
 
 /// Whether `filter` asks for a basic land type
 /// ([CR 305.6](https://yawgatog.com/resources/magic-rules/#R3056)): "The basic land types are
@@ -114,6 +114,14 @@ impl Ctx {
                     ..
                 },
             ) => self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Amplify, per),
+            (
+                _,
+                Rewrite::ForEach {
+                    action: crate::EntryAction::ExileFromGraveyard,
+                    per,
+                    filter,
+                },
+            ) => self.exiled_as_it_enters(&this, per, *filter),
             (_, Rewrite::Tribute(n)) => {
                 self.entry_choice_clauses(&this, crate::ability::EntryKeyword::Tribute, n)
             }
@@ -805,16 +813,5 @@ impl Count {
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),
         }
-    }
-}
-
-/// The card types a choice of one offers: "a card type other than creature", or "a card type"
-/// of a filter that leaves out none in those words.
-fn card_type_among(among: &Filter) -> String {
-    if let Filter::Not(&Filter::Types(types)) = *among {
-        let left_out = super::words::types(types).join(" or ");
-        format!("a card type other than {left_out}")
-    } else {
-        "a card type".to_owned()
     }
 }

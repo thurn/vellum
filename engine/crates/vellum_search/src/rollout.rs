@@ -51,6 +51,7 @@ use std::cell::Cell;
 
 use vellum_engine::card::{Place, Purpose};
 use vellum_engine::layout::Queue;
+use vellum_engine::state::Pending;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Seat, Small,
     UnsignedNumber as _, Zone,
@@ -444,6 +445,11 @@ fn up_to<L: Layout>(
         d.prompt.purpose,
         Purpose::ExileCost | Purpose::ExileOtherCost
     ) {
+        if !matches!(obs.shown().pending(), Pending::Casting(_)) {
+            // "As Mimeoplasm enters, exile up to X creature cards from your graveyard": each
+            // card is worth the counters it brings, the best first.
+            return Some(1 + p.in_hand(slot).max(0));
+        }
         // Cards exiled for "any number of cards with N card types among them": until there are
         // enough, the least valuable card that adds a type; then the end, which scores 0, so
         // nothing more is exiled than the cost needs.

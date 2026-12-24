@@ -6,9 +6,12 @@ use vellum_card::{CardDef, Players};
 
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::ids::Seat;
+use crate::ids::{Seat, SlotId as _};
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::state::Zone;
+
+use super::tokens::reclaim_token_slots;
 
 /// Gives a player the emblem that is the game-table card `card`
 /// ([CR 114.2](https://yawgatog.com/resources/magic-rules/#R1142)): "'[Player] gets an
@@ -16,6 +19,10 @@ use crate::layout::Layout;
 /// command zone. The emblem is both owned and controlled by that player."
 #[inline]
 pub fn create<L: Layout>(game: &mut Game<'_, L>, player: Seat, card: L::Card) -> Result<(), Full> {
+    if !L::Slot::pool().any(|slot| game.state.object(slot).zone() == Zone::Nowhere) {
+        // The emblem's object takes a slot of the pool the tokens share.
+        reclaim_token_slots(game.state, game.table, game.sink)?;
+    }
     game.state.add_emblem(player, card)
 }
 

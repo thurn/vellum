@@ -171,6 +171,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::TurnFaceUp(_)
         | Governed::IgnoreHexproof(_)
         | Governed::TriggerWard(_)
+        | Governed::BeAttacked(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => Err(Unchecked::Rule),
     }

@@ -15,6 +15,7 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::lock_activation_changes;
+use super::super::own_mana_cost;
 use super::super::parts;
 use super::super::phyrexian;
 use super::super::timing::activated;
@@ -76,11 +77,12 @@ pub(crate) fn begin_activate<L: Layout>(
         }),
         Some(captured),
     )?;
-    let step = if a.cost().announces_x() {
+    let mana = own_mana_cost::of(s, t, Some(slot), a);
+    let step = if a.cost().announces_x() || mana.x > 0 {
         CastStep::X
     } else if t.can(Capability::XTargets) && a.takes_x_from_cost() {
         CastStep::Reduced
-    } else if t.can(Capability::Phyrexian) && a.cost().mana.phyrexian() > 0 {
+    } else if t.can(Capability::Phyrexian) && mana.phyrexian() > 0 {
         CastStep::Phyrexian
     } else if a.modes().is_some() {
         // A modal ability's modes are chosen before its targets (see CR 700.2a).
@@ -120,7 +122,10 @@ pub(in crate::casting) fn granter<L: Layout>(
         ObjectAbility::Granted(k) => s.granted_row(slot, k)?.1,
         // One that another effect gave the permanent that lends it.
         ObjectAbility::Lent(..) => s.lent_grant(t, ability)?,
-        ObjectAbility::Own(_) | ObjectAbility::Merged(..) => return None,
+        // An effect that gives a card an ability names no permanent as its granter.
+        ObjectAbility::Own(_) | ObjectAbility::Merged(..) | ObjectAbility::CardGrant(_) => {
+            return None;
+        }
     };
     match row.source {
         GrantSource::Permanent(granter) => Some(s.object_ref(granter)),

@@ -549,6 +549,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::GainGraveyardCast { objects, keyword } => {
                 flashback::instruction(self, objects, keyword)?
             }
+            Effect::GrantCardAbility(grant) => {
+                crate::continuous::grants::card_ability_instruction(self, grant)?
+            }
             Effect::PermitCast {
                 player,
                 cards,

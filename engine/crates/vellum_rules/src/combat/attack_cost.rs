@@ -96,7 +96,7 @@ impl<L: Layout> AttackCosts<L> {
         }
         Ok(Some(AttackCosts {
             per,
-            walker: controls_planeswalker(s, defending),
+            walker: controls_planeswalker(s, t, defending),
             declared: None,
             funds: Funds::of(s, t, s.turn().active())?,
         }))
@@ -109,7 +109,7 @@ impl<L: Layout> AttackCosts<L> {
         let mut walker = false;
         for player in s.defending_players().in_seat_order() {
             let cost = attack_cost(s, t, player)?;
-            walker |= cost.is_zero() || controls_planeswalker(s, player);
+            walker |= cost.is_zero() || controls_planeswalker(s, t, player);
             if cost.mana_value() > dearest.mana_value() {
                 dearest = cost;
             }
@@ -232,11 +232,13 @@ fn defending<L: Layout>(s: &State<L>) -> Option<Seat> {
     s.players_in_turn_order(s.defending_players()).next()
 }
 
-/// Whether `player` controls a planeswalker or protects a battle, which creatures may attack
-/// instead of them ([`super::attack_targets`]).
-fn controls_planeswalker<L: Layout>(s: &State<L>, player: Seat) -> bool {
+/// Whether `player` controls a planeswalker that can be attacked, or protects a battle, which
+/// creatures may attack instead of them ([`super::attack_targets`]).
+fn controls_planeswalker<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     s.permanents_with_derived().any(|(slot, d)| {
-        (d.controller == player && d.types.contains(Types::PLANESWALKER))
+        (d.controller == player
+            && d.types.contains(Types::PLANESWALKER)
+            && !super::cant_be_attacked(s, t, slot))
             || (d.types.contains(Types::BATTLE) && s.protector(slot) == Some(player))
     })
 }

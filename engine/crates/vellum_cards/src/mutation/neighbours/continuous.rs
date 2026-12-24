@@ -455,7 +455,9 @@ fn for_each_rewrite(
         .collect();
     let scope = match action {
         vellum_card::EntryAction::Sacrifice => targets::Scope::Battlefield,
-        vellum_card::EntryAction::RevealFromHand => targets::Scope::Card,
+        vellum_card::EntryAction::RevealFromHand | vellum_card::EntryAction::ExileFromGraveyard => {
+            targets::Scope::Card
+        }
     };
     out.extend(
         targets::filters_in(*filter, scope)
@@ -560,6 +562,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::TurnFaceUp(o) => objects_of(o, G::TurnFaceUp),
         G::IgnoreHexproof(o) => objects_of(o, G::IgnoreHexproof),
         G::TriggerWard(o) => objects_of(o, G::TriggerWard),
+        G::BeAttacked(o) => objects_of(o, G::BeAttacked),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),
         G::CrewsWith { creatures, by } => assigns::crewing_neighbours(creatures, by),
         G::UntapDuringUntapStepOf { objects, players } => objects_of(objects, |objects| {

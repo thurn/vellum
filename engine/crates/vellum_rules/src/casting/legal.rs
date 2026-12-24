@@ -31,6 +31,7 @@ use super::{convoke, waterbend};
 use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time};
 
 mod activation;
+mod card_grants;
 mod cast_condition;
 mod castable;
 mod copies;
@@ -40,6 +41,8 @@ pub(super) mod granted;
 mod library_top;
 mod others;
 mod payment;
+mod phyrexian;
+pub use phyrexian::phyrexian_least_life;
 mod preparation;
 mod reduced_cost;
 mod refusal;
@@ -642,65 +645,6 @@ pub fn miracle_payable<L: Layout>(
     let from = From::resolution(crate::card::CastTerms::PLAIN, only);
     let found = cast_options::<L, false, false>(s, t, &now, Bitboard::single(slot), from, &mut out);
     found.is_err() || now.complete().is_err() || !out.is_empty()
-}
-
-/// The least life `player` must pay for Phyrexian mana symbols to take `option` (a cast or an
-/// activation) with the mana they have now (see CR 107.4f). Reads only `player`'s own mana,
-/// life and the card's cost, which `player` may see.
-#[cold]
-#[inline(never)]
-pub fn phyrexian_least_life<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    option: Opt<L>,
-) -> u8 {
-    if !t.can(Capability::Phyrexian) {
-        return 0;
-    }
-    match option {
-        Opt::Cast { slot, face, costs } => {
-            let mut ways = Ways::of(s, t, player, slot, From::Priority);
-            if ways.on_adventure && face == FaceIx::BACK {
-                ways = ways.back(s, t, player, slot);
-            }
-            let free = costs.is_free() || ways.free;
-            let now = Situation::<L, false>::of(player);
-            phyrexian_cast_symbols(s, t, &now, slot, face, costs, ways.increase, free, None, 0)
-                .map_or(0, |symbols| 2 * symbols)
-        }
-        Opt::Activate { slot, ability } => {
-            activation::phyrexian_activation_life(s, t, player, slot, ability)
-        }
-        Opt::Pass
-        | Opt::PlayLand(_)
-        | Opt::Play
-        | Opt::Draw
-        | Opt::Keep
-        | Opt::Mulligan
-        | Opt::Trigger(_)
-        | Opt::Yes
-        | Opt::No
-        | Opt::Done
-        | Opt::Attack { .. }
-        | Opt::AttackAll(_)
-        | Opt::Defender(_)
-        | Opt::AttackPlayer(_)
-        | Opt::Block(_)
-        | Opt::Lethal(_)
-        | Opt::Mana { .. }
-        | Opt::Pool(_)
-        | Opt::Number(_)
-        | Opt::Plan(_)
-        | Opt::Player(_)
-        | Opt::Ability(_)
-        | Opt::Object(_)
-        | Opt::TurnFaceUp(_)
-        | Opt::Unlock { .. }
-        | Opt::Companion
-        | Opt::ConvokeHybrid { .. }
-        | Opt::FreeMulligan => 0,
-    }
 }
 
 /// Appends the spells and abilities a player may cast or activate, none while a spell with

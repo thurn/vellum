@@ -598,8 +598,9 @@ pub enum Effect {
         objects: Objects,
         keyword: GraveyardKeyword,
     },
-    /// "[Player] may cast [cards] [duration]" on `terms`: a permission about each card where it
-    /// is, whose rules are on the docs of `build::permit_cast`.
+    /// "[Cards] gain [ability] until end of turn", of cards that aren't permanents.
+    GrantCardAbility(super::CardGrant),
+    /// "[Player] may cast [cards] [duration]" on `terms`, as `build::permit_cast` explains.
     PermitCast {
         player: Players,
         cards: Objects,

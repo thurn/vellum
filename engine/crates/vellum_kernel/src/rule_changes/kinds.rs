@@ -79,6 +79,7 @@ impl RuleKind {
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
                 | RuleKind::AttacksOthers
+                | RuleKind::CantBeAttacked
         )
     }
 
@@ -103,13 +104,14 @@ impl RuleKind {
     /// Whether a resolving effect may start a change of this kind about a permanent
     /// ([`RuleKind::OF_A_CREATURE_IN_COMBAT`], [`RuleKind::CantAttack`],
     /// [`RuleKind::CantBlock`], and [`RuleKind::StaysTapped`], which the untap step reads of
-    /// each permanent).
+    /// each permanent). "Can't be attacked" is read of the planeswalker's own abilities alone, so
+    /// only a static ability makes it.
     #[inline]
     pub(super) const fn started_on_a_permanent(self) -> bool {
         matches!(
             self,
             RuleKind::CantAttack | RuleKind::CantBlock | RuleKind::StaysTapped
-        ) || (self.is_combat() && !self.of_players())
+        ) || (self.is_combat() && !self.of_players() && !matches!(self, RuleKind::CantBeAttacked))
     }
 
     /// Whether a change of this kind reads the permanent that makes it: a value it chose as it

@@ -195,7 +195,10 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::Granter(CostAction::Tap) => {
             vec![("exile".to_owned(), CostPart::exile_granter())]
         }
-        CostPart::This(_) | CostPart::DiscardHand | CostPart::Granter(_) => Vec::new(),
+        CostPart::This(_)
+        | CostPart::ItsManaCost
+        | CostPart::DiscardHand
+        | CostPart::Granter(_) => Vec::new(),
         CostPart::DiscardAtRandom(n) => unsigned(n)
             .filter(|&n| n > 0)
             .map(|n| (n.to_string(), CostPart::DiscardAtRandom(n)))

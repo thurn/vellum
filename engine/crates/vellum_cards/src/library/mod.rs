@@ -21,6 +21,7 @@ pub mod behold_and_anchors;
 pub mod bending;
 pub mod blighted_lands;
 pub mod block_triggers;
+mod cant_be_attacked;
 pub mod cast_memory;
 pub mod casting;
 pub mod choices;
@@ -65,6 +66,7 @@ pub mod equip_costs;
 pub mod exempted;
 pub mod exhaust;
 pub mod exiled_and_returned;
+mod exiled_as_it_enters;
 pub mod exiled_by_type;
 pub mod expend;
 mod extended_instructions;
@@ -74,6 +76,7 @@ pub mod first_time;
 pub mod forage;
 pub mod gains_and_surcharges;
 pub mod gift_targets;
+mod given_embalm;
 pub mod given_rules;
 pub mod granted_storm;
 pub mod instructions;
@@ -103,6 +106,7 @@ pub mod modified;
 pub mod mounted;
 pub mod multiplayer;
 pub mod names_and_origins;
+mod no_abilities;
 pub mod odd_costs;
 pub mod one_event;
 pub mod one_object;
@@ -250,6 +254,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
     extended_instructions::BY_CARD,
+    exiled_as_it_enters::BY_CARD,
     exiled_by_type::BY_CARD,
     expend::BY_CARD,
     face_down::BY_CARD,
@@ -258,6 +263,8 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     first_time::BY_CARD,
     forage::BY_CARD,
     gift_targets::BY_CARD,
+    cant_be_attacked::BY_CARD,
+    given_embalm::BY_CARD,
     given_rules::BY_CARD,
     gains_and_surcharges::BY_CARD,
     granted_storm::BY_CARD,
@@ -283,6 +290,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     mounted::BY_CARD,
     multiplayer::BY_CARD,
     names_and_origins::BY_CARD,
+    no_abilities::BY_CARD,
     one_object::BY_CARD,
     own_costs::BY_CARD,
     paid::BY_CARD,

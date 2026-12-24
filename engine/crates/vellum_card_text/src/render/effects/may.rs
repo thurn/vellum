@@ -50,6 +50,12 @@ impl Ctx {
             [CostPart::PayCountersFor(kind, amount)] => {
                 (("pay", "pays"), self.counters_for(*kind, **amount))
             }
+            // "You may sacrifice an artifact or discard a card".
+            [CostPart::OneOf(_)] if player == Players::You => {
+                self.may = false;
+                let costs = self.cost_actions(cost).concat();
+                return vec![format!("you may {costs}")];
+            }
             _ => (("pay", "pays"), super::super::costs::paid(cost)),
         };
         vec![self.clause(player, verb, |_| what)]

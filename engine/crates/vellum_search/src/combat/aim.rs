@@ -30,7 +30,7 @@ impl<L: Layout> Aim<L> {
 
 impl<L: Layout, J: Judgments<L>> Sim<'_, L, J> {
     /// What an attacker could attack: the players weighed, then each planeswalker a defending
-    /// player controls. With one defending player, that player. With several, the first in
+    /// player controls that can be attacked. With one defending player, that player. With several, the first in
     /// turn order whose life `attackers` deal all together, if any, then the one who threatens
     /// most ([`crate::threat::leader`]), if that is another.
     pub(super) fn defenders(&self, s: &State<L>, attackers: &[L::Slot]) -> Vec<Aim<L>> {
@@ -47,6 +47,7 @@ impl<L: Layout, J: Judgments<L>> Sim<'_, L, J> {
                     s.controller(w) != self.me
                         && defending.contains(s.controller(w))
                         && s.derived(w).types.intersects(Types::PLANESWALKER)
+                        && !vellum_engine::cant_be_attacked(s, self.t, w)
                 })
                 .map(Aim::Walker),
         );

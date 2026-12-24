@@ -116,6 +116,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::Damage(_)
                 | Payload::Replacing(_)
                 | Payload::DamageSource(_)
+                | Payload::CardAbility(_)
                 | Payload::Mana(_) => {}
             }
         }

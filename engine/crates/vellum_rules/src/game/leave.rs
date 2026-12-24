@@ -126,6 +126,8 @@ pub(crate) fn leave<L: Layout>(
         owned |= s.zone(ZoneKey::Of(player, zone));
     }
     owned |= unstack(s, t, sink, |s, slot| s.object(slot).owner() == Some(player))?;
+    // Their emblems have no event to report: nothing else can see an emblem leave.
+    s.remove_emblems(player)?;
     // A phased-out permanent is in no battlefield list. See [CR 702.26k]: "Phased-out
     // permanents owned by a player who leaves the game also leave the game."
     //

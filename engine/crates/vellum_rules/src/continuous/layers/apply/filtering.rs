@@ -116,17 +116,9 @@ pub(super) fn passes<L: Layout>(
         // The card table admits it only in an effect that begins in layer 7, once layer 6 has
         // given and taken every keyword (see CR 613.1f).
         Filter::Keywords(keywords) => d.keywords.matches(keywords),
-        // "Each Aura and Equipment attached to it": to the host of the permanent with the
-        // ability, or to that permanent itself. An emblem's ability has neither.
-        Filter::AttachedTo(objects) => by.at.is_some_and(|at| {
-            let source = s.battlefield()[at];
-            let host = if matches!(objects, vellum_card::Objects::This) {
-                Some(source)
-            } else {
-                s.object(source).attached_to()
-            };
-            host.is_some() && s.object(s.battlefield()[i]).attached_to() == host
-        }),
+        // Admitted only where a keyword is, for the same reason.
+        Filter::NoAbilities => s.row_has_no_abilities(t, s.battlefield()[i], d),
+        Filter::AttachedTo(objects) => shares_host(s, *objects, i, by),
         // "Yuna and enchantment creatures you control": the permanent with the ability.
         Filter::OneOf(vellum_card::Objects::This) => by.at == Some(i),
         Filter::Not(filter) => !passes(s, t, *filter, i, by),
@@ -159,6 +151,26 @@ pub(super) fn passes<L: Layout>(
             unreachable!("the card table refuses a filter the layers cannot read")
         }
     }
+}
+
+/// Whether the permanent at battlefield position `i` is attached to `objects`, as "Each Aura and
+/// Equipment attached to it" asks: to the host of the permanent with the ability, or to that
+/// permanent itself. An emblem's ability has neither.
+fn shares_host<L: Layout>(
+    s: &Rederive<'_, L>,
+    objects: vellum_card::Objects,
+    i: usize,
+    by: Reader,
+) -> bool {
+    by.at.is_some_and(|at| {
+        let source = s.battlefield()[at];
+        let host = if matches!(objects, vellum_card::Objects::This) {
+            Some(source)
+        } else {
+            s.object(source).attached_to()
+        };
+        host.is_some() && s.object(s.battlefield()[i]).attached_to() == host
+    })
 }
 
 /// Whether a permanent with `subtype` in the layer results so far is attached to the permanent
@@ -259,6 +271,10 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::Keywords(_) => {
             Characteristics::ADDS_ABILITIES.union(Characteristics::REMOVES_ABILITIES)
         }
+        // A basic land type gives a mana ability too (see CR 305.6).
+        Filter::NoAbilities => Characteristics::ADDS_ABILITIES
+            .union(Characteristics::REMOVES_ABILITIES)
+            .union(Characteristics::SUBTYPES),
         Filter::Types(_) | Filter::Chosen(ChosenKind::CardType) => Characteristics::TYPES,
         Filter::Supertypes(_) => Characteristics::SUPERTYPES,
         Filter::SubtypeWord(_)

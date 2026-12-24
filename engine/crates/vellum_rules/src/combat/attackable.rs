@@ -25,7 +25,8 @@
 
 use vellum_card::Types;
 
-use super::{attack_cost, attack_targets, battles};
+use super::unattackable::declared_targets;
+use super::{attack_cost, battles};
 use crate::PlayerSet;
 use crate::continuous::combat_rules;
 use crate::decision::{OPTIONS, Opt};
@@ -136,9 +137,10 @@ pub(super) fn may_join<L: Layout>(
 /// What a creature that the players of `barred` bar may attack.
 fn targets_of<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     barred: PlayerSet,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
-    let mut targets = attack_targets(s)?;
+    let mut targets = declared_targets(s, t)?;
     remove(s, barred, &mut targets)?;
     Ok(targets)
 }
@@ -158,7 +160,7 @@ pub(super) fn always_pays<L: Layout>(
     {
         return Ok(false);
     }
-    for &opt in targets_of::<L>(s, barred)?.as_slice() {
+    for &opt in targets_of::<L>(s, t, barred)?.as_slice() {
         let Opt::AttackPlayer(player) = opt else {
             return Ok(false);
         };
@@ -174,7 +176,7 @@ pub(super) fn always_pays<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn payable<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<bool, Full> {
-    let mut targets = targets_of::<L>(s, barred(s, t, slot))?;
+    let mut targets = targets_of::<L>(s, t, barred(s, t, slot))?;
     attack_cost::keep_players_payable_for(s, t, slot, &mut targets)?;
     Ok(!targets.as_slice().is_empty())
 }

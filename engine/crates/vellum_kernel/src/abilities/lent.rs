@@ -411,6 +411,9 @@ impl<L: Layout> State<L> {
                     ObjectAbility::Lent(..) => {
                         unreachable!("a donor's lent abilities are left out")
                     }
+                    ObjectAbility::CardGrant(_) => {
+                        unreachable!("only a card that is no permanent has one")
+                    }
                 };
                 if let ControlFlow::Break(value) = visit(donor, ability, identity) {
                     return Ok(Some(value));

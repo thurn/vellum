@@ -165,12 +165,14 @@ pub(crate) fn pay<L: Layout>(
     let (action, chosen, _) = parts_of(cost);
     let values = std::mem::take(&mut sink.chosen);
     let copies = std::mem::take(&mut sink.copies);
+    let exiled = std::mem::take(&mut sink.exiled);
     let taker = sink.taker.take();
     sink.enter_source(|| s.object_ref(slot));
     let paid = parts::pay_with_all(s, t, sink, action, chosen, player, objects);
     sink.leave();
     sink.chosen = values;
     sink.copies = copies;
+    sink.exiled = exiled;
     sink.taker = taker;
     paid
 }

@@ -352,7 +352,9 @@ fn option<L: Layout>(t: &GameTable, s: &State<L>, o: Opt<L>) -> String {
                     None => format!("activate {} #{i}", named(slot)),
                 }
             }
-            ObjectAbility::Granted(k) => format!("activate {} granted #{k}", named(slot)),
+            ObjectAbility::Granted(k) | ObjectAbility::CardGrant(k) => {
+                format!("activate {} granted #{k}", named(slot))
+            }
             ObjectAbility::Merged(place, i) => {
                 format!("activate {} merged {place} #{i}", named(slot))
             }

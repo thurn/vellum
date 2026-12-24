@@ -182,6 +182,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // An ability's own mana, which the total cost reads (`vellum_rules`' `own_mana_cost`).
+        | CostPart::ItsManaCost
         // "Exile The Dominion Bracelet" and "Tap Fishing Pole", of an ability that permanent
         // grants.
         | CostPart::Granter(CostAction::Exile | CostAction::Tap) => context != CostContext::Spell,
@@ -493,6 +495,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::Mill(_)
         | CostPart::DiscardHand
         | CostPart::DiscardAtRandom(_)
+        | CostPart::ItsManaCost
         | CostPart::Granter(_)
         | CostPart::Behold(_) => None,
     });

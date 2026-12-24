@@ -163,6 +163,9 @@ impl Ctx {
                 let objects = self.group(objects);
                 return format!("ward abilities of {objects} don't trigger");
             }
+            Governed::BeAttacked(objects) => {
+                return format!("{} can't be attacked", self.objects(objects));
+            }
             Governed::LegendRule(objects) => {
                 let objects = self.group(objects);
                 return format!("the \"legend rule\" doesn't apply to {objects}");
@@ -582,6 +585,7 @@ impl Ctx {
             | Governed::TurnFaceUp(_)
             | Governed::IgnoreHexproof(_)
             | Governed::TriggerWard(_)
+            | Governed::BeAttacked(_)
             | Governed::StationsWith { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
         }

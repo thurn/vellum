@@ -29,6 +29,7 @@ impl Kinds {
     pub(super) const ENTERS_WITH: u32 = 1 << 14;
     pub(super) const REPLACING: u32 = 1 << 15;
     pub(super) const DAMAGE_SOURCE: u32 = 1 << 16;
+    pub(super) const CARD_ABILITY: u32 = 1 << 17;
 }
 
 impl<L: Layout> Payload<L> {
@@ -53,6 +54,7 @@ impl<L: Layout> Payload<L> {
             Payload::EntersWith(..) => Kinds::ENTERS_WITH,
             Payload::Replacing(_) => Kinds::REPLACING,
             Payload::DamageSource(_) => Kinds::DAMAGE_SOURCE,
+            Payload::CardAbility(_) => Kinds::CARD_ABILITY,
         }
     }
 }

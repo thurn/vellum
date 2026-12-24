@@ -453,8 +453,7 @@ fn visit_kind<L: Layout>(
     // Triggers wait in the order found, which the queue of them keeps: by seat.
     for player in s.players().in_seat_order() {
         for index in 0..s.player(player).emblems().len() {
-            let card = s.player(player).emblems()[index];
-            other_zones::visit_sourceless(s, t, k, player, card, &mut visit)?;
+            other_zones::visit_emblem(s, t, k, player, index, &mut visit)?;
         }
     }
     // The abilities of each designation a player holds, which its holder controls (see

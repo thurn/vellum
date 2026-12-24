@@ -316,6 +316,9 @@ impl Ctx {
         before: &Ability,
         ability: &Ability,
     ) -> Option<String> {
+        if let Some((rule, layer)) = before.rule().zip(ability.layer()) {
+            return self.conditional_rule_and_layer(before, rule, layer);
+        }
         let (layer, rule) = before.layer().zip(ability.rule())?;
         let condition = layer.condition?;
         if ability.condition() != Some(&condition)
@@ -341,6 +344,31 @@ impl Ctx {
         };
         Some(super::words::sentence(&format!(
             "as long as {condition}, {first} and{rest}"
+        )))
+    }
+
+    /// [`Ctx::conditional_layer_and_rule`] with the rule change first: "As long as The Aetherspark
+    /// is attached to a creature, The Aetherspark can't be attacked and has "...".".
+    fn conditional_rule_and_layer(
+        &mut self,
+        before: &Ability,
+        rule: &RuleChange,
+        layer: &LayerSpec,
+    ) -> Option<String> {
+        let condition = layer.condition?;
+        if before.condition() != Some(&condition) || layer.affected != Objects::This {
+            return None;
+        }
+        self.begin(&[], None);
+        let who = self.modified_objects(layer.affected);
+        let has = self.layered(layer);
+        let has = has
+            .strip_prefix(&who)
+            .filter(|rest| rest.starts_with(' '))?;
+        let condition = self.condition(condition);
+        let first = self.rule_change(rule);
+        Some(super::words::sentence(&format!(
+            "as long as {condition}, {first} and{has}"
         )))
     }
 

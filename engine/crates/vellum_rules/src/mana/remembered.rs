@@ -517,7 +517,8 @@ fn restricted_ability<L: Layout>(
         ObjectAbility::Own(_)
         | ObjectAbility::Granted(_)
         | ObjectAbility::Merged(..)
-        | ObjectAbility::Lent(..) => None,
+        | ObjectAbility::Lent(..)
+        | ObjectAbility::CardGrant(_) => None,
     })
 }
 

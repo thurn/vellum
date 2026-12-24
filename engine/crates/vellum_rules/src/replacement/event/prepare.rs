@@ -148,6 +148,7 @@ pub(super) fn prepare_move<L: Layout>(
                 // forgotten, as for a cost to enter that was not paid.
                 sink.chosen.retain(|&(p, _)| p != slot);
                 sink.copies.retain(|&(copier, _)| copier != slot);
+                sink.exiled.retain(|&(by, _)| by != slot);
                 if from != Zone::Stack {
                     stay(s, slot);
                     return Ok(None);

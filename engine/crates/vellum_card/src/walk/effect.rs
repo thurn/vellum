@@ -169,6 +169,7 @@ impl Effect {
                 | Effect::ReplaceDamage { .. }
                 | Effect::ReplaceUntil { .. }
                 | Effect::ChangeMana { .. }
+                | Effect::GrantCardAbility(_)
                 | Effect::GainGraveyardCast { .. }
                 | Effect::PermitCast { .. }
                 | Effect::MayCast { .. }
@@ -352,7 +353,7 @@ impl Effect {
             | Effect::ReplaceDamage { .. }
             | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
-            | Effect::GainGraveyardCast { .. }
+            | Effect::GrantCardAbility(_) | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

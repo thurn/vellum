@@ -60,7 +60,9 @@ pub(super) fn label(action: Action, def: &CardDef, top: Option<&str>) -> Option<
             card: c, ability, ..
         } if card(c) => match ability {
             ObjectAbility::Own(i) => format!("activate ability {}", i.index()),
-            ObjectAbility::Granted(k) => format!("activate granted ability {k}"),
+            ObjectAbility::Granted(k) | ObjectAbility::CardGrant(k) => {
+                format!("activate granted ability {k}")
+            }
             ObjectAbility::Merged(place, i) => {
                 format!("activate ability {} of merged card {place}", i.index())
             }
