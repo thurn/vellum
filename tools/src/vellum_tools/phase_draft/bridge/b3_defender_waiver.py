@@ -14,6 +14,7 @@ from ..build import Ability, Build
 from ..node import Node, Unsupported, items, node_kind
 from ..registry import CONDITIONS, EFFECTS, GATES, GENERIC_EFFECT_MODES, STATIC_MODES
 from ..targets import filter_of, take_another
+from . import b13_conds
 
 CREATURE = "Filter::Types(Types::CREATURE)"
 
@@ -58,6 +59,8 @@ def is_present(node: Node, build: Build) -> str:
     """ "You control a [permanent matching filter]": Phase's `IsPresent` condition."""
     raw = node.take("filter")
     filter_node = Node(raw, "condition.filter")
+    if filter_node.fields.get("type") == "Or":
+        return b13_conds.present_either(filter_node, build)
     filter_node.expect("type", "Typed", required=True)
     if filter_node.fields.get("controller") != "You":
         raise Unsupported(
