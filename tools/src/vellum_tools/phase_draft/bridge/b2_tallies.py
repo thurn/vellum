@@ -37,6 +37,7 @@ from ..amounts import amount
 from ..build import Build
 from ..node import Node, Unsupported
 from ..registry import CONDITIONS, GATES, QUANTITIES, Modifier, Reader
+from . import b13_tallies
 
 # Phase's comparators, as `Comparison` variants.
 COMPARATORS: dict[str, str] = {
@@ -142,6 +143,9 @@ def spells_cast_this_turn(node: Node, build: Build) -> str:
 
 def compared(node: Node, build: Build) -> str:
     """`QuantityComparison`: one amount held against another."""
+    cast = b13_tallies.cast_of_kind(node, build)
+    if cast is not None:
+        return cast
     comparator = node.take("comparator")
     if not isinstance(comparator, str) or comparator not in COMPARATORS:
         raise Unsupported(

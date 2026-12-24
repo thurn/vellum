@@ -1,0 +1,988 @@
+{
+ "Aetherflux Reservoir": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "amount": {
+      "type": "Fixed",
+      "value": 50
+     },
+     "type": "PayLife"
+    },
+    "description": "Pay 50 life: ~ deals 50 damage to any target.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "type": "Fixed",
+      "value": 50
+     },
+     "target": {
+      "type": "Any"
+     },
+     "type": "DealDamage"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "oracle_text": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.\nPay 50 life: This artifact deals 50 damage to any target.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell, you gain 1 life for each spell you've cast this turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "scope": "Controller",
+        "type": "SpellsCast"
+       },
+       "type": "Ref"
+      },
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "Bellowing Elk": {
+  "oracle_text": "As long as you had another creature enter the battlefield under your control this turn, this creature has trample and indestructible.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": null,
+        "properties": [
+         {
+          "type": "Another"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "player": {
+        "type": "Controller"
+       },
+       "type": "BattlefieldEntriesThisTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "description": "As long as you had another creature enter the battlefield under your control this turn, ~ has trample and indestructible.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "keyword": "Trample",
+      "type": "AddKeyword"
+     },
+     {
+      "keyword": "Indestructible",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ]
+ },
+ "Foot Mystic": {
+  "oracle_text": "Lifelink\nDisappear — When this creature enters, if a permanent left the battlefield under your control this turn, create a 1/1 black Ninja creature token.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": "You",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Permanent"
+        ]
+       },
+       "from": "Battlefield",
+       "type": "ZoneChangeCountThisTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, if a permanent left the battlefield under your control this turn, create a 1/1 black Ninja creature token.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Black"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Ninja",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Ninja"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Fresh Meat": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Create a 3/3 green Beast creature token for each creature put into your graveyard from the battlefield this turn.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "Green"
+     ],
+     "count": {
+      "qty": {
+       "filter": {
+        "controller": "You",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "from": "Battlefield",
+       "to": "Graveyard",
+       "type": "ZoneChangeCountThisTurn"
+      },
+      "type": "Ref"
+     },
+     "enters_attacking": false,
+     "keywords": [],
+     "name": "Beast",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Beast"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "oracle_text": "Create a 3/3 green Beast creature token for each creature put into your graveyard from the battlefield this turn."
+ },
+ "Gallant Pie-Wielder": {
+  "oracle_text": "First strike\nCelebration — This creature has double strike as long as two or more nonland permanents entered the battlefield under your control this turn.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Permanent",
+         {
+          "Non": "Land"
+         }
+        ]
+       },
+       "player": {
+        "type": "Controller"
+       },
+       "type": "BattlefieldEntriesThisTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "type": "QuantityComparison"
+    },
+    "description": "Celebration — ~ has double strike as long as two or more nonland permanents entered the battlefield under your control this turn.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "keyword": "DoubleStrike",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ]
+ },
+ "H.E.R.B.I.E., Lovable Robot": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "type": "Tap"
+    },
+    "description": "{T}: Add {C}.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Colorless"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "is_mana_ability": true,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 1,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "type": "Tap"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{1}, {T}: Add one mana of any color.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "color_options": [
+       "White",
+       "Blue",
+       "Black",
+       "Red",
+       "Green"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "AnyOneColor"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "is_mana_ability": true,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "oracle_text": "Flying\nAt the beginning of combat on your turn, if you've cast a noncreature spell this turn, surveil 1.\n{T}: Add {C}.\n{1}, {T}: Add one mana of any color.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Non": "Creature"
+         }
+        ]
+       },
+       "scope": "Controller",
+       "type": "SpellsCast"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of combat on your turn, if you've cast a noncreature spell this turn, surveil 1.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Surveil"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "BeginCombat",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Iron Man, Master of Machines": {
+  "oracle_text": "Flying, vigilance\nIron Man gets +1/+0 for each other artifact you control.\nWhenever Iron Man attacks, if an artifact entered the battlefield under your control this turn, draw a card.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "~ gets +1/+0 for each other artifact you control.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "qty": {
+        "filter": {
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Another"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      }
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ]
+       },
+       "player": {
+        "type": "Controller"
+       },
+       "type": "BattlefieldEntriesThisTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, if an artifact entered the battlefield under your control this turn, draw a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Jem Lightfoote, Sky Explorer": {
+  "oracle_text": "Flying, vigilance\nAt the beginning of your end step, if you haven't cast a spell from your hand this turn, draw a card.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "EQ",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": null,
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Hand"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": []
+       },
+       "scope": "Controller",
+       "type": "SpellsCast"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 0
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your end step, if you haven't cast a spell from your hand this turn, draw a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Lictor": {
+  "oracle_text": "Flash\nPheromone Trail — When this creature enters, if a creature entered the battlefield under an opponent's control this turn, create a 3/3 green Tyranid Warrior creature token with trample.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "player": {
+        "aggregate": "Max",
+        "type": "Opponent"
+       },
+       "type": "BattlefieldEntriesThisTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, if a creature entered the battlefield under an opponent's control this turn, create a 3/3 green Tyranid Warrior creature token with trample.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Green"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [
+       "Trample"
+      ],
+      "name": "Tyranid Warrior",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Tyranid",
+       "Warrior"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Lyse Hext": {
+  "oracle_text": "Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)\nNoncreature spells you cast cost {1} less to cast.\nAs long as you've cast two or more noncreature spells this turn, Lyse Hext has double strike.",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Noncreature spells you cast cost {1} less to cast.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 1,
+       "shards": [],
+       "type": "Cost"
+      },
+      "mode": "Reduce",
+      "spell_filter": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Non": "Creature"
+        }
+       ]
+      }
+     }
+    },
+    "modifications": []
+   },
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Non": "Creature"
+         }
+        ]
+       },
+       "scope": "Controller",
+       "type": "SpellsCast"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "type": "QuantityComparison"
+    },
+    "description": "As long as you've cast two or more noncreature spells this turn, ~ has double strike.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "keyword": "DoubleStrike",
+      "type": "AddKeyword"
+     }
+    ]
+   }
+  ]
+ },
+ "Priest of the Crossing": {
+  "oracle_text": "Flying\nAt the beginning of each end step, put X +1/+1 counters on each creature you control, where X is the number of creatures that died under your control this turn.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each end step, put X +1/+1 counters on each creature you control, where X is the number of creatures that died under your control this turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "filter": {
+         "controller": "You",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "from": "Battlefield",
+        "to": "Graveyard",
+        "type": "ZoneChangeCountThisTurn"
+       },
+       "type": "Ref"
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "PutCounterAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Shipwreck Looter": {
+  "oracle_text": "Raid — When this creature enters, if you attacked this turn, you may draw a card. If you do, discard a card.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "scope": "Controller",
+       "type": "AttackedThisTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, if you attacked this turn, you may draw a card. If you do, discard a card.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Discard"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
