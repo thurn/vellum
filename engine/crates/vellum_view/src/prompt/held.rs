@@ -19,6 +19,7 @@ use vellum_engine::{
 use super::catalog::Catalog;
 use super::declare::{Aims, Declare};
 use super::divide::Divide;
+use super::forage::Forage;
 use super::mode::Mode;
 use super::number::Number;
 use super::order::Order;
@@ -55,6 +56,8 @@ enum Shaped {
     Divide(Divide),
     Pay(Box<Pay>),
     Declare(Declare),
+    /// The question of forage: a mode, then the objects it takes, as one prompt.
+    Forage(Forage),
 }
 
 /// What a click did to the prompt it was made on.
@@ -94,7 +97,9 @@ impl Held {
             record,
             view,
         };
+        let forage = Forage::open(&table, purpose, decision).map(Shaped::Forage);
         let shape = match purpose.shape() {
+            _ if let Some(forage) = forage => forage,
             // A search can offer finding and casting the same card. Separate buttons keep
             // those actions distinct, and the usual search tray handles the picks afterward.
             Shape::Pick
@@ -186,6 +191,7 @@ impl Held {
                 None => Clicked::Same,
             },
             Shaped::Declare(declare) => declare.click(click),
+            Shaped::Forage(forage) => forage.click(click),
         };
         if matches!(clicked, Clicked::Changed) {
             self.view.revision += 1;
@@ -215,6 +221,7 @@ impl Held {
             Shaped::Divide(divide) => divide.show(&mut self.view),
             Shaped::Pay(pay) => pay.show(&mut self.view),
             Shaped::Declare(declare) => declare.show(&mut self.view),
+            Shaped::Forage(forage) => forage.show(&mut self.view),
         }
     }
 }

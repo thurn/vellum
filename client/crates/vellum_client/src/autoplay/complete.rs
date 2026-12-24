@@ -63,6 +63,9 @@ enum Step {
     Answers,
     /// Cards and abilities the prompt marks eligible, or else players a press can choose.
     Eligible,
+    /// The pile the prompt offers to browse, which may be pressed again once its browser has
+    /// been left.
+    Pile,
     /// Any card not yet pressed: a split's cards, which a press moves to the other pile.
     Cards,
     /// Anything that can answer a decision (`soft_lock::answers`).
@@ -120,26 +123,7 @@ impl Completer {
         let revision = decision.prompt.revision;
         let steps: &[Step] = match &decision.prompt.body {
             ShapeBody::Candidates => &[Step::Primary, Step::Answers, Step::Eligible, Step::Any],
-            ShapeBody::Pick {
-                tray,
-                least,
-                picked,
-                warned,
-                ..
-            } => {
-                if !picked.is_empty() && picked.iter().all(|on| warned.contains(on)) {
-                    // The prompt asks whether to aim at the viewer's own object (UI
-                    // Conventions, exception 7), and its primary button is the "No" that takes
-                    // the pick back. The confirming answer is its other button.
-                    &[Step::Answers, Step::Primary]
-                } else if picked.len() < usize::from(*least) && !tray.is_empty() {
-                    tray_steps(&decision.prompt)
-                } else if picked.len() < usize::from(*least) {
-                    &[Step::Eligible, Step::Primary, Step::Answers, Step::Any]
-                } else {
-                    &[Step::Primary, Step::Eligible, Step::Answers, Step::Any]
-                }
-            }
+            ShapeBody::Pick { .. } => pick_steps(&decision.prompt),
             ShapeBody::Order { .. } => {
                 if self.reorder
                     && !self.dragged
@@ -248,10 +232,53 @@ impl Completer {
                 .or_else(|| {
                     players(tick.frame).find(|target| !self.pressed.contains(&key(target)))
                 }),
+            Step::Pile => (tick.pressable.iter())
+                .find(|target| {
+                    // A shared graveyard is named with no owner.
+                    let named = ["pile \"Your graveyard\"", "pile \"Graveyard\""];
+                    target.role == Role::Pile
+                        && named.iter().any(|name| target.locator.starts_with(name))
+                })
+                .cloned(),
             Step::Cards => targets.find(|target| target.role == Role::Card).cloned(),
             Step::Any => targets.find(|target| answers(target)).cloned(),
         }
     }
+}
+
+/// What to press next in the pick `prompt`.
+fn pick_steps(prompt: &PromptView) -> &'static [Step] {
+    let ShapeBody::Pick {
+        tray,
+        least,
+        picked,
+        warned,
+        ..
+    } = &prompt.body
+    else {
+        return &[];
+    };
+    if !picked.is_empty() && picked.iter().all(|on| warned.contains(on)) {
+        // The prompt asks whether to aim at the viewer's own object (UI
+        // Conventions, exception 7), and its primary button is the "No" that takes
+        // the pick back. The confirming answer is its other button.
+        &[Step::Answers, Step::Primary]
+    } else if picked.len() < usize::from(*least) && !tray.is_empty() {
+        tray_steps(prompt)
+    } else if picked.is_empty() && offers_only_a_pile(prompt) {
+        &[Step::Pile]
+    } else if picked.len() < usize::from(*least) {
+        &[Step::Eligible, Step::Primary, Step::Answers, Step::Any]
+    } else {
+        &[Step::Primary, Step::Eligible, Step::Answers, Step::Any]
+    }
+}
+
+/// Whether the one way to answer `prompt` other than to decline is a pile it offers to browse:
+/// forage with no Food, whose graveyard opens the cards to pick.
+fn offers_only_a_pile(prompt: &PromptView) -> bool {
+    game_hud::prompts::offered_pile(prompt).is_some()
+        && !prompt.marks.iter().any(|mark| mark.mark == Mark::Eligible)
 }
 
 /// Tray cards take presses before their marks appear. Wait for an eligible card so a

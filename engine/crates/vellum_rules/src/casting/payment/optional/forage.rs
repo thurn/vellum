@@ -5,18 +5,61 @@
 //! [CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a): "To forage means “Exile
 //! three cards from your graveyard or sacrifice a Food.”"
 
-use vellum_card::{Cost, CostAction, CostPart, Measure};
+use vellum_card::{Chosen, Cost, CostAction, CostPart, Measure, Words};
 use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
+use crate::continuous::rule_change::cant_be_sacrificed;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
-use crate::state::{Zone, ZoneKey};
+use crate::state::{State, Zone, ZoneKey};
+use crate::table::GameTable;
+
+/// Forage's two ways, in the order its questions number them: the action, what it takes, and
+/// how many.
+fn ways() -> [(CostAction, Chosen, u8); 2] {
+    [Cost::FORAGE_EXILE, Cost::FORAGE_SACRIFICE].map(|way| {
+        let CostPart::Chosen(action, chosen) = way.parts()[0] else {
+            unreachable!("forage exiles or sacrifices chosen objects");
+        };
+        let Measure::Count(n) = chosen.measure else {
+            unreachable!("forage takes a number of objects");
+        };
+        (action, chosen, n)
+    })
+}
+
+/// What `player` could forage with: the cards of their graveyard, then the Foods they control
+/// that can be sacrificed, each filter read through `words`. A way that takes more objects than
+/// there are can't be paid.
+#[cold]
+#[inline(never)]
+pub fn forage_objects<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    words: &Words,
+) -> [Bitboard<L::Slot>; 2] {
+    ways().map(|(_, chosen, _)| {
+        if chosen.zone == Zone::Graveyard {
+            s.zone(ZoneKey::Of(player, Zone::Graveyard))
+                .filter(|slot| s.card_behind(slot).is_some())
+        } else {
+            (s.battlefield().iter().copied())
+                .filter(|&slot| {
+                    s.controller(slot) == player
+                        && !cant_be_sacrificed(s, t, slot)
+                        && chosen.filter.matches(s, t, slot, player, words)
+                })
+                .collect()
+        }
+    })
+}
 
 /// `player` forages or does not: they are asked which of the two ways to pay
 /// ([`Purpose::Forage`]), or to decline, then pick the cards or the Food one at a time, and
@@ -31,29 +74,8 @@ pub(super) fn may_forage<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
     let words = resolution.words(game);
-    let ways = [Cost::FORAGE_EXILE, Cost::FORAGE_SACRIFICE].map(|way| {
-        let CostPart::Chosen(action, chosen) = way.parts()[0] else {
-            unreachable!("forage exiles or sacrifices chosen objects");
-        };
-        let Measure::Count(n) = chosen.measure else {
-            unreachable!("forage takes a number of objects");
-        };
-        (action, chosen, n)
-    });
-    let able: [Bitboard<L::Slot>; 2] = ways.map(|(_, chosen, _)| {
-        let s = &*game.state;
-        if chosen.zone == Zone::Graveyard {
-            s.zone(ZoneKey::Of(player, Zone::Graveyard))
-                .filter(|slot| s.card_behind(slot).is_some())
-        } else {
-            (s.battlefield().iter().copied())
-                .filter(|&slot| {
-                    s.controller(slot) == player
-                        && chosen.filter.matches(s, game.table, slot, player, &words)
-                })
-                .collect()
-        }
-    });
+    let ways = ways();
+    let able = forage_objects(game.state, game.table, player, &words);
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for ((index, &(.., n)), &objects) in (0u8..).zip(&ways).zip(&able) {
         if game.state.count_objects(objects) >= u64::from(n) {

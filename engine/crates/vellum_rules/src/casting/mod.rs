@@ -76,6 +76,7 @@ pub use legal::{
 pub(crate) use legal::{priority_options, refusal};
 pub(crate) use parts::raise_foraged;
 pub use parts::{mana_before_parts, quality_being_beheld};
+pub use payment::forage_objects;
 pub(crate) use replicate::{cast_amount, times_kicked};
 pub use spent::converge_x;
 pub(crate) use spent::{

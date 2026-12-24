@@ -661,7 +661,6 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::Dungeon
                 | Purpose::Learn
                 | Purpose::CostChoice
-                | Purpose::Forage
                 | Purpose::RemoveCounterKind
                 | Purpose::Fabricate
                 | Purpose::Endure

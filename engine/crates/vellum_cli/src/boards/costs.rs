@@ -1,19 +1,20 @@
 //! Boards for conditional alternative costs, Channel, named spell costs and Revolt.
 
 use vellum_card_names::names::{
-    ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, BRAINSTORM, CAPSIZE, CONTROL_MAGIC, COUNTERSPELL,
-    CRUSH_OF_TENTACLES, CUT_RIBBONS, DIRGUR_ISLAND_DRAGON, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR,
-    ELITE_SPELLBINDER, FATAL_PUSH, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY,
-    GRIZZLY_BEARS, ISLAND, JACE_VRYNS_PRODIGY, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN,
+    ADELINE_RESPLENDENT_CATHAR, AERIAL_FORMATION, BRAINSTORM, BUSHY_BODYGUARD,
+    CAMELLIA_THE_SEEDMISER, CAPSIZE, CONTROL_MAGIC, COUNTERSPELL, CRUSH_OF_TENTACLES, CUT_RIBBONS,
+    DIRGUR_ISLAND_DRAGON, DISRUPTOR_FLUTE, ELDRAZI_OBLIGATOR, ELITE_SPELLBINDER, FATAL_PUSH,
+    FEED_THE_CYCLE, FORCE_OF_NEGATION, FORENSIC_RESEARCHER, FOREST, GLACIAL_RAY, GOLDEN_EGG,
+    GRIZZLY_BEARS, HILL_GIANT, ISLAND, JACE_VRYNS_PRODIGY, MALCOLM_ALLURING_SCOUNDREL, MOUNTAIN,
     NOCTURNAL_HUNGER, ONCE_UPON_A_TIME, OTAWARA_SOARING_CITY, PLAINS, ROLLING_THUNDER,
     SLICKSHOT_SHOW_OFF, SNUFF_OUT, SPIDER_MAN_WEB_SLINGER, STOCK_UP, STRIP_MINE, SWAMP,
-    THROUGH_THE_BREACH, UNDERWORLD_BREACH, WASTESCAPE_BATTLEMAGE,
+    THORNVAULT_FORAGER, THROUGH_THE_BREACH, UNDERWORLD_BREACH, WASTESCAPE_BATTLEMAGE,
 };
 use vellum_engine::card::FaceIx;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
-use super::shorthand::{LANDS, OCTOPUS_TOKEN, cast_with_option, choose};
+use super::shorthand::{FOOD_TOKEN, LANDS, OCTOPUS_TOKEN, cast_with_option, choose};
 
 /// Both seats can cast an instant. Force of Negation can exile a card only on the other turn.
 const fn force(name: &'static str, active: Seat) -> Scenario {
@@ -114,6 +115,33 @@ const fn flute(name: &'static str) -> Scenario {
         .battlefield(P1, &[ISLAND; 4])
         .library(P0, LANDS)
         .library(P1, LANDS)
+}
+
+/// The first player has two Foods and four cards in their graveyard, so they can forage either
+/// way. The opponent's graveyard holds a card that makes a Food token.
+const fn foraging(name: &'static str) -> Scenario {
+    const FOODS: &[Permanent] = &[Permanent::token(FOOD_TOKEN), Permanent::new(GOLDEN_EGG)];
+    Scenario::new(name)
+        .at(3, P0, TurnStep::PrecombatMain)
+        .permanents(P0, FOODS)
+        .graveyard(P0, &[BRAINSTORM, PLAINS, ELITE_SPELLBINDER, STOCK_UP])
+        .battlefield(P1, &[GRIZZLY_BEARS, ISLAND])
+        .graveyard(P1, &[NOCTURNAL_HUNGER])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+}
+
+/// Bushy Bodyguard's trigger offers to forage.
+const fn may_forage(name: &'static str) -> Scenario {
+    const TRIGGER: &[Action] = &[
+        Action::cast(P0, BUSHY_BODYGUARD),
+        Action::Resolve,
+        Action::Resolve,
+    ];
+    foraging(name)
+        .hand(P0, &[BUSHY_BODYGUARD, STOCK_UP])
+        .battlefield(P0, &[FOREST, FOREST])
+        .actions(TRIGGER)
 }
 
 pub(super) const COSTS: &[Scenario] = &[
@@ -287,5 +315,22 @@ pub(super) const COSTS: &[Scenario] = &[
             choose(P0, DecisionKind::Target, PLAINS),
             Action::cast(P0, FATAL_PUSH),
             choose(P0, DecisionKind::Target, ELITE_SPELLBINDER),
+        ]),
+    may_forage("forage-either"),
+    may_forage("forage-graveyard"),
+    foraging("forage-cost")
+        .battlefield(P0, &[CAMELLIA_THE_SEEDMISER, SWAMP, SWAMP])
+        .actions(&[Action::activate(P0, CAMELLIA_THE_SEEDMISER, 2)]),
+    // The Hill Giant takes the two lands and both mana of the ability that forages.
+    foraging("forage-mana")
+        .hand(P0, &[HILL_GIANT])
+        .battlefield(P0, &[THORNVAULT_FORAGER, FOREST, FOREST])
+        .actions(&[Action::cast(P0, HILL_GIANT)]),
+    foraging("forage-or-pay")
+        .hand(P0, &[FEED_THE_CYCLE, STOCK_UP])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
+        .actions(&[
+            Action::cast(P0, FEED_THE_CYCLE),
+            choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
         ]),
 ];

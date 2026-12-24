@@ -8,6 +8,7 @@ use vellum_scenario::{Action, Permanent};
 /// The tokens the boards name, as the cards that make them name them.
 pub(super) const INSECT_TOKEN: &str = "Insect Token";
 pub(super) const MAP_TOKEN: &str = "Map Token";
+pub(super) const FOOD_TOKEN: &str = "Food Token";
 pub(super) const FISH_TOKEN: &str = "Fish Token";
 pub(super) const SAMURAI_TOKEN: &str = "Samurai Token";
 pub(super) const OCTOPUS_TOKEN: &str = "Octopus Token";

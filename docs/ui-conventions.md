@@ -1165,6 +1165,24 @@ restore the old behavior.
   ring the plate's place on the stack for about 0.9 s, over whichever ability is
   next (Z7v8MeRXmR0 9:25.5, Z7v8MeRXmR0 9:27.0, Z7v8MeRXmR0 9:52.0, Z7v8MeRXmR0
   10:42.5, Z7v8MeRXmR0 10:43.9).
+- **Forage.** Forage is one question on a line over the table, and nothing dims.
+  An effect asks "Forage a Food you control or three cards from your graveyard?"
+  over "Decline", and a cost says "Forage: Exile three cards from your graveyard
+  or sacrifice a Food." over "Cancel". The Foods, and the player's graveyard
+  when it holds three cards, are outlined. A click on a Food picks it, another
+  takes it back, and the second button turns from "Submit 0" to "Submit Food". A
+  click on the graveyard opens its cards as "Choose 3" over "Exile three cards
+  or sacrifice a Food", with "Submit 0" to "Submit 3" and "Cancel", which goes
+  back to the line with nothing picked. A way that can't be paid is not
+  outlined. The opponent does not see the question. The line stands across the
+  middle of the table. The Food glows and the graveyard at the lower left is
+  outlined in blue. A click on the Food turns the disabled "Submit 0" into an
+  orange "Submit Food" under "Cancel". A click on the graveyard dims the table
+  and lays its cards in a fan, and a card picked turns from a blue outline to an
+  orange one. The three cards then leave the graveyard one after another. The
+  question of a cost comes after its mana is paid (yL8aHeztXdY 27:08.7,
+  yL8aHeztXdY 55:39.0, fsCskc9PJC4 25:55.5, fsCskc9PJC4 33:15.0, fsCskc9PJC4
+  55:37.0).
 - **Gift.** A spell with gift opens "Choose One" over "Choose options." with two
   copies of the spell side by side. The left copy has no caption, and its text
   box leaves out the gift line. The right copy has its whole text, under a
@@ -2510,6 +2528,11 @@ recordings do not show them.
 - **Font scale.** Font scale offers 100%, 115%, 130% and 150% (100% by default).
   It scales interface text and lets rows, buttons and press targets grow with
   their text, while the text on cards that Vellum draws itself stays unscaled.
+- **Forage or pay mana.** A spell whose additional cost is to forage or pay
+  mana, such as Feed the Cycle, first says "Choose an additional cost." on the
+  line over the table, with the buttons "Forage", "Pay {B}" and "Cancel".
+  "Forage" then asks the question of a forage cost. A cost that can't be paid
+  has no button, and with one left nothing is asked.
 - **Foretold cards in exile.** A foretold card waits in its owner's exile as a
   card back for the opponent, who does not know its face, and as its face with a
   "Foretold" label at the foot of the card for its owner, in the place and style

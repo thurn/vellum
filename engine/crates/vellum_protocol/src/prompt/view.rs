@@ -38,7 +38,8 @@ pub struct PromptView {
     /// crew cost's power, the life to pay. None where its purpose has no such number.
     pub count: Option<u16>,
     /// The objects the question is about, in candidate order: what a yes then picks among,
-    /// the creatures being aimed, the cards a yes or no or a mode asks about.
+    /// the creatures being aimed, the cards a yes or no or a mode asks about, and the top card of
+    /// a pile that a pick with no tray offers to browse ([`ButtonId::ShowZone`]).
     pub about: Vec<ObjectId>,
     /// Whose pile is in the tray for a prompt with pile buttons. Otherwise, whose cards the
     /// prompt is among and where they lie, taken from `about` or the first offered object.

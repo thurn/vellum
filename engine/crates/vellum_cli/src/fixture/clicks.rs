@@ -9,7 +9,7 @@ use std::sync::mpsc::Receiver;
 use vellum_session::ipc::{self, FixtureMessage};
 use vellum_session::prompt::{ButtonId, Click, ClickReply, ClickRequest, PromptView};
 use vellum_session::protocol::ObjectId;
-use vellum_session::protocol::{PlayerView, Side};
+use vellum_session::protocol::{PlayerView, Side, ZoneName};
 use vellum_session::script::Subject;
 use vellum_session::{DecisionId, GameUpdate, Status};
 
@@ -41,7 +41,7 @@ pub(crate) enum Written {
 
 impl Written {
     /// Parses "press confirm", "press decline", "press auto", "press passOn", "press
-    /// option <n>" or "press unpick <n>" for a button, "player you", "player opponent" or "player <n>" for a player (the `n`th after the
+    /// graveyard" (the viewer's own, in a prompt that shows it), "press option <n>" or "press unpick <n>" for a button, "player you", "player opponent" or "player <n>" for a player (the `n`th after the
     /// viewer in turn order), "drop
     /// <pile> <at> <card>" for a card dropped into a pile, "move <item> <at>" for an item of
     /// an order moved, "number <n>" for a number prompt's value or "number <n> <card>" for
@@ -55,6 +55,10 @@ impl Written {
             ["press", "decline"] => Ok(Written::Press(ButtonId::Decline)),
             ["press", "auto"] => Ok(Written::Press(ButtonId::Auto)),
             ["press", "passOn"] => Ok(Written::Press(ButtonId::PassOn)),
+            ["press", "graveyard"] => Ok(Written::Press(ButtonId::ShowZone {
+                player: Side::YOU,
+                zone: ZoneName::Graveyard,
+            })),
             ["press", "option", n] => Ok(Written::Press(ButtonId::Option {
                 index: super::number(text, n)?,
             })),

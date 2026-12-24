@@ -3327,6 +3327,11 @@ foot-ninjas/attacks-the-planeswalker-the-returned-attacker-attacked
 foot-ninjas/cannot-sneak-during-the-opponents-declare-blockers-step
 foot-ninjas/hits-the-defending-player-without-triggering-exalted-again
 foot-ninjas/hits-the-defending-player-without-triggering-exalted-again-ways-4
+forage-cost
+forage-either
+forage-graveyard
+forage-mana
+forage-or-pay
 force-of-negation/costs-mana-on-your-turn-and-cannot-exile-an-uncounterable-spell
 force-of-negation/costs-mana-on-your-turn-and-cannot-exile-an-uncounterable-spell-2
 force-of-negation/pitches-a-blue-card-and-exiles-an-opposing-spell

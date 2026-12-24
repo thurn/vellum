@@ -174,6 +174,20 @@ pub fn has_browser(prompt: &PromptView) -> bool {
         || matches!(prompt.purpose, Purpose::CardName | Purpose::CardNameOfKind)
 }
 
+/// The pile that a prompt with no browser up offers to browse, by an enabled button for its zone,
+/// as forage's question does the player's graveyard (`fsCskc9PJC4` 33:15.5). A click on the pile
+/// presses the button.
+#[must_use]
+pub fn offered_pile(prompt: &PromptView) -> Option<(Side, ZoneName)> {
+    if holds_up(prompt) {
+        return None;
+    }
+    (prompt.buttons.iter()).find_map(|button| match button.id {
+        ButtonId::ShowZone { player, zone } if button.enabled => Some((player, zone)),
+        _ => None,
+    })
+}
+
 /// Whether the marks of `prompt` stay on the table while its chooser is put aside. A chooser of
 /// modes marks nothing that can be pressed, only the permanent it is about, which the player puts
 /// the chooser aside to look at.

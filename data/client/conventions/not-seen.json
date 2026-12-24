@@ -22,6 +22,11 @@
       ],
       "shows": "The graveyard picker shows Collect evidence 3 and Mana value 3/3 after Brainstorm and Counterspell are selected."
     },
+    "Forage or pay mana": {
+      "recording": "forage-or-pay",
+      "at": "end+600ms",
+      "shows": "button \"Forage\""
+    },
     "Targets that share a creature type": {
       "recording": "targets-sharing-a-type",
       "at": "end",

@@ -17,6 +17,16 @@ was not found and fixed in the same session. Newest first.
   scenarios, which XMage and Forge play too. No type yet tells a set of
   permanents that holds one from a set that may hold several.
 
+- **"You may forage" offered a Food that can't be sacrificed.** The effect
+  listed every Food its player controls, while a cost that sacrifices one leaves
+  out a permanent whose own text says "can't be sacrificed" (CR 101.2). Such a
+  Food made the way look payable. `forage_objects` in
+  `vellum_rules/src/casting/payment/optional/forage.rs` now lists the objects
+  for both the effect and the prompt that shows them, and leaves those Foods
+  out. Guard: the one list, so that the prompt can't show a Food the effect
+  won't take. No scenario covers it, because no implemented card makes a Food
+  that can't be sacrificed.
+
 - **Pain for All dealt no damage when its creature was destroyed in response.**
   "When this Aura enters, enchanted creature deals damage equal to its power to
   any other target" found no creature as it resolved, because a permanent that

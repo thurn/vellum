@@ -274,7 +274,7 @@ fn opens_picked(purpose: Purpose, lone: bool, takes: &[ObjectId]) -> Vec<Subject
 /// Of interchangeable cards it offers the lowest, and it asks nothing where one answer is
 /// left.
 #[derive(Clone, Debug)]
-pub(super) struct Pile {
+pub(in crate::prompt) struct Pile {
     /// The cards from the bottom up, each with its kind: the place in the pile of the lowest
     /// card it is interchangeable with.
     cards: Vec<(ObjectId, usize)>,
@@ -282,7 +282,7 @@ pub(super) struct Pile {
 
 impl Pile {
     /// The pile of `cards`, listed from the top down, on `table`.
-    fn of<L: Layout>(table: &Table<'_, L>, cards: &[ObjectId]) -> Pile {
+    pub(in crate::prompt) fn of<L: Layout>(table: &Table<'_, L>, cards: &[ObjectId]) -> Pile {
         let up: Vec<ObjectId> = cards.iter().rev().copied().collect();
         let kind = |i: usize| {
             (0..i)
@@ -304,7 +304,7 @@ impl Pile {
     /// rest, and for delve those leave enough for the generic mana that mana cannot pay. A pick
     /// with one answer is not asked, so the run skips a card of the plan that the engine
     /// took itself ([`Step::Upward`](crate::prompt::held::Step::Upward)).
-    pub(super) fn asked(&self, picked: &[Subject]) -> VecDeque<Subject> {
+    pub(in crate::prompt) fn asked(&self, picked: &[Subject]) -> VecDeque<Subject> {
         let kind_of = |on: &Subject| {
             let (_, kind) = (self.cards.iter()).find(|(slot, _)| card(*slot) == *on)?;
             Some(*kind)
