@@ -33,6 +33,16 @@ pub(in crate::sched) enum Blocker {
     },
 }
 
+impl Blocker {
+    /// The shared resource the request waits for, when that is what holds it back.
+    pub(in crate::sched) fn resource(&self) -> Option<&str> {
+        match self {
+            Self::Resource { name, .. } => Some(name),
+            _ => None,
+        }
+    }
+}
+
 impl fmt::Display for Blocker {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {

@@ -247,3 +247,32 @@ fn with_the_hub_down_checks_run_from_the_local_copy() {
     assert!(kinds.contains(&"result".to_owned()));
     assert!(kinds.contains(&"record".to_owned()));
 }
+
+/// A benchmark check failed after 17 minutes. Its second run waited 58 minutes for the machine's
+/// one benchmark guest, and then printed the count the first run had stored.
+#[test]
+fn a_recorded_failure_never_queues_for_its_resource_again() {
+    let manifest = "[family.guest]\nkind = \"regression\"\nadapter = \"jsonl\"\n\
+         platforms = \"any\"\nneeds = []\nlist = \"lister\"\nrun = \"runner {checks}\"\n\
+         inputs = [\"src\"]\nresources = [\"vm\"]\n";
+    let mut world = world(manifest, &[], FakeHistory::default());
+    if let Some(machine) = world.ctx.config.machine.get_mut("local") {
+        machine.resources.insert("vm".to_owned(), 1);
+    }
+    *world.launcher.listing.lock().unwrap() = "{\"check\": \"guest:a\"}".to_owned();
+    world.launcher.script("guest:a", &[Some("recorded")]);
+
+    let first = run(&world, &["guest:a"]);
+    assert_eq!(outcome(&first, "guest:a"), Outcome::Fail);
+    assert_eq!(world.launcher.commands("runner").len(), 1);
+
+    let commands = world.launcher.runs.lock().unwrap().len();
+    let second = run(&world, &["guest:a"]);
+    assert_eq!(outcome(&second, "guest:a"), Outcome::Fail);
+    assert_eq!((second.ran, second.from_cache), (0, 1));
+    assert_eq!(
+        world.launcher.runs.lock().unwrap().len(),
+        commands,
+        "nothing asked for the resource"
+    );
+}

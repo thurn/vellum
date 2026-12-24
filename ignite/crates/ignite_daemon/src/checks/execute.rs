@@ -160,7 +160,8 @@ impl Checks {
         self.report_full_disk(tree, run);
     }
 
-    /// Runs `pending` until each has a verdict: a failure runs once more at once, and a check
+    /// Runs `pending` until each has a verdict: a failure runs once more at once, unless the
+    /// command says its result is stored ([`Reported::recorded`]), and a check
     /// left unreported runs at most [`TRIES`] times. A check the command could not build or run
     /// here and a check left unreported by a hang are incomplete at once.
     /// A confirmed failure raises a fail-fast `stop`. Once any `stop` is raised, the checks still
@@ -277,6 +278,12 @@ impl Checks {
                     };
                     let unfinished = report
                         .is_some_and(|r| r.outcome == Outcome::Incomplete && r.reason.is_none());
+                    let known = killed || output.hung || failed.contains_key(&check);
+                    let stored = report.filter(|r| r.recorded && !known);
+                    if let Some((report, said)) = flaky::stored(stored, failed_in_command) {
+                        first_tries.insert(check.clone(), said);
+                        failed.insert(check.clone(), (report, output.output.clone(), record));
+                    }
                     let gave_up = match report.map(|r| (r.outcome, r.reason)) {
                         Some((Outcome::Pass, _)) => {
                             match failed.remove(&check) {

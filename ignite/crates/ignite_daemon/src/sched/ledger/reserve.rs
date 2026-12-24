@@ -37,8 +37,8 @@
 //!   four cores and got the last free one of jarvis's six. It ran on that one core for 943
 //!   seconds, though two to four others of the reserve were idle for the last ten minutes, and
 //!   it held up the round's other builds. The same listing took 167 seconds in the round before.
-//! - A shared resource that a waiting request on the tip reserve wants goes to that request
-//!   before any request of any class that is not on the reserve ([`Ledger::kept_for_tip`]).
+//! - A shared resource that a waiting request of a tip round wants goes to that request
+//!   before any other request of any class ([`Ledger::kept_for_tip`]).
 //!   Classes are served in order, so without this a `tip` check waited behind every `land` and
 //!   `agent` request for the same resource, including ones asked for after it. On 2026-11-26
 //!   jarvis was the only Mac with a calibrated count guest, and its tip round's `counts` and
@@ -66,17 +66,29 @@ use super::{Held, Ledger, Origin, Waiter, gives_back};
 const SERVED: [Reserve; 3] = [Reserve::TipBuild, Reserve::TipRound, Reserve::Sweep];
 
 impl Ledger {
-    /// How many units of the resource `name` that `waiter` must leave free for requests on the
-    /// tip reserve: one for each such request still waiting for `name`, other than those already
-    /// `picked` in this step. Zero when `waiter` is itself on the reserve, so tip round requests
-    /// share the resource in their usual order. A running grant is never stopped for this: the
-    /// tip request waits at most for the current holders to finish.
+    /// How many units of the resource `name` that `waiter` must leave free for other requests
+    /// still waiting for `name`, other than those already `picked` in this step. Requests of a
+    /// tip round leave none, so they share the resource in their usual order. Every other
+    /// request leaves one for each of theirs. A scheduled sweep (`Reserve::Sweep`) and the
+    /// commands of landings and agents take the resource in the order they asked for it. On
+    /// December 24, 2026 an agent's check waited for a shared core and `bench-vm`, a sweep that
+    /// asked four seconds later started at once on the reserve, and the check waited 58 minutes. A
+    /// running grant is never stopped for this: the tip request waits at most for the current
+    /// holders to finish.
     pub(super) fn kept_for_tip(&self, name: &str, waiter: &Waiter, picked: &[u64]) -> u32 {
-        if waiter.request.reserve.is_some_and(Reserve::is_tip) {
+        let sweeps = |w: &Waiter| w.request.reserve == Some(Reserve::Sweep);
+        let round = |w: &Waiter| w.request.reserve.is_some_and(Reserve::is_tip) && !sweeps(w);
+        if round(waiter) {
             return 0;
         }
         let kept = self.waiting.iter().filter(|w| {
-            w.request.reserve.is_some_and(Reserve::is_tip)
+            let first = if sweeps(waiter) {
+                matches!(w.request.class, Class::Land | Class::Agent) && w.since <= waiter.since
+            } else {
+                sweeps(w) && w.since < waiter.since
+            };
+            (round(w) || first)
+                && w.id != waiter.id
                 && !picked.contains(&w.id)
                 && w.request.resources.iter().any(|r| r == name)
         });
@@ -99,6 +111,7 @@ impl Ledger {
     fn reserve_parts_of(&self, mut free: u32) -> BTreeMap<u64, u32> {
         let mut parts = BTreeMap::new();
         let mut claimed: BTreeMap<&str, u32> = BTreeMap::new();
+        let mut started = Vec::new();
         let memory = self.unclaimed_memory_mb();
         for reserve in SERVED {
             for waiter in &self.waiting {
@@ -114,6 +127,7 @@ impl Ledger {
                 if waiter.request.resources.iter().any(|name| {
                     let held = self.resource_held(name);
                     let ahead = claimed.get(name.as_str()).copied().unwrap_or(0);
+                    let ahead = ahead + self.kept_for_tip(name, waiter, &started);
                     held + ahead >= self.limits.capacity(name)
                 }) {
                     continue;
@@ -127,6 +141,7 @@ impl Ledger {
                 for name in &waiter.request.resources {
                     *claimed.entry(name.as_str()).or_default() += 1;
                 }
+                started.push(waiter.id);
                 parts.insert(waiter.id, part);
             }
         }

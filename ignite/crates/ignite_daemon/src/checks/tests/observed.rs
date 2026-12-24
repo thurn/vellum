@@ -562,6 +562,7 @@ fn another_family_settling_first_keeps_this_familys_read_list() {
     fs::write(dir.join("1-a"), "core\ta\tdata/opened.json\n").unwrap();
     let reported = Reported {
         harness: false,
+        recorded: false,
         check: unknown.listed.check.clone(),
         outcome: Outcome::Pass,
         at: None,

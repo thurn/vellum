@@ -254,7 +254,7 @@ fn a_wait_that_ends_first_names_the_step_and_how_long_it_has_lasted() {
     assert_eq!(waited.exit, Exit::Running);
     assert!(
         waited.text.contains(
-            "step     running 3 checks of ui-test (4 min), waiting for 2 cores for agent work"
+            "step     running 3 checks of ui-test (4 min), waiting for the shared resource pages"
         ),
         "{}",
         waited.text

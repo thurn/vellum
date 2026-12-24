@@ -132,7 +132,7 @@ struct Wait {
     cores: bool,
     /// Reported by the verb process rather than held by a guard on a daemon thread.
     mirrored: bool,
-    cause: &'static str,
+    cause: std::borrow::Cow<'static, str>,
     blocker: Option<waited::BuildBlocker>,
 }
 

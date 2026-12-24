@@ -3735,5 +3735,10 @@
     "label": "The compile check of Phase drafts (`phase-drafts-compile`) runs on `master` once every 24 hours instead of in landings and release trains. In its first five hours on December 24, 2026 it took 2.3 hours of wall time and 3.3 CPU-hours in 28 landings, and Ignite refused three landings (33 minutes) because it wrote over card files during verification.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A failed check whose measurement is stored, such as `counts:champion` on a clean commit, is no longer run a second time, and a scheduled platform sweep no longer takes a shared resource ahead of a command that asked for it earlier. On December 24, 2026 the second run of a count on cygnus waited 58 minutes for `bench-vm` behind a sweep that asked 4 seconds later, and then printed the stored count in 0.3 seconds.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

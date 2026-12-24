@@ -37,6 +37,17 @@ impl FirstTry {
     }
 }
 
+/// The first try of a failure whose result its command stored. A second run would only print
+/// that result, so the caller counts this run as the confirming one too.
+pub(super) fn stored(
+    report: Option<&Reported>,
+    failed_in_command: u32,
+) -> Option<(Reported, FirstTry)> {
+    let mut report = report?.clone();
+    let first = FirstTry::failed(&mut report, false, failed_in_command);
+    Some((report, first))
+}
+
 /// How many different checks `reported` says failed in one command.
 pub(super) fn failed_checks(reported: &[Reported]) -> u32 {
     let mut failing: Vec<&str> = reported

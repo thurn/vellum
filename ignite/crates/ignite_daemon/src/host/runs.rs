@@ -47,9 +47,14 @@ impl Host {
         Ok(pending
             .wait(self.timing.block)
             .unwrap_or_else(|| RunReply::Waiting {
-                what: self
-                    .starter
-                    .waiting_for(&CommandSpec::from(call.spec.clone())),
+                what: pending
+                    .thread
+                    .get()
+                    .and_then(|thread| self.remote(ctx, &call.handle)?.thread_wait(*thread))
+                    .unwrap_or_else(|| {
+                        let spec = CommandSpec::from(call.spec.clone());
+                        self.starter.waiting_for(&spec)
+                    }),
             }))
     }
 
@@ -106,6 +111,7 @@ impl Host {
         let thread = format!("ignite-host-run-{id}");
         let spawned = std::thread::Builder::new().name(thread).spawn(move || {
             let _entered = activity.enter();
+            let _ = pending.thread.set(std::thread::current().id());
             let abandon = host.timing.abandon;
             let cancelled = || {
                 activity.stop_requested() || activity.is_finished() || pending.abandoned(abandon)

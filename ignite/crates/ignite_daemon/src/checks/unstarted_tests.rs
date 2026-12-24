@@ -8,6 +8,7 @@ use super::*;
 fn reported(check: &str, outcome: Outcome) -> Reported {
     Reported {
         harness: false,
+        recorded: false,
         check: CheckName::new(check).unwrap(),
         outcome,
         at: None,

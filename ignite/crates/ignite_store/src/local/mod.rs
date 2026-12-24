@@ -25,6 +25,7 @@ pub mod rows;
 pub mod shown;
 pub mod tip_state;
 pub mod trees;
+pub mod verb_waits;
 pub mod verdicts;
 
 use std::path::Path;
@@ -232,6 +233,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 38,
         sql: include_str!("schema_38.sql"),
+        code: None,
+    },
+    Migration {
+        version: 39,
+        sql: include_str!("schema_39.sql"),
         code: None,
     },
 ];

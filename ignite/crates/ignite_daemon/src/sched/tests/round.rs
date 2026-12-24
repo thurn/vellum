@@ -131,3 +131,39 @@ fn a_check_waiting_for_memory_leaves_the_reserve_to_the_next() {
     let small = ledger.enqueue(on_reserve(Reserve::TipRound, 6), at(2.0));
     assert_eq!(granted(&mut ledger, 2.0), [(small, 5)]);
 }
+
+fn with_guest(request: GrantRequest) -> GrantRequest {
+    GrantRequest {
+        resources: vec!["guest".to_owned()],
+        ..request
+    }
+}
+
+/// An agent's check waits for a shared core and for the machine's one benchmark guest. A sweep
+/// that asks for the guest later could start at once on the reserve, but the check asked first.
+#[test]
+fn a_sweep_does_not_take_a_resource_ahead_of_an_earlier_check() {
+    let mut ledger = busy();
+    let check = ledger.enqueue(with_guest(ask(Class::Agent, 3)), at(1.0));
+    let swept = ledger.enqueue(with_guest(sweep(1)), at(5.0));
+    assert!(granted(&mut ledger, 5.0).is_empty());
+    ledger.release(2);
+    // The `tip` floor keeps the other two shared cores for the waiting sweep.
+    assert_eq!(granted(&mut ledger, 6.0), [(check, 1)]);
+    let later = ledger.enqueue(with_guest(ask(Class::Agent, 3)), at(7.0));
+    ledger.release(check);
+    assert_eq!(granted(&mut ledger, 8.0), [(swept, 1)]);
+    ledger.release(swept);
+    assert_eq!(granted(&mut ledger, 9.0), [(later, 3)]);
+}
+
+/// A check of the round itself still takes the resource before everything that asked earlier.
+#[test]
+fn a_rounds_check_takes_a_resource_ahead_of_earlier_requests() {
+    let mut ledger = busy();
+    let swept = ledger.enqueue(with_guest(sweep(1)), at(1.0));
+    let agent = ledger.enqueue(with_guest(ask(Class::Agent, 3)), at(1.0));
+    let check = ledger.enqueue(with_guest(on_reserve(Reserve::TipRound, 1)), at(2.0));
+    assert_eq!(granted(&mut ledger, 2.0), [(check, 1)]);
+    assert!(!ledger.holds(swept) && !ledger.holds(agent));
+}

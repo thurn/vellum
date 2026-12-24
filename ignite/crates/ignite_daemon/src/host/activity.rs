@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Weak};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use ignite_core::ids::{Handle, SessionId, TreeId};
 use ignite_core::protocol::client::Reply;
@@ -13,7 +13,7 @@ use ignite_core::protocol::host::{
 };
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Result};
-use ignite_store::local::{handle_stops, handles as handle_store, rows};
+use ignite_store::local::{handle_stops, handles as handle_store, rows, verb_waits};
 
 use super::{Host, Remote};
 use crate::handles::lock;
@@ -24,6 +24,10 @@ use crate::steps::{Activity, Kind, Work};
 fn daemon_started() -> String {
     crate::update::started_at().to_string()
 }
+
+/// How often the host saves how long a running verb has waited, which is the most a daemon
+/// restart loses of it.
+const SAVE_WAITS: Duration = Duration::from_secs(15);
 
 impl Host {
     /// The activity of `handle`'s verb process, created from its handle's row when this daemon
@@ -67,6 +71,8 @@ impl Host {
             .steps
             .begin_adopted(Kind::Verb(row.verb), work, started);
         activity.attach_handle(handle);
+        activity
+            .resume_waits(verb_waits::get(&lock(&self.db), handle.as_str()).unwrap_or_default());
         match self.stop_row(handle) {
             Some(stop) if stop.asked => {
                 let _ = activity.request_stop();
@@ -227,6 +233,7 @@ impl Host {
         if let Some(remote) = lock(&self.remotes).remove(handle) {
             remote.activity.finish();
         }
+        let _ = verb_waits::delete(&lock(&self.db), handle.as_str());
     }
 
     /// Starts the thread that, until the verb process's activity finishes, ends its commands
@@ -242,6 +249,7 @@ impl Host {
             // Each run ended, with when and whether it was killed since.
             let mut ended: HashMap<PathBuf, (Instant, bool)> = HashMap::new();
             let mut saved = false;
+            let mut waits_saved: Option<Instant> = None;
             loop {
                 let Some(host) = host.upgrade() else {
                     return;
@@ -275,7 +283,12 @@ impl Host {
                     return;
                 }
                 match host.row(&handle) {
-                    Some(row) if row.state == "running" => {}
+                    Some(row) if row.state == "running" => {
+                        if waits_saved.is_none_or(|at| at.elapsed() >= SAVE_WAITS) {
+                            host.save_waits(&handle, &activity);
+                            waits_saved = Some(Instant::now());
+                        }
+                    }
                     Some(row) => {
                         host.settle(&handle, &row);
                         return;
@@ -308,6 +321,13 @@ impl Host {
         lock(&self.remotes)
             .get(handle)
             .is_some_and(|remote| Arc::ptr_eq(&remote.activity, activity))
+    }
+
+    pub(super) fn save_waits(&self, handle: &Handle, activity: &Activity) {
+        let waits = activity.waits_so_far();
+        if !waits.is_empty() && !activity.is_finished() {
+            let _ = verb_waits::set(&lock(&self.db), handle.as_str(), &waits);
+        }
     }
 
     fn row(&self, handle: &Handle) -> Option<rows::Handle> {

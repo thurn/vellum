@@ -8,6 +8,7 @@
 //! finishes, the daemon sends one record per cause: verb `wait`, the cause as its family, and
 //! the seconds as its wall time, under the verb's ticket, session and tree.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -28,7 +29,7 @@ pub(crate) const BUILDING_PREFIX: &str = "building ";
 #[derive(Default)]
 pub(super) struct Tally {
     since: Option<Timestamp>,
-    by: BTreeMap<&'static str, f64>,
+    by: BTreeMap<Cow<'static, str>, f64>,
     /// The seconds of [`OTHER`] by the wait's text.
     unrecognized: BTreeMap<String, f64>,
     min_free_bytes: Option<u64>,
@@ -96,7 +97,7 @@ impl Tally {
             && !(innermost.mirrored && innermost.what.starts_with(BUILDING_PREFIX))
         {
             let seconds = now.seconds_since(since).max(0.0);
-            *self.by.entry(innermost.cause).or_default() += seconds;
+            *self.by.entry(innermost.cause.clone()).or_default() += seconds;
             if innermost.cause == OTHER {
                 *self.unrecognized.entry(innermost.what.clone()).or_default() += seconds;
             }
@@ -114,10 +115,13 @@ const TEXTS_KEPT: usize = 5;
 /// The cause a wait's text names. The texts come from the daemon's own wait sites, and a test
 /// holds one example of each.
 #[must_use]
-pub fn cause(what: &str, cores: bool) -> &'static str {
+pub fn cause(what: &str, cores: bool) -> Cow<'static, str> {
+    if let Some(name) = what.strip_prefix(RESOURCE_PREFIX) {
+        return Cow::Owned(format!("resource:{name}"));
+    }
     let has = |part: &str| what.contains(part);
     // First, because the text also names checks, whose names could hold any of the words below.
-    if what.starts_with("the fleet's answer about ") {
+    Cow::Borrowed(if what.starts_with("the fleet's answer about ") {
         "verification"
     } else if cores || has(" cores") {
         "cores"
@@ -141,7 +145,14 @@ pub fn cause(what: &str, cores: bool) -> &'static str {
         "lock"
     } else {
         OTHER
-    }
+    })
+}
+
+const RESOURCE_PREFIX: &str = "the shared resource ";
+
+/// The text of a wait for a shared resource of the machine that other commands hold.
+pub(crate) fn resource_wait(name: &str) -> String {
+    format!("{RESOURCE_PREFIX}{name}")
 }
 
 /// Waiting for a reusable result costs differently from waiting for a directory
@@ -154,12 +165,12 @@ pub(crate) enum BuildWait {
 }
 
 impl BuildWait {
-    pub(super) fn cause(self) -> &'static str {
-        match self {
+    pub(super) fn cause(self) -> Cow<'static, str> {
+        Cow::Borrowed(match self {
             Self::Shared => "shared-build",
             Self::Outputs => "build-outputs",
             Self::PrebuildOutputs => "lease-build",
-        }
+        })
     }
 }
 
@@ -173,7 +184,7 @@ pub struct FinishedVerb {
     pub at: Timestamp,
     pub stop_requested: bool,
     /// Seconds by cause, each over zero, in name order.
-    pub by: Vec<(&'static str, f64)>,
+    pub by: Vec<(Cow<'static, str>, f64)>,
     /// What the time under [`OTHER`] was spent waiting for, such as `80 s: a reply`.
     pub unrecognized: Option<String>,
     /// Outer None means disk sampling was disabled, inner None means every probe failed.
@@ -386,6 +397,23 @@ impl Activity {
         }
     }
 
+    /// The seconds waited so far by cause, the wait still open included, for the host to keep
+    /// in case the daemon restarts before the verb ends.
+    pub(crate) fn waits_so_far(&self) -> Vec<(String, f64)> {
+        let mut state = lock(&self.state);
+        state.charge_waits(self.clock.now());
+        let by = &state.waited.by;
+        by.iter().map(|(c, s)| (c.to_string(), *s)).collect()
+    }
+
+    /// Adds the waits an earlier daemon recorded for this verb.
+    pub(crate) fn resume_waits(&self, by: Vec<(String, f64)>) {
+        let mut state = lock(&self.state);
+        for (cause, seconds) in by {
+            *state.waited.by.entry(Cow::Owned(cause)).or_default() += seconds;
+        }
+    }
+
     #[cfg(test)]
     pub(crate) fn test_snapshot(&self) -> FinishedVerb {
         let Kind::Verb(verb) = &self.kind else {
@@ -511,9 +539,9 @@ mod tests {
         assert_eq!(
             by.into_iter().collect::<Vec<_>>(),
             [
-                ("landing-tree", 15.0),
-                ("tree-cleanup", 600.0),
-                ("tree-copy", 20.0)
+                ("landing-tree".into(), 15.0),
+                ("tree-cleanup".into(), 600.0),
+                ("tree-copy".into(), 20.0)
             ]
         );
     }
@@ -555,6 +583,8 @@ mod tests {
                 "build-pack",
             ),
             ("published products in use in tree-07", "outputs-in-use"),
+            // A resource's name can hold any of the other words.
+            ("the shared resource lock-vm", "resource:lock-vm"),
             ("something new", "other"),
         ];
         for (what, expected) in cases {

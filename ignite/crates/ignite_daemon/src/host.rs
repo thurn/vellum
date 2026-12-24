@@ -242,6 +242,8 @@ struct Remote {
 struct Pending<T> {
     state: Mutex<PendingState<T>>,
     changed: std::sync::Condvar,
+    /// The thread, once it runs, whose wait says what the call waits for.
+    thread: OnceLock<std::thread::ThreadId>,
 }
 
 struct PendingState<T> {
@@ -345,6 +347,11 @@ impl Host {
         if let Some(remote) = crate::handles::lock(&self.remotes).remove(handle) {
             remote.activity.finish();
         }
+        // That sent the waits' records, so a new process of the handle starts from none.
+        let _ = ignite_store::local::verb_waits::delete(
+            &crate::handles::lock(&self.db),
+            handle.as_str(),
+        );
         self.return_all_cores(handle);
         self.landing.clear_waiters(handle);
         if let Err(error) = ignite_store::local::handle_stops::set(
@@ -389,6 +396,7 @@ impl<T: Clone> Pending<T> {
                 settled: None,
             }),
             changed: std::sync::Condvar::new(),
+            thread: OnceLock::new(),
         })
     }
 

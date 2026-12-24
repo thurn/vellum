@@ -207,6 +207,13 @@ crate::tables! {
         at: String,
     }
 
+    /// How long a verb that runs in a process of its own has waited for one cause.
+    VerbWait = "verb_waits" {
+        handle: String,
+        cause: String,
+        seconds: f64,
+    }
+
     /// An express run that passed, by the tree it checked and the `[express]` section it ran.
     ExpressPass = "express_passes" {
         tree_id: String,

@@ -40,6 +40,15 @@ impl ScriptLauncher {
                     "{}",
                     serde_json::json!({"check":check,"outcome":"fail","advisory":"harness","message":"adapter precondition mismatch"})
                 );
+            } else if next == Some("recorded") {
+                let _ = writeln!(
+                    lines,
+                    "{}",
+                    serde_json::json!({
+                        "check": check, "outcome": "fail", "recorded": true,
+                        "message": "over the limit"
+                    })
+                );
             } else if next == Some("hang") {
                 hung = true;
             } else if next == Some("build-failed") {

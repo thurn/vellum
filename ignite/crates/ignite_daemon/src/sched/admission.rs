@@ -18,6 +18,15 @@ impl Admission {
         *self.blocker.lock().unwrap_or_else(PoisonError::into_inner) = Some(blocker);
     }
 
+    /// What the request waits for now: the shared resource that is taken, or else its cores.
+    fn waits_for(&self) -> String {
+        let blocker = self.blocker.lock().unwrap_or_else(PoisonError::into_inner);
+        match blocker.as_ref().and_then(Blocker::resource) {
+            Some(name) => crate::steps::waited::resource_wait(name),
+            None => self.target.clone(),
+        }
+    }
+
     pub(crate) fn describe(&self) -> Option<String> {
         let blocker = self.blocker.lock().unwrap_or_else(PoisonError::into_inner);
         Some(format!(
@@ -68,16 +77,16 @@ impl Scheduler {
     ) -> Option<Grant> {
         let mut state = self.lock();
         let id = state.ledger.enqueue(request.clone(), since);
+        let admission = Arc::new(Admission {
+            target: Self::describe(request.class, request.cores),
+            blocker: Mutex::new(None),
+        });
         if let Some(activity) = crate::steps::current() {
-            let admission = Arc::new(Admission {
-                target: Self::describe(request.class, request.cores),
-                blocker: Mutex::new(None),
-            });
             activity.track_admission(&admission);
-            state.admission.insert(id, admission);
+            state.admission.insert(id, admission.clone());
         }
         self.advance(&mut state);
-        let mut waiting = None;
+        let mut waiting: Option<crate::steps::Waiting> = None;
         loop {
             if let Some(grant) = state.ready.remove(&id) {
                 return Some(grant);
@@ -88,11 +97,10 @@ impl Scheduler {
                 self.advance(&mut state);
                 return None;
             }
-            if waiting.is_none() {
-                waiting = Some(crate::steps::waiting_for_cores(Self::describe(
-                    request.class,
-                    request.cores,
-                )));
+            let what = admission.waits_for();
+            match &waiting {
+                Some(waiting) => waiting.update(&what, None, None),
+                None => waiting = Some(crate::steps::waiting_for_cores(what)),
             }
             state = self
                 .changed

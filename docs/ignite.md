@@ -1947,6 +1947,11 @@ Rules for cores:
   lasts. Spotlight does not index the trees, because they are under a hidden
   folder.
 
+- A shared resource goes first to a waiting check of a tip round. A scheduled
+  platform sweep has no such precedence, although it runs on the tip reserve: it
+  and the commands of landings and agents take the resource in the order they
+  asked for it.
+
 - A command that uses well below its grant lends the idle cores to waiting
   requests. After 30 seconds of measurement a grant counts as using its measured
   use plus one core, rounded up: the larger of its average over the last 30
@@ -1989,28 +1994,31 @@ Rules for cores:
 - When a verb such as `ignite land` or `ignite test` finishes, the daemon sends
   the hub one record per cause of the time it spent waiting: verb `wait`, family
   `<verb>:<cause>` (such as `land:tree-cleanup`), and the seconds as its wall
-  time, under the verb's ticket, session and tree. At each moment the time goes
-  to the innermost wait, so the causes add up to the time spent waiting. The
-  causes are `cores`, `tree-copy`, `tree-cleanup`, `lease-build`, `build-slot`,
-  `disk-space`, `shared-build`, `build-outputs`, `landing-tree`, `landing-turn`,
-  `verification`, `build-pack`, `outputs-in-use`, `lock` and `other`
-  (`steps::waited::cause`). A record of `other` keeps the texts of its longest
-  waits in `waiting_for`. `build-pack` is a cloud build's wait for its own
-  verb's commands to leave the tree, so that it can unpack a nearer build pack.
-  `outputs-in-use` is a build's or a Cargo command's wait for commands that read
-  the outputs it replaces. The host records actual waits while managing a build.
-  The verb process's mirrored “building” status is excluded from wait totals so
-  that time spent compiling does not appear under `other`. `landing-tree`
-  includes a wait for the `staging` lease while another landing pushes, and
-  `landing-turn` is a wait for it during another landing's turn. `verification`
-  is a cloud landing's wait for the fleet to run a check that fails on `staging`
-  too. `shared-build` is time spent waiting for the result of the same build.
-  `build-outputs` is time spent waiting for another build to free overlapping
-  output directories before a different build can run. `lease-build` is the
-  latter wait when speculative prebuilding holds the outputs. Older records use
-  `build-queue` for both sharing and output contention and may include shared
-  speculative builds under `lease-build`. Compare the causes separately when
-  estimating how much time a change to output placement could save.
+  time, under the verb's ticket, session and tree. The daemon saves the running
+  totals every 15 seconds, so one that restarts adds to them. At each moment the
+  time goes to the innermost wait, so the causes add up to the time spent
+  waiting. The causes are `resource:<name>` (a shared resource of the machine,
+  such as `resource:bench-vm`), `cores`, `tree-copy`, `tree-cleanup`,
+  `lease-build`, `build-slot`, `disk-space`, `shared-build`, `build-outputs`,
+  `landing-tree`, `landing-turn`, `verification`, `build-pack`,
+  `outputs-in-use`, `lock` and `other` (`steps::waited::cause`). A record of
+  `other` keeps the texts of its longest waits in `waiting_for`. `build-pack` is
+  a cloud build's wait for its own verb's commands to leave the tree, so that it
+  can unpack a nearer build pack. `outputs-in-use` is a build's or a Cargo
+  command's wait for commands that read the outputs it replaces. The host
+  records actual waits while managing a build. The verb process's mirrored
+  “building” status is excluded from wait totals so that time spent compiling
+  does not appear under `other`. `landing-tree` includes a wait for the
+  `staging` lease while another landing pushes, and `landing-turn` is a wait for
+  it during another landing's turn. `verification` is a cloud landing's wait for
+  the fleet to run a check that fails on `staging` too. `shared-build` is time
+  spent waiting for the result of the same build. `build-outputs` is time spent
+  waiting for another build to free overlapping output directories before a
+  different build can run. `lease-build` is the latter wait when speculative
+  prebuilding holds the outputs. Older records use `build-queue` for both
+  sharing and output contention and may include shared speculative builds under
+  `lease-build`. Compare the causes separately when estimating how much time a
+  change to output placement could save.
 
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no
@@ -2734,6 +2742,10 @@ Some runs produce no verdict, and Ignite never guesses one:
   `IGNITE_UNKEYED_RESULTS=1`. A daemon that does not set it is too old to know
   the field and would store the result, so a command must then not report such a
   check as passed.
+- A failure whose measurement the command has stored, so that a second run would
+  only print it again, says `"recorded": true`. Ignite takes it as confirmed. On
+  December 24, 2026 the second run of a `counts` failure waited 58 minutes for
+  `bench-vm` and then printed the stored count in 0.3 seconds.
 - An `incomplete` check is run again, at most twice more. The hub files P1
   tickets for incomplete checks one per cause, never one per check. Each ticket
   opens with the cause and says how many checks wait on it, naming the first 20.
@@ -2960,8 +2972,9 @@ one global view save work:
   broken tool. A portable check can fail because of a bug specific to one
   operating system, so a pass on another says little about the failing machine.
   Each daemon's copy of the cache records which machine produced each entry.
-- A check is run a second time at once when it fails. Passing the second time
-  makes it flaky, not failed. See [Flaky checks](#flaky-checks).
+- A check is run a second time at once when it fails, unless its command says
+  the result is stored (`"recorded": true`). Passing the second time makes it
+  flaky, not failed. See [Flaky checks](#flaky-checks).
 - An exploration check that was played on the same inputs is never played again.
 - The hub holds the cache. Each daemon keeps a copy of the entries it has seen
   and asks the hub for the rest in one request per command.

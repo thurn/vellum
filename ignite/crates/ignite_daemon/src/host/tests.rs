@@ -451,17 +451,16 @@ fn a_waiting_run_keeps_its_place_in_the_queue_across_a_restart() {
     let queue = |daemon: &Daemon, scheduler: &Scheduler, calls: &[&Run]| {
         loop {
             for call in calls {
-                assert_eq!(
-                    send(&daemon.registry, *call).unwrap(),
-                    RunReply::Waiting {
-                        what: "2 cores".to_owned()
-                    }
-                );
+                let reply = send(&daemon.registry, *call).unwrap();
+                assert!(matches!(reply, RunReply::Waiting { .. }));
             }
             if scheduler.status().resources[0].waiting as usize == calls.len() {
                 break;
             }
         }
+        let what = "the shared resource pages".to_owned();
+        let reply = send(&daemon.registry, calls[0]).unwrap();
+        assert_eq!(reply, RunReply::Waiting { what });
     };
     queue(&first, &first_scheduler, &[&early_call, &late_call]);
     first.host.hand_back(&early);
@@ -797,3 +796,5 @@ fn a_verb_adopted_after_a_restart_ages_from_its_handle_and_says_its_step_is_not_
 
 #[path = "builds_tests.rs"]
 mod builds;
+#[path = "waits_tests.rs"]
+mod waits;

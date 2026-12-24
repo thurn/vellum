@@ -112,6 +112,7 @@ pub struct Target {
 }
 
 /// What a run said about one check.
+#[allow(clippy::struct_excessive_bools)] // each mirrors a field an adapter reports
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Reported {
     pub harness: bool,
@@ -130,6 +131,9 @@ pub struct Reported {
     pub interrupted: bool,
     /// The check read something its input hash does not cover, so its result is not stored.
     pub unkeyed: bool,
+    /// The command stored the measurement that failed, so running it again would only print
+    /// the same result. The failure needs no second run.
+    pub recorded: bool,
     /// What this check's own test process cost, when the run recorded it. `None` makes the
     /// caller charge the check an equal share of the command's usage.
     pub cost: Option<ResultCost>,
@@ -358,6 +362,8 @@ fn parsed_results(text: &str) -> (Vec<Reported>, Option<CheckName>) {
         partial: bool,
         #[serde(default)]
         unkeyed: bool,
+        #[serde(default)]
+        recorded: bool,
     }
     let mut reported: Vec<Reported> = Vec::new();
     let mut last = None;
@@ -405,6 +411,7 @@ fn parsed_results(text: &str) -> (Vec<Reported>, Option<CheckName>) {
             reason: if unfinished { None } else { line.reason },
             interrupted: false,
             unkeyed,
+            recorded: line.recorded && line.outcome == Outcome::Fail,
             cost: None,
         });
     }
@@ -530,6 +537,7 @@ pub fn nextest_results<L: Borrow<Listed>>(text: &str, listed: &[L]) -> Vec<Repor
             reason: None,
             interrupted,
             unkeyed: false,
+            recorded: false,
             cost: None,
         });
     }
