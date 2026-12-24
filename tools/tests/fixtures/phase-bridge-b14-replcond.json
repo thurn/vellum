@@ -1,0 +1,813 @@
+{
+ "Canopy Vista": {
+  "name": "Canopy Vista",
+  "mana_cost": {
+   "type": "NoCost"
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Forest",
+    "Plains"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "({T}: Add {G} or {W}.)\nThis land enters tapped unless you control two or more basic lands.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "Fixed",
+      "colors": [
+       "White"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "Fixed",
+      "colors": [
+       "Green"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "SelfRef"
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "~ enters tapped unless you control two or more basic lands.",
+    "condition": {
+     "type": "UnlessControlsCountMatching",
+     "minimum": 2,
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "HasSupertype",
+        "value": "Basic"
+       }
+      ]
+     }
+    },
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Green",
+   "White"
+  ],
+  "scryfall_oracle_id": "dcb7e046-f01b-497c-88e5-57794eb30ce5",
+  "metadata": {
+   "source_printing_ids": [
+    "11b93de5-52e6-4a30-88e9-e636f18dccc8",
+    "2258c917-763a-43a6-9635-a5181e6bb54d",
+    "3076b36b-292a-4b14-8284-28e623c20e30",
+    "369e6485-fbc7-45f9-ac9d-2e26dd94f2d5",
+    "3cd951ad-9b99-4b55-9adf-c3f24a86e79c",
+    "3d341014-9f36-477a-89ad-65c9d9449769",
+    "3ebce74e-35e8-4e19-9979-01b9e2c100f7",
+    "4098ed6f-a0aa-41c3-97d5-22013ffee175",
+    "519b3bb3-5179-4b2e-ac8f-6e594e0d09d5",
+    "5d33aeaa-df27-4c41-9926-79e9dc6a9c69",
+    "602f0a45-1fe8-4557-bcde-40932b6e7065",
+    "79ca8982-826a-4c23-9e3a-04721d2e6466",
+    "79dffd83-05c8-4698-9677-5decb997e29f",
+    "8529ffd4-9dbb-4d5b-8c96-9049da5952b7",
+    "9b99bb11-bec7-4c50-a0c8-49740655f725",
+    "9ed2a7c6-aa51-4b0e-a2d7-5f8d12c42e78",
+    "a3262c7f-4fdf-4648-ba59-9279c75d222d",
+    "b76f2de1-ea17-40b0-8d90-4c4369516eff",
+    "b861c7b1-976d-4d0b-8f53-59bac360432c",
+    "c2a85a8e-28bb-4899-a922-13a03dec844c",
+    "ca0a8be8-5d1b-43f6-aeb8-4c7715fa0ad3",
+    "ce91ba62-09ed-483c-a62f-689d59352e2a",
+    "d00b4404-2ea0-4d15-922e-a8b7de3ac34e",
+    "d625f96a-6d61-4fe8-8fe3-6205c86b6846",
+    "db4f2c8c-1c92-4a01-87a8-b774da76189f",
+    "dbded07b-46d4-4efe-9ab1-00b8b1ae8e5a",
+    "ded2e0ca-acdb-470f-a287-67bd1605107f",
+    "e6bcda96-890c-4f27-b85d-7d0c7e56e641",
+    "e8510d85-e078-471e-a3dc-2720eb4f3bab",
+    "eb9b0a2f-53ef-43d4-99a8-9967db05e39e",
+    "f46f1b58-1948-47b0-94ba-18932691a4b7"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AFC",
+   "BFZ",
+   "BLC",
+   "C20",
+   "CMM",
+   "DMC",
+   "EA3",
+   "EXP",
+   "FIC",
+   "LCC",
+   "LTC",
+   "MIC",
+   "MKC",
+   "MOC",
+   "MSC",
+   "NCC",
+   "ONC",
+   "PBFZ",
+   "PIP",
+   "PLST",
+   "PSS1",
+   "SCD",
+   "TDC",
+   "TRC",
+   "WHO",
+   "WOC"
+  ],
+  "rulings": [
+   {
+    "date": "2015-08-25",
+    "text": "Even though these lands have basic land types, they are not basic lands because \"basic\" doesn't appear on their type line. Notably, controlling two or more of them won't allow others to enter the battlefield untapped."
+   },
+   {
+    "date": "2015-08-25",
+    "text": "However, because these cards have basic land types, effects that specify a basic land type without also specifying that the land be basic can affect them. For example, a spell or ability that reads \"Destroy target Forest\" can target Canopy Vista, while one that reads \"Destroy target basic Forest\" cannot."
+   },
+   {
+    "date": "2015-08-25",
+    "text": "If one of these lands enters the battlefield at the same time as any number of basic lands, those other lands are not counted when determining if this land enters the battlefield tapped or untapped."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Cave of the Frost Dragon": {
+  "name": "Cave of the Frost Dragon",
+  "mana_cost": {
+   "type": "NoCost"
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If you control two or more other lands, this land enters tapped.\n{T}: Add {W}.\n{4}{W}: This land becomes a 3/4 white Dragon creature with flying until end of turn. It's still a land.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "Fixed",
+      "colors": [
+       "White"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: Add {W}.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "SetPower",
+         "value": 3
+        },
+        {
+         "type": "SetToughness",
+         "value": 4
+        },
+        {
+         "type": "SetColor",
+         "colors": [
+          "White"
+         ]
+        },
+        {
+         "type": "AddKeyword",
+         "keyword": "Flying"
+        },
+        {
+         "type": "AddType",
+         "core_type": "Creature"
+        },
+        {
+         "type": "RemoveAllSubtypes",
+         "set": "Creature"
+        },
+        {
+         "type": "AddSubtype",
+         "subtype": "Dragon"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "become a 3/4 white Dragon creature with flying"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "White"
+      ],
+      "generic": 4
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "SelfRef"
+        },
+        "modifications": [
+         {
+          "type": "AddType",
+          "core_type": "Land"
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "It's still a land"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{4}{W}: ~ becomes a 3/4 white Dragon creature with flying until end of turn. It's still a land.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "SelfRef"
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "If you control two or more other lands, ~ enters tapped.",
+    "condition": {
+     "type": "IfControlsMatching",
+     "minimum": 2,
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ]
+     }
+    },
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "1e4146d2-cfa0-4f5e-9761-3c83519b90c3",
+  "metadata": {
+   "source_printing_ids": [
+    "bdb41396-5008-4a5f-92ca-54ecac42e926",
+    "bde28ceb-8b92-4a8c-8e35-5c9f72d20d52",
+    "c4c35234-2518-494c-8c1e-fd5702145967"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AFR",
+   "PAFR",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2021-07-23",
+    "text": "If Cave of the Frost Dragon enters the battlefield at the same time as one or more other lands, it doesn't take those lands into consideration when determining how many other lands you control."
+   },
+   {
+    "date": "2021-07-23",
+    "text": "If you turn Cave of the Frost Dragon into a creature but haven't controlled it continuously since your most recent turn began, you won't be able to activate its mana ability or attack with it."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Stone of Erech": {
+  "name": "Stone of Erech",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If a creature an opponent controls would die, exile it instead.\n{2}, {T}, Sacrifice Stone of Erech: Exile target player's graveyard. Draw a card.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChangeZoneAll",
+     "origin": "Graveyard",
+     "destination": "Exile",
+     "target": {
+      "type": "Player"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "{2}, {T}, Sacrifice ~: Exile target player's graveyard. Draw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "SelfRef"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "Opponent",
+     "properties": [
+      {
+       "type": "InZone",
+       "zone": "Battlefield"
+      }
+     ]
+    },
+    "description": "If a creature an opponent controls would die, exile it instead.",
+    "condition": null,
+    "destination_zone": "Graveyard"
+   }
+  ],
+  "color_override": null,
+  "scryfall_oracle_id": "73dad679-1edb-41c9-9d43-56dc93c3e9fe",
+  "metadata": {
+   "source_printing_ids": [
+    "8dc88eab-71c4-48f9-984c-64a70fb68bfe",
+    "bc02e193-df33-4eb1-adc1-b51ee931218a"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "LTR"
+  ],
+  "rulings": [
+   {
+    "date": "2023-06-16",
+    "text": "Because creatures controlled by opponents aren't being put into a graveyard, any \"when [this creature] dies\" triggered abilities those creatures have won't trigger."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "If the target is not legal as Stone of Erech's activated ability tries to resolve, the ability is removed from the stack. You won't draw a card."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Thalia, Heretic Cathar": {
+  "name": "Thalia, Heretic Cathar",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "First strike\nCreatures and nonbasic lands your opponents control enter tapped.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "FirstStrike"
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "ChangeZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "SelfRef"
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "Opponent",
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": "Opponent",
+       "properties": [
+        {
+         "type": "NotSupertype",
+         "value": "Basic"
+        }
+       ]
+      }
+     ]
+    },
+    "description": "Creatures and nonbasic lands your opponents control enter tapped.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "13be47e4-9da2-4f9e-baf0-db96f7777ccb",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "341a6db2-9648-419e-a3ca-dde7f7510b9f",
+    "3b01178d-28cb-4344-9333-49c5c31e331c",
+    "46928c55-969b-487a-a869-37052ca096c1",
+    "60b4478f-bef5-4678-ab6b-cbca8e5b1af6",
+    "8521750a-95c1-4bed-817e-96dae01c2c38",
+    "ab0cee38-5e24-49d0-870c-22843ed4e101",
+    "c062937f-d519-4206-99b0-cbea01b85a0d"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "EMN",
+   "INR",
+   "PEMN",
+   "PRM",
+   "SIR",
+   "SLC",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2016-07-13",
+    "text": "If Thalia enters the battlefield at the same time as an opponent’s creatures or nonbasic lands, those creatures and lands aren’t affected by Thalia’s last ability."
+   },
+   {
+    "date": "2016-07-13",
+    "text": "If an effect states that a creature or land enters the battlefield tapped unless a condition is met, Thalia’s last ability has it enter tapped even if that condition is true. For example, your opponent may reveal a Plains while playing Port Town (from the Shadows over Innistrad set), but Port Town will still enter tapped."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ }
+}
