@@ -28,6 +28,16 @@ pub enum TriggerCause {
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     CreatureDying,
+    /// "If a creature attacking causes a triggered ability ... to trigger": any player's creature
+    /// that was declared as an attacker, so "whenever this creature attacks", "whenever a
+    /// creature attacks" and "whenever you attack" are all caused by it. A creature put onto the
+    /// battlefield attacking causes none of them ([CR 508.4]): "Such creatures are 'attacking'
+    /// but, for the purposes of trigger events and effects, they never 'attacked.'" An ability
+    /// that triggers when a creature attacks and isn't blocked is caused by the declaration of
+    /// blockers.
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    CreatureAttacking,
 }
 
 /// Whose triggered abilities trigger an additional time ([`super::Governed::TriggersAgain`]),

@@ -12,7 +12,7 @@ use crate::state::State;
 use crate::table::GameTable;
 
 use super::condition::inputs_read;
-use super::mentions::{mentions_counter, mentions_tapped};
+use super::mentions::{mentions_attacking, mentions_counter, mentions_tapped};
 use super::{GraveyardScope, exiled_you_own, graveyard_cards, reads_counters, state_condition};
 
 /// What a face's static abilities read as the layers apply that no layer writes, one bit
@@ -65,8 +65,15 @@ impl Inputs {
     /// have ...".
     pub const STEP: Inputs = Inputs(1024);
 
-    /// Which creatures are attacking, which an "as long as" asks of the creature a permanent is
-    /// attached to: "as long as equipped creature is attacking".
+    /// Which creatures are attacking, which a filter asks ([`vellum_card::Filter::Attacking`]),
+    /// as in "attacking tokens you control have deathtouch", or an "as long as" asks of the
+    /// creature a permanent is attached to: "as long as equipped creature is attacking"
+    /// (see [CR 508.1k]): "Each chosen creature still controlled by the active player becomes an
+    /// attacking creature. It remains an attacking creature until it's removed from combat or
+    /// the combat phase ends, whichever comes first." A creature put onto the battlefield
+    /// attacking is one too (see CR 508.4).
+    ///
+    /// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
     pub const ATTACKERS: Inputs = Inputs(2048);
 
     /// Both sets' inputs.
@@ -182,6 +189,9 @@ impl Inputs {
             if affected_mentions(spec.affected, mentions_counter) {
                 inputs = inputs.union(Inputs::ANY_COUNTERS);
             }
+            if reads_attackers(spec) {
+                inputs = inputs.union(Inputs::ATTACKERS);
+            }
         }
         for ability in face.abilities {
             if let Some(condition) =
@@ -204,6 +214,19 @@ fn player_rule_condition(ability: &Ability) -> Option<&'static vellum_card::Cond
     crate::rule_changes::RuleKind::of(rule)
         .is_ok_and(crate::rule_changes::RuleKind::of_players)
         .then_some(condition)
+}
+
+/// Whether the layers read which creatures are attacking as they apply `spec`: to find what it
+/// affects, for its "as long as" or for an amount.
+pub(super) fn reads_attackers(spec: &vellum_card::LayerSpec) -> bool {
+    affected_mentions(spec.affected, mentions_attacking)
+        || (spec.condition.as_ref())
+            .is_some_and(|condition| inputs_read(condition).contains(Inputs::ATTACKERS))
+        || (spec.modifications.iter())
+            .filter_map(|m| m.pt_amounts())
+            .flat_map(|(power, toughness)| [power, toughness])
+            .flatten()
+            .any(|amount| amount_mentions(amount, mentions_attacking))
 }
 
 /// Whether `affected`'s filter satisfies `mentions`.

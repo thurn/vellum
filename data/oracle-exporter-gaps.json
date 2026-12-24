@@ -2354,6 +2354,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Windcrag Siege",
+    "scenario": "generated 10: reach P0's upkeep before drawing on the battlefield",
+    "gap": "The scenario starts with the Siege on the battlefield and no anchor word chosen, which Vellum's setup allows. XMage asks for the word as it puts the Siege there, before the first step, and finds no choice queued."
+  },
+  {
+    "oracle": "xmage",
     "card": "Osseous Exhale",
     "scenario": "Osseous Exhale asks which Dragon to behold, in hand or on the battlefield",
     "gap": "The scenario ends at the question which Dragon to behold, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."

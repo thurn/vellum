@@ -15,7 +15,7 @@ mod counted;
 
 use counted::{Counted, counted, different_powers};
 
-use super::mentions::{mentions_counter, mentions_tapped};
+use super::mentions::{mentions_attacking, mentions_counter, mentions_tapped};
 use super::player_totals::each_total;
 use super::{Inputs, LayerResults, read_by_the_layers};
 
@@ -97,10 +97,13 @@ pub fn watched(condition: &Condition) -> bool {
 fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -> bool {
     match condition {
         Condition::Is(_, filter) => mentions(*filter),
-        Condition::Compare(..) => compares(
-            condition,
-            &|n| matches!(n, Counted::Permanents(f) | Counted::Others(f) if mentions(*f)),
-        ),
+        Condition::Compare(..) => compares(condition, &|n| {
+            matches!(
+                n,
+                Counted::Permanents(f) | Counted::Others(f) | Counted::CounterKinds(f)
+                    if mentions(*f)
+            )
+        }),
         Condition::Not(condition) => condition_reads_filter(condition, mentions),
         Condition::All(conditions) | Condition::Any(conditions) => conditions
             .iter()
@@ -256,7 +259,10 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             compared(|n| matches!(n, Counted::CounterKinds(_))),
             Inputs::ANY_COUNTERS,
         ),
-        (condition.any(&|c| *c == HOST_ATTACKING), Inputs::ATTACKERS),
+        (
+            condition_reads_filter(condition, mentions_attacking),
+            Inputs::ATTACKERS,
+        ),
     ]
     .into_iter()
     .filter(|&(reads, _)| reads)
@@ -320,15 +326,6 @@ const fn tally_players(players: Players) -> Option<Players> {
     }
 }
 
-/// "As long as equipped creature is attacking", of the creature the permanent with the ability
-/// is attached to (see [CR 508.1k]): "Each chosen creature still controlled by the active player
-/// becomes an attacking creature. It remains an attacking creature until it's removed from
-/// combat or the combat phase ends, whichever comes first." The one condition the layers read of
-/// a combat role ([`Inputs::ATTACKERS`]).
-///
-/// [CR 508.1k]: https://yawgatog.com/resources/magic-rules/#R5081k
-const HOST_ATTACKING: Condition = Condition::Is(Objects::AttachedTo, Filter::Attacking);
-
 /// Whether [`holds`] reads `condition`.
 pub(crate) fn supported(condition: &Condition) -> bool {
     match condition {
@@ -337,6 +334,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Monstrous(Objects::This)
         | Condition::Renowned(Objects::This)
         | Condition::Paired(Objects::This)
+        // "As long as equipped creature is attacking", of the creature the permanent with the
+        // ability is attached to.
         | Condition::Is(Objects::AttachedTo, Filter::Attacking)
         | Condition::Holds(Players::You, vellum_card::PlayerDesignation::CitysBlessing) => true,
         Condition::Compare(..) if flag_compared(condition).is_some() => true,

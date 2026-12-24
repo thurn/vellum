@@ -495,7 +495,9 @@ impl RuleKind {
             (Governed::TriggersAgain { sources, cause }, When::AsUsual) => {
                 let entering = match cause {
                     TriggerCause::PermanentEntering(filter) => Some(filter),
-                    TriggerCause::Any | TriggerCause::CreatureDying => None,
+                    TriggerCause::Any
+                    | TriggerCause::CreatureDying
+                    | TriggerCause::CreatureAttacking => None,
                 };
                 if !(sources.filter().into_iter().chain(entering))
                     .all(|&filter| of_a_permanent(filter))

@@ -1,5 +1,5 @@
-//! Which filters ask about a permanent's tapped status or its counters, for the layer inputs a
-//! static ability reads ([`super::Inputs`]).
+//! Which filters ask about a permanent's tapped status, its counters or whether it is attacking,
+//! for the layer inputs a static ability reads ([`super::Inputs`]).
 //!
 //! Implements: none. Classifies filters for the layers' inputs.
 
@@ -61,6 +61,65 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Chosen(_)
         | Filter::Targets { .. }
         | Filter::InZone(_) => false,
+    }
+}
+
+/// Whether `filter` asks if a creature is attacking.
+pub(super) fn mentions_attacking(filter: Filter) -> bool {
+    match filter {
+        Filter::Attacking => true,
+        Filter::Not(filter) => mentions_attacking(*filter),
+        Filter::All(filters) | Filter::AnyOf(filters) => {
+            filters.iter().any(|&filter| mentions_attacking(filter))
+        }
+        Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::SharesColorWithThis
+        | Filter::Colored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::OwnedByController
+        | Filter::Tapped
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
+        | Filter::HasDealtDamage
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::Stat { .. }
+        | Filter::ManaCostIs(_)
+        | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
+        | Filter::Renowned
+        | Filter::GreatestOfController(_)
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::HasFlashback
+        | Filter::CrewedByThisThisTurn
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
+        | Filter::OneOf(_)
+        | Filter::Chosen(_)
+        | Filter::Targets { .. }
+        | Filter::InZone(_)
+        | Filter::ManaCostHasX => false,
     }
 }
 
