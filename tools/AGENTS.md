@@ -41,9 +41,12 @@ from each project's directory in the lease.
 A pytest check's inputs are its test file, the modules that importing it loads,
 and what `data/pytest-reads.json` lists for them: the files and modules a test
 file's tests read or load while they run (an `import` inside a function counts
-only here), and the files a module reads while it is imported. A test whose code
-opens a tracked file or loads a module that is not among its inputs fails with
-the entry to add. Add it, or run
+only here), and the files a module reads while it is imported. When a test opens
+a tracked file or loads a module that is not among its inputs, the results of
+its file's tests are not saved for reuse, and the file's check
+`pytest:<test file>::pytest-reads` fails with the entry to add. `ignite test`
+and `ignite check` add the entry to your tree themselves: commit it with your
+change. To record a file by hand, run
 `uv run --project tools python -m vellum_tools.ignite.python reads <test file>`.
 Add by hand what a program that a test starts reads, which nothing checks.
 

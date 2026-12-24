@@ -22,16 +22,17 @@ This module is a pytest plugin, which the adapter loads for every pytest check
 (`-p vellum_tools.ignite.pytest_reads`). It installs an audit hook (`sys.addaudithook`) that
 watches every file opened for reading (the `open` event) and every directory listed
 (`os.listdir`, `os.scandir`), and wraps `__import__` and `importlib.import_module`, which run for
-an import inside a function even when the module is already loaded. A read or load that is not
-among the test's inputs fails the test that made it, with a message naming the record's missing
-entry; one during collection fails the tests of the file being collected, and one outside both
-fails every test of the run. Python's import and installed-plugin discovery scans are part of
-loading the Python environment.
+an import inside a function even when the module is already loaded. Each test's teardown report
+carries the reads and loads that are not among its inputs: its own, those made while its file was
+collected, and those made outside both. The adapter then keeps the results of the file's tests out
+of the result cache and names the missing entries in the file's `pytest-reads` check. Python's
+import and installed-plugin discovery scans are part of loading the Python environment, and so is
+pytest reading a test module's source to load it, which the import graph covers.
 
-With `IGNITE_RECORD_READS` set to a folder, each process writes what it saw there instead of
-failing (`python -m vellum_tools.ignite.python reads` runs the tests that way and adds the result
-to the record). Files read by a subprocess a test starts are not seen, since the hook lives in the pytest process
-only: add those to the test file's entry by hand.
+With `IGNITE_RECORD_READS` set to a folder, each process also writes what it saw there. The
+command `python -m vellum_tools.ignite.python reads` runs the tests that way and adds the result to
+the record. Files read by a subprocess that a test starts are not seen, since the hook lives in the
+pytest process only: add those to the test file's entry by hand.
 """
 
 from __future__ import annotations
@@ -65,6 +66,8 @@ from vellum_tools.ignite.python import (
     test_inputs,
 )
 
+# pytest's import hook for test modules. It reads a module's source itself, to rewrite its asserts.
+TEST_LOADER = "_pytest.assertion.rewrite"
 # The two projects' folders, whose `src` and `tests` modules reads are attributed to.
 PROJECT_FOLDERS = ("tools", "efficiency")
 SOURCE_DIRS = ("src", "tests")
@@ -185,13 +188,16 @@ class Watcher:
     def key(self, frame: FrameType | None) -> str | None:
         """The record's key for a read or import that `frame` makes: the project module being
         imported, if one is, else the test file that is running, else the innermost project
-        module on the stack. None when no project code is on the stack."""
+        module on the stack. None when no project code is on the stack, and when pytest is reading
+        a test module to import it, which the import graph covers."""
         innermost: str | None = None
         while frame is not None:
             if module := self.source(frame.f_code.co_filename):
                 if frame.f_code.co_name == "<module>":
                     return module
                 innermost = innermost or module
+            elif innermost is None and frame.f_globals.get("__name__") == TEST_LOADER:
+                return None
             frame = frame.f_back
         if innermost is None:
             return None
@@ -291,8 +297,8 @@ class Watcher:
         return covers(self.inputs[key], rel)
 
     def missing_for(self, nodeid: str) -> set[tuple[str, str]]:
-        """The unlisted reads that fail the test `nodeid`: its own, its file's collection's and
-        the session's."""
+        """The unlisted reads that count for the test `nodeid`: its own, its file's
+        collection's and the session's."""
         file = nodeid.split("::", 1)[0]
         return (
             self.unlisted.get(nodeid, set())
@@ -359,18 +365,6 @@ def watch_imports(watcher: Watcher) -> None:
     setattr(importlib, "import_module", import_module)
 
 
-def message(missing: Iterable[tuple[str, str]]) -> str:
-    pairs = sorted(missing)
-    listed = "; ".join(f"{key} read {path}" for key, path in pairs)
-    files = " ".join(sorted({key for key, _ in pairs}))
-    return (
-        f"read files that {RECORD} does not list ({listed}), so this check's input hash "
-        f"would not change when they do. Add each path to the entry of the file that read it "
-        f"there, or run `uv run --project tools python -m vellum_tools.ignite.python reads "
-        f"<test file>...` ({files})."
-    )
-
-
 _watcher: Watcher | None = None
 
 
@@ -413,21 +407,14 @@ def pytest_runtest_protocol(item: pytest.Item) -> Any:
 
 @pytest.hookimpl(wrapper=True)
 def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]) -> Any:
-    """Fails a test's teardown report when it, its file's collection or the session read a file
-    the record does not list (unless the run records reads instead)."""
+    """Puts what the test, its file's collection or the session read and the record does not list
+    on the test's teardown report, as `[key, path]` pairs. An attribute of a report reaches the
+    process that writes the results from an xdist worker too."""
     report = yield
     watcher = _watcher
-    if (
-        watcher is None
-        or call.when != "teardown"
-        or os.environ.get(RECORD_ENV)
-        or report.failed
-    ):
-        return report
-    missing = watcher.missing_for(item.nodeid)
-    if missing:
-        report.outcome = "failed"
-        report.longrepr = message(missing)
+    if watcher is not None and call.when == "teardown":
+        missing = watcher.missing_for(item.nodeid)
+        report.unlisted_reads = [list(pair) for pair in sorted(missing)]
     return report
 
 

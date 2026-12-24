@@ -3640,5 +3640,10 @@
     "label": "`ignite ticket search` finds a ticket by words of its body or ID as well as its title, in any order, and works in a cloud session, so a worker can find out whether a fault already has a ticket before it files one. It looked for one exact phrase in titles only, and most UI sweeps run in the cloud, where it was refused. In Avatar: The Last Airbender, four faults that already had an open ticket cost 7 agent hours and landed nothing.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A Python test that reads a file `data/pytest-reads.json` does not list passes or fails on its own assertions, and its result is not reused. One check per test file, `pytest-reads`, fails with the entries to add, and a run in an agent's tree adds them. Two landings that each add an entry merge without a conflict. In the first 5 hours after the record was enforced (December 23, 9:05 PM Pacific), at least 21 pytest checks failed only or also for a missing entry, 10 of them by a false alarm that stopped a cloud landing.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

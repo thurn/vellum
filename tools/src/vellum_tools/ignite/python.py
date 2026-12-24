@@ -4,7 +4,9 @@ repository: `tools` and `efficiency`. The families are declared in `ignite/check
 Run from the repository's root as `python -m vellum_tools.ignite.python <verb> <family> ...`:
 
 - `list <family>` prints one JSON line per check: `{"check": "pytest:tools/tests/test_x.py::t",
-  "inputs": ["tools/src/vellum_tools/x.py", ...]}`. The inputs are the paths that check reads, in
+  "inputs": ["tools/src/vellum_tools/x.py", ...]}`. Each test file also has a check of its own,
+  `pytest:tools/tests/test_x.py::pytest-reads`, which fails when the record of run-time reads
+  lacks something the file's tests read. The inputs are the paths that check reads, in
   addition to the family's own `inputs` in the manifest.
   A check's name always starts with its family and a colon-free `pytest:<path>::<test>` form, so
   a bare `pytest` or a name without the family prefix is never listed.
@@ -27,8 +29,14 @@ files), and what `data/pytest-reads.json` lists for any of them:
 - for a test file, the files its tests read while they run, and the modules they load then: an
   `import` inside a function runs only when the function does.
 
-The reads plugin (`vellum_tools.ignite.pytest_reads`, loaded for every pytest check) fails a test
-that reads a tracked file or loads a module that is not among its inputs. Following every `import`
+The reads plugin (`vellum_tools.ignite.pytest_reads`, loaded for every pytest check) notes each
+tracked file that a test reads and each module that it loads which is not among its inputs. Such a
+test still passes or fails on its own assertions. The results of all tests of its file are marked
+`"unkeyed": true`, so that Ignite does not save them under an input hash that leaves the file out,
+and the file's `pytest-reads` check fails with the entries to add. In an agent's own tree the
+entries are added to the record at once and the check passes. A daemon too old to know the mark
+would save such a pass, so for one that does not set `IGNITE_UNKEYED_RESULTS` the tests fail
+instead. Following every `import`
 inside a function instead, and giving a test every file that any function of a module it reaches
 can read, once made nearly all of `engine/`, `data/` and `tools/src` an input of 170 test files:
 100 modules import each other in a circle through such imports. On December 23, 2026 those tests
@@ -49,6 +57,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from collections.abc import Container, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -66,6 +75,13 @@ TESTS_DIR = "tests"
 FAMILIES = ("black", "pyre", "pytest")
 # A run of more tests than this uses pytest-xdist.
 PARALLEL_FROM = 8
+# The last part of the name of each test file's check of the record of run-time reads.
+READS_CHECK = "pytest-reads"
+# Set by a daemon that keeps a result marked `"unkeyed": true` out of the result cache.
+UNKEYED_ENV = "IGNITE_UNKEYED_RESULTS"
+# The class of the command, which is `agent` only for a run in an agent's own tree. A landing's
+# gate and tip verification check a commit, so nothing may edit their trees.
+CLASS_ENV = "IGNITE_CLASS"
 WORKERS = 4
 # The longest message a result carries.
 MESSAGE_LIMIT = 300
@@ -102,11 +118,15 @@ def outermost(paths: Iterable[str]) -> list[str]:
 
 
 def write_record(root: Path, record: Mapping[str, Iterable[str]]) -> None:
+    """Replaces the record in one step, so that a test run beside this one never reads half of
+    it."""
     reads = {
         module: outermost(paths) for module, paths in sorted(record.items()) if paths
     }
     text = json.dumps({"reads": reads}, indent=2) + "\n"
-    (root / RECORD).write_text(text)
+    whole = root / f"{RECORD}.{os.getpid()}.tmp"
+    whole.write_text(text)
+    whole.replace(root / RECORD)
 
 
 def module_reads(
@@ -394,6 +414,13 @@ def list_checks(family: str, root: Path) -> list[dict[str, Any]]:
                         "inputs": cache[test_file],
                     }
                 )
+            out.extend(
+                {
+                    "check": f"pytest:{folder}/{check_part(test_file)}::{READS_CHECK}",
+                    "inputs": inputs,
+                }
+                for test_file, inputs in cache.items()
+            )
         else:
             raise ValueError(f"unknown family {family!r}")
     return out
@@ -489,7 +516,11 @@ def run_pyre(project: Project, root: Path) -> dict[str, Any] | None:
 
 
 def run_pytest(project: Project, nodes: list[str], root: Path, results: Path) -> None:
-    """Runs the tests in `nodes`; the plugin below appends their lines to `results`."""
+    """Runs the tests in `nodes` and appends their lines to `results`. A test file whose
+    `pytest-reads` check is among them runs whole, since any of its tests may be the one that
+    reads a file the record lacks."""
+    whole = {n.split("::", 1)[0] for n in nodes if n.endswith(f"::{READS_CHECK}")}
+    selected = [*sorted(whole), *(n for n in nodes if n.split("::", 1)[0] not in whole)]
     command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"]
     command += [
         "-p",
@@ -499,15 +530,101 @@ def run_pytest(project: Project, nodes: list[str], root: Path, results: Path) ->
     ]
     if len(nodes) >= PARALLEL_FROM:
         command += ["-n", str(WORKERS)]
-    subprocess.run(
-        [*command, *nodes],
-        cwd=root / project.folder,
-        env={
-            **{k: v for k, v in os.environ.items() if k != RECORD_ENV},
-            RESULTS_ENV: str(results),
-            PREFIX_ENV: f"{project.folder}/",
-            ROOT_ENV: str(root),
-        },
+    with tempfile.TemporaryDirectory(prefix="vellum-pytest-results-") as folder:
+        seen = Path(folder) / "results.jsonl"
+        subprocess.run(
+            [*command, *selected],
+            cwd=root / project.folder,
+            env={
+                **{k: v for k, v in os.environ.items() if k != RECORD_ENV},
+                RESULTS_ENV: str(seen),
+                PREFIX_ENV: f"{project.folder}/",
+                ROOT_ENV: str(root),
+            },
+        )
+        text = seen.read_text() if seen.exists() else ""
+    append(results, judged(project, nodes, map(json.loads, text.splitlines()), root))
+
+
+# A read the record lacks: the record's key, and the path missing from its entry.
+Read = tuple[str, str]
+
+
+def judged(
+    project: Project, nodes: Iterable[str], lines: Iterable[dict[str, Any]], root: Path
+) -> list[dict[str, Any]]:
+    """The results of the checks `nodes`, from the lines the plugin below wrote for the tests
+    that ran, each with the reads the record lacks under `reads`."""
+    by_file: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    reads: dict[str, set[Read]] = defaultdict(set)
+    for line in lines:
+        node = line["check"].removeprefix(f"pytest:{project.folder}/")
+        file = decode_part(node.split("::", 1)[0])
+        reads[file].update((key, path) for key, path in line.pop("reads", ()))
+        by_file[file].append(line)
+    missing = missing_by_file(project, reads, root)
+    unkeyed = bool(os.environ.get(UNKEYED_ENV))
+    added = unkeyed and os.environ.get(CLASS_ENV) == "agent"
+    if added and any(missing.values()):
+        entries: dict[str, list[str]] = defaultdict(list)
+        for key, path in sorted(set().union(*missing.values())):
+            entries[key].append(path)
+        add_to_record(root, [entries])
+        print(f"added to {RECORD}, to be committed with your change:")
+        print(json.dumps(entries, indent=2))
+    wanted = {f"pytest:{project.folder}/{check_part(node)}" for node in nodes}
+    out: list[dict[str, Any]] = []
+    for file, tests in by_file.items():
+        lacks = missing[file]
+        for line in tests:
+            if lacks and unkeyed:
+                line["unkeyed"] = True
+            elif lacks and line["outcome"] == "pass":
+                line.update(outcome="fail", message=clip(message(lacks)))
+        check = f"pytest:{project.folder}/{check_part(file)}::{READS_CHECK}"
+        own: dict[str, Any] = {"check": check, "outcome": "pass"}
+        if lacks and added:
+            own.update(unkeyed=True, message=f"added to the record: {message(lacks)}")
+        elif lacks:
+            own.update(outcome="fail", message=message(lacks))
+        out += [line for line in (*tests, own) if line["check"] in wanted]
+    return out
+
+
+def missing_by_file(
+    project: Project, reads: Mapping[str, set[Read]], root: Path
+) -> dict[str, set[Read]]:
+    """The reads the record lacks for the tests of each test file in `reads`, which says which
+    tests made them. Only the first test file of a process to load a module or fill a cache is seen
+    to read what the others then use, so a read counts for each file that has the reading module
+    among its inputs."""
+    every: set[Read] = set().union(*reads.values())
+    if not every:
+        return {file: set() for file in reads}
+    folder = root / project.folder
+    files = project_files(folder)
+    graph = import_graph(files)
+    record = load_record(root)
+    found: dict[str, set[Read]] = {}
+    for file, own in reads.items():
+        inputs = set(test_inputs(file, folder, files, graph, root, record))
+        found[file] = {
+            (key, path)
+            for key, path in every
+            if ((key, path) in own or key in inputs) and not covers(inputs, path)
+        }
+    return found
+
+
+def message(missing: Iterable[Read]) -> str:
+    """What to add to the record, as `<key> read <path>` pairs."""
+    pairs = sorted(missing)
+    listed = "; ".join(f"{key} read {path}" for key, path in pairs)
+    files = " ".join(sorted({key for key, _ in pairs}))
+    return (
+        f"{RECORD} lacks: {listed}. Add each path to the entry of the file that read it, or run "
+        f"`uv run --project tools python -m vellum_tools.ignite.python reads <test file>...` "
+        f"({files}). Without the entry the tests' input hash would not change when the file does."
     )
 
 
@@ -601,7 +718,8 @@ def run_checks(family: str, names: Sequence[str], root: Path, results: Path) -> 
 
 # --- the pytest plugin ---
 
-# What each test (by node id) has done so far in this session: its outcome and message.
+# What each test (by node id) has done so far in this session: its outcome, its message and the
+# reads that the record lacks, which the reads plugin puts on its teardown report.
 _seen: dict[str, dict[str, Any]] = {}
 
 
@@ -609,6 +727,8 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
     """Folds the setup, call and teardown reports of a test into one result: a failure in any
     phase fails it, and a skip in setup or call is a pass that says it was skipped."""
     entry = _seen.setdefault(report.nodeid, {"outcome": "pass"})
+    if reads := getattr(report, "unlisted_reads", None):
+        entry["reads"] = reads
     if entry["outcome"] == "fail":
         return
     if report.failed:

@@ -66,8 +66,9 @@ inputs = [
 
 # Tests: one check per test. A test's own inputs are its file, its conftest files, the modules
 # that loading those imports (directly or not) and what data/pytest-reads.json says any of them
-# reads or loads at run time. The adapter's reads plugin fails a test that reads a tracked file or
-# loads a module that is not among them.
+# reads or loads at run time. When a test reads a tracked file or loads a module that is not among
+# them, Ignite does not save the results of its file's tests, and the file's own check,
+# `pytest:<test file>::pytest-reads`, fails with the entry to add.
 #
 # The `inputs` below are only what every test reads. A data file or a folder of fixtures here
 # selects every test for each change to it: on December 23, 2026 17 landings changed

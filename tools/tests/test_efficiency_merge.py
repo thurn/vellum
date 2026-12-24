@@ -69,6 +69,26 @@ def test_different_edits_to_one_key_conflict() -> None:
         efficiency_merge.merge(table(a="1"), table(a="2"), table(a="3"))
 
 
+def reads(**entries: list[str]) -> str:
+    return json.dumps({"reads": entries}, indent=2) + "\n"
+
+
+def test_entries_added_to_the_record_of_reads_are_all_kept() -> None:
+    """`data/pytest-reads.json` holds its entries under one key, each a sorted list of paths. Two
+    changes add an entry, and also add a path to an entry that was there."""
+    merged = efficiency_merge.merge(
+        reads(b=["p", "q"]),
+        reads(a=["x"], b=["p", "q", "r"], d=["m"]),
+        reads(b=["a", "p"], c=["y"], d=["n"]),
+    )
+    assert merged == reads(a=["x"], b=["a", "p", "r"], c=["y"], d=["m", "n"])
+
+
+def test_different_edits_to_lists_that_are_not_sorted_conflict() -> None:
+    with pytest.raises(efficiency_merge.Conflict):
+        efficiency_merge.merge(reads(a=["b"]), reads(a=["b", "a"]), reads(a=["c"]))
+
+
 def test_a_side_that_is_not_json_conflicts_with_markers(tmp_path: Path) -> None:
     base, ours, theirs = (tmp_path / n for n in ("base", "ours", "theirs"))
     base.write_text(text("a"))
@@ -77,9 +97,24 @@ def test_a_side_that_is_not_json_conflicts_with_markers(tmp_path: Path) -> None:
     assert efficiency_merge.main([str(base), str(ours), str(theirs)]) == 1
 
 
-def test_two_branches_rebase_with_both_appends(tmp_path: Path) -> None:
-    """Two branches that each append an entry rebase with no conflict, through the driver as
-    git runs it."""
+@pytest.mark.parametrize(
+    "base, one, two, both",
+    [
+        (text("a"), text("a", "one"), text("a", "two"), text("a", "two", "one")),
+        (
+            reads(a=["x"]),
+            reads(a=["x"], one=["y"]),
+            reads(a=["x"], two=["z"]),
+            reads(a=["x"], one=["y"], two=["z"]),
+        ),
+    ],
+    ids=["list", "reads"],
+)
+def test_two_branches_rebase_with_both_entries(
+    tmp_path: Path, base: str, one: str, two: str, both: str
+) -> None:
+    """Two branches that each add an entry rebase with no conflict, through the driver as git
+    runs it."""
     repo = tmp_path
     git(repo, "init", "-q", "-b", "staging")
     git(repo, "config", "user.email", "test@example.com")
@@ -94,15 +129,15 @@ def test_two_branches_rebase_with_both_appends(tmp_path: Path) -> None:
         + " %O %A %B %P",
     )
     target = repo / "log.json"
-    target.write_text(text("a"))
+    target.write_text(base)
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "base")
     git(repo, "checkout", "-q", "-b", "one")
-    target.write_text(text("a", "one"))
+    target.write_text(one)
     git(repo, "commit", "-q", "-am", "one")
     git(repo, "checkout", "-q", "staging")
-    target.write_text(text("a", "two"))
+    target.write_text(two)
     git(repo, "commit", "-q", "-am", "two")
     git(repo, "checkout", "-q", "one")
     git(repo, "rebase", "-q", "staging")
-    assert target.read_text() == text("a", "two", "one")
+    assert target.read_text() == both

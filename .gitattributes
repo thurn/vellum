@@ -11,6 +11,8 @@ data/card-text-allowlist.json merge=efficiency-changes
 data/oracle-divergences.json merge=efficiency-changes
 data/oracle-exporter-gaps.json merge=efficiency-changes
 data/rulings-ledger.json merge=efficiency-changes
+# And for what each Python test file reads, which every change that adds a test file adds to.
+data/pytest-reads.json merge=efficiency-changes
 # Two changes that each add a capability both keep it, and the one that lands second takes the next
 # number (tools/src/vellum_tools/capability_merge.py).
 engine/crates/vellum_kernel/src/table/capability.rs merge=capability-numbers

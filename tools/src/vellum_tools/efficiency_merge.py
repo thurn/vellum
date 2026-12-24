@@ -15,7 +15,10 @@ only when the other side left the base entries alone or made the same edit. For 
 each key is merged by itself: a side's addition, edit or removal is kept when the other side
 left that key alone or did the same, and keys that all three versions hold in sorted order
 stay sorted. Two different edits are a conflict, which falls back to
-git's text merge with conflict markers.
+git's text merge with conflict markers, except where the two values can be merged themselves.
+Objects are merged key by key, as `data/pytest-reads.json` holds its entries under one key, and
+sorted lists of strings are merged as sets: what either side added is in, and what either side
+removed is out.
 
 Git runs it from the worktree's top folder as `python3 <this file> %O %A %B %P`
 (`vellum_tools.merge_drivers.install`, which `vl` runs before every command, sets that up
@@ -65,13 +68,36 @@ def merge_objects(
     for key in [*mine, *(k for k in other if k not in mine)]:
         was, a, b = (side.get(key, absent) for side in (old, mine, other))
         if a != was and b != was and a != b:
-            raise Conflict(f"the entry of {key!r}")
-        value = a if a != was else b
+            value = merge_values(key, None if was is absent else was, a, b)
+        else:
+            value = a if a != was else b
         if value is not absent:
             merged[key] = value
     if all(list(side) == sorted(side) for side in (old, mine, other)):
         return dict(sorted(merged.items()))
     return merged
+
+
+def string_set(value: object) -> set[str] | None:
+    """The strings of a list that holds each once in sorted order, or None for anything else."""
+    if not isinstance(value, list):
+        return None
+    strings = {entry for entry in value if isinstance(entry, str)}
+    return strings if value == sorted(strings) else None
+
+
+def merge_values(key: str, was: object, a: object, b: object) -> object:
+    """The merge of two different edits of one key's value, which was None if the key is new."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        if was is None:
+            return merge_objects({}, a, b)
+        if isinstance(was, dict):
+            return merge_objects(was, a, b)
+    old = string_set([] if was is None else was)
+    mine, other = string_set(a), string_set(b)
+    if old is None or mine is None or other is None:
+        raise Conflict(f"the entry of {key!r}")
+    return sorted((mine | other) - (old - mine) - (old - other))
 
 
 def merge(base: str, ours: str, theirs: str) -> str:

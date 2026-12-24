@@ -1,6 +1,7 @@
-"""The pytest reads plugin: a test that reads a data file at run time fails until the record
-lists the file, and once it does, the file is among the test's inputs, so editing it
-changes the test's input hash and editing an unrelated file does not."""
+"""The pytest reads plugin: a test that reads a data file the record does not list is judged on its
+own assertions, but its result may not be saved, and its file's `pytest-reads` check fails with the
+entry to add. Once the record lists the file, it is among the test's inputs, so editing it changes
+the test's input hash and editing an unrelated file does not."""
 
 from __future__ import annotations
 
@@ -9,6 +10,8 @@ import json
 import os
 import subprocess
 from pathlib import Path
+
+import pytest
 
 from vellum_tools.ignite import pytest_reads
 from vellum_tools.ignite import python as adapter
@@ -38,6 +41,19 @@ def test_also_reads_the_table() -> None:
     assert reader.table()["b"] == 2
 """
 
+FAILING = """\
+def test_fails() -> None:
+    assert 1 == 2
+"""
+
+OUTER = """\
+from .test_middle import VALUE
+
+
+def test_value() -> None:
+    assert VALUE == 1
+"""
+
 PLUGIN_TESTS = """\
 import os
 
@@ -58,7 +74,15 @@ def test_lists_project_directory() -> None:
 """
 
 NODE = "tests/test_reader.py::test_reads_the_table"
+READS = "tests/test_reader.py::pytest-reads"
 PROJECT = adapter.Project("tools", "pkg")
+
+
+@pytest.fixture(autouse=True)
+def gate(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The variables of a landing's gate under a daemon that knows unkeyed results."""
+    monkeypatch.setenv(adapter.UNKEYED_ENV, "1")
+    monkeypatch.setenv(adapter.CLASS_ENV, "land")
 
 
 def write(root: Path, files: dict[str, str]) -> None:
@@ -108,16 +132,27 @@ def input_hash(root: Path) -> str:
     ).hexdigest()
 
 
-def test_a_read_the_record_lacks_fails_until_recorded_and_then_is_an_input(
+def test_a_read_the_record_lacks_is_not_saved_until_recorded_and_then_is_an_input(
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "repo"
     checkout(root)
+    write(root, {"tools/tests/test_reader.py": f"{TESTS}\n\n{FAILING}"})
     check = f"pytest:tools/{NODE}"
+    reads = f"pytest:tools/{READS}"
+    nodes = [NODE, "tests/test_reader.py::test_fails", READS]
 
-    failed = run(root, [NODE])[check]
+    results = run(root, nodes)
+    assert set(results) == {f"pytest:tools/{node}" for node in nodes}
+    assert results[check] == {"check": check, "outcome": "pass", "unkeyed": True}
+    broken = results["pytest:tools/tests/test_reader.py::test_fails"]
+    assert broken["outcome"] == "fail" and "assert 1 == 2" in broken["message"]
+    failed = results[reads]
     assert failed["outcome"] == "fail"
     assert "tools/tests/test_reader.py read data/table.json" in failed["message"]
+    # Nothing edits the tree of a gate, and the check says the same when it is run again alone.
+    assert adapter.load_record(root) == {}
+    assert run(root, [READS]) == {reads: failed}
     assert "data/table.json" not in adapter.test_inputs(
         "tests/test_reader.py",
         root / "tools",
@@ -133,13 +168,71 @@ def test_a_read_the_record_lacks_fails_until_recorded_and_then_is_an_input(
     assert adapter.load_record(root) == {
         "tools/tests/test_reader.py": ["data/table.json"]
     }
-    assert run(root, [NODE])[check]["outcome"] == "pass"
+    results = run(root, [NODE, READS])
+    assert results[check] == {"check": check, "outcome": "pass"}
+    assert results[reads] == {"check": reads, "outcome": "pass"}
 
     recorded = input_hash(root)
     (root / "data/other.json").write_text('{"x": 1}\n')
     assert input_hash(root) == recorded
     (root / "data/table.json").write_text('{"a": 1, "b": 3}\n')
     assert input_hash(root) != recorded
+
+
+def test_a_run_in_an_agents_tree_adds_the_entry_itself(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "repo"
+    checkout(root)
+    monkeypatch.setenv(adapter.CLASS_ENV, "agent")
+    results = run(root, [NODE, READS])
+    assert results[f"pytest:tools/{READS}"]["outcome"] == "pass"
+    # The hashes were taken before the entry was there.
+    assert all(result["unkeyed"] for result in results.values())
+    assert adapter.load_record(root) == {
+        "tools/tests/test_reader.py": ["data/table.json"]
+    }
+    assert "unkeyed" not in run(root, [NODE])[f"pytest:tools/{NODE}"]
+
+
+def test_a_daemon_that_would_save_the_pass_is_told_of_a_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "repo"
+    checkout(root)
+    monkeypatch.delenv(adapter.UNKEYED_ENV)
+    monkeypatch.setenv(adapter.CLASS_ENV, "agent")
+    cached = "tests/test_reader.py::test_also_reads_the_table"
+    results = run(root, [NODE, cached])
+    # The second test finds the table cached, and its input hash lacks the file all the same.
+    for node in (NODE, cached):
+        failed = results[f"pytest:tools/{node}"]
+        assert failed["outcome"] == "fail"
+        assert "test_reader.py read data/table.json" in failed["message"]
+    assert adapter.load_record(root) == {}
+
+
+def test_a_test_module_that_another_one_imports_is_not_an_unlisted_read(
+    tmp_path: Path,
+) -> None:
+    """pytest reads a test module's source itself to rewrite its asserts. The import graph has
+    the module already, whichever module imports it."""
+    root = tmp_path / "repo"
+    checkout(root)
+    write(
+        root,
+        {
+            "tools/tests/test_inner.py": "VALUE = 1\n",
+            "tools/tests/test_middle.py": "from .test_inner import VALUE\n",
+            "tools/tests/test_outer.py": OUTER,
+        },
+    )
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    nodes = [f"tests/test_outer.py::{name}" for name in ("test_value", "pytest-reads")]
+    for _ in range(2):  # Without a compiled copy of the modules, and with one.
+        results = run(root, nodes)
+        assert [r["outcome"] for r in results.values()] == ["pass", "pass"]
+        assert not any("unkeyed" in r for r in results.values())
 
 
 LAZY = """\
@@ -180,15 +273,18 @@ def test_a_later_test_file_is_held_to_what_an_earlier_one_loaded_or_cached(
     lazy_node = "test_loads_a_module_while_it_runs"
     nodes = [f"tests/{f}.py::{lazy_node}" for f in files[:2]]
     nodes += [f"tests/{f}.py::test_reads_the_table" for f in files[2:]]
+    checks = [f"pytest:tools/tests/{f}.py::pytest-reads" for f in files]
+    every = nodes + [check.removeprefix("pytest:tools/") for check in checks]
     missing = {
         "test_lazy": "tools/src/pkg/inner.py",
         "test_lazy_too": "tools/src/pkg/inner.py",
         "test_reader": "data/table.json",
         "test_reader_too": "data/table.json",
     }
-    results = run(root, nodes)
-    for file, node in zip(files, nodes):
-        failed = results[f"pytest:tools/{node}"]
+    results = run(root, every)
+    for file, node, check in zip(files, nodes, checks):
+        assert results[f"pytest:tools/{node}"]["unkeyed"]
+        failed = results[check]
         assert failed["outcome"] == "fail"
         assert f"{file}.py read {missing[file]}" in failed["message"]
 
@@ -196,15 +292,25 @@ def test_a_later_test_file_is_held_to_what_an_earlier_one_loaded_or_cached(
     adapter.record_reads(root, ["tools/tests/test_lazy.py"])
     record = adapter.load_record(root)
     assert record == {"tools/tests/test_lazy.py": ["tools/src/pkg/inner.py"]}
-    results = run(root, nodes)
-    outcomes = [results[f"pytest:tools/{node}"]["outcome"] for node in nodes]
+    results = run(root, every)
+    outcomes = [results[check]["outcome"] for check in checks]
     assert outcomes == ["pass", "fail", "fail", "fail"]
 
 
 def test_what_a_module_reads_as_it_loads_belongs_to_the_module(tmp_path: Path) -> None:
     root = tmp_path / "repo"
     checkout(root)
-    write(root, {"tools/src/pkg/reader.py": f"{READER}\n\ntable()\n"})
+    write(
+        root,
+        {
+            "tools/src/pkg/reader.py": f"{READER}\n\ntable()\n",
+            "tools/tests/test_too.py": "from pkg import reader\n\n\ndef test_x() -> None: ...\n",
+        },
+    )
+    # One process loads the module once, and its read counts for both test files.
+    checks = [READS, "tests/test_too.py::pytest-reads"]
+    for failed in run(root, checks).values():
+        assert "tools/src/pkg/reader.py read data/table.json" in failed["message"]
     adapter.record_reads(root)
     # Any test that imports the module reads the file, whichever test loaded it here.
     assert adapter.load_record(root)["tools/src/pkg/reader.py"] == ["data/table.json"]
@@ -227,13 +333,14 @@ def test_plugin_discovery_does_not_hide_a_real_directory_read(tmp_path: Path) ->
     write(root, {"tools/tests/test_reader.py": PLUGIN_TESTS})
     discovery = "tests/test_reader.py::test_discovers_formatter_plugin"
     listing = "tests/test_reader.py::test_lists_project_directory"
-    results = run(root, [discovery, listing])
-
-    discovered = results[f"pytest:tools/{discovery}"]
+    discovered = run(root, [discovery])[f"pytest:tools/{discovery}"]
     assert discovered["outcome"] == "pass", discovered
-    failed = results[f"pytest:tools/{listing}"]
+    assert "unkeyed" not in discovered
+    results = run(root, [discovery, listing, READS])
+    assert results[f"pytest:tools/{listing}"]["unkeyed"]
+    failed = results[f"pytest:tools/{READS}"]
     assert failed["outcome"] == "fail"
-    assert "tools/tests/test_reader.py read tools" in failed["message"]
+    assert "tools/tests/test_reader.py read tools." in failed["message"]
 
 
 def test_a_recorded_file_that_was_deleted_is_not_an_input(tmp_path: Path) -> None:
