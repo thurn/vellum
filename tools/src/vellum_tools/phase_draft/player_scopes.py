@@ -2,18 +2,29 @@
 
 from __future__ import annotations
 
-from .node import Unsupported, node_kind, tag
+from typing import cast
+
+from .node import Json, Unsupported, node_kind, tag
+from .registry import PLAYER_SCOPES
+
+SCOPES = {"Opponent": "each_opponent()", "All": "each_player()"}
 
 
-def acting_players(value: object, effect: object, following: object) -> str | None:
+def acting_players(
+    value: object, effect: object, following: object, link: object, text: str
+) -> str | None:
     """The `Players` expression of who follows the instruction, or None when the ability has
-    no `player_scope`. `effect` is the instruction's Phase `type`, and `following` the next
-    link of its chain, which can depend on the same players."""
+    no `player_scope`. `effect` is the instruction's Phase `type`, `following` the next link
+    of its chain, which can depend on the same players, `link` the whole ability node, and
+    `text` its Oracle text.
+    `PLAYER_SCOPES` holds the effects that can be read so."""
     if value is None:
         return None
-    if value != {"type": "All"} or effect != "LoseLife" or following is not None:
+    name = tag(value)
+    if name not in SCOPES or value != {"type": name} or effect not in PLAYER_SCOPES:
         raise Unsupported(
             f"ability.player_scope: unsupported value {value!r} for this ability",
-            node_kind("ability.player_scope", tag(value)) or "ability.player_scope",
+            node_kind("ability.player_scope", name) or "ability.player_scope",
         )
-    return "each_player()"
+    PLAYER_SCOPES.reader(effect).check(cast(Json, link), following, text)
+    return SCOPES[name]

@@ -172,8 +172,8 @@ def test_a_mana_ability_names_what_it_cannot_say(fields: Json, kind: str) -> Non
 @pytest.mark.parametrize(
     ("fields", "kind"),
     [
-        ({"player_scope": {"type": "Opponent"}}, "ability.player_scope:Opponent"),
-        ({"player_scope": {"type": "All"}}, "ability.player_scope:All"),
+        ({"player_scope": {"type": "AllExcept"}}, "ability.player_scope:AllExcept"),
+        ({"player_scope": {"type": "All"}}, "ability.player_scope@wording"),
         ({"multi_target": {"min": 1, "max": 3}}, "ability.multi_target@range"),
         ({"multi_target": {"min": 0, "max": 2}}, "ability.multi_target:Draw"),
         (

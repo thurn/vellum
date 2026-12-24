@@ -159,7 +159,7 @@ def test_translates_a_life_loss_trigger_for_each_player(
     [
         ({"player_scope": {"type": "Opponent"}}, "ability.player_scope"),
         ({"player_scope": {"type": "All", "extra": True}}, "ability.player_scope"),
-        ({"effect": {"type": "GainLife"}}, "ability.player_scope"),
+        ({"effect": {"type": "Scry"}}, "ability.player_scope"),
         (
             {"effect": {"type": "LoseLife", "target": {"type": "Player"}}},
             "effect.target",
