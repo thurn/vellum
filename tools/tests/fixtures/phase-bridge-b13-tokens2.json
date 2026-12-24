@@ -1,0 +1,937 @@
+{
+ "Acorn Catapult": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 1,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "type": "Tap"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{1}, {T}: This artifact deals 1 damage to any target. That permanent's controller or that player creates a 1/1 green Squirrel creature token.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Any"
+     },
+     "type": "DealDamage"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Green"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Squirrel",
+      "owner": {
+       "type": "ParentTargetController"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Squirrel"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "artist": "Brooklyn Smith",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "14",
+    "color_identity": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "mana_cost": "",
+      "name": "Squirrel Token",
+      "oracle_text": "",
+      "power": "1",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature — Squirrel"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Squirrel Token",
+    "oracle_id": "67f21c0c-2083-4eda-9dc3-cc8aee42289f",
+    "rarity": "common",
+    "scryfall_id": "fd0474f3-682d-4c6d-b902-84f3250aa269",
+    "set": "tmsh"
+   }
+  ]
+ },
+ "Afterlife": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Destroy target creature. It can't be regenerated. Its controller creates a 1/1 white Spirit creature token with flying.",
+    "duration": null,
+    "effect": {
+     "cant_regenerate": true,
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Destroy"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "White"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [
+       "Flying"
+      ],
+      "name": "Spirit",
+      "owner": {
+       "type": "ParentTargetController"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Spirit"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "artist": "Kim Sokol",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "4",
+    "color_identity": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "mana_cost": "",
+      "name": "Spirit Token",
+      "oracle_text": "Flying",
+      "power": "1",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature — Spirit"
+     }
+    ],
+    "keywords": [
+     "Flying"
+    ],
+    "layout": "token",
+    "name": "Spirit Token",
+    "oracle_id": "dc4e2134-f0c2-49aa-9ea3-ebf83af1445c",
+    "rarity": "common",
+    "scryfall_id": "06a96ac2-94a4-4b1c-a3c5-add1a3112cb2",
+    "set": "tfrc"
+   }
+  ]
+ },
+ "Awakening Zone": {
+  "records": [
+   {
+    "artist": "Aleksi Briclot",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "1",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Eldrazi Spawn Token",
+      "oracle_text": "Sacrifice this creature: Add {C}.",
+      "power": "0",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature — Eldrazi Spawn"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Eldrazi Spawn Token",
+    "oracle_id": "3aaf906a-e749-4e86-ac79-97650b92f271",
+    "rarity": "common",
+    "scryfall_id": "96b0ffdf-351e-4b89-92f2-79b20420b3bc",
+    "set": "tsoc"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, you may create a 0/1 colorless Eldrazi Spawn creature token. It has \"Sacrifice this token: Add {C}.\"",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Eldrazi Spawn",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "have \"Sacrifice ~: Add {C}.\"",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "definition": {
+           "condition": null,
+           "cost": {
+            "count": 1,
+            "target": {
+             "type": "SelfRef"
+            },
+            "type": "Sacrifice"
+           },
+           "description": "Sacrifice ~: Add {C}.",
+           "duration": null,
+           "effect": {
+            "produced": {
+             "count": {
+              "type": "Fixed",
+              "value": 1
+             },
+             "type": "Colorless"
+            },
+            "type": "Mana"
+           },
+           "forward_result": false,
+           "kind": "Activated",
+           "optional": false,
+           "optional_targeting": false,
+           "sorcery_speed": false,
+           "sub_ability": null,
+           "target_prompt": null
+          },
+          "type": "GrantAbility"
+         }
+        ]
+       }
+      ],
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Eldrazi",
+       "Spawn"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": true,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Balduvian Dead": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 2,
+        "shards": [
+         "Red"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "filter": {
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Graveyard"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "Exile",
+       "zone": "Graveyard"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{2}{R}, Exile a creature card from your graveyard: Create a 3/1 black and red Graveborn creature token with haste. Sacrifice it at the beginning of the next end step.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "Black",
+      "Red"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "enters_attacking": false,
+     "keywords": [
+      "Haste"
+     ],
+     "name": "Graveborn",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Graveborn"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "condition": {
+       "phase": "End",
+       "type": "AtNextPhase"
+      },
+      "effect": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "target": {
+         "type": "LastCreated"
+        },
+        "type": "Sacrifice"
+       },
+       "forward_result": false,
+       "kind": "Activated",
+       "optional": false,
+       "optional_targeting": false,
+       "sorcery_speed": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "type": "CreateDelayedTrigger",
+      "uses_tracked_set": false
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "artist": "Jeff Miracola",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "38",
+    "color_identity": [
+     "B",
+     "R"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "B",
+       "R"
+      ],
+      "mana_cost": "",
+      "name": "Graveborn Token",
+      "oracle_text": "Haste",
+      "power": "3",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature — Graveborn"
+     }
+    ],
+    "keywords": [
+     "Haste"
+    ],
+    "layout": "token",
+    "name": "Graveborn Token",
+    "oracle_id": "3b2ccc79-67d6-437d-9696-fbd887c7d8b6",
+    "rarity": "common",
+    "scryfall_id": "07ab0fbc-293e-4917-9792-fdc9b512713d",
+    "set": "tcmm"
+   }
+  ]
+ },
+ "Carrion Call": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Create two 1/1 green Phyrexian Insect creature tokens with infect.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "Green"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "enters_attacking": false,
+     "keywords": [
+      "Infect"
+     ],
+     "name": "Phyrexian Insect",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Phyrexian",
+      "Insect"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "artist": "Adrian Smith",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "15",
+    "color_identity": [
+     "G"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "G"
+      ],
+      "mana_cost": "",
+      "name": "Phyrexian Insect Token",
+      "oracle_text": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)",
+      "power": "1",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature — Phyrexian Insect"
+     }
+    ],
+    "keywords": [
+     "Infect"
+    ],
+    "layout": "token",
+    "name": "Phyrexian Insect Token",
+    "oracle_id": "d7e7f7f2-d2e1-48ce-97d0-55c43c360d88",
+    "rarity": "common",
+    "scryfall_id": "5a90e8ab-5a76-4834-9cd6-186af939ea41",
+    "set": "tonc"
+   }
+  ]
+ },
+ "Elemental Mastery": {
+  "records": [
+   {
+    "artist": "Cyril Van Der Haegen",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "17",
+    "color_identity": [
+     "R"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "R"
+      ],
+      "mana_cost": "",
+      "name": "Elemental Token",
+      "oracle_text": "Haste",
+      "power": "1",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature — Elemental"
+     }
+    ],
+    "keywords": [
+     "Haste"
+    ],
+    "layout": "token",
+    "name": "Elemental Token",
+    "oracle_id": "c1210422-355f-4923-ab04-817d57f9d13d",
+    "rarity": "common",
+    "scryfall_id": "686d9c3d-41dc-476d-93b7-75857b48b1b6",
+    "set": "ttdc"
+   }
+  ]
+ },
+ "Kozilek's Predator": {
+  "records": [
+   {
+    "artist": "Mark Tedin",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "3",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Eldrazi Spawn Token",
+      "oracle_text": "Sacrifice this creature: Add {C}.",
+      "power": "0",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature — Eldrazi Spawn"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Eldrazi Spawn Token",
+    "oracle_id": "3aaf906a-e749-4e86-ac79-97650b92f271",
+    "rarity": "common",
+    "scryfall_id": "1e820258-933f-4ad2-b63b-c6cd7f5bddf3",
+    "set": "tcmm"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, create two 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\"",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Eldrazi Spawn",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "have \"Sacrifice ~: Add {C}.\"",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "definition": {
+           "condition": null,
+           "cost": {
+            "count": 1,
+            "target": {
+             "type": "SelfRef"
+            },
+            "type": "Sacrifice"
+           },
+           "description": "Sacrifice ~: Add {C}.",
+           "duration": null,
+           "effect": {
+            "produced": {
+             "count": {
+              "type": "Fixed",
+              "value": 1
+             },
+             "type": "Colorless"
+            },
+            "type": "Mana"
+           },
+           "forward_result": false,
+           "kind": "Activated",
+           "optional": false,
+           "optional_targeting": false,
+           "sorcery_speed": false,
+           "sub_ability": null,
+           "target_prompt": null
+          },
+          "type": "GrantAbility"
+         }
+        ]
+       }
+      ],
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Eldrazi",
+       "Spawn"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Recon Craft Theta": {
+  "records": [
+   {
+    "artist": "Tomasz Zarucki",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "6",
+    "color_identity": [
+     "U"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "U"
+      ],
+      "mana_cost": "",
+      "name": "Alien Token",
+      "oracle_text": "",
+      "power": "0",
+      "side": "front",
+      "toughness": "0",
+      "type_line": "Token Creature — Alien"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Alien Token",
+    "oracle_id": "a7f1f254-9cae-4662-aeb0-baae43f61953",
+    "rarity": "common",
+    "scryfall_id": "cd66f10d-6fc4-4510-818c-96d29b425052",
+    "set": "tpip"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this Vehicle enters, create a 0/0 blue Alien creature token. Put a +1/+1 counter on it.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Blue"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Alien",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Alien"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "counter_type": "P1P1",
+       "target": {
+        "type": "LastCreated"
+       },
+       "type": "PutCounter"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this Vehicle attacks, proliferate.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "type": "Proliferate"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
