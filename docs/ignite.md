@@ -3288,40 +3288,40 @@ The steps, in order:
    base is older than the tip. A conflict ends the attempt before any checks
    run. Otherwise run the gate in the ticket tree (see [The gate](#the-gate))
    and store the verdict when it passes. Compare a confirmed gate failure with
-   the base rather than the tip. The comparison runs in a landing
-   tree. When every one is busy, the landing waits for one as its recheck does
-   in step 4, for up to 30 minutes, and then refuses with the trees' holders.
-   It holds neither a tree nor the `staging` lease meanwhile. A cloud
-   container, whose one tree is its checkout, does not wait. The landing used
-   to refuse at once, even for a check that also fails on `staging`: on
-   December 23, 2026 at about 6:05 PM Pacific that released one ticket from two
-   workers. A check that fails at the base too is filed as
-   a regression and left out only when the base is the tip. On an older base it
-   may be fixed at the tip, so nothing is filed against the old base. The gate
-   runs again without that check, keeping everything it built and passed, and
-   step 4 runs the check on the replayed commit. A gate that leaves a check to
-   the replay stores no verdict at the hub, because a daemon that predates the
-   list of such checks would land the change without running them. The machine
-   notes the gate and the checks for the ticket instead, and the ticket's next
-   landing there reuses the gate and runs those checks on its own replay. The
-   base counts as older too when it was the tip, a check fails there, and
-   `staging` moves during the comparison and touches an input of the check. The
-   landing used to run the check again at each new tip, up to 5 times, inside
-   the same pass. On 2026-12-23 two cloud landings did that with one test for up
-   to 95 minutes, and no pass comment showed it. When the hub records every such
-   failure as a regression whose first bad commit is in the base and whose fix
-   landed after it and is on the tip, the landing skips the comparison at the
-   base, which would build the base only to find the failures there. The landing
-   used to rebase the ticket tree onto the tip and run the whole gate there. In
-   the two hours to 5:50 AM Pacific on 2026-12-23 that ended the first pass of
-   five cloud landings, and each then compiled again whatever had landed since
-   its base. It still does so when the gate leaves checks incomplete at an older
-   base. A failing check whose own file the change edits is left to the replay
-   like any other, because the replayed commit holds the edit. Until later that
-   day the gate still ran every check it had left to the replay when the check
-   was in the always set or edited, so the landing threw the pass away: the plan
-   took a check listed under the landing's own ticket for one the landing fixes.
-   While the gate runs, the landing watches the `staging` tip (see
+   the base rather than the tip. The comparison runs in a landing tree. When
+   every one is busy, the landing waits for one as its recheck does in step 4,
+   for up to 30 minutes, and then refuses with the trees' holders. It holds
+   neither a tree nor the `staging` lease meanwhile. A cloud container, whose
+   one tree is its checkout, does not wait. The landing used to refuse at once,
+   even for a check that also fails on `staging`: on December 23, 2026 at about
+   6:05 PM Pacific that released one ticket from two workers. A check that fails
+   at the base too is filed as a regression and left out only when the base is
+   the tip. On an older base it may be fixed at the tip, so nothing is filed
+   against the old base. The gate runs again without that check, keeping
+   everything it built and passed, and step 4 runs the check on the replayed
+   commit. A gate that leaves a check to the replay stores no verdict at the
+   hub, because a daemon that predates the list of such checks would land the
+   change without running them. The machine notes the gate and the checks for
+   the ticket instead, and the ticket's next landing there reuses the gate and
+   runs those checks on its own replay. The base counts as older too when it was
+   the tip, a check fails there, and `staging` moves during the comparison and
+   touches an input of the check. The landing used to run the check again at
+   each new tip, up to 5 times, inside the same pass. On 2026-12-23 two cloud
+   landings did that with one test for up to 95 minutes, and no pass comment
+   showed it. When the hub records every such failure as a regression whose
+   first bad commit is in the base and whose fix landed after it and is on the
+   tip, the landing skips the comparison at the base, which would build the base
+   only to find the failures there. The landing used to rebase the ticket tree
+   onto the tip and run the whole gate there. In the two hours to 5:50 AM
+   Pacific on 2026-12-23 that ended the first pass of five cloud landings, and
+   each then compiled again whatever had landed since its base. It still does so
+   when the gate leaves checks incomplete at an older base. A failing check
+   whose own file the change edits is left to the replay like any other, because
+   the replayed commit holds the edit. Until later that day the gate still ran
+   every check it had left to the replay when the check was in the always set or
+   edited, so the landing threw the pass away: the plan took a check listed
+   under the landing's own ticket for one the landing fixes. While the gate
+   runs, the landing watches the `staging` tip (see
    [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
    verdict matches the key, the landing looks for the last verdict that this
    machine stored for the ticket. It reuses that verdict, as earned on its own

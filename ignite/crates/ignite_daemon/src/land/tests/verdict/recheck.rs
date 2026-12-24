@@ -562,7 +562,9 @@ fn a_failing_gate_waits_for_a_landing_tree_to_compare_the_check_with_staging() {
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert!(
-        reply.text.contains("fail without this change too: unit:both"),
+        reply
+            .text
+            .contains("fail without this change too: unit:both"),
         "{}",
         reply.text
     );
