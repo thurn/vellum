@@ -6,7 +6,7 @@ import difflib
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import cache, cached_property
+from functools import cached_property
 from pathlib import Path
 from typing import cast
 
@@ -27,9 +27,9 @@ from .draft_borrow import rendered_candidates as rendered_candidates
 from .draft_reading import Candidate as Candidate
 from .phase_draft import shapes
 from .phase_draft.bridge import b13_duals, b13_keywords
-from .phase_draft.build import token_face
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
+from .draft_tokens import crate_token_faces, made_tokens
 
 Json = card_store.Json
 Ability = phase_draft.Ability
@@ -341,52 +341,6 @@ def without_ability_word(sentence: str) -> str:
     """Phase can omit the ability word when describing a trigger or an effect."""
     prefix, dash, body = sentence.partition("—")
     return body if dash and all(word.isalpha() for word in prefix.split()) else sentence
-
-
-def made_tokens(record: Json) -> list[Json]:
-    """The store's records of the tokens that the card `record` makes."""
-    with card_store.Store() as store:
-        return store.made_by(record)
-
-
-@cache
-def crate_groups() -> set_groups.SetGroups:
-    return set_groups.SetGroups()
-
-
-@cache
-def linked_token_faces() -> dict[tuple[str, str], frozenset[str]]:
-    """For each crate and token name, the distinct faces (`phase_draft.build.token_face`)
-    of that token's printings that the crate's cards link, from the whole store."""
-    groups = crate_groups()
-    tokens: dict[str, Json] = {}
-    links: list[tuple[str, str, str]] = []
-    with card_store.Store() as store:
-        for kind, record in store:
-            if kind == "token":
-                tokens[str(record["scryfall_id"])] = record
-                continue
-            try:
-                crate = groups.group_of(record)
-            except LookupError:
-                continue
-            for part in cast(list[Json], record.get("tokens", [])):
-                links.append((crate, str(part["name"]), str(part["scryfall_id"])))
-    out: dict[tuple[str, str], set[str]] = {}
-    for crate, name, scryfall_id in links:
-        if scryfall_id in tokens:
-            face = token_face(tokens[scryfall_id], name)
-            out.setdefault((crate, name), set()).add(face)
-    return {key: frozenset(value) for key, value in out.items()}
-
-
-def crate_token_faces(record: Json, name: str) -> frozenset[str]:
-    """The distinct faces of the token `name` that the cards of `record`'s crate link."""
-    try:
-        crate = crate_groups().group_of(record)
-    except LookupError:
-        return frozenset()
-    return linked_token_faces().get((crate, name), frozenset())
 
 
 def compose(
