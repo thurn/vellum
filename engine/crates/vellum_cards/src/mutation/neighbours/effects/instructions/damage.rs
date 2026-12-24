@@ -322,20 +322,42 @@ pub(super) fn lasting(
         ..*matching
     };
     add(Kind::DamageRecipients, "combat only".to_owned(), of(combat));
+    if matching.combat.is_some() {
+        let any = DamageMatch {
+            combat: None,
+            ..*matching
+        };
+        add(Kind::DamageRecipients, "any damage".to_owned(), of(any));
+    }
+    if let Rewrite::PlusAmount(amount) = rewrite {
+        for (name, amount) in operands::amounts(*amount) {
+            add(
+                Kind::Amount,
+                name,
+                Effect::ReplaceDamage {
+                    matching,
+                    rewrite: Rewrite::PlusAmount(leak(amount)),
+                    duration,
+                },
+            );
+        }
+    }
     let more = match rewrite {
         Rewrite::Multiply(n) => Rewrite::Multiply(n + 1),
         Rewrite::Plus(n) => Rewrite::Plus(n + 1),
         other => other,
     };
-    add(
-        Kind::Amount,
-        format!("{more:?}"),
-        Effect::ReplaceDamage {
-            matching,
-            rewrite: more,
-            duration,
-        },
-    );
+    if more != rewrite {
+        add(
+            Kind::Amount,
+            format!("{more:?}"),
+            Effect::ReplaceDamage {
+                matching,
+                rewrite: more,
+                duration,
+            },
+        );
+    }
     for other in [Duration::EndOfTurn, Duration::Indefinite] {
         if other != duration {
             add(

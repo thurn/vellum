@@ -21,6 +21,13 @@ pub(in crate::derive) fn next_delayed_step(live: &Live, def: &CardDef) -> Option
                 return None;
             }
             let trigger = of.ability.of_face(source.face(of.face)).trigger()?;
+            // Its players need not name anyone outside its own event, as "that player" doesn't.
+            if !matches!(
+                trigger.event,
+                TriggerEvent::Step(_) | TriggerEvent::MainPhase
+            ) {
+                return None;
+            }
             let matches_step = |step| match trigger.event {
                 TriggerEvent::Step(at) => step == at,
                 TriggerEvent::MainPhase => {

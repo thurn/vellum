@@ -281,6 +281,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             Subject::A(_) | Subject::Another(_) | Subject::AttackingYouOrYourPlaneswalkers,
         ) if trigger.delayed && kind == EventKind::Attack => Ok(()),
         (About::Filtered, Subject::This) if cast_on_the_stack => Ok(()),
+        // "Whenever a source you control deals noncombat damage to a creature": one event for each
+        // source and creature, matched against the source.
+        (About::This, Subject::A(_) | Subject::Another(_)) if noncombat_to_a_permanent(trigger) => {
+            Ok(())
+        }
         // "Whenever a creature you control attacks": once for each attacker the filter accepts
         // (see CR 603.2c). "Whenever your Ring-bearer attacks" accepts one at most.
         (About::This, Subject::A(_) | Subject::Another(_))
@@ -325,6 +330,16 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
                     }
             ) && !trigger.delayed
                 && zones == ZoneSet::BATTLEFIELD =>
+        {
+            Ok(())
+        }
+        // "Whenever a creature you control deals combat damage to that player this turn": the
+        // delayed-trigger store compares the player with the one the ability carries.
+        Players::ThatPlayer
+            if kind == EventKind::Damage
+                && has_player
+                && trigger.delayed
+                && trigger.until.is_some() =>
         {
             Ok(())
         }
@@ -382,6 +397,18 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     } else {
         Ok(Some(kind))
     }
+}
+
+/// Whether `trigger` is on noncombat damage dealt to a permanent.
+const fn noncombat_to_a_permanent(trigger: &Trigger) -> bool {
+    matches!(
+        trigger.event,
+        TriggerEvent::DealsDamage {
+            dealing: vellum_card::Dealing::Noncombat,
+            to: vellum_card::DealtTo::Permanent(_),
+            ..
+        }
+    )
 }
 
 /// Where a delayed trigger whose event is of `kind` waits: in the state (`None`), for a step's

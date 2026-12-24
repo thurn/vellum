@@ -531,7 +531,10 @@ fn granted_attack_openings(
         if ability.kind() != AbilityKind::Activated {
             continue;
         }
-        let Behavior::Data(Effect::GrantTrigger { ability: granted }) = ability.body() else {
+        let Behavior::Data(Effect::GrantTrigger {
+            ability: granted, ..
+        }) = ability.body()
+        else {
             continue;
         };
         let Some(trigger) = face

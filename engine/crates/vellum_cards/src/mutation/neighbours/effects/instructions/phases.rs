@@ -1,8 +1,26 @@
 //! Changes to the sequence of phases added by an instruction.
 
-use vellum_card::Effect;
+use vellum_card::{Amount, Effect, TurnStep};
 
+use super::super::super::operands;
 use super::{Kind, leak, leak_slice};
+
+/// The neighbours of [`Effect::AdditionalStepPhases`]: another number of steps, or none.
+pub(super) fn step_phases(
+    step: TurnStep,
+    amount: Amount,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(
+        Kind::SequenceStep,
+        "omit adding the steps".to_owned(),
+        Effect::NOTHING,
+    );
+    for (name, amount) in operands::amounts(amount) {
+        let changed = Effect::AdditionalStepPhases(step, leak(amount));
+        add(Kind::Amount, name, changed);
+    }
+}
 
 pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let &Effect::AdditionalPhases {

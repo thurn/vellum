@@ -79,6 +79,7 @@ impl Effect {
             | Effect::AddProduct { .. }
             | Effect::AdditionalPhases { .. }
             | Effect::AdditionalStep(_)
+            | Effect::AdditionalStepPhases(..)
             | Effect::Amass { .. }
             | Effect::Attach { .. }
             | Effect::BecomeCopy { .. }

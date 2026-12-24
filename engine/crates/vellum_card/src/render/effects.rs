@@ -739,7 +739,7 @@ impl Ctx {
             Effect::Delay {
                 ability, object, ..
             } => self.delay(ability, object, None),
-            Effect::GrantTrigger { ability } => self.grant_trigger(ability),
+            Effect::GrantTrigger { ability, player } => self.grant_trigger(ability, player),
             Effect::Reflexive {
                 condition,
                 ability,
@@ -763,17 +763,10 @@ impl Ctx {
             Effect::RingTempts(player) => {
                 vec![format!("the Ring tempts {}", self.player(player))]
             }
-            Effect::Venture { player } => {
-                vec![self.clause(player, ("venture", "ventures"), |_| {
-                    "into the dungeon".to_owned()
-                })]
-            }
-            Effect::VentureIntoUndercity { player } => {
-                vec![self.stated(player, ("venture", "ventures"), |_| {
-                    "into Undercity".to_owned()
-                })]
-            }
+            Effect::Venture { player } => self.ventures(player, false),
+            Effect::VentureIntoUndercity { player } => self.ventures(player, true),
             Effect::AdditionalStep(step) => super::phases::additional_step(step),
+            Effect::AdditionalStepPhases(step, n) => self.additional_step_phases(step, *n),
             Effect::AdditionalPhases { .. } => self.added_phases(effect),
             Effect::EndTurn | Effect::RestartGame { .. } => self.end_or_restart(effect),
             // The keyword line says the whole ability; this is its reminder's effect.

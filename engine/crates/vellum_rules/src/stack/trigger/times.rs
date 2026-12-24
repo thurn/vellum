@@ -14,7 +14,7 @@ use crate::replacement::event::{MatchedEvent, Recipient};
 use crate::state::{AbilityRef, RuleKind, TriggeredAbility, Zone};
 use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
-use vellum_card::{DamageTaker, Governed, TriggerCause, TriggerSources, Types};
+use vellum_card::{DamageTaker, Dealing, Governed, TriggerCause, TriggerSources, Types};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 /// How many times a trigger that fires on `e` triggers: for a draw event, as many as the cards it
@@ -341,6 +341,23 @@ pub(super) fn batch<L: Layout>(
             multiplicity,
         } => pair_count(source, object, &trigger.subject, ms, multiplicity.get())
             .saturating_mul(base),
+        // "Whenever a source you control deals noncombat damage to a creature": each token of a
+        // stack dealt it is a creature of its own, and noncombat damage is one source's however
+        // many tokens its stack holds.
+        MatchedEvent::Damage {
+            to: Recipient::Permanent(object),
+            ..
+        } if matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+            && matches!(
+                trigger.event,
+                TriggerEvent::DealsDamage {
+                    dealing: Dealing::Noncombat,
+                    ..
+                }
+            ) =>
+        {
+            ms.saturating_mul(members(object)).saturating_mul(base)
+        }
         MatchedEvent::Damage {
             source: dmg_source, ..
         }

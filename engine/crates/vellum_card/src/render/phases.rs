@@ -60,7 +60,23 @@ impl Ctx {
     /// A delayed triggered ability with a stated duration ([`Effect::GrantTrigger`]), its
     /// duration first: "until your next turn, whenever a creature attacks you or a
     /// planeswalker you control, it gets -1/-0 until end of turn" (CR 603.7b).
-    pub(super) fn grant_trigger(&mut self, ability: AbilityIx) -> Vec<String> {
+    ///
+    /// One about a `player` chooses them first: "choose target opponent. Whenever a creature you
+    /// control deals combat damage to that player this turn, ...".
+    pub(super) fn grant_trigger(
+        &mut self,
+        ability: AbilityIx,
+        player: Option<Players>,
+    ) -> Vec<String> {
+        let mut clauses = self.granted_trigger(ability);
+        if let Some(player) = player {
+            clauses.insert(0, format!("choose {}", self.player(player)));
+        }
+        clauses
+    }
+
+    /// [`Ctx::grant_trigger`] without the player it is about.
+    fn granted_trigger(&mut self, ability: AbilityIx) -> Vec<String> {
         let granted = self
             .face
             .and_then(|face| face.abilities.get(ability.index()));
@@ -336,6 +352,30 @@ impl Ctx {
         vec![self.stated(player, ("get", "gets"), |_| {
             format!("an emblem with \"{}\"", emblem_text(emblem))
         })]
+    }
+
+    /// "You get that many additional upkeep steps after this phase"
+    /// ([`Effect::AdditionalStepPhases`]).
+    pub(super) fn additional_step_phases(
+        &mut self,
+        step: crate::TurnStep,
+        amount: crate::Amount,
+    ) -> Vec<String> {
+        let one = format!("additional {}", super::words::step_noun(step));
+        vec![self.stated(Players::You, ("get", "gets"), |c| {
+            let steps = c.count_of(amount, &one, &format!("{one}s"));
+            format!("{steps} after this phase")
+        })]
+    }
+
+    /// "Venture into the dungeon", or "you venture into Undercity" with `undercity`.
+    pub(super) fn ventures(&mut self, player: Players, undercity: bool) -> Vec<String> {
+        let verb = ("venture", "ventures");
+        vec![if undercity {
+            self.stated(player, verb, |_| "into Undercity".to_owned())
+        } else {
+            self.clause(player, verb, |_| "into the dungeon".to_owned())
+        }]
     }
 
     /// The phases an [`Effect::AdditionalPhases`] adds, then the restriction that comes with them.

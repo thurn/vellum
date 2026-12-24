@@ -1,6 +1,6 @@
 //! The remaining steps of a turn whose structure can change.
 //!
-//! Implements: CR 500.8, CR 500.9, CR 500.11, CR 505.1a
+//! Implements: CR 500.8, CR 500.9, CR 500.10, CR 500.11, CR 505.1a
 
 use std::hash::{Hash, Hasher};
 
@@ -495,6 +495,38 @@ impl<L: Layout> State<L> {
             index += steps.len();
         }
         Ok(Some(first))
+    }
+
+    /// Adds `count` of `step` after the current phase, each in a phase of its own, and says
+    /// whether it added any ([CR 500.10]): "In that case, that effect first creates the phase
+    /// which normally contains that step directly after the specified phase. Any other steps that
+    /// phase would normally have are skipped". As phases, they come before the phases added
+    /// earlier after the same one (see CR 500.8). Checks that all of them fit before changing the
+    /// plan.
+    ///
+    /// [CR 500.10]: https://yawgatog.com/resources/magic-rules/#R50010
+    pub fn insert_step_phases_after_current(
+        &mut self,
+        step: TurnStep,
+        count: u16,
+    ) -> Result<bool, Full> {
+        if count == 0 {
+            return Ok(false);
+        }
+        assert!(self.has_turn_plan());
+        let plan = &mut self.turn_plan;
+        let added = usize::from(count);
+        if added > L::Queue::<PlannedStep, CAPACITY>::CAPACITY - plan.remaining.len() {
+            return Err(Full::here());
+        }
+        plan.next_id
+            .checked_add(u32::from(count))
+            .ok_or(Full::here())?;
+        let first = plan.phase_end(0);
+        for index in first..first + added {
+            plan.insert(index, &[step], true)?;
+        }
+        Ok(true)
     }
 
     /// Removes the first remaining step of this name.

@@ -231,10 +231,14 @@ pub enum TriggerEvent {
     /// [`DealtTo::Anything`], and `check` refuses any other.
     ///
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+    ///
+    /// With `exactly_toughness`, "deals noncombat damage to a creature equal to that creature's
+    /// toughness" ([`Trigger::deals_damage_equal_to_toughness`]).
     DealsDamage {
         dealing: Dealing,
         to: DealtTo,
         at_least: Option<u8>,
+        exactly_toughness: bool,
     },
     /// When a face-down permanent turns face up (see CR 708.8).
     TurnedFaceUp,

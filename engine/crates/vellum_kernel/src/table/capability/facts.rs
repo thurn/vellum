@@ -308,10 +308,14 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         | Node::Amount(
             Amount::Power(Objects::TriggeredOn)
             | Amount::Toughness(Objects::TriggeredOn)
-            | Amount::ManaValue(Objects::TriggeredOn)
             | Amount::AllCounters(Objects::TriggeredOn)
             | Amount::Counters(Objects::TriggeredOn, _),
         ) => Capability::ReadsTriggeringController.bit(),
+        // "Its mana value" of a permanent or a spell that left before the ability resolved.
+        Node::Amount(Amount::ManaValue(Objects::TriggeredOn)) => {
+            Capability::ReadsTriggeringController.bit()
+                | Capability::ReadsDepartedTriggeringSpell.bit()
+        }
         Node::PlacedCounter(kind) => counter_capabilities(kind),
         Node::Condition(condition) => facts_of_the_turn(condition),
         Node::Filter(_) | Node::Amount(_) | Node::Objects(_) | Node::Players(_) => {

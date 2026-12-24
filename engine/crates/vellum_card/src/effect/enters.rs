@@ -248,6 +248,7 @@ impl Effect {
             | Effect::ControlPlayer(..)
             | Effect::ExtraTurn(..)
             | Effect::AdditionalStep(_)
+            | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)

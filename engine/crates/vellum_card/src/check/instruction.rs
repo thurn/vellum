@@ -2,9 +2,10 @@
 
 use super::costs::{may_pay_cost, ward_cost_ok};
 use super::dice::die_table;
-use super::modifications::{about_that_player, one_keyword_each};
+use super::modifications::one_keyword_each;
 use super::sources::needs_source;
 use super::{Checked, Malformed, Scope, both};
+use crate::TurnStep;
 use crate::ability::AbilityKind;
 use crate::continuous::Duration;
 use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
@@ -139,29 +140,11 @@ impl Scope<'_> {
                 matching,
                 rewrite,
                 duration,
-            } => {
-                if !matches!(
-                    duration,
-                    Duration::EndOfTurn
-                        | Duration::UntilYourNextTurn
-                        | Duration::UntilYourNextEndStep
-                        | Duration::EndOfYourNextTurn
-                        | Duration::Indefinite
-                ) {
-                    Err(Malformed::WhileSource)
-                } else if about_that_player(matching)
-                    && matches!(
-                        rewrite,
-                        crate::Rewrite::Multiply(2..) | crate::Rewrite::Plus(1..)
-                    )
-                {
-                    Ok(())
-                } else {
-                    Err(Malformed::NotYet(
-                        "a lasting change of damage other than more damage to that player",
-                    ))
-                }
-            }
+            } => self.lasting_damage(matching, rewrite, *duration),
+            Effect::AdditionalStepPhases(TurnStep::Upkeep | TurnStep::Draw, _) => Ok(()),
+            Effect::AdditionalStepPhases(..) => Err(Malformed::NotYet(
+                "additional steps after this phase other than upkeep or draw steps",
+            )),
             // "Until you lose control of" or "until it becomes unattached" one object: a rule of
             // the game or a mana change has no object whose controller or attachment it follows.
             Effect::ChangeRule {
@@ -425,7 +408,9 @@ impl Scope<'_> {
                     Err(Malformed::Delayed)
                 }
             }
-            Effect::GrantTrigger { ability } => super::trigger::granted(self.face, *ability),
+            Effect::GrantTrigger { ability, player } => {
+                super::trigger::granted(self.face, *ability, player.is_some())
+            }
             // A reflexive ability is one of the face's own, written with `Trigger::REFLEXIVE`.
             Effect::Reflexive {
                 condition,

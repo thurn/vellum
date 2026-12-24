@@ -46,6 +46,7 @@ pub mod crimes;
 pub mod damage;
 pub mod damage_and_life;
 pub mod delayed_triggers;
+pub mod departed_values;
 pub mod designations;
 pub mod devotion;
 pub mod do_once;
@@ -139,6 +140,7 @@ pub mod triggers;
 pub mod turn;
 pub mod turn_facts;
 pub mod turn_history;
+pub mod watched_player;
 pub mod x_costs;
 pub mod zone_triggers;
 pub mod zones;
@@ -206,6 +208,8 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     damage::BY_CARD,
     damage_and_life::BY_CARD,
     delayed_triggers::BY_CARD,
+    departed_values::BY_CARD,
+    watched_player::BY_CARD,
     trigger_clauses::BY_CARD,
     trigger_events::BY_CARD,
     designations::BY_CARD,

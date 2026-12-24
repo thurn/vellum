@@ -143,6 +143,10 @@ impl Ctx {
                 turn: Some(players),
                 point: TurnPoint::Phase(TurnPhase::Main),
             } => format!("it's {} main phase", self.possessive(players)),
+            Condition::During {
+                turn: Some(players),
+                point: TurnPoint::Phase(TurnPhase::Combat),
+            } => format!("it's {} combat phase", self.possessive(players)),
             Condition::During { turn, point } => format!("it's {}", self.during(turn, point)),
             Condition::FirstOfTurn(step) => format!("it's {}", first_of_turn(step)),
             Condition::StartingPlayer(players) => {

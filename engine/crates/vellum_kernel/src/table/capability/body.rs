@@ -121,13 +121,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                 found |= Capability::SpentOnX.bit();
             }
             found |= walked_capabilities(effect);
-            if effect.any(&|instruction| {
-                matches!(
-                    instruction,
-                    Effect::EndTurn | Effect::AdditionalStep(_) | Effect::AdditionalPhases { .. }
-                ) || matches!(instruction, Effect::ChangeRule { rule, .. }
-                        if matches!(rule.what, vellum_card::Governed::TakeStep(_)))
-            }) {
+            if effect.any(&changes_turn_structure) {
                 found |= Capability::TurnStructure.bit();
             }
             found |= rule_change_capabilities(effect);
@@ -304,6 +298,18 @@ fn rule_change_capabilities(effect: &Effect) -> Capabilities {
         false
     });
     found | facts.get()
+}
+
+/// Whether `instruction` adds steps or phases to a turn, ends it or skips a step.
+fn changes_turn_structure(instruction: &Effect) -> bool {
+    matches!(
+        instruction,
+        Effect::EndTurn
+            | Effect::AdditionalStep(_)
+            | Effect::AdditionalStepPhases(..)
+            | Effect::AdditionalPhases { .. }
+    ) || matches!(instruction, Effect::ChangeRule { rule, .. }
+            if matches!(rule.what, vellum_card::Governed::TakeStep(_)))
 }
 
 /// Whether `effect`, or an instruction it holds, copies the spell whose ability it is.

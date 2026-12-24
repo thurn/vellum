@@ -314,6 +314,23 @@ impl<L: Layout> State<L> {
         result
     }
 
+    /// Creates one delayed ability that waits for damage dealt to `player`, the player its
+    /// instruction named: "whenever a creature you control deals combat damage to that player
+    /// this turn" ([`vellum_card::Effect::GrantTrigger`]).
+    #[cold]
+    #[inline(never)]
+    pub fn delay_trigger_about(
+        &mut self,
+        of: AbilityRef<L, TriggeredAbility>,
+        player: Seat,
+    ) -> Result<(), Full> {
+        self.delayed.push(DelayedTrigger {
+            of,
+            info: TriggerInfo::new(None, player, L::Count::ZERO),
+            turn: None,
+        })
+    }
+
     /// `info` naming `objects`, what a delayed or reflexive triggered ability carries: one
     /// object in the info itself, or several as a group of their own, which lasts while some
     /// ability names it ([`State::forget_unnamed_carried_objects`]).

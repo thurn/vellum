@@ -208,7 +208,7 @@ impl Effect {
             | Effect::ChangeRule { .. }
             // Its condition is read where the instruction's branches are walked.
             // Its ability's expressions are that ability's own.
-            | Effect::GrantTrigger { .. }
+            | Effect::GrantTrigger { player: None, .. }
             | Effect::AdditionalStep(_)
             | Effect::Subgame
             | Effect::AdditionalPhases { .. }
@@ -381,6 +381,17 @@ impl Effect {
                 Some(Recipients::Permanents(_)) | None => Operands::NONE,
             }
             .filter(Some(&matching.source)),
+            Effect::GrantTrigger {
+                player: Some(players),
+                ..
+            } => Operands {
+                players: Some(players),
+                ..Operands::NONE
+            },
+            Effect::AdditionalStepPhases(_, amount) => Operands {
+                amount: Some(amount),
+                ..Operands::NONE
+            },
             Effect::DealDamageFrom { from, to, amount } => Operands {
                 to: match *to {
                     Recipients::Permanents(objects) | Recipients::Both(_, objects) => {

@@ -263,8 +263,10 @@ fn alternative_event(
             dealing,
             to,
             at_least,
+            exactly_toughness,
         } => Event::DealsDamage {
             at_least,
+            exactly_toughness,
             dealing: if dealing == Dealing::Combat {
                 Dealing::Noncombat
             } else {

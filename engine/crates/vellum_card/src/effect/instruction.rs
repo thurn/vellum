@@ -585,7 +585,8 @@ pub enum Effect {
     /// controls, it deals double that damage instead": a replacement effect (see CR 614.1a)
     /// about one player, fixed as the instruction resolves. [`crate::DamageMatch::to`] is
     /// [`Players::ThatPlayer`], with or without the permanents that player controls when damage
-    /// would be dealt. Lightning, Army of One.
+    /// would be dealt (Lightning, Army of One), or `None` for any permanent or player. An amount
+    /// ([`crate::Rewrite::PlusAmount`]) is read once, as it resolves (see CR 611.2d).
     ReplaceDamage {
         matching: &'static crate::DamageMatch,
         rewrite: crate::Rewrite,
@@ -597,14 +598,8 @@ pub enum Effect {
         objects: Objects,
         keyword: GraveyardKeyword,
     },
-    /// "[Player] may cast [cards] [duration]": a permission
-    /// ([CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)): "A player can begin
-    /// to cast a spell only if a rule or effect allows that player to cast it and no rule or
-    /// effect prohibits that player from casting it." It is about each card where it is, so
-    /// it ends when the card leaves that zone
-    /// ([CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)), which is the whole of
-    /// "for as long as that card remains exiled" ([`Duration::Indefinite`]); "this turn" is
-    /// [`Duration::EndOfTurn`]. What it says of a spell cast this way is its `terms`.
+    /// "[Player] may cast [cards] [duration]" on `terms`: a permission about each card where it
+    /// is, whose rules are on the docs of `build::permit_cast`.
     PermitCast {
         player: Players,
         cards: Objects,
@@ -638,10 +633,12 @@ pub enum Effect {
         object: Option<Objects>,
     },
     /// "Until [duration], whenever [event], [effect]": a delayed triggered ability with a
-    /// stated duration, which triggers every time its event happens until that ends (CR 603.7b).
-    /// Its controller and source are an [`Effect::Delay`]'s, and the ability is one of its
-    /// face's, written with [`crate::Trigger::until`], as Jace, Architect of Thought's +1 is.
-    GrantTrigger { ability: AbilityIx },
+    /// stated duration. Its rules, and what `player` says, are on the docs of
+    /// `build::grant_trigger` and `build::grant_trigger_about`.
+    GrantTrigger {
+        ability: AbilityIx,
+        player: Option<Players>,
+    },
     /// "When [condition], [effect]", said in the middle of an effect: a reflexive triggered
     /// ability, which reads `object` as [`Objects::Carried`]. See `build::reflexive`.
     Reflexive {
@@ -683,6 +680,8 @@ pub enum Effect {
     /// "That player gets an additional [step] after this step": a step added to the active
     /// player's current phase (see [CR 500.9](https://yawgatog.com/resources/magic-rules/#R5009)).
     AdditionalStep(crate::TurnStep),
+    /// "You get [amount] additional [step]s after this phase" (`build::additional_step_phases`).
+    AdditionalStepPhases(crate::TurnStep, &'static Amount),
     /// Adds these phases, in order, immediately after the current phase if it matches `after`
     /// (see CR 500.8), also in another player's turn. `only` restricts attacking in the first of
     /// them, a combat phase: "Only land creatures can attack during that combat phase."

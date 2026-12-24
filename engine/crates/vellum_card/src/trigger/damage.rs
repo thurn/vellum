@@ -106,6 +106,24 @@ impl Trigger {
                 dealing,
                 to,
                 at_least: None,
+                exactly_toughness: false,
+            },
+            subject,
+        )
+    }
+
+    /// "Whenever a source you control deals noncombat damage to a creature equal to that
+    /// creature's toughness" (Taii Wakeen, Perfect Shot): `to` accepts the creatures, and the
+    /// damage is noncombat damage. The amount is what the source deals to that creature after
+    /// replacement and prevention, excess included, and is compared with its toughness, not with
+    /// what is left of it after damage marked before. The trigger's object is the creature.
+    pub const fn deals_damage_equal_to_toughness(subject: Subject, to: &'static Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::DealsDamage {
+                dealing: Dealing::Noncombat,
+                to: DealtTo::Permanent(to),
+                at_least: None,
+                exactly_toughness: true,
             },
             subject,
         )
@@ -118,6 +136,7 @@ impl Trigger {
                 dealing: Dealing::Any,
                 to: DealtTo::Anything,
                 at_least: Some(n),
+                exactly_toughness: false,
             },
             subject,
         )
@@ -136,6 +155,7 @@ impl Trigger {
                 dealing,
                 to: DealtTo::Anything,
                 at_least: Some(1),
+                exactly_toughness: false,
             },
             subject,
         )
