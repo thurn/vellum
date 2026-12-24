@@ -5,6 +5,7 @@
 //! Gain control of target creature until end of turn. Untap it. It gains haste until end of turn.
 //! You may discard a card. If you do, draw a card.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

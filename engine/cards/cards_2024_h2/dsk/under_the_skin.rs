@@ -7,6 +7,7 @@
 //! cost if it's a creature card.)
 //! You may return a permanent card from your graveyard to your hand.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

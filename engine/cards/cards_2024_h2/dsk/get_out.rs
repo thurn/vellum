@@ -6,6 +6,7 @@
 //! • Counter target creature or enchantment spell.
 //! • Return one or two target creatures and/or enchantments you own to your hand.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
