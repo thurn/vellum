@@ -77,6 +77,12 @@ pub(super) fn fewest_has(
     }
     if inner == Amount::Life(Players::You) {
         let many = many.replace("fewer", "less");
+        // A life total is printed in figures: "13 or less life".
+        let many = if comparison == Comparison::AtMost {
+            format!("{n} or less")
+        } else {
+            many
+        };
         return Some(format!("{who} has {many} life"));
     }
     None
