@@ -665,8 +665,7 @@ fn offer_any_number<L: Layout>(
     let mut cast = Bitboard::EMPTY;
     while let Some(slot) = offer_spell(
         game, resolution, cards, player, terms, below, false, face, None,
-    )?
-    {
+    )? {
         cast.insert(slot);
         cards.remove(slot);
     }

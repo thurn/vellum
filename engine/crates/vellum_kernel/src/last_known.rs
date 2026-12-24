@@ -27,6 +27,7 @@ use vellum_card::{Keywords, Zone};
 use crate::bitboard::Bitboard;
 use crate::counters::KnownCounters;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small};
 use crate::object::{Derived, ObjectRef};
@@ -213,8 +214,9 @@ pub struct DepartedSpell<L: Layout = Small> {
     /// The spell's card types, including continuous effects, if a cast trigger can read them.
     pub types: vellum_card::Types,
     /// The spell's colors, including continuous effects, if a cast trigger can read them, as
-    /// Ancient Cornucopia's "for each of that spell's colors".
-    pub colors: vellum_card::Colors,
+    /// Ancient Cornucopia's "for each of that spell's colors", and the opponent promised its
+    /// gift, if one was (see CR 707.10).
+    pub colors_and_gift: ColorsAndGift,
     /// The mana spent to cast the spell ([`crate::Memo::ManaSpent`]), if a cast trigger can
     /// read it, as Prompto Argentum's "if at least four mana was spent to cast it".
     pub mana_spent: L::Count,
@@ -231,8 +233,8 @@ impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
         self.types.hash(h);
         // Hashed only when kept, so a game with no cast trigger that reads colors hashes as
         // it did before they were kept.
-        if !self.colors.is_empty() {
-            self.colors.hash(h);
+        if self.colors_and_gift != ColorsAndGift::default() {
+            self.colors_and_gift.hash(h);
         }
         if self.mana_spent != L::Count::default() {
             self.mana_spent.hash(h);
@@ -245,6 +247,34 @@ impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
 }
 
 impl Copy for DepartedSpell<Small> {}
+
+/// The colors of a spell and the opponent promised its gift, in one byte so that a row of
+/// [`DepartedSpell`] keeps its size: a color in each of bits 0 to 4, and in bits 5 to 7 one more
+/// than the opponent's seat, or 0 for none.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct ColorsAndGift(u8);
+
+const _: () = assert!(Seat::MAX < 1 << (u8::BITS - ColorsAndGift::GIFT));
+
+impl ColorsAndGift {
+    const GIFT: u32 = 5;
+
+    fn of(colors: vellum_card::Colors, gift_to: Option<Seat>) -> ColorsAndGift {
+        debug_assert!(colors.0 < 1 << Self::GIFT, "five colors");
+        ColorsAndGift(colors.0 | gift_to.map_or(0, |seat| (seat as u8 + 1) << Self::GIFT))
+    }
+
+    /// The colors.
+    pub fn colors(self) -> vellum_card::Colors {
+        vellum_card::Colors(self.0 & ((1 << Self::GIFT) - 1))
+    }
+
+    /// The opponent promised the gift, if one was.
+    pub fn gift_to(self) -> Option<Seat> {
+        let seat = usize::from(self.0 >> Self::GIFT).checked_sub(1)?;
+        Seat::ALL.get(seat).copied()
+    }
+}
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
@@ -575,11 +605,14 @@ impl<L: Layout> State<L> {
             } else {
                 vellum_card::Types::NONE
             },
-            colors: if triggering {
-                self.colors(t, spell.slot())
-            } else {
-                vellum_card::Colors::NONE
-            },
+            colors_and_gift: ColorsAndGift::of(
+                if triggering {
+                    self.colors(t, spell.slot())
+                } else {
+                    vellum_card::Colors::NONE
+                },
+                self.gift_to(spell.slot()),
+            ),
             mana_spent: if triggering {
                 L::Count::try_from_u64(u64::from(self.mana_spent(spell.slot())))
                     .ok_or(Full::here())?

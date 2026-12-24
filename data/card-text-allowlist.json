@@ -1226,5 +1226,15 @@
     "extra": [
       "player"
     ]
+  },
+  "Persistent Marshstalker": {
+    "reason": "wording",
+    "note": "+X/+0 where X is the number of other Rats you control is +1/+0 for each. The ability works only in your graveyard, so the card returns from there, and it returns under your control because only you own a card in your graveyard.",
+    "missing": [
+      "+1/+0"
+    ],
+    "extra": [
+      "+x/+0"
+    ]
   }
 }

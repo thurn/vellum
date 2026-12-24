@@ -495,7 +495,7 @@ impl<L: Layout> Scene<'_, L> {
             return 0;
         };
         if let Some(spell) = self.s.departed_spell(object) {
-            return color_count(spell.colors);
+            return color_count(spell.colors_and_gift.colors());
         }
         self.s
             .last_known(object)

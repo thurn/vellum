@@ -85,7 +85,8 @@ impl Castings {
     /// a cost listed in a spell's text, or applied to it from another effect, that its
     /// controller may pay rather than paying the spell's mana cost." No cast is both free and
     /// for a harmonize cost, so this is the code with both bits set.
-    pub const DISCARD_INSTEAD: Castings = Castings(Castings::FREE.0 | Castings::GRANTED_HARMONIZE.0);
+    pub const DISCARD_INSTEAD: Castings =
+        Castings(Castings::FREE.0 | Castings::GRANTED_HARMONIZE.0);
     /// The option at index `i` in [`Face::casting`] alone, counting from 0, as a scenario
     /// writes it.
     pub const fn only(i: u8) -> Castings {
