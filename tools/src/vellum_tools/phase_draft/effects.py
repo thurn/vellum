@@ -8,7 +8,14 @@ from .amounts import amount
 from .build import Build, Scope, Target
 from .costs import mana_cost
 from .node import Node, Unsupported, fixed, node_kind, tag
-from .registry import DURATIONS, EFFECTS, Reader, Registry, duration_key
+from .registry import (
+    DURATIONS,
+    EFFECTS,
+    PLAYER_SCOPES,
+    Reader,
+    Registry,
+    duration_key,
+)
 from .target_counts import TargetCounts
 from .targets import target
 
@@ -60,7 +67,10 @@ def effect(
     build.consumer = kind
     target_tag = tag(code.fields.get("target")) or ""
     destination = code.fields.get("destination")
-    result = reader(code, build)
+    if all_players:
+        result = PLAYER_SCOPES.reader(kind).read(code, build, reader)
+    else:
+        result = reader(code, build)
     code.finish()
     build.chain.append(kind)
     build.links.append(

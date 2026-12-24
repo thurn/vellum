@@ -108,12 +108,13 @@ def ability(
     )
     body = Node(node.take("effect"), "effect")
     effect_type = body.fields.get("type")
-    players = acting_players(node.take("player_scope"), effect_type, child)
+    scope = node.take("player_scope")
     description = node.take("description")
     if isinstance(description, str) and description:
         build.description = description
     elif not parent and not trigger:
         build.description = ""
+    players = acting_players(scope, effect_type, child, value, build.description)
     if drops_rider(body, child, build.description):
         child = None
     child = merged_shuffle(body, child)
@@ -194,6 +195,11 @@ def ability(
         timed = delayed.dropped(value, body, duration, child, trigger, build, effect)
         if timed is not None:
             wrappers.refuse("delayed")
+            if players is not None:
+                raise Unsupported(
+                    "ability.player_scope: with a delayed timing",
+                    "ability.player_scope@delayed",
+                )
             return Ability(
                 build.graveyard_zone(builder, kind, trigger),
                 (timed,),
@@ -215,7 +221,12 @@ def ability(
     searches = conditions.follows == "IfYouDo" and effect_type == "SearchLibrary"
     if searches:
         child = without_if_you_do(child)
-    folded = fold(body, duration, child, build) if not parent or searches else None
+    # A fold reads the whole chain as the controller's, so it never takes a scoped one.
+    folded = (
+        fold(body, duration, child, build)
+        if players is None and (not parent or searches)
+        else None
+    )
     if folded is not None:
         reader, expression = folded
         wrappers.refuse("chain")

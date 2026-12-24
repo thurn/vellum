@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterator
 from typing import Generic, Protocol, TypeVar
 
 from .build import Ability, Build, Drop, Link, Target
-from .node import Node, Unsupported, node_kind
+from .node import Json, Node, Unsupported, node_kind
 from .target_counts import TargetCounts
 
 R = TypeVar("R")
@@ -323,6 +323,20 @@ TOKEN_ABILITIES: Ordered[TokenAbilityReader] = Ordered(
 )
 
 
+class PlayerScope(Protocol):
+    """An effect that each opponent or each player follows."""
+
+    def check(self, link: Json, following: object, text: str) -> None: ...
+
+    def read(self, code: Node, build: Build, reader: Reader) -> str: ...
+
+
+# Keyed by effect type: the effects that a `player_scope` can make other players follow.
+PLAYER_SCOPES: Registry[PlayerScope] = Registry(
+    "effect", "ability.player_scope", bridge_only=True
+)
+
+
 class Listed(Protocol):
     field: str
     bridge_only: bool
@@ -362,4 +376,5 @@ ALL: dict[str, Listed] = {
     "STATIC_LISTS": STATIC_LISTS,
     "SACRIFICERS": SACRIFICERS,
     "TOKEN_ABILITIES": TOKEN_ABILITIES,
+    "PLAYER_SCOPES": PLAYER_SCOPES,
 }
