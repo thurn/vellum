@@ -243,9 +243,8 @@ def others_cost(node: Node, fields: Node, build: Build, kind: str) -> str:
     """ "[Quality] spells you cast cost ...": a rule about the spells a player casts."""
     text = build.description.strip()
     wording = OTHERS.fullmatch(text)
-    if wording is None or wording["way"] != (
-        "less" if kind == "ReduceCost" else "more"
-    ):
+    way = "less" if kind == "ReduceCost" else "more"
+    if wording is None or wording["way"] != way or "This spell" in wording["subject"]:
         if "reduces only the amount of colored mana" in text:
             raise refuse(f"{kind}.amount.colored_only", "colored mana only")
         raise refuse(f"{kind}.wording", "unsupported wording")
