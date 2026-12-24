@@ -90,7 +90,10 @@ impl Ctx {
             [Modification::SetName(name)] => format!(" named {name}"),
             _ => return None,
         };
-        let colors = list(&colors_in_pair_order(colors.read(&self.words)), "and");
+        let colors = match colors.read(&self.words) {
+            Colors::NONE => "colorless".to_owned(),
+            set => list(&colors_in_pair_order(set), "and"),
+        };
         let subtype = word.read(&self.words).name();
         let types = types(*set).join(" ");
         let who = self.modified_objects(layer.affected);

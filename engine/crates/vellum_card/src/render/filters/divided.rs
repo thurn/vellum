@@ -136,7 +136,8 @@ impl Ctx {
             None
         };
         let target = if let Some(spec) = said {
-            let noun = self.noun(spec.filter, Kind::Permanent);
+            let kind = crate::render::conditions::kind_of(spec.filter);
+            let noun = self.noun(kind, Kind::Permanent);
             format!("each of those {}", noun.plural(Kind::Permanent))
         } else {
             self.each_of(objects)
