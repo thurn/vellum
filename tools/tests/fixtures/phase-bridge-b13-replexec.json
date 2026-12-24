@@ -1,0 +1,442 @@
+{
+ "Barkhide Troll": {
+  "oracle_text": "This creature enters with a +1/+1 counter on it.\n{1}, Remove a +1/+1 counter from this creature: This creature gains hexproof until end of turn. (It can't be the target of spells or abilities your opponents control.)",
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "~ enters with a +1/+1 counter on it.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "generic": 0
+  }
+ },
+ "Sculpting Steel": {
+  "oracle_text": "You may have this artifact enter as a copy of any artifact on the battlefield.",
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "BecomeCopy",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "You may have ~ enter as a copy of any artifact on the battlefield.",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Optional",
+     "decline": null
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "You may have ~ enter as a copy of any artifact on the battlefield.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 3
+  }
+ },
+ "Gatekeeper Gargoyle": {
+  "oracle_text": "Flying\nThis creature enters with a +1/+1 counter on it for each Gate you control.",
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Gate"
+          }
+         ],
+         "controller": "You",
+         "properties": []
+        }
+       }
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "~ enters with a +1/+1 counter on it for each Gate you control.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 6
+  }
+ },
+ "Heart of Yavimaya": {
+  "oracle_text": "If this land would enter, sacrifice a Forest instead. If you do, put this land onto the battlefield. If you don't, put it into its owner's graveyard.\n{T}: Add {G}.\n{T}: Target creature gets +1/+1 until end of turn.",
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": null,
+    "mode": {
+     "type": "MayCost",
+     "cost": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Forest"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "count": 1
+     },
+     "decline": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": null,
+       "destination": "Graveyard",
+       "target": {
+        "type": "SelfRef"
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     }
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "If ~ would enter, sacrifice a Forest instead. If you do, put ~ onto the battlefield. If you don't, put it into its owner's graveyard.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "mana_cost": {
+   "type": "NoCost"
+  }
+ },
+ "Cho-Manno, Revolutionary": {
+  "oracle_text": "Prevent all damage that would be dealt to Cho-Manno.",
+  "replacements": [
+   {
+    "event": "DamageDone",
+    "execute": null,
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "Prevent all damage that would be dealt to ~.",
+    "condition": null,
+    "shield_kind": {
+     "Prevention": {
+      "amount": "All"
+     }
+    }
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 2
+  }
+ },
+ "Conclave Mentor": {
+  "oracle_text": "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on that creature instead.\nWhen this creature dies, you gain life equal to its power.",
+  "replacements": [
+   {
+    "event": "AddCounter",
+    "execute": null,
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "description": "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on that creature instead.",
+    "condition": null,
+    "quantity_modification": {
+     "type": "Plus",
+     "value": 1
+    },
+    "counter_match": {
+     "type": "OfType",
+     "data": "P1P1"
+    }
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "White"
+   ],
+   "generic": 0
+  }
+ },
+ "Lantern Bearer // Lanterns' Lift": {
+  "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has flying.\nIf Lanterns' Lift would be put into a graveyard from anywhere, exile it instead.",
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "SelfRef"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "If ~ would be put into a graveyard from anywhere, exile it instead.",
+    "condition": null,
+    "destination_zone": "Graveyard",
+    "active_zones": [
+     "Library",
+     "Hand",
+     "Battlefield",
+     "Stack",
+     "Exile",
+     "Command"
+    ]
+   }
+  ],
+  "mana_cost": {
+   "type": "NoCost"
+  }
+ },
+ "Academy Elite": {
+  "oracle_text": "This creature enters with X +1/+1 counters on it, where X is the number of instant and sorcery cards in all graveyards.\n{2}{U}, Remove a +1/+1 counter from this creature: Draw a card, then discard a card.",
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "ZoneCardCount",
+        "zone": "Graveyard",
+        "card_types": [
+         "Instant",
+         "Sorcery"
+        ],
+        "scope": "All"
+       }
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "~ enters with X +1/+1 counters on it, where X is the number of instant and sorcery cards in all graveyards.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 3
+  }
+ },
+ "Sakashima's Student": {
+  "oracle_text": "Ninjutsu {1}{U} ({1}{U}, Return an unblocked attacker you control to hand: Put this card onto the battlefield from your hand tapped and attacking.)\nYou may have this creature enter as a copy of any creature on the battlefield, except it's a Ninja in addition to its other creature types.",
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "BecomeCopy",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "additional_modifications": [
+       {
+        "type": "AddSubtype",
+        "subtype": "Ninja"
+       }
+      ]
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "You may have ~ enter as a copy of any creature on the battlefield, except it's a Ninja in addition to its other creature types.",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Optional",
+     "decline": null
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "You may have ~ enter as a copy of any creature on the battlefield, except it's a Ninja in addition to its other creature types.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 2
+  }
+ }
+}

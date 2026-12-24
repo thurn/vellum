@@ -333,6 +333,19 @@ impl Ctx {
         let mut clauses = Vec::new();
         let mut rest = changes;
         while let [first, after @ ..] = rest {
+            // "It's a Shapeshifter Rogue in addition to its other types": one clause.
+            if let CopyChange::AddSubtype(one) = *first {
+                let mut names = vec![one.name()];
+                while let [CopyChange::AddSubtype(next), ..] = &rest[names.len()..] {
+                    names.push(next.name());
+                }
+                if names.len() > 1 {
+                    let what = with_article(&names.join(" "));
+                    clauses.push(format!("it's {what} in addition to its other types"));
+                    rest = &rest[names.len()..];
+                    continue;
+                }
+            }
             let subtypes: Vec<&str> = after
                 .iter()
                 .map_while(|change| match *change {
@@ -377,9 +390,18 @@ impl Ctx {
             (Kind::Permanent, "on the battlefield")
         };
         let mut noun = self.noun(of, kind);
-        noun.before_with(place.to_owned());
-        let noun = noun.singular(kind);
-        let clause = format!("you may have {this} enter as a copy of any {noun}");
+        let plain = noun.singular(kind);
+        // "A creature you control" and "any permanent that entered this turn" already say
+        // where the permanent is.
+        let what = if plain.contains(" control") {
+            with_article(&plain)
+        } else if plain.contains(" entered ") {
+            format!("any {plain}")
+        } else {
+            noun.before_with(place.to_owned());
+            format!("any {}", noun.singular(kind))
+        };
+        let clause = format!("you may have {this} enter as a copy of {what}");
         let changes = except
             .and_then(|ix| self.face?.excepts.get(ix.index()))
             .map_or(&[][..], |exception| exception.0);
