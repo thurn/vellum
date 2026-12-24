@@ -18,7 +18,9 @@
 //! `epic work` when it has a parent; otherwise `sustaining`. Epics and meta-tickets have none.
 //!
 //! Dollars and worker-hours come from the `ticket_spend` windows that started in the period,
-//! which hold what each machine has posted so far. Worker-hours exclude time segments in the
+//! which hold what each machine has posted so far. The dollars also count the requests that
+//! cloud sessions made in the period, priced by [`tokens`]; their worker-hours are not counted,
+//! because a session reports only when each request was made. Worker-hours exclude time segments in the
 //! `person` and `idle` groups. Windows without usable time segments use their wall duration.
 //! A part whose queries fail is the one line `unavailable: <error>`, and the other parts are
 //! still answered.
@@ -31,8 +33,10 @@
 
 mod cloud;
 mod progress;
+mod tokens;
 
 use std::collections::{HashMap, HashSet};
+use std::path::Path;
 
 use rusqlite::{Connection, TransactionBehavior, params};
 use serde_json::{Value, json};
@@ -80,7 +84,9 @@ const REVERTS_SQL: &str = "SELECT count(*) FROM landing_recoveries \
 
 /// The queries, for the test that reads their plans.
 #[cfg(test)]
-const QUERIES: [&str; 9] = [
+const QUERIES: [&str; 11] = [
+    tokens::USAGE_SQL,
+    tokens::WINDOWS_SQL,
     progress::STAFFED,
     progress::PROMOTIONS,
     progress::DELIVERIES,
@@ -92,7 +98,13 @@ const QUERIES: [&str; 9] = [
     REVERTS_SQL,
 ];
 
-pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Option<Response> {
+/// `prices` is the file that prices the tokens of cloud sessions (`[hub] token_prices`).
+pub fn handle(
+    conn: &mut Connection,
+    request: &Request,
+    prices: Option<&Path>,
+    now: Timestamp,
+) -> Option<Response> {
     if request.path != "/ledger" {
         return None;
     }
@@ -112,7 +124,7 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
                 } else {
                     // Ticket rows and the promotion journal must describe the same snapshot.
                     match conn.transaction_with_behavior(TransactionBehavior::Deferred) {
-                        Ok(snapshot) => Response::json(200, &ledger(&snapshot, hours, now)),
+                        Ok(snapshot) => Response::json(200, &ledger(&snapshot, hours, prices, now)),
                         Err(error) => failure(500, &error.to_string()),
                     }
                 }
@@ -126,13 +138,13 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
 }
 
 /// The whole reply for the last `hours` hours before `now`.
-pub fn ledger(conn: &Connection, hours: f64, now: Timestamp) -> Value {
+pub fn ledger(conn: &Connection, hours: f64, prices: Option<&Path>, now: Timestamp) -> Value {
     let period = Period {
         now: now.to_string(),
         since: format!("-{hours} hours"),
     };
     let tickets = load_tickets(conn, &period).map_err(|e| e.to_string());
-    let spend = load_spend(conn, &period).map_err(|e| e.to_string());
+    let spend = load_spend(conn, &period, prices).map_err(|e| e.to_string());
     let both = || -> Result<(&Tickets, &Spend), String> {
         Ok((
             tickets.as_ref().map_err(Clone::clone)?,
@@ -193,13 +205,17 @@ struct Period {
 /// The heading the vizier's script printed above each part, which says what its columns are.
 fn title(name: &str, hours: f64) -> String {
     match name {
-        "mix" => {
-            format!("last {hours} h: worker-hours, dollars, landed, closed with nothing landed")
-        }
+        "mix" => format!(
+            "last {hours} h: worker-hours (cloud sessions left out), dollars, landed, closed \
+             with nothing landed"
+        ),
         "filers" => format!(
             "automatic tickets by kind, last {hours} h: filed, closed with nothing landed, dollars"
         ),
-        "costly" => format!("the ten tickets that cost the most, last {hours} h"),
+        "costly" => format!(
+            "the ten tickets that cost the most, last {hours} h (worker-hours leave out cloud \
+             sessions)"
+        ),
         _ => format!("last {hours} h"),
     }
 }
@@ -312,15 +328,25 @@ fn is_container(ticket: &Ticket) -> bool {
     ticket.kind == "epic" || ticket.kind == "meta"
 }
 
-/// Dollars and worker-hours by ticket, from the windows that started in the period, in the
-/// order each ticket first appears.
+/// Dollars and worker-hours by ticket, from the windows that started in the period and then
+/// the requests of cloud sessions, in the order each ticket first appears.
 struct Spend {
     order: Vec<String>,
     dollars: HashMap<String, f64>,
     hours: HashMap<String, f64>,
+    /// What the dollars leave out, a line each.
+    notes: Vec<String>,
 }
 
 impl Spend {
+    fn add(&mut self, ticket: String, dollars: f64, hours: f64) {
+        if !self.dollars.contains_key(&ticket) {
+            self.order.push(ticket.clone());
+        }
+        *self.dollars.entry(ticket.clone()).or_default() += dollars;
+        *self.hours.entry(ticket).or_default() += hours;
+    }
+
     fn dollars(&self, ticket: &str) -> f64 {
         self.dollars.get(ticket).copied().unwrap_or(0.0)
     }
@@ -330,12 +356,17 @@ impl Spend {
     }
 }
 
-fn load_spend(conn: &Connection, period: &Period) -> rusqlite::Result<Spend> {
+fn load_spend(
+    conn: &Connection,
+    period: &Period,
+    prices: Option<&Path>,
+) -> rusqlite::Result<Spend> {
     let mut statement = conn.prepare(SPEND_SQL)?;
     let mut spend = Spend {
         order: Vec::new(),
         dollars: HashMap::new(),
         hours: HashMap::new(),
+        notes: Vec::new(),
     };
     let rows = statement.query_map(params![period.now, period.since], |row| {
         Ok((
@@ -357,12 +388,9 @@ fn load_spend(conn: &Connection, period: &Period) -> rusqlite::Result<Spend> {
             .flatten()
             .filter_map(|segment| segment.get("d").and_then(Value::as_f64))
             .sum();
-        if !spend.dollars.contains_key(&ticket) {
-            spend.order.push(ticket.clone());
-        }
-        *spend.dollars.entry(ticket.clone()).or_default() += dollars;
-        *spend.hours.entry(ticket).or_default() += hours;
+        spend.add(ticket, dollars, hours);
     }
+    tokens::add_cloud(conn, period, prices, &mut spend)?;
     Ok(spend)
 }
 
@@ -407,6 +435,7 @@ fn mix(tickets: &Tickets, spend: &Spend) -> Lines {
             "landed": landed, "closed_with_nothing_landed": nothing,
         }));
     }
+    lines.extend(spend.notes.iter().cloned());
     (lines, Value::Array(data))
 }
 

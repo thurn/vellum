@@ -10,6 +10,8 @@ use ignite_store::hub::{self, ticket_spend};
 use super::{QUERIES, handle};
 use crate::routes::Request;
 
+#[path = "ledger_tests/cloud_spend.rs"]
+mod cloud_spend;
 #[path = "ledger_tests/train.rs"]
 mod train;
 
@@ -96,7 +98,7 @@ fn ledger(conn: &mut Connection, query: &str) -> Value {
         body: Vec::new(),
         headers: Vec::new(),
     };
-    let response = handle(conn, &request, now()).expect("the ledger answers /ledger");
+    let response = handle(conn, &request, None, now()).expect("the ledger answers /ledger");
     assert_eq!(response.status, 200);
     serde_json::from_slice(&response.body).unwrap()
 }
@@ -428,7 +430,10 @@ fn a_bad_period_is_refused() {
             body: Vec::new(),
             headers: Vec::new(),
         };
-        assert_eq!(handle(&mut conn, &request, now()).unwrap().status, 400);
+        assert_eq!(
+            handle(&mut conn, &request, None, now()).unwrap().status,
+            400
+        );
     }
 }
 

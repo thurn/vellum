@@ -240,6 +240,9 @@ project = "by"
 # Shown at the left of every dashboard page's header in place of the name "Ignite". The hub reads
 # it when it starts, so a change shows after the hub's next restart.
 wordmark = "ignite/wordmark.html"
+# `ignite ledger` prices the tokens of cloud sessions from this file, which `just efficiency`
+# also prices its transcripts from, so that the two agree.
+token_prices = "data/efficiency-prices.json"
 # The hub's public read-only listener (Tailscale Funnel, IGNITE_HUB_PUBLIC_LISTEN on jarvis).
 # Anyone can download build artifacts from it without a token, at
 # <public_url>/<project>/api/artifacts/<name>, which is where a cloud container's setup script

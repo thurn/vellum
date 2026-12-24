@@ -223,7 +223,7 @@ fn a_failed_first_train_ships_alone_and_only_its_repair_returns() {
 /// The ledger's `progress` part, as the hub serves it at the fleet's current time.
 fn progress(fleet: &Fleet) -> serde_json::Value {
     let db = fleet.db.lock().unwrap();
-    let ledger = ignite_hub::routes::ledger::ledger(&db, 72., fleet.world.clock.now());
+    let ledger = ignite_hub::routes::ledger::ledger(&db, 72., None, fleet.world.clock.now());
     ledger["parts"]
         .as_array()
         .unwrap()

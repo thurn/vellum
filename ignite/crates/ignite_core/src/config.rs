@@ -350,6 +350,10 @@ pub struct HubConfig {
     /// of every page's header in place of the name "Ignite". The hub reads it when it starts.
     #[serde(default)]
     pub wordmark: Option<String>,
+    /// A JSON file of dated US dollar prices per million tokens by model, relative to the
+    /// repository root, which prices the tokens of cloud sessions for `ignite ledger`.
+    #[serde(default)]
+    pub token_prices: Option<String>,
     /// The most the hub's stored attachment files may total, in MiB; unset is
     /// [`crate::protocol::attachments::DEFAULT_BUDGET_MB`]. Upkeep removes the files of closed
     /// tickets to stay under it, and an upload is refused while open tickets alone fill it.

@@ -10829,7 +10829,20 @@ meta-ticket (a copy of a scheduled ticket); a **fault** when it is labelled
 `flaky`, `test-only-regression` or `count-creep`; **epic work** when it has a
 parent; otherwise **sustaining**. Epics and meta-tickets have no class. Dollars
 and worker-hours count the spend windows that started in the period, as far as
-machines have posted them; `just efficiency` has fuller figures. A part whose
+machines have posted them; `just efficiency` has fuller figures.
+
+Dollars also count what cloud sessions cost. A cloud session reports the tokens
+of each model request, and the hub prices those made in the period from the file
+`[hub] token_prices` names, which `just efficiency` also reads; cache writes are
+at the 5-minute price. A session for which a machine has posted a spend window,
+from its uploaded transcript, is counted from the window alone. A model with no
+price, or a price file the hub cannot read, is named under **mix** and its
+requests are left out of the dollars. Worker-hours leave cloud sessions out,
+because a session reports only when each request was made. The hub deletes a
+session's tokens about eight days after it ends, so a longer period misses the
+older ones.
+
+A part whose
 queries fail prints `unavailable:` and the error, and the others still print.
 
 `ignite ledger --cloud [--hours <n>]` prints one part instead, **cloud**: each

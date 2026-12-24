@@ -169,12 +169,15 @@ impl HubServer {
             release: crate::staging_landings::ReleaseRef::of(&self.config.repository),
         };
         let cards = self.card_files(&staging.repo);
+        let prices = &self.config.hub.token_prices;
+        let token_prices = prices.as_ref().map(|file| staging.repo.join(file));
         self.start_with(
             Listener::Private,
             None,
             Some(staging),
             github_repository,
             cards,
+            token_prices,
         )
     }
 
@@ -194,6 +197,7 @@ impl HubServer {
             None,
             self.github_repository(repo),
             self.card_files(repo),
+            None,
         )
     }
 
@@ -219,7 +223,7 @@ impl HubServer {
     /// (`routes::dispatch::Routing`). A cloud listener started this way has no checkout to
     /// push a session's saved work from, and answers 503 to it; see [`HubServer::start_cloud`].
     pub fn start_as(&self, listener: Listener) -> io::Result<RunningHub> {
-        self.start_with(listener, None, None, None, None)
+        self.start_with(listener, None, None, None, None, None)
     }
 
     /// Starts the cloud listener, which pushes the bundles of saved work that cloud sessions
@@ -232,7 +236,7 @@ impl HubServer {
             staging: self.config.repository.staging.clone(),
             master: self.config.repository.master.clone(),
         };
-        self.start_with(Listener::Cloud, Some(target), None, None, None)
+        self.start_with(Listener::Cloud, Some(target), None, None, None, None)
     }
 
     fn start_with(
@@ -242,6 +246,7 @@ impl HubServer {
         staging: Option<crate::staging_landings::StagingRepo>,
         github_repository: Option<String>,
         cards: Option<CardFiles>,
+        token_prices: Option<PathBuf>,
     ) -> io::Result<RunningHub> {
         let mut first = hub::open(&self.database).map_err(io::Error::other)?;
         if listener == Listener::Private {
@@ -270,6 +275,7 @@ impl HubServer {
             wordmark: self.wordmark.clone(),
             github_repository,
             cards,
+            token_prices,
             rules: self.config.rules.clone(),
             test_paths: self.config.repository.test_paths.clone(),
             worker_pool: self.config.pool.clone(),
@@ -384,6 +390,9 @@ struct Shared {
     github_repository: Option<String>,
     /// The files the dashboard's Cards page counts.
     cards: Option<CardFiles>,
+    /// The file `[hub] token_prices` names, which prices the tokens of cloud sessions for the
+    /// ledger. It is read at each request, so a price added in the checkout counts at once.
+    token_prices: Option<PathBuf>,
     /// The improvement rules' settings, evaluated when records or efficiency rows arrive.
     rules: Rules,
     test_paths: Vec<String>,
@@ -792,7 +801,7 @@ fn api_route(
         .or_else(|| routes::checks::handle(conn, request, now))
         .or_else(|| routes::comparisons::handle(conn, request, now))
         .or_else(|| routes::efficiency::handle(conn, request, private))
-        .or_else(|| routes::ledger::handle(conn, request, now))
+        .or_else(|| routes::ledger::handle(conn, request, shared.token_prices.as_deref(), now))
         .or_else(|| routes::listings::handle(conn, request, now))
         .or_else(|| routes::maintenance::handle(conn, request, now))
         .or_else(|| routes::verdicts::handle(conn, request, now))
