@@ -62,7 +62,9 @@ def test_an_adventure_is_blocked_by_the_node_kind_of_its_creature_face() -> None
     proposal = draft_faces.compose(bonecrusher(), PHASE, tuple)
     assert not proposal.complete
     assert proposal.expression == ""
-    assert [c.node_kind for c in proposal.unresolved] == ["target:TriggeringSpellController"]
+    assert [c.node_kind for c in proposal.unresolved] == [
+        "target:TriggeringSpellController"
+    ]
 
 
 def test_the_adventure_face_is_drafted_from_its_own_entry() -> None:
