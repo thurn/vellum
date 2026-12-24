@@ -354,7 +354,9 @@ def test_the_sweep_records_audited_cards_and_sampled_drafts(
         lambda path: "0" * 12 if path.name.startswith("draft") else None,
     )
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
-    monkeypatch.setattr(corpus, "baseline", lambda *_: tmp_path / "signatures.bin")
+    monkeypatch.setattr(
+        corpus, "baseline", lambda *_, **__: tmp_path / "signatures.bin"
+    )
     recorded: list[tuple[str, ...]] = []
 
     def record(_: Path, *selection: str) -> Path:
@@ -403,7 +405,9 @@ def test_the_landing_gate_records_only_audited_cards(
         "digits",
         lambda path: "0" * 12 if path.name.startswith("draft") else None,
     )
-    monkeypatch.setattr(corpus, "baseline", lambda *_: tmp_path / "signatures.bin")
+    monkeypatch.setattr(
+        corpus, "baseline", lambda *_, **__: tmp_path / "signatures.bin"
+    )
     recorded: list[tuple[str, ...]] = []
 
     def record(_: Path, *selection: str) -> Path:

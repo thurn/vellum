@@ -364,7 +364,9 @@ def _baseline(
     with measure("record"):
         corpus_pack = pack.record(recorder)
         cached = _snapshot_cache_path(corpus_pack, inspector)
-    local = temp / "signatures.bin"
+    # The copy keeps the shared name, which a sweep's checkpoints use to identify the baseline.
+    local = temp / "baseline" / cached.name
+    local.parent.mkdir(exist_ok=True)
     # Several gate batches can get the same newly recorded pack at once. Only the first
     # needs to measure it. Check for its result after acquiring the lock.
     with ExitStack() as locks:
@@ -537,7 +539,8 @@ def sweep(
                 yield part, without_drafts(result, drafted)
                 continue
             if signatures is None:
-                signatures = baseline(inspector, recorder, Path(temp))
+                # A whole sweep takes hours, and the cache is pruned hourly.
+                signatures = baseline(inspector, recorder, Path(temp), keep_local=True)
             cards = found.audited.get(part.crate, []) + [
                 name for name in found.drafts.get(part.crate, []) if sampled(part, name)
             ]
@@ -620,7 +623,7 @@ def coverage(
     if not crate_list:
         return
     with tempfile.TemporaryDirectory(prefix="client-corpus-") as temp:
-        signatures = baseline(inspector, recorder, Path(temp))
+        signatures = baseline(inspector, recorder, Path(temp), keep_local=True)
         cards = cards_by_crate().audited
         for batch in _coverage_batches(crate_list, cards):
             batch_cards = sorted(

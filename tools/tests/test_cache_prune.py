@@ -53,6 +53,22 @@ def test_evicts_oldest_hashed_entries_down_to_the_ceiling(tmp_path: Path) -> Non
     )
 
 
+def test_keeps_recent_entries_when_the_rest_of_the_cache_is_over_the_ceiling(
+    tmp_path: Path,
+) -> None:
+    make(tmp_path / "wine" / "prefix.bin", 2_000_000, 1)
+    old = make(tmp_path / "b3d" / "recordings-old.bin", 400_000, 2)
+    new = make(tmp_path / "b3d" / "recordings-new.bin", 400_000, 1)
+    cache_prune.prune(tmp_path, 1_000_000, now=NOW, floor=500_000)
+    assert not old.exists() and new.exists()
+
+
+def test_a_file_with_two_names_counts_once(tmp_path: Path) -> None:
+    first = make(tmp_path / "publish" / "a.bin", 400_000, 1)
+    os.link(first, first.with_name("b.bin"))
+    assert 400_000 <= cache_prune.tree_size(tmp_path) < 800_000
+
+
 def test_removes_entries_untouched_for_two_weeks_even_under_the_ceiling(
     tmp_path: Path,
 ) -> None:

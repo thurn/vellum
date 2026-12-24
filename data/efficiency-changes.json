@@ -3580,5 +3580,10 @@
     "label": "A train's culprit search works on two check families at once on a machine with more than two landing trees. On December 23 the search of release train 34 spent its whole 30-minute repair window on the 14 failures of `client-interface` and never probed for the 7 of `rust`.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The hourly prune of `$VELLUM_CACHE` always leaves the newest 10 GB of recordings packs, baselines and sweep checkpoints, and counts a hard-linked file once. On cygnus the publish builds, Wine and the oracles alone passed the 40 GB limit, so every hourly prune deleted all of them. Each client check then recorded its 130 MB baseline pack again (131 to 158 seconds), and a `client-corpus` sweep of all 44 crates on December 23 stopped after three.",
+    "metric": "bead.core-minutes",
+    "expect": "down"
   }
 ]

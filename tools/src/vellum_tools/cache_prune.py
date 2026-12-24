@@ -17,6 +17,11 @@ from . import paths, system
 
 LIMIT_ENV = "VELLUM_CACHE_LIMIT_GB"
 DEFAULT_LIMIT_GB = 40.0
+# What the size limit always leaves for disposable entries, however much the rest of the cache
+# holds. The limit covers the whole cache, but only disposable entries can go. In December 2026 the
+# publish builds, Wine and the oracles alone passed 40 GB on one machine, so every hourly prune
+# deleted every recordings pack, baseline snapshot and resume checkpoint, in use or not.
+FLOOR_BYTES = 10_000_000_000
 MAX_AGE_DAYS = 14
 PRUNE_INTERVAL_S = 3600
 STAMP = "prune.stamp"
@@ -50,8 +55,10 @@ class Entry:
 
 
 def tree_size(path: Path) -> int:
-    """Bytes on disk under `path` (the file's own size when it is a file)."""
+    """Bytes on disk under `path` (the file's own size when it is a file). A file with several
+    names under `path` counts once, as `du` counts it."""
     total = 0
+    linked: set[tuple[int, int]] = set()
     stack = [path]
     while stack:
         current = stack.pop()
@@ -59,6 +66,10 @@ def tree_size(path: Path) -> int:
             info = current.lstat()
         except OSError:
             continue
+        if info.st_nlink > 1 and not stat.S_ISDIR(info.st_mode):
+            if (info.st_dev, info.st_ino) in linked:
+                continue
+            linked.add((info.st_dev, info.st_ino))
         total += getattr(info, "st_blocks", 0) * 512 or info.st_size
         if stat.S_ISDIR(info.st_mode):
             try:
@@ -277,21 +288,30 @@ def limit_bytes() -> int:
 
 
 def prune(
-    root: Path, limit: int, now: float | None = None, dry_run: bool = False
+    root: Path,
+    limit: int,
+    now: float | None = None,
+    dry_run: bool = False,
+    floor: int = 0,
 ) -> list[Entry]:
     """Removes entries older than `MAX_AGE_DAYS`, then the least recently modified hashed
-    entries until `root` is within `limit` bytes. Returns what it removed."""
+    entries until `root` is within `limit` bytes or those entries are within `floor` bytes.
+    Returns what it removed."""
     now = time.time() if now is None else now
     cutoff = now - MAX_AGE_DAYS * 86400
     total = tree_size(root)
+    found = sorted(entries(root), key=lambda e: e.modified)
+    disposable = sum(entry.size for entry in found if not entry.age_only)
     removed = []
-    for entry in sorted(entries(root), key=lambda e: e.modified):
+    for entry in found:
         stale = entry.modified < cutoff
-        if not stale and (entry.age_only or total <= limit):
+        if not stale and (entry.age_only or total <= limit or disposable <= floor):
             continue
         if not evict_cache_entry(root, entry.path, dry_run=dry_run):
             continue
         total -= entry.size
+        if not entry.age_only:
+            disposable -= entry.size
         removed.append(entry)
     return removed
 
@@ -311,7 +331,7 @@ def prune_hourly(
         pass
     stamp.touch()
     os.utime(stamp, (now, now))
-    return prune(root, limit_bytes(), now)
+    return prune(root, limit_bytes(), now, floor=FLOOR_BYTES)
 
 
 def local_cargo_target(root: Path) -> Path | None:
@@ -459,7 +479,7 @@ def require_free_space(
 
 def run(args: argparse.Namespace) -> int:
     root = paths.cache_root()
-    removed = prune(root, limit_bytes(), dry_run=args.dry_run)
+    removed = prune(root, limit_bytes(), dry_run=args.dry_run, floor=FLOOR_BYTES)
     verb = "would remove" if args.dry_run else "removed"
     for entry in removed:
         print(f"{verb} {entry.path} ({entry.size / 1e9:.2f} GB)")

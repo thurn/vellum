@@ -311,6 +311,42 @@ def test_sweep_writes_progress_file_when_configured(
     assert "cards_fresh" in lines[2]
 
 
+def test_a_prune_during_a_sweep_does_not_remove_its_baseline(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache: Path = tmp_path / "cache"
+    cache.mkdir()
+    selected = tmp_path / "pack.bin"
+    selected.write_bytes(encode([("card/cast", 0, "[]")]))
+    inspector = tmp_path / "client"
+    inspector.write_bytes(b"inspector")
+    monkeypatch.setenv("VELLUM_CLIENT_DATA", str(tmp_path))
+    against: list[Path] = []
+
+    def inspect(
+        _binary: Path, _selected: Path, operation: str, baseline: str
+    ) -> subprocess.CompletedProcess[str]:
+        if operation == "--snapshot":
+            Path(baseline).write_bytes(b"snap")
+            return subprocess.CompletedProcess[str]([], 0, "", "")
+        # Another command prunes the shared cache between two crates of this sweep.
+        for shared in cache.glob("corpus-signatures-*.bin"):
+            shared.unlink()
+        assert Path(baseline).read_bytes() == b"snap"
+        against.append(Path(baseline))
+        body = {"missing": [], "faults": [], "tests": 1}
+        return subprocess.CompletedProcess[str]([], 0, json.dumps(body), "")
+
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: cache)
+    monkeypatch.setattr(corpus.card_files, "implemented", lambda: {})
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    monkeypatch.setattr(pack, "record", lambda *_: selected)
+    parts = [corpus.Part("cards_a", "a"), corpus.Part("cards_b", "b")]
+    assert len(list(corpus.sweep(parts, inspector, Path("record")))) == 2
+    # A checkpoint names its baseline by this file name, so the copy must keep the shared one.
+    assert {path.name.startswith("corpus-signatures-") for path in against} == {True}
+
+
 def test_sweep_reuses_cached_baseline_snapshot_across_invocations(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -625,7 +661,7 @@ def test_coverage_reuses_snapshot_published_while_waiting(
         _binary: Path, _selected: Path, operation: str, baseline: str
     ) -> subprocess.CompletedProcess[str]:
         assert operation == "--snapshot"
-        snapshots.append(Path(baseline).parent)
+        snapshots.append(Path(baseline).parents[1])
         Path(baseline).write_bytes(b"snapshot")
         return subprocess.CompletedProcess[str]([], 0, "", "")
 
@@ -656,7 +692,7 @@ def test_interrupted_sweep_reuses_only_matching_chunks(
     reports = tmp_path / "reports"
     monkeypatch.setenv("IGNITE_RESULTS", str(reports))
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: cache)
-    monkeypatch.setattr(corpus, "baseline", lambda *_: snapshot)
+    monkeypatch.setattr(corpus, "baseline", lambda *_, **__: snapshot)
     monkeypatch.setattr(corpus, "parts", lambda _: [part])
     # Both digests sample the same draft, so only the digest changes on that retry.
     drafts = ["Z Draft 11"]
