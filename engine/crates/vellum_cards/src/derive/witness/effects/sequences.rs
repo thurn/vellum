@@ -218,9 +218,7 @@ fn conditional_permanent_openings(def: &'static CardDef, out: &mut Vec<Opening>)
         for _ in 0..usize::from(n.saturating_sub(1)) {
             with_miss.permanent(P0, hit);
         }
-        if n > 1 {
-            with_miss.admit(def, hit);
-        }
+        (n > 1).then(|| with_miss.admit(def, hit));
         for miss in near_misses {
             with_miss.permanent(P0, miss);
             with_miss.admit(def, miss);
