@@ -168,3 +168,12 @@ def face_down_keyword(options: list[Json]) -> str:
         if option["keyword"] in FACE_DOWN_KEYWORDS:
             return cast(str, option["keyword"])
     return "Morph"
+
+
+def cards_taken(dig: Json) -> int | None:
+    """How many cards the look `dig` always takes into the hand, manifests or cloaks."""
+    take = dig.get("take")
+    if isinstance(take, dict):
+        down = str(take.get("to")).startswith("BattlefieldFaceDown")
+        return cast(int, take["count"]) if down and not take.get("up_to") else None
+    return take if isinstance(take, int) and take > 0 else None

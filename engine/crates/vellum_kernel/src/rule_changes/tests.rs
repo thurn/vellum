@@ -202,6 +202,38 @@ fn only_a_static_cost_change_can_read_its_sources_chosen_name() {
     );
 }
 
+/// A resolved effect may start a cost change that says all of it by itself, for the players it
+/// names. One that counts an amount or asks what a spell targets reads the permanent that makes
+/// it, which an effect has none of.
+#[test]
+fn an_effect_starts_only_a_cost_change_that_reads_no_permanent() {
+    use vellum_card::{Objects, Recipients, SpellCost};
+    static FACE_DOWN: RuleChange =
+        RuleChange::spell_costs(Players::You, Filter::FaceDown, SpellCost::Less(1));
+    static COUNTED: RuleChange = RuleChange::spell_costs(
+        Players::You,
+        Filter::Any,
+        SpellCost::LessBy(&vellum_card::Amount::X),
+    );
+    static TARGETED: RuleChange = RuleChange::spell_costs(
+        Players::You,
+        Filter::Targets {
+            what: &Recipients::Permanents(Objects::This),
+            only: false,
+        },
+        SpellCost::Less(1),
+    );
+    let started = |rule| {
+        named_by(
+            &Ability::spell().starting(rule),
+            &mut RuleChanges::default(),
+        )
+    };
+    assert_eq!(started(&FACE_DOWN), Ok(Replaces::NONE));
+    assert_eq!(started(&COUNTED), Err(Unchecked::Rule));
+    assert_eq!(started(&TARGETED), Err(Unchecked::Rule));
+}
+
 /// Spending mana as any color for activations applies to its maker's controller as a player
 /// rule with `When::AsUsual`, and rejects other players or timing changes.
 #[test]

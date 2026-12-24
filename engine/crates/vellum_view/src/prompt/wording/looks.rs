@@ -1,0 +1,54 @@
+//! The words of a look at cards, by where the cards picked go.
+
+use vellum_engine::card::{FaceDownWay, Place};
+use vellum_messages::Msg;
+
+/// What a look asks when it manifests or cloaks `most` of the cards.
+pub(super) fn turned_face_down(way: FaceDownWay, most: i64) -> Msg {
+    match way {
+        FaceDownWay::Manifest => Msg::prompt_look_battlefield_manifest(most),
+        FaceDownWay::Cloak => Msg::prompt_look_battlefield_cloak(most),
+    }
+}
+
+/// What a look at cards asks when it sends `most` of them to `to`: a question when taking none
+/// is allowed.
+pub(super) fn of_them(to: Place, asks: bool, most: i64) -> Msg {
+    match (to, asks) {
+        (Place::Hand, false) => Msg::prompt_look_hand_title(most),
+        (Place::Hand, true) => Msg::prompt_look_hand_whether(most),
+        (Place::Exile, false) => Msg::prompt_look_exile_title(most),
+        (Place::Exile, true) => Msg::prompt_look_exile_whether(most),
+        (Place::Top | Place::OnTop, false) => Msg::prompt_look_top_title(most),
+        (Place::Top | Place::OnTop, true) => Msg::prompt_look_top_whether(most),
+        (Place::Bottom, false) => Msg::prompt_look_bottom_title(most),
+        (Place::Bottom, true) => Msg::prompt_look_bottom_whether(most),
+        (Place::Graveyard, false) => Msg::prompt_look_graveyard_to_title(most),
+        (Place::Graveyard, true) => Msg::prompt_look_graveyard_to_whether(most),
+        (Place::Battlefield, false) => Msg::prompt_look_battlefield_title(most),
+        (Place::Battlefield, true) => Msg::prompt_look_battlefield_whether(most),
+        // A browser's heading.
+        (Place::None, _) => Msg::prompt_look_none_title(),
+    }
+}
+
+/// What a look at cards asks when the decision names the filter its one card passes, as
+/// [`of_them`] does with that card in place of "one of them". None where the look sends its
+/// cards nowhere.
+pub(super) fn of_what(to: Place, asks: bool, what: &str) -> Option<Msg> {
+    Some(match (to, asks) {
+        (Place::Hand, false) => Msg::prompt_look_hand_named(what),
+        (Place::Hand, true) => Msg::prompt_look_hand_named_whether(what),
+        (Place::Exile, false) => Msg::prompt_look_exile_named(what),
+        (Place::Exile, true) => Msg::prompt_look_exile_named_whether(what),
+        (Place::Top | Place::OnTop, false) => Msg::prompt_look_top_named(what),
+        (Place::Top | Place::OnTop, true) => Msg::prompt_look_top_named_whether(what),
+        (Place::Bottom, false) => Msg::prompt_look_bottom_named(what),
+        (Place::Bottom, true) => Msg::prompt_look_bottom_named_whether(what),
+        (Place::Graveyard, false) => Msg::prompt_look_graveyard_to_named(what),
+        (Place::Graveyard, true) => Msg::prompt_look_graveyard_to_named_whether(what),
+        (Place::Battlefield, false) => Msg::prompt_look_battlefield_named(what),
+        (Place::Battlefield, true) => Msg::prompt_look_battlefield_named_whether(what),
+        (Place::None, _) => return None,
+    })
+}

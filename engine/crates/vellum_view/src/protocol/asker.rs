@@ -63,6 +63,8 @@ fn asker_does<L: Layout>(t: &GameTable, resolving: Option<&StackEntry<L>>) -> Do
         Does::Siege
     } else if ability.exiles_several_face_down() {
         Does::ExileFaceDown
+    } else if let Some(way) = ability.looks_and_turns_face_down() {
+        Does::TurnFaceDown(way)
     } else if ability.any_number_of().is_some() {
         Does::AnyNumber
     } else if ability.may_transform() {

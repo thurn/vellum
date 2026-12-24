@@ -59,19 +59,20 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             if effect.any(&|instruction| {
                 matches!(
                     instruction,
-                    Effect::Keyword(vellum_card::KeywordEffect::ExileFaceDown(_))
-                        | Effect::Dig {
-                            take: vellum_card::Taken::FaceDown(_),
-                            ..
-                        }
-                        | Effect::Search {
-                            found: vellum_card::Found::ExileFaceDown,
-                            ..
-                        }
-                        | Effect::SearchZones {
-                            found: vellum_card::Found::ExileFaceDown,
-                            ..
-                        }
+                    Effect::Keyword(
+                        vellum_card::KeywordEffect::ExileFaceDown(_)
+                            | vellum_card::KeywordEffect::ExileFaceDownLinked(_)
+                            | vellum_card::KeywordEffect::ExileFaceDownSeenBy { .. }
+                    ) | Effect::Dig {
+                        take: vellum_card::Taken::FaceDown(_),
+                        ..
+                    } | Effect::Search {
+                        found: vellum_card::Found::ExileFaceDown,
+                        ..
+                    } | Effect::SearchZones {
+                        found: vellum_card::Found::ExileFaceDown,
+                        ..
+                    }
                 )
             }) {
                 found |= Capability::OtherZoneCharacteristics.bit();
@@ -305,6 +306,6 @@ fn casts_face_down(instruction: &Effect) -> bool {
         Effect::MayCast {
             face: vellum_card::CastFace::DownTurnedUpWhenUsed,
             ..
-        } | Effect::Manifest(_)
-    )
+        }
+    ) || instruction.turns_face_down(|_| true)
 }

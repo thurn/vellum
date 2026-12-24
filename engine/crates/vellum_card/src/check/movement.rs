@@ -433,43 +433,41 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
     }
 }
 
-/// Whether `effect` names [`PutTo::BattlefieldOrHand`] outside a look, which alone asks about
-/// the battlefield.
-pub(super) const fn misplaced_battlefield_or_hand(effect: &Effect) -> bool {
-    matches!(
-        effect,
-        Effect::Search {
-            found: Found::Sorted {
-                then: PutTo::BattlefieldOrHand { .. },
-                ..
-            } | Found::Sorted {
-                otherwise: PutTo::BattlefieldOrHand { .. },
-                ..
-            } | Found::Split {
-                first: PutTo::BattlefieldOrHand { .. },
-                ..
-            } | Found::Split {
-                rest: PutTo::BattlefieldOrHand { .. },
-                ..
-            },
-            ..
-        } | Effect::SearchZones {
-            found: Found::Split {
-                first: PutTo::BattlefieldOrHand { .. },
-                ..
-            } | Found::Split {
-                rest: PutTo::BattlefieldOrHand { .. },
+/// Whether `effect` names a destination that only a look has outside one:
+/// [`PutTo::BattlefieldOrHand`], which asks about the battlefield, or
+/// [`PutTo::BattlefieldFaceDown`].
+pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
+    const fn only_a_look(to: PutTo) -> bool {
+        matches!(
+            to,
+            PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldFaceDown(_)
+        )
+    }
+    if let Effect::Search {
+        found:
+            Found::Split { first, rest }
+            | Found::Sorted {
+                then: first,
+                otherwise: rest,
                 ..
             },
-            ..
-        } | Effect::RevealUntil {
-            then: Some(Revealed {
-                found: PutTo::BattlefieldOrHand { .. },
-                ..
-            }),
-            ..
-        }
-    )
+        ..
+    }
+    | Effect::SearchZones {
+        found: Found::Split { first, rest },
+        ..
+    } = effect
+    {
+        only_a_look(*first) || only_a_look(*rest)
+    } else if let Effect::RevealUntil {
+        then: Some(Revealed { found, .. }),
+        ..
+    } = effect
+    {
+        only_a_look(*found)
+    } else {
+        false
+    }
 }
 
 /// Whether `effect` keeps mana until some time other than the end of combat or of the turn, which

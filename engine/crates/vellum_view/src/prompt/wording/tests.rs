@@ -64,6 +64,8 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
         Does::ChooseOpponent,
         Does::ColorAsEnters,
         Does::ExileFaceDown,
+        Does::TurnFaceDown(vellum_engine::card::FaceDownWay::Cloak),
+        Does::TurnFaceDown(vellum_engine::card::FaceDownWay::Manifest),
         Does::StationWithToughness,
     ];
     PARTS.into_iter().flat_map(move |part| {

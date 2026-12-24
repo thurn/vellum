@@ -1,5 +1,6 @@
 //! The rule changes resolved effects make for one object that are about something besides
-//! it: the attackers a creature must block if able, and the players who goaded it.
+//! it: the attackers a creature must block if able, and the players who goaded it. And the rule
+//! changes they make for a player, each as often as an effect started it.
 //!
 //! Implements: none. Reads the Effects store's rule changes, cited where the rules read them.
 
@@ -8,7 +9,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::object::ObjectRef;
 use crate::player_set::PlayerSet;
-use crate::rule_changes::RuleId;
+use crate::rule_changes::{RuleId, Rules};
 use crate::state::State;
 use crate::store::SeatBoundKind;
 
@@ -30,6 +31,29 @@ impl<L: Layout> State<L> {
                 return None;
             };
             (id == rule && e.affected == affected).then_some(other)
+        })
+    }
+
+    /// The rule changes resolved effects make for `player`, without those of the permanents'
+    /// static abilities ([`State::rules_for`] has both).
+    #[inline]
+    pub fn started_rules_for(&self, player: Seat) -> Rules {
+        self.effects.rules[player.index()]
+    }
+
+    /// Those of `among` that resolved effects make for `player`, each once for each effect that
+    /// started it: two effects that each take {1} off a cost take {2} off it.
+    #[cold]
+    #[inline(never)]
+    pub fn started_rules_each(
+        &self,
+        player: Seat,
+        among: Rules,
+    ) -> impl Iterator<Item = RuleId> + '_ {
+        let rules = self.effects.of(Kinds::RULE).iter();
+        rules.filter_map(move |e| {
+            let (whose, rule) = e.player_rule()?;
+            (whose == player && among.contains(rule)).then_some(rule)
         })
     }
 

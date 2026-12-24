@@ -3,9 +3,11 @@
 
 mod bestow;
 mod face;
+mod face_down;
 mod room;
 pub use bestow::BESTOW_ENCHANT;
-pub use face::{FACE_DOWN, FACE_DOWN_WARD, Face, FaceAbility, FaceUse, FlavorWord, ObjectAbility};
+pub use face::{Face, FaceAbility, FaceUse, FlavorWord, ObjectAbility};
+pub use face_down::{FACE_DOWN, FACE_DOWN_WARD, is_face_down_face};
 pub use room::{Door, Halves, doors, halves, room};
 
 /// How a card's printed characteristics are divided. Sagas, Classes, Cases and levelers

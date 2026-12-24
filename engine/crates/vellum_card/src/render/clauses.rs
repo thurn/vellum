@@ -533,6 +533,16 @@ impl Ctx {
             (Some(Effect::Exile(Objects::This)), Effect::ReturnToBattlefield(Objects::Those)) => {
                 vec!["return it to the battlefield".to_owned()]
             }
+            // "You may look at and play those cards for as long as they remain exiled."
+            (
+                Some(Effect::Keyword(crate::KeywordEffect::ExileFaceDownSeenBy { viewer, .. })),
+                &Effect::PermitCast {
+                    player,
+                    cards: Objects::Those,
+                    duration,
+                    terms,
+                },
+            ) if *viewer == player => self.look_at_and_play(player, duration, terms),
             // "When you put one or more Equipment onto the battlefield this way, ..."
             (
                 Some(Effect::Dig {

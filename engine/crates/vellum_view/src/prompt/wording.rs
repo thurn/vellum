@@ -54,6 +54,7 @@ use vellum_messages::Msg;
 
 mod chooser;
 mod holes;
+mod looks;
 mod piles;
 mod priority;
 mod purposes;

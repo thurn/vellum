@@ -438,6 +438,8 @@ prompt-look-battlefield =
     .whether = Put { prompt-number-word } of them onto the battlefield?
     .named = Put { $what } onto the battlefield.
     .named-whether = Put { $what } onto the battlefield?
+    .cloak = Cloak { prompt-number-word } of them.
+    .manifest = Manifest { prompt-number-word } of them.
 
 # Arena: krskVfn2v5Q 23:44.5, AhTcvQ-lQQQ 12:51.5 ("Choose Up To 4" over "Choose up to one card
 # of each type.", with "Decline").

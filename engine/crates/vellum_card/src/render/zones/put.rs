@@ -48,6 +48,7 @@ impl Ctx {
         let verb = match choose.to {
             PutTo::Hand { reveal: true } => ("reveal", "reveals"),
             PutTo::Exile => ("exile", "exiles"),
+            PutTo::BattlefieldFaceDown(way) => way.verbs(),
             PutTo::Hand { reveal: false }
             | PutTo::Battlefield { .. }
             | PutTo::BattlefieldOrHand { .. }
@@ -80,7 +81,7 @@ impl Ctx {
                         c.possessive(player)
                     )
                 }
-                PutTo::Exile => cards,
+                PutTo::Exile | PutTo::BattlefieldFaceDown(_) => cards,
                 to @ (PutTo::Hand { reveal: false }
                 | PutTo::Battlefield { .. }
                 | PutTo::BattlefieldOrHand { .. }
@@ -127,6 +128,7 @@ impl Ctx {
             PutTo::Hand { .. } => format!("into {} hand", self.possessive(player)),
             PutTo::Battlefield { tapped: false } => "onto the battlefield".to_owned(),
             PutTo::Battlefield { tapped: true } => "onto the battlefield tapped".to_owned(),
+            PutTo::BattlefieldFaceDown(_) => "onto the battlefield face down".to_owned(),
             PutTo::Graveyard => format!("into {} graveyard", self.possessive(player)),
             PutTo::Exile => "into exile".to_owned(),
             // A look words both places itself (`dig_battlefield_or_hand`).

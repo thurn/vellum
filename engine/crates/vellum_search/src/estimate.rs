@@ -350,7 +350,8 @@ fn hinders(modification: Modification) -> bool {
     }
 }
 
-/// How many cards a look at the top `look` cards of a library puts into the hand.
+/// How many cards a look at the top `look` cards of a library puts into the hand, or into play
+/// face down.
 fn cards_from_look(look: Amount, take: Taken) -> i16 {
     match take {
         Taken::PutIf { base: n, .. } => i16::from(n),
@@ -365,14 +366,16 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
             to: PutTo::Hand { .. },
             ..
         }) => amount(look),
+        // A card manifested or cloaked is a creature in play, which counts as one card, as
+        // manifest dread's does.
         Taken::Choose(&Choose {
             count,
-            to: PutTo::Hand { .. },
+            to: PutTo::Hand { .. } | PutTo::BattlefieldFaceDown(_),
             ..
         })
         | Taken::ChooseRevealed(&Choose {
             count,
-            to: PutTo::Hand { .. },
+            to: PutTo::Hand { .. } | PutTo::BattlefieldFaceDown(_),
             ..
         })
         | Taken::ChooseThen(

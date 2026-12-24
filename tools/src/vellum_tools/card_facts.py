@@ -14,7 +14,7 @@ from typing import cast
 from .casting_facts import ESCAPE as ESCAPE
 from .casting_facts import FACE_DOWN as FACE_DOWN
 from .casting_facts import FREE as FREE
-from .casting_facts import FACE_DOWN_WARD, casting_bit, casting_options
+from .casting_facts import FACE_DOWN_WARD, cards_taken, casting_bit, casting_options
 from .xmage_rule_text import EFFECT_WORDS as EFFECT_WORDS, rule_text
 from .mana_symbols import (
     STATION_SYMBOL,
@@ -752,13 +752,12 @@ class Cards:
 
     def takes(self, card: str, face: int | None = None) -> int | None:
         """How many cards resolving `card` puts into a hand from a look at the top of a
-        library, the rest going to the bottom in any order. Vellum chooses those one at a time,
-        then the rest for the bottom one at a time, each under the one before; XMage takes the
-        cards for the hand as one target list and the bottom order, in the same sense, from
-        the choice queue."""
+        library, the rest going to the bottom in any order, or manifests or cloaks. Vellum
+        chooses those one at a time, then the rest for the bottom one at a time, each under
+        the one before; XMage takes the first as one target list and the bottom order, in the
+        same sense, from the choice queue."""
         dig = self.instruction(card, "Dig", face)
-        take = None if dig is None or dig.get("top") else dig.get("take")
-        return take if isinstance(take, int) and take > 0 else None
+        return None if dig is None or dig.get("top") else cards_taken(dig)
 
     def flips_a_coin_each_turn(self, card: str) -> bool:
         """Whether `card` has a triggered ability at a step of each turn that flips a coin."""

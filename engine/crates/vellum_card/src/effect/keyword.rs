@@ -24,6 +24,24 @@ pub enum KeywordEffect {
     /// "Exile [cards] face down", which their owner may look at while they remain exiled
     /// (see CR 406.3), as foretell and Beseech the Mirror exile a card.
     ExileFaceDown(Objects),
+    /// "Exile [cards] face down", linked to the object whose ability it is, whose other abilities
+    /// find them among "the cards exiled with this" ([`Objects::ExiledWithThis`]). No player looks
+    /// at them ([CR 406.3]): "Cards “exiled face down” can’t be examined by any player except when
+    /// instructions allow it." Once the source has left, the cards are linked to nothing
+    /// ([CR 607.2a]): the other ability "refers only to cards in the exile zone that were put there
+    /// as a result of an instruction to exile them in the first ability." Connecting the Dots.
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    ExileFaceDownLinked(Objects),
+    /// "[Player] exiles [cards] face down", of cards that `viewer` "may look at ... for as long as
+    /// they remain exiled" ([CR 406.3]): "once a player is allowed to look at a card exiled face
+    /// down, that player may continue to look at that card until it leaves the exile zone". No one
+    /// else may, the player whose cards they are among them. The outcome is the cards that are in
+    /// exile. Outrageous Robbery.
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    ExileFaceDownSeenBy { cards: Objects, viewer: Players },
     /// "[Objects] connives [count]" ([CR 701.50a], [CR 701.50e]): for each permanent, its
     /// controller draws `count` cards, then discards `count` cards, then puts a +1/+1 counter
     /// on it for each nonland card discarded this way. A permanent that has left the
@@ -225,6 +243,8 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Behold { .. } => true,
             KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::BecomeRenowned(_)
@@ -253,7 +273,13 @@ impl KeywordEffect {
                 amount: Some(count),
                 ..Operands::NONE
             },
+            KeywordEffect::ExileFaceDownSeenBy { cards, viewer } => Operands {
+                players: Some(viewer),
+                objects: Some(cards),
+                ..Operands::NONE
+            },
             KeywordEffect::ExileFaceDown(objects)
+            | KeywordEffect::ExileFaceDownLinked(objects)
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)
@@ -294,6 +320,8 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -323,6 +351,8 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
@@ -373,6 +403,8 @@ impl KeywordEffect {
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
             KeywordEffect::Clash { .. } | KeywordEffect::Behold { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
@@ -396,6 +428,8 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -428,6 +462,8 @@ impl KeywordEffect {
             | KeywordEffect::Incubate { .. } => Some(CounterKind::PlusOne),
             KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
             KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Exploit
@@ -458,6 +494,8 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)
+            | KeywordEffect::ExileFaceDownLinked(_)
+            | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }

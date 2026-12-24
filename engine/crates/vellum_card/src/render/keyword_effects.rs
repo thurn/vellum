@@ -4,8 +4,8 @@
 use super::Ctx;
 use crate::ability::AbilityKind;
 use crate::definition::FaceIx;
-use crate::effect::{Amount, KeywordEffect, Objects, Players};
-use crate::{CardDef, Subtype};
+use crate::effect::{Amount, CastTerms, KeywordEffect, Objects, Players};
+use crate::{CardDef, Duration, Subtype};
 
 impl Ctx {
     /// The clauses a keyword-defined instruction says.
@@ -16,8 +16,10 @@ impl Ctx {
             KeywordEffect::Behold { filter } => {
                 vec![self.clause(Players::You, ("behold", "beholds"), |c| c.beheld(*filter))]
             }
-            KeywordEffect::ExileFaceDown(objects) => {
-                vec![self.acts(("exile", "exiles"), objects, " face down")]
+            KeywordEffect::ExileFaceDown(objects)
+            | KeywordEffect::ExileFaceDownLinked(objects)
+            | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. } => {
+                vec![self.exile_face_down(objects)]
             }
             KeywordEffect::Fabricate { count, .. } => {
                 vec![super::abilities::fabricate_choice(count)]
@@ -103,6 +105,43 @@ impl Ctx {
                 vec![self.create_attached(player, token, to)]
             }
         }
+    }
+
+    /// "Exile the top card of your library face down", and of another player's library "target
+    /// opponent exiles the top X cards of their library face down".
+    fn exile_face_down(&mut self, objects: Objects) -> String {
+        let Objects::LibraryTop { players, .. } = objects else {
+            return self.acts(("exile", "exiles"), objects, " face down");
+        };
+        let clause = self.clause(*players, ("exile", "exiles"), |c| {
+            format!("{} face down", c.objects(objects))
+        });
+        self.plural = self.is_plural(objects);
+        clause
+    }
+
+    /// "You may look at and play those cards for as long as they remain exiled. If you cast a spell
+    /// this way, you may spend mana as though it were mana of any type to cast it.": the
+    /// permission to play cards that the player may also look at
+    /// ([`KeywordEffect::ExileFaceDownSeenBy`]).
+    pub(super) fn look_at_and_play(
+        &mut self,
+        player: Players,
+        duration: Duration,
+        terms: CastTerms,
+    ) -> Vec<String> {
+        let mut clauses = self.permit_cast(player, Objects::Those, duration, terms);
+        for clause in &mut clauses {
+            *clause = clause
+                .replacen(" play the exiled cards", " look at and play those cards", 1)
+                .replacen(" cast the exiled cards", " look at and cast those cards", 1);
+            if clause == "mana of any type can be spent to cast spells this way" {
+                "if you cast a spell this way, you may spend mana as though it were mana of any \
+                 type to cast it"
+                    .clone_into(clause);
+            }
+        }
+        clauses
     }
 
     /// "Populate. (Create a token that's a copy of a creature token you control.)", and the

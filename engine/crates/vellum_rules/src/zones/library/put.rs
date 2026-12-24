@@ -6,7 +6,7 @@
 use vellum_card::{Choose, Filter, LibraryOrder, LibraryRest, PutTo, Types, prompt};
 
 use super::{may_take_from_look, order_on_top, put_into, put_on_bottom_in_random_order, revealed};
-use crate::actions::reveal;
+use crate::actions::{manifest, reveal};
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose, Stop};
 use crate::filter::Evaluate;
@@ -49,6 +49,10 @@ pub(crate) fn put_to<L: Layout>(
         PutTo::Battlefield { tapped: true } => {
             zones::put_onto_battlefield_tapped(game, player, cards)
         }
+        PutTo::BattlefieldFaceDown(way) => {
+            manifest::manifest_each(game, cards, player, way)?;
+            Ok(())
+        }
         PutTo::Graveyard => {
             zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Effect)
         }
@@ -64,7 +68,7 @@ pub(crate) fn put_to<L: Layout>(
 pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
     match to {
         PutTo::Hand { .. } | PutTo::BattlefieldOrHand { .. } => prompt::Place::Hand,
-        PutTo::Battlefield { .. } => prompt::Place::Battlefield,
+        PutTo::Battlefield { .. } | PutTo::BattlefieldFaceDown(_) => prompt::Place::Battlefield,
         PutTo::Graveyard => prompt::Place::Graveyard,
         PutTo::Exile => prompt::Place::Exile,
     }
@@ -77,6 +81,8 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
 ///   [CR 609.3]): "If an effect attempts to do something impossible, it does only as much as
 ///   possible." Otherwise one pick for each; when `top_count == 0`, at the first part of an
 ///   arrangement whose count is the cards looked at, otherwise as a [`Purpose::Look`] pick.
+///   Cards to manifest or cloak are always a [`Purpose::Look`] pick. One that can't enter the
+///   battlefield stays in the library (see [CR 701.58f]), so it is none of the cards returned.
 /// - With `up_to` and a count of one: whether to take a card and then which
 ///   ([`choices::may_pick`]).
 /// - With `up_to` and a larger count: picks that may end at any time ([`choices::pick_up_to`]).
@@ -85,6 +91,7 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
 ///   whether its condition held.
 ///
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+/// [CR 701.58f]: https://yawgatog.com/resources/magic-rules/#R70158f
 #[allow(clippy::too_many_arguments)]
 pub(super) fn choose_from_look<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -112,7 +119,9 @@ pub(super) fn choose_from_look<L: Layout>(
         game.state.record_automatic_look(game.sink, player, looked);
         eligible
     } else if !choose.up_to {
-        let pick = if top_count == 0 {
+        let pick = if choose.to.face_down().is_some() {
+            Prompt::new(Purpose::Look).places(to, rest_place)
+        } else if top_count == 0 {
             Prompt::new(Purpose::Arrange)
                 .places(to, rest_place)
                 .part(Part::First)
@@ -164,6 +173,9 @@ pub(super) fn choose_from_look<L: Layout>(
         battlefield_or_hand(game, resolution, player, taken, tapped, may)?;
     } else {
         put_to(game, player, taken, choose.to)?;
+        if choose.to.face_down().is_some() {
+            return Ok(taken & !game.state.in_zone(Zone::Library));
+        }
     }
     Ok(taken)
 }

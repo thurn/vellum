@@ -49,6 +49,8 @@ pub enum Does {
     ColorAsEnters,
     /// A look that exiles several of the cards face down.
     ExileFaceDown,
+    /// A look that puts some of the cards onto the battlefield face down.
+    TurnFaceDown(vellum_engine::card::FaceDownWay),
     /// A choice of any number of objects, all of which the ability then does the same with.
     AnyNumber,
     /// The question offers a transform in place, for a cost or for nothing.

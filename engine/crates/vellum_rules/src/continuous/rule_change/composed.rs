@@ -48,6 +48,8 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         Filter::Named(name) => face.name == name,
         // "Creature spell with flying": a keyword the spell's own face has.
         Filter::Keywords(keywords) => face.keywords.matches(keywords),
+        // "Face-down spells you cast": the face the spell is cast with says it (see CR 708.4).
+        Filter::FaceDown => vellum_card::is_face_down_face(face),
         Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
@@ -71,7 +73,6 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
-        | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
         | Filter::Modal

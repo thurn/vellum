@@ -46,6 +46,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 add(Kind::SearchFilter, name, build(changed));
             }
             destinations(choose, &with_take, add);
+            face_down_ways(choose, &with_take, add);
         }
         // Its filter, and the same choice among cards only looked at.
         Taken::ChooseRevealed(choose) => revealed(choose, &with_take, add),
@@ -193,6 +194,29 @@ fn destinations(
         turn.to_owned(),
         offered(tapped, only, !your_turn),
     );
+}
+
+/// Changes how the cards picked are turned face down ([`PutTo::BattlefieldFaceDown`]), to the
+/// other way and to not at all, and how many are.
+fn face_down_ways(
+    choose: &'static Choose,
+    with_take: &impl Fn(Taken) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let PutTo::BattlefieldFaceDown(way) = choose.to else {
+        return;
+    };
+    let build = |choose| with_take(Taken::Choose(leak(choose)));
+    let to = PutTo::BattlefieldFaceDown(way.other());
+    let name = format!("{:?}", way.other());
+    add(Kind::Keyword, name, build(Choose { to, ..*choose }));
+    let to = PutTo::Battlefield { tapped: false };
+    let face_up = build(Choose { to, ..*choose });
+    add(Kind::Keyword, "face up".to_owned(), face_up);
+    for count in costs::unsigned(choose.count).filter(|&n| n >= 1) {
+        let other = build(Choose { count, ..*choose });
+        add(Kind::Amount, format!("{count} of them"), other);
+    }
 }
 
 /// Changes how many of the cards looked at go into the hand ([`Taken::IntoHand`]).
