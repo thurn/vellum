@@ -651,7 +651,7 @@ def test_a_changed_rule_lists_every_recording_at_the_two_plain_windows(
     ]
     monkeypatch.setattr(adapter, "test_names", lambda: [*sample, *others])
     monkeypatch.setattr(adapter, "cards_by_recording", lambda: {})
-    path = tmp_path / "history.json"
+    path: Path = tmp_path / "history.json"
     monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(path))
 
     def sampled(stage: str, changed: str) -> set[str]:
