@@ -3,9 +3,7 @@
 
 use crate::continuous::ChosenKind;
 use crate::cost::Cost;
-use crate::effect::{
-    Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players, Stop,
-};
+use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players, Stop};
 use crate::filter::{Filter, Stat};
 use crate::index::AbilityIx;
 use crate::mana::ManaCost;
