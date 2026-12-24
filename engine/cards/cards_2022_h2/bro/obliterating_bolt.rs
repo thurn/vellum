@@ -5,6 +5,7 @@
 //! Obliterating Bolt deals 4 damage to target creature or planeswalker. If that creature or
 //! planeswalker would die this turn, exile it instead.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! Target opponent sacrifices a creature of their choice. You gain life equal to that creature's
 //! toughness.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -18,3 +18,24 @@ pub static CARD: CardDef = Printed::SeizeTheSpoils
     ]))])
     .card()
     .creating(&[&TREASURE]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    static TREASURE_TOKEN: CardDef = Token::TreasureToken.card();
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Seize the Spoils discards a card, draws two and creates a Treasure",
+    )
+    .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::Mountain])
+    .hand(P0, &[Card::SeizeTheSpoils, Card::Swamp])
+    .library(P0, &[Card::Island, Card::Plains, Card::Forest])
+    .actions(&[
+        ME.casts(Card::SeizeTheSpoils),
+        ME.has(Zone::Graveyard, Card::Swamp, 1),
+        Resolve,
+        ME.has_cards(Zone::Hand, 2),
+        ME.controls(TREASURE_TOKEN, 1),
+    ])];
+}

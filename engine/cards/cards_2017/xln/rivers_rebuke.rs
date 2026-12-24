@@ -4,6 +4,7 @@
 //!
 //! Return all nonland permanents target player controls to their owner's hand.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
