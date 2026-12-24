@@ -3,8 +3,11 @@
 The readers write Rust as strings, so nothing else notices when a struct gains a field or a
 builder's argument changes type until ingest compiles a whole batch. `problems` drafts every
 card of the card store, picks a small set whose drafts hold every struct literal and `use`
-line that any complete draft holds, puts each of those in its card crate, checks those crates
-with cargo and then restores the tree.
+line that any complete draft holds, puts each of those in its card crate in a mirror of the
+tree (`mirror`) and checks those crates with cargo.
+
+The tree itself is never written. The gate runs other checks in it at the same time, and Ignite
+refuses a landing whose source changes while its checks run.
 
 The set is picked by the check itself, so that a new reader needs no list to be kept up to
 date. Its names are cached under a hash of everything drafting reads, so a change that drafting
@@ -17,6 +20,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 from typing import cast
 
@@ -77,6 +81,35 @@ def cover(
     cost = {crate: sizes.get(crate, 0) + CRATE_COST for crate in by_crate}
     crates = set(greedy(by_crate, cost))
     return greedy({n: f for n, f in held.items() if crate_of[n] in crates}, {})
+
+
+def mirror(root: Path, crates: list[str]) -> Path:
+    """The workspace of `root` again, under its ignored `target/`, whose card crates `crates` are
+    copies that drafts may be written into. Everything else is a link to the file or directory of
+    the tree. The place is always the same, so that Cargo finds what it compiled there before.
+    """
+    into = root / "target" / "draft-compile"
+    if into.exists():
+        shutil.rmtree(into)
+    cards = Path("engine") / "cards"
+    # Each directory that holds a copy is a real one, and what else it holds is linked.
+    copied = {cards / crate for crate in crates}
+    for parent in (Path(), Path("engine"), cards):
+        (into / parent).mkdir(parents=True, exist_ok=True)
+        source = root / parent
+        for entry in source.iterdir() if source.is_dir() else ():
+            path = parent / entry.name
+            if path in {Path("engine"), cards, Path("target"), Path("engine/target")}:
+                continue
+            if path not in copied and entry.name != ".git":
+                (into / path).symlink_to(entry)
+    for path in copied:
+        if (root / path).is_dir():
+            # Keeps the times Cargo compares.
+            shutil.copytree(root / path, into / path)
+        else:
+            (into / path).mkdir()
+    return into
 
 
 def check_crates(root: Path, crates: list[str]) -> list[str]:
@@ -162,21 +195,10 @@ def problems(root: Path) -> list[str]:
     drafter = card_recall.drafter(sources, audit=False, lends=False)
     chosen = picked(root, drafter, records)
     groups = set_groups.SetGroups()
-    # Each file written over, with what it held.
-    saved: dict[Path, bytes | None] = {}
-    try:
-        for (record, _), text in zip(chosen, driver.texts(chosen), strict=True):
-            path = groups.card_path(record, sources.cards)
-            saved[path] = path.read_bytes() if path.is_file() else None
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(text, encoding="utf-8")
-        crates = sorted({groups.group_of(record) for record, _ in chosen})
-        return check_crates(root, crates)
-    finally:
-        for path, content in saved.items():
-            if content is not None:
-                path.write_bytes(content)
-                continue
-            path.unlink(missing_ok=True)
-            if path.parent.is_dir() and not any(path.parent.iterdir()):
-                path.parent.rmdir()
+    crates = sorted({groups.group_of(record) for record, _ in chosen})
+    into = mirror(root, crates)
+    for (record, _), text in zip(chosen, driver.texts(chosen), strict=True):
+        path = groups.card_path(record, into / "engine" / "cards")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return check_crates(into, crates)
