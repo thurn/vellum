@@ -1426,5 +1426,33 @@
     "scenario": "deathtouch makes the damage another source deals with it excess",
     "cr": "CR 120.10 (https://yawgatog.com/resources/magic-rules/#R12010): \"If those sources together dealt an amount of damage to a creature greater than lethal damage, excess damage equal to the difference was dealt to that creature.\"",
     "reason": "XMage finds the excess damage of each source by itself, though both deal their damage at the same time: 1 from the source with deathtouch is lethal and no more, and 2 from the other is less than the toughness left. The two together dealt 3 where 1 is lethal. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Restricted Office // Lecture Hall",
+    "scenario": "generated 16: cast from hand with filter partners",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are 'As long as this permanent doesn't have the 'left half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's left half' and 'As long as this permanent doesn't have the 'right half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's right half.' These abilities, as well as which half of that permanent a characteristic is in, are part of that object's copiable values.\"",
+    "reason": "XMage gives the Room both halves' colors while only one door is unlocked"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Roaring Furnace // Steaming Sauna",
+    "scenario": "generated 10: cast from hand with a creature of toughness 10",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are 'As long as this permanent doesn't have the 'left half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's left half' and 'As long as this permanent doesn't have the 'right half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's right half.' These abilities, as well as which half of that permanent a characteristic is in, are part of that object's copiable values.\"",
+    "reason": "XMage gives the Room both halves' colors while only one door is unlocked"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Roaring Furnace // Steaming Sauna",
+    "scenario": "generated 11: cast back face from hand with a creature of toughness 10",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are 'As long as this permanent doesn't have the 'left half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's left half' and 'As long as this permanent doesn't have the 'right half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's right half.' These abilities, as well as which half of that permanent a characteristic is in, are part of that object's copiable values.\"",
+    "reason": "XMage gives the Room both halves' colors while only one door is unlocked"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Roaring Furnace // Steaming Sauna",
+    "scenario": "generated 86: discard to maximum hand size at 1 cleanup on the battlefield transformed",
+    "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are 'As long as this permanent doesn't have the 'left half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's left half' and 'As long as this permanent doesn't have the 'right half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's right half.' These abilities, as well as which half of that permanent a characteristic is in, are part of that object's copiable values.\"",
+    "reason": "XMage gives the Room both halves' colors while only one door is unlocked"
   }
 ]

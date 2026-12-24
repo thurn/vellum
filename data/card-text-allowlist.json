@@ -1537,5 +1537,31 @@
       "otherwise"
     ],
     "order": "draw x, shuffle, draw x, untap, exile -> shuffle, draw x, untap, draw x, exile"
+  },
+  "Glassworks // Shattered Yard": {
+    "reason": "wording",
+    "note": "\"This Room\" is the permanent that has the ability, which the renderer prints as its own name.",
+    "missing": [
+      "room"
+    ],
+    "extra": []
+  },
+  "Roaring Furnace // Steaming Sauna": {
+    "reason": "wording",
+    "note": "\"This Room\" is the permanent that has the ability, which the renderer prints as its own name.",
+    "missing": [
+      "room"
+    ],
+    "extra": []
+  },
+  "Greenhouse // Rickety Gazebo": {
+    "reason": "wording",
+    "note": "The up to two cards are chosen from among your milled cards, so their owner's hand is your hand.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
   }
 }
