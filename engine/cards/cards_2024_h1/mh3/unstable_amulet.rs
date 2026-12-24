@@ -8,6 +8,7 @@
 //! {T}, Pay {E}{E}: Exile the top card of your library. You may play it until you exile another
 //! card with this artifact.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

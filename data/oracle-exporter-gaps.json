@@ -2968,5 +2968,35 @@
     "card": "Reluctant Role Model",
     "scenario": "generated 38: destroy a creature on the battlefield",
     "gap": "After the answer to which counter to put, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Decree of Justice",
+    "scenario": "generated 5: activate ability 1 from hand",
+    "gap": "Forge's cycling trigger asks for the value of X itself, and the script cannot give Vellum's answer, so Forge pays as much as the player can."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eladamri, Korvecdal",
+    "scenario": "generated 15: activate ability 2 on the battlefield with a creature on top of the library and one power",
+    "gap": "XMage first asks whether to reveal from the hand or from the top of the library. The exporter answers only with a card, so XMage reveals the top card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eladamri, Korvecdal",
+    "scenario": "generated 17: activate ability 2 on the battlefield with a creature on top of the library and one power",
+    "gap": "XMage first asks whether to reveal from the hand or from the top of the library. The exporter answers only with a card, so XMage reveals the top card."
+  },
+  {
+    "oracle": "forge",
+    "card": "The Hunger Tide Rises",
+    "scenario": "generated 3: reach chapter 4 on the battlefield",
+    "gap": "With no creature to sacrifice, the exported script does not fit how Forge resolves chapter IV: Forge's harness stops with 'Resolve with an empty stack at step 3'."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thraben Charm",
+    "scenario": "generated 11: cast from hand with a shield counter",
+    "gap": "XMage asks for a target that the exporter has no answer to ('Missing TARGET def') when the charm's damage meets a shield counter."
   }
 ]

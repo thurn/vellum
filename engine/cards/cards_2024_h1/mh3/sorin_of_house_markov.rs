@@ -18,6 +18,7 @@
 //! −6: Gain control of target creature. It becomes a Vampire in addition to its other types. Put a
 //! lifelink counter on it if you control a white permanent other than that creature or Sorin.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

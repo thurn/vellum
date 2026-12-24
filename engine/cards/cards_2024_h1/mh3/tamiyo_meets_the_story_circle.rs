@@ -8,6 +8,7 @@
 //! II — Discard any number of cards, then investigate twice for each card discarded this way.
 //! III — Shuffle up to three target cards from your graveyard into your library.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::CLUE;
