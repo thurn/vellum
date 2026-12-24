@@ -63,9 +63,9 @@ struct OwnAbility {
     /// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
     untaps: bool,
     sacrifices: bool,
-    /// Index into the search's counts when the cost removes a counter from this permanent, or
-    /// when an activation limit allows the ability only once.
-    removes: Option<usize>,
+    /// Indices into the search's counts, each with how much one activation takes: the counters
+    /// its cost removes from this permanent, and the one use an activation limit allows.
+    removes: Vec<(usize, u8)>,
 }
 
 /// One of the player's permanents: whether its {T} abilities may be activated, its non-outlet
@@ -422,7 +422,7 @@ fn permanent<L: Layout>(
             taps: true,
             untaps: false,
             sacrifices: false,
-            removes: None,
+            removes: Vec::new(),
         })
         .collect();
     let mut outlets = Vec::new();
@@ -445,9 +445,10 @@ fn permanent<L: Layout>(
             outlets.push(outlet_cost(a, words, &changes)?);
             continue;
         }
-        let removes = if let Some(kind) = removed_counter(a) {
+        let mut removes = Vec::new();
+        if let Some((kind, each)) = removed_counter(a) {
             let n = vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind));
-            if n == 0 {
+            if n < u64::from(each) {
                 continue;
             }
             if n > UNITS as u64 {
@@ -462,14 +463,13 @@ fn permanent<L: Layout>(
                 slot_counters.push((kind, ix));
                 ix
             };
-            Some(ix)
-        } else if a.limit() != crate::card::Limit::None {
+            removes.push((ix, each));
+        }
+        if a.limit() != crate::card::Limit::None {
+            removes.push((counters.len(), 1));
             counters.push(1);
             counter_owners.push((owner, Uses::Limit(ability, a)));
-            Some(counters.len() - 1)
-        } else {
-            None
-        };
+        }
         // It reads neither life nor an ability activated any number of times.
         if crate::table::mana_life(a) != 0 || crate::table::is_unlimited(a) {
             return None;
@@ -700,17 +700,15 @@ impl<L: Layout> Brute<'_, L> {
                     if own.untaps && (!can_q || !p.can_tap) {
                         continue;
                     }
-                    if let Some(cix) = own.removes {
-                        let min_left = self.target.map_or(0, |t| {
-                            if t.status[i] == GONE {
-                                0
-                            } else {
-                                t.counters[cix]
-                            }
-                        });
-                        if counters[cix] <= min_left {
-                            continue;
-                        }
+                    let short = own.removes.iter().any(|&(cix, n)| {
+                        let min_left = match self.target {
+                            Some(t) if t.status[i] != GONE => t.counters[cix],
+                            _ => 0,
+                        };
+                        counters[cix] < min_left.saturating_add(n)
+                    });
+                    if short {
+                        continue;
                     }
                     for left in payments(&pool, own.activation.price) {
                         for (made, only_cost) in &own.activation.makes {
@@ -732,10 +730,10 @@ impl<L: Layout> Brute<'_, L> {
                                     UNTAPPED
                                 };
                             }
-                            if let Some(cix) = own.removes
-                                && next[i] != GONE
-                            {
-                                next_counters[cix] -= 1;
+                            if next[i] != GONE {
+                                for &(cix, n) in &own.removes {
+                                    next_counters[cix] -= n;
+                                }
                             }
                             let mut p2 = left.clone();
                             p2.extend(made);

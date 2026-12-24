@@ -30,8 +30,8 @@ pub enum Unpayable {
     Part(CostPart),
     /// A mana ability whose cost is outside the supported forms: mana other than {X}, life and
     /// {T}, or any of them, sacrificing or exiling its source with optional {T}, choosing one battlefield
-    /// permanent to sacrifice or tap with optional {T}, removing a counter from its source with
-    /// optional {T}, or exiling its card from its owner's hand.
+    /// permanent to sacrifice or tap with optional {T}, removing counters of one kind from its
+    /// source with optional {T}, or exiling its card from its owner's hand.
     ManaAbility,
     /// An effect or an intervening "if" names what a cost took
     /// ([`vellum_card::Objects::Paid`]) where the engine does not keep it: the engine keeps
@@ -109,6 +109,18 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "Remove two +1/+1 counters from among artifacts you control" and "by removing six
+        // counters from among creatures you control": one counter for each pick of a permanent
+        // (see CR 118.3).
+        | CostPart::Chosen(
+            CostAction::RemoveCounter(_),
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::Count(_),
+                other: false,
+                ..
+            },
+        )
         // Station's "Tap another untapped creature you control" and conspire's "tap two
         // untapped creatures you control" (see CR 702.78a) take a count.
         | CostPart::Chosen(
@@ -154,17 +166,6 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
             | CostAction::RemoveCounters(..),
         )
         | CostPart::Loyalty(_)
-        // "Remove two +1/+1 counters from among artifacts you control": one counter for each
-        // pick of a permanent, of an activation (see CR 118.3).
-        | CostPart::Chosen(
-            CostAction::RemoveCounter(Some(_)),
-            Chosen {
-                zone: Zone::Battlefield,
-                measure: Measure::Count(_),
-                other: false,
-                ..
-            },
-        )
         // Craft's materials, exactly as many as it says (see CR 702.167a).
         | CostPart::Materials(Chosen { measure: Measure::Count(_), .. })
         | CostPart::Chosen(
@@ -176,8 +177,9 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
-        // "Exile The Dominion Bracelet", of an ability that permanent grants.
-        | CostPart::ExileGranter => context != CostContext::Spell,
+        // "Exile The Dominion Bracelet" and "Tap Fishing Pole", of an ability that permanent
+        // grants.
+        | CostPart::Granter(CostAction::Exile | CostAction::Tap) => context != CostContext::Spell,
         // "Choose a creature you control or a warped creature card you own in exile".
         CostPart::Choose(_)
         // Harmonize's "tapping up to one untapped creature you control", which its own
@@ -217,6 +219,7 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::LifeFor(_)
         | CostPart::GenericFor(_)
         | CostPart::Materials(_)
+        | CostPart::Granter(_)
         | CostPart::DiscardAtRandom(_) => false,
     }
 }
@@ -235,10 +238,14 @@ fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
                     // A counter of any kind asks which as it is paid, which an alternative's
                     // payment never does. An untap step skips exerted permanents only in a game
                     // where a cost's own part exerts. No X is announced for an
-                    // alternative.
+                    // alternative. Counters taken from among permanents are read from the
+                    // cost's own part, and a permanent that granted the ability is kept from
+                    // its mana only for one.
                     [
                         CostPart::OneOf(_)
                         | CostPart::Choose(_)
+                        | CostPart::Granter(_)
+                        | CostPart::Chosen(CostAction::RemoveCounter(_), _)
                         | CostPart::LifeX
                         | CostPart::DiscardHand
                         | CostPart::This(
@@ -270,6 +277,30 @@ fn one_choice(parts: &[CostPart]) -> Result<(), Unpayable> {
     }
 }
 
+/// The second of `parts` that takes objects or counters, where one of them takes counters from
+/// among permanents ([`CostPart::removes_counters_among`]): such a part is paid alone.
+fn beside_counters_among<'a>(
+    parts: impl Iterator<Item = &'a CostPart> + Clone,
+) -> Option<&'a CostPart> {
+    if !parts.clone().any(CostPart::removes_counters_among) {
+        return None;
+    }
+    parts
+        .filter(|part| {
+            matches!(
+                part,
+                CostPart::Chosen(..)
+                    | CostPart::OneOf(_)
+                    | CostPart::This(
+                        CostAction::RemoveCounter(_)
+                            | CostAction::RemoveCounters(..)
+                            | CostAction::PutCounters(..)
+                    )
+            )
+        })
+        .nth(1)
+}
+
 /// Whether nothing else in `cost` takes objects beside its part paid with exactly X of them
 /// ([`Measure::ExactlyX`]). X is bounded by the objects that could pay that part, so no other
 /// part may take some of them, or as many of others.
@@ -292,7 +323,7 @@ fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
 
 /// Whether the engine pays the cost of this ability. A mana ability is paid by the mana
 /// solver, which taps its source, sacrifices or exiles it with optional {T}, pays a mana price
-/// without {X} and taps it, optionally sacrificing it too, removes a counter from it with
+/// without {X} and taps it, optionally sacrificing it too, removes counters from it with
 /// optional {T} ([`removed_counter`]), pays a mana price and untaps it
 /// ([`is_untap_with_mana_price`]), pays a mana price alone, as often as its limit allows
 /// ([`is_bare_mana_price`]), pays life with optional {T} ([`is_life_price`]), or exiles its card from its owner's hand
@@ -328,13 +359,24 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         matches!(**part, CostPart::EXILE)
             && (a.zones() == ZoneSet::GRAVEYARD || a.is_craft() || a.exiles_permanent())
     };
+    // "Return this land to its owner's hand" and "Put a page counter on this artifact": only a
+    // permanent goes back to a hand or gets counters.
+    let acts_on_its_permanent = |part: &&CostPart| {
+        matches!(
+            **part,
+            CostPart::RETURN_THIS | CostPart::This(CostAction::PutCounters(..))
+        ) && a.zones() == ZoneSet::BATTLEFIELD
+    };
     // Ward's effect asks for life equal to an amount, and pays its random discard, itself.
     let paid_by_ward = |part: &&CostPart| {
         matches!(part, CostPart::LifeFor(_) | CostPart::DiscardAtRandom(_))
             && a.ward_cost().is_some()
     };
     if let Some(part) = cost.parts().iter().find(|part| {
-        !supports(part, CostContext::Activation) && !exiles_itself(part) && !paid_by_ward(part)
+        !supports(part, CostContext::Activation)
+            && !exiles_itself(part)
+            && !acts_on_its_permanent(part)
+            && !paid_by_ward(part)
     }) {
         return Err(Unpayable::Part(*part));
     }
@@ -354,7 +396,9 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
                         if *action != CostAction::Sacrifice && chosen.zone == Zone::Battlefield
                 ) || matches!(
                     part,
-                    CostPart::This(CostAction::Sacrifice | CostAction::Exile)
+                    CostPart::This(
+                        CostAction::Sacrifice | CostAction::Exile | CostAction::ReturnToHand
+                    )
                 )
             })
             .or_else(|| {
@@ -369,21 +413,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     }
     // Counters taken from among permanents are found with every counter where it is as the
     // ability is offered, so no other part may take one of those counters or permanents first.
-    if cost.parts().iter().any(CostPart::removes_counters_among)
-        && let Some(conflict) = cost
-            .parts()
-            .iter()
-            .filter(|part| {
-                matches!(
-                    part,
-                    CostPart::Chosen(..)
-                        | CostPart::This(
-                            CostAction::RemoveCounter(_) | CostAction::RemoveCounters(..)
-                        )
-                )
-            })
-            .nth(1)
-    {
+    if let Some(conflict) = beside_counters_among(cost.parts().iter()) {
         return Err(Unpayable::Part(*conflict));
     }
     one_exactly_x(cost)?;
@@ -398,7 +428,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     }
     // One field of the stack entry keeps the permanent that granted the ability, or the one that
     // settles its X.
-    if a.takes_x_from_cost() && (a.names_granter() || cost.exiles_granter()) {
+    if a.takes_x_from_cost() && (a.names_granter() || cost.takes_granter()) {
         return Err(Unpayable::Named);
     }
     if let Some(part) = refused_for_mana(a, cost) {
@@ -446,7 +476,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::Mill(_)
         | CostPart::DiscardHand
         | CostPart::DiscardAtRandom(_)
-        | CostPart::ExileGranter
+        | CostPart::Granter(_)
         | CostPart::Behold(_) => None,
     });
     let (Some(Some((action, many))), None) = (chosen.next(), chosen.next()) else {
@@ -605,6 +635,14 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
             .find(|part| !supports(part, CostContext::Spell))
         {
             return Err(Unpayable::Part(*part));
+        }
+        let additional = face.additional_cost.iter();
+        let with_options = (face.casting.iter())
+            .map(|option| option.parts())
+            .chain([&[][..]])
+            .find_map(|parts| beside_counters_among(additional.clone().chain(parts)));
+        if let Some(conflict) = with_options {
+            return Err(Unpayable::Part(*conflict));
         }
         // A choice of costs is an additional cost the face prints, not a casting option's.
         one_choice(face.additional_cost)?;

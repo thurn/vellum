@@ -9,7 +9,7 @@ from vellum_tools.card_facts import Unsupported
 def test_one_permanent_that_gives_both_counters_is_chosen_once() -> None:
     assert commands("playerA", "1, PhaseStep.X", 2, ["Ornithopter"] * 2) == [
         'setChoice(playerA, "Ornithopter");',
-        "setChoice(playerA, TestPlayer.CHOICE_SKIP);",
+        "setOptionalChoice(playerA, 1, PhaseStep.X, TestPlayer.CHOICE_SKIP);",
         "setChoiceAmount(playerA, 2);",
     ]
 

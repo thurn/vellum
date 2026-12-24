@@ -481,7 +481,7 @@ fn paid_what(
             render_cost_permanents(plain, words)
         }
         (Purpose::Sacrifice, CostAction::Sacrifice) => render_cost_permanents(left, words),
-        (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(Some(kind))) => {
+        (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(kind)) => {
             render_counters_among(kind, left, words)
         }
         // "Exile a creature you control.": permanents, as the cost's own text names them.

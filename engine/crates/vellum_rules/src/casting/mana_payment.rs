@@ -197,7 +197,29 @@ impl<L: Layout> PermanentCost<L> {
         greedy: bool,
         paying: Paying<L>,
     ) -> Result<Plans<L>, Full> {
-        mana::plans_accepting::<L, true, false>(
+        // A mana ability may remove counters that this cost takes, so a plan that sacrifices
+        // nothing is checked too.
+        if self.takes_counters(t) {
+            self.plans_checking::<true>(s, t, sink, cost, exclude, greedy, paying)
+        } else {
+            self.plans_checking::<false>(s, t, sink, cost, exclude, greedy, paying)
+        }
+    }
+
+    /// The plans after which the rest of the cost can be paid. With `CHECK_ALL`, every plan is
+    /// checked, and else those that use up a permanent.
+    #[allow(clippy::too_many_arguments)]
+    fn plans_checking<const CHECK_ALL: bool>(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        sink: &mut Sink<L>,
+        cost: PaymentCost<L>,
+        exclude: Bitboard<L::Slot>,
+        greedy: bool,
+        paying: Paying<L>,
+    ) -> Result<Plans<L>, Full> {
+        mana::plans_accepting::<L, true, CHECK_ALL>(
             s,
             t,
             sink,
@@ -225,6 +247,15 @@ impl<L: Layout> PermanentCost<L> {
                 self.rest_is_payable(&after, t)
             },
         )
+    }
+
+    /// Whether the spell takes counters from among permanents
+    /// ([`CostPart::removes_counters_among`]) in a game with a mana ability that could take
+    /// them first.
+    fn takes_counters(&self, t: &GameTable) -> bool {
+        t.can(Capability::PricedMana)
+            && (self.face.cost_parts(self.costs, t.keyed_grants()))
+                .any(CostPart::removes_counters_among)
     }
 }
 

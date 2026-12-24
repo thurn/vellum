@@ -1328,5 +1328,12 @@
     "scenario": "Luxurious Locomotive returned to hand still counts what crewed it",
     "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
     "reason": "Forge counts the creatures that crewed the Vehicle only while it is on the battlefield, so it makes no Treasure once Luxurious Locomotive has left. Its last known information says how many crewed it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fishing Pole",
+    "scenario": "A tapped Fishing Pole can't be tapped to pay",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "XMage's TapAttachmentCost inherits a check that only looks for the Equipment still being attached, so the creature's ability is offered while Fishing Pole is tapped, and only paying the cost fails."
   }
 ]

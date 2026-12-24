@@ -99,14 +99,14 @@ pub(crate) fn begin_activate<L: Layout>(
 }
 
 /// The permanent whose static ability granted `a`, the `ability` of the object in `slot`, where
-/// its effect names that permanent ([`vellum_card::Objects::Granter`]). It is kept as the
+/// its effect or its cost names that permanent ([`vellum_card::Objects::Granter`]). It is kept as the
 /// ability is activated, since the ability is on the stack independently of what gave it
 /// (see [CR 201.5a]): "the name refers only to the specific object which is that first
 /// ability's source."
 ///
 /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
 #[inline]
-fn granter<L: Layout>(
+pub(in crate::casting) fn granter<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,

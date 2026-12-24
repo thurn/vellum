@@ -1708,7 +1708,10 @@ public final class VellumForgeHarness {
             boolean hasSacrifice = step.has("sacrifice-cost");
             boolean hasStation = step.has("station");
             String crew = step.has("crew") ? "crew" : step.has("saddle") ? "saddle" : null;
-            boolean hasCounters = step.has("remove-counters-among");
+            // A permission to cast a card for counters too adds them as the cost is paid.
+            String raise = ability.getParamOrDefault("RaiseCost", "");
+            boolean raisesCounters = raise.startsWith("RemoveAnyCounter<");
+            boolean hasCounters = raisesCounters || step.has("remove-counters-among");
             // `cast` has already scripted the exile an evoke or escape cost takes, and expects
             // its own picks to be used up.
             boolean hasExile = step.has("exile-cost") && exilePayment == null;
@@ -1771,7 +1774,14 @@ public final class VellumForgeHarness {
                         ? new ScriptedTapType(tap, picks) : part);
             }
             if (hasCounters) {
-                ArrayDeque<JsonObject> picks = costPicks(step, "remove-counters-among");
+                // Vellum asks nothing where there is one way to pay, so there may be no picks.
+                ArrayDeque<JsonObject> picks = step.has("remove-counters-among")
+                        ? costPicks(step, "remove-counters-among") : new ArrayDeque<>();
+                if (raisesCounters) {
+                    // Pay the same cost as the spell's own instead, with the script's choices.
+                    payment.add(new Cost(raise, false));
+                    ability.getMapParams().remove("RaiseCost");
+                }
                 payment.getCostParts().replaceAll(part -> part instanceof CostRemoveAnyCounter counters && !counters.payCostFromSource()
                         ? new ScriptedCounters(counters, picks) : part);
             }
@@ -1830,9 +1840,11 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * "Remove two +1/+1 counters from among artifacts you control": each scripted pick takes
-         * one counter from its permanent. Vellum stops asking once there is one way to pay the
-         * rest, so counters with no pick left come from the permanents that still have one.
+         * "Remove two +1/+1 counters from among artifacts you control", or six of any kinds from
+         * among creatures: each scripted pick takes one counter from its permanent. Vellum stops
+         * asking once there is one way to pay the rest, so counters with no pick left come from
+         * the permanents that still have one. A pick never says which of two kinds it takes
+         * (`refuse_cost_choice`), so its permanent has one kind.
          */
         private final class ScriptedCounters extends CostRemoveAnyCounter {
             private final ArrayDeque<JsonObject> picks;
@@ -1843,22 +1855,43 @@ public final class VellumForgeHarness {
             }
 
             @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    // The AI refuses to pay with counters it would rather keep. The script says
+                    // which are paid when the cost is.
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
+            @Override
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(ZoneType.Battlefield),
                         getType().split(";"), payer, ability.getHostCard(), ability);
                 GameEntityCounterTable table = new GameEntityCounterTable();
                 for (int i = 0; i < getAbilityAmount(ability); i++) {
                     List<Card> left = candidates.stream()
-                            .filter(card -> card.getCounters(counter) > table.get(null, card, counter))
+                            .filter(card -> kindLeft(card, table) != null)
                             .collect(Collectors.toList());
                     JsonObject pick = picks.poll();
                     if (left.isEmpty()) {
                         throw new StepFailed("no counter left to remove for " + this);
                     }
                     Card card = pick == null ? left.get(0) : (Card) resolvePick(pick, left);
-                    table.put(null, card, counter, 1);
+                    table.put(null, card, kindLeft(card, table), 1);
                 }
                 return super.payAsDecided(payer, PaymentDecision.counters(table), ability, effect);
+            }
+
+            /** A kind of counter the cost can still take from `card` beside those in `table`. */
+            private CounterType kindLeft(Card card, GameEntityCounterTable table) {
+                if (counter != null) {
+                    return card.getCounters(counter) > table.get(null, card, counter) ? counter : null;
+                }
+                return card.getCounters().elementSet().stream()
+                        .filter(type -> card.getCounters(type) > table.get(null, card, type))
+                        .findFirst().orElse(null);
             }
         }
 

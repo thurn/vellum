@@ -61,6 +61,19 @@ fn one_counter_is_removed_from_a_permanent() {
 }
 
 #[test]
+fn counters_of_any_kinds_name_no_kind() {
+    static PARTS: &[CostPart] = &[CostPart::remove_any_counters_among(
+        6,
+        Filter::Types(Types::CREATURE),
+    )];
+    static DRAW: crate::Effect = crate::effect::build::draw(you(), 1);
+    assert_eq!(
+        render_ability(&Ability::activated(Cost::of(ManaCost::NONE, PARTS)).effect(&DRAW)),
+        "Remove six counters from among creatures you control: Draw a card."
+    );
+}
+
+#[test]
 fn an_amount_lowers_toughness_alone() {
     static ARTIFACTS: crate::Amount =
         crate::Amount::Count(&permanents(Filter::Types(Types::ARTIFACT)));

@@ -73,6 +73,30 @@ was not found and fixed in the same session. Newest first.
   scaled as it is noted (`Prevented::of_tokens`). Guard:
   `damage_milled_for_and_added_to_counts_each_token_of_a_stack` in
   `vellum_rules_tests/tests/all/combat/stacks.rs`.
+- **A stack of tokens got counters once for each of them.** When three alike
+  tokens attacked as one token stack in the `Large` layout, "whenever a creature
+  you control deals combat damage, put that many +1/+1 counters on it" triggered
+  three times and each copy put its counters on the whole stack, so every token
+  got three times its share. The copies now resolve once for the whole stack
+  (`resolve_for_each_dealer` in `vellum_rules/src/stack/batch/members.rs`).
+  Guard: `each_token_of_a_stack_grows_by_the_damage_it_dealt` in
+  `vellum_rules_tests/tests/all/own_costs.rs`. Only counters put on the source
+  of the damage are resolved this way: no type yet stops another effect on "that
+  creature" from acting on the whole stack once for each token.
+
+- **A mana ability could take the counters that the rest of a cost needed.** An
+  activation such as Iron Spider, Stark Upgrade's "{2}, Remove two +1/+1
+  counters from among artifacts you control" paid its counters first and its
+  mana after, and was offered where one artifact's counters could pay either but
+  not both. No implemented card reached this until Ramos, Dragon Engine, an
+  artifact that removes five +1/+1 counters for ten mana. Such a cost now pays
+  its mana first, as one that sacrifices a chosen permanent does, and a payment
+  plan is refused when it leaves too few counters (`ChosenRemoval::Counters` in
+  `vellum_rules/src/casting/activation_payment.rs`, `takes_counters` in
+  `mana_payment.rs` for a spell). Guard: the two
+  `mana_that_spends_the_counters_leaves_none` tests in
+  `vellum_rules_tests/tests/all/own_costs.rs`. No type makes a new kind of cost
+  say which mana abilities could take what it needs.
 
 - **A player could not tap more creatures than a crew or saddle cost needed.**
   With crew 1, the payment ended with the first creature tapped, although the

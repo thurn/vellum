@@ -61,6 +61,9 @@ def test_a_counted_effect_adds_one_color() -> None:
     )
 
 
-def test_five_colors_are_more_terms_than_an_ability_holds() -> None:
-    drafted = proposal("Kaleidostone")
-    assert [c.node_kind for c in drafted.unresolved] == ["mana_produced.colors@terms"]
+def test_five_colors_are_five_terms() -> None:
+    assert (
+        "&[Term::one(ManaColor::White), Term::one(ManaColor::Blue), "
+        "Term::one(ManaColor::Black), Term::one(ManaColor::Red), "
+        "Term::one(ManaColor::Green)]" in expression("Kaleidostone")
+    )

@@ -84,7 +84,7 @@ pub fn is_tap_for_mana(a: &Ability) -> bool {
 /// Whether an ability is a priced mana ability: one whose cost has a mana part, as "{1}, {T}:
 /// Add {W}{U}." does, a part that chooses what pays it ([`CostPart::Chosen`]) or a choice of
 /// such parts, as
-/// "Sacrifice an artifact: Add {C}{C}." does, a part that removes a counter from its source
+/// "Sacrifice an artifact: Add {C}{C}." does, a part that removes counters from its source
 /// ([`removed_counter`]), or a part that pays life ([`mana_life`]), as "{T}, Pay 1 life: Add one
 /// mana of any color." does. Paying such a cost may take the mana or the permanents of other
 /// sources, or may be possible only as many times as the source has counters or its controller
@@ -160,36 +160,31 @@ pub fn is_unlimited(a: &Ability) -> bool {
         && a.limit() == Limit::None
 }
 
-/// The kind of counter a mana ability removes from its source, for one with no mana in its cost
-/// whose whole cost is removing one counter of that kind from its source, with or without {T}:
-/// "Remove a charge counter from this artifact: Add one mana of any color." or "{T}, Remove a
-/// mining counter from this land: Add one mana of any color." Such an ability is an ordinary
+/// The kind and number of the counters a mana ability removes from its source, for one with no
+/// mana in its cost whose whole cost is removing counters of one kind from its source, with or
+/// without {T}: "Remove a charge counter from this artifact: Add one mana of any color.", "{T},
+/// Remove a mining counter from this land: Add one mana of any color." or Ramos, Dragon Engine's
+/// "Remove five +1/+1 counters from Ramos: Add {W}{W}{U}{U}{B}{B}{R}{R}{G}{G}." Such an ability is an ordinary
 /// mana ability (see [CR 605.1a]): "it doesn't require a target ..., it could add mana to a
 /// player's mana pool when it resolves, it's not a loyalty ability ..., and its cost and
 /// effect don't move any card to or from a library." Its source can pay its cost only
-/// while it has a counter of that kind (see [CR 118.3]): "A player can't pay a cost without
-/// having the necessary resources to pay it fully." Without {T}, it can be activated once for
-/// each such counter.
+/// while it has that many counters of the kind (see [CR 118.3]): "A player can't pay a cost without
+/// having the necessary resources to pay it fully." Without {T}, it can be activated as
+/// often as the source has that many, within its limit.
 ///
 /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 #[inline]
-pub fn removed_counter(a: &Ability) -> Option<CounterKind> {
-    if a.kind() != AbilityKind::Mana || !a.cost().mana.is_zero() {
-        return None;
-    }
-    match *a.cost().parts() {
-        [CostPart::This(CostAction::RemoveCounter(Some(kind)))]
-        | [
-            CostPart::TAP,
-            CostPart::This(CostAction::RemoveCounter(Some(kind))),
-        ]
-        | [
-            CostPart::This(CostAction::RemoveCounter(Some(kind))),
-            CostPart::TAP,
-        ] => Some(kind),
-        _ => None,
-    }
+pub fn removed_counter(a: &Ability) -> Option<(CounterKind, u8)> {
+    // The cost says at once whether it has such a part, which few have.
+    let (kind, n) = a.cost().removes()?;
+    let alone = match a.cost().parts() {
+        [_] => true,
+        [_, _] => a.cost().does(CostAction::Tap),
+        _ => false,
+    };
+    (alone && n > 0 && a.kind() == AbilityKind::Mana && a.cost().mana.is_zero())
+        .then_some((kind?, n))
 }
 
 /// The plain solver can choose a color for each unit independently. When several

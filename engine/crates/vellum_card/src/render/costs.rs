@@ -55,7 +55,7 @@ pub(super) fn paid(cost: Cost) -> String {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter
+            | CostPart::Granter(_)
             | CostPart::Behold(_) => {
                 unreachable!("the load check accepts only mana, life and counters")
             }
@@ -413,7 +413,8 @@ impl Ctx {
             CostPart::DiscardHand => "discard your hand".to_owned(),
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
-            CostPart::ExileGranter => format!("exile {}", self.name),
+            CostPart::Granter(CostAction::Tap) => format!("tap {}", self.name),
+            CostPart::Granter(_) => format!("exile {}", self.name),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::Mill(1) => "mill a card".to_owned(),
             CostPart::Mill(n) => format!("mill {} cards", number(n)),
@@ -450,7 +451,7 @@ impl Ctx {
         if let CostAction::PutCounters(kind, n) = action {
             return self.put_counters(kind, n, chosen);
         }
-        if let CostAction::RemoveCounter(Some(kind)) = action {
+        if let CostAction::RemoveCounter(kind) = action {
             let counters = self.counters_among(kind, chosen)?;
             return Some(format!("remove {counters} you control"));
         }
@@ -464,9 +465,10 @@ impl Ctx {
             CostAction::Reveal => "reveal",
             CostAction::Choose => "choose",
             CostAction::Exert => "exert",
-            CostAction::RemoveCounter(_) => "remove a counter from",
             CostAction::RemoveCounters(..) => "remove counters from",
-            CostAction::PutCounters(..) => unreachable!("said by `put_counters`"),
+            CostAction::RemoveCounter(_) | CostAction::PutCounters(..) => {
+                unreachable!("said by `counters_among` or `put_counters`")
+            }
         };
         let kind = match chosen.zone {
             Zone::Battlefield | Zone::Nowhere | Zone::Stack => Kind::Permanent,
@@ -544,16 +546,14 @@ impl Ctx {
         Some(format!("put {counters} on {things} you control"))
     }
 
-    /// "two +1/+1 counters from among artifacts".
-    fn counters_among(&mut self, kind: CounterKind, chosen: Chosen) -> Option<String> {
+    /// "two +1/+1 counters from among artifacts", or with no kind "six counters from among
+    /// creatures".
+    fn counters_among(&mut self, kind: Option<CounterKind>, chosen: Chosen) -> Option<String> {
         let Measure::Count(n) = chosen.measure else {
             return None;
         };
-        let counters = counted(
-            n,
-            &format!("{} counter", kind.name()),
-            &format!("{} counters", kind.name()),
-        );
+        let kind = kind.map_or_else(String::new, |kind| format!("{} ", kind.name()));
+        let counters = counted(n, &format!("{kind}counter"), &format!("{kind}counters"));
         let permanents = self.noun(chosen.filter, Kind::Permanent);
         // "Remove a +1/+1 counter from a creature you control".
         if n == 1 {
@@ -663,8 +663,13 @@ pub fn render_cost(cost: &Cost) -> String {
 }
 
 /// The counters a cost removes from among its player's permanents, without saying whose they
-/// are: "two +1/+1 counters from among artifacts". Read through text changes.
-pub fn render_counters_among(kind: CounterKind, chosen: Chosen, words: &Words) -> Option<String> {
+/// are: "two +1/+1 counters from among artifacts". No kind is counters of any kinds. Read through
+/// text changes.
+pub fn render_counters_among(
+    kind: Option<CounterKind>,
+    chosen: Chosen,
+    words: &Words,
+) -> Option<String> {
     let mut ctx = Ctx {
         words: *words,
         ..Ctx::bare(AbilityKind::Spell)

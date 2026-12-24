@@ -632,7 +632,11 @@ impl Objects {
                     && self.picked.len() < usize::from(self.most)))
             .then_some(Step::One(Part::Pick, Want::Done)),
         ];
-        let run = Run::new(self.purpose, steps.into_iter().flatten());
+        let mut run = Run::new(self.purpose, steps.into_iter().flatten());
+        // A permanent with counters of two kinds asks which leaves it before the next pick.
+        if self.purpose == Purpose::RemoveCountersAmong {
+            run = run.waiting();
+        }
         if self.may_target {
             run.with_may_answer(true)
         } else {

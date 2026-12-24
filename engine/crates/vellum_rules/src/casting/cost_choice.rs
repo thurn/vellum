@@ -189,7 +189,7 @@ pub(crate) fn parts_payable<L: Layout>(
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
-        | CostPart::ExileGranter => {
+        | CostPart::Granter(_) => {
             unreachable!("the card table refuses an alternative the engine cannot pay")
         }
     })

@@ -3,8 +3,10 @@
 //!
 //! Implements: none. Resolves batched stack entries under the rules declared by its parent module.
 
+mod members;
 mod sequence;
 
+use members::{counts_each_dealer, resolve_for_each_dealer, resolve_per_member_self};
 pub(crate) use sequence::ability_mutates_self;
 use sequence::{
     amount_is_invariant, condition_is_invariant, mutates_self, resolve_sequence,
@@ -13,7 +15,7 @@ use sequence::{
 
 use vellum_card::{
     Ability, AbilityKind, Arrival, Behavior, CounterKind, Effect, Keywords, Objects, Recipients,
-    TriggerEvent, Types,
+    Types,
 };
 use vellum_kernel::format::SimultaneousDraws;
 use vellum_kernel::stacks::{MAX_MULTIPLICITY, TriggerBatch as _};
@@ -26,7 +28,7 @@ use crate::combat::damage;
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::game::{Game, life};
-use crate::interpret::{self, Run};
+use crate::interpret::Run;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
 use crate::replacement::event::{Event, EventKind, Reason, Recipient, ReplacementKind, Sink};
@@ -116,78 +118,12 @@ pub(super) fn try_resolve<L: Layout>(
     if count <= 1 {
         return Ok(BatchOutcome::PeelOne);
     }
+    if !may_ask && !is_spell && counts_each_dealer(ability, effect) {
+        return resolve_for_each_dealer(s, t, sink, entry, ability, legal);
+    }
 
     // 2. O(1) closed-form linear batching.
     resolve_linear(s, t, sink, &entry, ability, &legal, effect, count, may_ask)
-}
-
-/// Resolves a `per_member` self-mutating trigger (such as Prowess):
-/// - If `count == multiplicity(source)`, applies the mutation once to the whole stack.
-/// - If `count < multiplicity(source)` (e.g., 1 copy was peeled or Stifled), splits `count`
-///   tokens off the stack via [`State::split_token_stack`] and applies once to the split stack.
-/// - If `count > multiplicity(source)`, applies once to the surviving stack (and keeps the
-///   remainder only if the trigger event itself can have multiplicity > 1).
-fn resolve_per_member_self<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    mut entry: StackEntry<L>,
-    ability: &'static Ability,
-    legal: TargetPlaces<L>,
-) -> Result<BatchOutcome, Full> {
-    let count = entry.batch.count();
-    let mut keep_remaining: Option<u64> = None;
-
-    if let Some(source) = entry.source()
-        && s.permanent(source).is_some()
-    {
-        let mult = s.multiplicity(source.slot);
-        if count < mult {
-            let split_slot = s.split_token_stack(sink, source.slot, count)?;
-            let split_ref = s.object_ref(split_slot);
-            if let StackItem::Triggered { ref mut of, .. } = entry.item {
-                of.source = Some(split_ref);
-            }
-        } else if count > mult
-            && !ability.trigger().is_some_and(|tr| {
-                matches!(
-                    tr.event,
-                    TriggerEvent::Casts
-                        | TriggerEvent::CastsFrom(_)
-                        | TriggerEvent::PlaysFrom { .. }
-                        | TriggerEvent::Step(_)
-                        | TriggerEvent::Attacks
-                        | TriggerEvent::TurnedFaceUp
-                        | TriggerEvent::ClassLevel(_)
-                        | TriggerEvent::BecomesMonstrous
-                )
-            })
-        {
-            keep_remaining = Some(count - mult);
-        }
-    }
-
-    let popped = if let Some(rem) = keep_remaining {
-        s.set_top_batch_count(rem);
-        sink.enter_resolution(|| s.stack().len() - 1);
-        false
-    } else {
-        let _ = s.pop_resolving_entry(t);
-        sink.enter_resolution(|| s.stack().len());
-        true
-    };
-
-    let mut resolution = Resolution::new(entry, ability, legal, None);
-    let mut game = Game::new(s, t, sink);
-    crate::coverage::hit(ability);
-    let flow = interpret::resolve(&mut game, &mut resolution);
-    let paused = interpret::finish(&mut game, flow)?;
-    debug_assert!(!paused, "a non-asking per-member trigger paused");
-    if game.state.outcome().is_some() {
-        return Ok(BatchOutcome::Resolved);
-    }
-    finish_batch(game.state, t, game.sink, &resolution.entry, popped)?;
-    Ok(BatchOutcome::Resolved)
 }
 
 /// Runs a read-only evaluation closure against a temporary [`Run`] scoped to `s` and `sink`,

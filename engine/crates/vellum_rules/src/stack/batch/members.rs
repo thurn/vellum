@@ -1,0 +1,147 @@
+//! Triggered abilities that each token of a stack has or causes for itself, applied once to the
+//! whole stack rather than once for each copy.
+//!
+//! Implements: none. Resolves the batches its parent module declares.
+
+use vellum_card::{Ability, Effect, TriggerEvent};
+use vellum_kernel::stacks::TriggerBatch as _;
+
+use super::{BatchOutcome, finish_batch};
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::interpret;
+use crate::layout::Layout;
+use crate::replacement::event::Sink;
+use crate::resolution::Resolution;
+use crate::state::{StackEntry, StackItem, State, TargetPlaces};
+use crate::table::GameTable;
+
+/// Resolves a `per_member` self-mutating trigger (such as Prowess):
+/// - If `count == multiplicity(source)`, applies the mutation once to the whole stack.
+/// - If `count < multiplicity(source)` (e.g., 1 copy was peeled or Stifled), splits `count`
+///   tokens off the stack via [`State::split_token_stack`] and applies once to the split stack.
+/// - If `count > multiplicity(source)`, applies once to the surviving stack (and keeps the
+///   remainder only if the trigger event itself can have multiplicity > 1).
+pub(super) fn resolve_per_member_self<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut entry: StackEntry<L>,
+    ability: &'static Ability,
+    legal: TargetPlaces<L>,
+) -> Result<BatchOutcome, Full> {
+    let count = entry.batch.count();
+    let mut keep_remaining: Option<u64> = None;
+
+    if let Some(source) = entry.source()
+        && s.permanent(source).is_some()
+    {
+        let mult = s.multiplicity(source.slot);
+        if count < mult {
+            let split_slot = s.split_token_stack(sink, source.slot, count)?;
+            let split_ref = s.object_ref(split_slot);
+            if let StackItem::Triggered { ref mut of, .. } = entry.item {
+                of.source = Some(split_ref);
+            }
+        } else if count > mult
+            && !ability.trigger().is_some_and(|tr| {
+                matches!(
+                    tr.event,
+                    TriggerEvent::Casts
+                        | TriggerEvent::CastsFrom(_)
+                        | TriggerEvent::PlaysFrom { .. }
+                        | TriggerEvent::Step(_)
+                        | TriggerEvent::Attacks
+                        | TriggerEvent::TurnedFaceUp
+                        | TriggerEvent::ClassLevel(_)
+                        | TriggerEvent::BecomesMonstrous
+                )
+            })
+        {
+            keep_remaining = Some(count - mult);
+        }
+    }
+
+    resolve_once(s, t, sink, entry, ability, legal, keep_remaining)
+}
+
+/// Whether `ability` puts counters on the source of the damage it triggered on ("whenever a
+/// creature you control deals combat damage, put that many +1/+1 counters on it"). Each token of
+/// a stack triggers it for itself alone (see CR 603.2c).
+pub(super) fn counts_each_dealer(ability: &Ability, effect: &Effect) -> bool {
+    ability
+        .trigger()
+        .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::DealsDamage { .. }))
+        && matches!(
+            effect,
+            Effect::AddCounters {
+                objects: vellum_card::Objects::TriggeredOn,
+                ..
+            }
+        )
+}
+
+/// Resolves an ability that acts on the source of the damage it triggered on
+/// ([`counts_each_dealer`]) once for the whole stack of tokens that dealt it, which gives each
+/// token what its own copy would. The copies of another ability of the same kind stay on the
+/// stack. With fewer copies than tokens, as after one was countered, that many tokens are split
+/// off.
+pub(super) fn resolve_for_each_dealer<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut entry: StackEntry<L>,
+    ability: &'static Ability,
+    legal: TargetPlaces<L>,
+) -> Result<BatchOutcome, Full> {
+    let count = entry.batch.count();
+    let mut keep_remaining = None;
+    if let StackItem::Triggered { info, .. } = &mut entry.item
+        && let Some(dealer) = info.object
+        && s.permanent(dealer).is_some()
+    {
+        let tokens = s.multiplicity(dealer.slot);
+        if count < tokens {
+            let split = s.split_token_stack(sink, dealer.slot, count)?;
+            info.object = Some(s.object_ref(split));
+        } else if count > tokens {
+            // Copies whose own token has gone find nothing.
+            keep_remaining = Some((count / tokens - 1) * tokens).filter(|&left| left > 0);
+        }
+    }
+    resolve_once(s, t, sink, entry, ability, legal, keep_remaining)
+}
+
+/// Resolves `entry` a single time for all its copies but `keep_remaining`, which stay on the
+/// stack.
+fn resolve_once<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    entry: StackEntry<L>,
+    ability: &'static Ability,
+    legal: TargetPlaces<L>,
+    keep_remaining: Option<u64>,
+) -> Result<BatchOutcome, Full> {
+    let popped = if let Some(rem) = keep_remaining {
+        s.set_top_batch_count(rem);
+        sink.enter_resolution(|| s.stack().len() - 1);
+        false
+    } else {
+        let _ = s.pop_resolving_entry(t);
+        sink.enter_resolution(|| s.stack().len());
+        true
+    };
+
+    let mut resolution = Resolution::new(entry, ability, legal, None);
+    let mut game = Game::new(s, t, sink);
+    crate::coverage::hit(ability);
+    let flow = interpret::resolve(&mut game, &mut resolution);
+    let paused = interpret::finish(&mut game, flow)?;
+    debug_assert!(!paused, "a non-asking per-member trigger paused");
+    if game.state.outcome().is_some() {
+        return Ok(BatchOutcome::Resolved);
+    }
+    finish_batch(game.state, t, game.sink, &resolution.entry, popped)?;
+    Ok(BatchOutcome::Resolved)
+}

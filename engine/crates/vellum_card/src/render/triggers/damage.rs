@@ -21,8 +21,9 @@ impl Ctx {
             unreachable!("only a trigger on dealing damage is rendered here");
         };
         let deals = match least {
-            Some(n) => at_least(dealing, n),
-            None => self.deals_damage_verb(trigger.whose, dealing, to),
+            Some(n @ 2..) => at_least(dealing, n),
+            // Any damage at all: "deals combat damage".
+            Some(_) | None => self.deals_damage_verb(trigger.whose, dealing, to),
         };
         let named = if trigger.chosen_name {
             "with the chosen name "

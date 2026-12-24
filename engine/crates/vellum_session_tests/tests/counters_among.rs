@@ -6,7 +6,9 @@
 use crate::play;
 
 use play::{Play, cards};
-use vellum_cards::names::{IRON_SPIDER_STARK_UPGRADE, ISLAND, ORNITHOPTER};
+use vellum_cards::names::{
+    FOREST, IRON_SPIDER_STARK_UPGRADE, ISLAND, ORNITHOPTER, QUILLED_GREATWURM,
+};
 use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
 use vellum_engine::state::CounterKind;
@@ -96,4 +98,46 @@ fn one_way_to_pay_asks_nothing() {
     assert!(!play.decision().prompt.is(Purpose::RemoveCountersAmong));
     let spider = play.named(IRON_SPIDER_STARK_UPGRADE, ZoneName::Battlefield, Side::YOU)[0];
     assert_eq!(left(&play, spider), 1);
+}
+
+/// Quilled Greatwurm in the graveyard, and two creatures with counters of different kinds.
+const TWO_KINDS: Scenario = Scenario::new("counters of any kinds on two creatures")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .graveyard(P0, &[QUILLED_GREATWURM])
+    .permanents(
+        P0,
+        &[
+            Permanent::new(IRON_SPIDER_STARK_UPGRADE).counters(PLUS, 4),
+            Permanent::new(ORNITHOPTER).counters(CounterKind::Charge, 4),
+            Permanent::new(FOREST),
+            Permanent::new(FOREST),
+            Permanent::new(FOREST),
+            Permanent::new(FOREST),
+            Permanent::new(FOREST),
+            Permanent::new(FOREST),
+        ],
+    )
+    .library(P0, &[ISLAND; 4]);
+
+/// "Six counters from among creatures": each click takes a counter of whatever kind the
+/// creature has, and the title names no kind.
+#[test]
+fn counters_of_any_kinds_are_picked_together() {
+    let mut play = Play::scenario(&TWO_KINDS);
+    let find = |play: &Play, name| play.named(name, ZoneName::Battlefield, Side::YOU)[0];
+    let spider = find(&play, IRON_SPIDER_STARK_UPGRADE);
+    let thopter = find(&play, ORNITHOPTER);
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    let opened = play.prompt();
+    assert!(
+        opened.contains("Remove six counters from among creatures you control."),
+        "{opened}"
+    );
+    for on in [spider, spider, spider, thopter, thopter] {
+        play.on(on).unwrap();
+    }
+    let last = play.on(thopter).unwrap();
+    assert!(last.contains("picked 6 of 6"), "{last}");
+    assert_eq!(play.press(ButtonId::Confirm), None);
+    assert_eq!((left(&play, spider), left(&play, thopter)), (1, 1));
 }

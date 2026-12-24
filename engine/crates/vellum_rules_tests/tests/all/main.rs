@@ -225,6 +225,7 @@ mod optional_draws;
 mod other_than;
 mod outlet_payment;
 mod outlet_prices;
+mod own_costs;
 mod owned_in_exile;
 mod paid;
 mod paid_entry;

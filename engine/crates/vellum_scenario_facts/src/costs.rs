@@ -96,6 +96,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 action,
                 of: Some("This"),
                 counter,
+                amount: if let CostAction::PutCounters(_, n) = done {
+                    Some(i16::from(n))
+                } else {
+                    None
+                },
                 ..PartFacts::default()
             }
         }
@@ -179,8 +184,8 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             count: Some(n),
             ..PartFacts::default()
         },
-        CostPart::ExileGranter => PartFacts {
-            action: "Exile".to_owned(),
+        CostPart::Granter(done) => PartFacts {
+            action: action(done).0,
             of: Some("Granter"),
             ..PartFacts::default()
         },

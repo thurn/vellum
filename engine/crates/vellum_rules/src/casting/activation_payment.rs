@@ -28,13 +28,15 @@ use super::owed;
 use super::parts;
 
 /// A chosen permanent-removing part paid after mana: a sacrifice, an exile, a return to hand
-/// (ninjutsu's) or craft's materials.
+/// (ninjutsu's), craft's materials, or counters taken from among permanents, which a mana ability
+/// that removes counters could take first.
 #[derive(Clone, Copy)]
 enum ChosenRemoval {
     Sacrifice(&'static Chosen),
     Exile(&'static Chosen),
     Return(&'static Chosen),
     Materials(&'static Chosen),
+    Counters(CostAction, &'static Chosen),
     /// A choice of costs, and the alternative chosen once the ability is announced.
     OneOf(&'static [Cost], Option<u8>),
 }
@@ -52,6 +54,8 @@ impl ChosenRemoval {
             | Self::Exile(chosen)
             | Self::Return(chosen)
             | Self::Materials(chosen) => counts(chosen),
+            // A plan that only taps permanents may still remove counters for its mana.
+            Self::Counters(..) => false,
             Self::OneOf(costs, _) => costs.iter().flat_map(Cost::parts).all(|part| {
                 matches!(part, CostPart::Chosen(action, chosen)
                     if *action != CostAction::Tap && counts(chosen))
@@ -143,6 +147,15 @@ impl<L: Layout> ActivationPayment<L> {
             .or_else(|| cost.chosen_exile().map(ChosenRemoval::Exile))
             .or_else(|| cost.chosen_return().map(ChosenRemoval::Return))
             .or_else(|| materials.map(ChosenRemoval::Materials))
+            .or_else(|| {
+                cost.parts().iter().find_map(|part| {
+                    let CostPart::Chosen(action @ CostAction::RemoveCounter(_), chosen) = part
+                    else {
+                        return None;
+                    };
+                    Some(ChosenRemoval::Counters(*action, chosen))
+                })
+            })
             .or_else(|| {
                 let costs = super::cost_choice::among(cost.parts());
                 (!costs.is_empty()).then_some(ChosenRemoval::OneOf(costs, None))
@@ -355,6 +368,10 @@ impl<L: Layout> ActivationPayment<L> {
                     chosen,
                     words,
                 ),
+                ChosenRemoval::Counters(action, chosen) => {
+                    let (player, source) = (self.player, self.source.slot);
+                    parts::payable_through(s, t, player, source, action, chosen, words)
+                }
                 ChosenRemoval::Materials(chosen) => {
                     parts::materials_payable(s, t, self.player, self.source.slot, chosen, words)
                 }

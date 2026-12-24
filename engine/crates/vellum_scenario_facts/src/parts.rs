@@ -30,6 +30,10 @@ pub(crate) fn casting_facts(bit: usize, option: CastingOption) -> CastingFacts {
                 ..
             }
         ),
+        counters_among: (option.parts().iter())
+            .filter(|part| part.removes_counters_among())
+            .map(part_facts)
+            .collect(),
         cost: CostFacts {
             mana: mana_text(option.cost()),
             parts: option.parts().iter().map(part_facts).collect(),

@@ -8,6 +8,7 @@ use crate::ids::Zone;
 use crate::mana::ManaCost;
 
 mod casting;
+mod counter_parts;
 mod parts;
 pub use casting::{
     BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind,
@@ -144,14 +145,17 @@ pub enum CostPart {
     /// [CR 701.9b]: https://yawgatog.com/resources/magic-rules/#R7019b
     /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
     DiscardAtRandom(u8),
-    /// Exile the permanent whose static ability grants this ability, as "Exile The Dominion
-    /// Bracelet" in an ability the Equipment gives the equipped creature. The name refers only
-    /// to that object ([CR 201.5a]): "the name refers only to the specific object which is that
-    /// first ability's source." It can't be paid once that permanent has left the battlefield,
-    /// or grants the ability to another object instead.
+    /// Done to the permanent whose static ability grants this ability, in an ability an
+    /// Equipment gives the equipped creature: "Exile The Dominion Bracelet", "Tap Fishing
+    /// Pole". The name refers only to that object ([CR 201.5a]): "the name refers only to the
+    /// specific object which is that first ability's source." It can't be paid once that
+    /// permanent has left the battlefield, grants the ability to another object instead or, for
+    /// a tap, is tapped already ([CR 118.3]). Only [`CostAction::Exile`] and
+    /// [`CostAction::Tap`] are paid.
     ///
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
     /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
-    ExileGranter,
+    Granter(CostAction),
     /// "Choose a creature you control or a warped creature card you own in exile": one of these
     /// objects, to which nothing happens as the cost is paid ([CR 118.1]): "To pay a cost, a
     /// player carries out the instructions specified by the spell, ability, or effect that
@@ -211,7 +215,7 @@ pub enum CostAction {
     /// Mare's and Flitterwing Nuisance's: a counter of any kind, which its player chooses as
     /// they pay where it has more than one kind (CR 601.2h). Of chosen permanents, one counter
     /// for each pick, and the same permanent may be picked again
-    /// ([`CostPart::remove_counters_among`]).
+    /// ([`CostPart::remove_counters_among`], [`CostPart::remove_any_counters_among`]).
     RemoveCounter(Option<CounterKind>),
     /// Return a permanent to its owner's hand.
     ReturnToHand,
@@ -385,7 +389,7 @@ impl Cost {
                 | CostPart::OneOf(_)
                 | CostPart::Mill(_)
                 | CostPart::DiscardAtRandom(_)
-                | CostPart::ExileGranter
+                | CostPart::Granter(_)
                 | CostPart::Behold(_) => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
             };
@@ -504,15 +508,17 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter
+            | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })
     }
 
-    /// Whether a part exiles the permanent that granted the ability ([`CostPart::ExileGranter`]).
+    /// Whether a part exiles or taps the permanent that granted the ability
+    /// ([`CostPart::Granter`]).
     #[inline]
-    pub fn exiles_granter(&self) -> bool {
-        self.kinds & kinds::OTHER != 0 && self.parts.contains(&CostPart::ExileGranter)
+    pub fn takes_granter(&self) -> bool {
+        self.kinds & kinds::OTHER != 0
+            && (self.parts.iter()).any(|part| matches!(part, CostPart::Granter(_)))
     }
 
     /// Its parts that are not mana, in the order printed.
@@ -625,9 +631,9 @@ impl Cost {
         })?
     }
 
-    /// Whether paying it may move a permanent its player chooses off the battlefield: a
+    /// Whether paying it may move a permanent its player chooses off the battlefield (a
     /// sacrifice, an exile, a return to hand, craft's materials, or a choice of costs with one
-    /// of them. That permanent may tap for
+    /// of them) or take counters from permanents they choose. That permanent may make
     /// the mana first ([CR 601.2g](https://yawgatog.com/resources/magic-rules/#R6012g): "Mana
     /// abilities must be activated before costs are paid."), so such a cost pays its mana
     /// before its other parts.
@@ -637,13 +643,14 @@ impl Cost {
             && self.parts.iter().any(|part| match part {
                 // Every action is named, so a new one must say whether it moves a permanent.
                 CostPart::Chosen(action, _) => match action {
-                    CostAction::Sacrifice | CostAction::ReturnToHand => true,
+                    CostAction::Sacrifice
+                    | CostAction::ReturnToHand
+                    | CostAction::RemoveCounter(_) => true,
                     CostAction::Exile => self.chosen_exile().is_some(),
                     CostAction::Tap
                     | CostAction::Untap
                     | CostAction::Discard
                     | CostAction::Reveal
-                    | CostAction::RemoveCounter(_)
                     | CostAction::RemoveCounters(..)
                     | CostAction::PutCounters(..)
                     | CostAction::Choose
@@ -661,7 +668,7 @@ impl Cost {
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
                 | CostPart::DiscardAtRandom(_)
-                | CostPart::ExileGranter
+                | CostPart::Granter(_)
                 | CostPart::Choose(_)
                 | CostPart::Behold(_) => false,
             })
@@ -728,7 +735,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter
+            | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })
     }
@@ -757,7 +764,7 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter
+            | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })
     }
@@ -783,7 +790,7 @@ impl Cost {
             | CostPart::Mill(_)
             | CostPart::DiscardHand
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter
+            | CostPart::Granter(_)
             | CostPart::Behold(_) => None,
         })
     }

@@ -26,7 +26,7 @@ use super::solver::lowest_kind;
 
 /// Pays the tap, any self-sacrifice, counter removal and life costs, then adds the product,
 /// asking for its kinds (see [CR 605.3b]): "Rather, it resolves immediately after it is
-/// activated." A cost that removes a counter from the source may have no {T}
+/// activated." A cost that removes counters from the source may have no {T}
 /// ([`crate::table::removed_counter`]).
 ///
 /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
@@ -180,29 +180,30 @@ pub(super) fn consume<L: Layout>(
     event::move_one(s, t, sink, slot, Zone::Graveyard, event::Reason::Sacrifice)
 }
 
-/// Removes one counter of `kind`, if any, from `source` as a mana ability's cost
-/// ([`crate::table::removed_counter`]). It is paid before the ability adds its mana (see
-/// CR 605.3b), and the ability was offered or planned only while the source had one.
+/// Removes the counters `removed` says, if any, from `source` as a mana ability's cost
+/// ([`crate::table::removed_counter`]), all in one removal. It is paid before the ability adds
+/// its mana (see CR 605.3b), and the ability was offered or planned only while the source had
+/// that many.
 pub(super) fn remove_cost_counter<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     source: ObjectRef<L>,
-    kind: Option<vellum_card::CounterKind>,
+    removed: Option<(vellum_card::CounterKind, u8)>,
 ) -> Result<(), Full> {
-    let Some(kind) = kind else {
+    let Some((kind, n)) = removed else {
         return Ok(());
     };
     debug_assert!(
         s.current(source)
-            .is_some_and(|o| !s.counters_of(o.reference().slot, kind).is_zero()),
-        "a counter to remove"
+            .is_some_and(|o| s.counters_of(o.reference().slot, kind) >= n.into()),
+        "enough counters to remove"
     );
     crate::zones::counters::remove_from_object(
         &mut crate::game::Game::new(s, t, sink),
         source,
         kind,
-        L::Count::ONE,
+        n.into(),
     )
 }
 

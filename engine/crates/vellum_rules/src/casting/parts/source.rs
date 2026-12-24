@@ -1,6 +1,7 @@
 //! Pays the parts of an ability's cost that act on its own source: tapping it, sacrificing
-//! it, discarding it, exiling it, revealing it or removing a counter from it. Also reveals a source in
-//! hand when its ability is announced.
+//! it, discarding it, exiling it, returning it to its owner's hand, revealing it, removing a
+//! counter from it or putting counters on it. Also pays the part that acts on the permanent that
+//! granted the ability, and reveals a source in hand when its ability is announced.
 //!
 //! Implements: none. The rules for these parts are implemented in the enclosing module.
 
@@ -30,14 +31,16 @@ pub(in crate::casting) fn reveal_activation_source<L: Layout>(
 }
 
 /// Whether doing `action` to an ability's source takes it off the battlefield, so that the
-/// ability pays it after its mana ([`super::pay`] says why): sacrificing it, or exiling a
-/// permanent. An ability that works in a graveyard exiles its card there, which is no mana
+/// ability pays it after its mana ([`super::pay`] says why): sacrificing it, or exiling or
+/// returning a permanent. An ability that works in a graveyard exiles its card there, which is no mana
 /// source, before its mana. A mana ability that exiles its card from a hand is paid by the mana
 /// solver (`mana::hand`), and these steps never see it.
 pub(super) fn removes<L: Layout>(s: &State<L>, action: CostAction) -> bool {
     match action {
         CostAction::Sacrifice => true,
-        CostAction::Exile => top(s).object().is_some_and(|o| s.permanent(o).is_some()),
+        CostAction::Exile | CostAction::ReturnToHand => {
+            top(s).object().is_some_and(|o| s.permanent(o).is_some())
+        }
         CostAction::Tap
         | CostAction::Untap
         | CostAction::Discard
@@ -45,7 +48,6 @@ pub(super) fn removes<L: Layout>(s: &State<L>, action: CostAction) -> bool {
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
-        | CostAction::ReturnToHand
         | CostAction::Choose
         | CostAction::Exert => false,
     }
@@ -169,21 +171,43 @@ pub(super) fn pay_with_source<L: Layout>(
             }
             Ok(())
         }
-        CostAction::ReturnToHand | CostAction::PutCounters(..) | CostAction::Choose => {
+        // "Return this land to its owner's hand", whoever controls it (see CR 400.3). A token
+        // goes there too, and then ceases to exist (see CR 111.7).
+        CostAction::ReturnToHand => match s.permanent(source) {
+            Some(_) => event::move_one(s, t, sink, source.slot, Zone::Hand, Reason::Effect),
+            None => Ok(()),
+        },
+        // "Put a page counter on this artifact". A cost puts these counters, not an effect, so a
+        // replacement of only the counters an effect puts does not apply. The cost has been paid
+        // whatever one that does apply makes of them (see [CR 118.11]): "The actions performed
+        // when paying a cost may be modified by effects. Even if they are, meaning the actions
+        // that are performed don’t match the actions that are called for, the cost has still
+        // been paid."
+        //
+        // [CR 118.11]: https://yawgatog.com/resources/magic-rules/#R11811
+        CostAction::PutCounters(kind, n) => {
+            let Some(permanent) = s.permanent(source) else {
+                return Ok(());
+            };
+            let by = counters::Putter::other(top(s).controller());
+            counters::add(&mut Game::new(s, t, sink), permanent, kind, n.into(), by)
+        }
+        CostAction::Choose => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }
 }
 
-/// Exiles the permanent that granted the ability on top of the stack
-/// ([`CostPart::ExileGranter`]), which [`CostPart::ExileGranter`]'s payment keeps out of the
-/// mana payment, so it is still there.
+/// Does `action` to the permanent that granted the ability on top of the stack
+/// ([`CostPart::Granter`]): exiles or taps it, whoever controls it. The mana payment leaves it
+/// alone (`keep_granter`), so it is still there, and still untapped for a tap.
 #[cold]
 #[inline(never)]
 pub(super) fn pay_with_granter<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    action: CostAction,
 ) -> Result<(), Full> {
     let StackItem::Activated {
         paid: Some(granter),
@@ -192,6 +216,12 @@ pub(super) fn pay_with_granter<L: Layout>(
     else {
         unreachable!("an ability a permanent grants keeps that permanent");
     };
+    if action == CostAction::Tap {
+        return match s.permanent(granter) {
+            Some(permanent) => event::set_tapped(s, t, sink, permanent, true),
+            None => Ok(()),
+        };
+    }
     let player = top(s).controller();
     let mut game = Game::new(s, t, sink);
     let exiled = Bitboard::single(granter.slot);

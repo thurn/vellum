@@ -80,7 +80,7 @@ impl CostPart {
             | Self::Mill(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
-            | Self::ExileGranter => false,
+            | Self::Granter(_) => false,
         }
     }
 
@@ -106,7 +106,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Behold(_)
             | Self::DiscardAtRandom(_)
-            | Self::ExileGranter => false,
+            | Self::Granter(_) => false,
         }
     }
 
@@ -161,7 +161,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
-            | Self::ExileGranter
+            | Self::Granter(_)
             | Self::Behold(_) => None,
         }
     }
@@ -175,6 +175,8 @@ impl CostPart {
     /// "Exile this permanent", or "Exile this card from your [zone]" for an ability that works
     /// in that zone.
     pub const EXILE: CostPart = CostPart::This(CostAction::Exile);
+    /// "Return this permanent to its owner's hand".
+    pub const RETURN_THIS: CostPart = CostPart::This(CostAction::ReturnToHand);
     /// "Discard this card".
     pub const DISCARD: CostPart = CostPart::This(CostAction::Discard);
     /// "Exert [this permanent]" (CR 701.43a), as a cost of its own activated ability.
@@ -219,70 +221,6 @@ impl CostPart {
             _ => false,
         };
         exiles && sacrifices
-    }
-
-    /// "Remove a [kind] counter from this permanent".
-    pub const fn remove(kind: CounterKind) -> CostPart {
-        CostPart::This(CostAction::RemoveCounter(Some(kind)))
-    }
-
-    /// "Remove `n` [kind] counters from this permanent", for `n` of 2 or more.
-    pub const fn remove_n(kind: CounterKind, n: u8) -> CostPart {
-        assert!(n >= 2, "one counter is CostPart::remove");
-        CostPart::This(CostAction::RemoveCounters(Some(kind), n))
-    }
-
-    /// "Remove a [kind] counter from a [filter] you control", as Sunstar Chaplain's "Remove a
-    /// +1/+1 counter from a creature you control". Its payer picks which of them it comes from.
-    pub const fn remove_counter_from(kind: CounterKind, filter: Filter) -> CostPart {
-        CostPart::Chosen(
-            CostAction::RemoveCounter(Some(kind)),
-            Chosen {
-                zone: Zone::Battlefield,
-                filter,
-                other: false,
-                measure: Measure::Count(1),
-            },
-        )
-    }
-
-    /// "Remove `count` [kind] counters from among [filter]s you control", for `count` of 2 or
-    /// more, as Iron Spider, Stark Upgrade's "Remove two +1/+1 counters from among artifacts you
-    /// control". Each pick of a permanent takes one counter from it, and the same permanent may
-    /// be picked again while it has another, so one permanent may supply them all.
-    pub const fn remove_counters_among(kind: CounterKind, count: u8, filter: Filter) -> CostPart {
-        assert!(count >= 2, "one counter comes from one permanent");
-        CostPart::Chosen(
-            CostAction::RemoveCounter(Some(kind)),
-            Chosen {
-                zone: Zone::Battlefield,
-                filter,
-                other: false,
-                measure: Measure::Count(count),
-            },
-        )
-    }
-
-    /// Whether it removes counters from among permanents its player chooses
-    /// ([`CostPart::remove_counters_among`]).
-    pub const fn removes_counters_among(&self) -> bool {
-        matches!(
-            self,
-            CostPart::Chosen(CostAction::RemoveCounter(Some(_)), _)
-        )
-    }
-
-    /// "Remove a counter from this creature": one counter of any kind, as Loch Mare's and
-    /// Flitterwing Nuisance's.
-    pub const fn remove_any() -> CostPart {
-        CostPart::This(CostAction::RemoveCounter(None))
-    }
-
-    /// "Remove `n` counters from this creature", of any kinds, for `n` of 2 or more, as Loch
-    /// Mare's "Remove two counters from this creature".
-    pub const fn remove_any_n(n: u8) -> CostPart {
-        assert!(n >= 2, "one counter is CostPart::remove_any");
-        CostPart::This(CostAction::RemoveCounters(None, n))
     }
 
     /// Station's cost ([CR 702.184a]): "Tap another untapped creature you control", as Warmaker
@@ -353,9 +291,14 @@ impl CostPart {
         CostPart::Behold(quality)
     }
 
-    /// "Exile [the permanent that granted this ability]" ([`CostPart::ExileGranter`]).
+    /// "Exile [the permanent that granted this ability]" ([`CostPart::Granter`]).
     pub const fn exile_granter() -> CostPart {
-        CostPart::ExileGranter
+        CostPart::Granter(CostAction::Exile)
+    }
+
+    /// "Tap [the permanent that granted this ability]" ([`CostPart::Granter`]).
+    pub const fn tap_granter() -> CostPart {
+        CostPart::Granter(CostAction::Tap)
     }
 
     /// "Discard N cards at random" ([`CostPart::DiscardAtRandom`]).
@@ -698,7 +641,7 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
-            | Self::ExileGranter
+            | Self::Granter(_)
             | Self::Behold(_) => &[],
         }
     }

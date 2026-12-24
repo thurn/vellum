@@ -123,6 +123,24 @@ impl Trigger {
         )
     }
 
+    /// "Whenever [subject] deals [dealing] damage", for any object the subject accepts: once for
+    /// all the damage it deals at one time, with the total as the trigger's amount, whoever is
+    /// dealt it ([CR 510.2]): "all combat damage that's been assigned is dealt simultaneously."
+    /// Quilled Greatwurm's "Whenever a creature you control deals combat damage" triggers once
+    /// for a creature with trample that damages its blocker and the player.
+    ///
+    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+    pub const fn deals_in_all(subject: Subject, dealing: Dealing) -> Trigger {
+        Trigger::of(
+            TriggerEvent::DealsDamage {
+                dealing,
+                to: DealtTo::Anything,
+                at_least: Some(1),
+            },
+            subject,
+        )
+    }
+
     /// "Whenever this creature is dealt damage" (Boros Reckoner, every enrage card).
     pub const IS_DEALT_DAMAGE: Trigger = Trigger::is_dealt_damage(Subject::This, false);
 

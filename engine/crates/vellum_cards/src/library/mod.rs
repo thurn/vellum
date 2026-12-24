@@ -85,6 +85,7 @@ pub mod mounted;
 pub mod multiplayer;
 pub mod odd_costs;
 pub mod one_object;
+pub mod own_costs;
 pub mod paid;
 pub mod pawprints;
 pub mod permanent_statics;
@@ -230,6 +231,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     mounted::BY_CARD,
     multiplayer::BY_CARD,
     one_object::BY_CARD,
+    own_costs::BY_CARD,
     paid::BY_CARD,
     pawprints::BY_CARD,
     piles::BY_CARD,

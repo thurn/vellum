@@ -16,7 +16,7 @@ use crate::objects::linked::exiled_colors;
 use crate::state::{Derived, State};
 use crate::table::{
     Capability, GameTable, is_bare_mana_price, is_consumed, is_life_price, is_tap_for_mana,
-    is_tap_with_mana_price, is_unlimited, is_untap_with_mana_price, mana_life, removed_counter,
+    is_tap_with_mana_price, is_untap_with_mana_price, mana_life, removed_counter,
 };
 
 use super::super::changes::{self, MatchingChanges, Product};
@@ -25,6 +25,7 @@ use super::super::remembered::{self, Paying};
 use super::super::sources::{allowed, can_tap, may_sacrifice_for_mana};
 use super::super::{KINDS, max_extras};
 use super::additions::record_additions;
+use super::repeats::{counter_repeats, life_or_unlimited};
 use super::{Extra, RichSupply};
 
 /// One evaluated term of a mana ability's product: `amount` units of mana of `kinds`.
@@ -71,8 +72,8 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether it is an exhaust ability, activated before or not: the order of those matters
     /// ([`super::unlimited::Budget::exhausting`]).
     pub(super) exhaust: ExhaustUse,
-    /// The kind of counter its cost removes from its source ([`removed_counter`]).
-    pub(super) removes: Option<CounterKind>,
+    /// The counters its cost removes from its source ([`removed_counter`]).
+    pub(super) removes: Option<(CounterKind, u8)>,
     /// Whether an amount it makes is counted from the game, as "for each creature you control"
     /// is, so sacrificing a permanent before it can change it ([`super::recount`]).
     pub(super) counted: bool,
@@ -325,10 +326,10 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         } else {
             (false, false)
         };
-        // A cost that removes a counter can be paid only while the source has one (see
-        // CR 118.3). Without {T}, it can be paid once for each counter, so the ability is an
-        // extra of its own that the payment may activate that many times.
-        let counters = removed_counter(a).map(|kind| s.counters_of(slot, kind).to_u64());
+        // A cost that removes counters can be paid only while the source has that many (see
+        // CR 118.3). Without {T}, it can be paid that often, so the ability is an extra of its
+        // own that the payment may activate that many times.
+        let counters = removed_counter(a).map(|removed| counter_repeats(s, slot, a, removed));
         if counters == Some(0) {
             continue;
         }
@@ -434,30 +435,9 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     Ok(has_restricted)
 }
 
-/// Of a mana ability that takes life or has no limit ([`is_unlimited`]), how many times the life
-/// `player` may pay for mana covers what it takes (see CR 119.4), `u64::MAX` where it takes none.
-/// How often a payment has a use for one without a limit is bounded by its cost
-/// (`super::unlimited`). `None` for any other ability, and for one with a limit whose life the
-/// player has, which is an extra as any other ability of its cost is.
-#[cold]
-#[inline(never)]
-fn life_or_unlimited<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    paying: Paying<L>,
-    a: &Ability,
-) -> Option<u64> {
-    let times = match mana_life(a) {
-        0 => u64::MAX,
-        life => paying.life_for_mana(s, t, player) / u64::from(life),
-    };
-    (times == 0 || is_unlimited(a)).then_some(times)
-}
-
 /// Adds an extra of the one permanent in `slot` whose `activations` it may make `count` times:
-/// a mana ability without {T} whose cost removes a counter from the permanent, once for each
-/// counter, or one whose whole cost is mana, life or both, as often as its limit and the life
+/// a mana ability without {T} whose cost removes counters from the permanent
+/// ([`counter_repeats`]), or one whose whole cost is mana, life or both, as often as its limit and the life
 /// allow. `unlimited` says that it has no limit ([`is_unlimited`]). One with a limit is never merged
 /// with another permanent's, whose counters differ.
 fn push_repeated<L: Layout>(

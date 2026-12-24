@@ -202,6 +202,10 @@ pub struct CastingFacts {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub conditional: bool,
     pub cost: CostFacts,
+    /// What counters the option's cost takes from among permanents, which each oracle asks for
+    /// in its own way.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub counters_among: Vec<PartFacts>,
     /// The cost that morph, megamorph or disguise grants for turning a permanent face up.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub turn_up: Option<CostFacts>,

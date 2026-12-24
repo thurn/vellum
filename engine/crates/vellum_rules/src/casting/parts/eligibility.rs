@@ -11,6 +11,9 @@ use crate::layout::Layout;
 use crate::state::CounterKind;
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::GameTable;
+use crate::zones::counters::any;
+
+use super::among::Taken;
 
 /// The objects `player` may pay a part with: of those in the part's zone that are the
 /// player's, the ones its filter accepts, without `itself`, the object the cost is on, where
@@ -18,7 +21,7 @@ use crate::table::GameTable;
 /// before paying (CR 601.2a), so it can't pay for itself.
 ///
 /// On the battlefield they are permanents the player controls, and untapped ones for a part
-/// that taps them, or ones with a counter of the kind for a part that removes it ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "a
+/// that taps them, or ones with a counter the part may take for a part that removes it ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "a
 /// permanent that's already tapped can't be tapped to pay a cost"). Summoning sickness doesn't
 /// stop them: tapping them is a cost of this ability, not an ability of theirs with {T}
 /// (see CR 302.6). Elsewhere they are cards
@@ -58,7 +61,7 @@ pub(crate) fn candidates_through<L: Layout>(
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
                     && !(action == CostAction::Sacrifice && cant_be_sacrificed(s, t, slot))
                     && super::among::removes(action)
-                        .is_none_or(|kind| s.counters_of(slot, kind) > L::Count::default())
+                        .is_none_or(|taken| any::on(s, slot, taken.0) > 0)
             })
             .collect(),
         // The command zone keeps its own set, not one for each owner.
@@ -146,7 +149,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
                     && chosen.filter.matches_x(s, t, slot, player, &words, x)
             })
         }
-        Measure::Count(n) if let Some(kind) = super::among::removes(action) => {
+        Measure::Count(n) if let Some(Taken(kind)) = super::among::removes(action) => {
             let among = candidates_through(s, t, player, itself, action, chosen, words);
             super::among::total(s, among, kind) >= u64::from(n)
         }
@@ -210,7 +213,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
         (CostAction::Sacrifice, Measure::Count(_) | Measure::AtLeast(_)) => Purpose::Sacrifice,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
-        (CostAction::RemoveCounter(Some(_)), Measure::Count(_)) => Purpose::RemoveCountersAmong,
+        (CostAction::RemoveCounter(_), Measure::Count(_)) => Purpose::RemoveCountersAmong,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
         (CostAction::Tap | CostAction::PutCounters(..) | CostAction::Choose, Measure::Count(_)) => {
             Purpose::Choose

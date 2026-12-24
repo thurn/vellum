@@ -34,6 +34,7 @@ mod coverage;
 mod question;
 use super::targeted::{asks_crime, top_crime, top_targeted};
 pub(crate) use activate::begin_activate;
+pub(super) use activate::granter;
 use counts::count_spell;
 pub(crate) use counts::{cast_before, from_elsewhere, note_played};
 use coverage::{hit_casting_options, hit_graveyard_cast_coverage};

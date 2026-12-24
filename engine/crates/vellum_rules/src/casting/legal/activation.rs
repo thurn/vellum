@@ -33,6 +33,9 @@ use super::spent_by_cost;
 use super::{Failure, Situation, split_second};
 use crate::card::Measure;
 
+mod untapped;
+use untapped::{can_untap, granter_payable, spent_with_granter};
+
 /// Checks one source against the same prohibitions as the priority scan.
 pub(super) fn prohibited<L: Layout>(
     s: &State<L>,
@@ -149,7 +152,8 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         }
     }
     if a.cost().pays_player_resources_or_chooses()
-        && !player_resources_payable(s, t, player, a.cost().parts(), a.least_x())
+        && !(player_resources_payable(s, t, player, a.cost().parts(), a.least_x())
+            && granter_payable(s, t, slot, ability, a))
     {
         return Some(Failure::Cost);
     }
@@ -303,7 +307,7 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
         && activation_payment::has_colored_symbols(cost);
     let checks_remaining_costs = color_rule
         || (activation_payment::needs_planner(t) && activation_payment::takes_objects(t, a.cost()));
-    let spent = spent_by_cost(slot, a);
+    let spent = spent_with_granter(s, t, slot, ability, a);
     // Only mana that a card remembers asks whether it pays for an equip ability.
     let equip = t.can(Capability::RemembersMana) && a.is_equip();
     let life = owed::of_cost(t, a.cost(), a.least_x().into());
@@ -735,8 +739,8 @@ fn ability_payable<L: Layout>(
         | CostPart::Choose(_)
         | CostPart::DiscardHand
         | CostPart::DiscardAtRandom(_)
-        // The ability is offered only while the permanent grants it, so it is there to exile.
-        | CostPart::ExileGranter => true,
+        // [`granter_payable`] says whether it is there.
+        | CostPart::Granter(_) => true,
     })
 }
 
@@ -771,23 +775,6 @@ fn player_resources_payable<L: Layout>(
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::Behold(_)
-        | CostPart::ExileGranter => true,
+        | CostPart::Granter(_) => true,
     })
-}
-
-/// Whether the source in `slot` can be untapped to pay a {Q} (see [CR 107.6]): "A permanent that's
-/// already untapped can't be untapped again to pay the cost. A creature's activated ability
-/// with the untap symbol in its activation cost can't be activated unless the creature has
-/// been under its controller's control continuously since their most recent turn began." Haste
-/// lifts that, as it does for {T} (see CR 702.10c). Out of line: only an ability with {Q} asks.
-///
-/// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
-#[cold]
-#[inline(never)]
-fn can_untap<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
-    let o = s.object(slot);
-    o.is_tapped()
-        && !(s.derived(slot).types.intersects(Types::CREATURE)
-            && o.is_summoning_sick()
-            && !s.derived(slot).keywords.contains(Keywords::HASTE))
 }
