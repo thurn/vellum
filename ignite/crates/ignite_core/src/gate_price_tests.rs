@@ -129,6 +129,20 @@ fn edited_tests_precede_own_inputs_and_recent_catches_even_when_forced_over_budg
     assert!(small.pricing.unwrap().overrun);
 }
 
+/// The sample costs more than the change's whole CPU limit, and neither it nor the check chosen
+/// by score is left out.
+#[test]
+fn a_rule_sample_runs_past_the_cpu_limit_and_leaves_the_limit_to_the_other_checks() {
+    let mut sampled = likely("ui:sampled", 500.0);
+    sampled.rule_changed = true;
+    let checks = [sampled, likely("unit:a", 4.0)];
+    let plan = select(&checks, &allowance(5.0), &[], &BTreeSet::new());
+    assert_eq!(names(&plan.run), ["ui:sampled", "unit:a"]);
+    let price = plan.pricing.unwrap();
+    assert!((price.estimated_cpu_s - 4.0).abs() < 1e-9);
+    assert!(!price.overrun);
+}
+
 #[test]
 fn one_witness_per_close_is_enough_and_unlisted_or_expensive_ones_reach_the_candidate() {
     let closes = [

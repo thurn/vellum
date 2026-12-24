@@ -79,6 +79,9 @@ pub struct GateCheck {
     /// The check's family sets `digest_changes_run_in_gate`, and the check's `digest` differs
     /// from the base commit's listing.
     pub digest_changed: bool,
+    /// The check is in its family's rule sample, and the change edits one of the family's rules
+    /// (`rule_inputs`). It runs outside the budget: its record was earned under other rules.
+    pub rule_changed: bool,
     /// The result cache holds this check's outcome for the tree's input hash.
     pub cached: bool,
     /// The check's runs, or `None` for a check that has never run.
@@ -156,6 +159,8 @@ pub enum Why {
     /// Its digest changed relative to the base commit, and its family runs such a check in the
     /// gate.
     DigestChanged,
+    /// The change edits the rules its family judges by, and it is in the family's rule sample.
+    RuleChanged,
     /// The ticket being landed is this check's regression ticket.
     Fixes,
     /// The check recently caught a product bug in an area this change touches.
@@ -294,6 +299,8 @@ pub fn plan(input: &GateInput<'_>, budget: &Budget) -> GatePlan {
             always.push(check);
         } else if check.edited {
             must_run.push((check, Why::Edited));
+        } else if check.rule_changed && !known {
+            must_run.push((check, Why::RuleChanged));
         } else if check.inputs_changed && check.regression.is_none() {
             must_run.push((check, Why::InputsChanged));
         } else if check.digest_changed && !known {

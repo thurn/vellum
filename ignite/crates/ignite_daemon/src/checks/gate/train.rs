@@ -93,6 +93,7 @@ impl Narrowed {
             check.held = true;
             check.inputs_changed = false;
             check.digest_changed = false;
+            check.rule_changed = false;
         }
     }
 }

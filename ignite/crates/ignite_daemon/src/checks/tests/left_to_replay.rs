@@ -42,6 +42,7 @@ fn a_check_left_to_the_replay_is_not_planned_even_when_always_run_or_edited() {
         &[],
         BTreeSet::new(),
         &BTreeSet::new(),
+        &BTreeMap::new(),
         GateCatches {
             areas: Vec::new(),
             records: Vec::new(),

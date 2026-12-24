@@ -324,6 +324,7 @@ fn leaving_out_checks_that_cannot_be_chosen_keeps_the_split() {
                     edited: false,
                     inputs_changed: false,
                     digest_changed: false,
+                    rule_changed: false,
                     cached: false,
                     history,
                     family_rate: 0.01 * next(5) as f64,

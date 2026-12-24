@@ -49,7 +49,7 @@
 //! to Ignite's own crates once kept the game's Rust test families in scope, because their
 //! `crate-closure` reached every package the checkout holds.
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -72,6 +72,9 @@ pub(super) struct GateChanges<'a> {
     pub deleted_input_families: BTreeSet<String>,
     pub deleted_input_checks: BTreeSet<CheckName>,
     pub digest_changed_checks: BTreeSet<CheckName>,
+    /// Each family whose rules the change edits, with the hash of those rules, unless the family's
+    /// rule sample already passed under them in an earlier gate (see `rule_sample`).
+    pub rules: BTreeMap<String, String>,
 }
 
 impl<'a> From<&'a WorktreeChanges> for GateChanges<'a> {
@@ -88,6 +91,15 @@ impl GateChanges<'_> {
     /// Whether the landing's ticket fixes a regression of `family`.
     pub(super) fn repairs(&self, family: &str) -> bool {
         self.repair_families.contains(family)
+    }
+
+    /// Whether only the whole listing of `family` can say which of its checks the change forces:
+    /// it deletes an input one of them read, or it edits what their digests come from or the
+    /// rules they judge by.
+    pub(super) fn need_listing(&self, name: &str, family: &Family) -> bool {
+        self.deleted_input_families.contains(name)
+            || !family.digest_gate_patterns(self.paths).is_empty()
+            || self.rules.contains_key(name)
     }
 
     /// The Git index can still name a file the worktree has deleted but not staged.

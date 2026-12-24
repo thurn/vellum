@@ -1,8 +1,8 @@
 //! Stream the first confirmed diagnostic, finish the current result batch,
 //! and keep the other failures for the next gate of exactly these files.
 use super::{CheckRun, Checks, Context, Item, OpenTree, Outcome, RunOptions};
+use crate::checks::rule_sample::Forced;
 use crate::checks::{Failure, Final};
-use ignite_core::ids::CheckName;
 use ignite_core::protocol::hub::{FlakyReport, NewResult};
 use ignite_core::traits::{CommandSpec, Launcher, RunResult};
 use ignite_store::local::gate_memory;
@@ -15,7 +15,7 @@ use std::sync::{Mutex, PoisonError};
 pub(in crate::checks) struct Pending {
     results: Mutex<(Vec<NewResult>, Vec<FlakyReport>)>,
     moved: AtomicBool,
-    pub(super) digests: Option<(Vec<String>, BTreeMap<CheckName, String>)>,
+    pub(super) forced: Option<Forced>,
 }
 
 impl Pending {
@@ -136,8 +136,8 @@ pub(super) fn finish(
         .unwrap_or_else(PoisonError::into_inner);
     checks.cache.flaky(&flaky);
     checks.cache.store(&results);
-    if let Some((paths, forced)) = pending.digests {
-        checks.remember_digest_passes(ctx, options, &paths, &forced, run);
+    if let Some(forced) = pending.forced {
+        checks.remember_forced(ctx, options, &forced, run);
     }
     if let Err(error) = gate_memory::remember_failures(
         &checks.cache.conn(),

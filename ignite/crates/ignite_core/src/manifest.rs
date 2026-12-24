@@ -310,6 +310,11 @@ pub struct Family {
     /// Check-name globs mapped to paths that trigger digest comparison instead of `digest_inputs`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub digest_gate_inputs: BTreeMap<String, Vec<String>>,
+    /// Files that hold the rules this family's checks judge by. A change to their code, not only
+    /// to their comments or `#[cfg(test)]` items, runs the checks whose list line says
+    /// `rule_sample` in the landing gate, outside the budget. Requires `adapter = "jsonl"`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rule_inputs: Vec<String>,
     /// Blocks every landing its inputs touch.
     #[serde(default)]
     pub always: bool,

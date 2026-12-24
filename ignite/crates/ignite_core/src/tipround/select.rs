@@ -129,6 +129,7 @@ pub(super) fn select_with(
             edited: false,
             inputs_changed: false,
             digest_changed: false,
+            rule_changed: false,
             cached: false,
             needs: Vec::new(),
             ..scored.clone()

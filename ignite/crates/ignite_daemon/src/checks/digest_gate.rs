@@ -177,7 +177,7 @@ impl<'a> DigestBaselines<'a> {
     }
 }
 
-fn base_commit(checks: &Checks, ctx: &Context, tree: &OpenTree) -> Option<Commit> {
+pub(super) fn base_commit(checks: &Checks, ctx: &Context, tree: &OpenTree) -> Option<Commit> {
     let tip = ctx
         .git
         .known_tip(&ctx.config.repository.staging)

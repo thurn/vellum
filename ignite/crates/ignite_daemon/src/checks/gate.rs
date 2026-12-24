@@ -20,6 +20,7 @@ use notes::{
 
 use super::landing_view::landing_view;
 use super::plan;
+use super::rule_sample::Forced;
 use super::scope::GateChanges;
 use super::time_lines::{Stopwatch, listed_line, slow_line, took_line};
 use super::verbs::{counts, failure_lines, gate_view_of, unbuilt, worktree_changes};
@@ -241,6 +242,7 @@ impl Checks {
         };
         let mut changes = GateChanges::from(&changes);
         changes.remove_deleted_paths(tree);
+        changes.rules = self.changed_rules(ctx, tree, changes.paths, options.ticket.as_ref());
         let catches =
             plan::GateCatches::read(self, ctx, tree, changes.paths, options.ticket.as_ref());
         let required = required_families(&catches, options);
@@ -307,9 +309,8 @@ impl Checks {
             let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
             let required = family.always_for(changes.paths)
                 || family.lists_edited_own_inputs(changes.paths)
-                || !family.digest_gate_patterns(changes.paths).is_empty()
-                || required.contains(name)
-                || changes.deleted_input_families.contains(name);
+                || changes.need_listing(name, family)
+                || required.contains(name);
             !required && needs.iter().any(|need| unbuilt.contains(need))
         };
         let digest_baselines =
@@ -369,10 +370,11 @@ impl Checks {
         }
         let budget = gate_budget(&view.budget(&ctx.config.gate), &gate_plan, unbuilt);
         run.stage(ctx, "running", running);
+        let forced = Forced::new(&changes, forced_digests, &gate_plan);
         if let Some(pending) = &mut tree.pending {
-            pending.digests = Some((changes.paths.to_vec(), forced_digests));
+            pending.forced = Some(forced);
         } else {
-            self.remember_digest_passes(ctx, options, changes.paths, &forced_digests, &run);
+            self.remember_forced(ctx, options, &forced, &run);
         }
         economic_shadow::log(ctx, &run, &view, &gate_plan);
         self.remember_rate(ctx, &gate_plan, &run, pre_running_s + running.seconds(ctx));
@@ -473,7 +475,7 @@ impl Checks {
     /// Remembers which digest-forced checks of `forced` passed in `run`, so a later gate of the
     /// same change scores them like any other check while their digests stay as they were (see
     /// `digest_gate`). A check that failed is forgotten, so it stays forced.
-    fn remember_digest_passes(
+    pub(super) fn remember_digest_passes(
         &self,
         ctx: &Context,
         options: &RunOptions,

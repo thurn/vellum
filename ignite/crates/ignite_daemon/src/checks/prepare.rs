@@ -409,6 +409,7 @@ impl Checks {
                 check: CheckName::new(format!("{name}:{head}")).ok()?,
                 digest: Some(format!("{}:{head}", ctx.machine)),
                 candidate_required: false,
+                rule_sample: false,
                 location: None,
                 inputs: Arc::default(),
                 package: None,

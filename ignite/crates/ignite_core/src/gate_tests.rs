@@ -27,6 +27,7 @@ fn check(check: &str, failures: u32, runs: u32, family_rate: f64, cost: f64) -> 
         edited: false,
         inputs_changed: false,
         digest_changed: false,
+        rule_changed: false,
         cached: false,
         history: Some(History {
             areas: BTreeMap::from([(AREA.to_owned(), AreaRecord { runs, failures })]),
@@ -697,6 +698,21 @@ fn a_changed_digest_runs_with_zero_history_and_budget_while_unchanged_stays_scor
     assert_eq!(names(&plan.run), ["ui:scene-a"]);
     assert_eq!(plan.run[0].why, Why::DigestChanged);
     assert_eq!(left_names(&plan.past_budget), ["ui:scene-b"]);
+}
+
+#[test]
+fn a_rule_sample_runs_with_zero_history_and_budget_unless_its_check_is_known_to_fail() {
+    let sampled = |name: &str| GateCheck {
+        history: None,
+        rule_changed: true,
+        ..check(name, 0, 0, 0.001, 1.0)
+    };
+    let mut known = sampled("ui:known");
+    known.regression = Some(TicketId::new("reg.1").unwrap());
+    let plan = plan_for(&[sampled("ui:scene"), known], &none(), &gate(0.5, 0.0));
+    assert_eq!(names(&plan.run), ["ui:scene"]);
+    assert_eq!(plan.run[0].why, Why::RuleChanged);
+    assert_eq!(plan.known_failing.len(), 1);
 }
 
 /// A family whose `stage` keeps it out of the gate, such as one whose checks wait on a single

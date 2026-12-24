@@ -53,6 +53,7 @@ fn setup(os: Os) -> World {
             Arc::new(Listed {
                 location: None,
                 candidate_required: false,
+                rule_sample: false,
                 check: name("ui:scene-a"),
                 package: None,
                 target: None,
@@ -63,6 +64,7 @@ fn setup(os: Os) -> World {
             Arc::new(Listed {
                 location: None,
                 candidate_required: false,
+                rule_sample: false,
                 check: name("ui:scene-b"),
                 package: None,
                 target: None,

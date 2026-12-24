@@ -46,8 +46,7 @@ impl GatePaths {
         among.retain(|&(name, family)| {
             if family.gate_list_paths.is_empty()
                 || required.contains(name)
-                || changes.deleted_input_families.contains(name)
-                || !family.digest_gate_patterns(changes.paths).is_empty()
+                || changes.need_listing(name, family)
             {
                 return true;
             }

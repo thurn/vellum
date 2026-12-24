@@ -2572,6 +2572,19 @@ The fields:
   sample of that profile's checks. Its single `**` key for the allowances made a
   change that edited a profile and any allowance file force every check of that
   profile's windows, tens of thousands of checks per gate.
+- `rule_inputs` lists the files that hold the rules a `jsonl` family judges by,
+  for a family that applies the same rules to thousands of recorded cases. When a
+  change edits the code of one, its landing gate runs every listed check whose
+  list line says `"rule_sample": true`, outside the budget and the gate's CPU
+  limit, and builds what those checks need. Comments and `#[cfg(test)]` items do
+  not count as code. The daemon remembers the rules the sample passed under, as
+  it does the digests of forced checks, so a later gate of the same change runs
+  the sample again only when the rules differ. The gate of a release train's
+  repair leaves the sample to the train. The adapter lists the sample's checks
+  even when its stage would leave them out. Vellum's interface family sets it: a
+  check that has always passed scores too low for the gate to choose it, and on
+  2026-12-23 two new rules landed while recordings that already existed failed
+  them, which held a release train for 99 minutes.
 - `always = true` marks a family that blocks every landing its inputs touch. See
   [Where regression checks run](#where-regression-checks-run).
 - `always_when` narrows `always` to changes that touch one of its path patterns.
