@@ -6,6 +6,7 @@
 //! hand. If that opponent's speed is greater than each other player's speed, reduce that opponent's
 //! speed by 1. This effect can't reduce their speed below 1.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

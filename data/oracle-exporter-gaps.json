@@ -2339,5 +2339,17 @@
     "card": "Rediscover the Way",
     "scenario": "generated 13: reach chapter 1 on the battlefield",
     "gap": "XMage asks for a target when the chapter looks at the top three cards, and the script gives it none, so XMage stops with \"Missing TARGET def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thunderous Velocipede",
+    "scenario": "generated 28: activate ability 2 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage's test setup applies Thunderous Velocipede's replacement effect to creatures that start on the battlefield, so they begin with a +1/+1 counter that Vellum's setup does not give them."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Thunderous Velocipede",
+    "scenario": "generated 35: pay exactly for ability 2 on the battlefield",
+    "gap": "XMage's test setup applies Thunderous Velocipede's replacement effect to creatures that start on the battlefield, so they begin with a +1/+1 counter that Vellum's setup does not give them."
   }
 ]
