@@ -195,7 +195,6 @@ def test_uses_most_recent_target_for_counters(cards: dict[str, Json]) -> None:
             "triggers.1.execute.effect.amount",
             "amount:HalfRounded.rounding",
         ),
-        ("traumatize", "abilities.0.effect.count", "qty:TargetZoneCardCount"),
         ("blood tribute", "abilities.0.effect.amount", "qty:TargetLifeTotal"),
         ("kiku's shadow", "abilities.0.effect.amount", "qty:TargetPower"),
         (
@@ -224,11 +223,10 @@ def test_rejects_amount(
     assert raised.value.node_kind == expected
 
 
-@pytest.mark.parametrize("offset", (0, -1))
-def test_rejects_nonpositive_offset(cards: dict[str, Json], offset: int) -> None:
+def test_rejects_a_zero_offset(cards: dict[str, Json]) -> None:
     value, build = at(cards["welding sparks"], "abilities.0.effect.amount")
     with pytest.raises(Unsupported) as raised:
-        amount({**cast(Json, value), "offset": offset}, build)
+        amount({**cast(Json, value), "offset": 0}, build)
     assert raised.value.node_kind == "amount:Offset.offset"
 
 

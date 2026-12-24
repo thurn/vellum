@@ -18,7 +18,7 @@ from ..build import Build
 from ..node import Node, Unsupported
 from ..registry import QUANTITIES
 from ..targets import filter_of
-from . import b13_attcounts
+from . import b13_attcounts, b14_aggregate
 
 STATS: dict[str, str] = {
     "Power": "Stat::Power",
@@ -37,6 +37,8 @@ GRAVEYARDS: dict[str, str] = {
 def greatest(node: Node, build: Build) -> str:
     """`Aggregate`: "the greatest [power] among [objects]"."""
     function = node.take("function")
+    if function == "Sum":
+        return b14_aggregate.total(node, build)
     if function != "Max":
         raise Unsupported(
             f"qty.function: unsupported value {function!r}", "qty:Aggregate.function"

@@ -198,14 +198,25 @@ def variable(node: Node, build: Build) -> str:
 
 
 def hand_size(node: Node, build: Build) -> str:
-    """`qty:HandSize` has no player field, so only "your hand" is read."""
+    """`qty:HandSize` with no player field is "your hand". One with a player field is
+    another player's."""
+    if "player" in node.fields:
+        from .bridge.b14_aggregate import cards_of_player
+
+        return cards_of_player(node, build, "Hand", "qty:HandSize")
     if not YOUR_HAND.search(build.description):
         raise reject("qty:HandSize", "the wording does not name your hand")
     return "Amount::Count(&hand_of(&Players::You))"
 
 
 def graveyard_size(node: Node, build: Build) -> str:
-    """`qty:GraveyardSize` has no player field, so only "cards in your graveyard" is read."""
+    """`qty:GraveyardSize` with no player field is "cards in your graveyard". One with a
+    player field is another player's."""
+    if "player" in node.fields:
+        # Bridge modules import this one, so it imports them as a translation runs.
+        from .bridge.b14_aggregate import cards_of_player
+
+        return cards_of_player(node, build, "Graveyard", "qty:GraveyardSize")
     if not YOUR_GRAVEYARD.search(build.description):
         raise reject("qty:GraveyardSize", "the wording does not name your graveyard")
     return "Amount::Count(&graveyard_of(&Players::You))"
