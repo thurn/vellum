@@ -6,7 +6,7 @@
 //! `staging` about every 3 minutes, each holding its lease through a recheck. The join asked for
 //! the lease once, after its gate, and began again whenever it was busy or `staging` had moved.
 //! Now it ends a gate as soon as `staging` moves, then waits for the lease at the head of the
-//! queue, and gates again while holding it if it must ([`TipVerifier::join`]).
+//! queue, and gates again while holding it if it must (see `turn`).
 
 use ignite_core::ids::Commit;
 use ignite_core::protocol::hub::{TipState, TipVerified};
@@ -16,17 +16,12 @@ use ignite_core::tipround::shared::train::{
 };
 use ignite_core::traits::{Error, Push, Result};
 
-use super::watch::unless_ended;
+use super::turn::{NoTurn, StagingTurn, Turn};
 use super::{Claim, candidate, remote, require_running, send};
-use crate::land::lease::{HeldLease, acquire_ahead};
+use crate::land::lease::HeldLease;
 use crate::server::Context;
 use crate::steps;
 use crate::tip::{TipOutcome, TipVerifier, work};
-
-/// How long the join may hold the `staging` lease through its gate. Every landing waits for it,
-/// so it must end even when the gate does not. The checks that finished are cached for the next
-/// round, so a join that ran out of time has less to do then.
-const JOIN_TURN_S: f64 = 15.0 * 60.0;
 
 /// How long the join waits for the `staging` lease. A landing's turn lasts at most 15 minutes.
 const JOIN_WAIT_S: f64 = 20.0 * 60.0;
@@ -211,54 +206,25 @@ impl TipVerifier {
         if let Some(entry) = &response.effect {
             return claim.with_lease(ctx, |lease| self.observe_join(ctx, lease, &entry.intent));
         }
-        let base = ctx.git.tip(&repo.staging)?;
-        let gated = unless_ended(
-            "the join of staging with the shipped release",
-            |_| {
-                let moved = ctx.git.tip(&repo.staging).is_ok_and(|tip| tip != base);
-                (claim.is_lost() || moved).then_some(((), "staging or the train moved"))
-            },
-            || self.prepare_join(ctx, record, &base, response),
-        );
-        require_running()?;
+        let turn = StagingTurn {
+            ctx,
+            what: "the join of staging with the shipped release",
+            unwanted: |_| claim.is_lost().then_some(((), "the train moved")),
+        };
+        let gate = |base: &Commit| self.prepare_join(ctx, record, base, response);
+        let Ok(ahead) = turn.ahead(gate)? else {
+            return Ok(waiting());
+        };
         let holder = claim.with_lease(ctx, |lease| {
             Ok(format!("{}:reconcile:{}", ctx.machine, lease.serial))
         })?;
         let payload = serde_json::json!({"machine":ctx.machine, "commit":shipped,"class":"train"});
-        let Some(held) = acquire_ahead(ctx, &holder, &payload, JOIN_WAIT_S)? else {
-            return Ok(waiting());
-        };
-        let tip = ctx.git.tip(&repo.staging)?;
-        let (base, prepared) = match gated {
-            Ok(prepared) if tip == base => (base, prepared?),
-            _ => match self.prepare_join_in_turn(ctx, claim, record, &tip, response)? {
-                Some(prepared) => (tip, prepared),
-                None => return Ok(waiting()),
-            },
-        };
-        self.push_join(ctx, claim, record, &held, base, prepared)
-    }
-
-    /// [`Self::prepare_join`] while this round holds the `staging` lease, so no landing can move
-    /// the tip. `None` when it took longer than [`JOIN_TURN_S`] or the train lease was lost.
-    fn prepare_join_in_turn(
-        &self,
-        ctx: &Context,
-        claim: &Claim,
-        record: &Record,
-        base: &Commit,
-        response: &Response,
-    ) -> Result<Option<Prepared>> {
-        let began = ctx.clock.now();
-        unless_ended(
-            "the join of staging with the shipped release",
-            |_| {
-                let over = ctx.clock.now().seconds_since(began) >= JOIN_TURN_S;
-                (claim.is_lost() || over).then_some(((), "its turn is over"))
-            },
-            || self.prepare_join(ctx, record, base, response),
-        )
-        .map_or(Ok(None), |prepared| prepared.map(Some))
+        match turn.take(ahead, &holder, &payload, JOIN_WAIT_S, gate)? {
+            Ok(Turn { held, base, gated }) => {
+                self.push_join(ctx, claim, record, &held, base, gated)
+            }
+            Err(NoTurn::OutOfTime | NoTurn::Unwanted(())) => Ok(waiting()),
+        }
     }
 
     fn push_join(

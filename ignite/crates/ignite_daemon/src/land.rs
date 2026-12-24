@@ -84,6 +84,7 @@ mod timeline;
 mod train;
 mod tree;
 mod turn;
+pub(crate) use turn::LONGEST_TURN_S;
 pub(crate) mod turn_cores;
 mod undone;
 mod watch;

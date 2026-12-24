@@ -548,7 +548,7 @@ pub struct TipVerifier {
     /// The lease of a running train recovery. Each probe it makes checks the lease first.
     recovery: Option<Arc<train::Claim>>,
     train_conflicts: Option<train::ConflictStreak>,
-    propagate_races: Option<train::PropagateRaces>,
+    copy_overruns: Option<train::CopyOverruns>,
     /// The failures of a verifying train this machine has searched as a helper.
     searched: Option<train::Searched>,
     /// Backoff after a zero-run, zero-verdict train round on an unchanged head and repair state.
@@ -644,7 +644,7 @@ impl TipVerifier {
             train: None,
             recovery: None,
             train_conflicts: None,
-            propagate_races: None,
+            copy_overruns: None,
             searched: None,
             train_idle: None,
             train_spent: None,

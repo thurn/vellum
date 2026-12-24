@@ -5645,17 +5645,26 @@ After a repair lands on the train, the order is:
    machine runs one round at a time, so the copy uses only cores that no round
    of the train wants. If the push of a copy has begun, a host first finds out
    whether it arrived.
-3. The copy's gate ends as soon as its result is of no use: when `staging` moves
-   from the commit the copy was built on, or when the train needs that machine,
-   such as for a newer repair. `staging` moving counts as a lost race, and after
-   two in a row the repair gets an adaptation ticket. The train needing the
-   machine does not count, and the copy is gated again later.
-4. The train is promoted only when every platform has passed and each repair is
+3. The copy's gate ends when `staging` moves from the commit the copy was built
+   on. The copy then waits for the `staging` lease ahead of every queued landing,
+   for at most 15 minutes, the longest that a landing's turn may last. If the tip
+   is still the one it was gated on, it is pushed. Otherwise the copy is replayed
+   and gated again while it holds the lease, for at most 15 minutes, and then
+   pushed.
+4. When the train needs that machine, such as for a newer repair, the copy ends
+   its gate or its wait, gives back the lease if it holds it, and is tried again
+   later. The repair gets an adaptation ticket only for a conflict, a failed
+   gate, a check that cannot run, or two rounds in a row in which the wait or the
+   gate under the lease ran out of time.
+5. The train is promoted only when every platform has passed and each repair is
    on `staging` or has an adaptation ticket.
 
 Until 2026-12-23 the copy came first. Release train 32 took a repair at 10:11 AM
 Pacific, and its only verifier gated copies of it until about 10:35 AM, so the
-repaired head had no verdict for 24 minutes.
+repaired head had no verdict for 24 minutes. Until the same evening the copy
+asked for the lease once and got a ticket after losing two races to landings. A
+ticket of train 33 was still open 92 minutes after it was filed, although its
+patch applied and its gate passed, and the next train could not be cut.
 
 The hub queues each train fix for a gated cherry-pick onto current `staging`,
 once per source commit. It first proves whether an equivalent fix already
@@ -5665,7 +5674,7 @@ repair, with the checks that cover the conflicted files in place of the
 displaced catches: the tests of the packages that hold those files, the checks
 named after them, and up to 200 checks of each family that name one of them as
 an input. The next train verifies the rest. An adaptation filed because
-`staging` kept moving has no conflicted files to cover. One filed because the
+the copy ran out of time has no conflicted files to cover. One filed because the
 replay failed its gate passes the ordinary gate, since the fault can be in any
 check.
 
@@ -5796,14 +5805,15 @@ ancestry is missing, after accounting for every train-only commit. The join is
 gated against current `staging`, and its gate ends if `staging` moves. The join
 then waits for the `staging` lease ahead of every queued landing, and if the tip
 moved it gates again while it holds the lease, for at most 15 minutes, so no
-landing can move the tip a second time. Before this, landings moved `staging`
-during each gate of train 32's join on December 23, 2026. A conflict gets a P0
-owner and does not undo the shipment. No published branch is rewritten. A
-pending adaptation must resolve, or its work stay excluded, before that work
-ships again. The ledger credits delivery from the exclusions recorded with the
-observed promotion. A deferred change keeps its original receipt and earns
-credit once, when its verified replacement reaches `master`. A reconciliation
-merge is never counted as product work.
+landing can move the tip a second time. The copy of a repair takes the lease the
+same way (see step 3 above, under what happens after a repair lands). Before
+this, landings moved `staging` during each gate of train 32's join on December
+23, 2026. A conflict gets a P0 owner and does not undo the shipment. No
+published branch is rewritten. A pending adaptation must resolve, or its work
+stay excluded, before that work ships again. The ledger credits delivery from
+the exclusions recorded with the observed promotion. A deferred change keeps its
+original receipt and earns credit once, when its verified replacement reaches
+`master`. A reconciliation merge is never counted as product work.
 
 ### The freeze
 
