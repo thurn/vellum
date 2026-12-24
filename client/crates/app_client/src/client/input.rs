@@ -3,6 +3,7 @@
 //! the bug report.
 
 use glam::Vec2;
+use vellum_protocol::prompt::{ButtonId, Click};
 use vellum_protocol::protocol::{ObjectId, PlayerView, Side};
 
 use super::Client;
@@ -432,6 +433,22 @@ impl Client {
         {
             self.suppress_press();
             self.dismiss_menu();
+            return;
+        }
+        // A press away from the buttons beside a Room closes them, and nothing is spent.
+        if pointer.phase == PointerPhase::Down
+            && pointer.button == Button::Primary
+            && self.features.screen == Screen::Game
+            && self.features.sheet.is_none()
+            && self.features.layer_open
+            && point.flat.is_none()
+            && (self.features.prompts.answerable_prompt())
+                .is_some_and(game_hud::prompts::unlocks_beside)
+        {
+            self.suppress_press();
+            self.click(Click::Button {
+                button: ButtonId::Decline,
+            });
             return;
         }
         let table = self.features.sheet.is_none();

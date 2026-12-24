@@ -92,6 +92,16 @@
       "value": "#ff6a5e"
     },
     {
+      "name": "door-dim",
+      "kind": "color",
+      "value": "rgb(6 7 12 / 59%)"
+    },
+    {
+      "name": "keyhole",
+      "kind": "color",
+      "value": "rgb(244 238 224 / 92%)"
+    },
+    {
       "name": "button-height",
       "kind": "length",
       "value": "48px",
@@ -791,6 +801,12 @@
       "MENU_ROW_RADIUS": {
         "value": 4,
         "note": "The radius of the highlight behind a menu row."
+      },
+      "UNLOCK_WIDTH": {
+        "value": 168
+      },
+      "UNLOCK_HEIGHT": {
+        "value": 36
       },
       "PROTECTION_TIP_WIDTH": {
         "value": 240,
@@ -1768,6 +1784,30 @@
       "CHOOSER_PILE_STEP": {
         "value": 0.45,
         "note": "How far each picked copy in a pile lies from the one under it, as a share of a copy's width (sPb-ekv9d1c at 1:12:44.0)."
+      },
+      "ROOM_LEFT": {
+        "value": 0.073,
+        "note": "Where the left half of a Room begins on its card lying on its side, as a share of the long side."
+      },
+      "ROOM_RIGHT": {
+        "value": 0.529,
+        "note": "Where the right half begins."
+      },
+      "ROOM_ACROSS": {
+        "value": 0.443,
+        "note": "How wide each half is, as a share of the long side."
+      },
+      "ROOM_TOP": {
+        "value": 0.04,
+        "note": "Where both halves begin, as a share of the short side."
+      },
+      "ROOM_DOWN": {
+        "value": 0.92,
+        "note": "How tall both halves are, as a share of the short side."
+      },
+      "KEYHOLE_MIDDLE": {
+        "value": 0.37,
+        "note": "How much of a half's height lies over the middle of its keyhole."
       },
       "DIVIDE_SHARE_ANCHOR_X": {
         "value": 0.25,

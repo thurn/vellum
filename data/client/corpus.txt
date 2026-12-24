@@ -6734,6 +6734,10 @@ rolling-thunder/splits-four-damage-among-three-targets
 rolling-thunder/splits-four-damage-among-three-targets-0
 rolling-thunder/splits-four-damage-among-three-targets-ask-2
 rolling-thunder/splits-four-damage-among-three-targets-ask-6
+room-cast
+room-locked
+room-one-door
+room-opponent
 rubinia-soulsinger/bounced
 rubinia-soulsinger/kept-tapped-holds-the-creature-until-it-untaps
 rubinia-soulsinger/kept-tapped-keeps-the-creature

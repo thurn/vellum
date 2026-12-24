@@ -2,7 +2,7 @@
 //! that distinguish each case in the timing data.
 
 use super::*;
-use crate::protocol::ExileCastKind;
+use crate::protocol::{DoorSide, ExileCastKind};
 
 #[allow(clippy::too_many_lines)] // One act per case.
 pub(super) fn individual_acts() -> BTreeSet<String> {
@@ -78,6 +78,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
         stream,
         amount: 1,
         object: None,
+        door: None,
     };
     let life = |life| Act::Count {
         tally: Tally::Life { player: you, life },
@@ -622,6 +623,26 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
                 own_number: 1,
                 active: them,
                 step: TurnStep::Upkeep,
+            }),
+            &table,
+            vec![],
+        ),
+        (
+            "door unlocked",
+            set(Fact::Door {
+                object: card(1, ZoneName::Battlefield, Side::YOU),
+                door: DoorSide::Left,
+                unlocked: true,
+            }),
+            &table,
+            vec![],
+        ),
+        (
+            "door locked",
+            set(Fact::Door {
+                object: card(1, ZoneName::Battlefield, Side::YOU),
+                door: DoorSide::Left,
+                unlocked: false,
             }),
             &table,
             vec![],

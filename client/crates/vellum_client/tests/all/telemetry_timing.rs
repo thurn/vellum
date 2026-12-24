@@ -95,7 +95,7 @@ fn frame_with(name: &str) -> Frame {
         state: StateBits::default(),
         face: None,
         count: 0,
-        annotations: [NameRef::default(); 2],
+        annotations: Default::default(),
     });
     frame
 }

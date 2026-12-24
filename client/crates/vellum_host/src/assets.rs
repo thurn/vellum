@@ -13,7 +13,7 @@ use std::time::Duration;
 use app_client::settings::Locale;
 use app_client::{Client, FontError, Input};
 use game_hud::art::{self, orb};
-use game_table::faces::{AdventureBox as ListedAdventureBox, FaceList, PrintedText};
+use game_table::faces::{AdventureBox as ListedAdventureBox, FaceList};
 use kit_base::atlas::{AssetReady, FaceId, FaceSize, GlyphKey};
 use kit_base::data::{
     Data,
@@ -27,12 +27,13 @@ use sha2::{Digest, Sha256};
 use vellum_art::{ArtCache, Origins};
 use vellum_assets::glyphs::{GlyphWorker, IconSet, prepare_latin};
 use vellum_assets::{
-    AdventureBox, AdventureFace, Config, FULL_LAYERS, FaceText, Format, Full, MatchFace,
-    MatchFaces, Placeholders, Plate, PlateKind, Prepared, Preparer, default_workers,
+    AdventureBox, AdventureFace, Config, FULL_LAYERS, Format, Full, MatchFace, MatchFaces,
+    Placeholders, Plate, PlateKind, Prepared, Preparer, default_workers,
 };
 use vellum_render::Renderer;
 
 use crate::cache_maintenance::CacheMaintenance;
+use crate::face_text::{face_text, room_face};
 use crate::frames::When;
 use crate::language_table::{LanguageTable, open_language_table};
 
@@ -141,23 +142,12 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
                 .with_title(face.title.clone())
                 .with_adventure(adventure)
                 .with_half(face.half)
+                .with_room(face.room.as_ref().map(room_face))
                 .with_mode(face.mode.clone())
                 .with_declared_x(face.declared_x)
         })
         .collect();
     MatchFaces { faces }
-}
-
-fn face_text(text: &PrintedText) -> FaceText {
-    FaceText {
-        mana_cost: text.mana_cost.clone(),
-        type_line: text.type_line.clone(),
-        rules: text.rules.clone(),
-        power: text.power.clone(),
-        toughness: text.toughness.clone(),
-        loyalty: text.loyalty.clone(),
-        token: text.token,
-    }
 }
 
 /// The name each face of `list` is looked up by, in [`FaceId`] order: what the workers draw

@@ -72,13 +72,17 @@ pub fn inset_over(mut pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<
 }
 
 /// How far the middle of pixel `at` lies from `from` to `to`.
-fn share(at: usize, from: usize, to: usize) -> f32 {
+pub(super) fn share(at: usize, from: usize, to: usize) -> f32 {
     ((at - from) as f32 + 0.5) / (to - from) as f32
 }
 
 /// The color of `pixels`, `width` by `height`, at the point `(x, y)`, between the four pixels
 /// around it.
-fn sample(pixels: &[u8], (width, height): (usize, usize), (x, y): (f32, f32)) -> [u8; 3] {
+pub(super) fn sample(
+    pixels: &[u8],
+    (width, height): (usize, usize),
+    (x, y): (f32, f32),
+) -> [u8; 3] {
     let (x, y) = ((x - 0.5).max(0.0), (y - 0.5).max(0.0));
     let (column, row) = ((x as usize).min(width - 1), (y as usize).min(height - 1));
     let (right, below) = ((column + 1).min(width - 1), (row + 1).min(height - 1));

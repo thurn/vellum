@@ -1,7 +1,8 @@
 //! The game vocabulary used by frame probes.
 
 use game_table::table::labels::{
-    ABILITY_ROLE, COPY_NOTE, FACE_NOTE, LOADING, OVERLAPPED, PHASED_OUT, PICKED, TAPPED,
+    ABILITY_ROLE, COPY_NOTE, FACE_NOTE, LEFT_LOCKED, LOADING, OVERLAPPED, PHASED_OUT, PICKED,
+    RIGHT_LOCKED, TAPPED,
 };
 use kit_frame::frame::Labels;
 
@@ -15,6 +16,8 @@ pub const GAME_LABELS: Labels = {
     labels.count = Some("pile");
     labels.annotations[COPY_NOTE] = Some("copy");
     labels.annotations[FACE_NOTE] = Some("note");
+    labels.annotations[LEFT_LOCKED] = Some("locked");
+    labels.annotations[RIGHT_LOCKED] = Some("locked");
     labels.roles = &[ABILITY_ROLE];
     labels
 };

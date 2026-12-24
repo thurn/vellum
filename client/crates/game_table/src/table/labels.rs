@@ -19,3 +19,6 @@ pub const LOADING: u32 = 1 << 23;
 
 pub const COPY_NOTE: usize = 0;
 pub const FACE_NOTE: usize = 1;
+/// The names of the locked halves of a Room.
+pub const LEFT_LOCKED: usize = 2;
+pub const RIGHT_LOCKED: usize = 3;

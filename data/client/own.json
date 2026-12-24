@@ -19,6 +19,19 @@
     "backing": [4, 8, 14, 215],
     "backing_size": 3.4
   },
+  "doors": {
+    "left": [0.0, -0.205],
+    "right": [0.0, 0.25],
+    "size": [0.93, 0.443],
+    "radius": 0.03,
+    "dim": [6, 7, 12, 150],
+    "keyhole": 0.5,
+    "keyhole_at": -0.13,
+    "keyhole_tint": [244, 238, 224, 235],
+    "fade_ms": 300,
+    "light": [255, 250, 236, 235],
+    "glow": 1.9
+  },
   "away": {
     "reach": 0.92,
     "inner": 1.0,

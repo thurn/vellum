@@ -6,10 +6,10 @@ use kit_base::atlas::artwork::{Artwork, Fill, Outline, PAWPRINT as PAWPRINT_PATH
 use crate::widgets::icons::{
     ACCESSIBILITY, AMETHYST, BOOK, BUG, BUTTON_SIDE, CARDS, CARET_RIGHT, CARET_SIDE, CHAIN, CHIP,
     CLOSE, CROWN, D20, D20_SIDE, EARTHBEND, EXHAUST, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR,
-    GLINT, GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS,
-    PASS_ON, PAWPRINT, PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS,
-    SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP,
-    WHOLE, WRENCH,
+    GLINT, GLOBE, INFO, KEYBOARD, KEYHOLE, KEYHOLE_SIDE, LINK, LOCK, LOCK_SIDE, LOG, MENU, MINUS,
+    MONITOR, MONSTROUS, PASS_ON, PAWPRINT, PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED,
+    SCROLL_ARROWS, SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO,
+    VOLUME, WARP, WHOLE, WRENCH,
 };
 
 /// The view box of the web's 24-unit icons.
@@ -210,7 +210,20 @@ const SYMBOLS: [Artwork; 2] = [
     ),
 ];
 
-const LAST: [Artwork; SYMBOLS.len() + super::speed::ALL.len()] = join(&SYMBOLS, &super::speed::ALL);
+const LAST: [Artwork; SYMBOLS.len() + super::speed::ALL.len() + KEYHOLES.len()] = join(
+    &join::<{ SYMBOLS.len() + super::speed::ALL.len() }>(&SYMBOLS, &super::speed::ALL),
+    &KEYHOLES,
+);
+
+const KEYHOLES: [Artwork; 1] = [
+    // The keyhole over a locked half of a Room (`table::doors`): a round hole over a flared slot.
+    Artwork {
+        icon: KEYHOLE,
+        size: KEYHOLE_SIDE,
+        view: BOX_16,
+        shapes: &[filled("M6.1 8.4 A3.9 3.9 0 1 1 9.9 8.4 L11.6 15 H4.4 Z")],
+    },
+];
 
 /// The widgets' icons before the corner badges of [`super::corner`], in ID order.
 const WIDGETS: [Artwork; 70] = [

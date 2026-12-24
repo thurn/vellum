@@ -17,6 +17,7 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
         to,
         stream,
         amount,
+        door,
         ..
     } = step.act
     else {
@@ -27,6 +28,7 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
             flow: Flow::Stream(*stream),
             from: *from,
             to: *to,
+            door: *door,
             amount: u32::try_from(*amount).unwrap_or(u32::MAX),
             over: step.own,
             curve: step.curve,

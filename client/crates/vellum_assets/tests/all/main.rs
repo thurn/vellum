@@ -7,6 +7,7 @@ mod test_scans;
 
 mod cache_cap;
 mod card_glyph_coverage;
+mod doors;
 mod faces;
 mod frame;
 mod gift_line;

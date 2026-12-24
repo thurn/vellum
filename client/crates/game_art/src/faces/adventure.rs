@@ -11,7 +11,7 @@ use kit_ui::input::FaceId;
 use vellum_protocol::card_records::CardEntry;
 use vellum_protocol::protocol::ObjectView;
 
-use super::{FaceList, ListedFace, PrintedText, name_hash, printed_text};
+use super::{FaceList, ListedFace, PrintedText, printed_text};
 
 /// Which box of an Adventure card's combined frame a [`ListedFace`] represents.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,14 +121,9 @@ impl FaceList {
                 declared_x: None,
                 adventure: entry_adventure(entry, token, AdventureBox::Adventure),
                 half: false,
+                room: None,
             });
-            let hash = name_hash(&adventure.name);
-            let search = self.by_name.binary_search_by(|(other_hash, other, _)| {
-                (*other_hash, other.as_str()).cmp(&(hash, adventure.name.as_str()))
-            });
-            if let Err(at) = search {
-                self.by_name.insert(at, (hash, adventure.name.clone(), id));
-            }
+            self.name_face(&adventure.name, id);
             id
         });
 

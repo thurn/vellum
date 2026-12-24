@@ -261,13 +261,14 @@ pub fn reposed(object: &ObjectView, pose: Pose, card: Card) -> Pose {
     }
 }
 
-/// Whether a permanent lies a quarter turn from upright: a tapped one, or a battle, which is
-/// printed landscape. MTG Arena lays an untapped battle landscape, as wide as a card is tall
+/// Whether a permanent lies a quarter turn from upright: a tapped one, or a battle or a Room,
+/// whose cards are read lying on their side. MTG Arena lays an untapped battle landscape, as wide as a card is tall
 /// (`2VW6ZzmS8U4` 24:21.0, 33:47.0). A tapped battle turns a quarter turn from there, back
-/// upright, so tapping it still shows.
+/// upright, so tapping it still shows. An untapped Room lies so that its left half is at the left
+/// (`0f6xcsv1cA8` 17:09), and tapping it stands it upright too.
 #[must_use]
 pub fn sideways(object: &ObjectView) -> bool {
-    object.tapped != object.is_battle()
+    object.tapped != (object.is_battle() || object.doors.is_some())
 }
 
 /// Whether the viewer sees a card's face: a face-up card whose name they know.

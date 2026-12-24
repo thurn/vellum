@@ -109,9 +109,13 @@ pub const CHEVRON_SIDE: u16 = 34;
 pub const SMALL_CHEVRON_SIDE: u16 = 16;
 /// The spiked wheel of a spur, the corner badge of a plotted card (`table::badges`).
 pub const PLOT: IconId = IconId(83);
+/// A keyhole, over each locked half of a Room (`table::doors`).
+pub const KEYHOLE: IconId = IconId(84);
+/// The atlas size of [`KEYHOLE`], in logical points: it stands half as tall as its card.
+pub const KEYHOLE_SIDE: u16 = 64;
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = PLOT.0 + 1;
+const PAD_FIRST: u16 = KEYHOLE.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 
@@ -243,6 +247,8 @@ pub const fn atlas_size(icon: IconId) -> u16 {
         FULL_CONTROL_SIDE
     } else if icon.0 == D20.0 {
         D20_SIDE
+    } else if icon.0 == KEYHOLE.0 {
+        KEYHOLE_SIDE
     } else if icon.0 == CARET_RIGHT.0 {
         CARET_SIDE
     } else if icon.0 >= SPEED_UP.0 && icon.0 <= SPEED_DOWN_OUTLINED.0 {

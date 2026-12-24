@@ -32,7 +32,7 @@ pub(super) fn card_layers<'a>(
         && stack_x.is_none()
         && let Some(name) = shown.printed_name()
     {
-        let id = faces.list().find(name);
+        let id = faces.list().find_in(shown.zone, name);
         return CardLayers {
             listed: id.and_then(|id| faces.list().get(id)),
             board: id.and_then(|id| faces.board_layer_of(id)),

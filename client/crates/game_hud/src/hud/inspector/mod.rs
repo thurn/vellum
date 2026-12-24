@@ -13,7 +13,9 @@ use vellum_protocol::DecisionId;
 use vellum_protocol::prompt::{PromptView, Purpose};
 use vellum_protocol::protocol::{ObjectId, PlayerView, RefusalView, Refused, Side, ZoneName};
 
+mod doors;
 mod exhaust;
+mod face;
 mod permission;
 mod place;
 mod station;

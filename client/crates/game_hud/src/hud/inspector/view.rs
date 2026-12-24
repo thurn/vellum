@@ -23,13 +23,17 @@ use vellum_protocol::protocol::{
     PlayerView, RefusalView, Side as SeatSide, StackItem, ZoneName,
 };
 
-use game_table::{faces::FaceList, profiles::Profile, table::HudAnchor};
+use game_table::{
+    faces::{FaceList, RoomFace},
+    profiles::Profile,
+    table::HudAnchor,
+};
 use kit_base::data::Card;
 use kit_base::data::profiles::Inspector;
 use kit_base::tokens::{color, size, space, type_style};
 use kit_frame::frame::Role;
-use kit_ui::element::{Align, Direction, Element, Shown, column, floats, row, text};
-use kit_ui::input::{FaceId, FaceSize, Rect};
+use kit_ui::element::{Align, Direction, Element, column, floats, row, text};
+use kit_ui::input::{FaceId, Rect};
 use kit_ui::layout::{FloatLook, Layer};
 use kit_ui::widgets::tip_label;
 
@@ -146,12 +150,12 @@ const RADIUS: f32 = size::INSPECTOR_RADIUS;
 
 /// The card details and geometry used to build the inspector.
 pub struct CardInputs<'a> {
-    inspected: &'a Inspected,
-    object: &'a ObjectView,
+    pub(super) inspected: &'a Inspected,
+    pub(super) object: &'a ObjectView,
     name: &'a str,
-    data: Inspector,
+    pub(super) data: Inspector,
     area: Rect,
-    card: Card,
+    pub(super) card: Card,
     taken: bool,
     log_toggle: Option<Rect>,
     extra_height: f32,
@@ -165,6 +169,8 @@ pub struct CardInputs<'a> {
     infinity: Vec<&'a str>,
     /// The printed rules text of a face-up permanent.
     rules: Option<&'a str>,
+    /// The face is the whole of a Room, which is read lying on its side.
+    pub(super) room: bool,
     words: &'a Words,
 }
 
@@ -196,7 +202,7 @@ impl<'a> CardInputs<'a> {
             .objects
             .iter()
             .find(|object| object.slot == inspected.slot)?;
-        let name = object.name.as_deref()?;
+        let name = object.printed_name()?;
         let costs = view.stack_with_resolving().find_map(|item| match item {
             StackItem::Spell { slot, paid, .. } if *slot == object.slot => {
                 let printed_cost = faces
@@ -236,7 +242,13 @@ impl<'a> CardInputs<'a> {
             .collect();
         let data = profile.data().table.inspector?;
         let area = profile.slot(SlotName::Inspector)?.rect;
-        let card = profile.card();
+        let room = (faces.get(inspected.face))
+            .is_some_and(|face| matches!(face.room, Some(RoomFace::Whole(_))));
+        let card = if room {
+            super::doors::lying(profile.card())
+        } else {
+            profile.card()
+        };
         let taken = !view.stack.is_empty() || !inspected.targets.is_empty();
         // The log toggle can appear in the same frame as the inspector, before it has a box in
         // the previous frame. Reserve its profile position even on that first frame.
@@ -276,6 +288,7 @@ impl<'a> CardInputs<'a> {
             transformed_from,
             infinity,
             rules,
+            room,
             words,
         })
     }
@@ -373,16 +386,6 @@ fn fixed_rects(controls: &[Rect], log_toggle: Option<Rect>) -> Vec<Rect> {
     fixed
 }
 
-fn face_box(face: FaceId, name: &str, inner: f32, card: Card) -> Element {
-    Element {
-        shows: Some(Shown::Face(face, FaceSize::Full)),
-        ..Element::new(Role::Region)
-    }
-    .name(name)
-    .width(inner)
-    .height(inner * card.height / card.width)
-}
-
 /// The note under a card of the viewer's library that the opponent cannot see
 /// (`ObjectView::private`), in Arena's words beside a hovered card of a private look
 /// (yvNZVakbnrQ 34:30.5, 19:37.5): a heading over a dim line, as a condition's progress is.
@@ -455,11 +458,7 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
     let (inspected, name, place, data) = (input.inspected, input.name, input.place, input.data);
     let pad = data.pad / (data.stage_height / input.area.height);
     let inner = place.panel_width - 2.0 * pad;
-    let face = face_box(inspected.face, "face", inner, input.card).children(super::exhaust::badge(
-        input.object,
-        inner,
-        data,
-    ));
+    let face = super::face::card(input, inner);
     let progress = input.object.condition_progress.iter().map(|fact| {
         column()
             .gap(space::S)
@@ -535,7 +534,12 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
                     .color(color::TEXT)
                     .max_width(inner),
             )
-            .child(face_box(other_face, "original face", inner, input.card));
+            .child(super::face::upright(
+                other_face,
+                "original face",
+                inner,
+                input.card,
+            ));
         let (first, second) = if place.on_left {
             (original, panel)
         } else {

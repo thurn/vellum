@@ -13,7 +13,7 @@
 use super::build::Builder;
 use super::hear::Cause;
 use super::{Act, Stream, Subject, Tally};
-use crate::protocol::{Mana, ManaPool, ObjectId, Side, StackItem};
+use crate::protocol::{DoorSide, GameEvent, Mana, ManaPool, ObjectId, Side, StackItem};
 
 const COLORS: [Mana; 6] = [
     Mana::White,
@@ -81,7 +81,9 @@ impl Builder<'_> {
             fire: burning.is_some(),
         };
         let to = match said {
-            Cause::Object { entry, .. } => entry.filter(|&entry| self.stacked(entry)),
+            Cause::Object { entry, .. } => entry
+                .filter(|&entry| self.stacked(entry))
+                .or_else(|| self.unlocking.map(|(slot, _)| Subject::Object { slot })),
             _ => None,
         };
         // If this source made more than the spell or ability could use, show the surplus
@@ -146,6 +148,9 @@ impl Builder<'_> {
         amount: u64,
         cause: Option<Subject>,
     ) {
+        let door = self
+            .unlocking
+            .and_then(|(slot, door)| (to == Subject::Object { slot }).then_some(door));
         self.emit(
             Act::Streak {
                 from,
@@ -153,6 +158,7 @@ impl Builder<'_> {
                 stream,
                 amount,
                 object: None,
+                door,
             },
             cause,
         );
@@ -178,5 +184,56 @@ impl Builder<'_> {
             let tally = Tally::Pool { player, mana };
             self.emit(Act::Count { tally }, cause);
         }
+    }
+
+    /// Whether what `player`'s pool lost since the view before goes into what they now pay
+    /// for: the first of theirs in a script, with no step ending in it to empty the pool
+    /// ([CR 500.5](https://yawgatog.com/resources/magic-rules/#R5005): "As a step or phase
+    /// ends ... any unspent mana left in a player's mana pool empties"). The engine has no
+    /// event for mana spent.
+    pub(super) fn drains(&mut self, player: Side) -> bool {
+        let drains = !self.empties && !self.drained.contains(&player);
+        if drains {
+            self.drained.push(player);
+        }
+        drains
+    }
+
+    /// The door that the mana of event `i` unlocks: the first one that a player unlocks later in
+    /// the same step of the turn. Unlocking is a special action, so no stack entry says what the
+    /// mana is for ([CR 116.2m](https://yawgatog.com/resources/magic-rules/#R1162m): "A player
+    /// can take this action any time they have priority and the stack is empty during a main
+    /// phase of their turn.").
+    pub(super) fn paid_door(&self, i: usize) -> Option<(ObjectId, DoorSide)> {
+        (self.events.iter().zip(&self.causes))
+            .skip(i + 1)
+            .take_while(|(event, _)| !matches!(event, GameEvent::StepBegins { .. }))
+            .find_map(|(event, by)| match (event, by) {
+                (
+                    &GameEvent::DoorChanged {
+                        slot,
+                        door,
+                        unlocked: true,
+                    },
+                    Cause::Player { .. },
+                ) => Some((slot, door)),
+                _ => None,
+            })
+    }
+
+    /// What a player spent from their pool to unlock a door goes into its half.
+    pub(super) fn pay_for_door(
+        &mut self,
+        said: Cause,
+        (slot, door): (ObjectId, DoorSide),
+        unlocked: bool,
+    ) {
+        if let (true, Cause::Player { player, .. }) = (unlocked, said)
+            && self.drains(player)
+        {
+            self.unlocking = Some((slot, door));
+            self.drain(player, Subject::Object { slot }, said.subject());
+        }
+        self.unlocking = None;
     }
 }

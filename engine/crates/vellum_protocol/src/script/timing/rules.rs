@@ -50,6 +50,7 @@ fn streak(from: Option<Subject>, to: Subject, stream: Stream) -> Act {
         stream,
         amount: 1,
         object: None,
+        door: None,
     }
 }
 

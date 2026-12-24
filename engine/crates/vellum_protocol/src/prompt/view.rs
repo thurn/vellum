@@ -250,6 +250,9 @@ pub enum ButtonKind {
     Mulligan,
     /// Takes the shared-deck game's free mulligan.
     FreeMulligan,
+    /// Unlocks a door of a Room on the battlefield. Where every way to use the Room is one, the
+    /// buttons stand beside it on the table, not on a chooser over it.
+    Unlock,
     /// Any other button.
     #[default]
     Other,

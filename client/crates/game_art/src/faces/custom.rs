@@ -86,6 +86,7 @@ impl FaceList {
         let Some(printed) = self.faces.get(usize::from(source.0)).cloned() else {
             return false;
         };
+        let room = (printed.room.as_ref()).map(|room| room.of_ability(rules));
         self.faces.push(ListedFace {
             image: printed.image,
             names: Vec::new(),
@@ -109,6 +110,7 @@ impl FaceList {
             declared_x: None,
             adventure: None,
             half: false,
+            room,
         });
         self.custom_plates.push(CustomPlate {
             source,

@@ -389,6 +389,11 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
         Act::Set { fact } => match fact {
             Fact::Turn { .. } => Some("step begins"),
             Fact::Library { .. } | Fact::ShuffledLibrary { .. } => Some("library shuffled"),
+            Fact::Door { unlocked, .. } => Some(if *unlocked {
+                "door unlocked"
+            } else {
+                "door locked"
+            }),
             _ => None,
         },
         // The session's lifts have no tray: only the web stage's own steps of the cards a

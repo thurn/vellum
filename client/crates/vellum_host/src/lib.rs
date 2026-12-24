@@ -22,6 +22,7 @@ mod display;
 mod drive;
 #[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
 mod events;
+mod face_text;
 mod feed;
 #[cfg(all(feature = "winit", not(any(target_os = "ios", target_os = "android"))))]
 pub mod focus;

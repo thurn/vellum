@@ -5,18 +5,48 @@
 use vellum_card_names::names::{
     AANGS_ICEBERG, ABHORRENT_OCULUS, ATRAXA_GRAND_UNIFIER, BEZA_THE_BOUNDING_SPRING, BLOOD_ARTIST,
     BRAINSTORM, COUNTERSPELL, CURRENCY_CONVERTER, DAMN, DAZE, ELITE_SPELLBINDER, FORCE_OF_WILL,
-    FOREST, GOLD_MYR, GRIZZLY_BEARS, HOGAAK_ARISEN_NECROPOLIS, ISLAND, JACE_THE_MIND_SCULPTOR,
-    JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT,
-    MANA_DRAIN, OMNISCIENCE, OUST, OVERLORD_OF_THE_MISTMOORS, PLAINS, PRISMATIC_ENDING,
-    REMOTE_ISLE, REPRIEVE, REVERSE_ENGINEER, SINK_INTO_STUPOR, SNAPCASTER_MAGE, STOCK_UP,
-    STORMCHASERS_TALENT, SWAMP, SWIFT_RECONFIGURATION, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER,
-    THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TRINKET_MAGE, TROLL_OF_KHAZAD_DUM, TUNDRA,
+    FOREST, GOLD_MYR, GRAND_ENTRYWAY, GRAND_ENTRYWAY_ELEGANT_ROTUNDA, GRIZZLY_BEARS,
+    HOGAAK_ARISEN_NECROPOLIS, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY,
+    JACE_WIELDER_OF_MYSTERIES, LIGHTNING_BOLT, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN,
+    MOUNTAIN, OMNISCIENCE, OUST, OVERLORD_OF_THE_MISTMOORS, PLAINS, PRISMATIC_ENDING, REMOTE_ISLE,
+    REPRIEVE, REVERSE_ENGINEER, SINK_INTO_STUPOR, SNAPCASTER_MAGE, STOCK_UP, STORMCHASERS_TALENT,
+    SWAMP, SWIFT_RECONFIGURATION, THE_WANDERING_EMPEROR, THIEVING_SKYDIVER, THIRST_FOR_DISCOVERY,
+    THUNDERTRAP_TRAINER, TRINKET_MAGE, TROLL_OF_KHAZAD_DUM, TUNDRA,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Seat, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
 use super::shorthand::{ISLAND_, LANDS, PLAINS_, cast_with_option, choose, play_land};
+
+/// A Room with these doors unlocked.
+const fn room(left: bool, right: bool) -> Permanent {
+    Permanent::new(GRAND_ENTRYWAY_ELEGANT_ROTUNDA).doors(left, right)
+}
+
+/// The permanents of the player with a Room: the Room with these doors unlocked, a creature that
+/// Elegant Rotunda's ability can target, and five Plains, which pay for either door.
+const ONE_DOOR: &[Permanent] = &with_room(room(true, false));
+const LOCKED: &[Permanent] = &with_room(room(false, false));
+const fn with_room(room: Permanent) -> [Permanent; 7] {
+    let bears = Permanent::new(GRIZZLY_BEARS);
+    [bears, room, PLAINS_, PLAINS_, PLAINS_, PLAINS_, PLAINS_]
+}
+
+/// `player`'s main phase with a Room on the table, and `other` across it.
+const fn rooms(
+    name: &'static str,
+    (player, permanents): (Seat, &'static [Permanent]),
+    other: Seat,
+) -> Scenario {
+    Scenario::new(name)
+        .at(3, player, TurnStep::PrecombatMain)
+        .permanents(player, permanents)
+        .battlefield(other, &[MOUNTAIN, GRIZZLY_BEARS])
+        .hand(other, &[LIGHTNING_BOLT])
+        .library(P0, LANDS)
+        .library(P1, LANDS)
+}
 
 /// The permanents of [`pick`], by player.
 const PICKERS: &[Permanent] = &[
@@ -525,6 +555,15 @@ pub(super) const SHAPES: &[Scenario] = &[
     ]),
     // The fixtures' clicks play these.
     pick("shape-pick"),
+    rooms("room-one-door", (P0, ONE_DOOR), P1),
+    rooms("room-locked", (P0, LOCKED), P1),
+    rooms("room-cast", (P0, ONE_DOOR), P1).hand(P0, &[GRAND_ENTRYWAY_ELEGANT_ROTUNDA]),
+    // The opponent unlocks the left door of a Room with both locked.
+    rooms("room-opponent", (P1, LOCKED), P0).actions(&[Action::Unlock {
+        player: P1,
+        card: GRAND_ENTRYWAY_ELEGANT_ROTUNDA,
+        door: GRAND_ENTRYWAY,
+    }]),
     Scenario::new("reveal-by-type")
         .at(3, P0, TurnStep::PrecombatMain)
         .hand(P0, &[ATRAXA_GRAND_UNIFIER])

@@ -108,6 +108,7 @@ fn mana(from: Option<Subject>) -> Streaked {
         },
         amount: 1,
         object: None,
+        door: None,
     };
     play(vec![act], vec![streak_timing("mana")], |_| {})
 }
@@ -124,6 +125,7 @@ fn damage() -> Streaked {
         stream: Stream::Damage,
         amount: 2,
         object: Some(record),
+        door: None,
     };
     play(vec![act], vec![streak_timing("damage")], move |view| {
         let slot = usize::from(marked.slot.0);
@@ -279,6 +281,7 @@ fn a_streak_with_no_source_on_the_table_is_not_drawn() {
         },
         amount: 1,
         object: None,
+        door: None,
     };
     let mut streaked = play(vec![act], vec![streak_timing("mana")], |_| {});
     let (from, to) = streaked.step(0);
@@ -322,6 +325,7 @@ fn a_streak_to_a_card_in_flight_lands_on_it_where_it_is() {
             },
             amount: 1,
             object: None,
+            door: None,
         },
     ];
     let timings = vec![

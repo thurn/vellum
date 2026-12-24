@@ -244,6 +244,7 @@ pub struct Own {
     pub sickness_smoke: SicknessSmoke,
     pub art_loading: ArtLoading,
     pub coin: OwnIcon,
+    pub doors: Doors,
     pub away: AwayHalo,
     /// How far the purple outline (`color::AWAY_OUTLINE`) round a card shown away from its
     /// zone stands past the card's edge, in card widths.
@@ -475,6 +476,42 @@ pub struct SicknessSmoke {
     /// Seconds per breath of the Baseline halos.
     #[serde(deserialize_with = "positive")]
     pub period_s: f32,
+}
+
+/// The marks over the halves of a Room (`own.json`'s `doors`). Lengths are shares of the card's
+/// width, x to the right and y up from the middle of the scan as it lies upright, where the half
+/// with the right door is the upper one.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Doors {
+    /// The middles of the halves with the left and the right door, as shares of the card's width
+    /// and height.
+    #[serde(deserialize_with = "vector")]
+    pub left: Vec2,
+    #[serde(deserialize_with = "vector")]
+    pub right: Vec2,
+    /// A half's size, as shares of the card's width and height.
+    #[serde(deserialize_with = "vector")]
+    pub size: Vec2,
+    /// The corner radius of a half's dimming.
+    #[serde(deserialize_with = "nonnegative")]
+    pub radius: f32,
+    /// The color laid over a locked half.
+    pub dim: [u8; 4],
+    /// The keyhole's side, and how far right of the half's middle it stands. Once the card lies on
+    /// its side, right on the scan is down, so a negative number raises it over the art.
+    #[serde(deserialize_with = "positive")]
+    pub keyhole: f32,
+    pub keyhole_at: f32,
+    pub keyhole_tint: [u8; 4],
+    /// How long a door takes to change. The `set` verb's `door unlocked` and `door locked` cases
+    /// in `data/ui-conventions.json` hold the script for as long.
+    #[serde(deserialize_with = "positive")]
+    pub fade_ms: f32,
+    /// The light on a half as its door is unlocked, and its glow's size in halves.
+    pub light: [u8; 4],
+    #[serde(deserialize_with = "positive")]
+    pub glow: f32,
 }
 
 /// The marks over the art box of a card whose scan has not arrived yet (`own.json`'s

@@ -11,7 +11,7 @@ use kit_ui::widgets::amethyst::{Card, preferences};
 use kit_ui::widgets::{IconId, icons};
 use vellum_messages::Msg;
 
-const CHROME_ICONS: [(&str, IconId); 25] = [
+const CHROME_ICONS: [(&str, IconId); 26] = [
     ("Amethyst", icons::AMETHYST),
     ("Wrench", icons::WRENCH),
     ("Gear", icons::GEAR),
@@ -37,6 +37,7 @@ const CHROME_ICONS: [(&str, IconId); 25] = [
     ("Glint", icons::GLINT),
     ("Scroll", icons::SCROLL_ARROWS),
     ("Pawprint", icons::PAWPRINT),
+    ("Keyhole", icons::KEYHOLE),
 ];
 
 const SECTION_ICONS: [(&str, IconId); 6] = [

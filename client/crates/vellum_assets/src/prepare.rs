@@ -29,6 +29,7 @@
 
 mod hurry;
 mod retry;
+mod scan;
 
 use retry::retry_scan;
 use std::cell::Cell;
@@ -46,14 +47,12 @@ use vellum_art::{ArtCache, ArtError, Fetch};
 use vellum_threads::{Handle, spawn_named};
 
 use crate::cache::{self, CacheKey};
-use crate::encode::{ENCODER_VERSION, Format, Layer, decode, encode, encode_cutout};
+use crate::encode::{ENCODER_VERSION, Format, Layer, encode, encode_cutout};
 use crate::faces::{MatchFace, MatchFaces, Plate};
-use crate::frame::{
-    card_back, cost_over, frame, inset_over, mode_over, plate_over, stats_over, title_over,
-    type_line_over,
-};
+use crate::frame::{card_back, frame};
 use crate::placeholder::Placeholders;
 use crate::{Prepared, Upload};
+use scan::from_scan;
 
 /// The host supplies the card back first.
 const CARD_BACK: FaceId = FaceId(0);
@@ -675,19 +674,6 @@ fn cache_file(shared: &Shared, job: &Job, key: &str) -> PathBuf {
         encoder: ENCODER_VERSION,
     }
     .file(&shared.faces_dir)
-}
-
-/// The face's pixels from its scan's bytes: the scan scaled to the face's size, with what the
-/// game changed drawn over it. That is the current cost, the current type line, the frame in
-/// place of a noncreature's power and toughness, a modal spell's chosen mode, and an ability's
-/// plate (whose English text stays English over a localized scan) and title. Each function
-/// leaves a face it does not concern as it is. A scan is never replaced by a drawn card.
-fn from_scan(bytes: &[u8], face: &MatchFace, size: FaceSize) -> Option<Vec<u8>> {
-    let pixels = inset_over(decode(bytes, size).ok()?, face, size);
-    let pixels = stats_over(cost_over(pixels, face, size), face, size);
-    let pixels = type_line_over(pixels, face, size);
-    let pixels = mode_over(pixels, face, size);
-    Some(title_over(plate_over(pixels, face, size), face, size))
 }
 
 /// The face's pixels compressed with their mipmaps and, when `file` is given, written to the

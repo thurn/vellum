@@ -9,6 +9,7 @@ use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Side, ZoneName
 
 use glam::{Affine3A, Quat, Vec2, Vec3};
 
+use super::doors::Doors;
 use super::loading::Loads;
 use super::look::Dress;
 use super::own::Fights;
@@ -148,6 +149,8 @@ pub struct Table {
     loads: Loads,
     /// When the field round each stationed permanent came or went, by slot.
     fields: Fields,
+    /// When each Room's doors were last locked or unlocked, by slot.
+    doors: Doors,
     /// The scroll of the Saga whose chapter ability is on the stack.
     pub(super) scrolls: Scrolls,
     /// The cards a prompt holds up in its tray, and how they lie and move (`table::tray`).
@@ -540,6 +543,7 @@ impl Table {
     fn forget_marks(&self, slot: usize) {
         self.fights.forget(slot);
         self.fields.forget(slot);
+        self.doors.forget(slot);
     }
 
     /// The table with nothing on it at `now`, in nanoseconds: the cloth and its ambient layer.

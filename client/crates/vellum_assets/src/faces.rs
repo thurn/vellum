@@ -67,6 +67,9 @@ pub struct MatchFace {
     /// Whether the face shows one half of an Adventure or Omen card alone: Vellum's frame with
     /// that half's words around the art of the scan (`frame::inset_over`).
     pub half: bool,
+    /// For a Room's face, whether it shows the whole card or one half of it alone, cut from the
+    /// scan (`frame::door_over`).
+    pub room: Option<RoomFace>,
 }
 
 impl MatchFace {
@@ -102,6 +105,7 @@ impl MatchFace {
             declared_x: None,
             adventure: None,
             half: false,
+            room: None,
         }
     }
 
@@ -233,6 +237,21 @@ impl MatchFace {
         self
     }
 
+    /// Makes this face a Room's. The whole card is its scan as it is, and each half is a picture
+    /// of its own, so both cache keys name it.
+    #[must_use]
+    pub fn with_room(mut self, room: Option<RoomFace>) -> Self {
+        if let Some(RoomFace::Half { right }) = room {
+            let suffix = if right { "-door-right" } else { "-door-left" };
+            self.key.push_str(suffix);
+            if let Some(fallback) = &mut self.fallback {
+                fallback.key.push_str(suffix);
+            }
+        }
+        self.room = room;
+        self
+    }
+
     /// Which box of an Adventure card is active for this face, or `None` for other layouts.
     #[must_use]
     pub fn adventure_box(&self) -> Option<AdventureBox> {
@@ -244,6 +263,23 @@ impl MatchFace {
     pub fn is_adventure_active(&self) -> bool {
         self.adventure_box() == Some(AdventureBox::Adventure)
     }
+}
+
+/// How much of a Room a face shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RoomFace {
+    /// The whole card, with what each half prints, the left one first.
+    Whole(Box<[RoomHalf; 2]>),
+    /// The left or the right half alone, upright.
+    Half { right: bool },
+}
+
+/// What the drawn frame prints on one half of a Room.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RoomHalf {
+    pub name: String,
+    pub colors: Vec<String>,
+    pub text: FaceText,
 }
 
 /// Which box of an Adventure card's combined frame is active.

@@ -15,7 +15,10 @@ use vellum_protocol::prompt::{
 use vellum_protocol::protocol::{ObjectId, Side, ZoneName};
 use vellum_protocol::script::OwnStep;
 
-use super::{Shown, Steps, begin_spans, end_spans, mark_spans, modal_selection, on_table, ways};
+use super::{
+    Shown, Steps, begin_spans, end_spans, mark_spans, modal_selection, on_table, unlocks_beside,
+    ways,
+};
 use game_play::light::Span;
 use game_table::table::{Held, TrayKind, Turned};
 use glam::Vec2;
@@ -129,7 +132,8 @@ impl<'a> Piles<'a> {
 
     /// The cards `prompt` holds up: a pick's non-empty tray, a split's two piles, or the cards
     /// a yes or no or a choice among answers is about, unless the choice is among the ways to
-    /// use a card, which shows the card once a way instead (`super::mode`). None for any other
+    /// use a card, which shows the card once a way instead (`super::mode`), or the doors of a Room,
+    /// which stays where it lies. None for any other
     /// prompt, which picks what it asks about where it lies, for one the table does not show
     /// (`super::on_table`), or for a split whose piles hold no card.
     #[must_use]
@@ -203,6 +207,7 @@ impl<'a> Piles<'a> {
             ShapeBody::Mode { about, .. }
                 if !about.is_empty()
                     && ways(prompt).next().is_none()
+                    && !unlocks_beside(prompt)
                     && modal_selection(prompt).is_none() =>
             {
                 Some(one(about, Kind::Boxes))

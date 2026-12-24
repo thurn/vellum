@@ -14,9 +14,12 @@ use super::face::{CardLayers, card_layers, face_of, kept_face};
 use super::motion::OnStack;
 use super::{SceneObject, Table};
 use crate::faces::Faces;
-use crate::table::labels::{COPY_NOTE, FACE_NOTE, LOADING, OVERLAPPED, PHASED_OUT, PICKED, TAPPED};
+use crate::table::labels::{
+    COPY_NOTE, FACE_NOTE, LEFT_LOCKED, LOADING, OVERLAPPED, PHASED_OUT, PICKED, RIGHT_LOCKED,
+    TAPPED,
+};
 use crate::table::look::{Dress, Look};
-use crate::table::{Place, badges, hands, loading, own, station, water};
+use crate::table::{Place, badges, doors, hands, loading, own, station, water};
 
 /// A card to write: its object, its current record, whether it is under way with its state
 /// bits and how many cards its badges stand for (0 for one whose pile's top card wears them),
@@ -166,6 +169,7 @@ impl Table {
             (dress.now, band),
             builder,
         );
+        self.write_doors((slot, at, shown), &look, dress, builder);
         let rings = (spell, field);
         self.write_rings((slot, rings), &look, (dress.now, band), builder);
         if let Some(really) = shown.really.as_deref() {
@@ -185,6 +189,32 @@ impl Table {
             self.write_public_top(shown, object.pose, (face, back), builder);
         }
         builder.clear_owner();
+    }
+
+    /// Writes the marks of a Room's doors on the card in `slot`, whose element is at `at`, and the
+    /// names of its locked halves on the element.
+    fn write_doors(
+        &self,
+        (slot, at, shown): (usize, u32, &ObjectView),
+        look: &Look,
+        dress: &Dress<'_>,
+        builder: &mut FrameBuilder,
+    ) {
+        let band = builder.node_band(at);
+        doors::write(
+            (&self.doors, slot, shown.doors.as_ref()),
+            (look, &self.data.own),
+            dress.badges.keyhole(),
+            (dress.now, band),
+            builder,
+        );
+        if let Some(doors) = &shown.doors {
+            for (note, door) in [(LEFT_LOCKED, &doors.left), (RIGHT_LOCKED, &doors.right)] {
+                if !door.unlocked {
+                    builder.annotate(at, note, &door.name);
+                }
+            }
+        }
     }
 
     /// Writes what stands round the card in `slot` while the stack waits: the light of a `spell`

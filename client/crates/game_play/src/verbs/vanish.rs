@@ -48,6 +48,7 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
             flow: Flow::Bolt,
             from: Some(cause),
             to: subject,
+            door: None,
             amount: 1,
             over: Interval {
                 from: step.own.from,

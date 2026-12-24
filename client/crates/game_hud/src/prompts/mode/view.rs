@@ -36,7 +36,9 @@ pub(super) fn view(prompt: &PromptView, input: &HudIn, mut bar: Element) -> Elem
     {
         return piles::view(prompt, piles, input, bar);
     }
-    if modal_selection(prompt).is_some() {
+    if let Some(buttons) = super::unlock::buttons(prompt, input) {
+        bar.children.push(buttons);
+    } else if modal_selection(prompt).is_some() {
         bar.children.insert(0, shade(input));
     } else if let Some((row, tray)) = ways_row(prompt, input) {
         bar.children.insert(0, shade(input));
@@ -502,6 +504,10 @@ fn way_face(
                     return printed()
                         .or_else(|| faces.land_face(name))
                         .or_else(|| faces.find(name));
+                }
+                // A Room with another ability to activate shows the half that the way unlocks.
+                Candidate::Unlock { door, .. } => {
+                    return faces.find(&object.doors.as_ref()?.door(door).name);
                 }
                 Candidate::Activate { .. } => {
                     if let Some(face) = candidate

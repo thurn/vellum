@@ -3,7 +3,7 @@
 use super::{Role, StateBits};
 
 /// How many text annotations each element can hold.
-pub const ANNOTATIONS: usize = 2;
+pub const ANNOTATIONS: usize = 4;
 
 /// The vocabulary a probe uses for a scene's elements.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

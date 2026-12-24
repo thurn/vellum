@@ -13,6 +13,7 @@ use vellum_session::prompt::{ButtonId, ShapeBody};
 use vellum_session::protocol::{
     Candidate, DoorSide, Facing, Moment, ObjectId, ObjectView, StackItem, Status, player_view,
 };
+use vellum_session::script::{Act, Mark, Stream};
 
 use crate::common;
 use crate::play::Play;
@@ -127,6 +128,12 @@ fn a_click_on_a_room_with_one_door_to_unlock_asks_first() {
         panic!("one door: {offered:?}");
     };
     assert_eq!(words, "Unlock");
+    // The Room and the lands that pay glow meanwhile, and nothing else.
+    let prompt = &play.decision().prompt;
+    assert!(prompt.title.is_empty(), "the button says it all");
+    let marked = |mark| prompt.marks.iter().filter(|m| m.mark == mark).count();
+    assert_eq!((marked(Mark::Selected), marked(Mark::Suggested)), (1, 3));
+    assert_eq!(prompt.marks.len(), 4);
     assert_eq!(play.press(*unlock), None);
     let doors = the_room(&play).doors.clone().unwrap();
     assert!(doors.left.unlocked && doors.right.unlocked);
@@ -149,6 +156,34 @@ fn a_click_on_a_room_with_two_doors_to_unlock_names_the_halves() {
         )
     };
     assert!(play.decision().candidates.iter().any(|c| left(&c.option)));
+}
+
+/// The mana that unlocks a door streaks from its lands to the half with that door, together, for
+/// both players.
+#[test]
+fn the_mana_that_unlocks_a_door_streaks_to_its_half() {
+    const UNLOCKS: Scenario =
+        room(true, false, &[PLAINS; 3]).actions(&[ME.unlocks(ROOM, ELEGANT_ROTUNDA)]);
+    for seat in [0, 1] {
+        let mut streaks = Vec::new();
+        for frame in common::views(&UNLOCKS, |_, _, _| {}) {
+            let script = frame[seat].script.iter();
+            for beat in script.flat_map(|script| &script.beats) {
+                let doors: Vec<_> = (beat.iter())
+                    .filter_map(|step| match &step.act {
+                        Act::Streak {
+                            stream: Stream::Mana { .. },
+                            door,
+                            ..
+                        } => Some(*door),
+                        _ => None,
+                    })
+                    .collect();
+                streaks.extend((!doors.is_empty()).then_some(doors));
+            }
+        }
+        assert_eq!(streaks, [vec![Some(DoorSide::Right); 3]], "seat {seat}");
+    }
 }
 
 /// Unlocking a door is one step of the script for both players, and the ability that triggers says

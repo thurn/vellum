@@ -213,6 +213,7 @@ fn a_drawn_island_shows_its_blue_frame_s_pale_name_bar() {
         declared_x: None,
         adventure: None,
         half: false,
+        room: None,
     };
     let pixels = frame(&island, FaceSize::Board);
     let layer = encode(&pixels, FaceSize::Board, Format::Rgba8).expect("the face compresses");

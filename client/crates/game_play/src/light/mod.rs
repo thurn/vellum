@@ -12,7 +12,7 @@ pub mod lines;
 pub mod marks;
 pub mod streaks;
 
-use vellum_protocol::protocol::{CardHandling, ObjectId};
+use vellum_protocol::protocol::{CardHandling, DoorSide, ObjectId};
 use vellum_protocol::script::{self, Act, Arrow, Mark, Stream, Subject};
 
 use crate::verbs::Interval;
@@ -106,6 +106,8 @@ pub struct StreakRun {
     pub flow: Flow,
     pub from: Option<Subject>,
     pub to: Subject,
+    /// The door of the Room `to` whose half it lands on.
+    pub door: Option<DoorSide>,
     pub amount: u32,
     pub over: Interval,
     pub curve: Curve,

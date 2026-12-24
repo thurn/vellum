@@ -79,7 +79,7 @@ impl Faces {
                 return token;
             }
         }
-        self.listed_board(name)
+        self.listed_board_at(self.list.find_in(shown.zone, name))
     }
 
     /// Like [`Self::full_layers_of_object`], also resolving a stack spell's declared X from

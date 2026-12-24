@@ -804,6 +804,14 @@
       "recording": "mayhem-turn-end",
       "at": "view:2",
       "shows": "card \"Raging Goblinoids\" hand.yours"
+    },
+    "Two locked doors, and a door an effect locks": {
+      "recording": "room-locked",
+      "at": "end",
+      "do": [
+        "press card \"Grand Entryway\""
+      ],
+      "shows": "button \"Elegant Rotunda\""
     }
   }
 }

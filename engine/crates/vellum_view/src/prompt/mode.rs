@@ -271,7 +271,12 @@ impl Mode {
                     Way::UnusableFace { face, ref label } => (ButtonId::Face { face }, label, None),
                 };
                 let label = level.map_or_else(|| label.clone(), super::wording::class_level);
-                labelled(id, label, matches!(id, ButtonId::Option { .. }), false)
+                let mut button = labelled(id, label, matches!(id, ButtonId::Option { .. }), false);
+                if matches!(*way, Way::Offered { index, .. } if offered[usize::from(index)].unlocks)
+                {
+                    button.kind = ButtonKind::Unlock;
+                }
+                button
             })
             .collect();
         let casts_only = ways.iter().all(|way| {

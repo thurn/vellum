@@ -77,8 +77,9 @@ fn staged(previous: &GameEvent, was: Cause, event: &GameEvent, by: Cause) -> boo
     match (previous, event) {
         // The sources of one payment turn together, each paid for apart where the player
         // picks them: "Mana leaves as its source begins to turn, several into one spell
-        // together" (UI Conventions, "streak").
-        (Tap { .. }, Tap { .. }) => one && matches!(by, Cause::Player { .. }),
+        // together" (UI Conventions, "streak"). So do those of a special action, such as
+        // unlocking a door, which no stack entry stands for.
+        (Tap { .. }, Tap { .. }) => (one || was == by) && matches!(by, Cause::Player { .. }),
         // One effect's or free mulligan's revealed cards lie in the pile together (UI Conventions,
         // "Cards revealed"; Arena, `I3Te0m1bBFw 22:08.8`).
         (Reveal { player: p1, .. }, Reveal { player: p2, .. }) => was == by && (one || p1 == p2),

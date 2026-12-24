@@ -1469,6 +1469,37 @@
       "clicks": ["Trinket Mage", "Tundra"]
     },
     {
+      "name": "room-one-door",
+      "board": "room-one-door",
+      "until": "first priority decision for seat 0",
+      "clicks": [
+        "Grand Entryway",
+        "press decline",
+        "Grand Entryway",
+        "press option 1",
+        "Grizzly Bears",
+        "press confirm"
+      ]
+    },
+    {
+      "name": "room-locked",
+      "board": "room-locked",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Grand Entryway", "press decline"]
+    },
+    {
+      "name": "room-cast",
+      "board": "room-cast",
+      "until": "first priority decision for seat 0",
+      "clicks": ["Grand Entryway", "press option 2", "press decline"]
+    },
+    {
+      "name": "room-opponent",
+      "board": "room-opponent",
+      "until": "first priority decision for seat 0",
+      "where": ["they control 1 Grand Entryway"]
+    },
+    {
       "name": "shape-pile",
       "board": "tokens",
       "until": "first priority decision for seat 0",

@@ -230,6 +230,7 @@ pub(super) fn on_table(prompt: &PromptView) -> bool {
 /// offered way and each unavailable ability or face; or the captioned cast of a cast offer.
 /// These stand over the table (`Mode`), not in the prompt bar.
 pub fn ways(prompt: &PromptView) -> impl Iterator<Item = &PromptButton> {
+    let beside = unlocks_beside(prompt);
     // The ways to use a card; and an offered cast whose way has a caption ("Cast With" over
     // "Miracle {W}"), drawn as the same chooser with that one card while its decline stays in
     // the bar.
@@ -249,7 +250,7 @@ pub fn ways(prompt: &PromptView) -> impl Iterator<Item = &PromptButton> {
             button.id,
             ButtonId::Option { .. } | ButtonId::Ability { .. } | ButtonId::Face { .. }
         );
-        way && (act || captioned.iter().any(|display| display.button == button.id))
+        way && !beside && (act || captioned.iter().any(|display| display.button == button.id))
     })
 }
 
@@ -265,6 +266,18 @@ pub fn forward_button(prompt: &PromptView) -> Option<&PromptButton> {
     (prompt.buttons.iter()).find(|button| button.primary && !chooses_pile(prompt))
 }
 
+/// Whether `prompt` asks only which door of a Room to unlock. Its buttons stand beside the Room,
+/// which stays in view with the rest of the table, and a press elsewhere closes them.
+#[must_use]
+pub fn unlocks_beside(prompt: &PromptView) -> bool {
+    let mut others = (prompt.buttons.iter()).filter(|button| button.id != ButtonId::Decline);
+    prompt.is(Purpose::Act)
+        && others
+            .next()
+            .is_some_and(|button| button.kind == ButtonKind::Unlock)
+        && others.all(|button| button.kind == ButtonKind::Unlock)
+}
+
 /// The buttons of `prompt` that belong in the action dock. Ways and zone tabs have their
 /// own controls, as do the piles a player chooses between and the mana wheel's decline. A regular mulligan is hidden when a
 /// free mulligan is offered, told apart by each button's `kind` rather than its words.
@@ -275,6 +288,7 @@ pub fn bar_buttons(prompt: &PromptView) -> impl Iterator<Item = &PromptButton> {
     (prompt.buttons.iter())
         .filter(|button| !(chooses_pile(prompt) && matches!(button.id, ButtonId::Option { .. })))
         .filter(|button| !ways(prompt).any(|way| way.id == button.id))
+        .filter(|button| !(unlocks_beside(prompt) && button.kind == ButtonKind::Unlock))
         .filter(|button| !matches!(button.id, ButtonId::ShowZone { .. }))
         .filter(move |button| Some(button.id) != inline_decline)
         .filter(move |button| !(has_free_mulligan && button.kind == ButtonKind::Mulligan))

@@ -9,7 +9,9 @@ use crate::prompt::held::{Clicked, Run, Step, Table, labelled};
 use crate::prompt::mode::{Chosen, Mode, Offered, Way};
 use crate::prompt::open::act_prompt;
 use crate::prompt::wording::{PassLeads, omen_words, pass_words};
-use crate::prompt::{ButtonId, Click, Marked, PromptButton, PromptView, ShapeBody, TapPreview};
+use crate::prompt::{
+    ButtonId, ButtonKind, Click, Marked, PromptButton, PromptView, ShapeBody, TapPreview,
+};
 use crate::protocol::ObjectId;
 use crate::protocol::{
     Candidate, CandidateView, CastingCost, CastingName, DecisionView, ObjectView, PassTo, Side,
@@ -277,6 +279,11 @@ impl Priority {
                     if card.omen {
                         (prompt.title, prompt.subtitle) = omen_words();
                     }
+                    let unlocks = |way: &Way| matches!(*way, Way::Offered { index, .. } if self.offered[usize::from(index)].unlocks);
+                    if card.ways.iter().all(unlocks) {
+                        // The buttons beside the Room say it all (Arena, `0f6xcsv1cA8 43:00`).
+                        (prompt.title, prompt.subtitle) = (Msg::default(), Msg::default());
+                    }
                     let mode = if let Some((asks, mode)) =
                         Mode::whether_to_behold(&self.offered, slot, &card.ways)
                     {
@@ -343,7 +350,22 @@ impl Priority {
             // chosen among, as Arena keeps the lands lit under its Choose One
             // (`iRr-GeSF0lI 21:26.0`).
             view.previews = self.previews(|slot| acting.prompt.about.contains(&slot));
-            return acting.mode.show(view);
+            acting.mode.show(view);
+            if view.buttons.iter().any(|b| b.kind == ButtonKind::Unlock) {
+                // The Room and the lands that will pay glow while its button is open (Arena,
+                // `0f6xcsv1cA8 43:00`).
+                let room = (acting.prompt.about.iter()).map(|&slot| (slot, Mark::Selected));
+                let lands = (view.previews.iter().flat_map(|preview| &preview.taps))
+                    .map(|&slot| (slot, Mark::Suggested));
+                view.marks = room
+                    .chain(lands)
+                    .map(|(slot, mark)| Marked {
+                        on: Subject::Object { slot },
+                        mark,
+                    })
+                    .collect();
+            }
+            return;
         }
         view.marks = (self.cards.iter())
             .filter(|card| card.plays)
@@ -446,16 +468,31 @@ fn with_declined_gift(candidates: &[CandidateView], mut ways: Vec<Way>) -> Vec<W
 /// least X. A card with one way is cast or played by a click. A card with several opens the
 /// choice among them, and its first way that taps anything stands for them: Arena outlines
 /// the lands of the default way while that choice is still to come (`iRr-GeSF0lI 21:25.25`).
+///
+/// A Room's click opens the buttons of the doors it can unlock beside each other, so the lands of
+/// every one of them stand for the Room.
 fn default_taps(decision: &DecisionView, ways: &[Way]) -> Vec<ObjectId> {
-    (ways.iter())
+    let mut plans = (ways.iter())
         .filter_map(|way| match *way {
             Way::Offered { index: i, .. } => Some(&decision.candidates[usize::from(i)]),
             Way::Unusable { .. } | Way::UnusableFace { .. } => None,
         })
         .filter_map(|candidate| candidate.payments.iter().min_by_key(|p| p.x.unwrap_or(0)))
         .map(|payment| payment.taps.clone())
-        .find(|taps| !taps.is_empty())
-        .unwrap_or_default()
+        .filter(|taps| !taps.is_empty());
+    let mut taps = plans.next().unwrap_or_default();
+    let unlocks = |way: &Way| {
+        matches!(*way, Way::Offered { index, .. }
+            if matches!(decision.candidates[usize::from(index)].option, Candidate::Unlock { .. }))
+    };
+    if ways.iter().all(unlocks) {
+        for land in plans.flatten() {
+            if !taps.contains(&land) {
+                taps.push(land);
+            }
+        }
+    }
+    taps
 }
 
 /// The ways to use the card in `slot` that the priority `decision` offers, `offered`, as the

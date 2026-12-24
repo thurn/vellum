@@ -102,7 +102,7 @@ impl Written {
         let card = |name: &String| {
             let named = || {
                 (view.objects.iter())
-                    .filter(|o| o.name.as_deref() == Some(name))
+                    .filter(|o| o.printed_name() == Some(name))
                     .map(|o| o.slot)
             };
             let marked = |slot: &ObjectId| {
@@ -124,7 +124,7 @@ impl Written {
             Written::Last(name) => Click::On {
                 on: (view.objects.iter())
                     .rev()
-                    .filter(|o| o.name.as_deref() == Some(name.as_str()))
+                    .filter(|o| o.printed_name() == Some(name.as_str()))
                     .map(|o| Subject::Object { slot: o.slot })
                     .find(|on| prompt.marks.iter().any(|m| m.on == *on))
                     .ok_or_else(|| format!("the prompt marks no {name}"))?,

@@ -131,6 +131,7 @@ fn a_script_reads_one_step_a_line_with_beats_joined() {
                         },
                         amount: 1,
                         object: None,
+                        door: None,
                     },
                     you,
                 ),
@@ -466,6 +467,7 @@ const RED_MANA: Stream = Stream::Mana {
 };
 
 #[test]
+#[expect(clippy::too_many_lines, reason = "one act after another")]
 fn damage_strikes_or_streaks_and_numbers_count() {
     let hurt = ObjectView::from(ObjectRecord {
         damage: 2,
@@ -496,6 +498,7 @@ fn damage_strikes_or_streaks_and_numbers_count() {
             stream: Stream::Damage,
             amount: 2,
             object: Some(hurt),
+            door: None,
         }),
         "streak a3 > #9 damage 2"
     );
@@ -506,6 +509,7 @@ fn damage_strikes_or_streaks_and_numbers_count() {
             stream: RED_MANA,
             amount: 2,
             object: None,
+            door: None,
         }),
         "streak nowhere > a3 red 2"
     );

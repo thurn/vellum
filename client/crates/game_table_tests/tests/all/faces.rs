@@ -579,3 +579,47 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
         Some(4)
     );
 }
+
+/// A record names a Room after one half in every zone. Only a spell on the stack, a way to cast
+/// the card and an ability of a door show that half alone.
+#[test]
+fn a_room_shows_one_half_only_on_the_stack_and_for_its_abilities() {
+    use game_table::faces::RoomFace;
+    use vellum_protocol::protocol::{DoorSide, ObjectId, ObjectView, Side, ZoneName};
+
+    let room = "Grand Entryway // Elegant Rotunda";
+    let mut list = FaceList::from_records(&card_records_among([room, "Island"], TokenMakers::NONE));
+    list.add_plates();
+    let shows = |face| list.get(face).unwrap().room.clone();
+    let whole = list.find(room).expect("the card is listed");
+    assert!(matches!(shows(whole), Some(RoomFace::Whole(_))));
+    for (index, (half, side)) in [
+        ("Grand Entryway", DoorSide::Left),
+        ("Elegant Rotunda", DoorSide::Right),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let object = |zone| ObjectView::card(ObjectId(1), half, zone, Side::YOU, Side::YOU);
+        for zone in [ZoneName::Hand, ZoneName::Battlefield, ZoneName::Graveyard] {
+            assert_eq!(
+                list.find_object(&object(zone)),
+                Some(whole),
+                "{half} in {zone:?}"
+            );
+        }
+        let alone = Some(RoomFace::Half(side));
+        let spell = list.find_object(&object(ZoneName::Stack)).unwrap();
+        assert_eq!(shows(spell), alone);
+        assert_eq!(list.get(spell).unwrap().names, [half]);
+        let way = u8::try_from(index).unwrap();
+        assert_eq!(list.face_of("Grand Entryway", way), Some(spell));
+        let trigger = list
+            .ability_face(half, None, true, 0, (None, None))
+            .unwrap();
+        assert_ne!(trigger, spell, "the trigger has a plate");
+        assert_eq!(shows(trigger), alone);
+    }
+    let island = list.find("Island").unwrap();
+    assert_eq!(shows(island), None);
+}

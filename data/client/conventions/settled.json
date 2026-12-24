@@ -795,6 +795,14 @@
       "recording": "curator-choosing",
       "at": "end",
       "shows": "text \"Select a pile\""
+    },
+    "Rooms and unlocking a door": {
+      "recording": "room-one-door",
+      "at": "prompt:1",
+      "do": [
+        "press card \"Grand Entryway\""
+      ],
+      "shows": "button \"Unlock\""
     }
   }
 }

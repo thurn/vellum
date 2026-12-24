@@ -29,6 +29,7 @@
 
 mod adventure;
 mod back;
+mod doors;
 mod inset;
 mod layout;
 mod look;
@@ -46,6 +47,7 @@ use kit_text::text::fonts::Font;
 use tiny_skia::{Pixmap, Point, Shader};
 
 pub use back::card_back;
+pub use doors::door_over;
 pub use inset::inset_over;
 pub use layout::{register_font, register_font_bytes};
 pub use mode::mode_over;
@@ -54,7 +56,7 @@ pub use stats::stats_over;
 pub use type_line::{title_over, type_line_over};
 
 use crate::encode::dimensions;
-use crate::faces::MatchFace;
+use crate::faces::{MatchFace, RoomFace};
 use adventure::draw_adventure_rules;
 use layout::{Box2, Geometry, LOYALTY_SHIELD, TextStyle, Typesetter, Variant};
 use paint::{Canvas, Rgb, color, hsl, linear, mix, radial, stops, vertical};
@@ -212,6 +214,11 @@ pub(super) const INK: Rgb = [0x14, 0x12, 0x10];
 /// ability on the stack.
 #[must_use]
 pub fn frame(face: &MatchFace, size: FaceSize) -> Vec<u8> {
+    if let Some(RoomFace::Whole(halves)) = &face.room
+        && face.plate.is_none()
+    {
+        return doors::whole_room(halves, size);
+    }
     FRAMES_DRAWN.with(|drawn| drawn.set(drawn.get() + 1));
     with_typesetter(|text| {
         let (width, height) = dimensions(size);

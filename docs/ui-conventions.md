@@ -1520,6 +1520,25 @@ restore the old behavior.
   opponent's Monster Role sits upright behind the left edge of the creature it
   was created on, and goes with it when it attacks. No recording shows a Role
   replaced by a second one (IT6nwh6HtYk 30:26.0, T83EnnSBzLA 5:22.0).
+- **Rooms and unlocking a door.** A Room lies on its side among the other
+  permanents, so that its halves read from left to right, and stands upright
+  while it is tapped. Each locked half is dimmed under a large keyhole, for both
+  players. A click on a Room with a door you can pay for opens "Unlock" over it,
+  with the Room and the lit lands that would pay in view, and spends nothing
+  until that is pressed. A click elsewhere or Cancel closes it. The mana streaks
+  to the half, which lights up once while its keyhole fades, in about 0.3 s, and
+  then its ability rises. On the stack a Room spell, and the ability of a door,
+  show that half alone and upright. The inspector shows the whole card on its
+  side. "Choose One" shows the two halves of a Room side by side as upright
+  cards, and the spell on the stack is the half that was chosen. The permanent
+  lies on its side in the back row, its locked half with a pale keyhole over a
+  dimmed text box. A click on it opens one button over it, "Unlock", and the
+  lands that will pay glow orange. After the press, streaks of mana run from the
+  lands to the Room, the half flashes, the keyhole is gone and the ability named
+  after that half rises to the stack. Hovering the Room shows the whole card on
+  its side (0f6xcsv1cA8 16:27.0, 0f6xcsv1cA8 16:34.0, 0f6xcsv1cA8 17:09.0,
+  0f6xcsv1cA8 17:14.7, 0f6xcsv1cA8 43:00.0, 0f6xcsv1cA8 43:02.7, 0f6xcsv1cA8
+  30:49.0).
 - **Saddle.** Activating a saddle ability opens crew's creature pick under the
   title "Saddle {count}", with Auto Pay and Submit. Activating Caustic Bronco's
   Saddle 3 titles the creature pick "Saddle 3" (3sEoP_s4DQE 54:04.0, 3sEoP_s4DQE
@@ -3206,6 +3225,11 @@ recordings do not show them.
   place. The phone keeps dark system chrome in either system appearance. The
   bottom actions clear the gesture bar, and the game buttons rise above the
   keyboard.
+- **Two locked doors, and a door an effect locks.** A Room with both doors
+  locked shows a keyhole on each half. With mana for either door, a click on it
+  opens two buttons over it, side by side, each with the name of its half. When
+  an effect locks a door, the dimming and the keyhole fade in over about 0.3 s,
+  with no light.
 - **Uninstalling the desktop app.** The About footer opens a confirmation with
   Cancel first. It explains which files the platform removes before the player
   chooses Uninstall.

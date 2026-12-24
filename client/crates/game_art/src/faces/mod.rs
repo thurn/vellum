@@ -7,11 +7,14 @@
 mod adventure;
 mod cost;
 mod custom;
+mod doors;
 mod dynamic;
 mod faceless;
 mod held;
 mod in_view;
+mod names;
 pub use in_view::in_hand_fan;
+pub use names::name_hash;
 mod plates;
 mod read_whole;
 pub use read_whole::{READ_WHOLE, ReadWhole};
@@ -23,6 +26,7 @@ use self::adventure::entry_adventure;
 pub use self::adventure::{AdventureBox, AdventureFace};
 use self::cost::cost_value;
 use self::custom::CustomPlate;
+pub use self::doors::{RoomFace, RoomHalf};
 use self::dynamic::ChangedFace;
 pub use self::dynamic::stack_items;
 pub use self::dynamic::{declared_x, stack_spell_x};
@@ -82,6 +86,8 @@ pub struct ListedFace {
     /// Whether the face shows one half of an Adventure or Omen card alone, as the chooser of ways
     /// to cast it does: Vellum's frame with that half's words around the art of the card's scan.
     pub half: bool,
+    /// For a Room's face, whether it shows the whole card or one half of it alone.
+    pub room: Option<RoomFace>,
 }
 
 impl ListedFace {
@@ -199,6 +205,8 @@ pub struct FaceList {
     /// By the face of an Adventure or Omen card with one of its halves active, the face that
     /// shows that half alone in the chooser of ways to cast the card.
     halves: BTreeMap<FaceId, FaceId>,
+    /// The faces of the halves of each Room, each with the face of the whole card.
+    wholes: Vec<(FaceId, FaceId)>,
     /// Plate faces registered during play for abilities whose text differs from printed.
     custom_plates: Vec<CustomPlate>,
     /// The level bars, by their source's face and `nth`, whose plates already say their
@@ -314,7 +322,7 @@ impl FaceList {
     pub(super) fn find_printed_object(&self, object: &ObjectView) -> Option<FaceId> {
         (object.printing.and_then(|ix| self.printing(ix)))
             .or_else(|| (object.token_printing.as_deref()).and_then(|printing| self.find(printing)))
-            .or_else(|| self.find(object.printed_name()?))
+            .or_else(|| self.find_in(object.zone, object.printed_name()?))
     }
 
     /// The faces, in [`FaceId`] order.
@@ -431,6 +439,10 @@ impl FaceList {
             self.add_adventure_entry(asked, entry, token);
             return;
         }
+        if !token && doors::is_room(entry) {
+            self.add_room_entry(asked, entry);
+            return;
+        }
         let mut ids = Vec::with_capacity(entry.faces.len());
         let asked_is_other_face = entry.faces.iter().skip(1).any(|face| face.name == asked);
         for (i, face) in entry.faces.iter().enumerate() {
@@ -496,22 +508,28 @@ impl FaceList {
                 declared_x: None,
                 adventure: None,
                 half: false,
+                room: None,
             });
         }
-        let listed = &mut self.faces[usize::from(id.0)];
         for name in names {
+            self.name_face(&name, id);
+            let listed = &mut self.faces[usize::from(id.0)];
             if !listed.names.contains(&name) {
-                listed.names.push(name.clone());
-            }
-            let hash = name_hash(&name);
-            let search = self.by_name.binary_search_by(|(other_hash, other, _)| {
-                (*other_hash, other.as_str()).cmp(&(hash, &name))
-            });
-            if let Err(at) = search {
-                self.by_name.insert(at, (hash, name, id));
+                listed.names.push(name);
             }
         }
         id
+    }
+
+    /// Lets `name` find `id`, if it finds no face yet.
+    fn name_face(&mut self, name: &str, id: FaceId) {
+        let hash = name_hash(name);
+        let search = self.by_name.binary_search_by(|(other_hash, other, _)| {
+            (*other_hash, other.as_str()).cmp(&(hash, name))
+        });
+        if let Err(at) = search {
+            self.by_name.insert(at, (hash, name.to_owned(), id));
+        }
     }
 }
 
@@ -531,27 +549,6 @@ fn printed_text(face: &CardFace, token: bool) -> (Option<[i32; 2]>, PrintedText)
         token,
     };
     (printed, text)
-}
-
-/// A hash of a name in the manner of `FxHash`, which the Rust compiler uses for its own tables: it
-/// mixes in eight bytes at a time with a rotation and a multiplication. Equal names hash alike;
-/// different names rarely do.
-pub fn name_hash(name: &str) -> u64 {
-    let mut hash: u64 = 0;
-    let mut mix = |word: u64| {
-        hash = (hash.rotate_left(5) ^ word).wrapping_mul(0x51_7c_c1_b7_27_22_0a_95);
-    };
-    mix(name.len() as u64);
-    let (words, rest) = name.as_bytes().as_chunks::<8>();
-    for &word in words {
-        mix(u64::from_le_bytes(word));
-    }
-    if !rest.is_empty() {
-        let mut word = [0; 8];
-        word[..rest.len()].copy_from_slice(rest);
-        mix(u64::from_le_bytes(word));
-    }
-    hash
 }
 
 /// Whether `paragraph` of a face's rules text supplies a triggered or activated ability plate.

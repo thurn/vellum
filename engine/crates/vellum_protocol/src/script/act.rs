@@ -97,6 +97,9 @@ pub enum Act {
         amount: u64,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         object: Option<ObjectView>,
+        /// The door of the Room `to` that the mana unlocks, which the streak lands on.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        door: Option<DoorSide>,
     },
     /// A number on the table is now this.
     Count {

@@ -18,8 +18,8 @@ use super::{
 };
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    CardType, Counter, CounterAction, GameEvent, ObjectView, PlayerView, Players, Side, StackItem,
-    Step as TurnStep, TargetRef, Why, ZoneName, own_number,
+    CardType, Counter, CounterAction, DoorSide, GameEvent, ObjectView, PlayerView, Players, Side,
+    StackItem, Step as TurnStep, TargetRef, Why, ZoneName, own_number,
 };
 
 /// What one seat's screen last showed: the session keeps one per seat it sends views to, and
@@ -256,8 +256,10 @@ pub(super) struct Builder<'a> {
     /// ([`spans::casting`]).
     pub(super) casting: Option<ObjectId>,
     /// The players whose pools' losses went into what they paid, and whether a step ends.
-    drained: Vec<Side>,
-    empties: bool,
+    pub(super) drained: Vec<Side>,
+    /// The Room and its door that the mana of the event being told unlocks (`paid_door`).
+    pub(super) unlocking: Option<(ObjectId, DoorSide)>,
+    pub(super) empties: bool,
     /// Where the latest step that carries each object's record is: its beat and its place there.
     pub(super) touched: BTreeMap<ObjectId, (usize, usize)>,
     /// The lift of a look that is over, held until the cards the look sends out of its
@@ -307,6 +309,7 @@ impl<'a> Builder<'a> {
             pending,
             casting: spans::casting(view),
             drained: Vec::new(),
+            unlocking: None,
             empties: view.events.iter().any(begins),
             touched: BTreeMap::new(),
             lowering: None,
@@ -358,19 +361,6 @@ impl<'a> Builder<'a> {
             }
         }
         self.sync();
-    }
-
-    /// Whether what `player`'s pool lost since the view before goes into what they now pay
-    /// for: the first of theirs in a script, with no step ending in it to empty the pool
-    /// ([CR 500.5](https://yawgatog.com/resources/magic-rules/#R5005): "As a step or phase
-    /// ends ... any unspent mana left in a player's mana pool empties"). The engine has no
-    /// event for mana spent.
-    pub(super) fn drains(&mut self, player: Side) -> bool {
-        let drains = !self.empties && !self.drained.contains(&player);
-        if drains {
-            self.drained.push(player);
-        }
-        drains
     }
 
     #[allow(clippy::too_many_lines)] // One exhaustive match, a line or five per event.
@@ -447,7 +437,10 @@ impl<'a> Builder<'a> {
                 slot,
                 door,
                 unlocked,
-            } => self.change_door(slot, door, unlocked, cause),
+            } => {
+                self.pay_for_door(said, (slot, door), unlocked);
+                self.change_door(slot, door, unlocked, cause);
+            }
             GameEvent::Attack { attackers, .. } => self.attack(attackers, cause),
             &GameEvent::Block {
                 blocker, attacker, ..
@@ -481,7 +474,10 @@ impl<'a> Builder<'a> {
                 source,
                 color,
                 amount,
-            } => self.mana(said, (player, source), color, amount),
+            } => {
+                self.unlocking = self.paid_door(i);
+                self.mana(said, (player, source), color, amount);
+            }
             GameEvent::ResolutionPayment { player, .. } => {
                 let into = said.entry().filter(|&entry| self.stacked(entry));
                 if let (true, Some(to)) = (self.drains(*player), into) {
@@ -672,6 +668,7 @@ impl<'a> Builder<'a> {
                     stream: Stream::Energy,
                     amount: previous.abs_diff(count_i64),
                     object: None,
+                    door: None,
                 },
                 cause,
             );
@@ -735,6 +732,7 @@ impl<'a> Builder<'a> {
                 stream: Stream::Damage,
                 amount,
                 object,
+                door: None,
             }
         };
         self.emit(act, cause);

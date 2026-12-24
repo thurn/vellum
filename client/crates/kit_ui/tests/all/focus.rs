@@ -125,7 +125,7 @@ fn a_modal_screen_root_restricts_input_and_holds_focus_scope() {
             state: StateBits(0),
             face: None,
             count: 0,
-            annotations: [NameRef::default(); 2],
+            annotations: Default::default(),
         },
     );
     let plane = ScreenPlane::new(Affine3A::IDENTITY, window, 1.0, 1.0);
@@ -197,7 +197,7 @@ fn an_unanchored_modal_screen_child_restricts_input_on_table_cards() {
             state: StateBits(0),
             face: None,
             count: 0,
-            annotations: [NameRef::default(); 2],
+            annotations: Default::default(),
         },
     );
     let plane = ScreenPlane::new(Affine3A::IDENTITY, window, 1.0, 1.0);
@@ -302,7 +302,7 @@ fn a_tooltip_hides_when_it_overlaps_a_hovered_shown_card() {
                 state,
                 face: None,
                 count: 0,
-                annotations: [NameRef::default(); 2],
+                annotations: Default::default(),
             },
         );
         let plane = ScreenPlane::new(Affine3A::IDENTITY, window, 1.0, 1.0);

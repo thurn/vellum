@@ -1,6 +1,7 @@
 //! A choice among modes, including the ways to use a card.
 
 mod piles;
+mod unlock;
 mod view;
 
 /// The name of the row that holds a mode prompt's choices.

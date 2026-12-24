@@ -7,7 +7,8 @@ use kit_frame::frame::OBJECTS;
 use vellum_protocol::protocol::{PlayerView, Side};
 
 use super::{
-    Fields, Fights, Loads, Objects, Placed, RowFits, Scroll, Shown, Table, TrayMotion, scroll,
+    Doors, Fields, Fights, Loads, Objects, Placed, RowFits, Scroll, Shown, Table, TrayMotion,
+    scroll,
 };
 use crate::profiles::{Profile, Seat};
 use crate::table::scroll::Scrolls;
@@ -46,6 +47,7 @@ impl Table {
             fights: Fights::with_capacity(OBJECTS),
             loads: Loads::with_capacity(OBJECTS),
             fields: Fields::with_capacity(OBJECTS),
+            doors: Doors::with_capacity(OBJECTS),
             scrolls: Scrolls::default(),
             held: None,
             scry_glow: ScryGlow::default(),

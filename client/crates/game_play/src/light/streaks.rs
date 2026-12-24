@@ -42,6 +42,7 @@ use vellum_protocol::script::{Stream, Subject};
 
 use super::{Flow, Lit, StreakRun};
 use crate::play::{Reach, Scene};
+use game_table::table::half_middle;
 use kit_base::atlas::Tier;
 use kit_base::data::effect::SubjectColors;
 use kit_base::data::verbs::Streak;
@@ -64,12 +65,17 @@ pub fn write(lit: &Lit, now: u64, scene: &Scene<'_>, builder: &mut FrameBuilder<
         }
         let energy = run.flow == Flow::Stream(Stream::Energy);
         let fire = matches!(run.flow, Flow::Stream(Stream::Mana { fire: true, .. }));
-        let (Some(from), Some(target)) = (
+        let (Some(from), Some(mut target)) = (
             source(run, scene, builder),
             endpoint(run.to, run.flow, scene, builder),
         ) else {
             continue;
         };
+        if let Some(door) = run.door {
+            let data = scene.table().data();
+            let half = half_middle(door, &data.own.doors) * data.card.size() * target.pose.scale;
+            target.pose.position += target.pose.rotation * half.extend(0.0);
+        }
         let to = if matches!(run.to, Subject::Player { .. }) {
             Reach {
                 half: Vec2::ZERO,

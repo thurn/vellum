@@ -320,6 +320,7 @@ impl FaceList {
 
 /// `face` with `plate` over it, which no card's name finds.
 fn plated(face: ListedFace, plate: Plate) -> ListedFace {
+    let room = (face.room.as_ref()).map(|room| room.of_ability(&plate.rules));
     ListedFace {
         image: face.image,
         names: Vec::new(),
@@ -334,5 +335,6 @@ fn plated(face: ListedFace, plate: Plate) -> ListedFace {
         declared_x: None,
         adventure: None,
         half: false,
+        room,
     }
 }

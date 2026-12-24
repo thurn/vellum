@@ -33,8 +33,8 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, Text, TypeStyle};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    AIRBEND, BOOK, CHAIN, EARTHBEND, EXHAUST, GIFT, LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, OMEN, PLOT,
-    SADDLED, SHIELD, STUN, WARP, WEB,
+    AIRBEND, BOOK, CHAIN, EARTHBEND, EXHAUST, GIFT, KEYHOLE, KEYHOLE_SIDE, LOCK, LOCK_SIDE, MAYHEM,
+    MONSTROUS, OMEN, PLOT, SADDLED, SHIELD, STUN, WARP, WEB,
 };
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a
@@ -118,6 +118,8 @@ pub struct Badges {
     monstrous: Option<Sprite>,
     saddled: Option<Sprite>,
     chain: Option<Sprite>,
+    /// Where it holds the keyhole over a locked half of a Room (`table::doors`).
+    keyhole: Option<Sprite>,
     /// Where it holds the battery of the exhaust tile.
     exhaust: Option<Sprite>,
     /// Where it holds the icons of the ability tiles.
@@ -240,6 +242,11 @@ impl Badges {
                 *dst = Some(Sprite { page, rect: c.rect });
             }
         }
+        if let Some(c) =
+            (cells.iter()).rfind(|c| c.icon == KEYHOLE && c.size == KEYHOLE_SIDE && c.shadow == 0)
+        {
+            self.keyhole = Some(Sprite { page, rect: c.rect });
+        }
         self.abilities.add(page, cells);
         for (layer, dst) in spinner::CARD_LAYERS.iter().zip(&mut self.spinner) {
             if let Some(c) = cells
@@ -249,6 +256,12 @@ impl Badges {
                 *dst = Some(Sprite { page, rect: c.rect });
             }
         }
+    }
+
+    /// Where the atlas holds the keyhole over a locked half of a Room, once it is there.
+    #[must_use]
+    pub fn keyhole(&self) -> Option<Sprite> {
+        self.keyhole
     }
 
     /// Where the atlas holds the layers of the loading spinner, in the order of

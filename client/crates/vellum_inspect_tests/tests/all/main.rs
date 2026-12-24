@@ -40,6 +40,7 @@ mod reduced_motion;
 mod relabel;
 mod replay;
 mod resize_animation;
+mod rooms;
 mod screens;
 mod seats;
 mod specs;

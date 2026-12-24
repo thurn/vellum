@@ -10,6 +10,7 @@
 pub mod ambient;
 pub mod badges;
 mod clearance;
+mod doors;
 mod focus;
 pub use focus::Focus;
 mod hands;
@@ -47,6 +48,7 @@ use vellum_protocol::protocol::{ObjectView, PlayerView, RowName, Side, ZoneName}
 
 use crate::profiles::TableBands;
 pub use clearance::row_area;
+pub use doors::half_middle;
 use kit_base::data::profiles::Play;
 pub use kit_base::data::profiles::TableStyle;
 use kit_base::data::profiles::anchored::SpeedTile;

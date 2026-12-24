@@ -248,6 +248,7 @@ fn twenty_streaks_allocate_nothing() {
         },
         amount: 1,
         object: None,
+        door: None,
     });
     streaks.view.script = Some(ScriptBuilder::default().beat(acts).build());
     let timings = (0..20)
