@@ -130,13 +130,15 @@ def test_enchanted_and_equipped_creatures_are_what_the_source_is_attached_to(
         )
 
 
-def test_enchanted_creatures_you_control_is_rejected(
+def test_enchanted_creatures_you_control_are_any_enchanted_ones(
     phase: dict[str, card_store.Json],
 ) -> None:
     value = effect_target(phase["abduction"], "Untap")
     value["controller"] = "You"
-    assert kind_of(value, "Untap enchanted creatures you control.") == (
-        "target_property:EnchantedBy"
+    assert spec_of(value, "Untap enchanted creatures you control.") == (
+        "TargetSpec::one(TargetKind::Permanent, Filter::All(&["
+        "Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), "
+        "Filter::Enchanted { ours: false }]))"
     )
 
 

@@ -1,0 +1,790 @@
+{
+ "echoing calm": {
+  "name": "Echoing Calm",
+  "oracle_text": "Destroy target enchantment and all other enchantments with the same name as that enchantment.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Enchantment"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DestroyAll",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Enchantment"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "SameNameAsParentTarget"
+        },
+        {
+         "type": "DistinctFrom",
+         "reference": {
+          "type": "ParentTarget"
+         }
+        }
+       ]
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "instruction_join": "ListSlot"
+    },
+    "duration": null,
+    "description": "Destroy target enchantment and all other enchantments with the same name as that enchantment.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "kjeldoran pride": {
+  "name": "Kjeldoran Pride",
+  "oracle_text": "Enchant creature\nEnchanted creature gets +1/+2.\n{2}{U}: Attach this Aura to target creature other than enchanted creature.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Attach",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Not",
+        "prop": {
+         "type": "EnchantedBy"
+        }
+       }
+      ]
+     },
+     "selection": {
+      "at_resolution": {}
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Blue"
+      ],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}{U}: Attach ~ to target creature other than enchanted creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted creature gets +1/+2."
+   }
+  ]
+ },
+ "black panther, most dangerous": {
+  "name": "Black Panther, Most Dangerous",
+  "oracle_text": "Whenever Black Panther is dealt damage, he deals that much damage to any other target.\nPower-up \u2014 {5}{W}{W}: Put two +1/+1 counters on Black Panther. Other creatures you control get +2/+2 until end of turn. (Activate each power-up ability only once. Reduce the cost by his mana cost if he entered this turn.)",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "White",
+       "White"
+      ],
+      "generic": 5
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PumpAll",
+      "power": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Power-up \u2014 {5}{W}{W}: Put two +1/+1 counters on ~. Other creatures you control get +2/+2 until end of turn.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "OnlyOnce"
+     }
+    ],
+    "ability_tag": {
+     "type": "PowerUp"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "cost_reduction": {
+     "amount_per": 1,
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "SelfManaValue"
+      }
+     },
+     "condition": {
+      "type": "SourceEnteredThisTurn"
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "DamageReceived",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "EventContextAmount"
+       }
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ is dealt damage, he deals that much damage to any other target.",
+    "constraint": null,
+    "condition": null,
+    "batched": false,
+    "damage_received_grouping": "PerRecipient"
+   }
+  ]
+ },
+ "hindering light": {
+  "name": "Hindering Light",
+  "oracle_text": "Counter target spell that targets you or a permanent you control.\nDraw a card.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Counter",
+     "target": {
+      "type": "And",
+      "filters": [
+       {
+        "type": "StackSpell"
+       },
+       {
+        "type": "Typed",
+        "type_filters": [],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Targets",
+          "filter": {
+           "type": "Or",
+           "filters": [
+            {
+             "type": "Controller"
+            },
+            {
+             "type": "Typed",
+             "type_filters": [
+              "Permanent"
+             ],
+             "controller": "You",
+             "properties": []
+            }
+           ]
+          }
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Counter target spell that targets you or a permanent you control.\nDraw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "invisibility": {
+  "name": "Invisibility",
+  "oracle_text": "Enchant creature\nEnchanted creature can't be blocked except by Walls.",
+  "static_abilities": [
+   {
+    "mode": {
+     "CantBeBlockedExceptBy": {
+      "kind": {
+       "Quality": {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Wall"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       }
+      }
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted creature can't be blocked except by Walls."
+   }
+  ]
+ },
+ "brainstone": {
+  "name": "Brainstone",
+  "oracle_text": "{2}, {T}, Sacrifice this artifact: Draw three cards, then put two cards from your hand on top of your library in any order.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutAtLibraryPosition",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Hand"
+        }
+       ]
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "position": {
+       "type": "Top"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "{2}, {T}, Sacrifice ~: Draw three cards, then put two cards from your hand on top of your library in any order.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "divide by zero": {
+  "name": "Divide by Zero",
+  "oracle_text": "Return target spell or permanent with mana value 1 or greater to its owner's hand.\nLearn. (You may reveal a Lesson card you own from outside the game and put it into your hand, or discard a card to draw a card.)",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Bounce",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": null,
+          "properties": [
+           {
+            "type": "Cmc",
+            "comparator": "GE",
+            "value": {
+             "type": "Fixed",
+             "value": 1
+            }
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Permanent"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Cmc",
+          "comparator": "GE",
+          "value": {
+           "type": "Fixed",
+           "value": 1
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "destination": null
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Learn"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Return target spell or permanent with mana value 1 or greater to its owner's hand.\nLearn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "fry": {
+  "name": "Fry",
+  "oracle_text": "This spell can't be countered.\nFry deals 5 damage to target creature or planeswalker that's white or blue.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 5
+     },
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "AnyOf",
+          "props": [
+           {
+            "type": "HasColor",
+            "color": "White"
+           },
+           {
+            "type": "HasColor",
+            "color": "Blue"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Planeswalker"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "AnyOf",
+          "props": [
+           {
+            "type": "HasColor",
+            "color": "White"
+           },
+           {
+            "type": "HasColor",
+            "color": "Blue"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "~ deals 5 damage to target creature or planeswalker that's white or blue.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "CantBeCountered",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "This spell can't be countered."
+   }
+  ]
+ },
+ "tattermunge witch": {
+  "name": "Tattermunge Witch",
+  "oracle_text": "{R}{G}: Each blocked creature gets +1/+0 and gains trample until end of turn.",
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "BlockStatus",
+          "status": "Blocked"
+         }
+        ]
+       },
+       "modifications": [
+        {
+         "type": "AddPower",
+         "value": 1
+        },
+        {
+         "type": "AddToughness",
+         "value": 0
+        },
+        {
+         "type": "AddKeyword",
+         "keyword": "Trample"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "get +1/+0 and gains trample"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Red",
+       "Green"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{R}{G}: Each blocked creature gets +1/+0 and gains trample until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "feast of dreams": {
+  "name": "Feast of Dreams",
+  "oracle_text": "Destroy target enchanted creature or enchantment creature.",
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "EnchantedBy"
+         }
+        ]
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Enchantment",
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Destroy target enchanted creature or enchantment creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ }
+}

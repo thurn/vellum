@@ -46,6 +46,18 @@ TRIGGER_OPENING: re.Pattern[str] = re.compile(
 )
 
 
+def generic_attachment(word: str, description: str) -> bool:
+    """Whether the text speaks of any enchanted or equipped permanent ("target equipped
+    creature", "equipped creatures"), not only the one the source is attached to."""
+    found = re.findall(
+        rf"(?:\b(target|an|a|each|all|another) )?\b{word} "
+        r"(?:creature|permanent)(s)?\b",
+        description,
+        re.IGNORECASE,
+    )
+    return bool(found) and all(before or plural for before, plural in found)
+
+
 def target(value: object, build: Build, up_to: TargetCounts | None = None) -> Target:
     """What a `target` field names. The caller adds `spec` to `build` once the effect
     that uses it is read."""
@@ -118,6 +130,8 @@ def attached(
     if not kinds:
         return None
     word = ATTACHMENTS[str(kinds[0])]
+    if generic_attachment(word, build.description):
+        return None
     if (
         len(properties) != 1
         or up_to
@@ -139,6 +153,23 @@ def attached(
     return Target(objects="Objects::AttachedTo", kind="Permanent")
 
 
+def untyped_target(node: Node, properties: list[object], build: Build) -> Target | None:
+    """A `Typed` target that names no type and no controller: "target player" of a library
+    search, and "any other target"."""
+    text = build.description.lower()
+    result: Target | None = None
+    if not properties and "target player" in text:
+        result = Target(
+            "TargetSpec::player()", players="target_player()", kind="Player"
+        )
+    elif properties == [ANOTHER] and "any other target" in text:
+        result = Target("TargetSpec::any_target().other()", "target()", kind="Any")
+    if result is not None:
+        for key in ("type_filters", "properties", "controller"):
+            node.take(key)
+    return result
+
+
 def typed_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     types = items(node.fields.get("type_filters"))
     properties = items(node.fields.get("properties", []))
@@ -156,13 +187,22 @@ def typed_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target
         for key in ("type_filters", "properties", "controller"):
             node.take(key)
         return Target("TargetSpec::creature()", "target()", kind="Permanent")
+    if not up_to and not types and controller is None:
+        special = untyped_target(node, properties, build)
+        if special is not None:
+            return special
     other = False
     # "Another target creature" of the ability's first target: its source can't be chosen.
     if ANOTHER in properties and permanent_ability(build) and not build.targets:
         node.fields["properties"] = [p for p in properties if p != ANOTHER]
         other = True
     kind, filters, typed = read_typed(node, build, targeted=True)
-    if not typed and kind in ("Permanent", "GraveyardCard"):
+    # "Target token you control" names no card type: a token is a kind of its own.
+    if (
+        not typed
+        and kind in ("Permanent", "GraveyardCard")
+        and "Filter::Token" not in filters
+    ):
         raise Unsupported(f"target.type_filters: no {kind} type")
     spec = target_spec(kind, filters, up_to)
     if other:
@@ -456,6 +496,32 @@ def spell_or_permanent(members: list[object]) -> Target | None:
     return None
 
 
+def stack_spell_or_permanent(members: list[object], build: Build) -> Target | None:
+    """ "Target spell or permanent" where `shapes` has written Phase's `StackSpell` as a
+    "Card" on the stack, with what both must pass ("with mana value 1 or greater")."""
+    if len(members) != 2 or not all(isinstance(m, dict) for m in members):
+        return None
+    spell, permanent = cast(list[dict[str, object]], members)
+    shared = items(permanent.get("properties", []))
+    if (
+        spell.get("type_filters") not in (["Card"], [])
+        or permanent.get("type_filters") != ["Permanent"]
+        or spell.get("controller") is not None
+        or permanent.get("controller") is not None
+        or spell.get("properties") != [STACK, *shared]
+    ):
+        return None
+    node = Node(dict(permanent), "target")
+    node.take("type")
+    filter_code = filter_of(node, build)
+    node.finish()
+    return Target(
+        f"TargetSpec::one(TargetKind::SpellOrPermanent, {filter_code})",
+        "target()",
+        kind="SpellOrPermanent",
+    )
+
+
 def or_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     """ "Target artifact or enchantment": one target of the members' shared kind, whose filter
     is any of the members' filters."""
@@ -467,7 +533,11 @@ def or_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
     kinds: set[str] = set()
     options: list[list[str]] = []
     members = items(node.take("filters"))
-    special = player_or_planeswalker(members) or spell_or_permanent(members)
+    special = (
+        player_or_planeswalker(members)
+        or spell_or_permanent(members)
+        or stack_spell_or_permanent(members, build)
+    )
     if special:
         return special
     # "Another target artifact or creature" of a permanent's first target: every member

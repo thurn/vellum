@@ -42,6 +42,13 @@ def attackers(value: object, build: Build) -> str:
     if kind == "SelfRef":
         node.finish()
         return "Objects::This"
+    if kind == "Typed" and value == {
+        "type": "Typed",
+        "type_filters": ["Creature"],
+        "controller": None,
+        "properties": [{"type": "EnchantedBy"}],
+    }:
+        return "Objects::AttachedTo"
     if kind == "Typed":
         filter_expression = filter_of(node, build)
         node.finish()
