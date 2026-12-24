@@ -81,7 +81,6 @@ def test_a_spell_of_a_kind_was_cast() -> None:
 
 
 def test_a_count_of_one_kind_of_spell_or_from_a_zone_is_refused() -> None:
-    assert rejected(condition, "Lyse Hext") == "qty:SpellsCast.filter"
     assert rejected(condition, "Jem Lightfoote, Sky Explorer") == (
         "qty:SpellsCast.filter"
     )

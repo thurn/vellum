@@ -27,6 +27,7 @@ from ..build import Build
 from ..node import Node, Unsupported, items, tag
 from ..registry import QUANTITIES
 from ..targets import ANOTHER
+from . import b14_turncounts
 
 ATTACKED: re.Pattern[str] = re.compile(
     r"\byou (?:attacked|didn't attack with a creature|haven't attacked) this turn\b",
@@ -102,6 +103,9 @@ def attacked(node: Node, build: Build) -> str:
 
 
 def spells_cast(node: Node, build: Build) -> str:
+    other = b14_turncounts.spells_cast(node, build)
+    if other is not None:
+        return other
     if node.take("scope") != "Controller":
         raise reject("qty:SpellsCast.scope", "expected you")
     if node.take("filter") is not None:
@@ -128,6 +132,9 @@ def zone_change(node: Node, build: Build) -> str:
     origin, destination = node.take("from"), node.take("to")
     parts = typed_parts(node, "filter", kind)
     moved = (origin, destination)
+    worded_otherwise = b14_turncounts.zone_change(moved, parts, build)
+    if worded_otherwise is not None:
+        return worded_otherwise
     if moved == ("Battlefield", None) and parts == YOUR_PERMANENT:
         worded(LEFT, build, kind)
         return this_turn("You", "PermanentsLeft")

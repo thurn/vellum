@@ -1,0 +1,1584 @@
+{
+ "arclight phoenix": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phoenix"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying",
+   "Haste"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "69d7ea39-1c4e-4583-b655-bc09ea927ca6",
+    "7257c33d-0070-40da-86fd-ad03bb88115d",
+    "787de9ce-02c5-4a17-a88b-d38e83dbeb0b",
+    "def7f05b-6e63-4828-a92c-ce7921bbdf4e",
+    "e24601e9-1987-4b21-b917-7172e51bd33a"
+   ]
+  },
+  "name": "Arclight Phoenix",
+  "non_ability_text": null,
+  "oracle_text": "Flying, haste\nAt the beginning of combat on your turn, if you've cast three or more instant and sorcery spells this turn, return this card from your graveyard to the battlefield.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "GRN",
+   "PGRN",
+   "RVR",
+   "SLC"
+  ],
+  "rarities": [
+   "rare",
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-10-05",
+    "text": "Because the beginning of combat step is before attackers are declared, you can attack with Arclight Phoenix during the same combat it returns to the battlefield."
+   }
+  ],
+  "scryfall_oracle_id": "a80ea391-54d1-4b61-95a3-f8deb4cbe842",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "filters": [
+         {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Instant"
+          ]
+         },
+         {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Sorcery"
+          ]
+         }
+        ],
+        "type": "Or"
+       },
+       "scope": "Controller",
+       "type": "SpellsCast"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of combat on your turn, if you've cast three or more instant and sorcery spells this turn, return this card from your graveyard to the battlefield.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": "Graveyard",
+      "owner_library": false,
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_choice_timing": "Resolution",
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "BeginCombat",
+    "secondary": false,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "ertai's scorn": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Counter target spell.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "StackSpell"
+     },
+     "type": "Counter"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "6129b0d3-b50a-4a4b-9111-39f8fc6718dd"
+   ]
+  },
+  "name": "Ertai's Scorn",
+  "non_ability_text": null,
+  "oracle_text": "This spell costs {U} less to cast if an opponent cast two or more spells this turn.\nCounter target spell.",
+  "power": null,
+  "printings": [
+   "DMU"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-09-09",
+    "text": "If multiple opponents have each cast two or more spells this turn, Ertai’s Scorn costs only {U} less to cast, not {U} less for each of them."
+   }
+  ],
+  "scryfall_oracle_id": "76e6c0e7-593a-4b4a-9eb6-a912f9c3f26f",
+  "static_abilities": [
+   {
+    "active_zones": [
+     "Hand",
+     "Stack",
+     "Command",
+     "Graveyard",
+     "Exile",
+     "Library"
+    ],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "scope": "Opponents",
+       "type": "SpellsCast"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "type": "QuantityComparison"
+    },
+    "description": "This spell costs {U} less to cast if an opponent cast two or more spells this turn.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 0,
+       "shards": [
+        "Blue"
+       ],
+       "type": "Cost"
+      },
+      "mode": "Reduce",
+      "spell_filter": null
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": null,
+  "triggers": []
+ },
+ "eyekite": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Drake"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "49f7bda8-949a-42aa-9254-f39b791cb9a8"
+   ]
+  },
+  "name": "Eyekite",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nThis creature gets +2/+0 as long as you've drawn two or more cards this turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "J21",
+   "J22",
+   "MH1"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-06-14",
+    "text": "Eyekite's effect applies even if you drew two or more cards only before Eyekite entered the battlefield."
+   },
+   {
+    "date": "2019-06-14",
+    "text": "If a spell or ability causes you to put cards into your hand without specifically using the word \"draw,\" Eyekite's effect doesn't count them."
+   }
+  ],
+  "scryfall_oracle_id": "fb3f2677-a31d-49ad-a9d1-7324733938d6",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "player": {
+        "type": "Controller"
+       },
+       "type": "CardsDrawnThisTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "type": "QuantityComparison"
+    },
+    "description": "~ gets +2/+0 as long as you've drawn two or more cards this turn.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 2
+     },
+     {
+      "type": "AddToughness",
+      "value": 0
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": []
+ },
+ "gau, feral youth": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Berserker"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "89175ce1-0746-4ba1-970e-617d134b0527",
+    "c7f4920b-cbf6-407c-ae02-6f6cc047187d"
+   ]
+  },
+  "name": "Gau, Feral Youth",
+  "non_ability_text": null,
+  "oracle_text": "Rage — Whenever Gau attacks, put a +1/+1 counter on it.\nAt the beginning of each end step, if a card left your graveyard this turn, Gau deals damage equal to its power to each opponent.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "FIC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2025-06-06",
+    "text": "Gau's last ability checks at the moment it would trigger to see if a card left your graveyard this turn. If none did, the ability won't trigger at all. Once your end step begins, it's too late to make a card leave your graveyard in order to cause this ability to trigger."
+   },
+   {
+    "date": "2025-06-06",
+    "text": "If Gau is no longer on the battlefield when its last ability resolves, use its power as it last existed on the battlefield to determine how much damage the ability deals."
+   }
+  ],
+  "scryfall_oracle_id": "9e96d12b-8381-4706-8089-3521aa2b5422",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, put a +1/+1 counter on it.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": null,
+        "properties": [
+         {
+          "controller": "You",
+          "type": "Owned"
+         },
+         {
+          "type": "NonToken"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": []
+       },
+       "from": "Graveyard",
+       "type": "ZoneChangeCountThisTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each end step, if a card left your graveyard this turn, ~ deals damage equal to its power to each opponent.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "scope": {
+         "type": "Source"
+        },
+        "type": "Power"
+       },
+       "type": "Ref"
+      },
+      "player_filter": {
+       "type": "Opponent"
+      },
+      "type": "DamageEachPlayer"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "khabál ghoul": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Khabál Ghoul",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of each end step, put a +1/+1 counter on this creature for each creature that died this turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "ARN",
+   "ME1",
+   "PRM"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2007-09-16",
+    "text": "The effect counts all creatures put into all graveyards from the battlefield during the turn. This includes creature tokens put into a graveyard as well as creatures put into a graveyard before Khabál Ghoul entered the battlefield."
+   }
+  ],
+  "scryfall_oracle_id": "cb558dda-0c05-426d-aedc-bc07cc54db76",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each end step, put a +1/+1 counter on ~ for each creature that died this turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "filter": {
+         "controller": null,
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "from": "Battlefield",
+        "to": "Graveyard",
+        "type": "ZoneChangeCountThisTurn"
+       },
+       "type": "Ref"
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "paladin of atonement": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Vampire",
+    "Knight"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "d0ad263e-7ff0-459b-b04b-1d03b09c48aa"
+   ]
+  },
+  "name": "Paladin of Atonement",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of each upkeep, if you lost life last turn, put a +1/+1 counter on this creature.\nWhen this creature dies, you gain life equal to its toughness.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "PRIX",
+   "RIX"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-01-19",
+    "text": "Paladin of Atonement’s first ability cares only whether you lost life last turn, even if Paladin of Atonement wasn’t on the battlefield when that happened. It doesn’t care how much you lost, whether you also gained life, or even whether you gained more life than you lost."
+   },
+   {
+    "date": "2018-01-19",
+    "text": "To determine how much life you gain for the last ability, use Paladin of Atonement’s toughness as it last existed on the battlefield. If its toughness was less than 0, you won’t gain life. (You also won’t lose life.)."
+   }
+  ],
+  "scryfall_oracle_id": "f44dc71d-d08a-45ed-ac7c-f6d1ef811d96",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "player": {
+        "type": "Controller"
+       },
+       "type": "LifeLost",
+       "window": "LastTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each upkeep, if you lost life last turn, put a +1/+1 counter on ~.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ dies, you gain life equal to its toughness.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "scope": {
+         "type": "Anaphoric"
+        },
+        "type": "Toughness"
+       },
+       "type": "Ref"
+      },
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "shortcut to mushrooms": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "13bc14f9-c90c-499d-9024-3182d78e0a88",
+    "aab671b7-afb3-4d99-8f6d-3240f31508d7"
+   ]
+  },
+  "name": "Shortcut to Mushrooms",
+  "non_ability_text": null,
+  "oracle_text": "When this enchantment enters, the Ring tempts you.\nAt the beginning of your end step, if a permanent you controlled left the battlefield this turn, put a +1/+1 counter on target creature you control.",
+  "power": null,
+  "printings": [
+   "LTR"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2023-06-16",
+    "text": "As the Ring tempts you, you get an emblem named The Ring if you don't have one. Then your emblem gains its next ability and you choose a creature you control to become (or remain) your Ring-bearer."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "Each player can have only one emblem named The Ring and only one Ring-bearer at a time."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "Each time the Ring tempts you, you must choose a creature if you control one."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "If the creature you choose as your Ring-bearer was already your Ring-bearer, that still counts as choosing that creature as your Ring-bearer for the purpose of abilities that trigger \"whenever you choose a creature as your Ring-bearer\" or abilities that care about which creature was chosen as your Ring-bearer."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "Shortcut to Mushrooms doesn't need to have been on the battlefield when the permanent you controlled left the battlefield. For example, if a creature dies during combat on your turn and you cast Shortcut to Mushrooms during your second main phase, its last ability will trigger at the beginning of your end step."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "Shortcut to Mushrooms's last ability will trigger only once during your end step, no matter how many permanents you controlled left the battlefield this turn. However, if no permanents you control have left the battlefield so far this turn as your end step begins, the ability won't trigger at all. It's not possible to cause a permanent you control to leave the battlefield during the end step in time to have the ability trigger."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "Some spells and abilities that cause the Ring to tempt you may require targets. If each target chosen is an illegal target as that spell or ability tries to resolve, it won't resolve. The Ring won't tempt you."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "The Ring can tempt you even if you don't control a creature. In this case, abilities that trigger \"whenever the Ring tempts you\" will still trigger."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "The Ring gains its abilities in order from top to bottom. Once it gains an ability, it has that ability for the rest of the game."
+   }
+  ],
+  "scryfall_oracle_id": "2dc6637a-0b51-462b-9f18-571146bb4558",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, the ring tempts you.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "type": "RingTemptsYou"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "filter": {
+        "controller": "You",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Permanent"
+        ]
+       },
+       "from": "Battlefield",
+       "type": "ZoneChangeCountThisTurn"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your end step, if a permanent you controlled left the battlefield this turn, put a +1/+1 counter on target creature you control.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "skarrgan firebird": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "data": {
+       "condition": {
+        "comparator": "GE",
+        "lhs": {
+         "qty": {
+          "source": {
+           "type": "Any"
+          },
+          "target": {
+           "filters": [
+            {
+             "type": "Player"
+            },
+            {
+             "controller": "Opponent",
+             "properties": [],
+             "type": "Typed",
+             "type_filters": []
+            }
+           ],
+           "type": "And"
+          },
+          "type": "DamageDealtThisTurn"
+         },
+         "type": "Ref"
+        },
+        "rhs": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "type": "QuantityComparison"
+       }
+      },
+      "type": "RequiresCondition"
+     }
+    ],
+    "activation_zone": "Graveyard",
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 0,
+      "shards": [
+       "Red",
+       "Red",
+       "Red"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{R}{R}{R}: Return this card from your graveyard to your hand. Activate only if an opponent was dealt damage this turn.",
+    "duration": null,
+    "effect": {
+     "destination": "Hand",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": "Graveyard",
+     "owner_library": false,
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "ChangeZone"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_choice_timing": "Resolution",
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phoenix"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying",
+   {
+    "Bloodthirst": {
+     "data": 3,
+     "type": "Fixed"
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "4460973c-190e-4ab2-9be2-8c64e5380505",
+    "af4400ba-7e77-41d0-8177-ae3d366fb9bd",
+    "b9d52c11-f955-489e-b3c9-5a7e1a7933e8",
+    "bb8e19f8-1084-4dac-ad2c-3a7db5c69492"
+   ]
+  },
+  "name": "Skarrgan Firebird",
+  "non_ability_text": null,
+  "oracle_text": "Bloodthirst 3 (If an opponent was dealt damage this turn, this creature enters with three +1/+1 counters on it.)\nFlying\n{R}{R}{R}: Return this card from your graveyard to your hand. Activate only if an opponent was dealt damage this turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "DDL",
+   "E01",
+   "GK2",
+   "GPT",
+   "MM2"
+  ],
+  "rarities": [
+   "uncommon",
+   "rare"
+  ],
+  "replacements": [
+   {
+    "condition": {
+     "type": "OpponentDamagedThisTurn"
+    },
+    "description": "CR 702.54a: Bloodthirst 3 — if an opponent was dealt damage this turn, this permanent enters with 3 +1/+1 counters on it.",
+    "destination_zone": "Battlefield",
+    "event": "Moved",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": "This permanent enters with 3 +1/+1 counters on it",
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    }
+   }
+  ],
+  "rulings": [
+   {
+    "date": "2006-02-01",
+    "text": "You can activate Skarrgan Firebird's last ability if an opponent was dealt damage by any source, even if you didn't control that source."
+   }
+  ],
+  "scryfall_oracle_id": "42a96276-fddc-435e-bd47-04f9c6001ec7",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": []
+ },
+ "sygg, river cutthroat": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Rogue"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Black",
+   "Blue"
+  ],
+  "color_override": [
+   "Black",
+   "Blue"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "BlueBlack",
+    "BlueBlack"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "15914151-9d55-42b0-b7c6-ea41d37b05da",
+    "1b10e23a-7cf5-47dc-9c51-5cbe444a99c7",
+    "3926f037-aaec-416e-a486-b59aae6faf44"
+   ]
+  },
+  "name": "Sygg, River Cutthroat",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of each end step, if an opponent lost 3 or more life this turn, you may draw a card. (Damage causes loss of life.)",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "PLST",
+   "SHM",
+   "ZNC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2008-05-01",
+    "text": "As the end step begins, Sygg’s ability checks whether a player who is currently your opponent, or a player who was your opponent at the time they left the game, has lost 3 or more life over the course of the turn. If so, the ability will trigger. If not, it won’t."
+   },
+   {
+    "date": "2008-05-01",
+    "text": "It doesn’t matter how the opponent lost life or who caused it, as long as the total loss of life is 3 or more."
+   },
+   {
+    "date": "2008-05-01",
+    "text": "Sygg’s ability checks only whether life was lost. It doesn’t care whether life was also gained. For example, if an opponent lost 4 life and gained 6 life during the turn, that player will have a higher life total than they started the turn with — but Sygg’s ability will trigger anyway."
+   },
+   {
+    "date": "2008-05-01",
+    "text": "Sygg’s ability checks to see if it triggers at the end of every turn. It doesn’t have to be your turn, and it doesn’t have to be the turn of the opponent that lost life."
+   },
+   {
+    "date": "2008-05-01",
+    "text": "Sygg’s ability will trigger even if Sygg wasn’t on the battlefield at the time some or all of the life was lost."
+   },
+   {
+    "date": "2008-05-01",
+    "text": "You don’t specify an opponent when the ability triggers. If multiple opponents have lost 3 or more life over the course of the turn, the ability will trigger only once."
+   }
+  ],
+  "scryfall_oracle_id": "cd4db500-0017-46c6-be94-1bf48f686b6a",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "player": {
+        "aggregate": "Max",
+        "type": "Opponent"
+       },
+       "type": "LifeLost"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each end step, if an opponent lost 3 or more life this turn, you may draw a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": true,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "tainted sigil": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "count": 1,
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{T}, Sacrifice ~: You gain life equal to the total life lost by all players this turn.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "qty": {
+       "player": {
+        "aggregate": "Sum",
+        "type": "AllPlayers"
+       },
+       "type": "LifeLost"
+      },
+      "type": "Ref"
+     },
+     "type": "GainLife"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black",
+   "White"
+  ],
+  "color_override": [
+   "Black",
+   "White"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "abcf3694-d6b0-459d-8c3a-1532237b487a"
+   ]
+  },
+  "name": "Tainted Sigil",
+  "non_ability_text": null,
+  "oracle_text": "{T}, Sacrifice this artifact: You gain life equal to the total life lost by all players this turn. (Damage causes loss of life.)",
+  "power": null,
+  "printings": [
+   "ARB"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2009-05-01",
+    "text": "If you lose enough life to lower your life total to 0 or less, you’ll lose the game as a state-based actions before you activate Tainted Sigil’s ability."
+   },
+   {
+    "date": "2009-05-01",
+    "text": "Tainted Sigil’s ability checks only whether life was lost. It doesn’t care whether life was also gained. For example, say one player lost 4 life during the turn and no one else lost any, but that same player also gained 6 life that turn. That player has a higher life total than they started the turn with — but Tainted Sigil’s ability counts only the life loss, so you’ll gain 4 life."
+   },
+   {
+    "date": "2009-05-01",
+    "text": "Tainted Sigil’s ability counts the life lost by all players, including you."
+   },
+   {
+    "date": "2009-05-01",
+    "text": "When Tainted Sigil’s ability resolves, it checks how much life each player lost over the course of the turn, then it totals that number and you gain that much life in one shot. It doesn’t matter how a player lost life or what caused it. It also doesn’t matter if Tainted Sigil wasn’t on the battlefield when some or all of the life was lost."
+   }
+  ],
+  "scryfall_oracle_id": "f39fd4bd-3157-42da-9a39-94e094b5f681",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ }
+}

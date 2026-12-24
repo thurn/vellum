@@ -38,7 +38,7 @@ import re
 from ..build import Build
 from ..node import Node, Unsupported
 from ..registry import CONDITIONS, GATES, QUANTITIES, Modifier, Reader
-from . import b13_amounts, b13_tallies
+from . import b13_amounts, b13_tallies, b14_turncounts
 
 # Phase's comparators, as `Comparison` variants.
 COMPARATORS: dict[str, str] = {
@@ -99,7 +99,11 @@ def creatures_died(node: Node, build: Build) -> str:
         raise Unsupported(
             "qty: CreaturesDiedThisTurn of one controller", "qty:CreaturesDiedThisTurn"
         )
-    worded("CreaturesDiedThisTurn", build, ("a creature died this turn",))
+    if not b14_turncounts.DIED_WORDINGS.search(build.description):
+        raise Unsupported(
+            "qty: CreaturesDiedThisTurn with unexpected wording",
+            "qty:CreaturesDiedThisTurn",
+        )
     return tally("EachPlayer", "CreaturesDied", "ThisTurn")
 
 
