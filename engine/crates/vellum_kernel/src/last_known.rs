@@ -35,6 +35,7 @@ use crate::query::Copiable;
 use crate::reference::{Permanent, Spell};
 use crate::state::{StackEntry, State};
 use crate::table::{Capability, GameTable};
+use crate::trackers::Tracker;
 
 /// The rows a [`Small`] game holds: a sweeper that kills more creatures with abilities that
 /// look back than this stalls the game into [`crate::Large`], whose table grows.
@@ -115,6 +116,9 @@ impl KnownFlags {
     /// It was saddled (see CR 702.171b), which the rulings of a saddled Mount's attack
     /// trigger read from a Mount that has left the battlefield.
     pub const SADDLED: KnownFlags = KnownFlags(1 << 1);
+    /// It entered the battlefield this turn ([`Tracker::EnteredThisTurn`]), which a damage
+    /// modifier asks of a source that has left (see CR 608.2h).
+    pub const ENTERED_THIS_TURN: KnownFlags = KnownFlags(1 << 2);
 
     /// Whether every flag of `other` is set.
     #[inline]
@@ -159,6 +163,12 @@ impl<L: Layout> LastKnown<L> {
     #[inline]
     pub fn is_saddled(&self) -> bool {
         self.flags.contains(KnownFlags::SADDLED)
+    }
+
+    /// Whether it had entered the battlefield in the turn it left.
+    #[inline]
+    pub fn entered_this_turn(&self) -> bool {
+        self.flags.contains(KnownFlags::ENTERED_THIS_TURN)
     }
 
     /// Whether two rows say the same of the objects they are about, whichever those are:
@@ -243,6 +253,7 @@ const DEPARTING_SOURCES: [Capability; 6] = [
     Capability::Deathtouch,
     Capability::DamageKeywords,
     Capability::Hexproof,
+    Capability::EnteredThisTurn,
 ];
 
 impl<L: Layout> State<L> {
@@ -272,9 +283,10 @@ impl<L: Layout> State<L> {
     /// Records what the objects in `slots`, about to move, may still be asked once they have:
     /// the damage abilities and controller of a source ([`State::record_damage_source`])
     /// and an ability source's colors for hexproof from them
-    /// ([`State::record_target_source`]) in a game with hexproof, and what a card a cost chose
-    /// was ([`State::record_paid_card`]). A game with none of them pays
-    /// one test.
+    /// ([`State::record_target_source`]) in a game with hexproof, what a card a cost chose
+    /// was ([`State::record_paid_card`]), and, in a game that asks, all of a permanent that
+    /// entered this turn, which its tracker forgets as it leaves. A game with none of them
+    /// pays one test.
     #[inline]
     pub fn record_departing_sources(
         &mut self,
@@ -310,6 +322,16 @@ impl<L: Layout> State<L> {
             }
             if t.can(Capability::Hexproof) {
                 self.record_target_source(t, slot)?;
+            }
+            // See CR 608.2h: "If the effect requires information from a specific object,
+            // including the source of the ability itself, the effect uses the current
+            // information of that object if it's in the public zone it was expected to be
+            // in; if it's no longer in that zone, or if the effect has moved it from a public
+            // zone to a hidden zone, the effect uses the object's last known information."
+            if self.tracked(Tracker::EnteredThisTurn, slot)
+                && let Some(permanent) = self.permanent_at(slot)
+            {
+                self.record_last_known(permanent)?;
             }
         }
         Ok(())
@@ -451,14 +473,17 @@ impl<L: Layout> State<L> {
         self.last_known.push(row)
     }
 
-    /// The statuses of the permanent in `slot` a row keeps: whether it is saddled. With no
-    /// marked permanent in the game, one AND ([`State::marks`]).
+    /// The statuses of the permanent in `slot` a row keeps: whether it is saddled and whether
+    /// it entered this turn. With no marked permanent in the game, the first is one AND
+    /// ([`State::marks`]).
     #[inline]
     fn known_marks(&self, slot: L::Slot) -> KnownFlags {
         let saddled = self
             .marks(slot)
             .contains(crate::memos::ObjectMarks::SADDLED);
+        let entered = self.tracked(Tracker::EnteredThisTurn, slot);
         KnownFlags::when(saddled, KnownFlags::SADDLED)
+            .union(KnownFlags::when(entered, KnownFlags::ENTERED_THIS_TURN))
     }
 
     /// What `spell`, a spell that left the stack without resolving, was there, if an ability

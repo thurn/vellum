@@ -12,11 +12,11 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
-use crate::state::State;
+use crate::state::{LastKnown, State};
 use crate::table::GameTable;
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types};
+use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types, Words};
 
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
@@ -83,8 +83,8 @@ pub(super) fn changed<L: Layout>(
 /// Whether the damage replacement of the permanent in `slot` applies to `p`: its filter of the
 /// source, its recipients and its kind of damage, all read for that permanent's controller. A
 /// source that has left the zone it dealt damage from (a creature sacrificed to pay for its
-/// own ability) is read where it is now, where its colors and owner are those it had (see
-/// CR 608.2h).
+/// own ability) is read as it last existed where a row says how ([`departed`], see
+/// CR 608.2h), and otherwise where it is now, where its colors and owner are those it had.
 fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -96,9 +96,17 @@ fn accepts<L: Layout>(
         return false;
     }
     let (you, words) = (s.controller(slot), s.words_of(slot));
-    if matching.source != Filter::Any && !matching.source.matches(s, t, p.source.slot, you, &words)
-    {
-        return false;
+    if matching.source != Filter::Any {
+        let row = (!s.is_current(p.source))
+            .then(|| s.last_known(p.source))
+            .flatten();
+        let accepted = match row {
+            Some(row) => departed(s, t, matching.source, (p.source.slot, row), you, &words),
+            None => matching.source.matches(s, t, p.source.slot, you, &words),
+        };
+        if !accepted {
+            return false;
+        }
     }
     let Some(to) = matching.to else {
         return true;
@@ -123,6 +131,44 @@ fn accepts<L: Layout>(
             Recipient::Permanent(r),
         ) => s.is_current(r) && permanents(objects, r.slot),
         _ => false,
+    }
+}
+
+/// Whether `filter` accepts a source that has left, in `slot` and as `row` says it last
+/// existed (see [CR 608.2h]): "if it's no longer in that zone, or if the effect has moved it
+/// from a public zone to a hidden zone, the effect uses the object's last known information."
+/// What a row does not keep is read from the card where it is now.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn departed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: Filter,
+    source: (L::Slot, &LastKnown<L>),
+    you: Seat,
+    words: &Words,
+) -> bool {
+    let (slot, row) = source;
+    let known = &row.derived;
+    let each = |&f: &Filter| departed(s, t, f, source, you, words);
+    match filter {
+        Filter::All(filters) => filters.iter().all(each),
+        Filter::AnyOf(filters) => filters.iter().any(each),
+        Filter::Not(filter) => !each(filter),
+        Filter::EnteredThisTurn => row.entered_this_turn(),
+        Filter::Token => row.is_token(),
+        Filter::Whose(players) => crate::filter::is_for(&players, known.controller, you),
+        Filter::Types(types) => known.types.intersects(types),
+        Filter::Supertypes(supertypes) => known.supertypes.intersects(supertypes),
+        Filter::SubtypeWord(word) => known.subtypes.contains(t.subtypes(), word.read(words)),
+        Filter::Keywords(keywords) => known.keywords.matches(keywords),
+        Filter::ColorWords(colors) => known.colors.intersects(colors.read(words)),
+        Filter::Colorless => known.colors.is_empty(),
+        Filter::Colored => !known.colors.is_empty(),
+        Filter::Multicolored => known.colors.is_multicolored(),
+        _ => filter.matches(s, t, slot, you, words),
     }
 }
 
