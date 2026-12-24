@@ -119,17 +119,7 @@ fn parts_with(
             object_condition(which, Condition::HasChosenName, rebuild, valid)
         }
         Condition::AnyWasControlledBy(which, who) => {
-            let each = Condition::WasControlledBy(which, who);
-            let mut out: Neighbours<Condition> = chooser_matching(*who, &|p| {
-                valid(rebuild(Condition::AnyWasControlledBy(which, leak(p))))
-            })
-            .into_iter()
-            .map(|(name, p)| (name, Condition::AnyWasControlledBy(which, leak(p))))
-            .collect();
-            if valid(rebuild(each)) {
-                out.push(("each of them, not any".to_owned(), each));
-            }
-            out
+            any_was_controlled_by_parts(which, who, rebuild, valid)
         }
         Condition::WasControlledBy(which, who) => {
             was_controlled_by_parts(which, who, rebuild, valid)
@@ -517,6 +507,25 @@ fn was_controlled_by_parts(
         .into_iter()
         .map(|(name, p)| (name, Condition::WasControlledBy(which, leak(p)))),
     );
+    out
+}
+
+fn any_was_controlled_by_parts(
+    which: Objects,
+    who: &Players,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    let each = Condition::WasControlledBy(which, leak(*who));
+    let mut out: Neighbours<Condition> = chooser_matching(*who, &|p| {
+        valid(rebuild(Condition::AnyWasControlledBy(which, leak(p))))
+    })
+    .into_iter()
+    .map(|(name, p)| (name, Condition::AnyWasControlledBy(which, leak(p))))
+    .collect();
+    if valid(rebuild(each)) {
+        out.push(("each of them, not any".to_owned(), each));
+    }
     out
 }
 
