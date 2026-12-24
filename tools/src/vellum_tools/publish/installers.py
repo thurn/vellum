@@ -16,6 +16,16 @@ MIME: dict[str, str] = {
     "windows-x64": "application/vnd.microsoft.portable-executable",
 }
 
+# The newest installer of each desktop platform is also kept at one address that never changes,
+# because browsers and download scanners judge a file partly by the address it comes from. The
+# file itself is stored there, since a redirect would end at a different address every release.
+# iOS has none: its installs come from the AltStore feed, which names each version's own file.
+DOWNLOADS: dict[str, str] = {
+    "macos-arm64": "download/Vellum.dmg",
+    "linux-x64": "download/vellum.deb",
+    "windows-x64": "download/VellumSetup.exe",
+}
+
 
 def prefix(platform: str, sha: str, serial: int) -> str:
     return f"installers/{platform}/{sha[:12]}/{serial}/"
@@ -29,8 +39,26 @@ def host_key(platform: str) -> str:
     return f"installers/{platform}/host.json"
 
 
-def write_latest(store: Store, platform: str, sha: str, serial: int, key: str) -> None:
+def put_download(store: Store, platform: str, image: bytes) -> str:
+    """Replaces the file at the platform's unchanging address and returns its key."""
+    key = DOWNLOADS[platform]
+    store.put(key, image, MIME[platform], LATEST_CACHE_CONTROL)
+    return key
+
+
+def write_latest(
+    store: Store,
+    platform: str,
+    sha: str,
+    serial: int,
+    key: str,
+    download: str | None = None,
+) -> None:
+    """Records the newest installer in `latest.json`: `key` is that version's own file and
+    `download` the unchanging address that holds a copy of it."""
     latest = {"platform": platform, "sha": sha, "serial": serial, "installer": key}
+    if download is not None:
+        latest["download"] = download
     store.put(
         latest_key(platform),
         (json.dumps(latest, indent=2) + "\n").encode(),

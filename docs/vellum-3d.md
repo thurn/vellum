@@ -1586,6 +1586,12 @@ Both commands build `origin/staging` by default in the reused tree for
 first release on a new C interface major or when distributing a new system
 launcher.
 
+On every desktop platform, `installer` also copies the new installer to an
+address that never changes: `download/VellumSetup.exe`, `download/Vellum.dmg`
+or `download/vellum.deb` on `https://releases.playvellum.com`. The download page
+links to these. The file of each version stays under `installers/`, where the
+releases page links to it.
+
 On either platform, `push` and `installer` take `--dry-run` to build and sign
 against an in-memory release store. A push refuses a manifest whose save format
 is lower than the one the channel serves, because the testers' installs could

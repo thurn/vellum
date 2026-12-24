@@ -277,6 +277,7 @@ def test_an_installer_publishes_the_disk_image_and_offers_its_host(
         "sha": SHA,
         "serial": 1,
         "installer": f"installers/{MAC}/{SHA[:12]}/1/Vellum-{SHA[:12]}.dmg",
+        "download": "download/Vellum.dmg",
     }
     image = store.objects[latest["installer"]][0]
     assert m.host == manifest.HostRelease(1, SHA, (2, 5))
@@ -641,6 +642,12 @@ def test_a_windows_installer_offers_the_signed_host_it_installs(
         f"installers/windows-x64/{SHA[:12]}/1/{pack_windows.INSTALLER_NAME}"
     )
     assert store.objects[latest["installer"]][0].endswith(FakeSigning.MARK)
+    # The unchanging address serves the same signed bytes, and is not cached for long.
+    stable, _, mime, cache_control = store.objects["download/VellumSetup.exe"]
+    assert latest["download"] == "download/VellumSetup.exe"
+    assert stable == store.objects[latest["installer"]][0]
+    assert mime == "application/vnd.microsoft.portable-executable"
+    assert cache_control == "public, max-age=300"
     (host,) = [f for f in installed.files if f.group == manifest.HOST_GROUP]
     assert host.path == "host/Vellum.exe"
     signed_host = b"exe " + SHA.encode() + FakeSigning.MARK
@@ -655,6 +662,12 @@ def test_a_windows_installer_offers_the_signed_host_it_installs(
     r.runner, r.facts = FakeGit(SHA), lambda _: ((2, 6), 16)
     newer = push(r, store)
     assert newer.host == manifest.HostRelease(3, SHA, (2, 6))
+    latest = json.loads(store.objects[release.latest_key("windows-x64")][0])
+    assert "/3/" in latest["installer"]
+    assert latest["download"] == "download/VellumSetup.exe"
+    third = store.objects[latest["installer"]][0]
+    assert third != stable
+    assert store.objects["download/VellumSetup.exe"][0] == third
 
 
 def test_a_windows_push_refuses_an_unsigned_dll(tmp_path: Path) -> None:

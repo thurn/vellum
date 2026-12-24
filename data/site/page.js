@@ -1,8 +1,9 @@
 "use strict";
 
 // Shows a platform's download button only once its `latest.json` names an installer, so a
-// platform that has no published release has no button that leads to a missing file. Without
-// JavaScript the desktop buttons link to their `latest.json` files.
+// platform that has no published release has no button that leads to a missing file. The desktop
+// buttons link to addresses under `download/` that stay the same in every release. A `latest.json`
+// without a `download` field is from before those existed, so its button links to `installer`.
 (function () {
   var links = document.querySelectorAll("a[data-platform]");
   var status = document.getElementById("download-status");
@@ -37,7 +38,7 @@
             // Keep the source link so AltStore can offer future updates.
             iosSources.hidden = false;
           } else {
-            link.setAttribute("href", data.installer.replace(/^\/+/, ""));
+            link.setAttribute("href", (data.download || data.installer).replace(/^\/+/, ""));
           }
           link.hidden = false;
           shown += 1;

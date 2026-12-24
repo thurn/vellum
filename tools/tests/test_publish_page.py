@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 
 from vellum_tools.paths import REPO
+from vellum_tools.publish.installers import DOWNLOADS
 from vellum_tools.publish.page import CACHE_CONTROL, SITE_DIR, publish_page
 from vellum_tools.publish.store import MemoryStore
 
@@ -20,6 +21,12 @@ def _site_texts() -> dict[str, str]:
         for path in sorted(SITE_DIR.rglob("*"))
         if path.is_file()
     }
+
+
+def test_the_download_page_links_to_the_unchanging_installer_addresses() -> None:
+    page = _site_texts()["index.html"]
+    for platform, key in DOWNLOADS.items():
+        assert f'data-platform="{platform}" href="{key}"' in page
 
 
 def test_notice_and_readme() -> None:

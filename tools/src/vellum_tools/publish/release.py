@@ -26,7 +26,9 @@ interface than that recorded host packs the installer too, because an installed 
 only by the host a manifest offers, and a library uses the features of a newer minor only in a
 host that has them. Windows does the same with `VellumSetup.exe` and the signed `Vellum.exe`
 inside it. Each platform uploads its installer to `installers/<platform>/<sha12>/<serial>/` and
-points `installers/<platform>/latest.json`, which the download page reads, at it. Both add the
+points `installers/<platform>/latest.json`, which the download page reads, at it. It also copies
+the installer to an address that stays the same in every release, such as
+`download/VellumSetup.exe`, which the download page links to (`installers.DOWNLOADS`). Both add the
 version to `releases.json`, which the releases page lists (`history`), and then upload the site
 under `data/site/` of the checkout running the tools (`page`), so the pages never fall behind
 the `releases.json` format these tools write. A host refuses a library
@@ -608,9 +610,11 @@ def publish(
         image = packed.read_bytes()
         store.put(key, image, installers.MIME[platform], IMMUTABLE)
         entry = history.from_manifest(m, download, key, len(image))
-        installers.write_latest(store, platform, sha, serial, key)
+        stable = installers.put_download(store, platform, image)
+        installers.write_latest(store, platform, sha, serial, key, stable)
         public_host = have.get("public_host") if have.has("public_host") else None
-        r.step(f"installer at {f'https://{public_host}/{key}' if public_host else key}")
+        base = f"https://{public_host}/" if public_host else ""
+        r.step(f"installer at {base}{key}, also served as {base}{stable}")
     try:
         manifest.write_channel(store, CHANNEL, platform, body, signature)
     except manifest.Refused as e:
