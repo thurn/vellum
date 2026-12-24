@@ -353,8 +353,7 @@ fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
         }],
         tokens: &[],
     };
-    static BAD_CARDS: CardTable =
-        CardTable::new(&[&LAND, &BAD_EFFECT, &BAD_CONDITION]);
+    static BAD_CARDS: CardTable = CardTable::new(&[&LAND, &BAD_EFFECT, &BAD_CONDITION]);
 
     assert_eq!(CHALICE.check(), Ok(()));
     for card in [&BAD_TARGET, &BAD_EFFECT, &BAD_CONDITION] {
