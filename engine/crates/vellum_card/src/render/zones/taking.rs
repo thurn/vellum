@@ -81,6 +81,56 @@ impl Ctx {
         clauses
     }
 
+    /// The clauses after `looks` of a look whose revealed card may enter if the offer's
+    /// filter accepts it, with what it gains, and else goes to the hand
+    /// ([`PutTo::BattlefieldOrHandIf`]).
+    pub(super) fn dig_offered(
+        &mut self,
+        player: Players,
+        looks: String,
+        choose: Choose,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let PutTo::BattlefieldOrHandIf {
+            mana_value_at_most,
+            haste,
+        } = choose.to
+        else {
+            unreachable!("only asked of a card offered by its mana value");
+        };
+        let kind = Kind::Card(None);
+        self.may = true;
+        let reveal = self.clause(player, ("reveal", "reveals"), |c| {
+            let card = c.noun(choose.filter, kind).indefinite(kind);
+            format!("{card} from among them")
+        });
+        self.may = true;
+        let put = self.clause(player, ("put", "puts"), |_| {
+            "it onto the battlefield".to_owned()
+        });
+        let gains = if haste {
+            " and it gains haste until end of turn"
+        } else {
+            ""
+        };
+        let who = if player == Players::You {
+            "you"
+        } else {
+            "they"
+        };
+        let library = self.possessive(player);
+        vec![
+            looks,
+            reveal,
+            format!("if that card has mana value {mana_value_at_most} or less, {put}{gains}"),
+            format!(
+                "if {who} didn't put the revealed card onto the battlefield this way, put it \
+                 into {library} hand"
+            ),
+            format!("put the rest {}", dig_rest_place(rest, &library)),
+        ]
+    }
+
     /// "Put X cards from among them into your hand and the rest into your graveyard"
     /// ([`Taken::IntoHand`]).
     pub(super) fn dig_amount_into_hand(

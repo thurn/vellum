@@ -1,7 +1,18 @@
 //! Where the cards a search finds go.
 
 use super::PutTo;
+use crate::characteristics::Types;
 use crate::counter::CounterKind;
+use crate::ids::Zone;
+
+/// Where a found card goes by its card type ([`Found::ByType`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ByType {
+    /// The card types that send it to `matching`: it needs one of them.
+    pub types: Types,
+    pub matching: PutTo,
+    pub otherwise: PutTo,
+}
 
 /// Where the cards a search finds go ([`Effect::Search`], [`Effect::SearchZones`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -95,6 +106,19 @@ pub enum Found {
         then: PutTo,
         otherwise: PutTo,
     },
+    /// "Search your library for a creature or land card and reveal it. Put it onto the
+    /// battlefield tapped if it's a land card. Otherwise, put it into your hand. Then
+    /// shuffle." The card is revealed
+    /// ([CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a): "To reveal a card,
+    /// show that card to all players for a brief time."), then goes where its types say. A
+    /// land creature card is a land card. Only a library is searched. Archdruid's Charm.
+    ByType(ByType),
+    /// "Exile them. That player shuffles, then draws a card for each card exiled from their
+    /// hand this way": the cards found are exiled, and the number of the search is how many
+    /// of them left their owner's `from` for exile, which the next instruction reads as
+    /// [`crate::Amount::ThatMany`]. Only a search of several zones finds these. Deadly
+    /// Cover-Up.
+    ExileCounting { from: Zone },
 }
 
 impl Found {
@@ -117,6 +141,15 @@ impl Found {
                     otherwise: PutTo::Battlefield { .. },
                     ..
                 }
+                | Found::ByType(
+                    ByType {
+                        matching: PutTo::Battlefield { .. },
+                        ..
+                    } | ByType {
+                        otherwise: PutTo::Battlefield { .. },
+                        ..
+                    }
+                )
         )
     }
 }

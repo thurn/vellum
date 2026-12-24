@@ -348,7 +348,7 @@ impl Scope<'_> {
                 if !super::movement::enters_changed(changed) =>
             {
                 Err(Malformed::NotYet(
-                    "PutOnto::changed with other than card types, a subtype, keywords, a fixed base power and toughness or losing all abilities",
+                    "PutOnto::changed with other than added or set card types, a subtype, keywords, a fixed base power and toughness or losing all abilities",
                 ))
             }
             // "An opponent's control" is `EachOpponent`, one of whom the controller chooses.

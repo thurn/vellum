@@ -502,7 +502,10 @@ impl Effect {
             || matches!(
                 self,
                 Effect::CreateTokens { .. }
-                    | Effect::Keyword(crate::KeywordEffect::Investigate { .. })
+                    | Effect::Keyword(
+                        crate::KeywordEffect::Investigate { .. }
+                            | crate::KeywordEffect::InvestigateTimes { .. }
+                    )
                     | Effect::CreateSizedTokens(_)
                     | Effect::Amass { .. }
             )

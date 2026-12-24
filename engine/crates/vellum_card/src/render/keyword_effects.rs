@@ -5,7 +5,7 @@ use super::Ctx;
 use crate::ability::AbilityKind;
 use crate::definition::FaceIx;
 use crate::effect::{Amount, CastTerms, KeywordEffect, Objects, Players};
-use crate::{CardDef, Duration, Subtype};
+use crate::{CardDef, Duration, Filter, Subtype, TargetKind, Types, Zone};
 
 impl Ctx {
     /// The clauses a keyword-defined instruction says.
@@ -101,6 +101,9 @@ impl Ctx {
             KeywordEffect::Investigate { player, count, .. } => {
                 vec![self.investigate(player, count)]
             }
+            KeywordEffect::InvestigateTimes { player, times, .. } => {
+                vec![self.investigate_times(player, *times)]
+            }
             KeywordEffect::CreateAttached { player, token, to } => {
                 vec![self.create_attached(player, token, to)]
             }
@@ -190,6 +193,48 @@ impl Ctx {
             2 => "twice".to_owned(),
             n => format!("{} times", super::words::number(n)),
         })
+    }
+
+    /// "Investigate for each opponent who lost life this turn.", or "Investigate X times,
+    /// where X is the total number of creatures those players control."
+    fn investigate_times(&mut self, player: Players, times: Amount) -> String {
+        if let Some(clause) = self.investigate_for_their_creatures(player, times) {
+            return clause;
+        }
+        let after = if let Amount::PlayersWho(players, condition) = times {
+            format!("for each {}", self.players_who(players, *condition).0)
+        } else {
+            format!("X times, where X is {}", self.amount(times))
+        };
+        self.clause(player, ("investigate", "investigates"), |_| after)
+    }
+
+    /// "Choose any number of target players. Investigate X times, where X is the total number
+    /// of creatures those players control." The targets are named by nothing but the count.
+    fn investigate_for_their_creatures(
+        &mut self,
+        player: Players,
+        times: Amount,
+    ) -> Option<String> {
+        let Amount::Count(&Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: &Players::Target(spec),
+            filter: Filter::Types(Types::CREATURE),
+        }) = times
+        else {
+            return None;
+        };
+        let target = self.targets.get(spec.index())?;
+        if target.count != u8::MAX || !matches!(target.kind, TargetKind::Player) {
+            return None;
+        }
+        if let Some(named) = self.mentioned.get_mut(spec.index()) {
+            *named = true;
+        }
+        let clause = self.clause(player, ("investigate", "investigates"), |_| {
+            "X times, where X is the total number of creatures those players control".to_owned()
+        });
+        Some(format!("choose any number of target players. {clause}"))
     }
 
     /// "Create a Monster Role token attached to it. (If you control another Role on it, put

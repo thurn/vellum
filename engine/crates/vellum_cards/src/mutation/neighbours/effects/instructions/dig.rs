@@ -174,6 +174,29 @@ fn destinations(
     with_take: &impl Fn(Taken) -> Effect,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
+    if let PutTo::BattlefieldOrHandIf {
+        mana_value_at_most,
+        haste,
+    } = choose.to
+    {
+        for (name, most, haste) in [
+            ("mana value one higher", mana_value_at_most + 1, haste),
+            ("mana value one lower", mana_value_at_most - 1, haste),
+            ("haste the other way", mana_value_at_most, !haste),
+        ] {
+            let to = PutTo::BattlefieldOrHandIf {
+                mana_value_at_most: most,
+                haste,
+            };
+            let choose = leak(Choose { to, ..*choose });
+            add(
+                Kind::SearchFilter,
+                name.to_owned(),
+                with_take(Taken::Choose(choose)),
+            );
+        }
+        return;
+    }
     let PutTo::BattlefieldOrHand {
         tapped,
         only,

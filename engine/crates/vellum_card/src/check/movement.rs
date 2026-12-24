@@ -6,7 +6,7 @@ use crate::effect::{
     Amount, Choose, Effect, Found, LibraryOrder, LibraryRest, Objects, PutTo, Revealed, Taken,
 };
 use crate::filter::Filter;
-use crate::{PutOnto, TargetKind, TargetSpec};
+use crate::{ByType, PutOnto, TargetKind, TargetSpec};
 
 use super::{Checked, Malformed};
 
@@ -388,7 +388,10 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         (
             Taken::IntoHand(Amount::Divided { .. })
             | Taken::ChooseRevealed(Choose {
-                to: PutTo::BattlefieldOrHand { .. } | PutTo::Hand { reveal: true },
+                to:
+                    PutTo::BattlefieldOrHand { .. }
+                    | PutTo::BattlefieldOrHandIf { .. }
+                    | PutTo::Hand { reveal: true },
                 ..
             }),
             _,
@@ -397,7 +400,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         (
             Taken::Choose(Choose {
                 count,
-                to: PutTo::BattlefieldOrHand { .. },
+                to: PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldOrHandIf { .. },
                 ..
             }),
             _,
@@ -435,10 +438,16 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                 Found::RevealOneOfEachToHand
                 | Found::OneOfEach(_)
                 | Found::Sorted { .. }
+                | Found::ByType(_)
                 | Found::TappedWithCounters { .. }
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::OntoBattlefieldTappedWithoutShuffle,
+            ..
+        }
+        // The count of cards exiled from one zone is a search of several.
+        | Effect::Search {
+            found: Found::ExileCounting { .. },
             ..
         }
         // A reveal until no card is accepted would reveal the whole library for nothing.
@@ -457,7 +466,9 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
     const fn only_a_look(to: PutTo) -> bool {
         matches!(
             to,
-            PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldFaceDown(_)
+            PutTo::BattlefieldOrHand { .. }
+                | PutTo::BattlefieldOrHandIf { .. }
+                | PutTo::BattlefieldFaceDown(_)
         )
     }
     if let Effect::Search {
@@ -467,7 +478,12 @@ pub(super) const fn misplaced_destination(effect: &Effect) -> bool {
                 then: first,
                 otherwise: rest,
                 ..
-            },
+            }
+            | Found::ByType(ByType {
+                matching: first,
+                otherwise: rest,
+                ..
+            }),
         ..
     }
     | Effect::SearchZones {
@@ -532,6 +548,7 @@ pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
             changed[i],
             crate::Modification::AddSubtypeWord(_)
                 | crate::Modification::AddKeywords(_)
+                | crate::Modification::AddTypes(_)
                 | crate::Modification::LoseAllAbilities
                 | crate::Modification::SetTypes(_)
                 | crate::Modification::SetBasePt(&Amount::Fixed(_), &Amount::Fixed(_))

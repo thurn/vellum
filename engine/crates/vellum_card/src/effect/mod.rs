@@ -65,6 +65,7 @@ pub use departure::Departure;
 pub use dice::{DieResult, Roll, row, row_up};
 pub use draws::Drawers;
 pub use face_down::{FaceDownWay, Manifest};
+pub use found::ByType;
 pub use graveyard_keyword::GraveyardKeyword;
 pub use instruction::Effect;
 pub use keyword::KeywordEffect;

@@ -90,8 +90,8 @@ pub enum Malformed {
     MultiplyPt,
     /// [`crate::TargetSpec::different`] where no two targets can be compared by the quality.
     Different,
-    /// [`crate::TargetSpec::exactly_x`] on anything but the own target of a spell or of
-    /// an activated ability with {X} in its mana cost.
+    /// [`crate::TargetSpec::exactly_x`] on anything but the own target of a spell, of
+    /// an activated ability with {X} in its mana cost or of "When this enters".
     ExactlyX,
     /// An [`crate::Ability::x_from_cost`] whose cost does not say what settles X, or a cost that
     /// says it of an ability without it.
@@ -520,7 +520,7 @@ impl Malformed {
                 "`TargetSpec::different` takes a quality with one value for each object: `Quality::Name` or `Quality::Power` on a spec that chooses several objects and requires none, or `Quality::Controller` on permanents, either so or as a fixed number of two or more"
             }
             Malformed::ExactlyX => {
-                "`TargetSpec::exactly_x` belongs on the own target of a spell or of an activated ability with {X} in its mana cost, not on a mode's or on a triggered ability's, whose X nothing limits to the legal targets"
+                "`TargetSpec::exactly_x` belongs on the own target of a spell, of an activated ability with {X} in its mana cost or of \"When this enters\", not on a mode's or on another triggered ability's, whose X nothing limits to the legal targets"
             }
             Malformed::XFromCost => {
                 "`Ability::x_from_cost` belongs on an activated ability with no mana in its cost and one chosen part, which sacrifices one permanent that a filter such as `mana_value_is_x()` compares with X, and a cost with such a part needs it"

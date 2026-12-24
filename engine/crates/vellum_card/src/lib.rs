@@ -94,7 +94,7 @@ pub use effect::{
     PreventSide, Prevention, PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span,
     StackEffect, Stop, Taken, Tally, TargetChange, TimeOfDay, TurnPoint,
 };
-pub use effect::{Choose, PutTo, Revealed};
+pub use effect::{ByType, Choose, PutTo, Revealed};
 pub use facts::Quantities;
 pub use filter::{Filter, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
@@ -156,9 +156,9 @@ pub mod prelude {
     };
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Acts, Added,
-        AlsoPays, Amount, Army, Arrival, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef,
-        CastFace, CastNumber, CastTerms, CastingKind, CastingOption, Castings, Cause, Choose,
-        Chosen, ChosenKind, Colors, CommanderKeyword, Comparison, Condition, CopyChange,
+        AlsoPays, Amount, Army, Arrival, Assigns, Attacking, BasicLandTypes, BlockedBy, ByType,
+        CardDef, CastFace, CastNumber, CastTerms, CastingKind, CastingOption, Castings, Cause,
+        Choose, Chosen, ChosenKind, Colors, CommanderKeyword, Comparison, Condition, CopyChange,
         CopyException, Cost, CostAction, CostPart, CostedAbilities, CounterKind, CrewPower,
         DamageMatch, DeckCondition, Declared, Departure, DieResult, Duration, EMBALMED,
         ETERNALIZED, Effect, ExceptIx, ExileMatch, ExtraModes, Face, FaceIx, Filter, FlashbackCost,

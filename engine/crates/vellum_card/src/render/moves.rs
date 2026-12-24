@@ -2,14 +2,15 @@
 //! destroyed, returned, put into a graveyard, or found by a search of a library or outside
 //! the game. Where it goes is named by `zones.rs`'s words for a zone and its owner.
 
+mod search;
+
 use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::words::{counted, list, with_article};
 use super::zones::{either_search, owners};
 use crate::counter::CounterKind;
 use crate::effect::{
-    Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, PutTo, Quality,
-    Regeneration,
+    Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, Quality, Regeneration,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -449,6 +450,10 @@ impl Ctx {
 
     /// "Search your library for a basic land card, reveal it, put it into your hand, then
     /// shuffle" ([CR 701.23](https://yawgatog.com/resources/magic-rules/#R70123)).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm for each place a found card goes"
+    )]
     pub(super) fn search(
         &mut self,
         player: Players,
@@ -559,72 +564,25 @@ impl Ctx {
                     return format!("{library} library for {cards} and {reveal} {it}. {sorted}. {after}");
                 }
                 Found::OneOfEach(_) => unreachable!("worded above"),
+                Found::ExileCounting { .. } => unreachable!("a search of several zones only"),
+                Found::ByType(places) => {
+                    let reveal = verb("reveal", "reveals");
+                    let sorted = c.by_type(player, (put, it), &places);
+                    return format!("{library} library for {cards} and {reveal} {it}. {sorted}. Then {shuffle}");
+                }
             };
             format!("{library} library for {cards}, {found}, then {shuffle}")
         })]
     }
 
-    /// "Put it onto the battlefield if its mana value is 2 or less. Otherwise, put it into
-    /// your hand", of a card found and sorted ([`Found::Sorted`]).
-    fn sorted(
-        &mut self,
-        player: Players,
-        (put, it): (&str, &str),
-        most: i8,
-        (then, otherwise): (PutTo, PutTo),
-    ) -> String {
-        let first = self.put_to(player, then);
-        let second = self.put_to(player, otherwise);
-        format!(
-            "{put} {it} {first} if its mana value is {most} or less. Otherwise, {put} {it} {second}"
-        )
-    }
-
-    /// A search for one card of each of `kinds`: "your library for a black card, a green
-    /// card, and a blue card. Put those cards into your graveyard, then shuffle". `None` for
-    /// any other search.
-    fn one_of_each(&mut self, player: Players, kinds: &[Filter], found: Found) -> Option<String> {
-        let (reveal, into) = match found {
-            Found::RevealOneOfEachToHand => ("Reveal those cards, put them", "hand"),
-            Found::OneOfEach(PutTo::Graveyard) => ("Put those cards", "graveyard"),
-            Found::OneOfEach(_) => ("Put those cards", "hand"),
-            Found::DifferentNamesOpponentSplit { .. }
-            | Found::DifferentNamesOntoBattlefieldTapped
-            | Found::OntoBattlefieldTappedWithoutShuffle
-            | Found::ToHand
-            | Found::ItToHand
-            | Found::RevealToHand
-            | Found::OntoBattlefield
-            | Found::ThatCardOntoBattlefield
-            | Found::OntoBattlefieldTapped
-            | Found::IntoGraveyard
-            | Found::OnTopAfterShuffle
-            | Found::RevealOnTopAfterShuffle
-            | Found::Exile
-            | Found::ExileWithThis
-            | Found::Split { .. }
-            | Found::Sorted { .. }
-            | Found::ExileFaceDown
-            | Found::TappedWithCounters { .. } => return None,
-        };
-        let cards: Vec<String> = (kinds.iter())
-            .map(|&kind| {
-                let noun = self.noun(kind, Kind::Card(None));
-                with_article(&noun.singular(Kind::Card(None)))
-            })
-            .collect();
-        let cards = list(&cards, "and");
-        let whose = self.possessive(player);
-        Some(format!(
-            "{whose} library for {cards}. {reveal} into {whose} {into}, then shuffle"
-        ))
-    }
-
     /// "Search its owner's graveyard, hand, and library for any number of cards with the same
     /// name as that card and exile them. Then that player shuffles." A search of the
     /// searcher's own zones reads as [`Ctx::search`] does: "exile them, then shuffle".
-    #[allow(clippy::too_many_lines, reason = "one arm per destination")]
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        clippy::too_many_lines,
+        reason = "one arm for each place a found card goes"
+    )]
     pub(super) fn search_zones(
         &mut self,
         searcher: Players,
@@ -648,6 +606,14 @@ impl Ctx {
             );
             let names: Vec<String> = zones.iter().map(|&z| zone_name(z).to_owned()).collect();
             let cards = c.count_of(count, &one, &many);
+            // "With that name", of the card exiled just before.
+            let cards = if matches!(found, Found::ExileCounting { .. })
+                && filter == Filter::SameNameAs(&Objects::Those)
+            {
+                "any number of cards with that name".to_owned()
+            } else {
+                cards
+            };
             // The searcher needn't find what a hidden zone holds (see CR 701.23b).
             let cards = if matches!(count, Amount::Fixed(n) if n > 1 && n < u8::MAX) {
                 format!("up to {cards}")
@@ -661,8 +627,9 @@ impl Ctx {
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::OneOfEach(_)
                 | Found::Sorted { .. }
+                | Found::ByType(_)
                 | Found::TappedWithCounters { .. } => unreachable!("library search only"),
-                Found::Exile | Found::ExileWithThis => {
+                Found::Exile | Found::ExileWithThis | Found::ExileCounting { .. } => {
                     format!("{} {it}", c.verb("exile", "exiles"))
                 }
                 Found::ExileFaceDown => format!("{} {it} face down", c.verb("exile", "exiles")),
@@ -725,6 +692,9 @@ impl Ctx {
         });
         // "Exile them, then cast those cards": later instructions name what was found.
         self.plural = several;
+        if let Found::ExileCounting { from } = found {
+            self.counted_exile = Some(from);
+        }
         let mut clauses = vec![search];
         if library
             && !own

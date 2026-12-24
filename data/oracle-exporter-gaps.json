@@ -2605,5 +2605,65 @@
     "scenario": "generated 2: cast from hand with filter partners",
     "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerB",
     "gap": "XMage asks the opponent which creatures to sacrifice although they control fewer than thirteen. Vellum sacrifices all of them without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Break Out",
+    "scenario": "Break Out puts a creature of greater mana value into the hand",
+    "gap": "XMage takes the revealed card without the separate yes or no that Vellum asks before the pick, so the script is left with an answer XMage never asked for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Break Out",
+    "scenario": "Break Out's creature of mana value 2 enters with haste",
+    "gap": "XMage takes the revealed card without the separate yes or no that Vellum asks before the pick, so the script is left with an answer XMage never asked for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Break Out",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage takes the revealed card without the separate yes or no that Vellum asks before the pick, so the script is left with an answer XMage never asked for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Break Out",
+    "scenario": "generated 23: take the last of 6 cards looked at from hand",
+    "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deadly Cover-Up",
+    "scenario": "Deadly Cover-Up's opponent draws for each card exiled from their hand",
+    "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Deadly Cover-Up",
+    "scenario": "Deadly Cover-Up's opponent draws for each card exiled from their hand",
+    "gap": "Forge moves past the choices of the exiled card and its namesakes without the script's answers, so the game ends before the script's second answer is used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deadly Cover-Up",
+    "scenario": "generated 10: cast with options 1 from hand with one mana value short of the evidence it collects",
+    "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Deadly Cover-Up",
+    "scenario": "generated 10: cast with options 1 from hand with one mana value short of the evidence it collects",
+    "gap": "Forge moves past the choices of the exiled card and its namesakes without the script's answers, so the game ends before the script's second answer is used."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deadly Cover-Up",
+    "scenario": "generated 15: cast from hand with regeneration shields",
+    "gap": "XMage does not ask the yes or no that the script answers around the regeneration shields, so the script is left with an unused answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Officious Interrogation",
+    "scenario": "generated 19: create Clue Token and activate its ability 0 from hand",
+    "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
   }
 ]

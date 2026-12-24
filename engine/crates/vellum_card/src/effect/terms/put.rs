@@ -43,6 +43,14 @@ pub enum PutTo {
         only: Types,
         your_turn: bool,
     },
+    /// "If that card has mana value 2 or less, you may put it onto the battlefield and it
+    /// gains haste until end of turn. If you didn't put the revealed card onto the
+    /// battlefield this way, put it into your hand." Only a look offers the battlefield:
+    /// a card of greater mana value, one kept back and one that can't enter go to the hand.
+    /// With `haste`, a card that enters has haste until end of turn
+    /// ([CR 702.10b](https://yawgatog.com/resources/magic-rules/#R70210b): "If a creature
+    /// has haste, it can attack"). Break Out.
+    BattlefieldOrHandIf { mana_value_at_most: i8, haste: bool },
 }
 
 /// "Put [up to] [count] [filter] cards from among them [to]", of the cards an

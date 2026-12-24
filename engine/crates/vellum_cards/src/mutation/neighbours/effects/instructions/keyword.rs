@@ -7,6 +7,7 @@ use super::super::super::operands::{amounts, chooser, objects_in, player_count, 
 use super::super::super::targets::{Scope, filters_in};
 use super::super::super::{Kind, leak};
 
+#[allow(clippy::too_many_lines, reason = "one arm per keyword instruction")]
 pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
     match *effect {
         KeywordEffect::Bolster { player, count } => player_count(
@@ -94,6 +95,22 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             count,
             token,
         } => investigate(player, count, token, add),
+        KeywordEffect::InvestigateTimes {
+            player,
+            times,
+            token,
+        } => player_count(
+            player,
+            *times,
+            |player, times| {
+                Effect::Keyword(leak(KeywordEffect::InvestigateTimes {
+                    player,
+                    times: leak(times),
+                    token,
+                }))
+            },
+            add,
+        ),
         KeywordEffect::CreateAttached { player, token, to } => {
             for (name, player) in players(player) {
                 let changed = KeywordEffect::CreateAttached { player, token, to };

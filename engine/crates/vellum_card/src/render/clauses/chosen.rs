@@ -534,7 +534,7 @@ impl Ctx {
     /// a card there, and it is exiled.
     pub(super) fn up_to_one_exiled(&mut self, choose: &Effect, exile: &Effect) -> Option<String> {
         let (
-            Effect::Choose {
+            &Effect::Choose {
                 player: Players::You,
                 among:
                     Objects::InZoneOf {
@@ -542,7 +542,7 @@ impl Ctx {
                         players,
                         filter,
                     },
-                optional: true,
+                optional,
                 hidden: false,
                 ..
             },
@@ -551,14 +551,22 @@ impl Ctx {
         else {
             return None;
         };
+        // "Exile a card from an opponent's graveyard": one of theirs, not one from each.
+        let one_opponent = !optional && *players == Players::EachOpponent;
+        if !optional && !one_opponent {
+            return None;
+        }
         self.discarded = None;
         self.those_named = None;
         self.plural = false;
         Some(self.clause(Players::You, ("exile", "exiles"), |ctx| {
             let kind = super::super::filters::Kind::Card(None);
-            let card = ctx.noun(*filter, kind).singular(kind);
-            let from = ctx.possessive(**players);
-            let zone = super::super::filters::zone_name(*zone);
+            let card = ctx.noun(filter, kind).singular(kind);
+            let zone = super::super::filters::zone_name(zone);
+            if one_opponent {
+                return format!("a {card} from an opponent's {zone}");
+            }
+            let from = ctx.possessive(*players);
             format!("up to one {card} from {from} {zone}")
         }))
     }

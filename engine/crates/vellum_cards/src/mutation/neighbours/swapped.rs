@@ -124,6 +124,17 @@ pub(super) fn replaced(
                     token: made,
                 })))
             }
+            KeywordEffect::InvestigateTimes {
+                player,
+                times,
+                token,
+            } if std::ptr::eq(token, old) => {
+                Some(Effect::Keyword(leak(KeywordEffect::InvestigateTimes {
+                    player,
+                    times,
+                    token: made,
+                })))
+            }
             KeywordEffect::Endure {
                 objects,
                 count,

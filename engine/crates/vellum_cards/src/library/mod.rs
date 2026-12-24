@@ -26,6 +26,7 @@ pub mod casting;
 pub mod choices;
 pub mod chosen;
 pub mod cloaks_and_exiles;
+mod clues_and_found;
 pub mod coins;
 pub mod combat;
 pub mod combat_and_exile;
@@ -185,6 +186,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     casting::BY_CARD,
     casting::PERMISSIONS,
     casting::PLAYS,
+    clues_and_found::BY_CARD,
     choices::BY_CARD,
     constrained_choices::BY_CARD,
     chosen::BY_CARD,

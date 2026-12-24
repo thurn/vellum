@@ -62,6 +62,11 @@ pub(crate) fn keyword<L: Layout>(
             count,
             token,
         } => investigate::instruction(run, player, count, token),
+        KeywordEffect::InvestigateTimes {
+            player,
+            times,
+            token,
+        } => investigate::times(run, player, *times, token),
         KeywordEffect::CreateAttached { player, token, to } => {
             attached::instruction(run, player, token, to)
         }

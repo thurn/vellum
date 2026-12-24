@@ -10,6 +10,7 @@ use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
 use super::super::words::{a_types, capitalized, keywords, list, number, possessive, with_article};
 use super::owners;
+use crate::Types;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed};
 use crate::filter::Filter;
@@ -52,6 +53,7 @@ impl Ctx {
             PutTo::Hand { reveal: false }
             | PutTo::Battlefield { .. }
             | PutTo::BattlefieldOrHand { .. }
+            | PutTo::BattlefieldOrHandIf { .. }
             | PutTo::Graveyard => ("put", "puts"),
         };
         self.clause(player, verb, |c| {
@@ -85,6 +87,7 @@ impl Ctx {
                 to @ (PutTo::Hand { reveal: false }
                 | PutTo::Battlefield { .. }
                 | PutTo::BattlefieldOrHand { .. }
+                | PutTo::BattlefieldOrHandIf { .. }
                 | PutTo::Graveyard) => format!("{cards} {}", c.put_to(player, to)),
             }
         })
@@ -132,7 +135,7 @@ impl Ctx {
             PutTo::Graveyard => format!("into {} graveyard", self.possessive(player)),
             PutTo::Exile => "into exile".to_owned(),
             // A look words both places itself (`dig_battlefield_or_hand`).
-            PutTo::BattlefieldOrHand { .. } => format!(
+            PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldOrHandIf { .. } => format!(
                 "onto the battlefield or into {} hand",
                 self.possessive(player)
             ),
@@ -371,6 +374,22 @@ impl Ctx {
         // Only the first part names the permanent: "it has flying and is an Angel in addition
         // to its other types".
         let mut parts: Vec<String> = Vec::new();
+        // "They are 5/5 Elemental creatures in addition to their other types."
+        if let [
+            Modification::AddTypes(Types::CREATURE),
+            Modification::AddSubtypeWord(word),
+            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
+        ] = changed
+        {
+            let word = word.read(&self.words).name();
+            return Some(if plural {
+                format!(
+                    "they are {power}/{toughness} {word} creatures in addition to their other types"
+                )
+            } else {
+                format!("it's a {power}/{toughness} {word} creature in addition to its other types")
+            });
+        }
         // "Each of them is a 1/1 Spirit in addition to its other types."
         if let [
             Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
@@ -408,6 +427,13 @@ impl Ctx {
             } else if matches!(modification, Modification::LoseAllAbilities) {
                 let has = if plural { "have" } else { "has" };
                 parts.push(format!("{has} no abilities"));
+            } else if let Modification::AddTypes(set) = modification {
+                let types = a_types(set);
+                parts.push(if plural {
+                    format!("they're each {types} in addition to their other types")
+                } else {
+                    format!("it's {types} in addition to its other types")
+                });
             } else if let Modification::SetTypes(set) = modification {
                 // "It's an enchantment." The other card types go (see CR 205.1a).
                 let types = a_types(set);

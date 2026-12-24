@@ -144,6 +144,9 @@ impl Ctx {
             Taken::Choose(&choose) if matches!(choose.to, PutTo::BattlefieldOrHand { .. }) => {
                 return self.dig_battlefield_or_hand(player, looks, choose, rest);
             }
+            Taken::Choose(&choose) if matches!(choose.to, PutTo::BattlefieldOrHandIf { .. }) => {
+                return self.dig_offered(player, looks, choose, rest);
+            }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
             Taken::ChooseRevealed(&choose) => {
                 self.may = true;
