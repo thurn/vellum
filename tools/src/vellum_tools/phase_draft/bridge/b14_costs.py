@@ -42,12 +42,12 @@ PART_START: re.Pattern[str] = re.compile(
     r"|Exert |Mill |Collect |[+\u2212-]?\d)"
 )
 # The object the cost is on, as a cost names it: "this creature", or its name.
-ITSELF = r"(?:this [\w ]+|[A-Z][\w' ,-]*)"
+ITSELF: str = r"(?:this [\w ]+|[A-Z][\w' ,-]*)"
 # "Threshold — {1}{B}: ..." begins with an ability word, which is no part of the cost.
 ABILITY_WORD: re.Pattern[str] = re.compile(r"\A[A-Z][\w' ]* \u2014 ")
 QUOTED: re.Pattern[str] = re.compile(r'"([^"]*)"')
 # The card types no permanent has, which `NOUNS` does not spell.
-CARD_TYPES = ("Instant", "Sorcery")
+CARD_TYPES: tuple[str, ...] = ("Instant", "Sorcery")
 # A noun that the last alternative says for all of them: "a Spirit or Arcane card".
 SHARED_NOUNS = frozenset(NOUNS["Card"]) | frozenset(NOUNS["Permanent"]) | {"graveyard"}
 
