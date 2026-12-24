@@ -26,10 +26,17 @@ def test_notice_and_readme() -> None:
     texts = _site_texts()
     assert NOTICE in texts["index.html"]
     assert NOTICE in texts["licenses.html"]
+    assert NOTICE in texts["privacy.html"]
     readme_head = " ".join(
         (REPO / "README.md").read_text(encoding="utf-8").splitlines()[:10]
     )
     assert NOTICE in readme_head
+
+
+def test_download_page_links_the_privacy_policy() -> None:
+    texts = _site_texts()
+    assert '<a href="privacy.html">Privacy policy</a>' in texts["index.html"]
+    assert "<h1>Privacy policy</h1>" in texts["privacy.html"]
 
 
 def _list_items(html: str) -> list[str]:
@@ -122,6 +129,7 @@ def test_publish_page_uploads_expected_headers() -> None:
         "index.html",
         "licenses.html",
         "page.js",
+        "privacy.html",
         "releases.html",
         "releases.js",
         "style.css",
@@ -131,6 +139,7 @@ def test_publish_page_uploads_expected_headers() -> None:
         "index.html": "text/html; charset=utf-8",
         "licenses.html": "text/html; charset=utf-8",
         "page.js": "application/javascript; charset=utf-8",
+        "privacy.html": "text/html; charset=utf-8",
         "releases.html": "text/html; charset=utf-8",
         "releases.js": "application/javascript; charset=utf-8",
         "style.css": "text/css; charset=utf-8",
@@ -147,7 +156,7 @@ def test_publish_page_dry_run_does_not_write() -> None:
     store = MemoryStore()
     lines: list[str] = []
     listed = publish_page(store, dry_run=True, out=lines.append)
-    assert len(listed) == 7
+    assert len(listed) == 8
     assert store.objects == {}
-    assert len(lines) == 7
+    assert len(lines) == 8
     assert any(line.startswith("index.html (") for line in lines)
