@@ -259,6 +259,8 @@ class Build:
     additional_cost: object = None
     # Set by `effects.effect` for the reader of the effect being read.
     scope: Scope = field(default_factory=Scope)
+    # What a reader noted about the ability being read for a later one of its readers.
+    noted: dict[str, object] = field(default_factory=dict)
     # The `mode` of the trigger being read, or "" outside a triggered ability. Amounts that
     # read the triggering event decide from it.
     trigger_mode: str = ""
