@@ -400,9 +400,8 @@ def shuffled_from_hand(code: Node, build: Build) -> str:
         following.expect(key, False)
     following.finish()
     return (
-        "sequence(&[Effect::Choose { player: you(), "
-        f"among: cards_in(Zone::Hand, &you(), {filter_}), "
-        "prompt: Prompt::new(Purpose::Choose).most(1), optional: false, hidden: true }, "
+        "sequence(&[choose_cards(you(), "
+        f"cards_in(Zone::Hand, &you(), {filter_}), 1), "
         "shuffle_into(you(), those())])"
     )
 
