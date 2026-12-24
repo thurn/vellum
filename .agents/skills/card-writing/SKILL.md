@@ -23,9 +23,11 @@ description: Write or finish one Vellum card from its drafted definition and Ora
    `just card check "<name>" --no-oracles`, then `just card check "<name>"`.
    Read the `generated` and `oracles` lines.
    Follow "Checking coverage" and "Recording rulings" below.
-5. A new card or scenario adds client recordings. Run
+5. A new card or scenario adds client recordings. Skip this step for a card whose
+   `// Provisional` line says `ui`, because the corpus leaves it out. For any other, run
    `just client corpus --update <card>/`, with several cards if you wrote
-   several, and commit the change to `data/client/corpus.txt`. A card with no
+   several, and commit the change to `data/client/corpus.txt`. `<card>` is the name
+   of the card's file with hyphens, such as `vincent-valentine/`. A card with no
    name there fails `client-source:corpus-cards` at landing. A new signature on
    a card that has names fails `client-corpus-coverage`, which often runs only
    after the landing.

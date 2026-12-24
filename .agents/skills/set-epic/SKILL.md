@@ -340,6 +340,10 @@ wreck the game, such as paying life to death.
 > family: the landing chooses the rest. After a conflict, run only the lints, those tests
 > and this ticket's cards, and land again at once.
 >
+> The cards that an engine ticket writes land provisionally too: write no scenario for a
+> mutant and no rulings entry, and do not run `just client corpus --update` for them.
+> The corpus leaves out a card that owes `ui`, and recording takes up to an hour.
+>
 > Never change a variant or a struct so that existing card files must be edited: add a
 > variant or a `const fn` beside it. Otherwise every card that another ticket is
 > writing stops compiling when this one lands.
@@ -429,7 +433,10 @@ Children of the Playable epic, directly under it, in the order they can start:
   there, so never tell a worker to look whether another epic's ticket has landed, or
   to build its clause if it has not. Depend on the one ticket that adds the clause,
   never on a whole epic, and never on a later set, so that no two epics wait for
-  each other.
+  each other. A ticket that waits for another set holds only the clauses and cards that
+  use what it waits for, and each of the others goes in a ticket that can start now. In
+  Final Fantasy one card of a clause group needed the warp ticket of Edge of Eternities,
+  so the group's other four waited 10 hours more than they had to, and the set with them.
 - **Do not wait for another epic's ingest** to land this set's drafts. The set lands
   its own, and the batch loop skips a card that has a file by then.
 - **Keep the critical path at three**: foundation, mechanic, its cards. Land the
