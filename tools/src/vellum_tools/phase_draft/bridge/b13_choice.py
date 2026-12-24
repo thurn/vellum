@@ -18,7 +18,7 @@ from ..build import Build, Link
 from ..node import Json, Node, Unsupported, items, tag
 from ..registry import ABILITY_FIELDS, EFFECT_CHOICES, Reader, Wrapper
 from ..targets import take_another, typed_filters
-from .b14_counters import doubles_each
+from .b14_counters import chooses_nothing
 
 AT_RESOLUTION: tuple[object, ...] = ("at_resolution", {"at_resolution": {}})
 # The effects read here. Another effect with `target_choice_timing` is refused; one with
@@ -71,7 +71,7 @@ def choice(kind: str, code: Node, build: Build) -> Reader | None:
         if random:
             raise refused("a random target", "random_target")
         return None
-    if marked and not random and kind == "MultiplyCounter" and doubles_each(code, build):
+    if marked and not random and kind == "MultiplyCounter" and chooses_nothing(code, build):
         return None
     if kind not in KINDS:
         if marked or random:
