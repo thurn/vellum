@@ -6,11 +6,11 @@
 //!
 //! [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
 
-use vellum_card::{
-    Amount, ChosenKind, Colors, CounterKind, Filter, Keywords, LayerSpec, Modification, Objects,
-    Choose, LibraryOrder, Players, Subtype, SubtypeWord, Subtypes, Taken, Zone as CardZone,
-};
 use vellum_card::effect::build::{dig, may_reveal_into_hand};
+use vellum_card::{
+    Amount, Choose, ChosenKind, Colors, CounterKind, Filter, Keywords, LayerSpec, LibraryOrder,
+    Modification, Objects, Players, Subtype, SubtypeWord, Subtypes, Taken, Zone as CardZone,
+};
 use vellum_kernel::chosen::ChosenValue;
 
 use crate::facade::card::{Ability, CardDef, Face, Replacement, SubtypeWords, Types};

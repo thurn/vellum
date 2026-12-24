@@ -54,7 +54,7 @@ fn resolving<T>(
     x: &mut Scratch,
     source: ObjectRef,
     answers: &[u8],
-    act: impl FnOnce(&mut Game, &mut Resolution) -> Result<T, Stop>,
+    act: impl for<'a> FnOnce(&mut Game<'a>, &mut Resolution<'a>) -> Result<T, Stop>,
 ) -> (Result<T, Stop>, Option<Decision>) {
     let entry = StackEntry::new(StackItem::Spell {
         object: source,
