@@ -624,8 +624,24 @@ fn attack_lower_life_attached(
 ) {
     if let Some(mut opening) = attached(def, place, face, "attack a player with less life") {
         opening.start.setup.players[P1.index()].life = 17;
-        opening.start.setup.players[P1.index()].permanents = &[];
+        clear_opposing_permanents(&mut opening.start);
         stop_at(&mut opening, TurnStep::DeclareAttackers);
         out.push(opening);
     }
+}
+
+/// Leave player 1 no permanents, and drop from `interaction` each card only they held.
+fn clear_opposing_permanents(start: &mut Scenario) {
+    let removed = std::mem::take(&mut start.setup.players[P1.index()].permanents);
+    let mine = &start.setup.players[0];
+    let named = |card: &str| {
+        mine.permanents.iter().any(|p| p.card == card)
+            || [mine.hand, mine.graveyard, mine.library]
+                .iter()
+                .any(|zone| zone.contains(&card))
+    };
+    let kept: Vec<_> = (start.interaction.iter().copied())
+        .filter(|&card| named(card) || removed.iter().all(|p| p.card != card))
+        .collect();
+    start.interaction = Vec::leak(kept);
 }

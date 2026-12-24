@@ -116,7 +116,6 @@ pub const ATTACKING: &[Scenario] = &[Scenario::new(
 pub const REMEMBERED: &[Scenario] =
     &[
         Scenario::new("Gilgamesh attaches an Equipment it put onto the battlefield")
-            .interaction(&[SCIMITAR])
             .battlefield(P0, &[GILGAMESH])
             .library(
                 P0,
@@ -205,7 +204,6 @@ pub const UNATTACKING: &[Scenario] = &[Scenario::new(
 pub const TOKEN: &[Scenario] = &[Scenario::new(
     "Firion's token copy equips for {2} less and is sacrificed at the next upkeep",
 )
-.interaction(&[SCIMITAR])
 .battlefield(P0, &[FIRION, BEARS, names::PLAINS])
 .hand(P0, &[SCIMITAR])
 .library(P0, &[names::ISLAND, names::ISLAND])
