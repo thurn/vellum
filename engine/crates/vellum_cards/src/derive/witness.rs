@@ -13,12 +13,11 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Amount, Colors, Condition, CostAction, CostPart, CounterKind, Filter, Governed, KeywordEffect,
-    Node, Subtype, Zone as CardZone,
+    Node, Zone as CardZone,
 };
 use vellum_engine::Zone;
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CardDef, Castings, Effect, FaceIx, Objects, Players, Rewrite,
-    TargetKind, Types,
 };
 use vellum_scenario::{Action, P0, Permanent};
 use vellum_scenario_types::{ME, Resolve, THEM};
@@ -45,6 +44,7 @@ mod modified;
 mod own;
 mod regeneration;
 pub(in crate::derive) mod standing;
+mod targeting;
 mod trigger;
 mod void;
 
@@ -68,6 +68,10 @@ use keywords::{
 pub(super) use own::with_exiled_choices;
 use own::{affects_own_creatures, sacrifices_a_creature_to_cast};
 use regeneration::REGENERATION_SHIELDS;
+use targeting::{
+    targets_a_creature_card, targets_a_creature_card_of_yours, targets_a_spirit_card_of_yours,
+    targets_a_token,
+};
 
 /// A fragment of a starting position, played before an opening.
 pub(super) struct Witness {
@@ -254,53 +258,6 @@ const SPIRIT_CARD_IN_YOUR_GRAVEYARD: Witness = Witness {
     mine_library: &[],
     prelude: &[],
 };
-
-fn targets_a_spirit_card_of_yours(ability: &Ability) -> bool {
-    ability.targets().iter().any(|spec| {
-        let mut yours = false;
-        let mut spirit = false;
-        spec.filter.walk(&mut |node| match node {
-            Node::Filter(Filter::Whose(Players::You)) => yours = true,
-            Node::Filter(Filter::SubtypeWord(word)) => {
-                spirit |= word.read(&Words::NONE) == Subtype::Spirit;
-            }
-            _ => {}
-        });
-        yours && spirit && spec.kind == TargetKind::GraveyardCard
-    })
-}
-
-fn targets_a_creature_card_of_yours(ability: &Ability) -> bool {
-    ability.targets().iter().any(|spec| {
-        let mut yours = false;
-        spec.filter.walk(&mut |node| {
-            if let Node::Filter(Filter::Whose(Players::You)) = node {
-                yours = true;
-            }
-        });
-        yours && targets_a_creature_card(ability)
-    })
-}
-
-fn targets_a_creature_card(ability: &Ability) -> bool {
-    ability.targets().iter().any(|spec| {
-        let mut creature = false;
-        spec.filter.walk(&mut |node| {
-            if let Node::Filter(Filter::Types(types)) = node {
-                creature |= types.intersects(Types::CREATURE);
-            }
-        });
-        spec.kind == TargetKind::GraveyardCard && creature
-    })
-}
-
-/// Whether `ability` targets a token, which no card of a starting position is.
-fn targets_a_token(ability: &Ability) -> bool {
-    ability.targets().iter().any(|spec| {
-        spec.filter == Filter::Token
-            || matches!(spec.filter, Filter::All(parts) if parts.contains(&Filter::Token))
-    })
-}
 
 /// The starting positions put creatures on the opponent's battlefield. A static
 /// effect on creatures its source's controller controls needs one on that side too, as does
