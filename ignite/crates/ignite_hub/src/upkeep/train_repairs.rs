@@ -66,7 +66,7 @@ pub(super) fn file(
             if report.check != result.check
                 || report.platform != result.platform
                 || report.detected_at.as_ref() != Some(&train.pin.head)
-                || !train::evidence(&tx, &train.pin)?
+                || !train::failures(&tx, &train.pin)?
                     .iter()
                     .any(|e| e.platform == platform && e.failed.contains(result))
             {

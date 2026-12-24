@@ -1,8 +1,13 @@
 //! Recent local work used to estimate a new ticket.
-use super::{BTreeSet, Connection, LandedWork, Result, Timestamp, Worked, areas};
+use super::{Arc, BTreeSet, Connection, LandedWork, Result, Timestamp, Worked, areas};
 /// The repository paths that every landed ticket touched, without repeats, standing in for the
-/// list of tracked files that the hub cannot read.
-pub(crate) fn landed_files(conn: &Connection) -> Result<Vec<String>> {
+/// list of tracked files that the hub cannot read. They are read again only after a ticket or an
+/// edge changed.
+pub(crate) fn landed_files(conn: &Connection) -> Result<Arc<Vec<String>>> {
+    ignite_store::hub::shared_reads::kept(conn, "landed files", read_landed_files)
+}
+
+fn read_landed_files(conn: &Connection) -> Result<Vec<String>> {
     let mut statement = conn.prepare("SELECT landed FROM tickets WHERE landed IS NOT NULL")?;
     let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
     let mut files = BTreeSet::new();

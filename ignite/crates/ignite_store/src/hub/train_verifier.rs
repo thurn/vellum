@@ -183,7 +183,12 @@ pub(super) fn try_settle(
         return Ok(false);
     }
     let policy_hash = train::policy_hash::current(tx, &state.status.policy)?;
-    let all = train::evidence(tx, &record.pin)?;
+    // Only an owed check and a train past its deadline ask what was deferred.
+    let all = if !record.owed.is_empty() || train::deadline::past(tx, record, now)? {
+        train::evidence_with_deferred(tx, &record.pin)?
+    } else {
+        train::evidence(tx, &record.pin)?
+    };
     let mut obligations = HashSet::new();
     if all.len() != verifiers.len()
         || all.iter().any(|report| {

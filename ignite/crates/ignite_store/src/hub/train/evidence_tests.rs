@@ -193,3 +193,34 @@ fn evidence_in_parts_is_handled_once_every_part_arrives() {
         .unwrap();
     assert_eq!(left, 0);
 }
+
+/// A verifier that stops before it has listed anything sends back the evidence the hub gave it,
+/// which has no deferred keys. That must not empty the list the generation really deferred.
+#[test]
+fn deferred_keys_are_kept_apart_and_outlast_a_report_without_them() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let pin = start(&mut conn);
+    let lease = claim(&mut conn, &linux(), &pin, Operation::Verify(Os::Linux), NOW);
+    let [run, later, last] =
+        ["unit:run", "unit:later", "unit:last"].map(|check| key(check, Os::Linux));
+    let deferred = |conn: &Connection| {
+        assert!(stored(conn, &pin, Os::Linux).deferred.is_empty());
+        let mut reports = train::evidence_with_deferred(conn, &pin).unwrap();
+        reports.remove(0).deferred
+    };
+    let mut report = passing(&conn, &lease, Os::Linux, vec![run.clone()]);
+    report.listing_complete = false;
+    report.deferred = vec![later.clone(), last.clone()];
+    send(&mut conn, &linux(), evidence(&lease, report.clone()), NOW).unwrap();
+    assert_eq!(deferred(&conn), [later.clone(), last.clone()]);
+
+    report.deferred.clear();
+    send(&mut conn, &linux(), evidence(&lease, report.clone()), NOW).unwrap();
+    assert_eq!(deferred(&conn), [later.clone(), last.clone()]);
+
+    // A key the verifier has since required is no longer deferred.
+    report.required.push(later.clone());
+    report.passed.push(later);
+    send(&mut conn, &linux(), evidence(&lease, report), NOW).unwrap();
+    assert_eq!(deferred(&conn), [last]);
+}

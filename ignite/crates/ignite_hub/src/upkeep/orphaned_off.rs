@@ -204,9 +204,9 @@ const OWNED: &str = "EXISTS (
          WHERE cr.check_name = c.name AND cr.evidence = ?4
      ) OR EXISTS (
          SELECT 1 FROM retired_names rn WHERE rn.original = c.name
-     ) OR EXISTS (
-         SELECT 1 FROM tickets t, json_each(t.metadata, '$.ignite_checks') j
-         WHERE t.status != 'closed' AND j.value = c.name
+     ) OR c.name IN (
+         SELECT j.value FROM tickets t, json_each(t.metadata, '$.ignite_checks') j
+         WHERE t.status != 'closed' AND j.value IS NOT NULL
      )";
 
 fn owned_params() -> [&'static str; 4] {

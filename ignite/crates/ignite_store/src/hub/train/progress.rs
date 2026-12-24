@@ -16,6 +16,8 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use super::{authorize, decode, json, list, reject, sql_id};
 use crate::Result;
 
+/// Each platform's evidence for `pin`, without the keys it deferred (see [`super::deferred`]).
+/// A caller that only asks what failed uses [`failures`], which reads a few hundred bytes.
 pub fn evidence(conn: &Connection, pin: &Pin) -> Result<Vec<Evidence>> {
     let reports: Vec<Evidence> = list(
         conn,
@@ -28,6 +30,55 @@ pub fn evidence(conn: &Connection, pin: &Pin) -> Result<Vec<Evidence>> {
         ));
     }
     Ok(reports)
+}
+
+/// [`evidence`] with the keys each platform deferred, for the few readers that need them. They
+/// can be hundreds of thousands of keys.
+pub fn evidence_with_deferred(conn: &Connection, pin: &Pin) -> Result<Vec<Evidence>> {
+    let mut reports = evidence(conn, pin)?;
+    super::deferred::attach(conn, &mut reports)?;
+    Ok(reports)
+}
+
+/// The checks that failed on one platform at a generation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Failures {
+    pub platform: Os,
+    pub failed: Vec<ResultKey>,
+}
+
+/// What failed on each platform that has reported for `pin`, read from the summary that
+/// [`store`] writes with the evidence, so the evidence itself is not read.
+pub fn failures(conn: &Connection, pin: &Pin) -> Result<Vec<Failures>> {
+    let mut query = conn.prepare_cached(
+        "SELECT head, platform, failed_json FROM train_evidence_counts
+         WHERE train=?1 AND generation=?2 ORDER BY platform",
+    )?;
+    let rows = query
+        .query_map(
+            params![sql_id(pin.train.0)?, sql_id(pin.generation)?],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            },
+        )?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    rows.into_iter()
+        .map(|(head, platform, failed)| {
+            if head != pin.head.as_str() {
+                return Err(reject(
+                    "the requested head does not match the recorded generation",
+                ));
+            }
+            Ok(Failures {
+                platform: decode(&format!("\"{platform}\""))?,
+                failed: decode(&failed)?,
+            })
+        })
+        .collect()
 }
 
 /// Each platform's evidence for `pin` as counts. SQLite counts the lists, so the hub never
@@ -83,14 +134,14 @@ pub fn evidence_counts(conn: &Connection, pin: &Pin) -> Result<Vec<EvidenceCount
 pub fn earlier_obligations(conn: &Connection, pin: &Pin, platform: Os) -> Result<Vec<CheckName>> {
     let names: Vec<String> = conn
         .prepare(
-            "SELECT json_extract(k.value,'$.check') FROM train_evidence e,
+            "SELECT json_extract(k.value,'$.check') FROM train_evidence_counts c
+                 CROSS JOIN train_evidence e USING (train, generation, platform),
                  json_each(e.evidence_json,'$.required') k
-             WHERE e.train=?1 AND e.generation<?2 AND e.platform=?3
-               AND json_array_length(e.evidence_json,'$.deferred')>0
+             WHERE c.train=?1 AND c.generation<?2 AND c.platform=?3 AND c.deferred>0
              UNION
-             SELECT json_extract(k.value,'$.check') FROM train_evidence e,
-                 json_each(e.evidence_json,'$.failed') k
-             WHERE e.train=?1 AND e.generation<?2 AND e.platform=?3
+             SELECT json_extract(k.value,'$.check') FROM train_evidence_counts c,
+                 json_each(c.failed_json) k
+             WHERE c.train=?1 AND c.generation<?2 AND c.platform=?3
              ORDER BY 1",
         )?
         .query_map(
@@ -115,9 +166,9 @@ pub fn earlier_obligations(conn: &Connection, pin: &Pin, platform: Os) -> Result
 pub fn earlier_failures(conn: &Connection, pin: &Pin, platform: Os) -> Result<Vec<CheckName>> {
     let names: Vec<String> = conn
         .prepare(
-            "SELECT DISTINCT json_extract(k.value,'$.check') FROM train_evidence e,
-                 json_each(e.evidence_json,'$.failed') k
-             WHERE e.train=?1 AND e.generation<?2 AND e.platform=?3
+            "SELECT DISTINCT json_extract(k.value,'$.check') FROM train_evidence_counts c,
+                 json_each(c.failed_json) k
+             WHERE c.train=?1 AND c.generation<?2 AND c.platform=?3
              ORDER BY 1",
         )?
         .query_map(
@@ -252,6 +303,33 @@ pub(super) fn store(
             ],
         )?;
     }
+    let required: Option<i64> = tx
+        .query_row(
+            "SELECT required FROM train_evidence_counts
+             WHERE train=?1 AND generation=?2 AND platform=?3",
+            params![
+                sql_id(pin.train.0)?,
+                sql_id(pin.generation)?,
+                report.platform.as_str()
+            ],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let grew = required.is_none_or(|before| (before as usize) < report.required.len());
+    let deferred = super::deferred::save(tx, report, grew)?;
+    // Every field but the deferred keys, which have just been stored.
+    let kept = Evidence {
+        pin: report.pin.clone(),
+        platform: report.platform,
+        policy_hash: report.policy_hash.clone(),
+        listing_complete: report.listing_complete,
+        required: report.required.clone(),
+        passed: report.passed.clone(),
+        failed: report.failed.clone(),
+        dropped_witnesses: report.dropped_witnesses.clone(),
+        deferred: Vec::new(),
+        incomplete: report.incomplete.clone(),
+    };
     tx.execute(
         "INSERT INTO train_evidence(train,generation,platform,evidence_json) VALUES(?1,?2,?3,?4)
          ON CONFLICT(train,generation,platform) DO UPDATE SET evidence_json=excluded.evidence_json",
@@ -259,10 +337,10 @@ pub(super) fn store(
             sql_id(pin.train.0)?,
             sql_id(pin.generation)?,
             report.platform.as_str(),
-            json(report)?
+            json(&kept)?
         ],
     )?;
-    super::timeline::summarize(tx, report)
+    super::timeline::summarize(tx, &kept, deferred.as_deref())
 }
 
 /// What a relisting changed in one platform's obligations.

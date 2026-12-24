@@ -3715,5 +3715,10 @@
     "label": "A build in a cloud session no longer waits for another verb's command to leave the tree before it looks for a nearer build pack. `ignite run -- just card recall` runs `ignite test` inside itself, so the test waited for the run that was waiting for it: three times on December 24, for 28, 105 and 117 minutes. The wait for a verb's own commands is now recorded as `build-pack` instead of `other`.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "The hub keeps one reading of the live tickets and their edges for every request until a ticket or edge changes, stores the keys a release train deferred apart from the rest of its evidence, and answers what a train failed from a summary. On December 24, 2026 the hub used 157 CPU-minutes in 75 minutes on jarvis, mostly rereading its database, which left two fewer cores for landings and checks there.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

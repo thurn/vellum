@@ -1,7 +1,7 @@
 //! How long the hub keeps each train's evidence.
 //!
-//! Each row of `train_evidence` is one platform's full evidence for one generation: every key
-//! the generation required, passed, failed or deferred, 70 to 110 MB of JSON on a real fleet.
+//! A platform's evidence for one generation names every key the generation required, passed,
+//! failed or deferred, 70 to 170 MB of JSON on a real fleet.
 //! On 2026-12-18 the hub kept every row of trains 1 to 9, 3.5 GiB of its database, and each new
 //! train added about 400 MB more, which filled the volume that holds the hub.
 //!
@@ -20,6 +20,10 @@
 //! So [`prune`] keeps every generation of the newest [`KEEP_TRAINS`] trains and of any train
 //! that is not complete, plus the newest [`KEEP_SHIPPED`] promoted generations, and deletes the
 //! rest.
+//!
+//! The keys a generation deferred are in `train_deferred`, over 99% of what a verifier reports.
+//! Only a train's current generation and the promoted ones need theirs, so [`prune`] deletes a
+//! platform's older ones even while the train is open.
 
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -34,40 +38,54 @@ pub const KEEP_TRAINS: i64 = 2;
 /// `master` even after a new train cuts.
 pub const KEEP_SHIPPED: i64 = 2;
 
-/// Deletes one row of `train_evidence` outside the retention above and returns how many it
-/// deleted (zero or one). A row can be over 100 MB, and freeing its pages holds the write lock
-/// while SQLite walks them, so each upkeep pass deletes one. Upkeep then returns the freed
-/// pages to the filesystem with `compaction::release_free_pages`.
+/// Deletes one row of `train_evidence` or `train_deferred` outside the retention above and
+/// returns how many it deleted (zero or one). A row can be over 100 MB, and freeing its pages
+/// holds the write lock while SQLite walks them, so each upkeep pass deletes one. Upkeep then
+/// returns the freed pages to the filesystem with `compaction::release_free_pages`.
 pub fn prune(conn: &Connection) -> Result<u64> {
-    let doomed: Option<(i64, i64, String)> = conn
-        .query_row(
-            "WITH kept(train) AS (
-               SELECT id FROM (SELECT id FROM train_records ORDER BY id DESC LIMIT ?1)
-               UNION
-               SELECT id FROM train_records
-               WHERE coalesce(json_extract(record_json, '$.phase'), '') <> 'complete'),
-             shipped(train, generation) AS (
-               SELECT p.train, p.generation FROM train_phases p
-               JOIN train_records r ON r.id = p.train
-               WHERE p.phase = 'promoting' AND r.rollback_json IS NULL
-               ORDER BY p.at DESC LIMIT ?2)
-             SELECT e.train, e.generation, e.platform FROM train_evidence e
-             WHERE e.train NOT IN (SELECT train FROM kept)
-               AND NOT EXISTS (SELECT 1 FROM shipped s
-                               WHERE s.train = e.train AND s.generation = e.generation)
-             ORDER BY e.train, e.generation, e.platform LIMIT 1",
-            params![KEEP_TRAINS, KEEP_SHIPPED],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-        )
-        .optional()?;
-    let Some((train, generation, platform)) = doomed else {
-        return Ok(0);
-    };
-    let deleted = conn.execute(
-        "DELETE FROM train_evidence WHERE train = ?1 AND generation = ?2 AND platform = ?3",
-        params![train, generation, platform],
-    )?;
-    Ok(deleted as u64)
+    for (table, superseded) in [
+        (
+            "train_deferred",
+            "OR EXISTS (SELECT 1 FROM train_deferred n
+                        WHERE n.train = e.train AND n.platform = e.platform
+                          AND n.generation > e.generation)",
+        ),
+        ("train_evidence", ""),
+    ] {
+        let doomed: Option<(i64, i64, String)> = conn
+            .query_row(
+                &format!(
+                    "WITH kept(train) AS (
+                       SELECT id FROM (SELECT id FROM train_records ORDER BY id DESC LIMIT ?1)
+                       UNION
+                       SELECT id FROM train_records
+                       WHERE coalesce(json_extract(record_json, '$.phase'), '') <> 'complete'),
+                     shipped(train, generation) AS (
+                       SELECT p.train, p.generation FROM train_phases p
+                       JOIN train_records r ON r.id = p.train
+                       WHERE p.phase = 'promoting' AND r.rollback_json IS NULL
+                       ORDER BY p.at DESC LIMIT ?2)
+                     SELECT e.train, e.generation, e.platform FROM {table} e
+                     WHERE (e.train NOT IN (SELECT train FROM kept) {superseded})
+                       AND NOT EXISTS (SELECT 1 FROM shipped s
+                                       WHERE s.train = e.train AND s.generation = e.generation)
+                     ORDER BY e.train, e.generation, e.platform LIMIT 1"
+                ),
+                params![KEEP_TRAINS, KEEP_SHIPPED],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()?;
+        if let Some((train, generation, platform)) = doomed {
+            let deleted = conn.execute(
+                &format!(
+                    "DELETE FROM {table} WHERE train = ?1 AND generation = ?2 AND platform = ?3"
+                ),
+                params![train, generation, platform],
+            )?;
+            return Ok(deleted as u64);
+        }
+    }
+    Ok(0)
 }
 
 #[cfg(test)]
@@ -184,5 +202,34 @@ mod tests {
         .unwrap();
         assert_eq!(prune(&conn).unwrap(), 0);
         assert_eq!(rows(&conn).len(), 1);
+    }
+
+    #[test]
+    fn an_open_train_keeps_the_deferred_keys_of_its_newest_generation_only() {
+        let conn = hub::open_in_memory().unwrap();
+        conn.execute(
+            "INSERT INTO train_records(id, record_json) VALUES (1, '{\"phase\":\"verifying\"}')",
+            [],
+        )
+        .unwrap();
+        for (generation, platform) in [(1, "linux"), (2, "linux"), (1, "macos")] {
+            conn.execute(
+                "INSERT INTO train_deferred(train, generation, platform, keys_json)
+                 VALUES (1, ?1, ?2, '[]')",
+                params![generation, platform],
+            )
+            .unwrap();
+        }
+        assert_eq!(prune(&conn).unwrap(), 1);
+        assert_eq!(prune(&conn).unwrap(), 0);
+        let left: String = conn
+            .query_row(
+                "SELECT group_concat(generation || platform, ' ' ORDER BY platform)
+                 FROM train_deferred",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(left, "2linux 1macos");
     }
 }

@@ -123,7 +123,7 @@ pub(crate) fn poll(
         ));
     }
     if record.phase == Phase::Repairing
-        || super::evidence(tx, pin)?
+        || super::failures(tx, pin)?
             .iter()
             .any(|e| !e.failed.is_empty())
     {

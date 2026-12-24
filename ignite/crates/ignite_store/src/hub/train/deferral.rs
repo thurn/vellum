@@ -11,7 +11,7 @@ use ignite_core::tipround::shared::train::{
 };
 use rusqlite::{Connection, Transaction, params};
 
-use super::{authorize, dispositions, evidence, groups, json, reject, repairs, sql_id, unfinished};
+use super::{authorize, dispositions, failures, groups, json, reject, repairs, sql_id, unfinished};
 use crate::Result;
 
 pub(crate) fn broken(
@@ -70,7 +70,7 @@ pub(crate) fn next(
         // The search ends with the window. Afterwards only a culprit on record gives the verifier
         // something to revert, unless no round has searched this generation at all.
         let searched = window_over && searched(conn, pin, os)?;
-        for report in evidence(conn, pin)?
+        for report in failures(conn, pin)?
             .into_iter()
             .filter(|r| r.platform == os)
         {
@@ -101,7 +101,7 @@ fn staging_revert(conn: &Connection, pin: &Pin, os: Os) -> Result<Option<Operati
     for d in dispositions(conn, pin.train)? {
         if d.staging == Pending
             && matches!(d.train, Removed(_))
-            && evidence(conn, &d.pin)?
+            && failures(conn, &d.pin)?
                 .iter()
                 .any(|e| e.platform == os && d.evidence.iter().any(|k| e.failed.contains(k)))
         {

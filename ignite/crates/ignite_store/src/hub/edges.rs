@@ -28,18 +28,13 @@ pub fn from(conn: &Connection, id: &str) -> Result<Vec<Edge>> {
     )
 }
 
-/// Every edge whose two ends are live tickets, or every edge at all with `all`, sorted by `src`
-/// and then `dst`.
-pub fn graph(conn: &Connection, all: bool) -> Result<Vec<Edge>> {
-    let sql = if all {
-        "SELECT src, dst, kind, external FROM edges ORDER BY src, dst"
-    } else {
-        "SELECT edges.src, edges.dst, edges.kind, edges.external FROM edges \
-         JOIN tickets s ON s.id = edges.src AND s.status != 'closed' \
-         JOIN tickets d ON d.id = edges.dst AND d.status != 'closed' \
-         ORDER BY edges.src, edges.dst"
-    };
-    collect(conn, sql, &[])
+/// Every edge, sorted by `src` and then `dst`.
+pub fn all(conn: &Connection) -> Result<Vec<Edge>> {
+    collect(
+        conn,
+        "SELECT src, dst, kind, external FROM edges ORDER BY src, dst",
+        &[],
+    )
 }
 
 /// The kind of the edge from `src` to `dst`, if there is one.
@@ -138,6 +133,8 @@ pub(crate) fn collect(conn: &Connection, sql: &str, args: &[&str]) -> Result<Vec
 
 #[cfg(test)]
 mod tests {
+    use ignite_core::time::Timestamp;
+
     use super::*;
     use crate::hub::open_in_memory;
 
@@ -171,8 +168,9 @@ mod tests {
             pairs(of(&conn, "a").unwrap()),
             [pair("a", "b"), pair("c", "a")]
         );
-        assert_eq!(pairs(graph(&conn, false).unwrap()), [pair("a", "b")]);
-        assert_eq!(graph(&conn, true).unwrap().len(), 2);
+        let live = crate::hub::tickets::graph(&conn, false, Timestamp::from_millis(0)).unwrap();
+        assert_eq!(pairs(live.edges), [pair("a", "b")]);
+        assert_eq!(all(&conn).unwrap().len(), 2);
         remove(&conn, "a", "b").unwrap();
         assert_eq!(kind(&conn, "a", "b").unwrap(), None);
     }

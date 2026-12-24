@@ -1,6 +1,6 @@
 //! Resolves the file paths named by tickets for dispatch and admission.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use rusqlite::Connection;
 
@@ -112,16 +112,19 @@ pub fn crate_directories<'a>(name: &str, known: &'a [String]) -> BTreeSet<&'a st
 /// named `client/crates/app/src/main.rs` in prose, the reader ignored it, so the cloud
 /// took the ticket despite `[pool.cloud] refuse_paths = ["client/**"]` and handed it back after
 /// 36 minutes because Linux could not run the macOS app's checks.
-pub fn named_files_in_repository(text: &str, known: &[String]) -> Vec<String> {
+pub fn named_files_in_repository<'a>(text: &'a str, known: &[String]) -> Vec<String> {
     let mut files = named_files(text);
-    let rooted = |word: &str| {
-        word.split_once('/').is_some_and(|(root, _)| {
-            !root.is_empty()
-                && known.iter().any(|file| {
+    // A ticket names the same few first directories again and again, and `known` is thousands of
+    // files.
+    let mut roots: HashMap<&str, bool> = HashMap::new();
+    let mut rooted = |root: &'a str| {
+        !root.is_empty()
+            && *roots.entry(root).or_insert_with(|| {
+                known.iter().any(|file| {
                     file.split_once('/')
                         .is_some_and(|(known_root, _)| known_root == root)
                 })
-        })
+            })
     };
     for word in text.split(|c: char| c.is_whitespace() || "`,;".contains(c)) {
         let word = word.trim_start_matches(|c: char| "'\"([*_<".contains(c));
@@ -132,7 +135,7 @@ pub fn named_files_in_repository(text: &str, known: &[String]) -> Vec<String> {
             && word
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || "/._-".contains(c))
-            && rooted(word)
+            && word.split_once('/').is_some_and(|(root, _)| rooted(root))
             && !files.iter().any(|file| file == word)
         {
             files.push(word.to_owned());
@@ -251,15 +254,6 @@ mod named_file_tests;
 /// from its labels, its ancestors' labels, and the files and hub commands its body or acceptance
 /// names.
 pub fn ticket_needs(conn: &Connection, id: &TicketId) -> Result<Vec<ignite_core::needs::Need>> {
-    ticket_needs_with(conn, id, || landed_files(conn))
-}
-
-/// Only the dashboard can reuse a recent file list. Dispatch always reads the current one.
-pub(crate) fn ticket_needs_with<F: AsRef<[String]>>(
-    conn: &Connection,
-    id: &TicketId,
-    known: impl FnOnce() -> Result<F>,
-) -> Result<Vec<ignite_core::needs::Need>> {
     let routing = super::super::families::routing::Routing::load(conn)?;
     if routing.capabilities.names.is_empty() {
         return Ok(Vec::new());
@@ -269,10 +263,9 @@ pub(crate) fn ticket_needs_with<F: AsRef<[String]>>(
         [id.as_str()],
         |row| row.get(0),
     ))?;
-    let known = known()?;
-    let landed = known.as_ref();
+    let landed = landed_files(conn)?;
     let text = text.unwrap_or_default();
-    let files = named_implementation_files(&text, landed);
-    let resolved = resolved_files(&files, landed);
+    let files = named_implementation_files(&text, &landed);
+    let resolved = resolved_files(&files, &landed);
     routing.needs(conn, id, &resolved, &text)
 }

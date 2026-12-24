@@ -5,6 +5,7 @@
 #![allow(clippy::format_collect, clippy::format_push_string)]
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use rusqlite::{Connection, Row, params};
 use serde_json::Value;
@@ -15,7 +16,7 @@ use ignite_core::protocol::tickets::{EdgeKind, Status, Ticket};
 use ignite_core::schedule;
 use ignite_core::time::Timestamp;
 use ignite_core::work_estimate::{EstimateDefault, WorkRemaining};
-use ignite_store::hub::{edges, schedules, tickets};
+use ignite_store::hub::{edges, schedules, shared_reads, tickets};
 
 use super::references::{mentions, ticket_paths};
 use crate::upkeep::filing::{SOURCE_FIELDS, allocation_source};
@@ -267,7 +268,7 @@ fn labels_of(text: &str) -> Vec<String> {
 /// Sums the work on each requested ticket and its descendants. Follow the current parent,
 /// since a ticket can move. Closing a review drops its own effort and leaves its unfiled reserve
 /// until the follow-up work is accounted for.
-fn forecasts(conn: &Connection, ids: &[String]) -> Result<Forecasts, ReadError> {
+fn forecasts(conn: &Connection, ids: &[String]) -> ignite_store::Result<Forecasts> {
     // Keep the requested subtrees on the outside of both joins. Otherwise SQLite can
     // build a temporary index by reading every archived ticket even for a single leaf.
     let wanted = serde_json::to_string(ids).unwrap_or_default();
@@ -320,8 +321,12 @@ fn forecasts(conn: &Connection, ids: &[String]) -> Result<Forecasts, ReadError> 
     })
 }
 
+/// Which tickets the home page can show.
+const ON_HOME: &str = "status != 'closed'
+    AND (parent IS NULL OR status IN ('in_progress', 'deferred') OR labels != '[]')";
+
 /// The open tickets the home page can show, most recently updated first, with their forecasts.
-pub fn home_data(conn: &Connection) -> Result<(Vec<HomeCard>, Forecasts), ReadError> {
+pub fn home_data(conn: &Connection) -> Result<(Vec<HomeCard>, Arc<Forecasts>), ReadError> {
     let mut statement = conn.prepare(&format!(
         "SELECT {CARD_FIELDS}, labels,
                 COALESCE(
@@ -338,9 +343,7 @@ pub fn home_data(conn: &Connection) -> Result<(Vec<HomeCard>, Forecasts), ReadEr
                 COALESCE(status = 'in_progress'
                   AND substr(machine, 1, {cloud_length}) = '{CLOUD_MACHINE_PREFIX}', 0),
                 {SOURCE_FIELDS}
-         FROM tickets
-         WHERE status != 'closed'
-           AND (parent IS NULL OR status IN ('in_progress', 'deferred') OR labels != '[]')",
+         FROM tickets WHERE {ON_HOME}",
         cloud_length = CLOUD_MACHINE_PREFIX.len(),
     ))?;
     let rows = statement.query_map([], |row| {
@@ -362,8 +365,16 @@ pub fn home_data(conn: &Connection) -> Result<(Vec<HomeCard>, Forecasts), ReadEr
         }
     }
     cards.sort_by(|left, right| by_recency(&left.card, &right.card));
-    let ids: Vec<String> = cards.iter().map(|card| card.card.id.clone()).collect();
-    Ok((cards, forecasts(conn, &ids)?))
+    // Summing the work reads every descendant of these tickets, closed ones included, and
+    // depends on nothing but the tickets.
+    let forecasts = shared_reads::kept(conn, "home forecasts", |conn| {
+        let ids = conn
+            .prepare(&format!("SELECT id FROM tickets WHERE {ON_HOME}"))?
+            .query_map([], |row| row.get(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        forecasts(conn, &ids)
+    })?;
+    Ok((cards, forecasts))
 }
 
 /// A set that keeps the order its members arrived in.

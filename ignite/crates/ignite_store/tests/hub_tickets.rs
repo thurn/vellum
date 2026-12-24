@@ -578,7 +578,7 @@ fn serves_the_live_graph_listing_and_a_conditional_batch_with_5000_stored_ticket
     let all = tickets::graph(&hub.conn, true, hub.now).unwrap();
     assert_eq!(all.tickets.len(), 5000);
     assert_eq!(all.edges.len(), 4989);
-    assert_eq!(edges::graph(&hub.conn, true).unwrap().len(), 4989);
+    assert_eq!(edges::all(&hub.conn).unwrap().len(), 4989);
     assert_eq!(hub.list(json!({})).len(), 300);
     assert_eq!(hub.list(json!({"ready": true})), ["TSEED4999"]);
     hub.batch_if(

@@ -186,7 +186,7 @@ fn a_replacement_still_needs_its_original_check_after_the_deadline() {
         .work
         .set_checks(&head, vec![original.clone(), other.clone()]);
     assert_eq!(fleet.recover(), TipOutcome::TrainChecked);
-    let evidence = journal::evidence(&fleet.db.lock().unwrap(), &record.pin).unwrap();
+    let evidence = journal::evidence_with_deferred(&fleet.db.lock().unwrap(), &record.pin).unwrap();
     assert_eq!(evidence[0].passed, [original.key]);
     assert_eq!(evidence[0].deferred, [other.key]);
     fleet.peer().verify(&fleet.windows, &head).unwrap();

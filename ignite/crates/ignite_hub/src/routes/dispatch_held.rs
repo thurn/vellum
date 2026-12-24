@@ -42,14 +42,15 @@ const HOLDS_TIP: &str = "EXISTS (
     SELECT 1 FROM train_records tr
     WHERE tr.id = json_extract(t.metadata,'$.train_adaptation.train')
       AND json_extract(tr.record_json,'$.phase') != 'complete'
-) OR EXISTS (
-    SELECT 1 FROM train_dispositions d
-    WHERE json_extract(d.disposition_json,'$.staging.adaptation') = t.id
+) OR t.id IN (
+    SELECT json_extract(d.disposition_json,'$.staging.adaptation') FROM train_dispositions d
 )";
 
 pub(super) fn tip_blockers(conn: &Connection) -> Result<HashSet<String>> {
     let mut select = conn.prepare_cached(&format!(
-        "SELECT t.id FROM tickets t WHERE t.status = 'open' AND ({HOLDS_TIP})"
+        // `!= 'closed'` lets SQLite use the index of live tickets instead of reading every one.
+        "SELECT t.id FROM tickets t
+         WHERE t.status = 'open' AND t.status != 'closed' AND ({HOLDS_TIP})"
     ))?;
     Ok(select
         .query_map([BLOCKED_TIPS_KEY], |row| row.get(0))?
@@ -379,7 +380,7 @@ pub fn is_stall_priority(conn: &Connection, ticket: &Ticket, now: Timestamp) -> 
 fn open_nightly_audit_ids(conn: &Connection, now: Timestamp) -> Result<Vec<String>> {
     let mut select = conn.prepare_cached(
         "SELECT t.id FROM tickets t
-         WHERE t.status = 'open'
+         WHERE t.status = 'open' AND t.status != 'closed'
            AND t.assignee IS NULL
            AND (t.allocation IS NULL OR t.allocation > 0)
            AND json_extract(t.metadata, '$.nightly_audit') IS NOT NULL
@@ -398,7 +399,7 @@ impl Snapshot {
             && self.top_epic_weight.is_some_and(|top| {
                 matches!(group, Group::Epic(epic)
                     if self.allocation(group) == Some(top)
-                        && self.nodes.get(epic).is_some_and(|node| !node.closed))
+                        && self.tree.nodes.get(epic).is_some_and(|node| !node.closed))
             })
     }
 
@@ -424,7 +425,7 @@ impl Snapshot {
         }
         let mut blockers = BTreeSet::new();
         for id in &self.ready {
-            let Some(waiters) = self.dependents.get(id.as_str()) else {
+            let Some(waiters) = self.tree.dependents.get(id.as_str()) else {
                 continue;
             };
             if waiters

@@ -332,7 +332,7 @@ fn relisted(conn: &Connection, record: &Record) -> Result<BTreeSet<String>> {
         .map(|entry| entry.check.to_string())
         .collect();
     let mut relisted = BTreeSet::new();
-    for snapshot in train::evidence(conn, &record.pin)? {
+    for snapshot in train::failures(conn, &record.pin)? {
         relisted.extend(
             snapshot
                 .failed

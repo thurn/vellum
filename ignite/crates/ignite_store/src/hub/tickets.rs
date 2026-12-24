@@ -5,12 +5,13 @@
 //! two tickets field by field and write back exactly the columns that changed.
 //!
 //! Readiness needs every live ticket and all of their ancestors, so each read that reports it
-//! loads that set (a few hundred rows) and hands it to [`ignite_core::ready`].
+//! hands that set ([`live`], a few hundred rows) to [`ignite_core::ready`].
 
 pub(crate) mod acceptance;
 mod search;
 
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use rusqlite::types::{Value as SqlValue, ValueRef};
 use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
@@ -31,7 +32,7 @@ use ignite_core::shares;
 use ignite_core::time::Timestamp;
 
 use crate::hub::batch::roots::PREFIXES as ROOT_PREFIXES;
-use crate::hub::{edges, feed};
+use crate::hub::{edges, feed, shared_reads};
 use crate::{Result, StoreError};
 
 /// Columns that hold JSON text.
@@ -118,12 +119,12 @@ pub fn list(conn: &Connection, query: &TicketQuery, now: Timestamp) -> Result<Ve
 
     // Only a list of live tickets and the `ready` filter need every live ticket.
     let archived = include_closed && !query.ready;
-    let (live, live_edges) = if query.ready || search.is_none() && !archived {
-        snapshot(conn, &[])?
+    let known = if query.ready || search.is_none() && !archived {
+        live(conn)?
     } else {
-        (Vec::new(), Vec::new())
+        Arc::default()
     };
-    let readiness = Readiness::new(&live, &live_edges, now);
+    let readiness = Readiness::new(&known.tickets, &known.edges, now);
     let candidates: Box<dyn Iterator<Item = Result<Ticket>> + '_> = if let Some(phrase) = search {
         // Loaded one at a time, so a search for a common word stops at the limit.
         let found = search::ids(conn, phrase, query.status)?;
@@ -136,7 +137,9 @@ pub fn list(conn: &Connection, query: &TicketQuery, now: Timestamp) -> Result<Ve
         Box::new(archived_candidates(conn, query.status)?.into_iter().map(Ok))
     } else {
         Box::new(
-            live.iter()
+            known
+                .tickets
+                .iter()
                 .filter(|t| t.status != Status::Closed)
                 .cloned()
                 .map(Ok),
@@ -185,9 +188,26 @@ pub fn readiness(
     tickets: &[Ticket],
     now: Timestamp,
 ) -> Result<Vec<Vec<Blocker>>> {
-    let seeds: Vec<&str> = tickets.iter().map(|t| t.id.as_str()).collect();
-    let (known, known_edges) = snapshot(conn, &seeds)?;
-    let readiness = Readiness::new(&known, &known_edges, now);
+    let known = live(conn)?;
+    let mut known_ids: HashSet<String> = known.tickets.iter().map(|t| t.id.to_string()).collect();
+    // A closed ticket and its ancestors are in the graph only when they have a live descendant.
+    let mut others = Live::default();
+    for ticket in tickets {
+        let mut next = Some(ticket.id.to_string());
+        while let Some(id) = next.filter(|id| known_ids.insert(id.clone())) {
+            others.edges.extend(edges::from(conn, &id)?);
+            let found = load(conn, &id)?;
+            next = found
+                .as_ref()
+                .and_then(|t| t.parent.as_ref().map(ToString::to_string));
+            others.tickets.extend(found);
+        }
+    }
+    let readiness = Readiness::new(
+        known.tickets.iter().chain(&others.tickets),
+        known.edges.iter().chain(&others.edges),
+        now,
+    );
     Ok(tickets.iter().map(|ticket| readiness.of(ticket)).collect())
 }
 
@@ -257,8 +277,8 @@ pub fn dependency_blockers(conn: &Connection, tickets: &[Ticket]) -> Result<Vec<
 
 /// The ready tickets, sorted by ID.
 pub fn ready(conn: &Connection, now: Timestamp) -> Result<Vec<TicketId>> {
-    let (known, known_edges) = snapshot(conn, &[])?;
-    Ok(ignite_core::ready::ready(&known, &known_edges, now))
+    let known = live(conn)?;
+    Ok(ignite_core::ready::ready(&known.tickets, &known.edges, now))
 }
 
 /// `GET /graph`: the live tickets sorted by ID without their long text fields (`body`, `design`
@@ -267,8 +287,8 @@ pub fn ready(conn: &Connection, now: Timestamp) -> Result<Vec<TicketId>> {
 /// ticket's status already says it. With `all`, closed tickets follow, never ready, with every
 /// edge.
 pub fn graph(conn: &Connection, all: bool, now: Timestamp) -> Result<Graph> {
-    let (known, known_edges) = snapshot(conn, &[])?;
-    let readiness = Readiness::new(&known, &known_edges, now);
+    let known = live(conn)?;
+    let readiness = Readiness::new(&known.tickets, &known.edges, now);
     let short = |ticket: &Ticket| Ticket {
         body: String::new(),
         design: String::new(),
@@ -276,6 +296,7 @@ pub fn graph(conn: &Connection, all: bool, now: Timestamp) -> Result<Graph> {
         ..ticket.clone()
     };
     let mut tickets: Vec<GraphTicket> = known
+        .tickets
         .iter()
         .filter(|t| t.status != Status::Closed)
         .map(|ticket| {
@@ -298,7 +319,22 @@ pub fn graph(conn: &Connection, all: bool, now: Timestamp) -> Result<Graph> {
     }
     Ok(Graph {
         tickets,
-        edges: edges::graph(conn, all)?,
+        edges: if all {
+            edges::all(conn)?
+        } else {
+            let live: HashSet<&TicketId> = known
+                .tickets
+                .iter()
+                .filter(|t| t.status != Status::Closed)
+                .map(|t| &t.id)
+                .collect();
+            known
+                .edges
+                .iter()
+                .filter(|edge| live.contains(&edge.src) && live.contains(&edge.dst))
+                .cloned()
+                .collect()
+        },
         seq: feed::current(conn)?,
     })
 }
@@ -442,35 +478,39 @@ pub fn history(conn: &Connection, id: &str) -> Result<Vec<History>> {
     rows.map(|row| from_object(row?)).collect()
 }
 
-/// Every live ticket and every ancestor of one, with the ancestors of `seeds` too, sorted by
-/// ID, and the outgoing edges of all of them: what [`Readiness`] needs.
-pub(crate) fn snapshot(conn: &Connection, seeds: &[&str]) -> Result<(Vec<Ticket>, Vec<Edge>)> {
-    let placeholders = vec!["?"; seeds.len()].join(", ");
-    let seeded = if seeds.is_empty() {
-        String::new()
-    } else {
-        format!(" OR id IN ({placeholders})")
-    };
-    let sources = format!(
-        "WITH RECURSIVE sources(id, parent) AS ( \
-           SELECT id, parent FROM tickets WHERE status != 'closed'{seeded} \
-           UNION SELECT tickets.id, tickets.parent FROM sources \
-             JOIN tickets ON tickets.id = sources.parent)"
-    );
-    let tickets = select(
-        conn,
-        &format!("WHERE id IN ({sources} SELECT id FROM sources) ORDER BY id"),
-        seeds,
-    )?;
-    let edges = edges::collect(
-        conn,
-        &format!(
-            "{sources} SELECT src, dst, kind, external FROM sources JOIN edges ON edges.src = sources.id \
-             ORDER BY src, dst"
-        ),
-        seeds,
-    )?;
-    Ok((tickets, edges))
+/// The live part of the ticket graph: what [`Readiness`] needs.
+#[derive(Debug, Default)]
+pub struct Live {
+    /// Every live ticket and every ancestor of one, sorted by ID.
+    pub tickets: Vec<Ticket>,
+    /// The outgoing edges of `tickets`, sorted by `src` and then `dst`.
+    pub edges: Vec<Edge>,
+}
+
+/// The live part of the ticket graph, shared by every caller until a ticket or edge changes
+/// (see [`shared_reads`]).
+pub fn live(conn: &Connection) -> Result<Arc<Live>> {
+    shared_reads::kept(conn, "live tickets", |conn| {
+        const SOURCES: &str = "WITH RECURSIVE sources(id, parent) AS (
+               SELECT id, parent FROM tickets WHERE status != 'closed'
+               UNION SELECT tickets.id, tickets.parent FROM sources
+                 JOIN tickets ON tickets.id = sources.parent)";
+        Ok(Live {
+            tickets: select(
+                conn,
+                &format!("WHERE id IN ({SOURCES} SELECT id FROM sources) ORDER BY id"),
+                &[],
+            )?,
+            edges: edges::collect(
+                conn,
+                &format!(
+                    "{SOURCES} SELECT src, dst, kind, external
+                     FROM sources JOIN edges ON edges.src = sources.id ORDER BY src, dst"
+                ),
+                &[],
+            )?,
+        })
+    })
 }
 
 /// Tickets selected by a `WHERE` (and `ORDER BY`) clause.

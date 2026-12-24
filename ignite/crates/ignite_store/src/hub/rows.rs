@@ -17,6 +17,9 @@ crate::tables! {
     TrainEvidence = "train_evidence" {
         train: i64, generation: i64, platform: String, evidence_json: String,
     }
+    TrainDeferred = "train_deferred" {
+        train: i64, generation: i64, platform: String, keys_json: String,
+    }
     TrainRound = "train_rounds" {
         train: i64, generation: i64, platform: String, ended_at: String, outcome_json: String,
     }

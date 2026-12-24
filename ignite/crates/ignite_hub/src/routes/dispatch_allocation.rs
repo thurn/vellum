@@ -91,13 +91,13 @@ impl Snapshot {
         let ancestors: Vec<(TicketId, Option<u32>)> = self
             .ancestors(id)
             .filter_map(|id| {
-                let node = self.nodes.get(&id)?;
+                let node = self.tree.nodes.get(&id)?;
                 shares::forms_group(node.container, node.closed, node.workers)
                     .then_some((id, node.workers))
             })
             .collect();
         if ancestors.is_empty()
-            && let Some(source) = self.nodes.get(id).and_then(|node| node.source)
+            && let Some(source) = self.tree.nodes.get(id).and_then(|node| node.source)
             && self.allocations.sources.contains_key(&source)
         {
             return Group::Source(source);
@@ -109,7 +109,7 @@ impl Snapshot {
     pub(super) fn allocation(&self, group: &Group) -> Option<u32> {
         match group {
             Group::General => self.allocations.general,
-            Group::Epic(id) => self.nodes.get(id).and_then(|node| node.workers),
+            Group::Epic(id) => self.tree.nodes.get(id).and_then(|node| node.workers),
             Group::Source(source) => self.allocations.sources.get(source).copied(),
         }
     }
@@ -207,7 +207,7 @@ impl Snapshot {
         if ticket.allocation == Some(0) {
             return Ok(Some("its allocation is zero"));
         }
-        let source = self.nodes.get(&ticket.id).and_then(|node| node.source);
+        let source = self.tree.nodes.get(&ticket.id).and_then(|node| node.source);
         if source.is_some_and(|source| self.allocations.sources.get(&source) == Some(&0)) {
             return Ok(Some("its automated source has allocation zero"));
         }
@@ -255,7 +255,7 @@ impl Snapshot {
                 })
                 .ready += 1;
         }
-        for (id, node) in &self.nodes {
+        for (id, node) in &self.tree.nodes {
             if (node.in_progress || self.reserved.contains_key(id.as_str()))
                 && let Some(demand) = groups.get_mut(&self.group(id))
             {
@@ -269,3 +269,7 @@ impl Snapshot {
 #[cfg(test)]
 #[path = "dispatch_repair_offer_tests.rs"]
 mod repair_offer_tests;
+
+#[cfg(test)]
+#[path = "dispatch_shared_reads_tests.rs"]
+mod shared_reads_tests;

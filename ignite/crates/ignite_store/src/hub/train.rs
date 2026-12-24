@@ -21,6 +21,7 @@ use crate::{Result, StoreError};
 pub(super) mod adaptation;
 pub mod deadline;
 pub(super) mod deferral;
+mod deferred;
 pub mod gate;
 pub mod generations;
 pub(super) mod history;
@@ -45,8 +46,9 @@ pub mod timeline;
 pub mod upload;
 pub use journal::{Completion, Intent, effect, entries, intent, observe, unfinished};
 pub use progress::{
-    Relisted, dispositions, earlier_failures, earlier_obligations, evidence, exclusions,
-    relist_evidence, save_disposition, save_evidence, save_round,
+    Failures, Relisted, dispositions, earlier_failures, earlier_obligations, evidence,
+    evidence_with_deferred, exclusions, failures, relist_evidence, save_disposition, save_evidence,
+    save_round,
 };
 pub use reporting::{
     DeliveryHistory, Shipment, delivery_history, generation_since, observe_hub, report,

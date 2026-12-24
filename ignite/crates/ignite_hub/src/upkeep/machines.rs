@@ -15,7 +15,7 @@ use ignite_core::protocol::hub::ResultKey;
 use ignite_core::protocol::tickets::{TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::{fleet, fleet_settings, pins};
+use ignite_store::hub::{fleet, fleet_settings, pins, shared_reads};
 
 use super::filing::{self, Author, Filed, Filing};
 use super::signature::Signature;
@@ -93,6 +93,25 @@ pub fn disagreement(
     filing::file(conn, author, &filing, now).map(Some)
 }
 
+/// The live tickets that carry a machine or provider label, or are below a ticket that does.
+fn pinned(conn: &Connection) -> Result<Vec<String>> {
+    // Walks up from each live ticket rather than down from every pinned ticket, closed ones
+    // included.
+    let mut select = conn.prepare(
+        r#"WITH RECURSIVE chain(start, id, depth) AS (
+            SELECT id, id, 0 FROM tickets WHERE status != 'closed'
+            UNION ALL
+            SELECT c.start, t.parent, c.depth + 1 FROM chain c JOIN tickets t ON t.id = c.id
+            WHERE t.parent IS NOT NULL AND c.depth < 10000
+         )
+         SELECT DISTINCT c.start FROM chain c JOIN tickets t ON t.id = c.id
+         WHERE t.labels LIKE '%"machine:%' OR t.labels LIKE '%"provider:%'
+         ORDER BY c.start"#,
+    )?;
+    let ids = select.query_map([], |row| row.get(0))?;
+    Ok(ids.collect::<rusqlite::Result<_>>()?)
+}
+
 /// Every live ticket with an unknown machine or provider pin, ordered by ticket.
 pub fn unassignable(conn: &Connection) -> Result<Vec<(String, String)>> {
     let machines = fleet::machines(conn)?;
@@ -107,24 +126,10 @@ pub fn unassignable(conn: &Connection) -> Result<Vec<(String, String)>> {
         }))
         .map(|provider| provider.to_ascii_lowercase())
         .collect();
-    let mut select = conn.prepare(
-        // Walks up from each live ticket, a hundred or so, rather than down from every pinned
-        // ticket, closed ones included, since the dashboard runs this on every render.
-        r#"WITH RECURSIVE chain(start, id, depth) AS (
-            SELECT id, id, 0 FROM tickets WHERE status != 'closed'
-            UNION ALL
-            SELECT c.start, t.parent, c.depth + 1 FROM chain c JOIN tickets t ON t.id = c.id
-            WHERE t.parent IS NOT NULL AND c.depth < 10000
-         )
-         SELECT DISTINCT c.start FROM chain c JOIN tickets t ON t.id = c.id
-         WHERE t.labels LIKE '%"machine:%' OR t.labels LIKE '%"provider:%'
-         ORDER BY c.start"#,
-    )?;
-    let ids = select.query_map([], |row| row.get::<_, String>(0))?;
+    let ids = shared_reads::kept(conn, "pinned tickets", pinned)?;
     let mut stranded = Vec::new();
-    for id in ids {
-        let id = id?;
-        let pins = pins::of(conn, &id)?;
+    for id in ids.iter() {
+        let pins = pins::of(conn, id)?;
         let mut reasons = Vec::new();
         if let Some(machine) = &pins.machine
             && machine.eq_ignore_ascii_case(CLOUD_MACHINE)
@@ -151,7 +156,7 @@ pub fn unassignable(conn: &Connection) -> Result<Vec<(String, String)>> {
             ));
         }
         if !reasons.is_empty() {
-            stranded.push((id, reasons.join("; ")));
+            stranded.push((id.clone(), reasons.join("; ")));
         }
     }
     Ok(stranded)

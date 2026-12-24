@@ -36,7 +36,7 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{Evidence, Phase, Pin, Record};
 use rusqlite::{Connection, Transaction};
 
-use super::evidence;
+use super::{evidence, failures};
 use crate::Result;
 use crate::hub::candidate_round;
 
@@ -164,7 +164,7 @@ pub(super) fn start_window(
     now: Timestamp,
 ) -> Result<()> {
     if record.first_failure_at.is_some()
-        || !evidence(tx, &record.pin)?
+        || !failures(tx, &record.pin)?
             .iter()
             .any(|report| !report.failed.is_empty())
         || !repairable(tx, record, now)?

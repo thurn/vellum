@@ -97,29 +97,36 @@ fn shipped(conn: &Connection) -> Result<Vec<(i64, i64, String)>> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
+/// The keys that generation `?2` of train `?1` listed, required or deferred. Evidence stored
+/// before `train_deferred` existed holds its deferred keys itself.
+const LISTED: &str = "WITH keys(value) AS (
+       SELECT k.value FROM train_evidence e, json_each(e.evidence_json, '$.required') k
+       WHERE e.train = ?1 AND e.generation = ?2
+       UNION ALL
+       SELECT k.value FROM train_evidence e, json_each(e.evidence_json, '$.deferred') k
+       WHERE e.train = ?1 AND e.generation = ?2
+       UNION ALL
+       SELECT k.value FROM train_deferred d, json_each(d.keys_json) k
+       WHERE d.train = ?1 AND d.generation = ?2),
+     listed(name, hash, platform) AS (
+       SELECT DISTINCT json_extract(value, '$.check'), json_extract(value, '$.hash'),
+              coalesce(json_extract(value, '$.platform'), '')
+       FROM keys)";
+
 type ListedResult = (String, String, Option<String>, Option<String>);
 
 /// Read the name, platform, exact verdict and newest cached result for each listed key.
 fn current_results(conn: &Connection, shipped: &(i64, i64, String)) -> Result<Vec<ListedResult>> {
     let (train, generation, promoted) = shipped;
     // Each lookup reads a prefix of the cache's primary key `(check_name, hash, platform)`.
-    let mut select = conn.prepare(
-        "WITH listed(name, hash, platform) AS (
-           SELECT DISTINCT json_extract(k.value, '$.check'), json_extract(k.value, '$.hash'),
-                  coalesce(json_extract(k.value, '$.platform'), '')
-           FROM train_evidence e, json_each(e.evidence_json, '$.required') k
-           WHERE e.train = ?1 AND e.generation = ?2
-           UNION
-           SELECT json_extract(k.value, '$.check'), json_extract(k.value, '$.hash'),
-                  coalesce(json_extract(k.value, '$.platform'), '')
-           FROM train_evidence e, json_each(e.evidence_json, '$.deferred') k
-           WHERE e.train = ?1 AND e.generation = ?2)
+    let mut select = conn.prepare(&format!(
+        "{LISTED}
          SELECT l.name, l.platform,
                 (SELECT max(r.at, ?3) FROM results r
                  WHERE r.check_name = l.name AND r.hash = l.hash AND r.platform = l.platform),
                 (SELECT max(r.at) FROM results r WHERE r.check_name = l.name)
-         FROM listed l",
-    )?;
+         FROM listed l"
+    ))?;
     let rows = select.query_map(params![train, generation, promoted], |row| {
         Ok((
             row.get::<_, String>(0)?,
@@ -153,22 +160,13 @@ fn listed_at_master(
         .collect();
     let mut earlier = vec![None; current.len()];
     if !missing.is_empty() && shipped.len() > 1 {
-        let mut prev = conn.prepare(
-            "WITH listed(name, hash, platform) AS (
-               SELECT DISTINCT json_extract(k.value, '$.check'), json_extract(k.value, '$.hash'),
-                      coalesce(json_extract(k.value, '$.platform'), '')
-               FROM train_evidence e, json_each(e.evidence_json, '$.required') k
-               WHERE e.train = ?1 AND e.generation = ?2
-               UNION
-               SELECT json_extract(k.value, '$.check'), json_extract(k.value, '$.hash'),
-                      coalesce(json_extract(k.value, '$.platform'), '')
-               FROM train_evidence e, json_each(e.evidence_json, '$.deferred') k
-               WHERE e.train = ?1 AND e.generation = ?2)
+        let mut prev = conn.prepare(&format!(
+            "{LISTED}
              SELECT l.name, l.platform,
                     (SELECT max(r.at, ?3) FROM results r
                      WHERE r.check_name = l.name AND r.hash = l.hash AND r.platform = l.platform)
-             FROM listed l",
-        )?;
+             FROM listed l"
+        ))?;
         for pair in shipped.windows(2) {
             let (prev_train, prev_gen, prev_promoted) = &pair[1];
             let mut seen = vec![false; current.len()];
@@ -349,12 +347,19 @@ mod tests {
         let key = |check: &str, hash: &str, platform: Option<&str>| serde_json::json!({"check": check, "hash": hash, "platform": platform});
         let evidence = serde_json::json!({
             "required": [key("unit:cached", "h1", None)],
-            "deferred": [
-                key("unit:swept", "h2", None),
-                key("unit:unswept", "h3", None),
-                key("zeta:mac", "m1", Some("macos")),
-            ],
+            // A row written before the deferred keys had a table of their own.
+            "deferred": [key("unit:swept", "h2", None)],
         });
+        let deferred = serde_json::json!([
+            key("unit:unswept", "h3", None),
+            key("zeta:mac", "m1", Some("macos")),
+        ]);
+        conn.execute(
+            "INSERT INTO train_deferred(train, generation, platform, keys_json)
+             VALUES (1, 2, 'macos', ?1)",
+            [deferred.to_string()],
+        )
+        .unwrap();
         conn.execute(
             "INSERT INTO train_evidence(train, generation, platform, evidence_json)
              VALUES (1, 2, 'macos', ?1)",

@@ -34,8 +34,9 @@ zstd = { version = "0.14.4", default-features = false }
 getrandom = "0.2.17"
 # The hub's and the daemon's databases, with SQLite compiled in; replaces the ticket service's
 # own SQLite binding and the Python run log. `hooks` gives the commit and rollback hooks that
-# move the hub's queue of writers waiting for the write lock along.
-rusqlite = { version = "0.40.2", features = ["bundled", "hooks"] }
+# move the hub's queue of writers waiting for the write lock along, and `modern_sqlite` gives the
+# transaction state, which keeps reads of uncommitted rows out of the results requests share.
+rusqlite = { version = "0.40.2", features = ["bundled", "hooks", "modern_sqlite"] }
 # The hub's HTTP server; replaces the ticket service's web framework.
 tiny_http = "0.12.0"
 # The daemon's HTTP client for the hub; replaces the `tk` client. `platform-verifier` lets a

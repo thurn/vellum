@@ -21,7 +21,8 @@ pub fn is_batch(ticket: &Ticket) -> bool {
 }
 
 /// A reservation occupies the slot until it expires or is replaced by a claim. Check this in
-/// the same immediate transaction that reserves or claims a ticket.
+/// the same immediate transaction that reserves or claims a ticket. `CROSS JOIN` makes SQLite look
+/// up the few busy tickets, where it otherwise read every ticket for the reservations.
 pub fn slot_taken(conn: &Connection, now: Timestamp) -> Result<bool> {
     Ok(conn.query_row(
         "WITH busy(id) AS (
@@ -30,7 +31,7 @@ pub fn slot_taken(conn: &Connection, now: Timestamp) -> Result<bool> {
              SELECT ticket FROM reservations WHERE expires_at > ?2
          )
          SELECT EXISTS (
-             SELECT 1 FROM busy JOIN tickets t ON t.id = busy.id
+             SELECT 1 FROM busy CROSS JOIN tickets t ON t.id = busy.id
              WHERE json_extract(t.metadata, '$.ignite_fault.category') = ?1
          )",
         params![CATEGORY, now.to_string()],

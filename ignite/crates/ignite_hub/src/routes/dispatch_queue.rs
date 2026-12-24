@@ -18,6 +18,7 @@
 //! while every machine's are (see `dispatch_held.rs`).
 
 use std::collections::{BTreeSet, HashMap, HashSet};
+use std::sync::Arc;
 
 use rusqlite::Connection;
 
@@ -30,14 +31,13 @@ use ignite_core::ids::{CheckName, MachineId, SessionId, TicketId};
 use ignite_core::pins::Pins;
 use ignite_core::protocol::hub::{MachineFree, Reservation};
 use ignite_core::protocol::tickets::{LandedWork, Saving, Ticket, TicketType};
-use ignite_core::shares::{self, Group, Source, Unit};
+use ignite_core::shares::{self, Group, Unit};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::{flaky_triage, fleet, fleet_settings, provider_usage, releases, tickets};
 use ignite_store::{Result, StoreError};
 
 use super::{families::Requirements, mix, placement, usage};
 use crate::routes::checks::baseline::VERIFICATION_KEY;
-use crate::upkeep::filing::{SOURCE_FIELDS, allocation_source};
 
 #[path = "dispatch_allocation.rs"]
 mod allocation;
@@ -62,6 +62,10 @@ pub use files::{
     ticket_needs,
 };
 pub(super) use files::{named_implementation_files, resolved_files};
+
+#[path = "dispatch_tree.rs"]
+mod tree;
+use tree::Tree;
 
 #[path = "dispatch_bundle.rs"]
 pub(in crate::routes::dispatch) mod bundle;
@@ -314,6 +318,7 @@ fn epic_cap(snapshot: &Snapshot, ticket: &TicketId) -> Option<Cap> {
     };
     let max_workers = snapshot.cap(epic)?;
     let members = snapshot
+        .tree
         .nodes
         .keys()
         .filter(|id| snapshot.group(id) == group)
@@ -370,26 +375,12 @@ pub(super) fn peer_free_build_handoffs(
 mod chain;
 pub(super) use chain::{candidate_for_chain, chain_machine, chain_next};
 
-/// The parts of a ticket that place it in a group.
-struct Node {
-    parent: Option<TicketId>,
-    workers: Option<u32>,
-    source: Option<Source>,
-    max_workers: Option<u32>,
-    in_progress: bool,
-    closed: bool,
-    /// An epic, milestone or meta-ticket ([`ignite_core::shares::forms_group`]).
-    container: bool,
-}
-
 /// Every ticket's place in the tree, the reservations and the chains of waiting tickets.
 pub(super) struct Snapshot {
-    nodes: HashMap<TicketId, Node>,
+    tree: Arc<Tree>,
     allocations: Allocations,
     /// Reserved tickets and the session each waits for.
     reserved: HashMap<String, String>,
-    /// For each ticket, the live tickets that depend on it.
-    dependents: HashMap<String, Vec<String>>,
     requirements: Requirements,
     tip_blockers: HashSet<String>,
     ready: Vec<TicketId>,
@@ -409,67 +400,18 @@ pub(super) struct Snapshot {
 
 impl Snapshot {
     fn load(conn: &Connection, now: Timestamp) -> Result<Snapshot> {
-        // A meta-ticket's schedule is what asks for its copies to be worked, so one with no
-        // allocation counts as an epic with an allocation of 1. Without that its copies, which
-        // have a parent and so are not loose, would wait for an allocation nobody sets.
-        let mut statement = conn.prepare(&format!(
-            "SELECT id, parent, coalesce(workers, CASE type WHEN 'meta' THEN 1 END), max_workers,
-             status, type IN ('epic', 'milestone', 'meta'), {SOURCE_FIELDS} FROM tickets"
-        ))?;
-        let rows = statement.query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, Option<String>>(1)?,
-                row.get::<_, Option<u32>>(2)?,
-                row.get::<_, Option<u32>>(3)?,
-                row.get::<_, String>(4)?,
-                row.get::<_, bool>(5)?,
-                allocation_source(row, 6)?,
-            ))
-        })?;
-        let mut nodes = HashMap::new();
-        let mut live = HashSet::new();
-        for row in rows {
-            let (id, parent, workers, max_workers, status, container, source) = row?;
-            if status != "closed" {
-                live.insert(id.clone());
-            }
-            nodes.insert(
-                parse_id(&id)?,
-                Node {
-                    parent: parent.as_deref().map(parse_id).transpose()?,
-                    workers,
-                    source,
-                    max_workers,
-                    in_progress: status == "in_progress",
-                    closed: status == "closed",
-                    container,
-                },
-            );
-        }
         let reserved = conn
             .prepare("SELECT ticket, session FROM reservations WHERE expires_at > ?1")?
             .query_map([now.to_string()], |row| Ok((row.get(0)?, row.get(1)?)))?
             .collect::<rusqlite::Result<_>>()?;
-        let mut dependents: HashMap<String, Vec<String>> = HashMap::new();
-        let waits = pairs(
-            conn,
-            "SELECT dst, src FROM edges WHERE kind IN ('blocks', 'conditional-blocks', 'waits-for')",
-        )?;
-        for (dst, src) in waits {
-            if live.contains(&src) {
-                dependents.entry(dst).or_default().push(src);
-            }
-        }
         let heard = pins::heard_machines(conn, now)?;
         let landers = pins::landers(conn, &heard)?;
         Ok(Snapshot {
-            nodes,
+            tree: Tree::load(conn)?,
             allocations: fleet_settings::settings(conn)?
                 .allocations
                 .unwrap_or_default(),
             reserved,
-            dependents,
             requirements: Requirements::load(conn)?,
             tip_blockers: held::tip_blockers(conn)?,
             ready: releases::offerable(conn, tickets::ready(conn, now)?)?,
@@ -513,7 +455,7 @@ impl Snapshot {
     fn cap(&self, id: &TicketId) -> Option<u32> {
         std::iter::once(id.clone())
             .chain(self.ancestors(id))
-            .filter_map(|id| self.nodes.get(&id).and_then(|node| node.max_workers))
+            .filter_map(|id| self.tree.nodes.get(&id).and_then(|node| node.max_workers))
             .min()
     }
 
@@ -525,7 +467,7 @@ impl Snapshot {
         if !path.insert(id.to_owned()) {
             return 0;
         }
-        let longest = self.dependents.get(id).map_or(0, |dependents| {
+        let longest = self.tree.dependents.get(id).map_or(0, |dependents| {
             dependents
                 .iter()
                 .map(|dependent| 1 + self.chain(dependent, memo, path))
@@ -586,13 +528,17 @@ impl Snapshot {
     /// The ticket's ancestors, nearest first, stopping at a cycle.
     fn ancestors(&self, id: &TicketId) -> impl Iterator<Item = TicketId> + '_ {
         let mut seen = HashSet::new();
-        let mut parent = self.nodes.get(id).and_then(|node| node.parent.clone());
+        let mut parent = self.tree.nodes.get(id).and_then(|node| node.parent.clone());
         std::iter::from_fn(move || {
             let id = parent.take()?;
             if !seen.insert(id.clone()) {
                 return None;
             }
-            parent = self.nodes.get(&id).and_then(|node| node.parent.clone());
+            parent = self
+                .tree
+                .nodes
+                .get(&id)
+                .and_then(|node| node.parent.clone());
             Some(id)
         })
     }
@@ -745,7 +691,6 @@ fn expected_cores(ticket: &Ticket, files: &[String], history: &[Worked], now: Ti
 
 #[path = "dispatch_usage_history.rs"]
 mod usage_history;
-pub(crate) use files::ticket_needs_with;
 pub(crate) use usage_history::landed_files;
 use usage_history::{history, last_files};
 

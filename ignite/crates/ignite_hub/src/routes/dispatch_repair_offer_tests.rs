@@ -163,6 +163,39 @@ fn a_repair_filed_while_the_train_verifies_is_offered_with_the_other_work() {
     assert!(offered.contains(&work.to_string()), "{offered:?}");
 }
 
+/// On December 24 each request for work decoded over 100 MB of a train's evidence once for every
+/// open repair. The evidence here cannot be decoded at all, and every repair is still offered,
+/// because what failed is read from the summary stored beside it.
+#[test]
+fn offering_several_repairs_never_decodes_the_trains_evidence() {
+    let (mut conn, work) = hub_with_work();
+    let first = early_repair(&mut conn);
+    let second = file(
+        &mut conn,
+        &[("Repair the release too", &[repairs::LABEL], &[])],
+    )
+    .remove(0);
+    let copied = conn
+        .execute(
+            "INSERT INTO train_repairs(train, cause, ticket, repair_json)
+             SELECT train, 'another', ?1, repair_json FROM train_repairs WHERE ticket = ?2",
+            [second.as_str(), first.as_str()],
+        )
+        .unwrap();
+    assert_eq!(copied, 1);
+    conn.execute_batch(
+        "INSERT INTO train_evidence(train, generation, platform, evidence_json)
+         VALUES (1, 1, 'macos', 'not JSON');",
+    )
+    .unwrap();
+    assert!(hub::train::evidence(&conn, &pin()).is_err());
+    let mut offered = offers(&mut conn);
+    offered.sort();
+    let mut expected = [first, second, work].map(|id| id.to_string());
+    expected.sort();
+    assert_eq!(offered, expected);
+}
+
 /// Asks for work for `machine`, which runs Windows if it is `m-3`.
 fn ask(conn: &mut Connection, machine: &str, now: Timestamp) -> Value {
     let mut body = free(machine, &["local_a"]);

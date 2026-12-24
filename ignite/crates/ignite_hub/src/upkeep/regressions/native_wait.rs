@@ -31,6 +31,7 @@ use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::tickets::{REVERTED_KEY, Ticket};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
+use ignite_store::hub::shared_reads;
 use ignite_store::hub::tip_coverage::native::{Repair, hasten, repairs};
 
 use super::super::filing::CHECKS_KEY;
@@ -196,37 +197,50 @@ fn listed(ticket: &Ticket) -> usize {
         .map_or(0, Vec::len)
 }
 
-/// The latest landing whose commits include `fix`, which may be abbreviated.
+/// A commit that a ticket landed.
+#[derive(Clone)]
 struct Landing {
     ticket: String,
     commit: Commit,
     reverted: bool,
 }
 
+/// The latest landing whose commits include `fix`, which may be abbreviated. The landed commits are shared, since
+/// every wait asks for one and finding it means reading every landed ticket.
 fn landing(conn: &Connection, fix: &Commit) -> Result<Option<Landing>> {
-    let row = conn
-        .query_row(
-            "SELECT t.id, c.value, json_type(t.metadata, '$.' || ?2) IS NOT NULL
+    let landings = shared_reads::kept(conn, "landed commits", landings)?;
+    Ok(landings
+        .iter()
+        .find(|landing| landing.commit.as_str().starts_with(fix.as_str()))
+        .cloned())
+}
+
+/// Every commit that a ticket landed, the latest landing first.
+fn landings(conn: &Connection) -> Result<Vec<Landing>> {
+    let rows = conn
+        .prepare(
+            "SELECT t.id, c.value, json_type(t.metadata, '$.' || ?1) IS NOT NULL
              FROM tickets t, json_each(t.landed, '$.commits') c
-             WHERE t.landed_at IS NOT NULL AND substr(c.value, 1, length(?1)) = ?1
-             ORDER BY t.landed_at DESC LIMIT 1",
-            params![fix.as_str(), REVERTED_KEY],
-            |r| {
-                Ok((
-                    r.get::<_, String>(0)?,
-                    r.get::<_, String>(1)?,
-                    r.get::<_, bool>(2)?,
-                ))
-            },
-        )
-        .optional()?;
-    Ok(row.and_then(|(ticket, commit, reverted)| {
-        Some(Landing {
-            ticket,
-            commit: commit.parse().ok()?,
-            reverted,
+             WHERE t.landed_at IS NOT NULL ORDER BY t.landed_at DESC",
+        )?
+        .query_map([REVERTED_KEY], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, bool>(2)?,
+            ))
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|(ticket, commit, reverted)| {
+            Some(Landing {
+                ticket,
+                commit: commit.parse().ok()?,
+                reverted,
+            })
         })
-    }))
+        .collect())
 }
 
 fn promoted(conn: &Connection, fix: &Commit) -> Result<bool> {

@@ -58,6 +58,7 @@ mod routing_migrations;
 pub mod rows;
 pub mod schedules;
 pub mod session_titles;
+pub mod shared_reads;
 pub mod shed;
 pub mod slices;
 pub mod staging_comparisons;
@@ -746,6 +747,11 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 130,
         sql: "ALTER TABLE records ADD COLUMN waiting_for TEXT;",
         code: None,
+    },
+    Migration {
+        version: 131,
+        sql: include_str!("hub_reads.sql"),
+        code: Some(shared_reads::create_triggers),
     },
 ];
 

@@ -682,7 +682,7 @@ pub(crate) fn options(
     mark_active(conn, std::iter::once(&mut data.ticket.card))?;
     let [machine, provider, tier, effort] =
         pins::properties(conn, id, &data.ticket.labels, site.editable)?;
-    let needs = pins::needs(conn, id, now)?;
+    let needs = pins::needs(conn, id)?;
     drop(snapshot);
     let pin_properties = [machine, provider, tier, effort, needs];
     Ok(Some(page(root, site, &data, pin_properties, seq)))

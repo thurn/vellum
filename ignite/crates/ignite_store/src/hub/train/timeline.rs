@@ -96,9 +96,51 @@ pub(super) fn note_round(tx: &Connection, round: &RoundOutcome) -> Result<()> {
     Ok(())
 }
 
-/// Replaces the summary of `report`'s platform and generation with one counted from it.
-pub(super) fn summarize(tx: &Connection, report: &Evidence) -> Result<()> {
+fn count_by_family(keys: &[ResultKey]) -> BTreeMap<String, i64> {
+    let mut counts: BTreeMap<String, i64> = BTreeMap::new();
+    for key in keys {
+        let family = key.check.family();
+        // There are hundreds of thousands of keys in a few dozen families, so the name is
+        // copied only for a new one.
+        if let Some(count) = counts.get_mut(family) {
+            *count += 1;
+        } else {
+            counts.insert(family.to_owned(), 1);
+        }
+    }
+    counts
+}
+
+/// How many keys of each family the stored summary of `report`'s platform counts as deferred.
+fn stored_deferrals(tx: &Connection, report: &Evidence) -> Result<BTreeMap<String, i64>> {
+    Ok(tx
+        .prepare(
+            "SELECT family, deferred FROM train_family_verdicts
+             WHERE train=?1 AND generation=?2 AND platform=?3 AND deferred>0",
+        )?
+        .query_map(
+            params![
+                sql_id(report.pin.train.0)?,
+                sql_id(report.pin.generation)?,
+                report.platform.as_str()
+            ],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?
+        .collect::<rusqlite::Result<_>>()?)
+}
+
+/// Replaces the summary of `report`'s platform and generation with one counted from it and from
+/// the keys the platform `deferred`, or with the deferred counts it had when that is `None`.
+pub(super) fn summarize(
+    tx: &Connection,
+    report: &Evidence,
+    deferred: Option<&[ResultKey]>,
+) -> Result<()> {
     let pin = &report.pin;
+    let deferrals = match deferred {
+        Some(keys) => count_by_family(keys),
+        None => stored_deferrals(tx, report)?,
+    };
     let key = params![
         sql_id(pin.train.0)?,
         sql_id(pin.generation)?,
@@ -121,7 +163,7 @@ pub(super) fn summarize(tx: &Connection, report: &Evidence) -> Result<()> {
     )?;
     // The deferred counts are written apart, only when there are some, because the migration
     // that summarized older evidence ran before their columns existed.
-    if !report.deferred.is_empty() {
+    if !deferrals.is_empty() {
         tx.execute(
             "UPDATE train_evidence_counts SET deferred=?4
              WHERE train=?1 AND generation=?2 AND platform=?3",
@@ -129,7 +171,7 @@ pub(super) fn summarize(tx: &Connection, report: &Evidence) -> Result<()> {
                 sql_id(pin.train.0)?,
                 sql_id(pin.generation)?,
                 report.platform.as_str(),
-                report.deferred.len() as i64
+                deferrals.values().sum::<i64>()
             ],
         )?;
     }
@@ -151,8 +193,8 @@ pub(super) fn summarize(tx: &Connection, report: &Evidence) -> Result<()> {
             family.missing.push(key.check.as_str().to_owned());
         }
     }
-    for key in &report.deferred {
-        families.entry(key.check.family()).or_default().deferred += 1;
+    for (family, count) in &deferrals {
+        families.entry(family).or_default().deferred = *count;
     }
     let mut insert = tx.prepare(
         "INSERT INTO train_family_verdicts
@@ -213,7 +255,8 @@ pub(crate) fn backfill(tx: &Transaction<'_>) -> Result<()> {
             params![train, generation, platform],
             |row| row.get(0),
         )?;
-        summarize(tx, &decode(&text)?)?;
+        let report: Evidence = decode(&text)?;
+        summarize(tx, &report, Some(&report.deferred))?;
     }
     tx.execute(
         "INSERT OR IGNORE INTO train_round_log(train,generation,platform,ended_at,outcome_json)

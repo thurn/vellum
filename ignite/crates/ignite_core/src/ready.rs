@@ -34,8 +34,13 @@ pub struct Readiness<'a> {
 }
 
 impl<'a> Readiness<'a> {
-    pub fn new(tickets: &'a [Ticket], edges: &'a [Edge], now: Timestamp) -> Self {
-        let by_id: HashMap<&TicketId, &Ticket> = tickets.iter().map(|t| (&t.id, t)).collect();
+    pub fn new(
+        tickets: impl IntoIterator<Item = &'a Ticket, IntoIter: Clone>,
+        edges: impl IntoIterator<Item = &'a Edge>,
+        now: Timestamp,
+    ) -> Self {
+        let tickets = tickets.into_iter();
+        let by_id: HashMap<&TicketId, &Ticket> = tickets.clone().map(|t| (&t.id, t)).collect();
         let mut readiness = Readiness {
             by_id,
             descendants: HashMap::new(),
@@ -44,7 +49,7 @@ impl<'a> Readiness<'a> {
         };
         // A closed ticket may still have live descendants, so the whole path above each live
         // ticket is indexed, closed ancestors included.
-        for ticket in tickets.iter().filter(|t| is_live(t)) {
+        for ticket in tickets.filter(|t| is_live(t)) {
             for ancestor in readiness.ancestors(ticket.parent.as_ref()) {
                 readiness
                     .descendants
@@ -55,7 +60,7 @@ impl<'a> Readiness<'a> {
         }
         // A ticket that waits on itself would never be ready. No command makes such an edge,
         // but an older tracker's data may hold one, so it is ignored rather than trusted.
-        for edge in edges.iter().filter(|e| e.src != e.dst) {
+        for edge in edges.into_iter().filter(|e| e.src != e.dst) {
             readiness.outgoing.entry(&edge.src).or_default().push(edge);
         }
         readiness

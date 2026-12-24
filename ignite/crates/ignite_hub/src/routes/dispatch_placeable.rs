@@ -48,7 +48,7 @@ struct Cloud {
 /// The fleet as the placement test sees it, loaded once for any number of tickets.
 pub struct Placement {
     snapshot: Snapshot,
-    landed: Vec<String>,
+    landed: std::sync::Arc<Vec<String>>,
     machines: Vec<Machine>,
     cloud: Option<Cloud>,
 }

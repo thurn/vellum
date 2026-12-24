@@ -185,7 +185,7 @@ pub fn target(conn: &Connection, ticket: &TicketId) -> Result<Target> {
         return Ok(Target::Inactive);
     }
     let source = match repair.cause {
-        Cause::Landing(commit) => super::evidence(conn, &train.pin)?
+        Cause::Landing(commit) => super::failures(conn, &train.pin)?
             .iter()
             .any(|snapshot| {
                 repair.evidence.iter().any(|seen| {

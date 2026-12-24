@@ -26,7 +26,7 @@ fn train(
 
 fn evidence(fleet: &Fleet) -> Evidence {
     let pin = fleet.active().pin;
-    journal::evidence(&fleet.db.lock().unwrap(), &pin)
+    journal::evidence_with_deferred(&fleet.db.lock().unwrap(), &pin)
         .unwrap()
         .into_iter()
         .find(|e| e.platform == Os::Linux)
