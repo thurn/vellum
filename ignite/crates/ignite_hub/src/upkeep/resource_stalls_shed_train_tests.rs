@@ -44,7 +44,9 @@ fn train_repair(conn: &mut Connection, phase: Phase) -> TicketId {
         escalate_at: at(360),
         exclusion_conflict: None,
     };
-    let tx = conn.transaction().unwrap();
+    let tx = conn
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .unwrap();
     tx.execute(
         "INSERT INTO train_records(id,record_json) VALUES (1,?1)",
         [serde_json::to_string(&record).unwrap()],

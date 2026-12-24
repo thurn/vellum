@@ -10,8 +10,8 @@ use ignite_core::dispatch_pressure::{Budget, DispatchPressure};
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::emergency::Emergency;
 use ignite_core::protocol::hub::shed::{BuildHoldings, HeldBuild};
-use ignite_core::time::Timestamp;
 use ignite_core::shares::priority_band;
+use ignite_core::time::Timestamp;
 use ignite_store::hub::{emergency, fleet, tickets};
 use ignite_store::{Result, StoreError};
 

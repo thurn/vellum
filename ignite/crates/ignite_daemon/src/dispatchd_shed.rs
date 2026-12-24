@@ -141,13 +141,7 @@ impl HeadlessDispatch {
     }
 
     /// As [`Self::shed`], taking back only tickets that `only` names unless it is empty.
-    fn shed_of(
-        &self,
-        ctx: &Context,
-        to: Option<u32>,
-        only: &[TicketId],
-        by: &str,
-    ) -> Result<Shed> {
+    fn shed_of(&self, ctx: &Context, to: Option<u32>, only: &[TicketId], by: &str) -> Result<Shed> {
         let Some(holdings) = self.state().builds.clone() else {
             return Err(Error::NotFound(
                 "no heartbeat reply has counted this machine's build tickets yet; try again in \
