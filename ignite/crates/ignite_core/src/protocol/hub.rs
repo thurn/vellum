@@ -507,6 +507,10 @@ pub use landing_attribution::{
     RegressionAttribution,
 };
 
+#[path = "hub_comparisons.rs"]
+mod comparisons;
+pub use comparisons::*;
+
 #[path = "hub_retired.rs"]
 pub mod retired;
 

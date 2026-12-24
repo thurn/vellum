@@ -62,6 +62,7 @@ mod base;
 pub mod both_sides;
 mod bundle;
 pub(crate) mod by_verdict;
+mod comparison;
 pub mod env;
 pub mod express;
 pub mod format;

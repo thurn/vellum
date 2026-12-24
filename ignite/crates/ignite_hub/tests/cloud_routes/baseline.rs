@@ -552,3 +552,47 @@ fn a_superseded_report_leaves_a_shared_request_at_the_newer_commit() {
         );
     }
 }
+
+/// A cloud session asks as its own ticket's landing, whatever its request says, and reads what
+/// other cloud landings found. A fleet machine's comparison is not mixed with theirs.
+#[test]
+fn cloud_landings_share_their_comparisons_under_their_own_tickets() {
+    use ignite_core::protocol::hub::{ComparisonReply, ComparisonRequest, ComparisonStep};
+    let (hubs, tokens, report) = setup("comparisons");
+    let check = report.key.check.clone();
+    let send = |tokens: &Tokens, step| -> ComparisonReply {
+        let request = ComparisonRequest {
+            ticket: "Tother".parse().unwrap(),
+            os: ignite_core::config::Os::Linux,
+            step,
+        };
+        let body = serde_json::to_vec(&request).unwrap();
+        let reply = hubs.cloud("POST", "/comparisons", Some(&tokens.work), &body);
+        assert_eq!(reply.status, 200, "{}", reply.text());
+        serde_json::from_slice(&reply.body).unwrap()
+    };
+    let begin = || ComparisonStep::Begin {
+        commit: report.baseline.clone(),
+        checks: vec![check.clone()],
+    };
+    assert_eq!(send(&tokens, begin()).checks.len(), 1);
+
+    let ticket = hubs.create("Another cloud landing", None);
+    let other = hubs.session(&ticket);
+    assert!(send(&other, begin()).checks.is_empty());
+    let look = ComparisonStep::Look {
+        checks: vec![check.clone()],
+    };
+    let known = send(&other, look).checks;
+    assert_eq!(known[0].runs.len(), 1);
+    assert_eq!(known[0].runs[0].ticket.as_str(), tokens.ticket);
+    let places: Vec<String> = hubs
+        .db()
+        .prepare("SELECT place FROM staging_comparisons")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert_eq!(places, ["cloud"]);
+}

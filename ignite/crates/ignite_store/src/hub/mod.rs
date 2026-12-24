@@ -60,6 +60,7 @@ pub mod schedules;
 pub mod session_titles;
 pub mod shed;
 pub mod slices;
+pub mod staging_comparisons;
 pub mod startups;
 pub mod ticket_operations;
 pub mod ticket_spend;
@@ -729,6 +730,11 @@ pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 127,
         sql: include_str!("lease_holds.sql"),
+        code: None,
+    },
+    Migration {
+        version: 128,
+        sql: include_str!("staging_comparisons.sql"),
         code: None,
     },
 ];

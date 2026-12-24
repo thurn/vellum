@@ -640,6 +640,12 @@ crate::tables! {
         at: String,
     }
 
+    /// What a check did on a `staging` commit (see `staging_comparisons`).
+    StagingComparison = "staging_comparisons" {
+        check_name: String, place: String, os: String, commit_sha: String, ticket: String,
+        began_at: String, verdict: Option<String>,
+    }
+
     /// A check a landing found failing at a tip, which tip verification had missed.
     TipMiss = "tip_misses" {
         check_name: String,

@@ -77,6 +77,7 @@ impl Container {
             pending_stack: Mutex::default(),
             clock: clock.clone(),
             regression_db: Mutex::new(Some(ignite_store::hub::open_in_memory().unwrap())),
+            comparison_db: Mutex::default(),
             leases: Mutex::new(HashMap::new()),
             acquired: Mutex::default(),
             released: Mutex::default(),

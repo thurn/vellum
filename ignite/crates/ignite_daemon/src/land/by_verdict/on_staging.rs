@@ -71,22 +71,34 @@ impl Landing {
             names(&checks),
             short(onto)
         ));
-        let first = Recheck {
-            repairs: &[],
-            checks: &checks,
-            families: &[],
-            sides: &Sides::default(),
-            known: &[],
-        };
-        let verdicts =
-            match self.verdicts_at(ctx, holder, candidate, onto, &first, options, turns)? {
-                Ok((verdicts, seconds, tree)) => {
+        // The hub was just asked for open regressions. In a turn the landing holds the lease, so
+        // it reads another landing's verdict but never waits for one.
+        let waits = !turns.has_turn();
+        let run = |left: &[CheckName]| {
+            let first = Recheck {
+                repairs: &[],
+                checks: left,
+                families: &[],
+                sides: &Sides::default(),
+                known: &[],
+            };
+            match self.verdicts_at(ctx, holder, candidate, onto, &first, options, turns) {
+                Ok(Ok((verdicts, seconds, tree))) => {
                     turns.note_on_staging(seconds);
                     turns.kept = Some(tree);
-                    verdicts
+                    Ok(verdicts)
                 }
-                Err(why) => return Ok(Err(Checked::TurnOver(why))),
-            };
+                Ok(Err(why)) => Err(Ok(Checked::TurnOver(why))),
+                Err(stop) => Err(Err(stop)),
+            }
+        };
+        let ticket = options.ticket.as_ref();
+        let compared = self.compare_once(ctx, onto, ticket, &checks, &|_| true, waits, run);
+        let verdicts = match compared {
+            Ok(compared) => compared.verdicts,
+            Err(Ok(over)) => return Ok(Err(over)),
+            Err(Err(stop)) => return Err(stop),
+        };
         let failing: Vec<_> = verdicts
             .iter()
             .filter(|verdict| verdict.outcome == Outcome::Fail)

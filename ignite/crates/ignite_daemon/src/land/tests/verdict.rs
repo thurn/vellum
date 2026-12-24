@@ -23,6 +23,7 @@ use crate::land::records::RecordState;
 use crate::server::Verb;
 
 mod builds;
+mod comparison;
 mod fixed;
 mod held;
 mod lease_outage;

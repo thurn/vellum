@@ -8,11 +8,11 @@ use std::sync::{Arc, Mutex};
 use ignite_core::fakes::{FakeClock, FakeHub};
 use ignite_core::ids::{Commit, Seq, TicketId};
 use ignite_core::protocol::hub::{
-    BaselineFailure, BaselineResolution, CachedResult, Claim, FlakyReport, Landed, LandedCommit,
-    LandedReply, LandingAttribution, LandingRegression, MachineFree, MetricsImport, NewResult,
-    OpenRegression, OpenRegressions, Record, RegressionAttribution, RegressionFiled,
-    RegressionReport, Reservation, ResultKey, TicketBrief, TipClaim, TipClaimReply, TipUnclaimed,
-    TipUnclaimedReply, TipVerified, Verdict, VerdictKey,
+    BaselineFailure, BaselineResolution, CachedResult, Claim, ComparisonReply, ComparisonRequest,
+    FlakyReport, Landed, LandedCommit, LandedReply, LandingAttribution, LandingRegression,
+    MachineFree, MetricsImport, NewResult, OpenRegression, OpenRegressions, Record,
+    RegressionAttribution, RegressionFiled, RegressionReport, Reservation, ResultKey, TicketBrief,
+    TipClaim, TipClaimReply, TipUnclaimed, TipUnclaimedReply, TipVerified, Verdict, VerdictKey,
 };
 use ignite_core::protocol::tickets::{
     BatchReply, BatchRequest, FeedBatch, Lease, LeaseBusy, LeaseOp, LeaseReply, TicketDetail,
@@ -20,6 +20,7 @@ use ignite_core::protocol::tickets::{
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
 use ignite_core::traits::{Clock, Error, Hub, Result};
+use ignite_store::hub::staging_comparisons::{self, Place};
 
 pub type Unanswered = Box<dyn FnMut(&LeaseOp) -> bool + Send>;
 pub type AcquireHook = Box<dyn Fn(&serde_json::Value) + Send>;
@@ -32,6 +33,9 @@ pub struct LeaseHub {
     pub clock: Arc<FakeClock>,
     /// Tests of the baseline attribution workflow can use the hub's real regression routes.
     pub regression_db: Mutex<Option<rusqlite::Connection>>,
+    /// Where the hub keeps open regressions and comparisons for `comparisons`, which an older hub
+    /// does not answer.
+    pub comparison_db: Mutex<Option<rusqlite::Connection>>,
     pub leases: Mutex<HashMap<String, (String, Timestamp)>>,
     /// What each acquired lease's holder said about itself, in order.
     pub acquired: Mutex<Vec<serde_json::Value>>,
@@ -412,6 +416,13 @@ impl Hub for LeaseHub {
             ));
         }
         Ok(None)
+    }
+    fn comparisons(&self, request: &ComparisonRequest) -> Result<ComparisonReply> {
+        let mut db = self.comparison_db.lock().unwrap();
+        let conn = db
+            .as_mut()
+            .ok_or_else(|| Error::NotFound("no comparisons in this test".to_owned()))?;
+        Ok(staging_comparisons::answer(conn, Place::Fleet, request, self.clock.now()).unwrap())
     }
     fn next_landing_attribution(&self) -> Result<Option<LandingAttribution>> {
         self.regression_route("GET", "/regressions/landing", &())

@@ -25,6 +25,10 @@
 //! [`Landing::fixed_since_base`]). The same applies when the base was the tip and `staging` moved
 //! during the comparison, touching an input of a check that failed.
 //!
+//! The landing builds the base only when the hub cannot say what the checks do there: an open
+//! regression holds one, or another landing compares it at the same commit (see
+//! `super::comparison`).
+//!
 //! A check that fails at the tip counts as known to fail even when its failure in the landing
 //! says something else, such as more findings: the adapters report no list of findings that
 //! could be compared.
@@ -40,6 +44,7 @@ use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Error;
 
 use super::both_sides::Sides;
+use super::comparison::left_out_as_known;
 use super::env::{CheckVerdict, GateTree};
 use super::older_base::note_older_base;
 use super::passes::Passed;
@@ -129,14 +134,20 @@ impl Landing {
             {
                 continue;
             }
-            let mut verdicts = match self.at_base(ctx, pass, &pass.rebased.onto, &failed) {
-                Ok(compared) => compared,
+            let (known, mut verdicts) = match self.compared_at_base(ctx, pass, &failed) {
+                Ok(compared) => (compared.known, compared.verdicts),
                 Err(why) => {
                     self.gate.tip_unknown(&failed, pass.options);
                     gated.base = Some(format!("not compared with the tip: {why}"));
                     return Ok(gated);
                 }
             };
+            // An open regression holds these, so they were not run at the base. The replay of a
+            // landing on an older base asks again, by what has landed since.
+            let failed = left_out_as_known(pass, failed, known, excused);
+            if failed.is_empty() {
+                continue;
+            }
             let own = own_failing_at_base(pass, &failed, &verdicts);
             if !own.is_empty() {
                 let Some(ticket) = &pass.options.ticket else {
@@ -271,7 +282,7 @@ impl Landing {
     /// Runs `checks` at `onto`, the tip the landing was rebased onto or a newer one: in a free
     /// landing tree checked out there, or else in the landing's own landing tree, which is then
     /// checked out at the rebased commit again. `Err` says why neither could be done.
-    fn at_base(
+    pub(super) fn at_base(
         &self,
         ctx: &Context,
         pass: &Pass<'_>,

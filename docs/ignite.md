@@ -3344,8 +3344,10 @@ The steps, in order:
    (`Git::replay`). If the ticket and the changes from its gated base to the tip
    touch a common file, run `[land] recheck_on_overlap` on the replayed commit
    in a landing tree. The checks that step 3 left to the replay run there on
-   every pass, whatever regression the hub has open for them. The list defaults
-   to empty. In this repository it contains `source:file-length` because
+   every pass, except one that an open regression says fails on `staging`, which
+   runs only when the change edits its own file (see
+   [Comparing a failure with staging once](#comparing-a-failure-with-staging-once)).
+   The list defaults to empty. In this repository it contains `source:file-length` because
    separate edits to one file can each pass the line limit and exceed it when
    combined. With `[land] recheck_builds`, which this repository sets, a replay
    onto any commit but the gated base also runs, in the landing tree that built
@@ -3416,6 +3418,40 @@ A ticket that a tip round reverted (metadata `reverted` at the hub) skips steps
 2 and 3: its tree is rebased onto the tip for real and the gate runs there, so
 the build checks judge the rebased code, which is the combination that failed
 before (see [A broken build is reverted](#a-broken-build-is-reverted)).
+
+### Comparing a failure with staging once
+
+A landing whose check fails asks what the check does on `staging` without the
+change. Answering that by building `staging` is slow, and a check with broad
+inputs has a new input hash at nearly every commit, so the result cache seldom
+answers. In the 24 hours to 7:40 PM Pacific on 2026-12-23, landings spent about
+580 minutes building `staging` itself, three quarters of it in cloud containers.
+One landing built it at 18 commits for one test. So a landing asks the hub first
+(`POST /comparisons`, and `POST /cloud/v1/comparisons` for a cloud session):
+
+- **An open regression.** The check already fails on `staging` when it failed at
+  the commit compared or an ancestor of it, and the regression's ticket is open
+  and has landed nothing between the two. A fleet verification of a cloud
+  landing's failure files such a regression when it confirms the failure. The
+  landing leaves the check out under that ticket, without a build. A cloud
+  session could read only its own ticket's regressions before, so it never
+  learned of one that the fleet had just confirmed for it.
+- **Another landing's comparison.** Otherwise one landing compares the check at
+  a commit, and any other that needs the same comparison asks every 15 seconds
+  for its verdict, for up to 20 minutes, without the `staging` lease. A landing
+  in its turn does not wait. The hub keeps each verdict for a day in
+  `staging_comparisons`, and it also answers for a commit where none of the
+  check's inputs differs. Cloud containers and fleet machines do not share
+  verdicts, and neither do operating systems, because a check can fail only in a
+  container. A comparison that ends without a verdict, or that has run for 30
+  minutes, can be begun again by any landing.
+
+These still refuse the landing: a check that fails with the change and passes on
+`staging`, a failure that nobody has seen without the change, and a check of the
+landing ticket's own regressions. A regression does not excuse a check that does
+not compile on the replay. A check whose own file the change edits still runs on
+the replayed commit, and only its run on `staging` is saved. When the hub cannot
+answer, the landing compares the checks itself.
 
 ### A landing's turn
 
@@ -3866,7 +3902,10 @@ releases the lease and exits with code 4.
   in its own landing tree, which it then checks out at the landing's commit
   again. Each check is answered from the result cache where that commit's input
   hash has a result. A check that fails there too is reported to the hub as a
-  regression (by verdict, only when the base is the tip). The hub records the
+  regression (by verdict, only when the base is the tip). A check that the hub
+  already knows about does not run there (see
+  [Comparing a failure with staging once](#comparing-a-failure-with-staging-once)).
+  The hub records the
   failure immediately, so other gates can use the ticket as a known failure.
   When `staging` moves during the comparison and the new commits touch a failing
   check's inputs, the landing runs the failing checks again at the new tip and

@@ -13,6 +13,7 @@ use ignite_core::traits::Error;
 use super::super::base::NO_FREE_TREE;
 use super::super::base::{ConfirmError, file_confirmed_failures};
 use super::super::both_sides::Sides;
+use super::super::comparison::fails_by_regression;
 use super::super::env::{CheckVerdict, GateTree, LandTrees};
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::on_staging::OnStaging;
@@ -321,6 +322,18 @@ impl Landing {
             ..options.clone()
         };
         let options = &replay_options;
+        let ticket = options.ticket.as_ref();
+        let must_pass = [recheck.repairs, switch_on];
+        let open = self.known_on_replay(ctx, candidate, ticket, recheck.checks, &must_pass);
+        turns
+            .fails_on_staging
+            .retain(|key| !open.contains_key(&key.check));
+        let mut left = recheck.checks.to_vec();
+        left.retain(|check| !open.contains_key(check));
+        let recheck = &Recheck {
+            checks: &left,
+            ..*recheck
+        };
         let OnStaging {
             verdicts: first,
             mut regressions,
@@ -332,6 +345,10 @@ impl Landing {
             Ok(first) => first,
             Err(ended) => return Ok(ended),
         };
+        lines.extend(
+            open.iter()
+                .map(|(check, ticket)| already_fails(check, ticket)),
+        );
         let mut left = recheck.checks.to_vec();
         left.retain(|check| !known.contains(check));
         let recheck = &Recheck {
@@ -381,16 +398,27 @@ impl Landing {
             Ok(Vec::new())
         } else {
             steps::step(format!("comparing with staging {}", short(&candidate.onto)));
-            self.run_at_base(
+            // A check that does not compile with the change is not excused by a regression.
+            self.compare_once(
                 ctx,
-                &format!("{holder}:base"),
                 &candidate.onto,
+                ticket,
                 &uncompared,
-                options,
+                &|check| build_failed(&replay, check),
+                true,
+                |left| {
+                    let holder = format!("{holder}:base");
+                    let (ran, seconds) =
+                        self.run_at_base(ctx, &holder, &candidate.onto, left, options)?;
+                    turns.note_on_staging(seconds);
+                    Ok(ran)
+                },
             )
-            .map(|(compared, seconds)| {
-                turns.note_on_staging(seconds);
-                compared
+            .map(|mut compared| {
+                let known = compared.known.keys().map(fails_by_regression);
+                compared.verdicts.extend(known);
+                regressions.excused.extend(compared.known);
+                compared.verdicts
             })
         };
         let baseline = baseline.map(|compared| [first, compared].concat());

@@ -3525,5 +3525,10 @@
     "label": "A release train's check that finds the cores kept for tip rounds taken starts on the next free shared core, overdue platform sweeps leave the round all but one of the kept cores, and no idle prebuild starts while a train verifies on the machine. On December 23 cygnus's round for train 33 waited 7,158 seconds in all for cores, and a check of 82 seconds waited 1,022. In a replay of that afternoon the round's waits fall by 37 to 59 percent and the landings' waits do not rise.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing takes a failing check as already failing when the hub holds an open regression for it on `staging`, in a cloud session too, and landings that need the same comparison with `staging` share one. In the 24 hours to 7:40 PM Pacific on December 23, landings spent about 580 minutes building `staging` itself (259 builds and 471 minutes on December 23, 130 builds and 223 minutes on December 22). One landing built it at 18 commits, 113 minutes, for one test.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

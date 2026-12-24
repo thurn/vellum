@@ -10,7 +10,7 @@ use std::sync::Arc;
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{Commit, Oid};
 use ignite_core::time::Timestamp;
-use ignite_core::traits::{Clock, Git, Rebase, Result};
+use ignite_core::traits::{Clock, Error, Git, Rebase, Result};
 use ignite_git::changed::CommitPaths;
 
 use super::fakes::TestGit;
@@ -194,6 +194,13 @@ pub fn edits(pairs: &[(&str, &str)]) -> BTreeMap<String, Oid> {
         .iter()
         .map(|(path, text)| ((*path).to_owned(), Oid::new(hex(text)).unwrap()))
         .collect()
+}
+
+/// The error of a push the remote refuses for the pusher's identity.
+pub fn denied(branch: &str) -> Error {
+    Error::Conflict(format!(
+        "the remote refused the push to {branch}: The requested URL returned error: 403"
+    ))
 }
 
 #[cfg(test)]

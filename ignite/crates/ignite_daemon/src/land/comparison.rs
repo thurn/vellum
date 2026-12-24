@@ -1,0 +1,368 @@
+//! What a landing learns from the hub about its failing checks before it builds `staging` to
+//! compare them (see "Landing" in `docs/ignite.md`).
+//!
+//! In the 24 hours to 7:40 PM Pacific on 2026-12-23, landings spent about 580 minutes building
+//! `staging` itself, three quarters of it in cloud containers. One landing built it at 18 commits
+//! for one test. The result cache could not answer, because a check with broad inputs has a new
+//! input hash at nearly every commit. The hub already held an open regression for two of the
+//! costliest tests, but a cloud session could read only the regressions of its own ticket, and
+//! a check left to the replay ran on every new tip whatever the hub knew.
+//!
+//! So a landing first asks the hub (`Hub::comparisons`):
+//!
+//! - An open regression says that the check fails on `staging`, when the check failed at a commit
+//!   in this one's history and the regression's ticket has landed nothing since. The landing
+//!   takes the check as already failing under that ticket ([`Landing::known_failing`]).
+//! - Otherwise one landing compares the check at a commit, and any other that needs the same
+//!   comparison waits for its verdict ([`Landing::compare_once`]).
+//!
+//! A hub that cannot answer leaves the landing to compare the checks itself.
+
+use std::collections::BTreeSet;
+
+use ignite_core::config::Os;
+use ignite_core::ids::{CheckName, Commit, TicketId};
+use ignite_core::inputs::ChangedPaths;
+use ignite_core::protocol::Outcome;
+use ignite_core::protocol::hub::{
+    ComparedCheck, ComparisonReply, ComparisonRequest, ComparisonRun, ComparisonStep, KnownCheck,
+    KnownRegression,
+};
+
+use super::base::Pass;
+use super::env::CheckVerdict;
+use super::{Landing, Rebased, short};
+use crate::checks::Excused;
+use crate::server::Context;
+use crate::steps;
+
+/// How long a landing waits for another's comparison before it makes its own, and how often it
+/// asks meanwhile. The slowest builds of `staging` took about 11 minutes.
+const WAIT_S: f64 = 20.0 * 60.0;
+const POLL_S: f64 = 15.0;
+
+/// What is known of a landing's failing checks on a `staging` commit.
+#[derive(Default)]
+pub(super) struct Compared {
+    /// The checks that fail there by an open regression, with its ticket. They were not run.
+    pub known: Excused,
+    /// What the others did there.
+    pub verdicts: Vec<CheckVerdict>,
+}
+
+/// The comparison of one or more checks that this landing has begun. Dropped before it ended,
+/// because the landing was stopped or failed, it lets another landing begin it.
+struct Begun<'a> {
+    ctx: &'a Context,
+    ticket: &'a TicketId,
+    commit: &'a Commit,
+    checks: Vec<CheckName>,
+    verdicts: Vec<ComparedCheck>,
+}
+
+impl Drop for Begun<'_> {
+    fn drop(&mut self) {
+        let step = ComparisonStep::End {
+            commit: self.commit.clone(),
+            checks: std::mem::take(&mut self.checks),
+            verdicts: std::mem::take(&mut self.verdicts),
+        };
+        ask(self.ctx, self.ticket, step);
+    }
+}
+
+impl Landing {
+    /// Those of `checks` that fail at the `staging` commit `onto` by an open regression of
+    /// another ticket than `ticket`, the landing's, with the regression's ticket.
+    pub(super) fn known_failing(
+        ctx: &Context,
+        onto: &Commit,
+        ticket: Option<&TicketId>,
+        checks: &[CheckName],
+    ) -> Excused {
+        let (Some(ticket), false) = (ticket, checks.is_empty()) else {
+            return Excused::new();
+        };
+        look(ctx, ticket, checks)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|known| {
+                let regression = known.regression?;
+                holds(ctx, &regression, onto, ticket).then_some((known.check, regression.ticket))
+            })
+            .collect()
+    }
+
+    /// Those of `checks` that need no run on the replay `candidate`, with the ticket each
+    /// already fails under on `staging`. One whose own file the change edits runs there all the
+    /// same, and one in `must_pass` is the landing's to pass.
+    pub(super) fn known_on_replay(
+        &self,
+        ctx: &Context,
+        candidate: &Rebased,
+        ticket: Option<&TicketId>,
+        checks: &[CheckName],
+        must_pass: &[&[CheckName]],
+    ) -> Excused {
+        let asked: Vec<CheckName> = checks
+            .iter()
+            .filter(|check| !must_pass.iter().any(|held| held.contains(check)))
+            .cloned()
+            .collect();
+        let mut known = Self::known_failing(ctx, &candidate.onto, ticket, &asked);
+        if known.is_empty() {
+            return known;
+        }
+        let Ok(changed) = ctx.git.changed(&candidate.onto, &candidate.head) else {
+            return Excused::new();
+        };
+        let changed = ChangedPaths::new(&changed);
+        known.retain(|check, _| !self.gate.edits(check, &changed));
+        known
+    }
+
+    /// What `failed`, the confirmed failures of a gate, do at the commit it was rebased onto.
+    /// `Err` says why the landing could not run them there.
+    pub(super) fn compared_at_base(
+        &self,
+        ctx: &Context,
+        pass: &Pass<'_>,
+        failed: &[CheckName],
+    ) -> Result<Compared, String> {
+        let onto = &pass.rebased.onto;
+        let ticket = pass.options.ticket.as_ref();
+        let own = |check: &CheckName| pass.own.contains(check);
+        self.compare_once(ctx, onto, ticket, failed, &own, true, |left| {
+            self.at_base(ctx, pass, onto, left)
+        })
+    }
+
+    /// What `checks` do on the `staging` commit `onto`: from an open regression, unless
+    /// `refuses_regression` says that the check may not be excused by one; from a comparison another landing made or, with `waits`, is
+    /// making there; and otherwise from `run`, whose verdicts the hub keeps for other landings.
+    ///
+    /// Call it with `waits` only when the landing does not hold the `staging` lease.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn compare_once<E>(
+        &self,
+        ctx: &Context,
+        onto: &Commit,
+        ticket: Option<&TicketId>,
+        checks: &[CheckName],
+        refuses_regression: &dyn Fn(&CheckName) -> bool,
+        waits: bool,
+        mut run: impl FnMut(&[CheckName]) -> Result<Vec<CheckVerdict>, E>,
+    ) -> Result<Compared, E> {
+        let mut compared = Compared::default();
+        let mut left: Vec<CheckName> = checks.to_vec();
+        let started = ctx.clock.now();
+        let mut waiting = None;
+        while !left.is_empty() {
+            let Some((ticket, known)) =
+                ticket.and_then(|ticket| Some((ticket, look(ctx, ticket, &left)?)))
+            else {
+                compared.verdicts.extend(run(&left)?);
+                break;
+            };
+            let mut others = BTreeSet::new();
+            for row in known {
+                let KnownCheck {
+                    check,
+                    regression,
+                    runs,
+                } = row;
+                let open = regression
+                    .filter(|r| !refuses_regression(&check) && holds(ctx, r, onto, ticket));
+                if let Some(open) = open {
+                    compared.known.insert(check.clone(), open.ticket);
+                } else if let Some(verdict) = runs.iter().find_map(|r| verdict_at(ctx, r, onto)) {
+                    compared.verdicts.push(verdict);
+                } else {
+                    let running = runs
+                        .into_iter()
+                        .find(|r| r.commit == *onto && r.ticket != *ticket);
+                    if let Some(running) = running {
+                        others.insert((check, running.ticket));
+                    }
+                    continue;
+                }
+                left.retain(|c| *c != check);
+            }
+            let waits = waits && ctx.clock.now().seconds_since(started) < WAIT_S;
+            let mut mine = left.clone();
+            if waits {
+                mine.retain(|c| !others.iter().any(|(other, _)| other == c));
+            }
+            if !mine.is_empty() {
+                let step = ComparisonStep::Begin {
+                    commit: onto.clone(),
+                    checks: mine.clone(),
+                };
+                let granted = ask(ctx, ticket, step).map(names);
+                let mut begun = Begun {
+                    ctx,
+                    ticket,
+                    commit: onto,
+                    checks: granted.clone().unwrap_or_default(),
+                    verdicts: Vec::new(),
+                };
+                // Another landing may have begun one since the hub was asked. It is waited for
+                // like the others, unless this landing may not wait.
+                if let (true, Some(granted)) = (waits, granted) {
+                    mine = granted;
+                }
+                if !mine.is_empty() {
+                    waiting = None;
+                    let verdicts = run(&mine)?;
+                    if !steps::stop_requested() {
+                        begun.verdicts = verdicts.iter().filter_map(shared).collect();
+                    }
+                    compared.verdicts.extend(verdicts);
+                    left.retain(|c| !mine.contains(c));
+                    continue;
+                }
+            }
+            if steps::stop_requested() {
+                break;
+            }
+            if let Some((_, other)) = others.first() {
+                waiting.get_or_insert_with(|| {
+                    steps::waiting(format!(
+                        "the landing of {other} to run the same check at {}",
+                        short(onto)
+                    ))
+                });
+            }
+            if !left.is_empty() {
+                (self.pause)(POLL_S);
+            }
+        }
+        Ok(compared)
+    }
+}
+
+/// Leaves the checks of `known` out of the gate, each under the ticket of its open regression,
+/// or to the replay when the base is older than the tip. Returns the rest of `failed`.
+pub(super) fn left_out_as_known(
+    pass: &Pass<'_>,
+    mut failed: Vec<CheckName>,
+    known: Excused,
+    excused: &mut Excused,
+) -> Vec<CheckName> {
+    if known.is_empty() {
+        return failed;
+    }
+    let checks: Vec<CheckName> = known.keys().cloned().collect();
+    failed.retain(|check| !known.contains_key(check));
+    if pass.onto_tip || !Landing::leave_to_replay(pass, &checks, excused) {
+        excused.extend(known);
+    }
+    failed
+}
+
+/// The verdict of a check that fails on `staging` by its open regression, for the code that
+/// judges a replay by what its checks did there.
+pub(super) fn fails_by_regression(check: &CheckName) -> CheckVerdict {
+    CheckVerdict {
+        check: check.clone(),
+        outcome: Outcome::Fail,
+        failed_key: None,
+        platform: None,
+        inputs: Vec::new(),
+        output: String::new(),
+        build_failed: false,
+    }
+}
+
+/// Whether `regression` says that its check fails at the `staging` commit `onto`: it failed at
+/// that commit or an ancestor, and its ticket has landed nothing between the two that may have
+/// fixed it. Never for the landing's own ticket, whose change has to pass the check.
+fn holds(ctx: &Context, regression: &KnownRegression, onto: &Commit, landing: &TicketId) -> bool {
+    let KnownRegression {
+        ticket,
+        fails_at,
+        repairs,
+    } = regression;
+    let git = &ctx.git;
+    ticket != landing
+        && git.is_ancestor(fails_at, onto).unwrap_or(false)
+        && repairs.iter().all(|fix| {
+            // A commit that git cannot place may be a fix.
+            !git.is_ancestor(fix, onto).unwrap_or(true)
+                || git.is_ancestor(fix, fails_at).unwrap_or(false)
+        })
+}
+
+/// The verdict `run` gives at `onto`: it was made there, or nothing the check reads differs
+/// between the two commits.
+fn verdict_at(ctx: &Context, run: &ComparisonRun, onto: &Commit) -> Option<CheckVerdict> {
+    let verdict = run.verdict.clone()?;
+    if run.commit != *onto {
+        let moved = ctx.git.changed(&run.commit, onto).ok()?;
+        if verdict.inputs.is_empty() || verdict.inputs.iter().any(|path| moved.contains(path)) {
+            return None;
+        }
+    }
+    steps::step(format!(
+        "{} ran at {} for {}",
+        verdict.check,
+        short(&run.commit),
+        run.ticket
+    ));
+    Some(CheckVerdict {
+        check: verdict.check,
+        outcome: verdict.outcome,
+        failed_key: verdict.failed_key,
+        platform: verdict.platform,
+        inputs: verdict.inputs,
+        output: verdict.output,
+        build_failed: false,
+    })
+}
+
+/// `verdict` as other landings may read it, when it is conclusive.
+fn shared(verdict: &CheckVerdict) -> Option<ComparedCheck> {
+    let outcome = match verdict.outcome {
+        Outcome::Pass | Outcome::Flaky => Outcome::Pass,
+        Outcome::Fail => Outcome::Fail,
+        Outcome::Incomplete => return None,
+    };
+    Some(ComparedCheck {
+        check: verdict.check.clone(),
+        outcome,
+        failed_key: verdict.failed_key.clone(),
+        platform: verdict.platform,
+        inputs: verdict.inputs.clone(),
+        output: verdict.output.clone(),
+    })
+}
+
+/// What the hub knows of each of `checks`; `None` when it cannot say.
+fn look(ctx: &Context, ticket: &TicketId, checks: &[CheckName]) -> Option<Vec<KnownCheck>> {
+    let step = ComparisonStep::Look {
+        checks: checks.to_vec(),
+    };
+    Some(ask(ctx, ticket, step)?.checks)
+}
+
+fn names(reply: ComparisonReply) -> Vec<CheckName> {
+    reply.checks.into_iter().map(|known| known.check).collect()
+}
+
+fn ask(ctx: &Context, ticket: &TicketId, step: ComparisonStep) -> Option<ComparisonReply> {
+    if matches!(&step, ComparisonStep::End { checks, .. } if checks.is_empty()) {
+        return None;
+    }
+    let request = ComparisonRequest {
+        ticket: ticket.clone(),
+        os: Os::current()?,
+        step,
+    };
+    match ctx.hub.comparisons(&request) {
+        Ok(reply) => Some(reply),
+        Err(error) => {
+            eprintln!("ignite: the hub knows nothing of {ticket}'s failing checks: {error}");
+            None
+        }
+    }
+}

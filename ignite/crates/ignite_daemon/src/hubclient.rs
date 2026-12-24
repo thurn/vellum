@@ -14,7 +14,7 @@ use ignite_core::config::HubConfig;
 use ignite_core::ids::{CheckName, Commit, RecordId, Seq, TicketId};
 use ignite_core::protocol::cli::{TranscriptAppend, TranscriptPage};
 use ignite_core::protocol::hub::{
-    AuditReport, CachedResult, Claim, ClosedRegressions, CulpritSearcher, ExplorationFind,
+    self, AuditReport, CachedResult, Claim, ClosedRegressions, CulpritSearcher, ExplorationFind,
     FindFiled, FlakyReport, IncompleteReport, JusticiarCleared, JusticiarReport, Landed,
     LandedCommit, LandedReply, LandingAttribution, LandingRegression, LandingsReply,
     LandingsRequest, ListingKey, ListingLookup, ListingReply, LookupReply, LookupRequest,
@@ -527,6 +527,10 @@ impl Hub for HubClient {
     fn attribute_regression(&self, attribution: &RegressionAttribution) -> Result<()> {
         let _: serde_json::Value = self.post("/regressions/attribution", attribution)?;
         Ok(())
+    }
+
+    fn comparisons(&self, request: &hub::ComparisonRequest) -> Result<hub::ComparisonReply> {
+        self.post("/comparisons", request)
     }
 
     fn reverted(&self, reverted: &Reverted) -> Result<RevertFiled> {

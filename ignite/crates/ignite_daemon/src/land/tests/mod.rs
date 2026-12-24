@@ -106,6 +106,7 @@ fn world_with(
         pending_stack: Mutex::default(),
         clock: clock.clone(),
         regression_db: Mutex::new(None),
+        comparison_db: Mutex::default(),
         leases: Mutex::new(HashMap::new()),
         acquired: Mutex::default(),
         released: Mutex::default(),

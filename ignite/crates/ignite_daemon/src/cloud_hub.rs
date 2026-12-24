@@ -30,7 +30,7 @@ use ignite_core::protocol::cloud::{
     CloudProgress, CloudRelease, CloudSessionFile, RETRYABLE_STATUS,
 };
 use ignite_core::protocol::hub::{
-    AuditReport, BaselineFailure, BaselineResolution, CachedResult, CheckFix, CheckState,
+    self, AuditReport, BaselineFailure, BaselineResolution, CachedResult, CheckFix, CheckState,
     CheckStatsReply, Claim, ExplorationFind, FindFiled, FlakyReport, Landed, LandedReply,
     LookupReply, LookupRequest, MachineFree, MetricsImport, NewResult, Record, RecordBatch,
     RegressionFiled, RegressionReport, ReportFiled, Reservation, ResultKey, TicketBrief, TipClaim,
@@ -566,6 +566,10 @@ impl Hub for CloudHub {
             Error::Invalid("the staging and candidate failures have no matching result keys".into())
         })?;
         self.post("/baseline-failure", evidence).map(Some)
+    }
+
+    fn comparisons(&self, request: &hub::ComparisonRequest) -> Result<hub::ComparisonReply> {
+        self.post("/comparisons", request)
     }
 
     fn audit_work(

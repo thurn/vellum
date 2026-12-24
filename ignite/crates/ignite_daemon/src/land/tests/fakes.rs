@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{CheckName, Commit, Oid};
+use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{CheckFix, ResultKey};
 use ignite_core::time::Timestamp;
@@ -25,6 +26,7 @@ mod hub;
 mod results;
 mod trees;
 
+use super::repo::denied;
 pub use super::repo::{Repo, edits, hex};
 pub use hub::LeaseHub;
 pub use results::{key, store};
@@ -326,13 +328,6 @@ impl Git for TestGit {
     }
 }
 
-/// The error of a push the remote refuses for the pusher's identity.
-fn denied(branch: &str) -> Error {
-    Error::Conflict(format!(
-        "the remote refused the push to {branch}: The requested URL returned error: 403"
-    ))
-}
-
 pub type Hook = Box<dyn FnOnce() + Send>;
 
 /// What happens during each run it is called in.
@@ -532,6 +527,10 @@ impl LandGate for CacheGate {
         options: &RunOptions,
     ) -> CheckRun {
         self.verify_held_run(ctx, tree, checks, retire_families, options)
+    }
+
+    fn edits(&self, check: &CheckName, _changed: &ChangedPaths) -> bool {
+        self.edited.lock().unwrap().contains(&check.as_str())
     }
 
     fn fixes(&self, check: &CheckName) -> Vec<CheckFix> {

@@ -242,6 +242,9 @@ pub fn handle(
             super::check_page::open_regressions(conn, Some(grant.ticket.as_str()), true)
                 .unwrap_or_else(|response| response)
         }
+        CloudRouteKind::Comparisons => {
+            super::comparisons::cloud(conn, &grant.ticket, call.body, now)
+        }
         CloudRouteKind::RestoreRegressions => {
             let Ok(proof) =
                 serde_json::from_slice::<ignite_core::protocol::hub::RegressionRestore>(call.body)

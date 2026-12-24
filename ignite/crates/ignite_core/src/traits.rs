@@ -369,6 +369,15 @@ pub trait Hub: Send + Sync {
     ) -> Result<Option<BaselineResolution>> {
         Ok(None)
     }
+    /// What the hub knows of checks that fail with a landing's change, and which landing compares
+    /// them with `staging` (`POST /comparisons`). A hub older than the route is an error, and
+    /// the landing then compares them itself.
+    fn comparisons(
+        &self,
+        _request: &crate::protocol::hub::ComparisonRequest,
+    ) -> Result<crate::protocol::hub::ComparisonReply> {
+        Err(not_supported("share comparisons with staging"))
+    }
     /// The next pending culprit search this machine should run: one it reported itself, or one
     /// a slower machine handed off for which this is the fastest free machine.
     fn next_landing_attribution(&self) -> Result<Option<LandingAttribution>> {

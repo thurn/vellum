@@ -160,6 +160,8 @@ cloud_routes! {
     GateFailure => ("POST", "/gate-failure", Some(TokenScope::Report)),
     // A `BaselineFailure` from the active landing, answered with a `BaselineResolution`.
     BaselineFailure => ("POST", "/baseline-failure", Some(TokenScope::Work)),
+    // A `ComparisonRequest`, answered with a `ComparisonReply`.
+    Comparisons => ("POST", "/comparisons", Some(TokenScope::Work)),
 }
 
 /// The route in [`CLOUD_ROUTES`] that `method` and the full request path `path` name.

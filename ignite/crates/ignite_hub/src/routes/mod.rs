@@ -10,6 +10,7 @@ pub mod check_state;
 pub mod checks;
 pub mod cloud;
 pub mod commands;
+pub mod comparisons;
 pub mod dispatch;
 pub mod efficiency;
 pub mod emergency_now;

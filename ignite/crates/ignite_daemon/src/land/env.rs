@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit, Handle, SessionId, TicketId, TreeId};
+use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{CheckFix, ResultKey, Verdict, VerdictKey};
 use ignite_core::time::Timestamp;
@@ -317,6 +318,10 @@ pub trait LandGate: Send + Sync {
     fn fixes(&self, check: &CheckName) -> Vec<CheckFix> {
         let _ = check;
         Vec::new()
+    }
+    /// Whether `changed`, the files a change edits, hold the file of `check` itself.
+    fn edits(&self, check: &CheckName, changed: &ChangedPaths) -> bool {
+        crate::checks::edited(check, changed)
     }
     /// The verdict stored under `key`: the hub's, or with the default body only the hub's; the
     /// machine's gate also looks in its local database (see [`crate::verdicts::find`]).

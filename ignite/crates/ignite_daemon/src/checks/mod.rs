@@ -116,6 +116,7 @@ pub use adapters::{Listed, Reported, Target};
 pub use baseline::UnfiledRegression;
 pub use gate::{Carried, Excused, GateBudget, GateRun};
 pub use plan::Scoring;
+pub(crate) use plan::edited;
 pub use sources::{CheckHistory, HubHistory, TreeSource};
 pub use verbs::{CheckVerb, TestVerb, WhyVerb};
 pub(crate) use verdict::{find_keyed as find_verdict, store_keyed as store_verdict};
