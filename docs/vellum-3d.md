@@ -1619,9 +1619,9 @@ linking to `https://releases.playvellum.com`. The same Worker redirects `/` on
 `playvellum.com` and on `releases.playvellum.com` to the download page, and any
 other path on `playvellum.com` to the same path on the releases host.
 `just worker deploy join` uploads it to `workers.dev` and adds the routes
-`playvellum.com/*` and `releases.playvellum.com/`. When the API token
-gets HTTP 403 on routes, the command says which permission to add (Zone |
-Workers Routes | Edit) and still succeeds.
+`playvellum.com/*` and `releases.playvellum.com/`. When the API token gets HTTP
+403 on routes, the command says which permission to add (Zone | Workers Routes |
+Edit) and still succeeds.
 
 ## Telemetry and consent
 
