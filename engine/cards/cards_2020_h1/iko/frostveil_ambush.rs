@@ -6,14 +6,18 @@
 //! step.
 //! Cycling {1} ({1}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Provisional (unread 5b28459938b1, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread fe281f8567df, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::FrostveilAmbush
     .abilities(&[
         Ability::spell()
-            .target(&TargetSpec::up_to(2, TargetKind::Permanent, creature()))
+            .target(&TargetSpec::up_to(
+                2,
+                TargetKind::Permanent,
+                Filter::Types(Types::CREATURE),
+            ))
             .effect(&sequence(&[
                 Effect::Tap(target()),
                 skip_next_untap(target()),
