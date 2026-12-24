@@ -86,6 +86,7 @@ mod pronouns;
 mod put_counters;
 mod references;
 mod removals;
+mod replaced_draws;
 mod replacement_battlefield;
 mod replacements;
 mod resources;

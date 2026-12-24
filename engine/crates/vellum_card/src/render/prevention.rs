@@ -5,8 +5,9 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{list, number};
+use crate::ability::Ability;
 use crate::characteristics::Types;
-use crate::continuous::{DamageMatch, Duration, Rewrite};
+use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
 use crate::effect::{Amount, DividedTotal, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
@@ -262,6 +263,13 @@ impl Ctx {
     /// creature".
     pub(super) fn prevented(&mut self, matching: DamageMatch) -> String {
         let damage = damage_kind(matching.combat);
+        // "Prevent all combat damage that would be dealt by this creature."
+        if matching.to.is_none() && matching.source == Filter::OneOf(&Objects::This) {
+            return format!(
+                "prevent all {damage} that would be dealt by {}",
+                self.this_word()
+            );
+        }
         let to = match matching.to {
             None => "a permanent or player".to_owned(),
             // "Prevent all damage that would be dealt to creatures you control."
@@ -283,6 +291,42 @@ impl Ctx {
             format!(" by {source}")
         };
         format!("prevent all {damage} that would be dealt to {to}{by}")
+    }
+
+    /// "Prevent all combat damage that would be dealt to and dealt by this creature": the
+    /// prevention of the damage dealt to an object and, in the same paragraph after it, that of
+    /// the damage the object deals.
+    pub(super) fn prevented_to_and_by(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let prevented = |ability: &Ability| match ability.replacement() {
+            Some(&Replacement {
+                replaces: Replaced::Damage(matching),
+                rewrite: Rewrite::PreventAll,
+            }) if ability.condition().is_none() => Some(*matching),
+            _ => None,
+        };
+        let (to, by) = (prevented(before)?, prevented(ability)?);
+        let combat = to.combat;
+        let dealt_to = DamageMatch {
+            to: Some(Recipients::Permanents(Objects::This)),
+            combat,
+            ..DamageMatch::ANY
+        };
+        let dealt_by = DamageMatch {
+            source: Filter::OneOf(&Objects::This),
+            combat,
+            ..DamageMatch::ANY
+        };
+        (to == dealt_to && by == dealt_by).then(|| {
+            super::abilities::sentences(&[format!(
+                "prevent all {} that would be dealt to and dealt by {}",
+                damage_kind(combat),
+                self.this_word()
+            )])
+        })
     }
 
     /// The clause of an [`crate::Effect::ReplaceDamage`]: "until your next turn, if a source

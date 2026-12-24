@@ -54,3 +54,20 @@ pub(super) fn piles<L: Layout>(s: &State<L>, moves: &[PreparedMove<L>]) -> Bitbo
             .map(|&(slot, from, dest, _, _)| (slot, from, dest)),
     )
 }
+
+/// Unattaches each Aura attached to the card in `slot`, which is leaving a graveyard, as
+/// Animate Dead is attached while its enters ability waits. The object the card becomes is
+/// new (see [CR 400.7](https://yawgatog.com/resources/magic-rules/#R4007)), so the Aura is
+/// attached to nothing, and goes to the graveyard as a state-based action (see CR 704.5m) unless
+/// an instruction attaches it again.
+#[cold]
+#[inline(never)]
+pub(super) fn unattach_from<L: Layout>(s: &mut State<L>, slot: L::Slot) {
+    for i in 0..s.battlefield().len() {
+        let aura = s.battlefield()[i];
+        if s.object(aura).attached_to() == Some(slot) {
+            let aura = s.permanent_at(aura).expect("an Aura on the battlefield");
+            crate::actions::attach::unattach(s, aura);
+        }
+    }
+}

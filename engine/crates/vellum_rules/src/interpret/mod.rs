@@ -24,6 +24,7 @@ mod scene;
 mod widths;
 
 use vellum_card::{Amount, Condition, Effect, Objects, Players};
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::memos::ObjectMarks;
 
 use crate::bodies::Bodies;
@@ -442,6 +443,19 @@ fn without_resolution<L: Layout, R>(
     direct_words: Option<Words>,
     read: impl FnOnce(&Scene<'_, L>) -> R,
 ) -> R {
+    with_registers(s, t, subject, &Registers::default(), direct_words, read)
+}
+
+/// [`without_resolution`] with `registers`, what has been done or chosen so far.
+#[inline]
+fn with_registers<L: Layout, R>(
+    s: &State<L>,
+    t: &GameTable,
+    subject: &PendingTrigger<L>,
+    registers: &Registers<L>,
+    direct_words: Option<Words>,
+    read: impl FnOnce(&Scene<'_, L>) -> R,
+) -> R {
     read(&Scene {
         s,
         t,
@@ -449,7 +463,7 @@ fn without_resolution<L: Layout, R>(
         costs: None,
         x: crate::stack::trigger::trigger_x(t, subject),
         targets: &[],
-        registers: &Registers::default(),
+        registers,
         words: subject.words.unwrap_or(crate::state::READ_NOW),
         direct_words,
     })
@@ -535,6 +549,33 @@ pub(crate) fn amount_for<L: Layout>(
 ) -> Result<u32, Full> {
     let subject = of_player(s, t, slot, player);
     without_resolution(s, t, &subject, None, |scene| scene.count_amount(amount))
+}
+
+/// [`amount_for`] for the object in `slot` as it enters the battlefield, where a filter "of the
+/// chosen type" reads `chosen`, the value it has just chosen. The permanent remembers that value
+/// only once it has entered, but the choice comes first (see [CR 614.12a]): "If a replacement effect
+/// that modifies how a permanent enters the battlefield requires a choice, that choice is made
+/// before the permanent enters the battlefield."
+///
+/// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+#[cold]
+#[inline(never)]
+pub(crate) fn amount_for_chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    amount: Amount,
+    chosen: Option<ChosenValue<L>>,
+) -> Result<u32, Full> {
+    let subject = of_player(s, t, slot, player);
+    let registers = Registers {
+        chosen,
+        ..Registers::default()
+    };
+    with_registers(s, t, &subject, &registers, None, |scene| {
+        scene.count_amount(amount)
+    })
 }
 
 /// [`amount_for`] with `target` as the one target of the ability whose cost it lowers: "for each

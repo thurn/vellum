@@ -285,6 +285,9 @@ fn zone_change(
             Some(owner) => format!("P{} discards {n}", owner.get()),
             None => format!("{n} is discarded"),
         },
+        (Zone::Hand, Zone::Battlefield, Reason::Discard | Reason::RandomDiscard) => {
+            format!("{n} is discarded onto the battlefield")
+        }
         (Zone::Hand, Zone::Exile, _) => format!("{n} is exiled from {whose} hand"),
         _ => return None,
     })

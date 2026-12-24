@@ -553,6 +553,12 @@ pub(in crate::derive) fn open_recipe(
             out.cast(def, player, names::MENTAL_NOTE);
             out
         }
+        Recipe::DiscardedByOpponent => {
+            let mut out = new("have an opponent's spell discard cards");
+            out.own_turn(P1);
+            out.cast(def, P1, names::MIND_ROT);
+            out
+        }
         Recipe::Discard(player, filter) => {
             let mut out = new("draw and discard");
             let partner = names::JACE_VRYNS_PRODIGY;

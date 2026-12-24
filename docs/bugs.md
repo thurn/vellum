@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A discard of two cards put the first onto the battlefield before the second
+  was chosen.** When an opponent's Mind Rot had a player discard two copies of
+  Wilt-Leaf Liege, the first was already on the battlefield while its owner
+  picked the second, so the two did not enter together. `discard_cards` in
+  `vellum_rules/src/actions/discard.rs` moves each card as it is picked, which
+  nothing could tell from one move while a discard only led to a graveyard or
+  exile. In a game with a card that a discard may put onto the battlefield, it
+  now takes every pick first and moves the cards as one batch. Guard:
+  `DISCARDED_BY_OPPONENT` in `vellum_cards/src/library/replaced_moves.rs`, whose
+  scenario looks at the battlefield between the two picks.
+
 - **A creature that deals damage to each other creature damaged only one.**
   Nibelheim Aflame's "It deals damage equal to its power to each other creature"
   killed one creature and left the rest unharmed. `Effect::DealDamageFrom` was

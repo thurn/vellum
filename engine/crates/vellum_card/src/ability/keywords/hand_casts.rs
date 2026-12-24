@@ -68,7 +68,37 @@ pub static MADNESS_CAST: Ability = Ability::triggered(&EXILED_THIS_WAY)
     .in_zones(ZoneSet::of(Zone::Exile))
     .effect(&MADNESS_CAST_EFFECT);
 
+/// "If a spell or ability an opponent controls causes you to discard this card, put it onto the
+/// battlefield instead of putting it into your graveyard" ([CR 614.1a]): "Effects that use the
+/// word “instead” are replacement effects."
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+static DISCARDED_ONTO_BATTLEFIELD: Replacement = Replacement {
+    replaces: Replaced::DiscardedByOpponent,
+    rewrite: Rewrite::ToZone(Zone::Battlefield),
+};
+
 impl Ability {
+    /// "If a spell or ability an opponent controls causes you to discard this card, put it onto
+    /// the battlefield instead of putting it into your graveyard." It works in the hand. The
+    /// card is still discarded, so an ability that triggers on a discard sees it. Dodecapod,
+    /// Loxodon Smiter and Obstinate Baloth have it.
+    pub const fn discarded_onto_battlefield() -> Ability {
+        Ability::replacing(&DISCARDED_ONTO_BATTLEFIELD).in_hand()
+    }
+
+    /// Whether it replaces the discard of its own card that an opponent causes
+    /// ([`Ability::discarded_onto_battlefield`]).
+    pub const fn replaces_opposing_discard(&self) -> bool {
+        matches!(
+            self.replacement(),
+            Some(Replacement {
+                replaces: Replaced::DiscardedByOpponent,
+                ..
+            })
+        )
+    }
+
     /// Madness's discard ([CR 702.35a]): "If a player would discard this card, that player
     /// discards it, but exiles it instead of putting it into their graveyard". It works in the
     /// hand. The face also lists [`crate::CastingOption::Madness`] with the madness cost, which

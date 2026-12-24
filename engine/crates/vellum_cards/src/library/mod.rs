@@ -89,6 +89,7 @@ pub mod punisher;
 pub mod references;
 pub mod remembered_turn;
 pub mod replaced_events;
+pub mod replaced_moves;
 pub mod replacement;
 pub mod resolving_choices;
 pub mod retarget;
@@ -225,6 +226,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     pilots::BY_CARD,
     references::BY_CARD,
     replaced_events::BY_CARD,
+    replaced_moves::BY_CARD,
     seasons::BY_CARD,
     replacement::BY_CARD,
     resolving_choices::BY_CARD,

@@ -49,6 +49,8 @@ pub(crate) use destruction::destruction;
 pub(crate) use tokens::{AddedTokens, Tokens, copies_instead, only_multiplied, tokens};
 pub(crate) use umbra_armor::{destroyed_for_damage, named, unresolved_destruction};
 
+mod discarded;
+pub(crate) use discarded::in_game as discards_onto_battlefield;
 mod draws;
 mod enchant;
 mod entering;

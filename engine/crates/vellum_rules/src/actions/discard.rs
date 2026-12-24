@@ -18,6 +18,23 @@ use crate::state::{State, Zone, ZoneKey};
 use crate::zones;
 use vellum_kernel::reference::{CardIn, Hand};
 
+/// Runs `discarding`, moves that discard cards, with `by` as the player whose resolving spell or
+/// ability causes them ([`Sink::discard_by`]): "a spell or ability an opponent controls causes
+/// you to discard this card". A payment made as a spell or ability resolves is caused by it too.
+///
+/// [`Sink::discard_by`]: event::Sink::discard_by
+#[inline]
+fn caused_by<L: Layout, T>(
+    game: &mut Game<'_, L>,
+    by: Seat,
+    discarding: impl FnOnce(&mut Game<'_, L>) -> T,
+) -> T {
+    let before = game.sink.discard_by.replace(by);
+    let result = discarding(game);
+    game.sink.discard_by = before;
+    result
+}
+
 /// Discards a card from its owner's hand
 /// ([CR 701.9a](https://yawgatog.com/resources/magic-rules/#R7019a)): "To discard a card,
 /// move it from its owner's hand to that player's graveyard." One that has left the hand since
@@ -76,16 +93,22 @@ pub fn discard_cards<L: Layout>(
     n: u32,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut discarded = Bitboard::EMPTY;
-    for remaining in (1..=n).rev() {
-        let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
-        if hand.is_empty() {
-            break;
+    if n > 1 && crate::replacement::discards_onto_battlefield(game.table) {
+        discarded = chosen_together(game, resolution, player, n)?;
+    } else {
+        // Moving each card as it is picked comes to the same as moving them together: nothing
+        // acts between the picks, and no card that is discarded changes the next pick.
+        for remaining in (1..=n).rev() {
+            let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+            if hand.is_empty() {
+                break;
+            }
+            let left = u16::try_from(remaining.min(hand.count())).unwrap_or(u16::MAX);
+            let Some(card) = discard_of(game, resolution, player, hand, left)? else {
+                break;
+            };
+            discarded.insert(card);
         }
-        let left = u16::try_from(remaining.min(hand.count())).unwrap_or(u16::MAX);
-        let Some(card) = discard_of(game, resolution, player, hand, left)? else {
-            break;
-        };
-        discarded.insert(card);
     }
     if !discarded.is_empty()
         && game
@@ -96,6 +119,34 @@ pub fn discard_cards<L: Layout>(
         crate::stack::trigger::discard_batch(game.state, game.table, player, discarded.count())?;
     }
     Ok(discarded)
+}
+
+/// [`discard_cards`] in a game with a card that a discard may put onto the battlefield: the
+/// player picks all the cards, and then they are discarded at once, so that several such cards
+/// enter together and none is on the battlefield while the next is picked. Returns the cards.
+#[cold]
+#[inline(never)]
+fn chosen_together<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    n: u32,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut hand = game.state.cards_in(player, Hand).slots();
+    let mut chosen = Bitboard::EMPTY;
+    for remaining in (1..=n.min(hand.count())).rev() {
+        let left = u16::try_from(remaining).unwrap_or(u16::MAX);
+        let prompt = Prompt::new(Purpose::Discard).most(left);
+        let slot = choices::pick_shown(game, resolution, player, hand, prompt)?;
+        hand.remove(slot);
+        chosen.insert(slot);
+    }
+    if !chosen.is_empty() {
+        caused_by(game, resolution.controller(), |game| {
+            zones::move_all_by(game, player, chosen, Zone::Graveyard, Reason::Discard)
+        })?;
+    }
+    Ok(chosen)
 }
 
 /// `player` discards one of `cards`, cards in their hand, of their choice (CR 701.9b), as
@@ -133,15 +184,16 @@ fn discard_of<L: Layout>(
     }
     let prompt = Prompt::new(Purpose::Discard).most(left);
     let slot = choices::pick_shown(game, resolution, player, cards, prompt)?;
-    discard_picked(game, slot)?;
+    discard_picked(game, resolution.controller(), slot)?;
     Ok(Some(slot))
 }
 
-fn discard_picked<L: Layout>(game: &mut Game<'_, L>, slot: L::Slot) -> Result<(), Full> {
+/// Discards the card in `slot`, which a player picked for the resolving spell or ability of `by`.
+fn discard_picked<L: Layout>(game: &mut Game<'_, L>, by: Seat, slot: L::Slot) -> Result<(), Full> {
     // A token that has left the battlefield can't move to another zone (see CR 111.8), so one
     // picked from a hand stays there.
     if let Some(card) = game.state.card_in(game.state.object_ref(slot), Hand) {
-        discard(game, card)?;
+        caused_by(game, by, |game| discard(game, card))?;
     }
     Ok(())
 }
@@ -158,7 +210,7 @@ pub(crate) fn optional_one<L: Layout>(
     let Some(slot) = choices::may_pick(game, resolution, player, hand, prompt)? else {
         return Ok(Outcome::NOTHING);
     };
-    discard_picked(game, slot)?;
+    discard_picked(game, resolution.controller(), slot)?;
     if game
         .table
         .listens_anywhere()
@@ -188,9 +240,12 @@ pub(crate) fn instruction<L: Layout>(
             .objects(vellum_card::prelude::hand_of(&Players::You));
         let you = run.you();
         let game = run.game();
-        let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
-        let (to, reason, entry) = (Zone::Graveyard, Reason::Discard, Entry::default());
-        event::move_batch_by(s, t, sink, you, cards, to, reason, entry)?;
+        caused_by(game, you, |game| {
+            let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+            let (to, reason, entry) = (Zone::Graveyard, Reason::Discard, Entry::default());
+            event::move_batch_by(s, t, sink, you, cards, to, reason, entry)
+        })?;
+        let (s, t) = (&mut *game.state, game.table);
         if !cards.is_empty() && t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
             crate::stack::trigger::discard_batch(s, t, you, cards.count())?;
         }
@@ -330,7 +385,9 @@ pub(crate) fn at_random_instruction<L: Layout>(
     }
     if !discarded.is_empty() {
         let game = run.game();
-        event::discard_in_order(game.state, game.table, game.sink, you, ordered.as_slice())?;
+        caused_by(game, you, |game| {
+            event::discard_in_order(game.state, game.table, game.sink, you, ordered.as_slice())
+        })?;
         if listens {
             for player in run.in_turn_order(players) {
                 let n = per_player[player as usize];
@@ -364,7 +421,9 @@ pub(crate) fn discard_batch<L: Layout>(
             }
         }
         let you = run.you();
-        zones::move_all_by(run.game(), you, cards, Zone::Graveyard, Reason::Discard)?;
+        caused_by(run.game(), you, |game| {
+            zones::move_all_by(game, you, cards, Zone::Graveyard, Reason::Discard)
+        })?;
         if listens {
             for player in run.in_turn_order(Players::EachPlayer) {
                 let n = per_player[player as usize];

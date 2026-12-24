@@ -1,0 +1,93 @@
+//! The words of a replacement of draws: "if you would draw a card while your library has no
+//! cards in it, you win the game instead", and of how many cards are drawn.
+
+use super::Ctx;
+use super::words::{number, ordinal};
+use crate::ability::Ability;
+use crate::continuous::Draws;
+use crate::effect::Players;
+
+impl Ctx {
+    /// "If [player] would draw one or more cards, they draw that many cards plus N instead."
+    pub(super) fn replaced_draw_count(
+        &mut self,
+        ability: &Ability,
+        players: Players,
+        n: u8,
+    ) -> String {
+        let who = self.would_draw(players);
+        let draws = if players == Players::You {
+            "you draw"
+        } else {
+            "they draw"
+        };
+        let n = number(n);
+        let condition = ability
+            .condition()
+            .map(|&c| format!("as long as {}, ", self.condition(c)))
+            .unwrap_or_default();
+        format!(
+            "{condition}if {who} would draw one or more cards, {draws} that many cards plus {n} instead"
+        )
+    }
+
+    /// "If [player] would draw a card", including any restriction on which draws it replaces.
+    pub(super) fn replaced_draw(
+        &mut self,
+        ability: &Ability,
+        players: Players,
+        draws: Draws,
+    ) -> Vec<String> {
+        let card = match draws {
+            Draws::Each => "a card".to_owned(),
+            Draws::ExceptFirstInDrawStep => {
+                "a card except the first one they draw in each of their draw steps".to_owned()
+            }
+            Draws::Nth(n) => {
+                let their = if players == Players::You {
+                    "your"
+                } else {
+                    "their"
+                };
+                format!("{their} {} card each turn", ordinal(n))
+            }
+            Draws::FirstTo(_) => super::triggers::drawn_card(draws, players),
+        };
+        let condition = ability
+            .condition()
+            .map(|&c| format!(" while {}", self.condition(c)))
+            .unwrap_or_default();
+        let who = self.would_draw(players);
+        let mut instead = self.body(ability.body());
+        if let Some(first) = instead.first_mut() {
+            let you = if first.starts_with("you ") || first.starts_with("that player ") {
+                ""
+            } else {
+                "you "
+            };
+            *first = format!("if {who} would draw {card}{condition}, {you}{first} instead");
+        }
+        instead
+    }
+
+    /// The player who would draw, named in the singular.
+    pub(super) fn would_draw(&mut self, players: Players) -> String {
+        match players {
+            Players::EachPlayer => "a player".to_owned(),
+            Players::EachOpponent => "an opponent".to_owned(),
+            players @ (Players::You
+            | Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen
+            | Players::MostLife
+            | Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::Unable
+            | Players::EachOther(_)) => self.player(players),
+        }
+    }
+}
