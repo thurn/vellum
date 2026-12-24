@@ -54,6 +54,7 @@ was not found and fixed in the same session. Newest first.
   out. Guard: the one list, so that the prompt can't show a Food the effect
   won't take. No scenario covers it, because no implemented card makes a Food
   that can't be sacrificed.
+
 - **Crawling Barrens lost the creature types it already had.** Its definition
   set the creature type Elemental, which removes every other one. The card says
   "It's still a land", and such an effect keeps "all the object's prior card
