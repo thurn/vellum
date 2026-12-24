@@ -398,6 +398,11 @@ def moves(previous: Reader) -> Reader:
                 again()
         if fields.get("origin") == "Hand" and to_battlefield:
             return from_hand(code, build)
+        if fields.get("origin") == "Hand" and fields.get("destination") == "Library":
+            raise refused(
+                "no vocabulary says a card is shuffled from a hand",
+                "effect:ChangeZone.shuffle_from_hand",
+            )
         if not to_battlefield:
             assert first is not None
             raise first
