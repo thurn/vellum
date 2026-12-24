@@ -135,6 +135,10 @@ def cost_facts(value: object) -> tuple[list[str], bool]:
             kind = fields.get("type")
             if isinstance(kind, str):
                 types.append(kind)
+            # "Tap X untapped artifacts" and "Exile X cards" announce X too.
+            announced = fields.get("requirement") == {"requirement": "announced_x"}
+            if announced or (kind == "Exile" and fields.get("count") == "X"):
+                has_x = True
             if "X" in items(fields.get("shards", [])):
                 has_x = True
             for child in fields.values():

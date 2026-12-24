@@ -31,9 +31,9 @@ from ..triggers import abilities
 MANA_TEXT: re.Pattern[str] = re.compile(r'\Amana\("(.*)"\)\Z')
 
 
-def paid(value: object) -> tuple[str, str, str]:
+def paid(value: object, build: Build) -> tuple[str, str, str]:
     """The constructor, the cost expression and the Oracle words of a `PayCost.cost`:
-    `("may_pay", 'mana("{4}")', "{4}")` or `("may_pay_cost", "Cost::of(..)", "2 life")`.
+    `("may_pay", 'mana("{4}")', "pay {4}")` or `("may_pay_cost", "Cost::of(..)", "pay 2 life")`.
     """
     node = Node(value, "PayCost.cost")
     kind = node.take("type")
@@ -43,8 +43,13 @@ def paid(value: object) -> tuple[str, str, str]:
         words = MANA_TEXT.match(expression)
         if words is None:
             raise Unsupported("PayCost.cost: no mana to pay", "PayCost.cost.cost")
-        return "may_pay", expression, words.group(1)
-    if kind in ("Life", "Energy"):
+        return "may_pay", expression, f"pay {words.group(1)}"
+    if kind == "TapCreatures":
+        from .b14_costs import may_tap
+
+        expression, words = may_tap(node, build)
+        return "may_pay_cost", expression, words
+    if kind in ("Life", "PayLife", "Energy"):
         amount = Node(node.take("amount"), "PayCost.cost.amount")
         tag = amount.take("type")
         if tag != "Fixed":
@@ -59,11 +64,11 @@ def paid(value: object) -> tuple[str, str, str]:
             raise Unsupported(
                 "PayCost.cost.amount: out of range", "PayCost.cost.amount"
             )
-        if kind == "Life":
+        if kind in ("Life", "PayLife"):
             part, words = f"CostPart::Life({n})", f"{n} life"
         else:
             part, words = f"CostPart::PayCounters(CounterKind::Energy, {n})", "{E}" * n
-        return "may_pay_cost", f"Cost::of(ManaCost::NONE, &[{part}])", words
+        return "may_pay_cost", f"Cost::of(ManaCost::NONE, &[{part}])", f"pay {words}"
     raise Unsupported(f"PayCost.cost: unsupported {kind!r}", f"cost:{kind}")
 
 
@@ -116,7 +121,7 @@ def pay_cost(chain: list[Node], build: Build) -> str | None:
         return None
     payment = Node(effect, "PayCost")
     payment.take("type")
-    constructor, cost, words = paid(payment.take("cost"))
+    constructor, cost, words = paid(payment.take("cost"), build)
     payment.finish()
     if head.fields.get("duration") is not None:
         raise Unsupported("PayCost: a payment with a duration", "PayCost.duration")
@@ -126,13 +131,13 @@ def pay_cost(chain: list[Node], build: Build) -> str | None:
     condition = then.fields.get("condition")
     kind = cast(Json, condition).get("type") if isinstance(condition, dict) else None
     if kind == "IfYouDo":
-        says(build, f"you may pay {words}. If you do, ")
+        says(build, f"you may {words}. If you do, ")
         return (
             f"sequence(&[{constructor}(you(), {cost}), "
             f"if_then(if_you_do(), &{body(then, build)})])"
         )
     if kind == "WhenYouDo":
-        says(build, f"you may pay {words}. When you do, ")
+        says(build, f"you may {words}. When you do, ")
         # The reflexive ability chooses its own targets after the payment (CR 603.12).
         outer = build.targets
         build.targets = []
@@ -154,7 +159,7 @@ def pay_cost(chain: list[Node], build: Build) -> str | None:
             f"reflexive(Condition::Did, {index})])"
         )
     if kind == "IfYouDont":
-        says(build, f"unless you pay {words}")
+        says(build, f"unless you {words}")
         unless_cost = f"Cost::mana({cost})" if constructor == "may_pay" else cost
         return f"unless(&{body(then, build)}, Players::You, {unless_cost})"
     raise Unsupported(
