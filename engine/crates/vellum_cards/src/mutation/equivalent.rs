@@ -252,12 +252,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
          your creatures cannot deal combat damage to a player as blockers",
     ),
     (
-        "Terminus",
-        "ability 1",
-        "free: true",
-        "miracle's triggered ability offers the cast only for the miracle cost, an alternative cost that replaces the mana cost, and \"without paying its mana cost\" changes only a mana cost that is being paid (`with_options` in `vellum_rules/src/casting/costs.rs`), so the miracle cost is paid either way",
-    ),
-    (
         "Green Sun's Zenith",
         "ability 0, step 1",
         "Players::ControllerOf",

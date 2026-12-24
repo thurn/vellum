@@ -1,0 +1,80 @@
+//! Changes to an ability that no game can tell from the ability, whatever card has it. The
+//! mutation check makes no mutant of these. [`super::super::super::EQUIVALENT`] lists the ones
+//! that are the same only on one card.
+
+use vellum_card::{
+    Ability, AbilityKind, Amount, CastingOption, Effect, Face, Node, Objects, Players, ZoneSet,
+};
+
+use super::Kind;
+
+/// Whether `changed`, a neighbour of `ability` of this kind and name, plays as `ability` does in
+/// every game.
+pub(super) fn same_play(
+    ability: &Ability,
+    changed: &Ability,
+    kind: Kind,
+    name: &str,
+    face: Option<&Face>,
+) -> bool {
+    match kind {
+        Kind::FreeCast => ability.is_miracle() && name == "free: true",
+        Kind::TriggerFrequency => limited_batch(ability, changed),
+        Kind::CopyTargets => face.is_some_and(|face| copies_itself(ability) && !ever_targets(face)),
+        _ => false,
+    }
+}
+
+/// "Whenever one or more creatures die, [effect]. This ability triggers only once each turn."
+/// changed to "whenever a creature dies". The first of several deaths uses up the turn's one
+/// trigger, so both make one trigger for the same event. They differ only for an effect or a
+/// condition that reads which objects caused the trigger, or how many did.
+fn limited_batch(ability: &Ability, changed: &Ability) -> bool {
+    let batched = |a: &Ability| a.trigger().is_some_and(|t| t.batched);
+    ability.is_once_each_turn() && batched(ability) && !batched(changed) && !reads_event(ability)
+}
+
+/// Whether any part of `ability` names the objects, the player or the number of its event.
+fn reads_event(ability: &Ability) -> bool {
+    let mut reads = false;
+    ability.walk(&mut |node| {
+        reads |= matches!(
+            node,
+            Node::Objects(Objects::Those | Objects::TriggeredOn | Objects::TriggeredOnIn(_))
+                | Node::Players(Players::ThatPlayer)
+                | Node::Amount(Amount::ThatMany | Amount::Carried)
+        );
+    });
+    reads
+}
+
+/// Whether `ability` works on the stack and copies the spell it is on, as storm does. That
+/// "you may choose new targets" for the copies means nothing when the spell has no target to
+/// change (see CR 707.10c).
+fn copies_itself(ability: &Ability) -> bool {
+    ability.zones() == ZoneSet::STACK
+        && ability.data_effects().any(|effect| {
+            effect.any(&|e| {
+                matches!(
+                    e,
+                    Effect::CopySpell {
+                        spells: Objects::This,
+                        ..
+                    }
+                )
+            })
+        })
+}
+
+/// Whether a spell with this face can have a target. A bestowed one gets its target from the
+/// casting option.
+fn ever_targets(face: &Face) -> bool {
+    face.casting
+        .iter()
+        .any(|option| matches!(option, CastingOption::Bestow(_)))
+        || face
+            .abilities
+            .iter()
+            .filter(|a| a.kind() == AbilityKind::Spell)
+            .any(|a| !a.targets().is_empty() || a.modes().is_some())
+}

@@ -269,6 +269,7 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     generator.last_openings();
     generator.apart_openings();
     generator.paid_target_positions();
+    generator.variant_openings();
     generated
 }
 
@@ -576,6 +577,18 @@ impl Generator<'_> {
             self.play_recipe(&opening);
         }
         self.generated.failures.truncate(failures);
+    }
+
+    /// Play the openings that tell a trigger, a copy of a spell or an alternative cost from its
+    /// nearest neighbour. They come after every other one, so no scenario's number changes.
+    fn variant_openings(&mut self) {
+        for opening in witness::variant_openings(self.def)
+            .into_iter()
+            .chain(witness::copy_openings(self.def))
+            .chain(recipe::exact_alternative_openings(self.def))
+        {
+            self.play_recipe(&opening);
+        }
     }
 
     fn play_recipe(&mut self, opening: &recipe::Opening) {

@@ -19,6 +19,9 @@ use crate::derive::recipe::{Opening, source_name};
 use crate::{names, props};
 
 mod near_misses;
+mod variants;
+
+pub(in crate::derive) use variants::variant_openings;
 
 pub(super) fn openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
@@ -437,6 +440,24 @@ fn only_activation(face: &Face, ability: &Ability) -> bool {
             == 1
 }
 
+/// Whether `condition` or a part of it asks for a Desert card in your graveyard.
+fn counts_desert(condition: &Condition) -> bool {
+    condition.any(&|c| {
+        matches!(
+            c,
+            Condition::Compare(
+                Amount::Count(Objects::InZoneOf {
+                    zone: Zone::Graveyard,
+                    players: Players::You,
+                    filter,
+                }),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ) if *filter == Filter::Subtype(Subtype::Desert)
+        )
+    })
+}
+
 /// "If you control a Desert or there is a Desert card in your graveyard": a Desert in each
 /// place alone, and in neither.
 fn either_place(
@@ -450,24 +471,10 @@ fn either_place(
     let Condition::Any([Condition::Compare(..), Condition::Compare(..)]) = condition else {
         return;
     };
-    let desert = condition.any(&|c| {
-        matches!(
-            c,
-            Condition::Compare(
-                Amount::Count(Objects::InZoneOf {
-                    zone: Zone::Graveyard,
-                    players: Players::You,
-                    filter,
-                }),
-                Comparison::AtLeast,
-                Amount::Fixed(1),
-            ) if *filter == Filter::Subtype(Subtype::Desert)
-        )
-    });
     let dies = ability
         .trigger()
         .is_some_and(|t| t.is_this(TriggerEvent::Dies));
-    if !desert || !(dies || only_activation(face, ability)) {
+    if !counts_desert(condition) || !(dies || only_activation(face, ability)) {
         return;
     }
     let land = names::SUNSCORCHED_DESERT;
