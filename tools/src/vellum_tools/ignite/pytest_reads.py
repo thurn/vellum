@@ -330,8 +330,8 @@ def watch_imports(watcher: Watcher) -> None:
     calls `builtins.__import__` for every `import` statement, whether or not the module is
     loaded already, so the first test to load a module does not hide it from the next.
     """
-    plain_import = builtins.__import__
-    plain_import_module = importlib.import_module
+    plain_import: Callable[..., Any] = getattr(builtins, "__import__")
+    plain_import_module: Callable[..., Any] = importlib.import_module
 
     def import_statement(
         name: str,
@@ -355,8 +355,8 @@ def watch_imports(watcher: Watcher) -> None:
             watcher.loaded([importlib.util.resolve_name(name, package)], frame)
         return plain_import_module(name, package)
 
-    builtins.__import__ = import_statement
-    importlib.import_module = import_module
+    setattr(builtins, "__import__", import_statement)
+    setattr(importlib, "import_module", import_module)
 
 
 def message(missing: Iterable[tuple[str, str]]) -> str:
@@ -380,9 +380,10 @@ def pytest_configure(config: pytest.Config) -> None:
     if root is None:
         return
     folder = os.path.relpath(config.rootpath, root).split(os.sep)[0]
-    _watcher = Watcher(root, load_record(root), folder)
-    sys.addaudithook(_watcher.hook)
-    watch_imports(_watcher)
+    watcher = Watcher(root, load_record(root), folder)
+    sys.addaudithook(watcher.hook)
+    watch_imports(watcher)
+    _watcher = watcher
 
 
 @pytest.hookimpl(wrapper=True)

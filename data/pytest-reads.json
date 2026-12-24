@@ -1,36 +1,277 @@
 {
   "reads": {
+    "efficiency/tests/test_agy.py": [
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "efficiency/tests/test_ci.py": [
+      "data/efficiency-changes.json"
+    ],
+    "efficiency/tests/test_claude.py": [
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "efficiency/tests/test_cli.py": [
+      "data/efficiency-command-kinds.json"
+    ],
+    "efficiency/tests/test_codex.py": [
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "efficiency/tests/test_cpu.py": [
+      "data/efficiency-changes.json",
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "efficiency/tests/test_findings.py": [
+      "data/efficiency-command-kinds.json"
+    ],
+    "efficiency/tests/test_ignite.py": [
+      "data/efficiency-changes.json",
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "efficiency/tests/test_pushes.py": [
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "efficiency/tests/test_queries.py": [
+      "data/efficiency-changes.json",
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "efficiency/tests/test_spend.py": [
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "efficiency/tests/test_timing.py": [
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "efficiency/tests/test_tokens.py": [
+      "data/efficiency-command-kinds.json",
+      "data/efficiency-prices.json"
+    ],
+    "tools/src/vellum_tools/banned.py": [
+      "data/engine-banned.json"
+    ],
+    "tools/src/vellum_tools/client/tiers.py": [
+      "data/client/frame-rate.json"
+    ],
+    "tools/src/vellum_tools/cloud_pack.py": [
+      "tools/src/vellum_tools/cloud_builds.py",
+      "tools/src/vellum_tools/cloud_pack.py",
+      "tools/src/vellum_tools/oracle_pack.py"
+    ],
+    "tools/src/vellum_tools/ignite/client_build.py": [
+      "Cargo.toml",
+      "engine/cards",
+      "engine/crates"
+    ],
+    "tools/src/vellum_tools/ignite/rust.py": [
+      "Cargo.toml",
+      "engine/cards",
+      "engine/crates"
+    ],
+    "tools/src/vellum_tools/phase_draft/__init__.py": [
+      "tools/src/vellum_tools/phase_draft/effects_players.py"
+    ],
+    "tools/src/vellum_tools/phase_draft/bridge/__init__.py": [
+      "tools/src/vellum_tools/phase_draft/bridge"
+    ],
+    "tools/tests/test_audio.py": [
+      "data/audio/assets",
+      "data/audio/loops.json",
+      "data/audio/manifest.json"
+    ],
     "tools/tests/test_bench.py": [
       "engine/crates/vellum_bench/count-gate.toml",
-      "engine/crates/vellum_card_names/families"
+      "engine/crates/vellum_card_names/families",
+      "tools/src/vellum_tools/count_relative.py"
     ],
     "tools/tests/test_bug_history_merge.py": [
       ".gitattributes"
     ],
+    "tools/tests/test_bugs.py": [
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py"
+    ],
     "tools/tests/test_card.py": [
-      "engine/crates/vellum_card/src/effect/build/zones.rs",
-      "engine/crates/vellum_card/src/effect/instruction.rs",
-      "engine/crates/vellum_card/src/target.rs"
+      "data/set-groups.json",
+      "engine/crates/vellum_card/src",
+      "tools/src/vellum_tools/card_ingest/marker.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/draft.py",
+      "tools/src/vellum_tools/rule_ownership.py",
+      "tools/src/vellum_tools/rulesguru.py"
+    ],
+    "tools/tests/test_card_check.py": [
+      "data/card-escalations.json",
+      "data/card-text-allowlist.json",
+      "data/catalogs.json",
+      "data/oracle-candidates.json",
+      "data/set-groups.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/src/vellum_tools/card_diverge.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/draft_faces.py",
+      "tools/src/vellum_tools/oracle_discovery.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py"
     ],
     "tools/tests/test_card_header.py": [
+      "data/card-store.tsv",
       "engine/cards/cards_1993/lea/counterspell.rs"
+    ],
+    "tools/tests/test_card_ingest.py": [
+      "Cargo.toml",
+      "data/oracle-exporter-gaps.json",
+      "data/phase-data.json",
+      "data/set-groups.json",
+      "engine/cards",
+      "engine/crates",
+      "rustfmt.toml",
+      "tools/src/vellum_tools/card_diverge.py",
+      "tools/src/vellum_tools/oracle_exports.py",
+      "tools/src/vellum_tools/oracles.py",
+      "tools/src/vellum_tools/xmage_java.py"
+    ],
+    "tools/tests/test_card_ingest_report.py": [
+      "tools/src/vellum_tools/card_ingest/driver.py",
+      "tools/src/vellum_tools/system.py"
+    ],
+    "tools/tests/test_card_names.py": [
+      "data/card-store.tsv",
+      "data/set-groups.json",
+      "docs/sample-decks",
+      "engine/cards"
+    ],
+    "tools/tests/test_card_recall.py": [
+      "data/phase-data.json",
+      "data/set-groups.json"
     ],
     "tools/tests/test_card_store.py": [
       "data/card-store.tsv"
+    ],
+    "tools/tests/test_card_text.py": [
+      "data/catalogs.json"
+    ],
+    "tools/tests/test_cards.py": [
+      "data/card-pool-exclusions.json",
+      "data/card-printings.csv",
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "data/deck-printings.csv",
+      "data/dungeon-rooms.json",
+      "engine/cards",
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py",
+      "tools/tests/fixtures/scryfall-all-sample.jsonl",
+      "tools/tests/fixtures/scryfall-sample.jsonl"
+    ],
+    "tools/tests/test_catalogs.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json"
+    ],
+    "tools/tests/test_census.py": [
+      "data/census-coverage.json",
+      "engine/crates/vellum_card/src"
+    ],
+    "tools/tests/test_check_inputs.py": [
+      "tools/src/vellum_tools/ignite/client.py",
+      "tools/src/vellum_tools/ignite/client_profile_digests.py",
+      "tools/src/vellum_tools/ignite/interface_matrix.py"
     ],
     "tools/tests/test_cli_build.py": [
       "Cargo.lock",
       "Cargo.toml",
       "client/crates",
+      "engine/cards",
+      "engine/crates",
       "ignite/checks/rust.toml",
       "justfile"
     ],
     "tools/tests/test_client.py": [
+      "Cargo.toml",
       "data/client",
-      "ignite/checks/client.toml"
+      "engine/cards",
+      "engine/crates",
+      "ignite/checks/client.toml",
+      "tools/src/vellum_tools/client/android_smoke.py",
+      "tools/src/vellum_tools/client/ios_smoke.py",
+      "tools/src/vellum_tools/client/phone_search.py",
+      "tools/src/vellum_tools/ignite/client.py"
+    ],
+    "tools/tests/test_client_app.py": [
+      "tools/src/vellum_tools/client/play.py",
+      "tools/src/vellum_tools/client/stand_in.py",
+      "tools/src/vellum_tools/client/tiers.py"
     ],
     "tools/tests/test_client_camera.py": [
+      "data/client/camera-fit.json",
       "data/client/profiles/desktop.json"
+    ],
+    "tools/tests/test_client_cli.py": [
+      "Cargo.toml",
+      "engine/cards",
+      "engine/crates",
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/client/android_smoke.py",
+      "tools/src/vellum_tools/client/ios_smoke.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py"
+    ],
+    "tools/tests/test_client_corpus.py": [
+      "data/client/badges.json",
+      "data/client/profiles"
+    ],
+    "tools/tests/test_client_counts.py": [
+      "data/client/budgets.json",
+      "data/client/frame-calibration.json",
+      "rust-toolchain.toml"
+    ],
+    "tools/tests/test_client_gate.py": [
+      "tools/src/vellum_tools/client/pack.py",
+      "tools/src/vellum_tools/ignite/client.py"
+    ],
+    "tools/tests/test_client_motion_film.py": [
+      "data/client/motion-recordings.json"
     ],
     "tools/tests/test_client_new.py": [
       "client/crates/app_client/src/client/features.rs",
@@ -66,17 +307,44 @@
     ],
     "tools/tests/test_client_profiles.py": [
       "Cargo.toml",
-      "client/crates"
+      "client/crates",
+      "engine/cards",
+      "engine/crates"
+    ],
+    "tools/tests/test_client_purity.py": [
+      "tools/src/vellum_tools/client/client_state.py",
+      "tools/src/vellum_tools/client/tuning_names.py",
+      "tools/src/vellum_tools/client/type_literals.py"
+    ],
+    "tools/tests/test_client_source.py": [
+      "rust-toolchain.toml"
+    ],
+    "tools/tests/test_client_startup.py": [
+      "data/client/budgets.json",
+      "rust-toolchain.toml"
+    ],
+    "tools/tests/test_client_trend.py": [
+      "data/client/budgets.json"
     ],
     "tools/tests/test_cloud_pack.py": [
-      "engine/crates/vellum_bench/count-gate.toml",
+      "Cargo.toml",
+      "engine/cards",
+      "engine/crates",
       "ignite.toml",
       "ignite/checks",
       "rust-toolchain.toml",
+      "tools/cloud/cloud-pack.service",
+      "tools/cloud/cloud-pack.timer",
       "tools/cloud/r2_put.sh",
       "tools/cloud/session_start.sh",
       "tools/cloud/setup.sh",
-      "tools/cloud/setup_codex.sh"
+      "tools/cloud/setup_codex.sh",
+      "tools/src/vellum_tools/bench.py",
+      "tools/src/vellum_tools/client/cargo.py",
+      "tools/src/vellum_tools/count_gate.py",
+      "tools/src/vellum_tools/ignite/rust.py",
+      "tools/src/vellum_tools/paths.py",
+      "tools/src/vellum_tools/system.py"
     ],
     "tools/tests/test_cloud_report.py": [
       "tools/tests/fixtures/cloud-session-transcript.jsonl"
@@ -84,32 +352,79 @@
     "tools/tests/test_cloud_setup_codex.py": [
       "tools/cloud/setup_codex.sh"
     ],
+    "tools/tests/test_console.py": [
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py"
+    ],
     "tools/tests/test_count_gate_native.py": [
       "engine/crates/vellum_bench/count-gate.toml"
+    ],
+    "tools/tests/test_dashboards.py": [
+      "data/telemetry/posthog-insights.json"
     ],
     "tools/tests/test_data_json.py": [
       "data"
     ],
     "tools/tests/test_draft.py": [
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-card.json",
       "tools/tests/fixtures/phase-draft.json"
     ],
     "tools/tests/test_draft_scope.py": [
-      "ignite/checks/rules.toml"
+      "data/set-groups.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "ignite/checks/rules.toml",
+      "tools/src/vellum_tools/ignite/rust.py"
+    ],
+    "tools/tests/test_edit.py": [
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py"
     ],
     "tools/tests/test_fonts.py": [
       "tools/cloud/setup.sh"
     ],
     "tools/tests/test_forge.py": [
+      "data/card-store.tsv",
+      "data/oracle-divergences.json",
       "tools/oracles/VellumForgeHarness.java",
       "tools/tests/fixtures/scenarios-forge-commander.json",
       "tools/tests/fixtures/scenarios-forge.json"
+    ],
+    "tools/tests/test_ignite_autoplay.py": [
+      "data/client/autoplay-seeds.json",
+      "tools/src/vellum_tools/ignite/client.py"
     ],
     "tools/tests/test_ignite_client.py": [
       "client/crates",
       "data/client",
       "ignite.toml",
-      "ignite/checks/client.toml"
+      "ignite/checks/client.toml",
+      "tools/src/vellum_tools/ignite/autoplay.py",
+      "tools/src/vellum_tools/ignite/client_frame_trend.py"
     ],
     "tools/tests/test_ignite_client_phone.py": [
       "ignite/checks/client.toml"
@@ -120,6 +435,7 @@
       "ignite/checks"
     ],
     "tools/tests/test_ignite_inputs.py": [
+      "data/pytest-reads.json",
       "engine",
       "ignite.toml",
       "ignite/checks",
@@ -130,32 +446,71 @@
     "tools/tests/test_ignite_interface.py": [
       "data/client",
       "ignite.toml",
-      "ignite/checks/client.toml"
+      "ignite/checks/client.toml",
+      "tools/src/vellum_tools/ignite/client_profile_digests.py",
+      "tools/src/vellum_tools/ignite/interface_matrix.py"
     ],
     "tools/tests/test_ignite_oracle.py": [
-      "ignite/checks/oracle.toml"
+      "data/oracle-exporter-gaps.json",
+      "ignite/checks/oracle.toml",
+      "tools/oracles/VellumXmageRunner.java",
+      "tools/src/vellum_tools/VellumScenarioTest.java",
+      "tools/src/vellum_tools/ignite/stage_history.py"
     ],
     "tools/tests/test_ignite_oracle_listing.py": [
+      "data/card-store.tsv",
+      "tools/src/vellum_tools/ignite/stage_history.py",
       "tools/tests/fixtures/scenarios-xmage.json"
+    ],
+    "tools/tests/test_ignite_oracle_overlap.py": [
+      "data/oracle-exporter-gaps.json"
     ],
     "tools/tests/test_ignite_rest.py": [
       "ignite/checks"
     ],
     "tools/tests/test_ignite_rules.py": [
-      "data/engine-banned.json",
+      "data/arena-motion.json",
+      "data/card-store.tsv",
+      "data/set-groups.json",
+      "data/ui-conventions.json",
+      "docs/ui-conventions.md",
+      "engine/crates/vellum_card/src",
       "ignite/checks/rules.toml",
       "justfile",
-      "rustfmt.toml"
+      "rustfmt.toml",
+      "tools/src/vellum_tools/card_ingest/driver.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/draft.py",
+      "tools/src/vellum_tools/draft_scope.py",
+      "tools/src/vellum_tools/ignite/rust.py"
     ],
     "tools/tests/test_ignite_rust.py": [
-      "ignite/checks/rust.toml"
+      "ignite/checks/rust.toml",
+      "tools/src/vellum_tools/card_text.py"
     ],
     "tools/tests/test_ignite_script.py": [
       "Cargo.toml",
       "engine",
       "ignite/checks/python.toml",
       "ignite/checks/rust.toml",
-      "ignite/checks/script.toml"
+      "ignite/checks/script.toml",
+      "tools/src/vellum_tools/card_files.py"
+    ],
+    "tools/tests/test_intake_crashes.py": [
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py"
     ],
     "tools/tests/test_manifest.py": [
       "client/crates/vellum_update/tests/fixtures/manifest.json",
@@ -164,8 +519,56 @@
       "client/crates/vellum_update/tests/fixtures/test-secret.key",
       "ignite/checks"
     ],
+    "tools/tests/test_mobile_bugs.py": [
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py"
+    ],
+    "tools/tests/test_modal_oracles.py": [
+      "data/card-store.tsv",
+      "data/oracle-token-names.json",
+      "tools/src/vellum_tools/xmage_ring.py"
+    ],
+    "tools/tests/test_model_trial_new.py": [
+      "tools/src/vellum_tools/model_trial/templates/block.txt",
+      "tools/src/vellum_tools/model_trial/templates/epic.txt",
+      "tools/src/vellum_tools/model_trial/templates/report.txt"
+    ],
     "tools/tests/test_model_trial_report.py": [
       "tools/src/vellum_tools/model_trial/reviewer_prompt.txt"
+    ],
+    "tools/tests/test_oracle_casting.py": [
+      "data/card-store.tsv",
+      "data/oracle-token-names.json",
+      "tools/src/vellum_tools/xmage_ring.py"
+    ],
+    "tools/tests/test_oracle_discovery.py": [
+      "data/oracle-candidates.json"
+    ],
+    "tools/tests/test_oracle_pack.py": [
+      "tools/src/vellum_tools/oracles.py"
+    ],
+    "tools/tests/test_oracles.py": [
+      "data/oracle-exporter-gaps.json",
+      "tools/src/vellum_tools/card_diverge.py"
+    ],
+    "tools/tests/test_pack_linux.py": [
+      "client/crates/vellum_linux_launcher/icon.png"
+    ],
+    "tools/tests/test_pack_macos.py": [
+      "client/crates/vellum_client/macos/icon.icns",
+      "tools/src/vellum_tools/publish/macos_dmg_background.tiff"
     ],
     "tools/tests/test_phase_bridge_another_other.py": [
       "tools/tests/fixtures/phase-bridge-another-other.json"
@@ -174,9 +577,11 @@
       "tools/tests/fixtures/phase-bridge-b1-any-counter.json"
     ],
     "tools/tests/test_phase_bridge_b1_cost_slots.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b1-cost-slots.json"
     ],
     "tools/tests/test_phase_bridge_b1_damage_trigger.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b1-damage-trigger.json"
     ],
     "tools/tests/test_phase_bridge_b1_distinct_targets.py": [
@@ -201,6 +606,7 @@
       "tools/tests/fixtures/phase-bridge-b2-aggregates.json"
     ],
     "tools/tests/test_phase_bridge_b2_attackers_count.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b2-attackers-count.json"
     ],
     "tools/tests/test_phase_bridge_b2_chosen.py": [
@@ -216,6 +622,7 @@
       "tools/tests/fixtures/phase-bridge-b2-tallies.json"
     ],
     "tools/tests/test_phase_bridge_b2_targets_filter.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b2_targets_filter.json"
     ],
     "tools/tests/test_phase_bridge_b3_blocked_by.py": [
@@ -252,6 +659,7 @@
       "tools/tests/fixtures/phase-bridge-b3_player_rules_game.json"
     ],
     "tools/tests/test_phase_bridge_b4_act_triggers.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b4_act_triggers.json"
     ],
     "tools/tests/test_phase_bridge_b4_act_triggers_crew.py": [
@@ -261,21 +669,27 @@
       "tools/tests/fixtures/phase-bridge-b4_act_triggers_expend.json"
     ],
     "tools/tests/test_phase_bridge_b4_paired_triggers.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b4_paired_triggers.json"
     ],
     "tools/tests/test_phase_bridge_b4_tapped_for_mana.py": [
       "tools/tests/fixtures/phase-bridge-b4_tapped_for_mana.json"
     ],
     "tools/tests/test_phase_bridge_b4_trigger_limits.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits.json"
     ],
     "tools/tests/test_phase_bridge_b4_trigger_limits_discards.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits_discards.json"
     ],
     "tools/tests/test_phase_bridge_b4_trigger_limits_do_once.py": [
       "tools/tests/fixtures/phase-bridge-b4_trigger_limits_do_once.json"
     ],
     "tools/tests/test_phase_bridge_b5_arrival.py": [
+      "data/card-store.tsv",
+      "data/set-groups.json",
+      "tools/src/vellum_tools/draft.py",
       "tools/tests/fixtures/phase-bridge-b5-arrival.json"
     ],
     "tools/tests/test_phase_bridge_b5_divide.py": [
@@ -288,12 +702,14 @@
       "tools/tests/fixtures/phase-bridge-b5-new-costs.json"
     ],
     "tools/tests/test_phase_bridge_b5_new_costs_evidence.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b5-new-costs-evidence.json"
     ],
     "tools/tests/test_phase_bridge_b5_turn_points.py": [
       "tools/tests/fixtures/phase-bridge-b5-turn-points.json"
     ],
     "tools/tests/test_phase_bridge_b5_turn_points_spells.py": [
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b5-turn-points-spells.json"
     ],
     "tools/tests/test_phase_bridge_b6_combat_requirements.py": [
@@ -327,15 +743,18 @@
       "tools/tests/fixtures/phase-bridge-b6-tribute-amplify.json"
     ],
     "tools/tests/test_phase_bridge_b7_amounts_refs.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b7-amounts-refs.json"
     ],
     "tools/tests/test_phase_bridge_b7_conditions_objects.py": [
       "tools/tests/fixtures/phase-bridge-b7-conditions-objects.json"
     ],
     "tools/tests/test_phase_bridge_b7_conditions_state.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b7-conditions-state.json"
     ],
     "tools/tests/test_phase_bridge_b7_effects_actions.py": [
+      "data/catalogs.json",
       "engine/cards/cards_1999/mmq/misdirection.rs",
       "tools/tests/fixtures/phase-bridge-b7-effects-actions.json"
     ],
@@ -348,22 +767,32 @@
     "tools/tests/test_phase_bridge_b7_keywords_costs.py": [
       "engine/cards/cards_2022_h1/snc/a_little_chat.rs",
       "engine/cards/cards_2024_h2/blb/thundertrap_trainer.rs",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b7-keywords-costs.json"
     ],
     "tools/tests/test_phase_bridge_b7_keywords_numbered.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "data/set-groups.json",
       "engine/cards/cards_2025_h1/tdm/voice_of_victory.rs",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b7-keywords-numbered.json"
     ],
     "tools/tests/test_phase_bridge_b7_statics.py": [
       "tools/tests/fixtures/phase-bridge-b7-statics.json"
     ],
     "tools/tests/test_phase_bridge_b7_triggers_counters.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b7-triggers-counters.json"
     ],
     "tools/tests/test_phase_bridge_b7_triggers_events.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b7-triggers-events.json"
     ],
     "tools/tests/test_phase_bridge_b8_attack_or_block.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b8-attack-or-block.json"
     ],
     "tools/tests/test_phase_bridge_b8_damage_received.py": [
@@ -373,116 +802,266 @@
       "tools/tests/fixtures/phase-bridge-b8-exile-instead.json"
     ],
     "tools/tests/test_phase_bridge_b8_fight_transform.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b8-fight-transform.json"
     ],
     "tools/tests/test_phase_bridge_b8_next_turn.py": [
       "tools/tests/fixtures/phase-bridge-b8-next-turn.json"
     ],
     "tools/tests/test_phase_bridge_b8_trigger_objects.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b8-trigger-objects.json"
     ],
     "tools/tests/test_phase_bridge_b9_batched_moves.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b9-batched-moves.json"
     ],
     "tools/tests/test_phase_bridge_b9_negated.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b9-negated.json"
     ],
     "tools/tests/test_phase_bridge_b9_prevention.py": [
       "tools/tests/fixtures/phase-bridge-b9-prevention.json"
     ],
+    "tools/tests/test_phase_coverage.py": [
+      "data/phase-data.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/src/vellum_tools/card_ingest/marker.py"
+    ],
     "tools/tests/test_phase_draft.py": [
       "tools/tests/fixtures/phase-draft.json"
     ],
     "tools/tests/test_phase_draft_amounts.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-amounts.json"
     ],
     "tools/tests/test_phase_draft_card.py": [
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-card.json"
     ],
     "tools/tests/test_phase_draft_compose.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-draft-compose.json"
     ],
     "tools/tests/test_phase_draft_costs.py": [
       "tools/tests/fixtures/phase-draft-costs.json"
     ],
     "tools/tests/test_phase_draft_faces.py": [
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-faces.json"
     ],
     "tools/tests/test_phase_draft_release.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-release.json"
     ],
     "tools/tests/test_phase_draft_statics.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-draft-statics.json"
     ],
     "tools/tests/test_phase_draft_targets.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-draft-targets.json"
     ],
     "tools/tests/test_phase_draft_triggers.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-triggers.json"
     ],
     "tools/tests/test_phase_draft_zones.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-sacrifice.json",
       "tools/tests/fixtures/phase-draft-zones.json"
     ],
     "tools/tests/test_phase_effects_players.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-effects-players.json"
     ],
     "tools/tests/test_phase_keywords_params.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-keywords-params.json"
     ],
     "tools/tests/test_phase_pin.py": [
       "data/phase-data.json"
     ],
     "tools/tests/test_phase_registries.py": [
-      "tools/src/vellum_tools/phase_draft/bridge",
       "tools/tests/fixtures/phase-registries.json"
+    ],
+    "tools/tests/test_publish_command.py": [
+      "client/crates/vellum_linux_launcher/icon.png"
     ],
     "tools/tests/test_publish_page.py": [
       "README.md",
       "data/site"
     ],
+    "tools/tests/test_publish_release.py": [
+      "client/crates/vellum_linux_launcher/icon.png",
+      "tools/src/vellum_tools/publish/r2.py"
+    ],
     "tools/tests/test_r2_signing.py": [
       "tools/tests/fixtures/sigv4"
+    ],
+    "tools/tests/test_recording_references.py": [
+      "tools/src/vellum_tools/ignite/client_validation.py"
     ],
     "tools/tests/test_release_build.py": [
       "client/crates/vellum_linux_launcher/icon.png",
       "tools/src/vellum_tools/client/release_images.json"
     ],
-    "tools/tests/test_set_plan.py": [
-      "data/phase-data.json"
+    "tools/tests/test_rulings.py": [
+      "data/rulings-groups.json",
+      "data/set-groups.json",
+      "engine/crates/vellum_card/src",
+      "tools/src/vellum_tools/card_check.py",
+      "tools/src/vellum_tools/card_diverge.py",
+      "tools/src/vellum_tools/card_ingest/__init__.py",
+      "tools/src/vellum_tools/card_ingest/marker.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/render_diff.py"
     ],
-    "tools/tests/test_shared_units.py": [
+    "tools/tests/test_scale.py": [
       "Cargo.lock",
       "Cargo.toml",
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "data/set-groups.json",
+      "engine/cards",
+      "engine/crates/vellum_card/src/characteristics.rs"
+    ],
+    "tools/tests/test_set_check.py": [
+      "data/card-escalations.json",
+      "data/card-text-allowlist.json",
+      "data/catalogs.json"
+    ],
+    "tools/tests/test_set_groups.py": [
+      "data/card-store.tsv",
+      "data/set-groups.json"
+    ],
+    "tools/tests/test_set_plan.py": [
+      "data/catalogs.json",
+      "data/census-coverage.json",
+      "data/phase-coverage-12cfd6b9ff07182c.json.gz",
+      "data/phase-data.json",
+      "engine/crates/vellum_card/src"
+    ],
+    "tools/tests/test_shared_units.py": [
       "client",
-      "engine",
-      "justfile"
+      "engine"
+    ],
+    "tools/tests/test_specs.py": [
+      "data/card-store.tsv",
+      "engine/cards"
+    ],
+    "tools/tests/test_ssd_writes.py": [
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py"
+    ],
+    "tools/tests/test_store_cards.py": [
+      "data/card-store.tsv",
+      "data/set-groups.json",
+      "engine/cards",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "engine/crates/vellum_cards/Cargo.toml"
+    ],
+    "tools/tests/test_video_cloud.py": [
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_measure.py",
+      "tools/src/vellum_tools/video_source.py"
+    ],
+    "tools/tests/test_video_measure.py": [
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_shape.py",
+      "tools/src/vellum_tools/video_source.py"
     ],
     "tools/tests/test_windows_cross.py": [
-      "ignite/checks/client.toml"
+      "ignite/checks/client.toml",
+      "tools/src/vellum_tools/client/app.py",
+      "tools/src/vellum_tools/client/live.py"
     ],
     "tools/tests/test_words_ops.py": [
       "client/crates",
       "data/words-ops-allowlist.json"
     ],
+    "tools/tests/test_worker_deploy.py": [
+      "tools/src/vellum_tools/bug_receiver.py",
+      "tools/src/vellum_tools/card_new.py",
+      "tools/src/vellum_tools/card_recall.py",
+      "tools/src/vellum_tools/citation_migrate.py",
+      "tools/src/vellum_tools/citation_shorten.py",
+      "tools/src/vellum_tools/phase_coverage.py",
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/rulesguru.py",
+      "tools/src/vellum_tools/set_check.py",
+      "tools/src/vellum_tools/set_debt.py",
+      "tools/src/vellum_tools/video_cards.py",
+      "tools/src/vellum_tools/video_cloud.py",
+      "tools/src/vellum_tools/video_fleet.py",
+      "tools/src/vellum_tools/video_source.py",
+      "tools/worker/intake",
+      "tools/worker/join"
+    ],
     "tools/tests/test_worker_js.py": [
       "tools/worker/intake",
       "tools/worker/join"
     ],
+    "tools/tests/test_workspace_hack.py": [
+      "Cargo.lock",
+      "Cargo.toml",
+      "client/crates",
+      "engine/cards",
+      "engine/crates",
+      "tools/src/vellum_tools/ignite/client.py"
+    ],
     "tools/tests/test_xmage.py": [
+      "data/card-store.tsv",
+      "data/oracle-divergences.json",
+      "data/oracle-token-names.json",
+      "tools/oracles/VellumXmageRunner.java",
+      "tools/src/vellum_tools/VellumScenarioTest.java",
+      "tools/src/vellum_tools/card_diverge.py",
+      "tools/src/vellum_tools/xmage_ring.py",
       "tools/tests/fixtures/scenario-xmage-ability-target.json",
       "tools/tests/fixtures/scenario-xmage-paid-onto-stack.json",
       "tools/tests/fixtures/scenarios-xmage.json"
     ],
-    "tools/tests/test_card_ingest.py": [
-      "rustfmt.toml"
+    "tools/tests/test_xmage_commander.py": [
+      "data/card-store.tsv",
+      "data/oracle-token-names.json",
+      "tools/src/vellum_tools/xmage_ring.py"
     ],
-    "tools/tests/test_workspace_hack.py": [
-      "Cargo.lock",
-      "client/crates"
-    ],
-    "tools/tests/test_pack_macos.py": [
-      "client/crates/vellum_client/macos/icon.icns"
+    "tools/tests/test_xmage_counters.py": [
+      "data/oracle-token-names.json"
     ]
   }
 }
