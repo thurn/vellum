@@ -132,7 +132,6 @@ prompt-explore =
 # Composed: `.yes`, and `.unnamed`, the title of a cost with no mana.
 # Arena: Z7v8MeRXmR0 5:40.5, 6:40.0, 7:25.5 (a waterbend cost, "Pay {3}.", with Cancel and Auto
 # Pay, which names what is left as permanents are picked).
-# Counter payment is composed: 3SEgIYXJgdQ 10:57.0 shows the opponent's ability.
 # Arena: r7GGmxMFc50 8:02.5 (Leaf-Crowned Visionary, "Pay {G}.", with Decline and Auto Pay).
 # Composed: `.and-life`, mana and life paid together so that an effect does not happen, as
 # "Ward—{2}, Pay 2 life." asks.
@@ -142,6 +141,13 @@ prompt-pay-cost =
     .unnamed = Pay { "{0}" }.
     .optional = Pay { $cost }.
     .yes = Pay { $cost }
+
+# Arena: Tg8DchnuSjE 22:57.0 (Hexgold Slith, "Pay {E}{E}?"), 29:30.0 and 35:23.5 (Electrozoa,
+# "Pay {E}?"), with "Decline" over "Take Action". Composed: `$cost` is one symbol for each
+# counter up to four, and the number and one symbol for none or for more than four
+# ("Pay 6 {E}?").
+prompt-pay-counters =
+    .title = Pay { $cost }?
 
 # Arena: WCknTZNbraE 27:25.5, XYkigNjhINU 1:02:46.0 ("Pay 2 life?", over "Select whether to pay 2
 # life or to enter the battlefield tapped."; "Pay 2 Life", "Enters Tapped").

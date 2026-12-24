@@ -560,6 +560,23 @@ restore the old behavior.
   frame. A tooltip on the card names the ability "Protection from Everything"
   (xc8o0M3H124 10:24.78, 9-iWvWANENU 27:31.02, Q-Hlet3WXig 5:50.01, uzg_P976qhc
   42:16.42, uzg_P976qhc 42:19.5).
+- **A question that asks for energy.** A resolving ability that lets a player
+  pay energy asks "Pay {E}{E}?" across the middle of the table, with one symbol
+  for each counter up to four, over Decline and Take Action, the primary button.
+  No energy, or more than four, is the number and one symbol: "Pay 6 {E}?".
+  "Unless you pay {E}" is asked in the same words. There is no Cancel. The
+  opponent sees the ability and no question. A player who can't pay is asked
+  nothing. When the player accepts, energy streaks from their badge to the
+  ability on the stack and the count in the badge falls. The ability leaves once
+  the streak has landed. Hexgold Slith's attack trigger asks "Pay {E}{E}?" and
+  Electrozoa's trigger "Pay {E}?", between the two rows of creatures, with
+  Decline above Take Action at the lower right. The ability's card stands on the
+  stack at the right. After Take Action a blue streak curls from the badge to
+  the ability's card in about a third of a second, the badge counts down as it
+  arrives, and the card is gone in a blue flash about a quarter of a second
+  later. An opponent's payment for Static Prison shows the same streak from
+  their badge, with no question (Tg8DchnuSjE 22:57.0, Tg8DchnuSjE 29:30.0,
+  Tg8DchnuSjE 35:23.5, Tg8DchnuSjE 24:20.5).
 - **A reduced cost.** A card in its owner's hand shows in its cost corner what
   casting it would cost now, after reductions such as affinity for artifacts,
   and the cost falls as the count rises. The card stays its scan: the current

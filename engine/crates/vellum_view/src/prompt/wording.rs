@@ -50,6 +50,7 @@
 //!   which the client adds when it formats.
 
 use vellum_engine::card::Purpose;
+use vellum_engine::state::CounterKind;
 use vellum_messages::Msg;
 
 mod chooser;
@@ -141,6 +142,19 @@ pub fn search_zone_option(option: u8) -> Msg {
         Purpose::SEARCH_LIBRARY => Msg::prompt_search_zone_library(),
         Purpose::SEARCH_GRAVEYARD => Msg::prompt_search_zone_graveyard(),
         _ => Msg::prompt_search_zone_both(),
+    }
+}
+
+/// The counters a question asks a player to pay: one energy symbol for each counter up to four,
+/// as Arena's "Pay {E}{E}?" (`Tg8DchnuSjE` 22:57.0), and the number before one symbol for none or
+/// for more than four, "6 {E}". A cost printed on a card repeats the symbol however many it is
+/// (`counter_payment`).
+pub(super) fn counters_asked(kind: CounterKind, count: u8) -> String {
+    match (kind, count) {
+        (CounterKind::Energy, 0 | 5..) => {
+            format!("{count} {}", vellum_card::render::counter_payment(kind, 1))
+        }
+        _ => vellum_card::render::counter_payment(kind, count),
     }
 }
 

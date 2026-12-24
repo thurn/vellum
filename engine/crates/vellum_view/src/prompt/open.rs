@@ -9,7 +9,7 @@ use vellum_messages::Msg;
 use vellum_protocol::prompt::{ModeOption, ModeSelection};
 
 use super::wording::{
-    Does, Holes, budget_words, cancel_word, counters_or_tokens, end_words, modal_target_title,
+    Does, Holes, budget_words, cancel_word, counters_asked, counters_or_tokens, end_words, modal_target_title,
     mode_subtitle, pile_word, range_words, spree_words, tiered_words,
 };
 use super::{Lies, Pile, PromptView, ShapeBody, Words};
@@ -69,7 +69,7 @@ pub fn prompt_view<L: Layout>(
         _ => d.prompt.counter_cost(),
     };
     let cost = counters
-        .map(|(kind, count)| vellum_card::render::counter_payment(kind, count))
+        .map(|(kind, count)| counters_asked(kind, count))
         .or_else(|| (d.prompt.cost != ManaCost::default()).then(|| mana_text(d.prompt.cost)));
     let holes = Holes {
         count: d.prompt.count,

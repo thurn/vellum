@@ -159,12 +159,9 @@ impl Holes<'_> {
                 no: Msg::prompt_decline(),
                 ..Said::default()
             },
-            Purpose::PayCounters => Said {
-                title: pay_title(),
-                yes: self.cost.map(Msg::prompt_pay_cost_yes).unwrap_or_default(),
-                no: Msg::prompt_decline(),
-                ..Said::default()
-            },
+            Purpose::PayCounters => {
+                Said::may(Msg::prompt_pay_counters_title(self.cost.unwrap_or("{0}")))
+            }
             Purpose::PayLife => Said {
                 title: Msg::prompt_pay_life_title(count),
                 yes: Msg::prompt_pay_life_yes(count),
