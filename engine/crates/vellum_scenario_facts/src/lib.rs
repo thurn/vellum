@@ -444,6 +444,7 @@ fn casts_for_life(ability: &Ability) -> bool {
     })
 }
 
+#[allow(clippy::too_many_lines, reason = "one entry for each field of the record")]
 fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts {
     let kind = match ability.kind() {
         AbilityKind::Activated if ability.is_loyalty() => "Loyalty",
