@@ -360,6 +360,14 @@ BECOMES: re.Pattern[str] = re.compile(r"\bbecomes?\b", re.IGNORECASE)
 COLORLESS: re.Pattern[str] = re.compile(r"\bcolorless\b", re.IGNORECASE)
 
 
+def becomes(text: str) -> bool:
+    """Whether the text says a new type or color replaces the old one."""
+    # Imported here because the bridge module imports this one.
+    from .bridge.b13_abilities import becomes_without_abilities
+
+    return bool(BECOMES.search(text)) or becomes_without_abilities(text)
+
+
 @cache
 def catalog_names(category: str) -> frozenset[str]:
     entries = catalogs.load()["catalogs"]
@@ -382,7 +390,7 @@ def add_subtype(node: Node, build: Build) -> str:
         raise Unsupported(f"AddSubtype: land type {name!r}", "AddSubtype:land-type")
     if ADDITION.search(build.description):
         return f"Modification::AddSubtype(Subtype::{variant})"
-    if BECOMES.search(build.description) and name in catalog_names("creature-types"):
+    if becomes(build.description) and name in catalog_names("creature-types"):
         return f"Modification::SetSubtype(Subtype::{variant})"
     raise Unsupported(
         f"AddSubtype: the text says neither an addition nor a becoming: "
@@ -407,7 +415,7 @@ def set_color(node: Node, build: Build) -> str:
                 "SetColor: no colors the text calls colorless", "SetColor@empty"
             )
         return "Modification::SetColors(Colors::NONE)"
-    if not addition and not BECOMES.search(build.description):
+    if not addition and not becomes(build.description):
         raise Unsupported(
             f"SetColor: the text says neither an addition nor a becoming: "
             f"{build.description!r}",
