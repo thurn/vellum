@@ -466,18 +466,14 @@ fn the_corpus_and_an_on_demand_pack_are_separate() {
     let fixtures: serde_json::Value =
         serde_json::from_slice(&vellum_test_files::read("data/client/fixtures.json").unwrap())
             .unwrap();
-    let listed = vellum_test_files::read_to_string("data/client/corpus.txt").unwrap();
-    let listed: BTreeSet<String> = listed
-        .lines()
-        .chain(
-            fixtures["fixtures"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|fixture| fixture["name"].as_str().unwrap()),
-        )
-        .map(str::to_owned)
-        .collect();
+    let mut listed = vellum_inspect::full_pack::names(&vellum_test_files::root().unwrap()).unwrap();
+    listed.extend(
+        fixtures["fixtures"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|fixture| fixture["name"].as_str().unwrap().to_owned()),
+    );
     // A stale generated name stands for its card's current generated recordings.
     let expected = vellum_inspect::corpus::stand_ins(&listed, available.iter().copied()).names;
     let available: BTreeSet<String> = available.iter().map(|name| (*name).to_owned()).collect();
