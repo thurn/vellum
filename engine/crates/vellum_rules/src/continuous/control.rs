@@ -6,7 +6,7 @@
 use vellum_card::{Modification, Objects};
 use vellum_kernel::reference::{Permanent, Permanents};
 
-use super::{control_changes, layers, start};
+use super::{bound, control_changes, layers, start};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -37,7 +37,7 @@ pub fn gain_control<L: Layout>(
         resolution,
         permanent,
         resolution.entry.controller(),
-        duration,
+        (duration, None),
     )
 }
 
@@ -45,20 +45,27 @@ pub fn gain_control<L: Layout>(
 /// target permanent you control" ([`Modification::ControlBy`], see [CR 613.1b]): "Layer 2:
 /// Control-changing effects are applied."
 ///
+/// It lasts for `duration`, held by the attachment beside it if one keeps it going
+/// ([`Duration::WhileHolderAttached`]).
+///
 /// [CR 613.1b]: https://yawgatog.com/resources/magic-rules/#R6131b
 fn give_control<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &Resolution<'_, L>,
     permanent: Permanent<L>,
     player: Seat,
-    duration: Duration,
+    (duration, holder): (Duration, Option<Permanent<L>>),
 ) -> Result<(), Full> {
     let object = permanent.into();
     if game.state.has_departures() && !game.state.players().contains(player) {
         return Ok(());
     }
     let control = Continuous::Layer(permanent, LayerChange::Control(player));
-    start(game, resolution, control, duration)?;
+    if let Some(holder) = holder {
+        bound::start_held(game, resolution, holder, control, duration)?;
+    } else {
+        start(game, resolution, control, duration)?;
+    }
     game.state.set_summoning_sick(permanent, true);
     // See CR 702.30a: a permanent with echo now owes its echo cost to its new controller.
     if game.table.can(Capability::Echo) {
@@ -75,7 +82,7 @@ pub(super) fn change_control<L: Layout>(
     run: &mut Run<'_, '_, L>,
     permanents: Permanents<L>,
     modifications: &[Modification],
-    duration: Duration,
+    lasting: (Duration, Option<Permanent<L>>),
 ) -> Result<bool, Full> {
     for modification in modifications {
         let player = if let Modification::ControlBy(player) = modification {
@@ -91,7 +98,7 @@ pub(super) fn change_control<L: Layout>(
         let mut left = permanents;
         while let Some(permanent) = run.state().next_permanent(&mut left) {
             let (game, resolution) = run.resolving();
-            give_control(game, resolution, permanent, player, duration)?;
+            give_control(game, resolution, permanent, player, lasting)?;
         }
         control_changes::changed(run.game())?;
     }

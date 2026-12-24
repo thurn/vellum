@@ -202,6 +202,7 @@ mod tests {
             Duration::WhileSourceTapped,
             Duration::UntilAnotherExiled,
             Duration::WhileCounter,
+            Duration::WhileHolderAttached,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

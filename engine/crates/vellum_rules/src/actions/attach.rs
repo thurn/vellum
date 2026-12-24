@@ -232,8 +232,9 @@ pub(crate) fn unattach<L: Layout>(s: &mut State<L>, permanent: Permanent<L>) {
     end_while_attached(s, permanent);
 }
 
-/// Reconfigure's rule ([CR 702.151b]): "Attaching an Equipment with reconfigure to another
-/// creature causes the Equipment to stop being a creature until it becomes unattached from
+/// Reconfigure's rule, of an Equipment that was just attached or entered attached
+/// ([CR 702.151b]): "Attaching an Equipment with reconfigure to another creature causes the
+/// Equipment to stop being a creature until it becomes unattached from
 /// that creature." An effect, not a reading of its abilities, so it goes on if the Equipment
 /// loses them, and its timestamp is the attachment's: an earlier effect that makes it a
 /// creature loses to it, and a later one wins (Lion Sash's rulings). Its type change also
@@ -245,7 +246,7 @@ pub(crate) fn unattach<L: Layout>(s: &mut State<L>, permanent: Permanent<L>) {
 /// [CR 205.1a]: https://yawgatog.com/resources/magic-rules/#R2051a
 #[cold]
 #[inline(never)]
-fn stop_being_a_creature<L: Layout>(
+pub(crate) fn stop_being_a_creature<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     equipment: Permanent<L>,
@@ -351,6 +352,9 @@ fn attach_one<L: Layout>(
         slot: attached,
         host,
     });
+    if (game.table.listens_anywhere()).hears(vellum_kernel::event::EventKind::BecomesAttached) {
+        crate::stack::trigger::attached(game, attached, host)?;
+    }
     Ok(Outcome::acted_on(
         game.state,
         crate::bitboard::Bitboard::single(attached),

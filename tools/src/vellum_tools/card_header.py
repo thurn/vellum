@@ -51,11 +51,14 @@ def header(record: card_store.Json) -> str:
         if i:
             out.append("//!")
         for line in face_lines(face):
+            # A spree mode, "+ {1} — ...", is a Markdown list item, whose next lines clippy
+            # wants indented under it.
+            hang = "  " if line.startswith("+ ") else ""
             wrapped = textwrap.wrap(
                 line,
                 WIDTH,
                 initial_indent=DOC,
-                subsequent_indent=DOC,
+                subsequent_indent=DOC + hang,
                 break_long_words=False,
                 break_on_hyphens=False,
             )

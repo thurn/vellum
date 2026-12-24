@@ -627,6 +627,22 @@ pub enum TriggerEvent {
     ///
     /// [CR 709.5i]: https://yawgatog.com/resources/magic-rules/#R7095i
     FullyUnlocksRoom,
+    /// "Whenever [subject] becomes attached to [to]" ([CR 603.2e]): "Some trigger events use the
+    /// word “becomes” (for example, “becomes attached” or “becomes blocked”). These trigger only
+    /// at the time the named event happens—they don’t trigger if that state already exists or
+    /// retrigger if it persists." The subject is the Aura or Equipment. Moving onto another
+    /// permanent and entering attached are such events, and attaching it to what it is already
+    /// attached to is not (see CR 701.3b), nor is phasing in attached (see CR 702.26i). With
+    /// `no_greater_mana_value`, the permanent's mana value must be "less than or equal to" the
+    /// attachment's, compared as the event happens. The trigger's object is the permanent
+    /// ([`crate::Objects::TriggeredOn`]), and [`crate::Objects::Carried`] is the attachment.
+    /// Assimilation Aegis; Eriette, the Beguiler.
+    ///
+    /// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
+    BecomesAttached {
+        to: &'static Filter,
+        no_greater_mana_value: bool,
+    },
 }
 
 impl Trigger {

@@ -163,6 +163,7 @@ impl Effect {
             | Effect::PutIntoGraveyard(_)
             | Effect::PutIntoLibrary { .. }
             | Effect::PutOntoBattlefield(_)
+            | Effect::PutOntoAttached { .. }
             | Effect::Reflexive { .. }
             | Effect::Regenerate(_)
             | Effect::RemoveAllCounters(_)

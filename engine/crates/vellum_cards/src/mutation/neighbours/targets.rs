@@ -768,23 +768,3 @@ pub(super) fn subject_only_flips(
         })
         .collect()
 }
-
-/// `trigger` with one part of its `AttacksWithOther` filter substituted at a time.
-pub(super) fn attacks_with_other_flips(trigger: &Trigger, node: &str) -> Neighbours<Trigger> {
-    let TriggerEvent::AttacksWithOther(filter) = trigger.event else {
-        return Vec::new();
-    };
-    let event_node = format!("{node}, trigger event filter");
-    at(&event_node, || filters_in(*filter, Scope::Battlefield))
-        .into_iter()
-        .map(|(name, changed)| {
-            (
-                name,
-                Trigger {
-                    event: TriggerEvent::AttacksWithOther(leak(changed)),
-                    ..*trigger
-                },
-            )
-        })
-        .collect()
-}

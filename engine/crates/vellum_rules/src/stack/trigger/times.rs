@@ -82,6 +82,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Acted { .. }
         | MatchedEvent::TappedForMana { .. }
         | MatchedEvent::ControlChanged { .. }
+        | MatchedEvent::BecomesAttached { .. }
         | MatchedEvent::DealtTotal { .. } => 1,
     }
 }
@@ -344,6 +345,15 @@ pub(super) fn batch<L: Layout>(
         MatchedEvent::ControlChanged { object, .. } => {
             pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
+        // Each token of a stack that entered attached is an attachment of its own.
+        MatchedEvent::BecomesAttached { attachment, .. } => pair_count(
+            source,
+            attachment,
+            &trigger.subject,
+            ms,
+            members(attachment),
+        )
+        .saturating_mul(base),
         // One attacker of a declaration, matched against "whenever a creature you control
         // attacks" (`attack::fire_each`).
         MatchedEvent::Attack { attackers, .. }

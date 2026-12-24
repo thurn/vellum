@@ -747,6 +747,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         | vellum_card::Duration::WhileControlled
         | vellum_card::Duration::WhileAttached
         | vellum_card::Duration::WhileAffectedHas(_)
+        | vellum_card::Duration::WhileAttachedToIt(_)
         | vellum_card::Duration::EndOfCombat => no_primitive(&duration),
     };
     permit_cards(run, player, cards, duration, terms)?;

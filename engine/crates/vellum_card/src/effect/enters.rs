@@ -101,6 +101,7 @@ impl Effect {
             Effect::ExileUntil { .. }
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
+            | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
             | Effect::Meld(_)
             | Effect::CreateCopies { .. }

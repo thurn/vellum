@@ -91,6 +91,7 @@ impl Effect {
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
+            | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
             | Effect::Transform(_)
             | Effect::Meld(_)
@@ -251,7 +252,9 @@ impl Effect {
             Effect::ModifyByChoice(by) => by.choices,
             Effect::Earthbend { .. } => crate::ability::EARTHBEND_BECOMES,
             Effect::Keyword(keyword) => keyword.modifications(),
-            Effect::PutOntoBattlefield(onto) => onto.changed,
+            Effect::PutOntoBattlefield(onto) | Effect::PutOntoAttached { put: onto, .. } => {
+                onto.changed
+            }
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::If { .. }
@@ -584,6 +587,7 @@ impl Effect {
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
+            | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
             | Effect::Transform(_)
             | Effect::Meld(_)

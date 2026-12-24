@@ -310,13 +310,23 @@ impl Effect {
             | Effect::PutIntoLibrary { objects, .. }
             | Effect::Explore(objects)
             | Effect::Mutate(objects)
-            | Effect::Modify { objects, .. }
             | Effect::ModifyByChoice(crate::effect::ByChoice { objects, .. })
             | Effect::ChangeText { objects, .. }
             | Effect::RemoveAllCounters(objects)
             | Effect::DistributeCounters { objects, .. }
             | Effect::AddCountersUpTo { objects, .. }
             | Effect::DoubleCounters { objects, .. } => Operands::of_objects(objects),
+            // "For as long as that Aura is attached to it" names the attachment too.
+            Effect::Modify {
+                objects, duration, ..
+            } => Operands {
+                to: if let crate::Duration::WhileAttachedToIt(attachment) = duration {
+                    Some(attachment)
+                } else {
+                    None
+                },
+                ..Operands::of_objects(objects)
+            },
             // This object, and the partner it melds with.
             Effect::Meld(partner) => Operands::of_objects(&Objects::This).filter(Some(partner)),
             // The player who will control the permanents.
@@ -334,6 +344,13 @@ impl Effect {
             | Effect::PutOntoBattlefield(PutOnto { objects, under, .. }) => Operands {
                 others: under.as_ref(),
                 ..Operands::of_objects(objects)
+            },
+            Effect::PutOntoAttached {
+                put: PutOnto { objects, under, .. },
+                host,
+            } => Operands {
+                others: under.as_ref(),
+                ..Operands::of_objects(objects).filter(Some(host))
             },
             Effect::DealDamageSplit { from, parts } => Operands {
                 parts,

@@ -6349,3 +6349,12 @@ was not found and fixed in the same session. Newest first.
   recipient is dealt first. Guard: "Wildfire Howl deals 3 damage at once to the
   creature it targets" in
   `engine/crates/vellum_cards/src/library/damage/split.rs`.
+
+- A permanent taken "for as long as this creature remains on the battlefield"
+  stayed taken when that creature phased out. The rules end such an effect then
+  (CR 702.26f), but `State::phase_out` in
+  `engine/crates/vellum_kernel/src/phasing.rs` ended none, because a phased-out
+  permanent never leaves the battlefield. It now ends every effect that a
+  phasing permanent holds. Guard:
+  `an_effect_bound_to_a_permanent_ends_as_that_permanent_phases_out` in
+  `engine/crates/vellum_rules_tests/tests/all/phasing.rs`.

@@ -235,6 +235,16 @@ impl Ctx {
         ))
     }
 
+    /// "Return target Aura or Equipment card from your graveyard to the battlefield attached to
+    /// a creature you control" ([`crate::Effect::PutOntoAttached`]).
+    pub(in crate::render) fn put_onto_attached(&mut self, put: &PutOnto, host: &Filter) -> String {
+        let text = self.put_onto(put);
+        let host = self
+            .noun(*host, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!("{text} attached to {host}")
+    }
+
     /// "Return enchanted creature card to the battlefield under your control", for a
     /// [`PutOnto`]. A card "returns" to the battlefield from a graveyard or from exile.
     pub(in crate::render) fn put_onto(&mut self, onto: &PutOnto) -> String {

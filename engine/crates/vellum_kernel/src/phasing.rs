@@ -90,6 +90,7 @@ impl<L: Layout> State<L> {
             }
         }
         self.record_departing_sources(t, all.iter())?;
+        self.end_held_by_phasing(all);
         // See CR 506.4: "A creature that's removed from combat stops being an attacking,
         // blocking, blocked, and/or unblocked creature." The creatures in combat with it stay
         // in combat, related to nothing, as when a permanent leaves the battlefield.

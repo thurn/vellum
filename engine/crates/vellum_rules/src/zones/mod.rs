@@ -4,6 +4,7 @@
 //! Implements: CR 110.2a, CR 400.2, CR 400.3, CR 400.4a
 
 mod arrival;
+mod attached;
 mod attacking;
 pub(crate) use attacking::{leave_noncreatures, sneak_entry};
 pub(crate) mod command;
@@ -202,9 +203,14 @@ fn all_pass<L: Layout>(
 /// ([`LinkKind::PutOntoBattlefieldWith`]), while that source is still the object whose ability
 /// this is: Animate Dead's "enchant creature put onto the battlefield with this Aura" and
 /// "that creature" read it.
+///
+/// With `host`, the one card enters attached to a permanent that filter accepts, which the player
+/// chooses before it moves ([`Effect::PutOntoAttached`](vellum_card::Effect::PutOntoAttached),
+/// [`attached::entry`]).
 pub(crate) fn put_onto_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     onto: &PutOnto,
+    host: Option<&'static vellum_card::Filter>,
 ) -> Result<Outcome<L>, Stop> {
     // "If that card is an enchantment card, it enters tapped and attacking": read of the card
     // where it is, before it moves.
@@ -269,11 +275,17 @@ pub(crate) fn put_onto_instruction<L: Layout>(
             (entry, None)
         }
     };
-    let entry = Entry {
+    let mut entry = Entry {
         controller,
         changed: onto.changed,
         ..entry
     };
+    if let Some(host) = host {
+        match attached::entry(run, onto.objects, host, entry)? {
+            Some(attached) => entry = attached,
+            None => return Ok(Outcome::NOTHING),
+        }
+    }
     let outcome = onto_battlefield(run, onto.objects, entry)?;
     if let Some((arriving, attacker)) = &aimed {
         let (game, resolution) = run.resolving();

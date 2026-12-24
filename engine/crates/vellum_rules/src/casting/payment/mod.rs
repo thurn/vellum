@@ -22,8 +22,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::filter::Evaluate;
 use crate::game::{Game, life};
 use crate::ids::Seat;
-use crate::interpret::choices;
-use crate::interpret::{Run, no_primitive};
+use crate::interpret::{Run, choices, no_primitive};
 use crate::layout::{Layout, Queue, index};
 use crate::mana;
 use crate::profile::Payment;
@@ -694,6 +693,7 @@ fn discards_of<L: Layout>(
         | Effect::PutIntoGraveyard(_)
         | Effect::ReturnToBattlefield(_)
         | Effect::PutOntoBattlefield(_)
+        | Effect::PutOntoAttached { .. }
         | Effect::ReturnTransformed { .. }
         | Effect::Transform(_)
         | Effect::Meld(_)

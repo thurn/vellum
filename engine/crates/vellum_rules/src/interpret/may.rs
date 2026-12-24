@@ -239,6 +239,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::PutIntoGraveyard(_)
         | Effect::ReturnToBattlefield(_)
         | Effect::PutOntoBattlefield(_)
+        | Effect::PutOntoAttached { .. }
         | Effect::ReturnTransformed { .. }
         | Effect::Transform(_)
         | Effect::Meld(_)

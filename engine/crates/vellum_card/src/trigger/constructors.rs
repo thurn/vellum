@@ -235,6 +235,26 @@ impl Trigger {
         Trigger::of(TriggerEvent::ControlChanges { from }, subject).whose(gains)
     }
 
+    /// "Whenever [subject] becomes attached to [to]" ([`TriggerEvent::BecomesAttached`]), as
+    /// Assimilation Aegis's "Whenever this Equipment becomes attached to a creature" says.
+    pub const fn becomes_attached(subject: Subject, to: &'static Filter) -> Trigger {
+        let event = TriggerEvent::BecomesAttached {
+            to,
+            no_greater_mana_value: false,
+        };
+        Trigger::of(event, subject)
+    }
+
+    /// "Whenever [subject] becomes attached to [to] with mana value less than or equal to that
+    /// [subject]'s mana value" ([`TriggerEvent::BecomesAttached`]), as on Eriette, the Beguiler.
+    pub const fn becomes_attached_to_no_greater(subject: Subject, to: &'static Filter) -> Trigger {
+        let event = TriggerEvent::BecomesAttached {
+            to,
+            no_greater_mana_value: true,
+        };
+        Trigger::of(event, subject)
+    }
+
     /// "When [condition]", a state trigger (CR 603.8).
     pub const fn state(condition: &'static Condition) -> Trigger {
         Trigger::of(TriggerEvent::State(condition), Subject::A(Filter::Any))

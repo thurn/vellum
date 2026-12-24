@@ -248,6 +248,10 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::WhileAffectedHas(kind)) => {
             format!("{}, {clause}", super::words::while_it_has(kind, "it"))
         }
+        Some(Duration::WhileAttachedToIt(attachment)) => {
+            let kept = super::while_attached::kept_by(*attachment, "this permanent");
+            format!("{kept}, {clause}")
+        }
         Some(Duration::WhileSource(bound)) => {
             format!(
                 "{}, {clause}",

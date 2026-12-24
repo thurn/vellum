@@ -208,6 +208,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ReturnToBattlefield(o) => objects_of(o, Effect::ReturnToBattlefield, &mut add),
         Effect::ReturnTransformed { .. } => faces::return_transformed(effect, &mut add),
         Effect::PutOntoBattlefield(onto) => battlefield::put_onto(onto, &mut add),
+        Effect::PutOntoAttached { put, host } => battlefield::put_attached(put, host, &mut add),
         Effect::GainGraveyardCast { objects, keyword } => {
             casting::graveyard_cast(objects, keyword, &mut add);
         }

@@ -601,6 +601,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::PutIntoGraveyard(_)
         | Effect::ReturnToBattlefield(_)
         | Effect::PutOntoBattlefield(_)
+        | Effect::PutOntoAttached { .. }
         | Effect::ReturnTransformed { .. }
         | Effect::Transform(_)
         | Effect::Meld(_)

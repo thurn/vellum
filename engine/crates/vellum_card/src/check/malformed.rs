@@ -353,6 +353,12 @@ pub enum Malformed {
     /// [`crate::Duration::WhileAffectedHas`] on an instruction other than [`Effect::Modify`],
     /// which affects no permanent whose counters it could follow.
     WhileAffectedHas,
+    /// [`crate::Duration::WhileAttachedToIt`] on an instruction other than a change of control
+    /// ([`Effect::Modify`]) or an [`Effect::BecomeCopy`], or kept by other objects than
+    /// [`crate::Objects::This`] and [`crate::Objects::Carried`].
+    WhileAttachedToIt,
+    /// An [`Effect::PutOntoAttached`] that may name several cards, or has one attack.
+    PutOntoAttached,
     /// [`crate::Duration::WhileSource`] on a spell's or a static ability's instruction, which
     /// has no permanent as its source to follow, or on an instruction other than
     /// [`Effect::Modify`], [`Effect::ChangeRule`] and [`Effect::PermitCast`]; or [`crate::Duration::EndOfCombat`] on
@@ -586,7 +592,7 @@ impl Malformed {
                 "`Effect::Delay` or `Effect::ExtraTurn` must name, by index, one of the face's own abilities whose trigger is delayed (`Trigger::next()`; for an extra turn, a step trigger of that turn), and a delay carries one object, not a set such as `Objects::All`. `Effect::Reflexive` must name one whose trigger is `Trigger::REFLEXIVE`, which `Effect::Delay` may name only for a carried object this turn. `Effect::GrantTrigger` must name one whose trigger states a duration (`Trigger::until`), which no `Effect::Delay` may name"
             }
             Malformed::Carried => {
-                "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), and `Amount::Carried` also in a damage, life-gain, \"whenever you attack\" or \"one or more\" counters-put trigger: name the object or the amount directly here"
+                "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), `Objects::Carried` also in a \"becomes attached\" trigger, and `Amount::Carried` also in a damage, life-gain, \"whenever you attack\" or \"one or more\" counters-put trigger: name the object or the amount directly here"
             }
             Malformed::PlayersWho => {
                 "`Recipients::PlayersWho` works only in `Effect::DealDamage`: name the players directly here"
@@ -702,6 +708,12 @@ impl Malformed {
             }
             Malformed::WhileAffectedHas => {
                 "`Duration::WhileAffectedHas` (\"for as long as [it] has a [kind] counter on it\") works only with `Effect::Modify`"
+            }
+            Malformed::WhileAttachedToIt => {
+                "`Duration::WhileAttachedToIt` (\"for as long as that Aura is attached to it\") works only with `Effect::BecomeCopy` and an `Effect::Modify` that only changes control, and names `Objects::This` or `Objects::Carried`"
+            }
+            Malformed::PutOntoAttached => {
+                "`Effect::PutOntoAttached` puts one card onto the battlefield, never attacking: name one target, or wrap it in `for_each_object(...)` with `Objects::Each`"
             }
             Malformed::WhileSource => {
                 "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`"

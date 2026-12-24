@@ -58,7 +58,11 @@ impl Ctx {
         };
         if !matches!(
             previous,
-            Some(Effect::ReturnToBattlefield(_) | Effect::PutOntoBattlefield(_))
+            Some(
+                Effect::ReturnToBattlefield(_)
+                    | Effect::PutOntoBattlefield(_)
+                    | Effect::PutOntoAttached { .. }
+            )
         ) || !matches!(
             filter,
             Filter::AnyOf(_) | Filter::SubtypeWord(_) | Filter::Types(_)

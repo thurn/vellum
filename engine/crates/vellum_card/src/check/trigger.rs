@@ -227,6 +227,7 @@ pub(super) const fn granted(face: &crate::Face, ability: crate::AbilityIx) -> Ch
                             | Duration::EndOfCombat
                             | Duration::UntilAnotherExiledWithThis
                             | Duration::WhileAffectedHas(_)
+                            | Duration::WhileAttachedToIt(_)
                     )
                 )
         )

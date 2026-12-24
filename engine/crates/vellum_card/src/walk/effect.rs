@@ -16,7 +16,7 @@ impl Effect {
         self.any(&|instruction| {
             let mut found = found.borrow_mut();
             match instruction {
-                Effect::PutOntoBattlefield(onto) => {
+                Effect::PutOntoBattlefield(onto) | Effect::PutOntoAttached { put: onto, .. } => {
                     for given in onto
                         .changed
                         .iter()
@@ -195,7 +195,7 @@ impl Effect {
     )]
     fn arrival_counters(&self) -> &'static [(CounterKind, u8)] {
         match self {
-            Effect::PutOntoBattlefield(put) => put.counters,
+            Effect::PutOntoBattlefield(put) | Effect::PutOntoAttached { put, .. } => put.counters,
             Effect::CreateTokens { arrival, .. } => arrival.counters,
             Effect::CreateCopies { arrival, .. } => arrival.counters,
             _ => &[],
@@ -256,6 +256,7 @@ impl Effect {
             | Effect::Destroy { .. }
             | Effect::Regenerate(_)
             | Effect::PutOntoBattlefield(_)
+            | Effect::PutOntoAttached { .. }
             | Effect::Tap(_)
             | Effect::Untap(_)
             | Effect::SkipNextUntap(_)

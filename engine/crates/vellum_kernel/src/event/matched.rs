@@ -249,6 +249,12 @@ pub enum MatchedEvent<L: Layout> {
         from: Seat,
         to: Seat,
     },
+    /// `attachment` became attached to `host`, a permanent (see CR 701.3a): raised by the rules
+    /// behind [`EventKind::BecomesAttached`], as an effect attaches it or as it enters attached.
+    BecomesAttached {
+        attachment: ObjectRef<L>,
+        host: ObjectRef<L>,
+    },
     /// `player` played `object`, a land or a spell, from the zone `from` (see CR 701.18b): from
     /// [`Event::as_played`] only. A land's player is the permanent's controller, which the
     /// event does not say.
@@ -303,6 +309,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Played { .. } => EventKind::Played,
             Self::ControlChanged { .. } => EventKind::ControlChanged,
             Self::DealtTotal { .. } => EventKind::DealtTotal,
+            Self::BecomesAttached { .. } => EventKind::BecomesAttached,
         }
     }
 }

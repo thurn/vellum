@@ -32,6 +32,25 @@ JACE: card_store.Json = {
 }
 
 
+def test_a_wrapped_spree_mode_is_indented_as_a_list_item() -> None:
+    mode = "+ {1} — Return target Aura or Equipment card from your graveyard to the battlefield"
+    card: card_store.Json = {
+        "name": "Test",
+        "faces": [
+            {
+                "name": "Test",
+                "type_line": "Sorcery",
+                "oracle_text": f"{mode} attached to a creature you control.",
+            }
+        ],
+    }
+    lines = card_header.header(card).splitlines()
+    assert lines[-3:-1] == [
+        f"//! {mode} attached to",
+        "//!   a creature you control.",
+    ]
+
+
 def test_each_face_is_printed_between_the_markers() -> None:
     assert card_header.header(JACE) == (
         f"{card_header.START}\n"

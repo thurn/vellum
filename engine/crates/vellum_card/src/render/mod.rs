@@ -98,6 +98,7 @@ mod this_way;
 mod top_cards;
 mod triggers;
 mod turn_points;
+mod while_attached;
 mod while_it_has;
 pub(crate) mod words;
 mod zones;

@@ -364,6 +364,7 @@ impl Effect {
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::PutOntoBattlefield(_)
+            | Effect::PutOntoAttached { .. }
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)

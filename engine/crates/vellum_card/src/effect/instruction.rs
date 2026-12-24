@@ -206,17 +206,17 @@ pub enum Effect {
     /// "Put [objects] into their owners' graveyards" (CR 400.3), from wherever they are, by no
     /// keyword action: one put there from exile was not destroyed, sacrificed, milled or discarded.
     PutIntoGraveyard(Objects),
-    /// "Return [cards] to the battlefield under their owners' control", from whatever zone each is
-    /// in ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)): "If an effect
-    /// instructs a player to put an object onto the battlefield, that object enters the battlefield
-    /// under that player's control unless the effect states otherwise." Each enters untapped as a
-    /// new object (CR 400.7).
+    /// "Return [cards] to the battlefield under their owners' control":
+    /// [`super::build::return_to_battlefield`].
     ReturnToBattlefield(Objects),
-    /// [`PutOnto`]: "return [objects] to the battlefield under your control", tapped or not,
-    /// remembered by the ability's source or not. An instant or sorcery card stays where it
-    /// is ([CR 400.4a](https://yawgatog.com/resources/magic-rules/#R4004a)): "If an instant
-    /// or sorcery card would enter the battlefield, it remains in its previous zone."
+    /// [`PutOnto`]: [`super::build::put_onto_battlefield`].
     PutOntoBattlefield(&'static PutOnto),
+    /// "Return [an Aura or Equipment card] to the battlefield attached to [a host]":
+    /// [`super::build::put_onto_attached`].
+    PutOntoAttached {
+        put: &'static PutOnto,
+        host: &'static Filter,
+    },
     /// "Return [cards] to the battlefield transformed" ([`super::build::return_transformed`]),
     /// under their owners' control unless `under` names a player (see CR 110.2a), each with
     /// `counters` on it as it enters ([`super::build::return_transformed_with`]).

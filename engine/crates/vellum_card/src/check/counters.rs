@@ -23,7 +23,7 @@ pub(super) const fn placed_by(face: &Face, effect: &Effect) -> Checked {
             counters: Some((kind, _)),
             ..
         } => return placed(face, *kind),
-        Effect::PutOntoBattlefield(put) => put.counters,
+        Effect::PutOntoBattlefield(put) | Effect::PutOntoAttached { put, .. } => put.counters,
         Effect::CreateTokens { arrival, .. } => arrival.counters,
         Effect::CreateCopies { arrival, .. } => arrival.counters,
         _ => return Ok(()),

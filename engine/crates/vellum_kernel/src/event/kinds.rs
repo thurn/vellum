@@ -191,6 +191,11 @@ vellum_card::bit_kinds! {
         PutIntoExile = 43,
         /// A door of a Room becoming unlocked ([`crate::event::Event::DoorChanged`]).
         DoorUnlocked = 44,
+        /// An Aura or Equipment becoming attached to a permanent: the rules match it as an effect
+        /// attaches it or as it enters attached
+        /// ([`crate::event::MatchedEvent::BecomesAttached`]), only in a game whose cards listen
+        /// to it.
+        BecomesAttached = 45,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

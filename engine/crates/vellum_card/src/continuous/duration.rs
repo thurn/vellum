@@ -2,6 +2,7 @@
 //! [`SourceBound`], what a duration bound to its source asks of that source.
 
 use crate::CounterKind;
+use crate::effect::Objects;
 
 /// How long a continuous effect from a resolving spell or ability lasts, as the card says it
 /// ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)): "A continuous effect
@@ -78,6 +79,16 @@ pub enum Duration {
     ///
     /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
     WhileAffectedHas(CounterKind),
+    /// "For as long as that Aura is attached to it": it lasts while the one attachment these
+    /// objects name, [`Objects::Carried`] of a "becomes attached" trigger or [`Objects::This`],
+    /// stays attached to the permanent the effect is on, whoever controls either ([CR 611.2b]):
+    /// "If the “for as long as” duration never starts, the effect does nothing." One that ended
+    /// never starts again, even if the attachment moves back. Only an [`crate::Effect::Modify`]
+    /// that changes control and an [`crate::Effect::BecomeCopy`] take it. Eriette, the Beguiler;
+    /// Assimilation Aegis.
+    ///
+    /// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+    WhileAttachedToIt(&'static Objects),
 }
 
 /// What a [`Duration::WhileSource`] asks of the source, besides staying on the battlefield.
