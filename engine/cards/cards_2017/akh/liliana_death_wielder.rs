@@ -33,3 +33,72 @@ pub static CARD: CardDef = Printed::LilianaDeathWielder
         ))),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const LILIANA: &str = Card::LilianaDeathWielder;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The -3 takes three loyalty and destroys the creature with the counter, which
+        // can regenerate.
+        Scenario::new("Liliana's -3 destroys a creature with a -1/-1 counter")
+            .permanents(
+                P0,
+                &[Permanent::new(LILIANA).counters(CounterKind::Loyalty, 5)],
+            )
+            .permanents(
+                P1,
+                &[Permanent::new(Prop::GreenCreature).counters(CounterKind::MinusOne, 1)],
+            )
+            .battlefield(P1, &[Card::Plains])
+            .hand(P1, &[Prop::Regeneration])
+            .actions(&[
+                ME.activates(LILIANA, 1),
+                ME.targets(Prop::GreenCreature),
+                ME.passes(),
+                THEM.casts(Prop::Regeneration),
+                THEM.targets(Prop::GreenCreature),
+                Resolve,
+                Resolve,
+                THEM.controls(Prop::GreenCreature, 1),
+                ME.has_loyalty(LILIANA, 2),
+            ]),
+        Scenario::new("Liliana's -3 needs a creature with a -1/-1 counter")
+            .permanents(
+                P0,
+                &[Permanent::new(LILIANA).counters(CounterKind::Loyalty, 5)],
+            )
+            .permanents(
+                P1,
+                &[
+                    Permanent::new(Prop::GreenCreature).counters(CounterKind::MinusOne, 1),
+                    Permanent::new(Prop::Vanilla),
+                ],
+            )
+            .actions(&[
+                ME.activates(LILIANA, 1),
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
+                THEM.controls(Prop::Vanilla, 1),
+                ME.has_loyalty(LILIANA, 2),
+            ]),
+        // Only creature cards in your own graveyard come back.
+        Scenario::new("Liliana's -10 returns your creature cards only")
+            .permanents(
+                P0,
+                &[Permanent::new(LILIANA).counters(CounterKind::Loyalty, 10)],
+            )
+            .graveyard(P0, &[Prop::GreenCreature, Prop::Artifact])
+            .graveyard(P1, &[Prop::Vanilla])
+            .actions(&[
+                ME.activates(LILIANA, 2),
+                Resolve,
+                ME.controls(Prop::GreenCreature, 1),
+                ME.has(Zone::Graveyard, Prop::Artifact, 1),
+                THEM.has(Zone::Graveyard, Prop::Vanilla, 1),
+            ]),
+    ];
+}

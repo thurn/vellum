@@ -50,3 +50,30 @@ pub static CARD: CardDef = Printed::VivienOfTheArkbow
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const VIVIEN: &str = Card::VivienOfTheArkbow;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Your creature deals the damage, so its lifelink gains you life.
+        Scenario::new("Vivien's -3 has your creature deal the damage")
+            .permanents(
+                P0,
+                &[Permanent::new(VIVIEN).counters(CounterKind::Loyalty, 5)],
+            )
+            .battlefield(P0, &[Card::ChildOfNight])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.activates(VIVIEN, 1),
+                ME.targets(Card::ChildOfNight),
+                ME.targets(Prop::GreenCreature),
+                Resolve,
+                ME.life(22),
+                THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
+                ME.controls(Card::ChildOfNight, 1),
+            ]),
+    ];
+}
