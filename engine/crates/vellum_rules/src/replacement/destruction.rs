@@ -156,10 +156,12 @@ fn regenerate_any<L: Layout>(
         (permanents.slots()).filter(|slot| s.permanent_at(slot).is_some_and(|p| s.is_shielded(p)));
     // In battlefield order, never slot order: the taps' events are seen in this order.
     let mut left = s.permanents_in(shielded);
-    while let Some(permanent) = s.next_permanent(&mut left) {
-        regenerate(s, t, sink, permanent)?;
-    }
-    Ok(shielded)
+    event::as_one_event(s, t, sink, |s, sink| {
+        while let Some(permanent) = s.next_permanent(&mut left) {
+            regenerate(s, t, sink, permanent)?;
+        }
+        Ok(shielded)
+    })
 }
 
 /// Uses up a shield on `permanent` in place of destroying it (see [CR 701.19a]): "The next time
@@ -181,5 +183,5 @@ pub(super) fn regenerate<L: Layout>(
     if o.is_attacking() || o.is_blocking() {
         s.remove_from_combat(permanent);
     }
-    event::set_tapped(s, t, sink, permanent, true)
+    event::tap_together(s, t, sink, permanent)
 }

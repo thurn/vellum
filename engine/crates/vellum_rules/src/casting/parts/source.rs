@@ -86,7 +86,7 @@ pub(super) fn pay_with_source<L: Layout>(
     let source = top(s).object().expect("an activated ability's source");
     match action {
         CostAction::Tap => match s.permanent(source) {
-            Some(permanent) => event::set_tapped(s, t, sink, permanent, true),
+            Some(permanent) => event::tap_together(s, t, sink, permanent),
             None => Ok(()),
         },
         // {Q} (see CR 107.6): through the untap that every other untap takes, so what triggers
@@ -218,7 +218,7 @@ pub(super) fn pay_with_granter<L: Layout>(
     };
     if action == CostAction::Tap {
         return match s.permanent(granter) {
-            Some(permanent) => event::set_tapped(s, t, sink, permanent, true),
+            Some(permanent) => event::tap_together(s, t, sink, permanent),
             None => Ok(()),
         };
     }

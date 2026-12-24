@@ -199,4 +199,14 @@ impl Trigger {
         )
         .whose(whose)
     }
+
+    /// "Whenever one or more [creatures] are dealt excess noncombat damage"
+    /// ([`TriggerEvent::DealtExcessNoncombatDamage`]), as on Magmatic Galleon.
+    pub const fn dealt_excess_noncombat_damage(creatures: Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::DealtExcessNoncombatDamage,
+            Subject::A(creatures),
+        )
+        .batched()
+    }
 }

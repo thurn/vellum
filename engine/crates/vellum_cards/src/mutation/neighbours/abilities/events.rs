@@ -68,7 +68,12 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::EntersOrTransformsInto => Event::Transforms,
         Event::Transforms => Event::EntersOrTransformsInto,
         // A permanent sacrificed becomes one that died however it did.
-        Event::Leaves | Event::BecomesTarget | Event::Attacks | Event::Sacrifices => Event::Dies,
+        // Creatures that die together are the nearest to those dealt excess damage together.
+        Event::Leaves
+        | Event::BecomesTarget
+        | Event::Attacks
+        | Event::Sacrifices
+        | Event::DealtExcessNoncombatDamage => Event::Dies,
         // Blocking instead, attacking whether blocked or not, or attacking without another matcher.
         Event::Blocks { what: None }
         | Event::AttacksAndIsntBlocked | Event::AttacksWithOther(_) => Event::Attacks,
@@ -89,6 +94,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::AttacksWith(_) | Event::AbilityTriggers { .. } => {
             Event::PlayerAttacks(vellum_card::Declared::ANY)
         }
+        // Entering together, as becoming tapped together.
+        Event::BecomesTapped if trigger.batched => Event::Enters,
         // Turned sideways, or upright again.
         Event::BecomesTapped => Event::BecomesUntapped,
         Event::BecomesUntapped => Event::BecomesTapped,

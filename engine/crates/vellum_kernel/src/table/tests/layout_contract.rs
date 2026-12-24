@@ -47,7 +47,7 @@ fn layout_contract() {
     assert_eq!(size_of::<TriggerInfo<Small>>(), 6);
     // Firebending's flag lives in a restriction bit of the existing entry.
     assert_eq!(size_of::<crate::mana_memory::RememberedMana<Small>>(), 4);
-    assert_eq!(size_of::<State<Small>>(), 20_696);
+    assert_eq!(size_of::<State<Small>>(), 20_736);
     // An activated ability's paid object fits in the stack item's padding.
     assert_eq!(size_of::<crate::state::StackEntry<Small>>(), 52);
     seats();
@@ -103,6 +103,8 @@ fn numbers() {
         (EventKind::ControlChanged, 42),
         (EventKind::DoorUnlocked, 44),
         (EventKind::BecomesAttached, 45),
+        (EventKind::TappedTogether, 46),
+        (EventKind::ExcessDamage, 47),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");

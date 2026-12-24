@@ -271,7 +271,7 @@ pub(super) fn pay_with<L: Layout>(
 ) -> Result<(), Full> {
     match action {
         CostAction::Tap => match s.permanent_at(slot) {
-            Some(permanent) => event::set_tapped(s, t, sink, permanent, true),
+            Some(permanent) => event::tap_together(s, t, sink, permanent),
             None => Ok(()),
         },
         CostAction::Untap

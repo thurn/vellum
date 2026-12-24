@@ -125,8 +125,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     {
         return Err(Unmatched::CastNumber);
     }
-    let classified = match ClassifiedTrigger::classify(trigger.event) {
-        Ok(ClassifiedTrigger::Discard) if trigger.batched => ClassifiedTrigger::DiscardBatch,
+    let classified = match ClassifiedTrigger::of(trigger) {
         Ok(classified) => classified,
         // Miracle's triggered ability waits for no event: the draw that reveals the card from
         // its owner's hand makes it trigger (see CR 702.94a), so no object listens for it.
@@ -162,8 +161,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             About::Either,
             trigger.batched || matches!(trigger.subject, Subject::Carried(_)),
         ),
+        // The permanents tapped, or the creatures dealt excess damage, any player's.
+        ClassifiedTrigger::TappedTogether | ClassifiedTrigger::ExcessDamage
         // The cards put into exile together, whoever owns them.
-        ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers)
+        | ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers)
         | ClassifiedTrigger::PutIntoExile { .. } => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks)
         | ClassifiedTrigger::Block
@@ -478,6 +479,8 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::DiscardBatch
         | EventKind::ControlChanged
         | EventKind::BecomesAttached
+        | EventKind::TappedTogether
+        | EventKind::ExcessDamage
         | EventKind::Played => Err(Unmatched::Delayed),
     }
 }
@@ -724,6 +727,8 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::TappedForMana
             | EventKind::ControlChanged
             | EventKind::BecomesAttached
+            | EventKind::TappedTogether
+            | EventKind::ExcessDamage
             | EventKind::Played),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),

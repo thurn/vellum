@@ -456,7 +456,19 @@ pub enum TriggerEvent {
     /// controller. Fallowsage's and Magda, Brazen Outlaw's.
     ///
     /// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
+    ///
+    /// [`Trigger::batched`], it is "whenever one or more [subject] become tapped": once for all
+    /// that become tapped together, by a declaration of attackers, one instruction or the
+    /// payment of one cost.
     BecomesTapped,
+    /// "Whenever one or more [subject] are dealt excess noncombat damage", always
+    /// [`Trigger::batched`]: once for all the damage one instruction deals. Excess damage is
+    /// what goes past lethal damage ([CR 120.10]): "If those sources together dealt an amount of
+    /// damage to a creature greater than lethal damage, excess damage equal to the difference
+    /// was dealt to that creature." Magmatic Galleon's.
+    ///
+    /// [CR 120.10]: https://yawgatog.com/resources/magic-rules/#R12010
+    DealtExcessNoncombatDamage,
     /// "Whenever [subject] becomes untapped": a permanent the subject accepts turns from
     /// sideways to upright, in its controller's untap step or by an effect, never by entering
     /// the battlefield untapped (CR 603.2e). A stun counter removed instead of untapping

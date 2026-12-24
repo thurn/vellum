@@ -547,6 +547,7 @@ pub(super) fn finish<L: Layout>(
     c: Casting<L>,
 ) -> Result<(), Full> {
     s.settle_question();
+    s.end_event();
     if !c.resolving() {
         s.give_priority(c.player);
     }

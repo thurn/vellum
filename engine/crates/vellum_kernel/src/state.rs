@@ -314,6 +314,9 @@ pub struct State<L: Layout = Small> {
     /// The turns each player began beyond those the turn order gives them
     /// ([`crate::turn::begun`]).
     pub(crate) turns_begun: crate::turn::begun::TurnsBegun<L>,
+    /// The "one or more" abilities that already triggered on the event in progress
+    /// ([`crate::fired_together`]).
+    pub(crate) fired_together: crate::fired_together::FiredTogether<L>,
     /// Slots whose stack multiplicity is greater than 1 (ZST in `Small`).
     pub(crate) stacked: L::StackedMask,
     /// Who was dealt into the game and who has left it ([`State::players`]; ZST in `Small`).
@@ -324,7 +327,7 @@ pub struct State<L: Layout = Small> {
 
 // Large-only fields occupy no space in Small.
 const _: () = {
-    assert!(size_of::<State<Small>>() == 20_696);
+    assert!(size_of::<State<Small>>() == 20_736);
     assert!(size_of::<<Small as Layout>::Outer>() == 0);
     assert!(size_of::<<Small as Layout>::SubgameTurns>() == 0);
     assert!(size_of::<<Small as Layout>::Seating>() == 0);

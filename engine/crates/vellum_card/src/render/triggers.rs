@@ -133,6 +133,7 @@ impl Ctx {
             | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::BecomesTapped
+            | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::BecomesUntapped
             | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::IsDealtDamage {
@@ -467,6 +468,7 @@ impl Ctx {
             | TriggerEvent::Transforms
             | TriggerEvent::EntersOrTransformsInto
             | TriggerEvent::BecomesMonstrous
+            | TriggerEvent::DealtExcessNoncombatDamage
             | TriggerEvent::BecomesBlocked { by: Some(_) }
             | TriggerEvent::BlocksOrBecomesBlocked { .. }
             | TriggerEvent::IsDealtDamage {
@@ -592,6 +594,10 @@ impl Ctx {
                 verb
             }
             TriggerEvent::Mutates => "mutates".to_owned(),
+            TriggerEvent::DealtExcessNoncombatDamage => {
+                "are dealt excess noncombat damage".to_owned()
+            }
+            TriggerEvent::BecomesTapped if trigger.batched => "become tapped".to_owned(),
             TriggerEvent::BecomesTapped => "becomes tapped".to_owned(),
             TriggerEvent::BecomesAttached {
                 to,

@@ -295,6 +295,7 @@ fn resolve_linear<L: Layout>(
                 // same time, they cause separate life gain events"), so an ability that
                 // triggers on being dealt damage or on gaining life triggers once per copy.
                 || t.listens_anywhere().hears(EventKind::DealtDamage)
+                || t.listens_anywhere().hears(EventKind::ExcessDamage)
                 || t.listens_anywhere().hears(EventKind::LifeGained)
             {
                 return Ok(BatchOutcome::PeelOne);

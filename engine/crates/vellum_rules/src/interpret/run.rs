@@ -6,6 +6,7 @@
 
 use vellum_card::{Amount, ChosenKind, Effect, Objects, Players};
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::fired_together::FiredTogether;
 use vellum_kernel::reference::Permanents;
 
 use crate::PlayerSet;
@@ -296,12 +297,33 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         if together {
             self.game.sink.together();
         }
+        // What an instruction does at once is one event to an ability that says "one or more".
+        self.game.state.end_event();
         let outcome = self.instruction(effect);
+        self.game.state.end_event();
         if together {
             self.game.sink.apart();
         }
         self.registers.outcome = outcome?;
         Ok(())
+    }
+
+    /// Has the event in progress go on through what each player does of `effect`, if it is one
+    /// action they take at the same time (see CR 101.4) and the game has an ability that asks.
+    /// Returns what [`Run::release_event`] takes.
+    fn hold_event(&mut self, effect: &'static Effect) -> Option<bool> {
+        let heard = self.game.table.listens_anywhere();
+        (heard.intersects(FiredTogether::<L>::KINDS)
+            && (matches!(effect, Effect::Tap(_)) || at_once(effect)))
+        .then(|| self.game.state.hold_event(true))
+    }
+
+    /// Ends what [`Run::hold_event`] began.
+    fn release_event(&mut self, held: Option<bool>) {
+        if let Some(outer) = held {
+            self.game.state.hold_event(outer);
+            self.game.state.end_event();
+        }
     }
 
     /// Keeps the excess damage an instruction dealt to each permanent for the instructions after
@@ -394,7 +416,9 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         if together {
             self.game.sink.together();
         }
+        let held = self.hold_event(effect);
         let done = self.each_player_in_turn(players, starting_with_you, effect);
+        self.release_event(held);
         if together {
             self.game.sink.apart();
         }
@@ -440,7 +464,9 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         if together {
             self.game.sink.together();
         }
+        let held = self.hold_event(consequence);
         let done = self.apply_unless(before, chosen, suffered, unpaid, consequence);
+        self.release_event(held);
         if together {
             self.game.sink.apart();
         }

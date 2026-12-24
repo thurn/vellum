@@ -186,6 +186,11 @@ pub enum ClassifiedTrigger {
     /// A permanent becomes tapped ([`TriggerEvent::BecomesTapped`]), classified from a tap by
     /// [`crate::event::Event::matched_secondary`].
     Tapped,
+    /// "One or more" permanents become tapped: [`TriggerEvent::BecomesTapped`], batched.
+    TappedTogether,
+    /// Creatures are dealt excess noncombat damage
+    /// ([`TriggerEvent::DealtExcessNoncombatDamage`]).
+    ExcessDamage,
     /// A permanent becomes untapped ([`TriggerEvent::BecomesUntapped`]).
     Untapped,
     /// A player sacrifices a permanent ([`TriggerEvent::Sacrifices`]), matched as the permanent
@@ -328,6 +333,7 @@ impl ClassifiedTrigger {
             TriggerEvent::IsDealtDamage { to, combat } => Self::DealtDamage { to, combat },
             TriggerEvent::Exploits => Self::Exploits,
             TriggerEvent::BecomesTapped => Self::Tapped,
+            TriggerEvent::DealtExcessNoncombatDamage => Self::ExcessDamage,
             TriggerEvent::BecomesUntapped => Self::Untapped,
             TriggerEvent::Sacrifices => Self::Sacrificed,
             TriggerEvent::CommitsCrime => Self::Crime,
@@ -354,6 +360,17 @@ impl ClassifiedTrigger {
                 no_greater_mana_value,
             },
         })
+    }
+
+    /// [`ClassifiedTrigger::classify`] of a trigger's event, told apart by whether it says "one
+    /// or more", where that is another kind of event.
+    #[inline]
+    pub const fn of(trigger: &vellum_card::Trigger) -> Result<Self, EventlessTrigger> {
+        match Self::classify(trigger.event) {
+            Ok(Self::Discard) if trigger.batched => Ok(Self::DiscardBatch),
+            Ok(Self::Tapped) if trigger.batched => Ok(Self::TappedTogether),
+            classified => classified,
+        }
     }
 
     /// The [`EventKind`] this classified trigger is indexed under.
@@ -390,6 +407,8 @@ impl ClassifiedTrigger {
             Self::DealtDamage { .. } => EventKind::DealtDamage,
             Self::Exploits | Self::Sacrificed => EventKind::Sacrificed,
             Self::Tapped => EventKind::Tapped,
+            Self::TappedTogether => EventKind::TappedTogether,
+            Self::ExcessDamage => EventKind::ExcessDamage,
             Self::Untapped => EventKind::Untapped,
             Self::Crime => EventKind::Crime,
             Self::RingTempted => EventKind::RingTempted,

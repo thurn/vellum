@@ -395,6 +395,7 @@ impl<L: Layout> State<L> {
             player_counters: PlayerCounters::default(),
             player_marks: crate::player_marks::PlayerMarks::default(),
             turns_begun: crate::turn::begun::TurnsBegun::default(),
+            fired_together: crate::fired_together::FiredTogether::default(),
             elsewhere: Default::default(),
             grants: Grants::default(),
             sideboard_taken: crate::sideboard::Taken::default(),

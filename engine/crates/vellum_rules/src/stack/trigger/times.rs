@@ -72,6 +72,8 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::CountersRemoved { .. }
         | MatchedEvent::DealtDamage { .. }
         | MatchedEvent::Tapped { .. }
+        | MatchedEvent::TappedTogether { .. }
+        | MatchedEvent::ExcessDamage { .. }
         | MatchedEvent::Untapped { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::PlayerLost { .. }
@@ -421,6 +423,8 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Unblocked { .. }
         | MatchedEvent::CountersRemoved { .. }
         | MatchedEvent::Tapped { .. }
+        | MatchedEvent::TappedTogether { .. }
+        | MatchedEvent::ExcessDamage { .. }
         | MatchedEvent::Untapped { .. }
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::PlayerLost { .. }

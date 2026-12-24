@@ -36,10 +36,8 @@ pub(super) fn fires<L: Layout>(
     e: &MatchedEvent<L>,
     words: Option<Words>,
 ) -> Result<Option<TriggerInfo<L>>, Full> {
-    let classified = match ClassifiedTrigger::classify(trigger.event) {
-        Ok(ClassifiedTrigger::Discard) if trigger.batched => ClassifiedTrigger::DiscardBatch,
-        Ok(classified) => classified,
-        Err(_) => return Ok(None),
+    let Ok(classified) = ClassifiedTrigger::of(trigger) else {
+        return Ok(None);
     };
     // An "enters or transforms into" ability is indexed under entries and also matched
     // against a transform.
@@ -475,6 +473,10 @@ pub(super) fn fires<L: Layout>(
         MatchedEvent::Tapped { object } | MatchedEvent::Untapped { object } => {
             permanents::turned(&subject, &classified, e, object, words)
         }
+        // One of the permanents that the trigger is about together, so it names none of them.
+        MatchedEvent::TappedTogether { object } | MatchedEvent::ExcessDamage { object } => subject
+            .matches(object, words)
+            .then(|| info(None, you, L::Count::ZERO)),
         MatchedEvent::BecomesAttached { attachment, host } => {
             permanents::became_attached(&subject, &classified, attachment, host, words)
         }

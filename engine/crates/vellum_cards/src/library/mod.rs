@@ -90,6 +90,7 @@ pub mod modified;
 pub mod mounted;
 pub mod multiplayer;
 pub mod odd_costs;
+pub mod one_event;
 pub mod one_object;
 pub mod own_costs;
 pub mod paid;
@@ -204,6 +205,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     delayed_triggers::BY_CARD,
     trigger_clauses::BY_CARD,
     trigger_events::BY_CARD,
+    one_event::BY_CARD,
     designations::BY_CARD,
     devotion::BY_CARD,
     do_once::BY_CARD,

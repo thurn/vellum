@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "Whenever one or more creatures your opponents control are dealt excess
+  noncombat damage" missed the damage that a source with deathtouch and another
+  source deal to one creature together: 1 from Typhoid Rats and 2 from Balduvian
+  Bears to a creature with toughness 4 made no Treasure. Each source's part was
+  compared with lethal damage by itself. `excess::Shared` now adds up what the
+  sources of one instruction deal. No type can say that two parts are one event.
+  Guard: the rules-library scenario "deathtouch makes the damage another source
+  deals with it excess".
+
 - A look at the top cards of a library for a card "of the chosen type" never
   found one: Icon of Ancestry with Bear chosen offered nothing with Grizzly
   Bears among the three cards. The dig applied its filter to the cards directly,

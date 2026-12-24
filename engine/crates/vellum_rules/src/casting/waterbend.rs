@@ -467,7 +467,7 @@ fn tap<L: Layout>(
 ) -> Result<(), Full> {
     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
     match s.permanent_at(slot) {
-        Some(permanent) => event::set_tapped(s, t, sink, permanent, true),
+        Some(permanent) => event::tap_together(s, t, sink, permanent),
         None => Ok(()),
     }
 }

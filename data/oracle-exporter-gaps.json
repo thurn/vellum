@@ -2574,5 +2574,11 @@
     "card": "Aclazotz, Deepest Betrayal",
     "scenario": "generated 55: attack a player with less life",
     "gap": "XMage asks each opponent for a card to discard even with none or one in hand, where Vellum asks nothing, so the exporter queues no answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Deeproot Pilgrimage",
+    "scenario": "two Merfolk tapped for mana one after the other make two tokens",
+    "gap": "The exporter activates mana abilities before it casts the spell they pay for. The two abilities that trigger as the Merfolk become tapped are then on the stack, and XMage does not let an artifact spell be cast. Vellum and Forge activate them while the spell is being cast."
   }
 ]

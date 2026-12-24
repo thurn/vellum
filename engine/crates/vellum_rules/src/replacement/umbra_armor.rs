@@ -23,7 +23,7 @@ use crate::continuous::rule_change;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::Sink;
+use crate::replacement::event::{self, Sink};
 use crate::state::{CounterKind, State};
 use crate::table::{Capability, GameTable};
 
@@ -72,34 +72,38 @@ pub(super) fn destroyed<L: Layout>(
     let (mut saved, mut auras) = (Bitboard::EMPTY, Bitboard::EMPTY);
     // In battlefield order, never slot order: the events are seen in this order.
     let mut left = permanents;
-    while let Some(permanent) = s.next_permanent(&mut left) {
-        let slot = permanent.slot();
-        let options = replacements(s, t, permanent, cause)?;
-        let applied = match *options.as_slice() {
-            [] => continue,
-            [only] => only,
-            [first, ..] => {
-                let chosen =
-                    (options.iter().copied()).find(|&option| chosen.contains(named(option, slot)));
-                if let Some(option) = chosen {
-                    option
-                } else {
-                    let d = question(s, slot, options);
-                    let c = super::answer(s, sink, &d)?;
-                    d.candidates.option(c).unwrap_or(first)
+    // The permanents regenerated become tapped together.
+    event::as_one_event(s, t, sink, |s, sink| {
+        while let Some(permanent) = s.next_permanent(&mut left) {
+            let slot = permanent.slot();
+            let options = replacements(s, t, permanent, cause)?;
+            let applied = match *options.as_slice() {
+                [] => continue,
+                [only] => only,
+                [first, ..] => {
+                    let chosen = (options.iter().copied())
+                        .find(|&option| chosen.contains(named(option, slot)));
+                    if let Some(option) = chosen {
+                        option
+                    } else {
+                        let d = question(s, slot, options);
+                        let c = super::answer(s, sink, &d)?;
+                        d.candidates.option(c).unwrap_or(first)
+                    }
                 }
+            };
+            saved.insert(slot);
+            if applied == Opt::Done {
+                regenerate(s, t, sink, permanent)?;
+            } else if applied == Opt::Object(slot) {
+                remove_shield_counter(s, t, sink, permanent)?;
+            } else {
+                s.remove_damage(permanent);
+                auras.insert(named(applied, slot));
             }
-        };
-        saved.insert(slot);
-        if applied == Opt::Done {
-            regenerate(s, t, sink, permanent)?;
-        } else if applied == Opt::Object(slot) {
-            remove_shield_counter(s, t, sink, permanent)?;
-        } else {
-            s.remove_damage(permanent);
-            auras.insert(named(applied, slot));
         }
-    }
+        Ok(())
+    })?;
     let auras = (auras & !proposed)
         .filter(|aura| !(s.derived(aura).keywords).contains(Keywords::INDESTRUCTIBLE));
     let mut destroyed_now = proposed & !saved;
