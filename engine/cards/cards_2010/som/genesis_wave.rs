@@ -15,6 +15,7 @@ static PERMANENTS: Choose = Choose {
     up_to: true,
     filter: Filter::All(&[Filter::Types(Types::PERMANENT), mana_value_at_most_x()]),
     to: PutTo::Battlefield { tapped: false },
+    different: None,
 };
 
 pub static CARD: CardDef = Printed::GenesisWave

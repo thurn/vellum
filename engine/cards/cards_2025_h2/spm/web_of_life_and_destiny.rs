@@ -8,7 +8,7 @@
 //! a creature card from among them onto the battlefield. Put the rest on the bottom of your library
 //! in a random order.
 // End of the generated card header.
-// Provisional (proof, sampled): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::WebOfLifeAndDestiny
                     up_to: true,
                     filter: Filter::Types(Types::CREATURE),
                     to: PutTo::Battlefield { tapped: false },
+                    different: None,
                 },
                 LibraryRest::Bottom(LibraryOrder::Random),
             ),

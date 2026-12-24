@@ -212,6 +212,9 @@ impl Scope<'_> {
                     | Recipients::Both(_, Objects::All { filter, .. }),
                 ..
             } if filter.needs_a_resolution() => Err(Malformed::ShieldFilter),
+            Effect::AddCounterOfChoice { kinds, .. } if kinds.len() < 2 => {
+                Err(Malformed::NoCounters)
+            }
             Effect::AddCountersUpTo { most: 0, .. }
             | Effect::EntersWithAdditional {
                 count: Amount::Fixed(0),
@@ -559,6 +562,7 @@ impl Scope<'_> {
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
+            | Effect::AddCounterOfChoice { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }

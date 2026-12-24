@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::RakshasasBargain
             up_to: false,
             filter: Filter::Any,
             to: PutTo::Hand { reveal: false },
+            different: None,
         },
         LibraryRest::Graveyard,
     ))])

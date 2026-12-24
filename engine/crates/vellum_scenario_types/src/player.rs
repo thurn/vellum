@@ -204,6 +204,13 @@ impl Player {
         self.answers(DecisionKind::Mode, Pick::Number { n: kind as u64 })
     }
 
+    /// Puts a counter of `kind`, where an instruction offers several kinds
+    /// ([`vellum_card::Purpose::AddCounterKind`]). The engine offers them as numbers in
+    /// [`CounterKind::ALL`] order.
+    pub const fn chooses_counter(self, kind: CounterKind) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Number { n: kind as u64 })
+    }
+
     /// Chooses the anchor word `word` as a permanent enters ([`vellum_card::Purpose::Anchor`]).
     pub const fn chooses_anchor(self, word: &'static str) -> Action {
         self.answers(DecisionKind::Mode, Pick::Named { name: word })

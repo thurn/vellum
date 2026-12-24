@@ -674,6 +674,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
+        | Effect::AddCounterOfChoice { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }

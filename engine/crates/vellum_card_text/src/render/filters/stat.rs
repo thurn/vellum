@@ -128,6 +128,7 @@ fn number_phrase(cmp: Comparison, n: &str) -> String {
         Comparison::Equal => n.to_owned(),
         Comparison::MoreThan => format!("greater than {n}"),
         Comparison::LessThan => format!("less than {n}"),
+        Comparison::Prime => "a prime number".to_owned(),
     }
 }
 
@@ -140,5 +141,6 @@ fn amount_phrase(cmp: Comparison, amount: &str) -> String {
         Comparison::Equal => format!("equal to {amount}"),
         Comparison::MoreThan => format!("greater than {amount}"),
         Comparison::LessThan => format!("less than {amount}"),
+        Comparison::Prime => "a prime number".to_owned(),
     }
 }

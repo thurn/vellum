@@ -23,6 +23,7 @@ pub static CARD: CardDef = Printed::CommuneWithBeavers
                 Filter::Types(Types::LAND),
             ]),
             to: PutTo::Hand { reveal: true },
+            different: None,
         },
         LibraryRest::Bottom(LibraryOrder::Any),
     ))])

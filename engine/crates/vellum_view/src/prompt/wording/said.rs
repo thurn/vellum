@@ -219,6 +219,12 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_remove_counter_kind_subtitle(),
                 ..Said::default()
             },
+            // Composed: the kind of counter an effect puts, chosen as it resolves.
+            Purpose::AddCounterKind => Said {
+                title: Msg::prompt_modes_title(1),
+                subtitle: Msg::prompt_add_counter_kind_subtitle(),
+                ..Said::default()
+            },
             // Composed: the keyword an effect gives, chosen as it resolves. The options name it.
             Purpose::ChooseKeyword => Said {
                 title: Msg::prompt_modes_title(1),

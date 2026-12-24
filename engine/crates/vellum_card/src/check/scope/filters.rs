@@ -98,7 +98,9 @@ impl Scope<'_> {
                 value: value @ StatValue::Amount(amount),
                 ..
             } => match cmp {
-                Comparison::Equal | Comparison::MoreThan => Err(Malformed::StatValue(*value)),
+                Comparison::Equal | Comparison::MoreThan | Comparison::Prime => {
+                    Err(Malformed::StatValue(*value))
+                }
                 Comparison::AtMost | Comparison::AtLeast | Comparison::LessThan => {
                     self.amount(amount)
                 }

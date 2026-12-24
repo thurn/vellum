@@ -45,6 +45,7 @@ fn only_a_look_turns_cards_face_down() {
             up_to: false,
             filter: Filter::Any,
             to: CLOAKED,
+            different: None,
         }),
         LibraryOrder::Random,
     ))];

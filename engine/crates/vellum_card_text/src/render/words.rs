@@ -541,6 +541,7 @@ pub(super) fn how_many(comparison: Comparison, n: u8) -> String {
         Comparison::Equal => format!("exactly {word}"),
         Comparison::MoreThan => format!("more than {word}"),
         Comparison::LessThan => format!("fewer than {word}"),
+        Comparison::Prime => "a prime number of".to_owned(),
     }
 }
 

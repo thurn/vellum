@@ -187,7 +187,7 @@ def dig(code: Node, build: Build) -> str:
         )
     choose = (
         f"&Choose {{ count: {count}, up_to: {str(up_to).lower()}, filter: {card}, "
-        f"to: {to} }}"
+        f"to: {to}, different: None }}"
     )
     if look is None:
         return f"dig_looking(you(), {look_amount}, Taken::Choose({choose}), {rest})"

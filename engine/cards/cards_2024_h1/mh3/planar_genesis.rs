@@ -15,6 +15,7 @@ static LAND: Choose = Choose {
     up_to: true,
     filter: Filter::Types(Types::LAND),
     to: PutTo::Battlefield { tapped: true },
+    different: None,
 };
 static ONE: Choose = Choose::into_hand(1);
 

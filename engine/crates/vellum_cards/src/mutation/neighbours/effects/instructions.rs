@@ -471,6 +471,21 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::MayPay { .. } => {
             counters::player_counters(*effect, &mut add);
         }
+        Effect::AddCounterOfChoice {
+            objects: which,
+            kinds,
+        } => {
+            let build = |objects, kinds| Effect::AddCounterOfChoice { objects, kinds };
+            objects_of(which, |which| build(which, kinds), &mut add);
+            // Each offered kind in turn is another one.
+            for (at, &kind) in kinds.iter().enumerate() {
+                for (name, other) in counters(kind) {
+                    let mut offered = kinds.to_vec();
+                    offered[at] = other;
+                    add(Kind::PlacedCounter, name, build(which, offered.leak()));
+                }
+            }
+        }
         Effect::AddCounters {
             objects: which,
             kind,

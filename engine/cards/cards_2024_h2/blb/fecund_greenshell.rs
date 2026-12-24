@@ -41,6 +41,7 @@ static TOP_CARD: Choose = Choose {
         only: Types::LAND,
         your_turn: false,
     },
+    different: None,
 };
 
 pub static CARD: CardDef = Printed::FecundGreenshell

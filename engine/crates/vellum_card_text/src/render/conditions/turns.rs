@@ -18,6 +18,6 @@ pub(super) const fn invert_comparison(comparison: Comparison) -> Option<Comparis
         Comparison::MoreThan => Comparison::AtMost,
         Comparison::AtMost => Comparison::MoreThan,
         Comparison::LessThan => Comparison::AtLeast,
-        Comparison::Equal => return None,
+        Comparison::Equal | Comparison::Prime => return None,
     })
 }

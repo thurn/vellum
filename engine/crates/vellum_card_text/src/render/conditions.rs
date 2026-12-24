@@ -464,6 +464,9 @@ impl Ctx {
             let nth = super::words::ordinal(n);
             return format!("this is the {nth} time this ability has resolved this turn");
         }
+        if comparison == Comparison::Prime {
+            return self.prime(left);
+        }
         if let Some(said) = self.compare_this_way(left, comparison, right) {
             return said;
         }
@@ -532,6 +535,7 @@ impl Ctx {
                 Comparison::MoreThan | Comparison::AtLeast => "more",
                 Comparison::LessThan | Comparison::AtMost => "fewer",
                 Comparison::Equal => "as many",
+                Comparison::Prime => unreachable!("worded above"),
             };
             let word = if comparison == Comparison::Equal {
                 "as"
@@ -557,8 +561,17 @@ impl Ctx {
             Comparison::Equal => "equal to",
             Comparison::MoreThan => "greater than",
             Comparison::LessThan => "less than",
+            Comparison::Prime => unreachable!("worded above"),
         };
         format!("{left} is {relation} {right}")
+    }
+
+    /// "You control a prime number of lands": the right amount says nothing.
+    fn prime(&mut self, left: Amount) -> String {
+        match self.holding(left) {
+            Some((verb, noun)) => format!("you {verb} a prime number of {noun}"),
+            None => format!("{} is a prime number", self.amount(left)),
+        }
     }
 
     /// Common phrasings when comparing an amount against a fixed number.
@@ -716,7 +729,8 @@ impl Ctx {
                     Comparison::AtMost
                     | Comparison::Equal
                     | Comparison::MoreThan
-                    | Comparison::LessThan => "no".to_owned(),
+                    | Comparison::LessThan
+                    | Comparison::Prime => "no".to_owned(),
                 };
                 Some(format!("{much} mana was spent to cast {subject}"))
             }

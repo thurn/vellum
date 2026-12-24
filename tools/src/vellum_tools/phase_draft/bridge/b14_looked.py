@@ -58,7 +58,7 @@ def dig_effect(look: str, take: str, rest: str) -> str:
 def choose(count: str, up_to: bool, card: str, to: str) -> str:
     return (
         f"&Choose {{ count: {count}, up_to: {str(up_to).lower()}, filter: {card}, "
-        f"to: {to} }}"
+        f"to: {to}, different: None }}"
     )
 
 

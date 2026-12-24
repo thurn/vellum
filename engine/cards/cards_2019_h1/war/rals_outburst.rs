@@ -5,7 +5,7 @@
 //! Ral's Outburst deals 3 damage to any target. Look at the top two cards of your library. Put one
 //! of them into your hand and the other into your graveyard.
 // End of the generated card header.
-// Provisional (unread e06a27c75943, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -22,6 +22,7 @@ pub static CARD: CardDef = Printed::RalsOutburst
                     up_to: false,
                     filter: Filter::Any,
                     to: PutTo::Hand { reveal: false },
+                    different: None,
                 },
                 LibraryRest::Graveyard,
             ),

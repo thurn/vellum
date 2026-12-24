@@ -30,7 +30,7 @@ from . import (
     xmage_modes,
     xmage_piles,
 )
-from .xmage_choices import choose_keyword, choose_player, color_choice
+from .xmage_choices import choose_player, color_choice, named_choice
 from .xmage_optional import (
     forced_to_discard_next,
     granted_hand_put,
@@ -169,8 +169,7 @@ def queue_answer(
             raise Unsupported(f"{n} counters: outside XMage's integer range")
         exporter.emit(f'setChoice({who}, "X={n}");')
         return
-    if action.get("purpose", p.purpose) == "choose-keyword":
-        choose_keyword(exporter, who, cast(int, pick["n"]))
+    if named_choice(exporter, who, action.get("purpose", p.purpose), pick):
         return
     if action.get("purpose", p.purpose) == "forage":
         # XMage's DoIfCostPaid asks `chooseUse` whether to forage. Its ForageCost asks which

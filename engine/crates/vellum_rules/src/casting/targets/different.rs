@@ -26,7 +26,7 @@ use super::TargetSet;
 /// in that group have a name in common." So an object with no name differs from none.
 ///
 /// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
-fn differ<L: Layout>(
+pub(crate) fn differ<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     quality: Quality,

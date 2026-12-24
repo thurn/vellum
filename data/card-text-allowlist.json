@@ -1601,5 +1601,22 @@
     "extra": [
       "another"
     ]
+  },
+  "Rip, Spawn Hunter": {
+    "reason": "wording",
+    "note": "\"Reveal the top X cards, where X is its power\" is printed as \"the top its power cards\", and \"put any number of\" as \"you may put any number of\", which may take none either way.",
+    "missing": [],
+    "extra": [
+      "may",
+      "you"
+    ]
+  },
+  "Zimone, All-Questioning": {
+    "reason": "wording",
+    "note": "\"That many\" is the number of lands its controller controls, so the renderer says a +1/+1 counter for each land you control.",
+    "missing": [
+      "many"
+    ],
+    "extra": []
   }
 }

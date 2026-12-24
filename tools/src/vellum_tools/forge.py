@@ -48,6 +48,7 @@ from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counte
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices
 from .keyword_bits import CHOSEN_KEYWORDS
+from .xmage_choices import counter_kind_name
 from .casting_facts import FACE_DOWN_KEYWORDS
 from .card_facts import (
     as_their_own,
@@ -354,6 +355,8 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             answer_kind = "DivideDamage"
         elif purpose == "distribute-counters":
             answer_kind = "DistributeCounters"
+        elif purpose == "add-counter-kind":
+            pick = {"pick": "Named", "name": counter_kind_name(cast(int, pick["n"]))}
         elif purpose == "choose-keyword":
             pick = {
                 "pick": "Named",

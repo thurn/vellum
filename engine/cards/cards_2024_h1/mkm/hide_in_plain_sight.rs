@@ -19,6 +19,7 @@ pub static CARD: CardDef = Printed::HideInPlainSight
             up_to: false,
             filter: Filter::Any,
             to: PutTo::BattlefieldFaceDown(FaceDownWay::Cloak),
+            different: None,
         }),
         LibraryOrder::Random,
     ))])

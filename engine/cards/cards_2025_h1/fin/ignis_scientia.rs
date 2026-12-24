@@ -23,6 +23,7 @@ pub static CARD: CardDef = Printed::IgnisScientia
                 up_to: true,
                 filter: Filter::Types(Types::LAND),
                 to: PutTo::Battlefield { tapped: true },
+                different: None,
             },
             LibraryRest::Bottom(LibraryOrder::Random),
         )),

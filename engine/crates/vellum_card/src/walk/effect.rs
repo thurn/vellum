@@ -130,6 +130,7 @@ impl Effect {
                 | Effect::BecomeCopy { .. }
                 | Effect::Mutate(_)
                 | Effect::AddCounters { .. }
+                | Effect::AddCounterOfChoice { .. }
                 | Effect::Earthbend { .. }
                 | Effect::AddPlayerCounters { .. }
                 | Effect::DistributeCounters { .. }
@@ -364,6 +365,8 @@ impl Effect {
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)
             | Effect::EndTurn
+            // Several kinds, each of which `walk` visits.
+            | Effect::AddCounterOfChoice { .. }
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
@@ -379,6 +382,11 @@ impl Effect {
         }
         for (_, amount) in self.arrival_counters() {
             amount.walk(visit);
+        }
+        if let &Effect::AddCounterOfChoice { kinds, .. } = self {
+            for &kind in kinds {
+                visit(Node::PlacedCounter(kind));
+            }
         }
         let operands = self.operands();
         for players in [operands.players, operands.others].into_iter().flatten() {

@@ -5,7 +5,7 @@
 //! Look at the top four cards of your library. Put one of them into your hand and the rest into
 //! your graveyard. You gain 3 life.
 // End of the generated card header.
-// Provisional (unread d6a52f633460, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -19,6 +19,7 @@ pub static CARD: CardDef = Printed::CommuneWithEvil
                 up_to: false,
                 filter: Filter::Any,
                 to: PutTo::Hand { reveal: false },
+                different: None,
             },
             LibraryRest::Graveyard,
         ),

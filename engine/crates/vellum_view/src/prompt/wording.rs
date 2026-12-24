@@ -51,6 +51,7 @@
 
 use vellum_engine::card::Purpose;
 use vellum_engine::state::CounterKind;
+use vellum_engine::{Layout, Opt, UnsignedNumber};
 use vellum_messages::Msg;
 
 mod chooser;
@@ -134,6 +135,25 @@ pub fn learn_option(option: u8) -> Msg {
         Purpose::LEARN_REDRAW => Msg::prompt_learn_redraw(),
         _ => Msg::prompt_learn_nothing(),
     }
+}
+
+/// The label of an option that names a kind of counter by its place in [`CounterKind::ALL`]: the
+/// kind to remove ([`Purpose::RemoveCounterKind`], "+1/+1 counter") or the kind to put
+/// ([`Purpose::AddCounterKind`], "Flying"). `None` for any other option.
+pub(crate) fn counter_kind_option<L: Layout>(purpose: Purpose, option: Opt<L>) -> Option<Msg> {
+    let (Purpose::RemoveCounterKind | Purpose::AddCounterKind, Opt::Number(n)) = (purpose, option)
+    else {
+        return None;
+    };
+    let kind = CounterKind::ALL.get(usize::from(UnsignedNumber::to_u8_saturating(n)))?;
+    let name = kind.name();
+    if purpose == Purpose::RemoveCounterKind {
+        return Some(Msg::prompt_remove_counter_kind_option(name));
+    }
+    let mut letters = name.chars();
+    let first = letters.next().map(char::to_uppercase).into_iter().flatten();
+    let capitalized: String = first.chain(letters).collect();
+    Some(Msg::prompt_add_counter_kind_option(capitalized))
 }
 
 /// The label of one choice of where to search, a [`Purpose::SearchZone`] option.

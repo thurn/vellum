@@ -103,7 +103,7 @@ fn mutated_search_leaf(filter: Filter) -> Option<Filter> {
                 Comparison::AtMost | Comparison::Equal => Comparison::MoreThan,
                 Comparison::MoreThan => Comparison::AtMost,
                 Comparison::AtLeast => Comparison::LessThan,
-                Comparison::LessThan => Comparison::AtLeast,
+                Comparison::LessThan | Comparison::Prime => Comparison::AtLeast,
             };
             Some(Filter::Stat {
                 stat,

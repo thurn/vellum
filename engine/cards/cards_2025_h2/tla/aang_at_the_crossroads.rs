@@ -18,7 +18,7 @@
 //! creature with haste that's still a land. Put two +1/+1 counters on it. When it dies or is
 //! exiled, return it to the battlefield tapped.)
 // End of the generated card header.
-// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -37,6 +37,7 @@ pub static CARD: CardDef = card_with_shape(
                         up_to: true,
                         filter: Filter::All(&[creature(), mana_value_at_most(4)]),
                         to: PutTo::Battlefield { tapped: false },
+                        different: None,
                     },
                     LibraryRest::Bottom(LibraryOrder::Random),
                 )),

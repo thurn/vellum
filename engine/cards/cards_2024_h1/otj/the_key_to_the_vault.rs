@@ -17,6 +17,7 @@ const EXILE_A_NONLAND: Choose = Choose {
     up_to: true,
     filter: nonland(),
     to: PutTo::Exile,
+    different: None,
 };
 
 pub static CARD: CardDef = Printed::TheKeyToTheVault

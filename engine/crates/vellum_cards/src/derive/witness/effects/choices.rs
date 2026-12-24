@@ -50,6 +50,7 @@ fn card_matches_filter(card: &CardDef, filter: Filter) -> bool {
                 Comparison::Equal => mv == target,
                 Comparison::LessThan => mv < target,
                 Comparison::MoreThan => mv > target,
+                Comparison::Prime => Comparison::Prime.holds(mv.into(), 0),
             }
         }
         Filter::Not(inner) => !card_matches_filter(card, *inner),

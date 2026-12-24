@@ -34,7 +34,9 @@ impl Ctx {
         let than = match comparison {
             Comparison::AtLeast => "greater",
             Comparison::AtMost => "less",
-            Comparison::Equal | Comparison::MoreThan | Comparison::LessThan => return None,
+            Comparison::Equal | Comparison::MoreThan | Comparison::LessThan | Comparison::Prime => {
+                return None;
+            }
         };
         let spec = self.targets.get(target.index()).copied()?;
         if moved != objects || spec.kind != TargetKind::Permanent || spec.several() {

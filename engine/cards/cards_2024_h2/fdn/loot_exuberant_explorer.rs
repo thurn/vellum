@@ -37,6 +37,7 @@ pub static CARD: CardDef = Printed::LootExuberantExplorer
                 up_to: true,
                 filter: CHEAP_CREATURE,
                 to: PutTo::Battlefield { tapped: false },
+                different: None,
             },
             LibraryRest::Bottom(LibraryOrder::Random),
         )),

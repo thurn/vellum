@@ -398,6 +398,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 except,
                 duration,
             } => continuous::become_copy_instruction(self, objects, of, except, duration)?,
+            Effect::AddCounterOfChoice { objects, kinds } => {
+                counters::any::add_of_choice_instruction(self, objects, kinds)?
+            }
             Effect::AddCounters {
                 objects,
                 kind,

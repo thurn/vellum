@@ -6,7 +6,7 @@
 //! When this creature exploits a creature, look at the top four cards of your library. Put one of
 //! them into your hand and the rest into your graveyard.
 // End of the generated card header.
-// Provisional (unread 4f3f1d7471d8, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -29,6 +29,7 @@ pub static CARD: CardDef = Printed::GurmagDrowner
                 up_to: false,
                 filter: Filter::Any,
                 to: PutTo::Hand { reveal: false },
+                different: None,
             },
             LibraryRest::Graveyard,
         )),

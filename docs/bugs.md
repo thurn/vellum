@@ -6804,6 +6804,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules/src/game/life.rs`). Guard:
   `every_trigger_of_a_batch_is_a_life_gain_event` in
   `engine/crates/vellum_rules_tests/tests/all/batched_triggers/events_apart.rs`.
+
 - An activated ability could cost no mana although the reduction says "This
   effect can't reduce the mana in that cost to less than one mana." (Power
   Artifact, Agatha of the Vile Cauldron). The reduction was fixed as the

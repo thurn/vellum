@@ -5,7 +5,7 @@
 //! Look at the top seven cards of your library. Put two of them into your hand and the rest into
 //! your graveyard.
 // End of the generated card header.
-// Provisional (unread 3427e2cad87b, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::AncestralMemories
             up_to: false,
             filter: Filter::Any,
             to: PutTo::Hand { reveal: false },
+            different: None,
         },
         LibraryRest::Graveyard,
     ))])

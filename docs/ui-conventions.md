@@ -2431,6 +2431,10 @@ recordings do not show them.
   a player whose deck fulfills a sideboard card's companion condition gets the
   sideboard catalog titled Choose Companion, listing each card they may reveal.
   Done reveals none. Arena reveals a companion without asking.
+- **Choosing a counter to put.** An ability that puts one counter of a kind the
+  player chooses, as "put a flying, lifelink, or +1/+1 counter on it", opens the
+  choose-one chooser as it resolves, with one option per kind, each the kind's
+  name. The heading is Choose One. The composed instruction is Put a counter.
 - **Choosing a counter to remove.** Removing a counter whose kind the player
   chooses opens the choose-one chooser with one option per counter kind on the
   permanent, shown with its counter badge, and Done when the removal is 'up to'.

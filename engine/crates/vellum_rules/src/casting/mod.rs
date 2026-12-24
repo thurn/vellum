@@ -51,7 +51,7 @@ pub mod start;
 mod steps;
 mod strive;
 mod targeted;
-mod targets;
+pub(crate) mod targets;
 mod timing;
 mod waterbend;
 mod x_from_cost;

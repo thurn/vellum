@@ -3,7 +3,9 @@
 //!
 //! Implements: none. Uses the zone mutators and the library's ordering.
 
-use vellum_card::{Choose, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Types, prompt};
+use vellum_card::{
+    Choose, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Quality, Types, prompt,
+};
 use vellum_kernel::effects::LayerChange;
 use vellum_kernel::store::Duration;
 
@@ -11,6 +13,7 @@ use super::{may_take_from_look, order_on_top, put_into, put_on_bottom_in_random_
 use crate::actions::{manifest, reveal};
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose, Stop};
+use crate::casting::targets::different::differ;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -154,7 +157,9 @@ pub(super) fn choose_from_look<L: Layout>(
             .most(most)
             .places(to, prompt::Place::None);
         resolution.described_by(choose.filter, |resolution| {
-            if choose.count == 1 {
+            if let Some(quality) = choose.different {
+                pick_different(game, resolution, player, eligible, most, quality, look)
+            } else if choose.count == 1 {
                 let slot = choices::may_pick(game, resolution, player, eligible, look)?;
                 Ok(slot.map_or(Bitboard::EMPTY, Bitboard::single))
             } else {
@@ -389,4 +394,34 @@ pub(crate) fn put_rest<L: Layout>(
         LibraryRest::Shuffled => crate::actions::shuffle::shuffle(game, player)?,
     }
     Ok(())
+}
+
+/// Picks up to `most` of `eligible`, one at a time, no two with the same `quality`: "any number
+/// of creature and/or Vehicle cards with different powers". A card that has the value of one
+/// already picked is no longer offered
+/// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "The player can't
+/// choose an option that's illegal or impossible".
+#[cold]
+#[inline(never)]
+fn pick_different<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    eligible: Bitboard<L::Slot>,
+    most: u16,
+    quality: Quality,
+    prompt: Prompt,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut taken = Bitboard::EMPTY;
+    let mut left = eligible;
+    while !left.is_empty() && taken.count() < u32::from(most) {
+        let Some(slot) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
+            break;
+        };
+        taken.insert(slot);
+        left.remove(slot);
+        let (state, table) = (&*game.state, game.table);
+        left = left.filter(|other| differ(state, table, quality, slot, other));
+    }
+    Ok(taken)
 }

@@ -2,7 +2,7 @@
 //! that name it ([`Choose`] for a look, [`Revealed`] for a reveal-until).
 
 use crate::characteristics::Types;
-use crate::effect::{FaceDownWay, LibraryRest};
+use crate::effect::{FaceDownWay, LibraryRest, Quality};
 use crate::filter::Filter;
 
 /// Where chosen cards go. Onto the battlefield, they enter under the control of the player
@@ -66,6 +66,13 @@ pub struct Choose {
     pub up_to: bool,
     pub filter: Filter,
     pub to: PutTo,
+    /// "With different [powers]": no two of the cards taken may have the same value of this
+    /// quality, as [`crate::TargetSpec::different`] says of targets. A card that has the value
+    /// of a card already chosen can't be chosen. A creature card and a Vehicle card each have
+    /// a power, and a "*" is what its characteristic-defining ability says in the library
+    /// ([CR 604.3](https://yawgatog.com/resources/magic-rules/#R6043)): "Characteristic-defining
+    /// abilities function in all zones." Only a choice of "up to" or "any number of" has it.
+    pub different: Option<Quality>,
 }
 
 impl PutTo {
@@ -88,6 +95,7 @@ impl Choose {
             up_to: false,
             filter: Filter::Any,
             to: PutTo::Hand { reveal: false },
+            different: None,
         }
     }
 
@@ -99,6 +107,7 @@ impl Choose {
             up_to: true,
             filter,
             to: PutTo::Hand { reveal: true },
+            different: None,
         }
     }
 

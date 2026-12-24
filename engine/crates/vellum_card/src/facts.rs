@@ -126,7 +126,8 @@ impl Effect {
     pub fn helps_target(&self, target: SpecIx) -> bool {
         let is_target = |objects: &Objects| *objects == Objects::Target(target);
         self.any(&|instruction| match instruction {
-            Effect::AddCounters {
+            Effect::AddCounterOfChoice { objects, .. }
+            | Effect::AddCounters {
                 objects,
                 kind: CounterKind::PlusOne,
                 ..

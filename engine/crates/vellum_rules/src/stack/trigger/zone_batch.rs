@@ -9,7 +9,7 @@ use vellum_kernel::stacks::TriggerBatch as _;
 use super::times::Caused;
 use super::{ability, graveyard, subject::MatchSubject, visit_kind};
 use crate::bitboard::Bitboard;
-use crate::card::{TriggerEvent, Words};
+use crate::card::{Ability, Node, Objects, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -45,6 +45,11 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
             let TriggerEvent::PutIntoGraveyard { from: origin } = trigger.event else {
                 return Ok(());
             };
+            // "Put them onto the battlefield" names every card of the batch that matched, not
+            // only the one that made the ability trigger.
+            let names_batch = names_the_batch(ability(t, &of));
+            let mut named = Bitboard::EMPTY;
+            let mut first_match = None;
             // One creature dying among the cards is enough to cause it, so in a game that asks,
             // the cards of those creatures are matched before the rest.
             let creatures_first = t.can(Capability::CreaturesDyingAgain);
@@ -81,6 +86,16 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                 let info = graveyard::arrival(s, object, &trigger.whose, &subject, || {
                     words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                 });
+                if names_batch {
+                    if let Some(info) = info {
+                        named.insert(slot);
+                        first_match.get_or_insert((info, words, caused));
+                    }
+                    if putter.is_some() {
+                        s.disown(slot);
+                    }
+                    continue;
+                }
                 let matched =
                     info.map(|info| queue_batched_zone_trigger(s, t, of, info, words, caused));
                 if putter.is_some() {
@@ -90,9 +105,37 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                     break;
                 }
             }
+            if let Some((info, words, caused)) = first_match {
+                // A group nothing comes to name, where the ability does not trigger after all,
+                // is forgotten at the next priority.
+                let info = s.carry(info, named)?;
+                queue_batched_zone_trigger(s, t, of, info, words, caused)?;
+            }
             Ok(())
         },
     )
+}
+
+/// Whether `ability` is a "one or more cards are put into a graveyard" trigger whose effect
+/// names those cards ([`Objects::TriggeredOn`]), as "put them onto the battlefield" does. Such
+/// an ability carries every card that matched, as a group, and one that has left the graveyard
+/// since stays where it is (see [CR 400.7]): "An object that moves from one zone to another
+/// becomes a new object with no memory of, or relation to, its previous existence."
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+#[cold]
+#[inline(never)]
+pub(crate) fn names_the_batch(ability: &Ability) -> bool {
+    let batched = ability.trigger().is_some_and(|trigger| {
+        trigger.batched && matches!(trigger.event, TriggerEvent::PutIntoGraveyard { .. })
+    });
+    let mut names = false;
+    if batched {
+        ability.walk(&mut |node| {
+            names |= matches!(node, Node::Objects(Objects::TriggeredOn));
+        });
+    }
+    names
 }
 
 /// Matches each "one or more permanents enter" ability against all the permanents one event put

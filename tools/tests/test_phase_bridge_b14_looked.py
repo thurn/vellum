@@ -49,7 +49,8 @@ def revealed(look: str, card: str, rest: str) -> str:
     return (
         f"Effect::Dig {{ player: you(), library: None, look: {look}, take: "
         f"Taken::ChooseRevealed(&Choose {{ count: u8::MAX, up_to: false, filter: {card}, "
-        "to: PutTo::Hand { reveal: false } }), top: 0, top_optional: false, "
+        "to: PutTo::Hand { reveal: false }, different: None }), "
+        "top: 0, top_optional: false, "
         f"rest: {rest} }}"
     )
 
@@ -90,7 +91,8 @@ def test_a_card_from_among_the_revealed_and_the_rest_in_the_graveyard() -> None:
     assert effects("Satyr Wayfinder") == (
         "Effect::Dig { player: you(), library: None, look: Amount::Fixed(4), take: "
         "Taken::ChooseRevealed(&Choose { count: 1, up_to: true, "
-        "filter: Filter::Types(Types::LAND), to: PutTo::Hand { reveal: false } }), "
+        "filter: Filter::Types(Types::LAND), to: PutTo::Hand { reveal: false }, "
+        "different: None }), "
         "top: 0, top_optional: false, rest: LibraryRest::Graveyard }",
     )
 

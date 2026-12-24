@@ -329,6 +329,7 @@ impl Effect {
             | Effect::ModifyByChoice(crate::effect::ByChoice { objects, .. })
             | Effect::ChangeText { objects, .. }
             | Effect::RemoveAllCounters(objects)
+            | Effect::AddCounterOfChoice { objects, .. }
             | Effect::DistributeCounters { objects, .. }
             | Effect::AddCountersUpTo { objects, .. }
             | Effect::DoubleCounters { objects, .. } => Operands::of_objects(objects),
