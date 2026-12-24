@@ -441,209 +441,6 @@
    }
   ]
  },
- "clockwork hydra": {
-  "abilities": [
-   {
-    "condition": null,
-    "cost": {
-     "type": "Tap"
-    },
-    "description": "{T}: Put a +1/+1 counter on ~.",
-    "duration": null,
-    "effect": {
-     "count": {
-      "type": "Fixed",
-      "value": 1
-     },
-     "counter_type": "P1P1",
-     "target": {
-      "type": "SelfRef"
-     },
-     "type": "PutCounter"
-    },
-    "forward_result": false,
-    "kind": "Activated",
-    "optional": false,
-    "optional_targeting": false,
-    "sub_ability": null,
-    "target_prompt": null
-   }
-  ],
-  "card_type": {
-   "core_types": [
-    "Artifact",
-    "Creature"
-   ],
-   "subtypes": [
-    "Hydra"
-   ],
-   "supertypes": []
-  },
-  "color_override": null,
-  "defense": null,
-  "flavor_name": null,
-  "keywords": [],
-  "legalities": {
-   "commander": "legal",
-   "duel": "legal",
-   "legacy": "legal",
-   "modern": "legal",
-   "oathbreaker": "legal",
-   "vintage": "legal"
-  },
-  "loyalty": null,
-  "mana_cost": {
-   "generic": 5,
-   "shards": [],
-   "type": "Cost"
-  },
-  "metadata": {
-   "source_printing_ids": [
-    "babba9f7-86e4-4e11-9fb8-acd50fbd8031",
-    "c4a3bc8e-9f8e-4038-b026-9f8770ee6099"
-   ]
-  },
-  "name": "Clockwork Hydra",
-  "non_ability_text": null,
-  "oracle_text": "This creature enters with four +1/+1 counters on it.\nWhenever this creature attacks or blocks, remove a +1/+1 counter from it. If you do, it deals 1 damage to any target.\n{T}: Put a +1/+1 counter on this creature.",
-  "power": {
-   "type": "Fixed",
-   "value": 0
-  },
-  "printings": [
-   "DDF",
-   "J22",
-   "TSP",
-   "TSR"
-  ],
-  "rarities": [
-   "uncommon"
-  ],
-  "replacements": [
-   {
-    "condition": null,
-    "description": "~ enters with four +1/+1 counters on it.",
-    "destination_zone": "Battlefield",
-    "event": "Moved",
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 4
-      },
-      "counter_type": "P1P1",
-      "target": {
-       "type": "SelfRef"
-      },
-      "type": "PutCounter"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "sub_ability": null,
-     "target_prompt": null
-    },
-    "mode": {
-     "type": "Mandatory"
-    },
-    "valid_card": {
-     "type": "SelfRef"
-    }
-   }
-  ],
-  "rulings": [
-   {
-    "date": "2021-03-19",
-    "text": "If Clockwork Hydra leaves the battlefield while its trigger is on the stack, you can't remove a +1/+1 counter from it, so it won't deal damage."
-   },
-   {
-    "date": "2021-03-19",
-    "text": "If the chosen target is an illegal target by the time Clockwork Hydra's triggered ability tries to resolve, the ability doesn't resolve. You don't remove a counter from Clockwork Hydra."
-   }
-  ],
-  "scryfall_oracle_id": "6fd37ff3-e75d-459a-8717-8f6a9865fb32",
-  "static_abilities": [],
-  "toughness": {
-   "type": "Fixed",
-   "value": 0
-  },
-  "triggers": [
-   {
-    "batched": false,
-    "condition": null,
-    "constraint": null,
-    "damage_kind": "Any",
-    "description": "Whenever ~ attacks or blocks, remove a +1/+1 counter from it. If you do, it deals 1 damage to any target.",
-    "destination": null,
-    "execute": {
-     "condition": null,
-     "cost": null,
-     "description": null,
-     "duration": null,
-     "effect": {
-      "count": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "counter_type": "P1P1",
-      "target": {
-       "type": "SelfRef"
-      },
-      "type": "RemoveCounter"
-     },
-     "forward_result": false,
-     "kind": "Spell",
-     "optional": false,
-     "optional_targeting": false,
-     "sub_ability": {
-      "condition": {
-       "signal": "OptionalEffectPerformed",
-       "type": "EffectOutcome"
-      },
-      "cost": null,
-      "description": null,
-      "duration": null,
-      "effect": {
-       "amount": {
-        "type": "Fixed",
-        "value": 1
-       },
-       "target": {
-        "type": "Any"
-       },
-       "type": "DealDamage"
-      },
-      "forward_result": false,
-      "kind": "Spell",
-      "optional": false,
-      "optional_targeting": false,
-      "sub_ability": null,
-      "sub_link": "SequentialSibling",
-      "target_prompt": null
-     },
-     "target_prompt": null
-    },
-    "mode": "AttacksOrBlocks",
-    "optional": false,
-    "origin": null,
-    "phase": null,
-    "secondary": false,
-    "trigger_zones": [
-     "Battlefield"
-    ],
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "valid_source": null,
-    "valid_target": null
-   }
-  ]
- },
  "daghatar the adamant": {
   "abilities": [
    {
@@ -1852,6 +1649,155 @@
     ],
     "valid_card": {
      "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "karstoderm": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "a5eb80d9-b737-4b7e-9041-b50f488c1113"
+   ]
+  },
+  "name": "Karstoderm",
+  "non_ability_text": null,
+  "oracle_text": "This creature enters with five +1/+1 counters on it.\nWhenever an artifact enters, remove a +1/+1 counter from this creature.",
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "printings": [
+   "DST",
+   "PLST"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [
+   {
+    "condition": null,
+    "description": "~ enters with five +1/+1 counters on it.",
+    "destination_zone": "Battlefield",
+    "event": "Moved",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 5
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    }
+   }
+  ],
+  "scryfall_oracle_id": "6025ce2f-d527-457c-866c-cb5c119d0bf4",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever an artifact enters, remove a +1/+1 counter from ~.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "RemoveCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Artifact"
+     ]
     },
     "valid_source": null,
     "valid_target": null

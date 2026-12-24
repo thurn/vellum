@@ -19,15 +19,13 @@ module replaces and calls for the shapes they read.
 from __future__ import annotations
 
 import re
-from typing import cast
-
 from ..amounts import amount
 from ..build import Build, Target
 from ..cost_words import phrases
 from ..costs import CHOSEN_USE
 from ..effects import affected, targeted, unsupported
 from ..effects_players import permanents_of
-from ..node import Json, Node, Unsupported, fixed, number, tag
+from ..node import Node, Unsupported, fixed, number, tag
 from ..registry import CONDITIONS, COSTS, EFFECTS, PROPERTIES
 from ..targets import filter_of, take_another, target
 from . import b1_any_counter
@@ -375,7 +373,7 @@ def had_counters(node: Node, build: Build) -> str:
 
 def counters_at_least(node: Node, build: Build) -> str:
     """`CountersGE` of one counter of a named kind, or what `b1_any_counter` reads."""
-    original = cast(Json, dict(node.fields))
+    original = dict(node.fields)
     kind = node.fields.get("counter_type")
     if isinstance(kind, str) and kind in counter_variants():
         name = re.escape(printed(kind))
