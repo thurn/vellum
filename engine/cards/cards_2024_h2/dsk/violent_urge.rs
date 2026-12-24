@@ -6,6 +6,7 @@
 //! Delirium — If there are four or more card types among cards in your graveyard, that creature
 //! gains double strike until end of turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

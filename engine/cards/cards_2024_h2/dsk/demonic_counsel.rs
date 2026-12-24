@@ -6,6 +6,7 @@
 //! Delirium — If there are four or more card types among cards in your graveyard, instead search
 //! your library for any card, put it into your hand, then shuffle.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

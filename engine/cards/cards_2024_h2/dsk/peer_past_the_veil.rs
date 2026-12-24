@@ -5,6 +5,7 @@
 //! Discard your hand. Then draw X cards, where X is the number of card types among cards in your
 //! graveyard.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

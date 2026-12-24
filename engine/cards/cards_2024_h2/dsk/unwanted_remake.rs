@@ -7,6 +7,7 @@
 //! into their graveyard. If it's a creature card, it can be turned face up any time for its mana
 //! cost.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

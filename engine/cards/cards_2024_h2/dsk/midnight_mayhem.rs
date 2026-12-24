@@ -6,6 +6,7 @@
 //! haste until end of turn. (A creature with menace can't be blocked except by two or more
 //! creatures.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Midnight Mayhem

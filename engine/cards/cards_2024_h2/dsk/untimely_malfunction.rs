@@ -51,9 +51,8 @@ pub mod scenarios {
             .library(P0, &[Card::Island])
             .library(P1, &[Card::Plains])
             .actions(&[
+                // The only legal mode and its only target are chosen for the player.
                 ME.casts(MALFUNCTION),
-                ME.picks_mode(0),
-                ME.picks(Prop::Artifact),
                 Resolve,
                 THEM.has(Zone::Graveyard, Prop::Artifact, 1),
                 ME.has(Zone::Graveyard, MALFUNCTION, 1),

@@ -4,6 +4,7 @@
 //!
 //! Winter's Intervention deals 2 damage to target creature. You gain 2 life.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

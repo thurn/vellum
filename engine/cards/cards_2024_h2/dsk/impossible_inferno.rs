@@ -6,6 +6,7 @@
 //! Delirium — If there are four or more card types among cards in your graveyard, exile the top
 //! card of your library. You may play it until the end of your next turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
