@@ -31,8 +31,10 @@ use super::others::{ActivationRows, activation_rows, granted, has_others, has_ot
 use super::resources::{ability_payable, player_resources_payable};
 use super::spent_by_cost;
 use super::{Failure, Situation, split_second};
-use crate::card::Measure;
+use crate::card::{ManaCost, Measure};
 
+mod phyrexian;
+pub(super) use phyrexian::activation_life as phyrexian_activation_life;
 mod untapped;
 use untapped::{can_untap, granter_payable, spent_with_granter};
 
@@ -206,8 +208,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return Some(Failure::Timing);
     }
     // Check the mana before finding targets.
-    let paid = activation_mana_payable(s, t, now, slot, ability, a, a.least_x().into())
-        || (t.can(Capability::Phyrexian) && phyrexian_payable(s, t, player, slot, a));
+    let paid = activation_payable(s, t, now, slot, ability, a, a.least_x().into());
     if !paid {
         return Some(Failure::Mana);
     }
@@ -281,7 +282,7 @@ fn some_x_has_targets<L: Layout, const TARGETS: bool>(
         resources_cover_x(s, t, player, a.cost(), x)
             && (x == least
                 || a.cost().mana.x == 0
-                || activation_mana_payable(s, t, now, slot, ability, a, x))
+                || activation_payable(s, t, now, slot, ability, a, x))
     };
     let probe = CastProbe::new();
     (targets.boundaries(least).into_iter()).any(|x| {
@@ -344,6 +345,23 @@ fn limit_allows<L: Layout>(
         })
 }
 
+/// Whether the player can pay the mana cost of `a` with `x` as its X, some of its symbols with life
+/// where they may.
+#[inline]
+fn activation_payable<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+    x: u64,
+) -> bool {
+    activation_mana_payable(s, t, now, slot, ability, a, x)
+        || (t.can(Capability::Phyrexian)
+            && phyrexian::least_symbols(s, t, now, slot, ability, a, x).is_some())
+}
+
 /// Whether the activation can fund its mana with `x` as its X, and any part paid in place of
 /// generic mana.
 #[inline]
@@ -356,10 +374,28 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     a: &Ability,
     x: u64,
 ) -> bool {
-    let player = now.player;
-    let Ok(cost) = super::super::costs::activation_mana_at(s, t, player, slot, a, x, 0) else {
+    let Ok(cost) = super::super::costs::activation_mana_at(s, t, now.player, slot, a, x, 0) else {
         return false;
     };
+    activation_pays(s, t, now, slot, ability, a, cost, x, 0)
+}
+
+/// Whether the player can pay `cost`, what is left of the mana cost of `a` with `x` as its X once
+/// `paid_life` life is paid for symbols of it.
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn activation_pays<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+    cost: ManaCost,
+    x: u64,
+    paid_life: u16,
+) -> bool {
+    let player = now.player;
     // The activation's nonmana costs have already been checked. A zero mana cost needs
     // no source scan, even if some of its other costs consume potential mana sources.
     if cost.is_zero() {
@@ -373,7 +409,7 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let spent = spent_with_granter(s, t, slot, ability, a);
     // Only mana that a card remembers asks whether it pays for an equip ability.
     let equip = t.can(Capability::RemembersMana) && a.is_equip();
-    let life = owed::of_cost(t, a.cost(), x);
+    let life = owed::of_cost(t, a.cost(), x).saturating_add(paid_life);
     let paying = mana::Paying::activating(s, t, slot, equip)
         .owing(life)
         .activating_ability(a);
@@ -445,88 +481,6 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
             None => pays(spent),
         }
     })
-}
-
-/// Whether `player` can pay the mana cost of `a`, an ability of the object in `slot`, once some
-/// of its Phyrexian symbols, as many as their life allows, are paid with 2 life each (see
-/// CR 107.4f). The cost with all of them paid with mana was checked already
-/// ([`activation_mana_payable`]). The rest of the cost is checked against the player's mana
-/// alone: no card with Phyrexian mana in an ability's cost also pays part of that cost with
-/// objects or is under a rule about the colors an activation spends.
-#[cold]
-#[inline(never)]
-fn phyrexian_payable<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    a: &Ability,
-) -> bool {
-    phyrexian_symbols(s, t, player, slot, a).is_some()
-}
-
-/// The least number of Phyrexian symbols (at least 1) `player` must pay with 2 life each to
-/// pay the mana cost of `a` on `slot`, or `None` if no such life payment makes it payable.
-#[cold]
-#[inline(never)]
-fn phyrexian_symbols<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    a: &Ability,
-) -> Option<u8> {
-    let symbols = a.cost().mana.phyrexian();
-    let spent = spent_by_cost(slot, a);
-    (1..=mana::life_symbols(s, t, player, symbols)).find(|&life| {
-        let mana = super::super::costs::activation_mana_at;
-        let Ok(cost) = mana(s, t, player, slot, a, a.least_x().into(), life) else {
-            return false;
-        };
-        mana::payable(
-            s,
-            t,
-            player,
-            cost,
-            spent,
-            mana::Paying::NOTHING
-                .owing(
-                    owed::of_cost(t, a.cost(), a.least_x().into())
-                        .saturating_add(2 * u16::from(life)),
-                )
-                .activating_ability(a),
-        )
-        .unwrap_or(false)
-    })
-}
-
-/// The least life `player` must pay for Phyrexian symbols in the cost of activating `ability`
-/// on `slot` with the mana they have now (see CR 107.4f).
-#[cold]
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads an activated ability by its place on the face `activated` names"
-)]
-pub(super) fn phyrexian_activation_life<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-    ability: ObjectAbility,
-) -> u8 {
-    let Some((source, index)) = activated(s, t, slot, ability) else {
-        return 0;
-    };
-    let a = source.face(t).ability(index);
-    if a.cost().mana.phyrexian() == 0 {
-        return 0;
-    }
-    let now = Situation::<L, false>::of(player);
-    if activation_mana_payable(s, t, &now, slot, ability, a, a.least_x().into()) {
-        return 0;
-    }
-    phyrexian_symbols(s, t, player, slot, a).map_or(0, |symbols| 2 * symbols)
 }
 
 /// Whether activating `ability` of the object in `slot` now would do nothing, as its effect

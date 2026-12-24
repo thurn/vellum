@@ -9,7 +9,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Small};
 use crate::mana_memory::RememberedMana;
 use crate::object::ObjectRef;
-use crate::pending::{Casting, FaceUpPayment, OutletPaid, Pending};
+use crate::pending::{Casting, ColorForLife, FaceUpPayment, OutletPaid, Pending};
 
 /// The pending action before entering an explicit mana activation.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -23,6 +23,7 @@ pub enum ManaActionStart<L: Layout> {
     Companion(Seat, ManaCost),
     Attacking(ManaCost<L::Mana>),
     Unlocking(Seat, L::Slot, Door, ManaCost),
+    ColorForLife(ColorForLife<L>),
 }
 
 impl Copy for ManaActionStart<Small> {}
@@ -55,6 +56,7 @@ impl<L: Layout> ManaActionStart<L> {
                 door,
                 remaining,
             } => Self::Unlocking(player, slot, door, remaining),
+            &Pending::ColorForLife(paying) => Self::ColorForLife(paying),
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans
@@ -107,6 +109,7 @@ impl<L: Layout> ManaActionStart<L> {
             },
             &Self::Companion(player, remaining) => Pending::CompanionPayment { player, remaining },
             &Self::Attacking(remaining) => Pending::PayingToAttack { remaining },
+            &Self::ColorForLife(paying) => Pending::ColorForLife(paying),
             &Self::Unlocking(player, slot, door, remaining) => Pending::UnlockingDoor {
                 player,
                 slot,

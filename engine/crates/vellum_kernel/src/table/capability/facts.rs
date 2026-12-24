@@ -758,6 +758,9 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     found |= Capabilities::when(
         matches!(rule.what, Governed::GrantPayment { .. }),
         Capability::PaysWithObjects,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::LifeForMana(_)),
+        Capability::Phyrexian,
     );
     if let Governed::KeyedCost { keyword, cost, .. } = rule.what {
         found |= Capability::KeyedCostRule.bit();

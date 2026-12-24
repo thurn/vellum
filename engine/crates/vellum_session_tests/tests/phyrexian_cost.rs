@@ -6,7 +6,9 @@
 use crate::play;
 
 use play::Play;
-use vellum_cards::names::{DISMEMBER, MAHAMOTI_DJINN, SWAMP};
+use vellum_cards::names::{
+    DISMEMBER, DREAD_SHADE, KRRIK_SON_OF_YAWGMOTH, MAHAMOTI_DJINN, SWAMP, ZHAO_RUTHLESS_ADMIRAL,
+};
 use vellum_engine::TurnStep;
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_session::prompt::{ButtonId, Click};
@@ -88,4 +90,36 @@ fn a_symbol_switches_only_to_a_count_the_player_can_pay() {
     assert_eq!(play.prompt(), shown(1, "1 2", "{B/P}=life! {B/P}"));
     let both = shown(2, "1 2", "{B/P}=life {B/P}=life");
     assert_eq!(play.click(symbol(2)).as_deref(), Some(both.as_str()));
+}
+
+/// A rule that lets life pay for {B} makes a switch of each symbol with a black half, though
+/// none is Phyrexian: Dread Shade's three, and Zhao's two hybrid ones but not its {2}.
+#[test]
+fn a_rule_about_a_color_makes_a_switch_of_each_of_its_symbols() {
+    const SHADE: Scenario = Scenario::new("select cost under K'rrik")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[DREAD_SHADE, ZHAO_RUTHLESS_ADMIRAL])
+        .battlefield(P0, &[KRRIK_SON_OF_YAWGMOTH, SWAMP, SWAMP, SWAMP]);
+    let cast = |card| {
+        let mut play = Play::scenario(&SHADE);
+        let slot = play.named(card, ZoneName::Hand, Side::YOU)[0];
+        play.on(slot);
+        play
+    };
+    let shown = |value: u8, values: &str, cost: &str| {
+        format!(
+            "number phyrexian-cost: Select Cost\n\
+             number {value} of {values} cost {cost}\n\
+             confirm[Done]* cancel[Cancel]\n"
+        )
+    };
+    let mut play = cast(DREAD_SHADE);
+    assert_eq!(play.prompt(), shown(0, "0 1 2 3", "{B} {B} {B}"));
+    let one = shown(1, "0 1 2 3", "{B} {B}=life {B}");
+    assert_eq!(play.click(symbol(1)).as_deref(), Some(one.as_str()));
+
+    let mut play = cast(ZHAO_RUTHLESS_ADMIRAL);
+    let open = shown(1, "1 2", "{2} {B/R}=life! {B/R}");
+    assert_eq!(play.prompt(), open);
+    assert_eq!(play.click(symbol(0)).as_deref(), Some(open.as_str()));
 }

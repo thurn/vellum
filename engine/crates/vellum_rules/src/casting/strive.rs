@@ -12,16 +12,14 @@
 //! it, and a copy, which is not cast, pays nothing. Its mana value is its mana cost's, which
 //! the increase never changes (see CR 202.3).
 
-use crate::bitboard::Bitboard;
 use crate::card::{Face, ManaCost};
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::mana;
 use crate::state::{Casting, StackEntry, StackItem, State, Zone};
 use crate::table::GameTable;
 use vellum_card::{Governed, SpellCost};
 
-use super::costs::total_cost_with;
+use super::costs::{Payability, total_cost_with};
 
 /// The increase for each target beyond the first that `face`'s own strive ability makes, if it
 /// has one: a static ability that works on the stack (the load check keeps
@@ -81,10 +79,10 @@ pub(super) fn payable_most<L: Layout>(
     if increase(t.def(card).face(face)).is_none() {
         return Ok(most);
     }
-    let paying = super::owed::paying(s, t, c);
+    let payability = Payability::of(s, t, entry);
     for n in (least + 1..=most).rev() {
         let cost = total_cost_with(s, t, entry, c, n)?;
-        if mana::payable(s, t, c.player, cost, Bitboard::EMPTY, paying)? {
+        if payability.covers(s, t, c, entry, cost)? {
             return Ok(n);
         }
     }

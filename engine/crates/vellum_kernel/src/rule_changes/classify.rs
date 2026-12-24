@@ -78,6 +78,7 @@ impl RuleKind {
                 }
                 for_players(RuleKind::GrantPayment)
             }
+            (Governed::LifeForMana(_), When::AsUsual) => for_players(RuleKind::LifeForMana),
             // Only its controller activates a permanent's abilities (see CR 606.3), so the
             // change is asked of the permanent, and is for "you" or for nobody.
             (Governed::ActivateLoyaltyAbilities(Objects::This), When::AsInstant) => {
@@ -436,6 +437,7 @@ impl RuleKind {
                 | Governed::GrantWarp { .. }
                 | Governed::KeyedCost { .. }
                 | Governed::GrantPayment { .. }
+                | Governed::LifeForMana(_)
                 | Governed::Player(_)
                 | Governed::CounterAny
                 | Governed::PreventDamage { .. }

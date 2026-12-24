@@ -7,7 +7,7 @@ use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Tagged;
 use crate::scratch::Scratch;
-use crate::state::{ManaAction, ManaActionStart, Pending, State};
+use crate::state::{ColorForLife, ManaAction, ManaActionStart, Pending, State};
 use crate::table::GameTable;
 
 use super::{perform_priority, perform_unpaused, questions, resolve};
@@ -34,7 +34,10 @@ pub(super) fn start<L: Layout>(
         d.kind,
         DecisionKind::ManaPayment | DecisionKind::PaymentPlan
     ) && matches!(option, Some(Opt::Mana { .. } | Opt::Activate { .. })))
-        || matches!(pending, Pending::ManaPrice { .. })
+        || matches!(
+            pending,
+            Pending::ManaPrice { .. } | Pending::ColorForLife(ColorForLife::Price { .. })
+        )
         || matches!(pending, Pending::ManaColor { .. } | Pending::Outlet { .. })
         || matches!(pending, Pending::Casting(c) if matches!(c.step, crate::state::CastStep::Outlet { .. }))
     {

@@ -395,6 +395,13 @@ impl Ctx {
             Governed::GrantPayment { spells, keyword } => {
                 return self.granted_payment(spells, &who, keyword);
             }
+            // "For each {B} in a cost, you may pay 2 life rather than pay that mana."
+            Governed::LifeForMana(color) => {
+                let symbol = ["{W}", "{U}", "{B}", "{R}", "{G}", "{C}"][color.index()];
+                return format!(
+                    "for each {symbol} in a cost, {who} may pay 2 life rather than pay that mana"
+                );
+            }
             // "You can spend mana of any type to cast creature spells."
             Governed::SpendAnyTypeToCast(filter) => {
                 let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
@@ -561,6 +568,7 @@ impl Ctx {
             | Governed::GrantWarp { .. }
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
+            | Governed::LifeForMana(_)
             | Governed::Player(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)

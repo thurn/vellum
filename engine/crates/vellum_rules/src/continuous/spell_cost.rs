@@ -60,9 +60,11 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     };
     // "Mana of any type can be spent to cast those spells", of the total as it stands. A cost
     // whose Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana
-    // (see CR 107.4f).
+    // (see CR 107.4f), as does one in a game where life may pay for the symbols of a color
+    // (`casting::color_for_life`).
     if t.can_either(Capability::CastsExiled, Capability::AnyTypeMana)
         && cost.phyrexian() == 0
+        && !crate::casting::color_for_life::possible(t)
         && s.paid_with_any_type(s.object_ref(spell))
     {
         return Ok(cost.as_any_type());
@@ -104,9 +106,11 @@ pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
     };
     // "Mana of any type can be spent to cast those spells", of the total as it stands. A cost
     // whose Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana
-    // (see CR 107.4f).
+    // (see CR 107.4f), as does one in a game where life may pay for the symbols of a color
+    // (`casting::color_for_life`).
     if t.can_either(Capability::CastsExiled, Capability::AnyTypeMana)
         && cost.phyrexian() == 0
+        && !crate::casting::color_for_life::possible(t)
         && s.paid_with_any_type(s.object_ref(spell))
     {
         return Ok(cost.as_any_type());

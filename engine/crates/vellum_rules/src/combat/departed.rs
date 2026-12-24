@@ -10,7 +10,7 @@
 //! [CR 800.4j]: https://yawgatog.com/resources/magic-rules/#R8004j
 
 use super::attack_cost::attacking;
-use super::{attack_choices, attack_cost, attack_decision, block_decision, blocks_declared};
+use super::{attack_choices, attack_decision, block_decision, blocks_declared};
 use super::{blocking_player, can_declare_attackers, defenders};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -176,11 +176,10 @@ pub(crate) fn settle_payment<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    remaining: vellum_card::ManaCost<L::Mana>,
 ) -> Result<(), Full> {
     if attacking(s).is_empty() {
         s.settle_question();
-    } else if attack_cost::decision(s, t, sink, remaining)?.is_empty() {
+    } else if crate::engine::decision(s, t, sink)?.is_empty() {
         withdraw(s, attacking(s));
         s.settle_question();
     }

@@ -518,6 +518,7 @@ impl crate::RuleChange {
             | Governed::CastExiledWithThis { .. }
             | Governed::Player(_)
             | Governed::CounterAny
+            | Governed::LifeForMana(_)
             | Governed::PreventDamage { .. }
             | Governed::TakeStep(_)
             | Governed::Goaded

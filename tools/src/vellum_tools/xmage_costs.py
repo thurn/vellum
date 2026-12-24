@@ -248,11 +248,22 @@ def settled_x(exporter: Exporter, who: str) -> None:
         return
 
 
+PAYS_AT_PRIORITY = ("Cast", "Activate", "TurnFaceUp", "Unlock")
+"""The actions whose cost XMage pays as it carries them out, so that the answers about paying
+life for it are queued before the command."""
+
+
 def phyrexian_answer(exporter: Exporter) -> int | None:
-    """How many Phyrexian mana symbols of the cost at hand the player answered to pay with
-    life, or None where Vellum had one way to pay and did not ask. Taxes can add to the mana,
-    so the mana alone does not say."""
-    for i in range(exporter.index + 1, len(exporter.actions)):
+    """How many symbols of the cost at hand are paid with life: what the player answered, or
+    the one answer there was where a rule lets life pay for a color's symbols, which the trace
+    records. None where Vellum neither asked nor recorded it. Taxes can add to the mana, so the
+    mana alone does not say."""
+    for i in range(exporter.index + 1, len(exporter.trace)):
+        for forced in exporter.trace[i].forced:
+            if forced.get("purpose") == "phyrexian-cost":
+                return cast(int, cast(Json, forced["pick"])["n"])
+        if i >= len(exporter.actions):
+            return None
         action = exporter.actions[i]
         if action["action"] not in ("Answer", "Assert"):
             return None
@@ -264,17 +275,36 @@ def phyrexian_answer(exporter: Exporter) -> int | None:
     return None
 
 
+def life_in_resolution(exporter: Exporter, action: Json) -> None:
+    """The answer `action` to how many symbols of a cost to pay with life, where an effect that
+    resolves asks for the cost: a yes for each to XMage's "Pay 2 life instead of {B}?". The cost of
+    a player's own action was answered before its command ([`phyrexian_life`])."""
+    for i in range(min(exporter.index, len(exporter.actions)) - 1, -1, -1):
+        previous = exporter.actions[i]["action"]
+        if previous in PAYS_AT_PRIORITY:
+            return
+        if previous not in ("Answer", "Assert"):
+            break
+    who = exporter.player(action["player"])
+    for _ in range(cast(int, cast(Json, action["pick"])["n"])):
+        exporter.emit(f"setChoice({who}, true);")
+
+
 def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
-    """A yes for each Phyrexian mana symbol Vellum paid with life (CR 107.4f: "a cost that
+    """A yes for each mana symbol Vellum paid with life (CR 107.4f: "a cost that
     can be paid either with one mana of its color or by paying 2 life"): as many as the player
     said, or as the mana paid falls short of the cost. XMage asks of each symbol; the harness answers no.
+    A cost with no Phyrexian symbol has such an answer where a rule lets life pay for a color's
+    symbols, as K'rrik, Son of Yawgmoth's does.
     """
     symbols = re.findall(r"\{([^}]*)\}", cost)
     symbols = [s for s in symbols if s != "T"]  # an activation cost's {T}
     phyrexian = sum(symbol.endswith("/P") for symbol in symbols)
-    if not phyrexian:
-        return
     with_life = phyrexian_answer(exporter)
+    if not phyrexian:
+        for _ in range(with_life or 0):
+            exporter.emit(f"setChoice({who}, true);")
+        return
     if with_life is None:
         total = sum(int(s) if s.isdigit() else s != "X" for s in symbols)
         paid_at = exporter.payment()

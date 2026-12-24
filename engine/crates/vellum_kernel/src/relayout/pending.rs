@@ -110,6 +110,7 @@ impl<L: Layout> Relayout for Pending<L> {
                 door,
                 remaining,
             },
+            &Pending::ColorForLife(paying) => Pending::ColorForLife(paying.map(slot, number)),
             &Pending::ArrangePiles { group } => Pending::ArrangePiles { group: bits(group) },
             &Pending::CommandZone { chosen } => Pending::CommandZone {
                 chosen: bits(chosen),
@@ -166,6 +167,7 @@ impl<L: Layout> Relayout for Pending<L> {
                 step: match c.step {
                     CastStep::X => CastStep::X,
                     CastStep::Phyrexian => CastStep::Phyrexian,
+                    CastStep::ColorForLife => CastStep::ColorForLife,
                     CastStep::Replicate { most } => CastStep::Replicate { most: number(most) },
                     CastStep::Modes(picks) => CastStep::Modes(picks),
                     CastStep::TargetCount => CastStep::TargetCount,
@@ -221,7 +223,7 @@ impl<L: Layout> Relayout for Pending<L> {
                 paid_colors: c.paid_colors,
                 paid_hybrid: c.paid_hybrid,
                 from: c.from,
-                phyrexian_life: c.phyrexian_life,
+                life_symbols: c.life_symbols,
                 replicates: number(c.replicates),
                 activation_reduction: number(c.activation_reduction),
                 packed: c.packed,

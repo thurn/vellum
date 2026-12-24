@@ -5,14 +5,13 @@
 use crate::bitboard::Bitboard;
 use crate::card::{
     Ability, AbilityKind, ChosenKind, CostAction, ManaColor, ManaCost, ManaSet, ObjectAbility,
-    Part, Prompt, Purpose, Timing,
+    Timing,
 };
 use crate::continuous::ability_cost::is_raised;
-use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue, index};
-use crate::profile::Payment;
+use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
@@ -27,9 +26,7 @@ use super::KINDS;
 use super::pay::activate_consuming;
 use super::pool::Funds;
 use super::production::activate_product;
-use super::raised::{
-    can_activate, is_counter_mana_now, is_life_mana_now, is_raised_mana, kept_from_price,
-};
+use super::raised::{can_activate, is_counter_mana_now, is_life_mana_now, is_raised_mana};
 use super::remembered::{self, Paying};
 use super::solver::lowest_kind;
 use super::sources::{
@@ -97,7 +94,7 @@ pub(super) fn price_payment<L: Layout>(a: &Ability) -> Paying<L> {
 }
 
 /// The mana ability `ability` of the permanent in `slot`, whose price is being paid.
-fn priced_ability<L: Layout>(
+pub(super) fn priced_ability<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
@@ -143,9 +140,7 @@ fn is_mana_priced_now<L: Layout>(
     funds
         .get_or_init(|| Funds::of(s, t, player).ok())
         .as_ref()
-        .is_some_and(|f| {
-            f.pays_without_outlets(s, t, price, Bitboard::single(slot), price_payment(a))
-        })
+        .is_some_and(|f| super::price::pays(s, t, f, player, price, Bitboard::single(slot), a))
 }
 
 fn has_mana_priced<L: Layout>(
@@ -317,10 +312,10 @@ pub(crate) fn begin_instant<L: Layout>(
     s.reset_passes();
     super::limits::mark_used(s, t, slot, ability, printed)?;
     if is_raised(s, t, s.controller(slot), slot, printed) {
-        return begin_priced(s, t, sink, permanent, ability, printed);
+        return super::price::begin_priced(s, t, sink, permanent, ability, printed);
     }
     if t.can(Capability::PricedMana) && is_mana_priced(printed) {
-        return begin_priced(s, t, sink, permanent, ability, printed);
+        return super::price::begin_priced(s, t, sink, permanent, ability, printed);
     }
     if t.can(Capability::PricedMana)
         && (removed_counter(printed).is_some() || is_life_price(printed))
@@ -333,7 +328,7 @@ pub(crate) fn begin_instant<L: Layout>(
 /// Goes on with an activation at priority once the mana of its cost is paid: pays the rest of its
 /// cost and adds its mana. An outlet and an instant-only ability have such a price only where a
 /// static ability raises their cost, and ask what they ask without one.
-fn activate_paid<L: Layout>(
+pub(super) fn activate_paid<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -372,138 +367,6 @@ fn activate_unpriced<L: Layout>(
     }
     s.ask(Pending::ManaColor { slot, ability });
     Ok(())
-}
-
-/// Begins activating a mana-priced mana ability at priority: pays its mana price as a nested
-/// payment (with its own permanent excluded), then pays its other costs and floats its mana.
-#[cold]
-#[inline(never)]
-fn begin_priced<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    permanent: Permanent<L>,
-    ability: ObjectAbility,
-    printed: &'static Ability,
-) -> Result<(), Full> {
-    let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
-    let slot = permanent.slot();
-    let player = s.controller(slot);
-    let price = mana_price(s, t, player, slot, printed);
-    // Activating it is the acknowledgment that {0} takes (see CR 118.5).
-    if price.is_zero() {
-        return activate_paid(s, t, sink, permanent, ability, printed);
-    }
-    if s.profile().payment != Payment::Manual {
-        let greedy = s.profile().payment == Payment::Greedy;
-        let exclude = kept_from_price(s, t, player, slot, ability, printed);
-        let paying = price_payment(printed);
-        let plans = super::plans(s, t, sink, player, price, exclude, greedy, paying)?;
-        debug_assert!(
-            !plans.is_empty(),
-            "a mana-priced ability offered has a payable price"
-        );
-        if let Some(plan) = plans.only()
-            && !crate::turn::stops::asks_payment(s, player)
-        {
-            super::pay(s, t, sink, player, price, exclude, plan, paying)?;
-            return activate_paid(s, t, sink, permanent, ability, printed);
-        }
-    }
-    s.ask(Pending::ManaPrice {
-        slot,
-        ability,
-        remaining: price,
-    });
-    Ok(())
-}
-
-/// The question of paying `remaining` of a mana-priced mana ability activated at priority: a
-/// payment plan, or under manual payment the next source or floating mana.
-#[cold]
-#[inline(never)]
-pub(crate) fn mana_price_decision<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    ability: ObjectAbility,
-    remaining: ManaCost,
-) -> Result<Decision<L>, Full> {
-    let player = s.controller(slot);
-    let printed = priced_ability(s, t, slot, ability);
-    let paying = price_payment(printed);
-    let exclude = kept_from_price(s, t, player, slot, ability, printed);
-    let (kind, part, list) = if s.profile().payment == Payment::Manual {
-        (
-            DecisionKind::ManaPayment,
-            Part::Pick,
-            super::ManualOption::<L>::into_opts(super::manual_options(
-                s, t, player, remaining, exclude, paying,
-            )?),
-        )
-    } else {
-        let plans = super::plans(s, t, sink, player, remaining, exclude, false, paying)?;
-        let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
-        for i in 0..plans.len() {
-            list.push(Opt::Plan(index::<L>(i)))?;
-        }
-        (DecisionKind::PaymentPlan, Part::Plan, list)
-    };
-    Ok(Decision {
-        player,
-        decider: player,
-        kind,
-        candidates: Candidates::Options(list),
-        prompt: Prompt::new(Purpose::Mana).cost(remaining).part(part),
-        about: Bitboard::single(slot),
-        filter: None,
-    })
-}
-
-/// Applies an answer to [`Pending::ManaPrice`], finishing the mana-priced activation once its
-/// price is fully paid.
-#[cold]
-#[inline(never)]
-pub(crate) fn pay_mana_price<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    ability: ObjectAbility,
-    remaining: ManaCost,
-    option: Opt<L>,
-) -> Result<(), Full> {
-    let player = s.controller(slot);
-    let printed = priced_ability(s, t, slot, ability);
-    let exclude = kept_from_price(s, t, player, slot, ability, printed);
-    let paying = price_payment(printed);
-    let remaining = if s.profile().payment == Payment::Manual {
-        let option = super::ManualOption::from_opt(option).expect("a manual payment option");
-        super::manual::manual_pay_price(s, t, sink, player, remaining, option, exclude, paying)?
-    } else {
-        let Opt::Plan(i) = option else {
-            unreachable!("a payment plan for a mana-priced ability");
-        };
-        let plans = super::plans(s, t, sink, player, remaining, exclude, false, paying)?;
-        let plan = plans.get(i.into()).expect("an offered plan");
-        super::pay(s, t, sink, player, remaining, exclude, plan, paying)?;
-        ManaCost::NONE
-    };
-    if remaining.is_zero() {
-        s.settle_question();
-        let permanent = s
-            .permanent_at(slot)
-            .expect("the mana source being activated");
-        activate_paid(s, t, sink, permanent, ability, printed)
-    } else {
-        s.ask(Pending::ManaPrice {
-            slot,
-            ability,
-            remaining,
-        });
-        Ok(())
-    }
 }
 
 /// Activates the mana ability [`Pending::ManaColor`] asked about, of `permanent`, for the

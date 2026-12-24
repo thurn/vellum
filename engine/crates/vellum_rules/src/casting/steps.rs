@@ -201,10 +201,10 @@ pub(crate) fn begin_cast<L: Layout>(
     };
     let mut c = Casting {
         from,
-        phyrexian_life: u8::from(for_life),
         ..Casting::new(player, kind, announcing(s, t, free))
     }
-    .with_graveyard_permission(from_graveyard_permission);
+    .with_graveyard_permission(from_graveyard_permission)
+    .with_phyrexian_life(u8::from(for_life));
     if from_graveyard_permission && graveyard::asks(s, t, player)? {
         c.step = CastStep::GraveyardType;
     } else {
@@ -274,6 +274,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         CastStep::Phyrexian => phyrexian::settle(s, t, c),
         CastStep::Replicate { .. } => replicate::settle(s, t, c),
         CastStep::X
+        | CastStep::ColorForLife
         | CastStep::TargetCount
         | CastStep::Target { .. }
         | CastStep::Plan
@@ -336,6 +337,7 @@ pub(super) fn advance<L: Layout>(
             }
             CastStep::X
             | CastStep::Phyrexian
+            | CastStep::ColorForLife
             | CastStep::Replicate { .. }
             | CastStep::Modes(_)
             | CastStep::Divide { .. }
@@ -451,8 +453,11 @@ pub(super) fn pay_total<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    c: Casting<L>,
+    mut c: Casting<L>,
 ) -> Result<(), Full> {
+    if t.can(Capability::Phyrexian) && super::color_for_life::asks(s, t, &mut c)? {
+        return Ok(());
+    }
     if c.kind == CastKind::Activation {
         return if parts::mana_before_parts(s, t) {
             parts::pay_substitutes(s, t, sink, c)

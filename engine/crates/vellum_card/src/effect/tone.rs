@@ -561,6 +561,10 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
     acc
 }
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, an arm per rule change"
+)]
 fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
     let matches_obj = |objects: Objects| match target {
         Some(spec) => is_target_obj(objects, spec),
@@ -632,6 +636,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
+        | Governed::LifeForMana(_)
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
         | Governed::SpendAsAnyColor(_)

@@ -17,6 +17,7 @@ use vellum_kernel::reference::Permanent;
 
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
+use crate::casting::color_for_life::{self, special};
 use crate::decision::{Decision, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -26,7 +27,7 @@ use crate::objects::face_down;
 use crate::profile::Payment;
 use crate::replacement::event::{self, Event, Sink};
 use crate::stack::trigger;
-use crate::state::{Pending, State, Zone};
+use crate::state::{ColorForLife, Pending, State, Zone};
 use crate::table::{Capability, GameTable};
 
 /// The face that the Room in `slot` enters the battlefield with, `up` as the move says it
@@ -162,13 +163,36 @@ fn locked_doors<L: Layout>(
         }
         for door in Door::BOTH {
             if let Some(cost) = unlock_cost(s, t, slot, door)
-                && mana::payable(s, t, player, cost, Bitboard::EMPTY, Paying::unlocking(t))?
+                && color_for_life::payable_so(s, t, player, cost, 0, |cost, life| {
+                    let paying = Paying::unlocking(t).owing(life);
+                    mana::payable(s, t, player, cost, Bitboard::EMPTY, paying)
+                })?
             {
                 out.push(Opt::Unlock { slot, door })?;
             }
         }
     }
     Ok(())
+}
+
+/// The least life `player` must pay for symbols of a color to unlock `door` of the Room in `slot`.
+pub(crate) fn least_life<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    door: Door,
+) -> Result<u8, Full> {
+    let Some(cost) = unlock_cost(s, t, slot, door) else {
+        return Ok(0);
+    };
+    let paying = ColorForLife::Unlocking {
+        player,
+        slot,
+        door,
+        cost,
+    };
+    special::least_life(s, t, player, paying)
 }
 
 /// Takes the special action: pays the unlock cost by the one payment plan there is, or asks how,
@@ -186,6 +210,29 @@ pub(crate) fn begin<L: Layout>(
 ) -> Result<(), Full> {
     s.give_priority(player);
     let cost = unlock_cost(s, t, slot, door).expect("a locked door offered to unlock");
+    let paying = ColorForLife::Unlocking {
+        player,
+        slot,
+        door,
+        cost,
+    };
+    let Some(paid) = special::before(s, t, paying)? else {
+        return Ok(());
+    };
+    pay_rest(s, t, sink, player, slot, door, paid.left_of(cost))
+}
+
+/// Pays `cost`, what is left of the unlock cost once some of its symbols may have been paid with
+/// life, and unlocks the door.
+pub(crate) fn pay_rest<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    slot: L::Slot,
+    door: Door,
+    cost: ManaCost,
+) -> Result<(), Full> {
     if cost.is_zero() {
         return finish(s, t, sink, player, slot, door);
     }

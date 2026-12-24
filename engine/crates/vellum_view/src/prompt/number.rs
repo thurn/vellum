@@ -43,8 +43,11 @@ pub struct Number {
     /// The button that takes back the cast the number is announced for, where it may be.
     cancel: Option<Msg>,
     /// For the Phyrexian symbols of a cost: the cost symbol by symbol, each with whether it
-    /// is paid with life (always false for a symbol that is not Phyrexian). Empty otherwise.
+    /// is paid with life (always false for a symbol that only mana pays). Empty otherwise.
     symbols: Vec<(String, bool)>,
+    /// The letter of the color whose symbols a rule lets life pay for, as it does for Phyrexian
+    /// ones: "B" for "For each {B} in a cost, you may pay 2 life rather than pay that mana."
+    life_color: Option<char>,
 }
 
 /// A number the decision offers.
@@ -103,6 +106,11 @@ impl Number {
             } else {
                 Vec::new()
             },
+            life_color: if phyrexian {
+                life_color(record.count)
+            } else {
+                None
+            },
         })?;
         if let Some(value) = number.values.first() {
             number.pay_first_with_life(value.n);
@@ -110,20 +118,21 @@ impl Number {
         Some(number)
     }
 
-    /// Pays the first `n` Phyrexian symbols with life and the rest with mana.
+    /// Pays the first `n` symbols that life can pay for with life and the rest with mana.
     fn pay_first_with_life(&mut self, n: u64) {
         let mut left = n;
+        let color = self.life_color;
         for (symbol, life) in &mut self.symbols {
-            *life = is_phyrexian(symbol) && left > 0;
+            *life = pays_with_life(symbol, color) && left > 0;
             left -= u64::from(*life);
         }
     }
 
     /// The place among `values` of the value that switching the symbol at `index` of the
-    /// cost leaves, if that symbol is Phyrexian and the decision offers the value.
+    /// cost leaves, if life can pay for that symbol and the decision offers the value.
     fn switched(&self, index: usize) -> Option<usize> {
         let (symbol, life) = self.symbols.get(index)?;
-        if !is_phyrexian(symbol) {
+        if !pays_with_life(symbol, self.life_color) {
             return None;
         }
         let n = self.values[self.at].n;
@@ -255,7 +264,7 @@ impl Number {
             symbols: (self.symbols.iter().enumerate())
                 .map(|(i, (symbol, life))| CostSymbol {
                     symbol: symbol.clone(),
-                    phyrexian: is_phyrexian(symbol).then(|| Phyrexian {
+                    phyrexian: pays_with_life(symbol, self.life_color).then(|| Phyrexian {
                         life: *life,
                         enabled: self.switched(i).is_some(),
                     }),
@@ -274,7 +283,14 @@ fn cost_symbols(cost: &str) -> Vec<(String, bool)> {
         .collect()
 }
 
-/// Whether `symbol`, such as "{B/P}", is a Phyrexian symbol.
-fn is_phyrexian(symbol: &str) -> bool {
-    symbol.ends_with("/P}")
+/// Whether life can pay for `symbol`: a Phyrexian one, such as "{B/P}", or one with a half of
+/// `color`, such as "{B}" or "{B/R}", where a rule lets it.
+fn pays_with_life(symbol: &str, color: Option<char>) -> bool {
+    symbol.ends_with("/P}") || color.is_some_and(|color| symbol.contains(color))
+}
+
+/// The letter of the color that a prompt's `count` names, as [`Purpose::PhyrexianCost`] says.
+fn life_color(count: u16) -> Option<char> {
+    let index = usize::from(count.checked_sub(1)?);
+    ['W', 'U', 'B', 'R', 'G'].get(index).copied()
 }

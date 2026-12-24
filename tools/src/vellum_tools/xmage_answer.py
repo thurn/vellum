@@ -46,6 +46,7 @@ from .xmage_order import order_by_card
 from .xmage_retarget import ability_target, retargets, unchanged_targets
 from .xmage_untap import untap_step_answer
 from .xmage_costs import (
+    life_in_resolution,
     puts_hand_card_by_choice,
     puts_hand_card_without_asking,
     settled_first_cost as settled_first_cost,
@@ -152,6 +153,7 @@ def queue_answer(
     if action.get("purpose", p.purpose) == "phyrexian-cost":
         # XMage asks "Pay 2 life instead of {B}?" once for each symbol, which
         # `xmage_costs.phyrexian_life` answers from the mana the trace says was paid.
+        life_in_resolution(exporter, action)
         return
     if action.get("purpose", p.purpose) == "remove-counter-kind":
         # XMage's RemoveCounterCost and RemoveCounterTargetEffect ask the kind of counter

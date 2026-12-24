@@ -92,6 +92,9 @@ pub enum RuleKind {
     /// The spells some players cast have delve, convoke or improvise
     /// ([`vellum_card::Governed::GrantPayment`]), read as their total cost is paid (see CR 601.2h).
     GrantPayment,
+    /// Some players may pay 2 life rather than each symbol of a color in a cost they pay
+    /// ([`vellum_card::Governed::LifeForMana`]), read as the cost is paid (see CR 107.4f).
+    LifeForMana,
     /// A change to some players themselves ([`vellum_card::PlayerRules`]): their life totals
     /// can't change (see [CR 119.8]), or they have protection from everything (see [CR 702.16j]). Each
     /// rule asked about reads which changes it makes.

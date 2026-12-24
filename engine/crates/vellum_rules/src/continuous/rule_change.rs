@@ -207,6 +207,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
+        | Governed::LifeForMana(_)
         | Governed::CounterAny
         | Governed::PreventDamage { .. }
         | Governed::TakeStep(_)

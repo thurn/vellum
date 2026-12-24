@@ -4,6 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{ChosenKind, FaceIx, Prompt, Purpose, Types};
+use crate::casting::color_for_life::special;
 use crate::casting::land::{
     answer_paying, choosing_page, enter_chosen, enter_or_choose, enter_with_choice,
     paying_decision, permitted_lands, rule_lands, self_permitted_lands,
@@ -237,6 +238,7 @@ fn decision_of<L: Layout>(
         Pending::UnlockingDoor {
             player, remaining, ..
         } => room::payment_decision(s, t, sink, player, remaining),
+        Pending::ColorForLife(paying) => special::decision(s, t, paying),
         Pending::ManaAction(ref action) => super::mana_action::decision(s, t, action),
         Pending::Resolving(ref r) | Pending::StepActions(ref r) | Pending::TurnStart(ref r) => {
             Ok(r.question.clone())
@@ -536,6 +538,13 @@ pub(super) fn perform_machine<L: Layout>(
             let option = d.candidates.option(c).expect("a payment");
             act(s, &mut x.events, d.player, None);
             let done = combat::attack_cost::pay(s, t, &mut x.events, remaining, option);
+            x.events.leave();
+            done
+        }
+        Pending::ColorForLife(paying) => {
+            let option = d.candidates.option(c).expect("a number");
+            act(s, &mut x.events, d.player, None);
+            let done = special::perform(s, t, &mut x.events, paying, option);
             x.events.leave();
             done
         }

@@ -87,6 +87,7 @@ pub mod layer_conditions;
 pub mod library;
 pub mod library_acts;
 pub mod life;
+mod life_for_colors;
 pub mod linked;
 pub mod linked_search_and_attached;
 mod lose_hold_choose;
@@ -261,6 +262,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     library::BY_CARD,
     library_acts::BY_CARD,
     life::BY_CARD,
+    life_for_colors::BY_CARD,
     linked::BY_CARD,
     memory::BY_CARD,
     mana::BY_CARD,

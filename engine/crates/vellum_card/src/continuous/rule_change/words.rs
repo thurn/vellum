@@ -203,6 +203,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }
         | Governed::GrantPayment { .. }
+        | Governed::LifeForMana(_)
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
@@ -492,6 +493,9 @@ impl RuleChange {
             ) => {
                 let keyword = payment_keyword(keyword);
                 format!("casting {} with {keyword}", spells(filter))
+            }
+            (Governed::LifeForMana(color), _) => {
+                format!("paying 2 life for each {color:?} mana symbol in a cost")
             }
             (Governed::CounterAny, _) => {
                 "with spells and abilities that can't be countered".to_owned()

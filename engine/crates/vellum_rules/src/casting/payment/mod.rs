@@ -30,6 +30,7 @@ use crate::replacement::event::Event;
 use crate::resolution::Resolution;
 use crate::state::{Zone, ZoneKey};
 
+use super::color_for_life::payable;
 use super::waterbend;
 use vellum_kernel::layout::PaymentCost;
 
@@ -41,6 +42,7 @@ mod together;
 mod unless_amounts;
 pub(crate) use either::{each_may_pay, give_up, lose_life_unless_each};
 pub use optional::forage_objects;
+use optional::may_pay_mana_and_life;
 pub(crate) use optional::{may_collect_evidence_x, may_exile_and_collect_evidence};
 pub(crate) use optional::{may_pay_any_counters, may_pay_any_life, may_pay_instruction};
 use together::unless_sacrifices;
@@ -78,7 +80,7 @@ pub fn may_pay<L: Layout>(
 ) -> Result<bool, Stop> {
     let none = Bitboard::EMPTY;
     if has_left(game.state, player)
-        || !mana::payable(
+        || !payable(
             game.state,
             game.table,
             player,
@@ -160,6 +162,11 @@ fn pay_owing<L: Layout>(
     cost: ManaCost,
     paying: mana::Paying<L>,
 ) -> Flow {
+    let asked = cost;
+    let cost = super::color_for_life::choose(game, resolution, player, asked, paying)?;
+    if cost.is_zero() && !asked.is_zero() {
+        return Ok(());
+    }
     let (none, mana) = (Bitboard::EMPTY, Prompt::new(Purpose::Mana));
     if super::outlets::offered(game.state, game.table, player) {
         return super::outlets::pay_resolving(
@@ -478,42 +485,5 @@ fn unless_discards_at_random<L: Layout>(
         return Ok(false);
     }
     discard::at_random_instruction(run, players, Amount::Fixed(n))?;
-    Ok(true)
-}
-
-/// `player` pays `mana` and `life` life together, or does not, as an [`Effect::Unless`] offers
-/// ([CR 118.12a]): one question with both, asked only when both can be paid ([CR 118.3]): "A
-/// player can't pay a cost without having the necessary resources to pay it fully." Ward's
-/// "Ward—{2}, Pay 2 life." Returns whether they paid.
-///
-/// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
-/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-#[cold]
-#[inline(never)]
-fn may_pay_mana_and_life<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-    mana: ManaCost,
-    life: u8,
-    about: Bitboard<L::Slot>,
-) -> Result<bool, Stop> {
-    let amount = L::Life::from(life);
-    let none = Bitboard::EMPTY;
-    let prompt = UNLESS.cost(mana).count(life.into());
-    // The mana abilities leave the life the player pays with the mana (see CR 119.4).
-    let paying = mana::Paying::NOTHING.owing(life.into());
-    if !life::can_pay_total(game.state, game.table, player, amount)
-        || !mana::payable(game.state, game.table, player, mana, none, paying)?
-        || !choices::yes_no(game, resolution, player, prompt, about)?
-    {
-        return Ok(false);
-    }
-    pay_owing(game, resolution, player, mana, paying)?;
-    life::lose(game, player, amount)?;
-    game.sink.note(Event::ResolutionPayment {
-        player,
-        item: resolution.entry.clone(),
-    });
     Ok(true)
 }

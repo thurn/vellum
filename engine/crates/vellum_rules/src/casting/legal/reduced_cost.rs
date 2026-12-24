@@ -19,6 +19,7 @@ use super::super::costs::{From, fit_cost};
 use super::super::mana_payment;
 use super::super::reduced::{self, Reduced};
 use super::super::targets::{Itself, targetable};
+use super::super::{color_for_life, exiled, owed};
 use super::payment::pays_without_spending_mana;
 use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
 
@@ -101,12 +102,9 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     let player = now.player;
     let paying = mana::Paying::casting(s, t, slot, face_index);
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
-    let tries = |by: u64, mut kept: Bitboard<L::Slot>| {
-        let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by);
-        let Ok(cost) = cost.and_then(fit_cost::<L>) else {
-            now.probe.mark_incomplete();
-            return Some(Refusal::Mana);
-        };
+    let pays_left = |by: u64, mut kept: Bitboard<L::Slot>, cost: PaymentCost<L>, life: u16| {
+        let paying = paying.owing(paying.owes().saturating_add(life));
+        let cost = exiled::left_as_paid(s, t, player, slot, face, cost);
         let pays = if no_mana {
             pays_without_spending_mana(
                 s, t, now, slot, face_index, face, costs, cost, increase, false, x,
@@ -145,6 +143,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             From::Priority,
             cost,
             kept,
+            life,
         ) {
             Ok(true) => None,
             Ok(false) => Some(Refusal::Cost),
@@ -152,6 +151,24 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                 now.probe.mark_incomplete();
                 Some(Refusal::Cost)
             }
+        }
+    };
+    let tries = |by: u64, kept: Bitboard<L::Slot>| {
+        let cost = now.reduce_spell_cost(s, t, slot, face, costs, x, base, by);
+        let Ok(cost) = cost.and_then(fit_cost::<L>) else {
+            now.probe.mark_incomplete();
+            return Some(Refusal::Mana);
+        };
+        let refusal = pays_left(by, kept, cost, 0);
+        if refusal.is_none() || !color_for_life::possible(t) {
+            return refusal;
+        }
+        let beside = owed::beside_cast(s, t, player, slot, face, costs);
+        let cost = cost.paying_life(0);
+        let pays = |cost, life| Ok(pays_left(by, kept, cost, life).is_none());
+        match color_for_life::payable_so(s, t, player, cost, beside, pays) {
+            Ok(true) => None,
+            Ok(false) | Err(_) => refusal,
         }
     };
     let refusal = match reduces {

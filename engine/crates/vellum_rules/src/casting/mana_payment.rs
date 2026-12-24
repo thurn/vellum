@@ -279,7 +279,8 @@ fn takes_from_graveyard(t: &GameTable, face: &'static Face, costs: Castings) -> 
         .any(|part| part.takes_from(Zone::Graveyard))
 }
 
-/// Checks the full cost in a game that can ask a caster to tap or move a permanent.
+/// Checks the full cost in a game that can ask a caster to tap or move a permanent. `life` is what
+/// was paid with life of the cost's symbols, which `mana` no longer holds.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -294,18 +295,19 @@ pub(super) fn whole_cost_payable<L: Layout>(
     from: From,
     mana: PaymentCost<L>,
     exclude: Bitboard<L::Slot>,
+    life: u16,
 ) -> Result<bool, Full> {
     // Casting is legal where the alternative whose mana `mana` holds, the least that can be
     // paid ([`super::cost_choice::least_spell_choice`]), can be paid whole, or another can.
     let least = super::cost_choice::least_spell_choice(s, t, player, slot, face);
     if payable_with(
-        s, t, player, slot, face_index, face, costs, from, mana, exclude, least,
+        s, t, player, slot, face_index, face, costs, from, mana, exclude, least, life,
     )? {
         return Ok(true);
     }
     match least {
         Some(least) => another_payable(
-            s, t, player, slot, face_index, face, costs, from, mana, exclude, least,
+            s, t, player, slot, face_index, face, costs, from, mana, exclude, least, life,
         ),
         None => Ok(false),
     }
@@ -331,13 +333,14 @@ fn payable_with<L: Layout>(
     mana: PaymentCost<L>,
     exclude: Bitboard<L::Slot>,
     choice: Option<u8>,
+    life: u16,
 ) -> Result<bool, Full> {
     let Some(other) = PermanentCost::of(t, player, slot, face, costs, choice) else {
         return parts::spell_payable(s, t, player, slot, face, costs);
     };
     let paying = Paying::casting(s, t, slot, face_index)
         .with_tap_cost(t, slot, face_index, face, costs)
-        .owing(owed::of_face(t, face, costs));
+        .owing(owed::of_face(t, face, costs).saturating_add(life));
     let mana = super::legal::permitted_cost(s, t, player, slot, face_index, from, mana);
     other.payable(s, t, mana, exclude, paying)
 }
@@ -358,6 +361,7 @@ fn another_payable<L: Layout>(
     mana: PaymentCost<L>,
     exclude: Bitboard<L::Slot>,
     least: u8,
+    life: u16,
 ) -> Result<bool, Full> {
     for (index, mana) in other_alternatives::<L>(face, least, mana) {
         if payable_with(
@@ -372,6 +376,7 @@ fn another_payable<L: Layout>(
             mana,
             exclude,
             Some(index),
+            life,
         )? {
             return Ok(true);
         }

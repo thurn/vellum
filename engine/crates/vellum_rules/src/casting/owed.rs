@@ -9,6 +9,7 @@
 //! ([`Capability::LifeOrUnlimitedMana`]).
 
 use crate::card::{Castings, Cost, CostPart, Face};
+use crate::ids::Seat;
 use crate::layout::{Layout, UnsignedNumber as _};
 use crate::mana::Paying;
 use crate::state::{Casting, StackEntry, StackItem, State};
@@ -39,6 +40,11 @@ pub(super) fn of_cost(t: &GameTable, cost: &Cost, x: u64) -> u16 {
     if !t.can(Capability::LifeOrUnlimitedMana) {
         return 0;
     }
+    life_of(cost, x)
+}
+
+/// [`of_cost`], whatever the game's mana abilities take.
+pub(super) fn life_of(cost: &Cost, x: u64) -> u16 {
     life(cost.parts(), u16::try_from(x).unwrap_or(u16::MAX))
 }
 
@@ -86,15 +92,86 @@ fn mana_first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> 
     !matches!(entry.item, StackItem::Activated { .. }) || parts::mana_before_parts(s, t)
 }
 
-/// The life the choices of the casting `c` add to what `entry` takes: 2 for each Phyrexian
-/// symbol paid with life, and the life of the alternative it chose of a choice of costs.
+/// The life the choices of the casting `c` add to what `entry` takes: 2 for each symbol
+/// paid with life, and the life of the alternative it chose of a choice of costs.
 #[cold]
 #[inline(never)]
 fn chosen<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> u16 {
     let choice = (c.cost_choice())
         .and_then(|i| cost_choice::of_entry(t, entry).get(usize::from(i)))
         .map_or(0, |cost| of_cost(t, cost, 0));
-    choice.saturating_add(2 * u16::from(c.phyrexian_life))
+    choice.saturating_add(2 * c.symbols_for_life())
+}
+
+/// The life the cost of the spell or ability `entry` takes beside the symbols of a color that `c`
+/// may still choose to pay with life ([`super::color_for_life`]), whatever the game's mana
+/// abilities take: its parts, the alternative chosen of a choice of costs, the Phyrexian symbols
+/// chosen, and what a permission to cast it asks.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of the spell being paid for"
+)]
+pub(super) fn beside<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+) -> u64 {
+    let x = u16::try_from(entry.x.to_u64()).unwrap_or(u16::MAX);
+    let parts = match entry.item {
+        StackItem::Spell {
+            card, face, costs, ..
+        } => life(
+            t.def(card).face(face).cost_parts(costs, t.keyed_grants()),
+            x,
+        ),
+        StackItem::Activated { .. } => entry.ability_in(t).map_or(0, |a| life(a.cost().parts(), x)),
+        StackItem::Triggered { .. } => 0,
+    };
+    let choice = (c.cost_choice())
+        .and_then(|i| cost_choice::of_entry(t, entry).get(usize::from(i)))
+        .map_or(0, |cost| life(cost.parts(), 0));
+    let asked = if let StackItem::Spell { object, .. } = entry.item {
+        let for_mana = super::life_for_mana::owed(s, t, entry);
+        u64::from(super::graveyard::life_owed(s, t, object)) + for_mana.map_or(0, u64::from)
+    } else {
+        0
+    };
+    // A cast for life marks itself with a count of Phyrexian symbols, which it has none of.
+    let symbols = if super::life_for_mana::owed(s, t, entry).is_some() {
+        0
+    } else {
+        2 * u64::from(c.phyrexian_life())
+    };
+    u64::from(parts) + u64::from(choice) + asked + symbols
+}
+
+/// The life that casting `face` of the card in `slot` with the options `costs` takes beside any
+/// symbols paid with life: [`beside`] before the spell is on the stack.
+#[cold]
+#[inline(never)]
+pub(super) fn beside_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> u64 {
+    let choice = cost_choice::life_of_least(s, t, player, slot, face.additional_cost);
+    let parts = life(face.cost_parts(costs, t.keyed_grants()), 0);
+    let for_mana = if costs.is_free()
+        && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+        && super::legal::face_costs_life(s, t, player, slot, face)
+    {
+        face.cost.mana_value()
+    } else {
+        0
+    };
+    let asked = super::graveyard::graveyard_life_cost(s, t, player, slot).unwrap_or(0);
+    u64::from(parts) + u64::from(choice) + u64::from(for_mana) + u64::from(asked)
 }
 
 /// The payment of the mana of the spell or ability on top of the stack, which `c` is casting.

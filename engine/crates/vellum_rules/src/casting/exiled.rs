@@ -18,6 +18,7 @@
 //! [CR 611.3a]: https://yawgatog.com/resources/magic-rules/#R6113a
 
 use vellum_card::{Governed, Types};
+use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Spell;
 
@@ -205,11 +206,47 @@ pub(super) fn as_paid<L: Layout>(
 ) -> ManaCost<u64> {
     if t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
         && cost.phyrexian() == 0
-        && (permission(s, t, player, slot).is_some_and(|p| p.any_mana)
-            || !t.rules_of(RuleKind::SpendAnyTypeToCast).is_empty()
-                && any_type_by_rule(s, t, player, face))
+        && !super::color_for_life::possible(t)
+        && takes_any_type(s, t, player, slot, face)
     {
         cost.as_any_type()
+    } else {
+        cost
+    }
+}
+
+/// Whether mana of any type pays for `player` to cast the card in `slot` as `face`, as
+/// [`as_paid`] says.
+#[inline]
+fn takes_any_type<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    permission(s, t, player, slot).is_some_and(|p| p.any_mana)
+        || !t.rules_of(RuleKind::SpendAnyTypeToCast).is_empty()
+            && any_type_by_rule(s, t, player, face)
+}
+
+/// [`as_paid`] in a game where life may pay for the symbols of a color, which has to see them:
+/// `cost` is what is left of the total cost once life has.
+#[inline]
+pub(super) fn left_as_paid<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    cost: PaymentCost<L>,
+) -> PaymentCost<L> {
+    if super::color_for_life::possible(t)
+        && t.can_either(Capability::AnyTypeMana, Capability::CastsExiled)
+        && cost.phyrexian() == 0
+        && takes_any_type(s, t, player, slot, face)
+    {
+        super::costs::any_type::<L>(cost).unwrap_or(cost)
     } else {
         cost
     }

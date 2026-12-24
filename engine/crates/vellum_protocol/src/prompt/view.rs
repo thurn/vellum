@@ -636,8 +636,8 @@ impl PlaceName {
 pub struct CostSymbol {
     /// The symbol as Oracle text writes it: "{1}", "{B}", "{B/P}".
     pub symbol: String,
-    /// For a Phyrexian symbol: how it is paid now, and whether a click may switch it. None for
-    /// a symbol that only mana pays.
+    /// For a Phyrexian symbol, or one of a color that a rule lets life pay for: how it is paid now,
+    /// and whether a click may switch it. None for a symbol that only mana pays.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub phyrexian: Option<Phyrexian>,
 }

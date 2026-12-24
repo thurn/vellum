@@ -3,6 +3,7 @@
 //! Implements: none. Reads the payability of costs for the rules declared by the parent module.
 
 use crate::bitboard::Bitboard;
+use crate::card::ManaColor;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::mana;
@@ -11,6 +12,7 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::layout::PaymentCost;
 
 use super::super::activation_payment::ActivationPayment;
+use super::super::color_for_life;
 use super::super::convoke;
 use super::super::mana_payment::PermanentCost;
 use super::super::owed;
@@ -54,8 +56,15 @@ impl<L: Layout> Payability<L> {
         entry: &StackEntry<L>,
         cost: PaymentCost<L>,
     ) -> Result<bool, Full> {
-        if cost.phyrexian() > 0 {
-            return self.covers_paying_life(s, t, c, entry, cost);
+        if t.can(Capability::Phyrexian) {
+            if c.life_for().is_none()
+                && let Some(color) = color_for_life::color(s, t, c.player)
+            {
+                return self.covers_paying_for(s, t, c, entry, cost, color);
+            }
+            if cost.phyrexian() > 0 {
+                return self.covers_paying_life(s, t, c, entry, cost);
+            }
         }
         if super::super::parts::forbids_mana(t, entry) {
             return convoke::entry_pays(s, t, c, entry, cost);
@@ -96,6 +105,48 @@ impl<L: Layout> Payability<L> {
             }
             if self.covers(s, t, c, entry, paid)? {
                 return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// [`Payability::covers`] while a rule lets the player pay life for the symbols of `color`, and
+    /// `c` has not chosen for how many ([`color_for_life`]): payable if it is once some number of
+    /// them are, and of its Phyrexian symbols of another color, as far as the player's life goes.
+    #[cold]
+    #[inline(never)]
+    fn covers_paying_for(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        c: &Casting<L>,
+        entry: &StackEntry<L>,
+        cost: PaymentCost<L>,
+        color: ManaColor,
+    ) -> Result<bool, Full> {
+        let beside = owed::beside(s, t, entry, c);
+        let others = if cost.phyrexian_color() == Some(color.index()) {
+            0
+        } else {
+            mana::life_symbols(s, t, c.player, cost.phyrexian())
+        };
+        for phyrexian in 0..=others {
+            let left = cost.paying_life(phyrexian);
+            let beside = beside + 2 * u64::from(phyrexian);
+            for n in 0..=color_for_life::most(s, t, c.player, left.symbols_of(color), beside) {
+                let chosen = if phyrexian > 0 {
+                    c.with_phyrexian_life(phyrexian)
+                } else {
+                    *c
+                };
+                let chosen = chosen.with_life_for(color, n);
+                let mut paid = left.paying_life_of(color, n);
+                if let Some(spell) = entry.spell() {
+                    paid = super::with_any_mana(s, t, spell, paid)?;
+                }
+                if self.covers(s, t, &chosen, entry, paid)? {
+                    return Ok(true);
+                }
             }
         }
         Ok(false)

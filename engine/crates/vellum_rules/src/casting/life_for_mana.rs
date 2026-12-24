@@ -16,7 +16,7 @@ use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::{Continuous, CostChange, Duration, StackItem, State, Zone};
+use crate::state::{Continuous, CostChange, Duration, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::reference::Spell;
 
@@ -86,32 +86,38 @@ pub(super) fn payable<L: Layout>(
     life::can_pay(s, t, player, total)
 }
 
-/// Pays the life of the spell being cast, if it is cast for life, and says whether it is. The
-/// cast is marked by [`Casting::phyrexian_life`](crate::state::Casting), which such a cast has
-/// no other use for, so that a cast in any other game asks nothing more.
-#[cold]
-#[inline(never)]
+/// The life that the spell `entry`, if it is cast for life, takes for its mana value.
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the mana cost of the face being cast (see CR 709.3b)"
 )]
+pub(super) fn owed<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Option<u8> {
+    let StackItem::Spell {
+        object, card, face, ..
+    } = entry.item
+    else {
+        return None;
+    };
+    (t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+        && s.has_cost_change(object, CostChange::LifeForMana))
+    .then(|| t.def(card).face(face).cost.mana_value())
+}
+
+/// Pays the life of the spell being cast, if it is cast for life, and says whether it is. The
+/// cast is marked by [`Casting::phyrexian_life`](crate::state::Casting::phyrexian_life), which such a cast has
+/// no other use for, so that a cast in any other game asks nothing more.
+#[cold]
+#[inline(never)]
 pub(super) fn pay<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<bool, Full> {
     let entry = top(s);
-    let StackItem::Spell {
-        object, card, face, ..
-    } = entry.item
-    else {
+    let player = entry.controller();
+    let Some(amount) = owed(s, t, entry) else {
         return Ok(false);
     };
-    let player = entry.controller();
-    let amount = t.def(card).face(face).cost.mana_value();
-    if !s.has_cost_change(object, CostChange::LifeForMana) {
-        return Ok(false);
-    }
     if amount > 0 {
         life::lose(&mut Game::new(s, t, sink), player, L::Life::from(amount))?;
     }
