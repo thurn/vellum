@@ -6,6 +6,7 @@
 //! turn, whenever a creature you control dies, exile the top card of your library. You may play it
 //! until the end of your next turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;
