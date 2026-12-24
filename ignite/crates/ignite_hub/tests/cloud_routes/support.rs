@@ -226,8 +226,12 @@ impl Hubs {
 
     /// The launcher's registration of the session it started for `ticket`.
     pub fn register(&self, ticket: &str) -> Value {
+        self.register_as(ticket, SESSION)
+    }
+
+    fn register_as(&self, ticket: &str, session: &str) -> Value {
         let body = json!({
-            "ticket": ticket, "session": SESSION, "tier": "light", "routine": "trig_1",
+            "ticket": ticket, "session": session, "tier": "light", "routine": "trig_1",
             "started_at": now(),
         });
         let reply = send(
@@ -251,13 +255,18 @@ impl Hubs {
 
     /// A session at work on `ticket`, its code traded.
     pub fn session(&self, ticket: &str) -> Tokens {
+        self.session_as(ticket, SESSION)
+    }
+
+    /// [`Hubs::session`] for the session `session`, so that a test can have two at once.
+    pub fn session_as(&self, ticket: &str, session: &str) -> Tokens {
         let code = self.mint(ticket, 0.0);
-        assert_eq!(self.register(ticket)["accepted"], true);
+        assert_eq!(self.register_as(ticket, session)["accepted"], true);
         let reply = self.exchange(&code);
         assert_eq!(reply.status, 200, "{}", reply.text());
         let reply = reply.json();
         assert_eq!(reply["ticket"], ticket);
-        assert_eq!(reply["machine"], format!("cloud-{SESSION}"));
+        assert_eq!(reply["machine"], format!("cloud-{session}"));
         Tokens {
             ticket: ticket.to_owned(),
             work: reply["work_token"].as_str().unwrap().to_owned(),

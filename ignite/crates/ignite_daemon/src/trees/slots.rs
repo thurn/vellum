@@ -301,6 +301,10 @@ impl Trees {
         let total = self.configured_slots(&locked);
         let mut holders = BTreeSet::new();
         let (free, ordinary_free) = store::all(&locked.db).map_or((0, 0), |rows| {
+            let extra = self.verification_slot(
+                &locked,
+                rows.iter().filter(|row| self.occupied(&locked, row)),
+            );
             let mut unavailable = 0_u32;
             let mut ordinary_unavailable = 0_u32;
             for row in rows {
@@ -316,16 +320,37 @@ impl Trees {
                     }
                 }
             }
-            let free = total.saturating_sub(unavailable);
+            let free = (total + extra).saturating_sub(unavailable);
             (
                 free,
                 free.min(
-                    ordinary_limit(total, self.landing_count())
+                    (ordinary_limit(total, self.landing_count()) + extra)
                         .saturating_sub(ordinary_unavailable),
                 ),
             )
         });
         (BuildSlots { total, free }, ordinary_free, holders)
+    }
+
+    /// How many build slots past the configured ones the machine has now: one while a tree of
+    /// `rows` is leased to a request to verify a staging failure and the free disk is larger
+    /// than the tree ceiling, otherwise none. A finished cloud landing waits for the short run
+    /// of such a request, and on 2026-12-23 four of them waited 16 to 33 minutes because other
+    /// tickets' trees held every slot. The slot is counted for every build while the request's
+    /// tree holds output, so the request doesn't take one that another ticket could use.
+    fn verification_slot<'a>(
+        &self,
+        locked: &Locked,
+        mut rows: impl Iterator<Item = &'a rows::Tree>,
+    ) -> u32 {
+        if !rows.any(|row| row.verifies_staging) {
+            return 0;
+        }
+        let settings =
+            crate::fleet_notice::read(&locked.db).map_or_else(TreeSettings::default, |n| n.trees);
+        let fits = volume_space(&self.root_in(&locked.db))
+            .is_some_and(|disk| disk.available > ceiling_bytes(&settings));
+        u32::from(fits)
     }
 
     fn configured_slots(&self, locked: &Locked) -> u32 {
@@ -485,14 +510,16 @@ impl Trees {
                 let urgent = self.may_land_in_emergency(&locked, row);
                 let ordinary = uses_ordinary_slot(row) && !urgent;
                 let ticket = row.ticket.clone().unwrap_or_default();
-                rows.retain(|row| self.occupied(&locked, row));
+                rows.retain(|row| row.id == tree.as_str() || self.occupied(&locked, row));
+                let extra = self.verification_slot(&locked, rows.iter());
+                rows.retain(|row| held || row.id != tree.as_str());
                 let ordinary_full = ordinary
                     && rows.iter().filter(|row| uses_ordinary_slot(row)).count()
-                        >= ordinary_limit(total, self.landing_count()) as usize;
+                        >= (ordinary_limit(total, self.landing_count()) + extra) as usize;
                 if held
                     || (!locked.build_space.reclaiming
                         && !ordinary_full
-                        && rows.len() < total as usize)
+                        && rows.len() < (total + extra) as usize)
                 {
                     *locked.build_space.active.entry(tree.clone()).or_default() += 1;
                     return Ok(Some(BuildSlot {

@@ -7,6 +7,7 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 
 use crate::admission::COMPILES_FROM_CORES;
+use crate::capacity::{BYTES_PER_GB, BYTES_PER_GIB};
 use crate::dispatch::{JUSTICIAR, ReadyTicket, TicketKind};
 use crate::ids::TicketId;
 use crate::protocol::machine_state::StartBlock;
@@ -102,6 +103,11 @@ pub struct DispatchPressure {
     pub idle_reserve_cores: Option<u32>,
     /// Actual free space on the filesystem holding the worktrees, in GiB.
     pub free_gb: Option<u64>,
+    /// The most disk one build tree may use, in decimal GB. A daemon reports it only when it can
+    /// also give a staging verification a build slot past the configured ones, so the hub never
+    /// starts one on an older daemon, where its first build would wait for a slot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tree_ceiling_gb: Option<u32>,
     /// Tickets whose leased trees already occupy a slot, including builds in progress.
     /// Daemons that report counts alone may temporarily leave fewer slots available for handoff.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
@@ -128,6 +134,16 @@ impl DispatchPressure {
             && self
                 .cpu_percent
                 .is_none_or(|busy| busy >= BACKLOG_BUSY_PERCENT)
+    }
+
+    /// Whether the free disk is larger than the most one build tree may use, so that one tree
+    /// past the configured build slots still fits. `false` when either is unknown.
+    fn fits_another_tree(&self) -> bool {
+        self.free_gb
+            .zip(self.tree_ceiling_gb)
+            .is_some_and(|(free, ceiling)| {
+                free.saturating_mul(BYTES_PER_GIB) > u64::from(ceiling) * BYTES_PER_GB
+            })
     }
 
     pub fn backlog_reason(&self) -> String {
@@ -211,6 +227,9 @@ pub struct Budget<'a> {
     /// Ready dependencies of a top epic's active P0 acceptance verification. Only the
     /// competitive queue can lend them a slot after trying recovery work.
     verification_blockers: BTreeSet<TicketId>,
+    /// Whether the machine already holds a request to verify a staging failure that needs a
+    /// build slot. Only one such ticket may go past the configured slots.
+    holds_staging_verification: bool,
 }
 
 impl<'a> Budget<'a> {
@@ -236,6 +255,7 @@ impl<'a> Budget<'a> {
             now,
             stall_reserve: false,
             verification_blockers: BTreeSet::new(),
+            holds_staging_verification: false,
         }
     }
 
@@ -272,21 +292,25 @@ impl<'a> Budget<'a> {
     }
 
     /// An occupied slot counts as build work even when the ticket was expected to be light.
-    /// The daemon's free slot count already accounts for it. Returns whether the ticket counts
-    /// as a build ticket against [`Budget::build_limit`].
+    /// The daemon's free slot count already accounts for it. A `staging_verification` that may
+    /// go past the configured slots leaves the free ones to other tickets. Returns whether the
+    /// ticket counts as a build ticket against [`Budget::build_limit`].
     pub fn hold(
         &mut self,
         ticket: &TicketId,
         needs_build_slot: bool,
+        staging_verification: bool,
         since: Option<Timestamp>,
     ) -> bool {
         let occupies_slot = self.pressure.slot_holders.contains(ticket);
+        let past_slots = staging_verification && self.verification_slot_open();
         if occupies_slot || needs_build_slot {
             self.heavy += 1;
             self.latest_heavy = self.latest_heavy.max(since);
-            if !occupies_slot {
+            if !occupies_slot && !past_slots {
                 self.pending_slots = self.pending_slots.saturating_add(1);
             }
+            self.holds_staging_verification |= staging_verification;
         }
         occupies_slot || needs_build_slot
     }
@@ -295,6 +319,12 @@ impl<'a> Budget<'a> {
     /// its shared cores and idle reserved cores, or `None` when it reported no cores.
     pub fn build_limit(&self) -> Option<u32> {
         self.build_limit
+    }
+
+    /// Whether a request to verify a staging failure may start past the configured build slots:
+    /// the machine holds no other one, and its free disk is larger than its tree ceiling.
+    fn verification_slot_open(&self) -> bool {
+        !self.holds_staging_verification && self.pressure.fits_another_tree()
     }
 
     fn free_build_slots(&self) -> u32 {
@@ -349,7 +379,10 @@ impl<'a> Budget<'a> {
         let reserve = self.stall_reserve && !self.borrows_stall_slot(ticket);
         let mut waits = Vec::new();
         let build = ticket.needs_build_slot;
-        if build {
+        // A finished cloud landing waits for the short check run of a staging verification, so
+        // one may start without a free slot. The other waits below still apply to it.
+        let past_slots = ticket.baseline_verification && self.verification_slot_open();
+        if build && !past_slots {
             let total = self.pressure.build_slots;
             if self.free_build_slots() == 0 {
                 waits.push(HandoffWait {

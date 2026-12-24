@@ -8,20 +8,27 @@
 //!
 //! - **Repairs.** When a run recorded under a request fails a check it lists, upkeep files the
 //!   check's repair without waiting for the landing to ask again.
-//! - **Moving.** An unclaimed request names the newest tip for as long as its landing's ticket
-//!   is open, and closes with that ticket. A claimed request is left to its worker.
+//! - **Telling.** Several landings can share a request, and one that was released with
+//!   `ignite release --hold-until <request>` is held until the request closes. Once the fleet
+//!   answered every check a landing waits for, upkeep says so on the landing's ticket and ends
+//!   that hold, so a landing never waits for the checks of another.
+//! - **Moving.** An unclaimed request names the newest tip for as long as one of its landings'
+//!   tickets is open, and closes with the last of them. The checks of a closed one are taken
+//!   off it. A claimed request is left to its worker.
 
 use rusqlite::{Connection, OptionalExtension, params};
+use serde_json::Value;
 
 use ignite_core::config::Os;
 use ignite_core::ids::{Commit, InputHash};
 use ignite_core::protocol::hub::{BaselineFailure, ResultKey};
-use ignite_core::protocol::tickets::{Operation, Status, Ticket};
+use ignite_core::protocol::tickets::{BatchRequest, Operation, Precondition, Status, Ticket};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::tickets;
+use ignite_store::hub::{batch, tickets};
 
 use super::filing::UPKEEP;
+use super::freeze_holds::{HOLD_TICKET, unhold};
 use super::{UpkeepReport, clearing};
 use crate::routes::checks::baseline::{Request, RequestedCheck, VERIFICATION_KEY};
 use crate::routes::checks::baseline::{file_repair, on_staging};
@@ -31,7 +38,8 @@ use crate::staging_landings::{StagingCheck, StagingRepo};
 /// closes it right after the run, often before the next pass.
 const CLOSED_SECONDS: f64 = 3_600.0;
 
-/// Files the repairs that requests confirmed, then moves or closes the unclaimed requests.
+/// Files the repairs that requests confirmed, tells the landings whose checks are all answered,
+/// then moves or closes the unclaimed requests.
 /// Fetches `staging` only when there is a request to look at.
 pub(super) fn tend(
     conn: &mut Connection,
@@ -49,6 +57,7 @@ pub(super) fn tend(
     let repo = staging.config();
     for id in requests {
         file_confirmed(conn, repo, &id, &tip, now, report)?;
+        tell_answered(conn, repo, &id, &tip, now)?;
         follow(conn, repo, &id, &tip, now, report)?;
     }
     Ok(())
@@ -72,7 +81,7 @@ fn recent(conn: &Connection, now: Timestamp) -> Result<Vec<String>> {
 
 /// A check's newest fleet run under a request.
 struct Run {
-    failed: bool,
+    outcome: String,
     machine: String,
     hash: InputHash,
     commit: Commit,
@@ -112,7 +121,7 @@ fn newest_run(conn: &Connection, id: &str, check: &RequestedCheck) -> Result<Opt
         return Ok(None);
     };
     Ok(Some(Run {
-        failed: outcome == "fail",
+        outcome,
         machine,
         hash,
         commit,
@@ -137,7 +146,7 @@ fn file_confirmed(
         if check.repair.is_some() {
             continue;
         }
-        let Some(run) = newest_run(conn, id, check)?.filter(|run| run.failed) else {
+        let Some(run) = newest_run(conn, id, check)?.filter(|run| run.outcome == "fail") else {
             continue;
         };
         if !on_staging(&repo.repo, &run.commit, tip)? {
@@ -163,7 +172,110 @@ fn file_confirmed(
     Ok(())
 }
 
-/// Moves the unclaimed request `id` to `tip`, or closes it when its landing's ticket has closed.
+/// Tells each landing that waits for the open request `id` once the fleet answered every check
+/// it waits for, and ends its hold on the request. The landing's retry still has to find each
+/// result under its own input hash.
+fn tell_answered(
+    conn: &mut Connection,
+    repo: &StagingRepo,
+    id: &str,
+    tip: &Commit,
+    now: Timestamp,
+) -> Result<()> {
+    let landings = load(conn, id)?.map_or_else(Vec::new, |(_, request)| request.landings());
+    for landing in landings {
+        let Some((ticket, mut request)) = load(conn, id)? else {
+            return Ok(());
+        };
+        // Closing the request ends every hold on it (`freeze_holds::sync`).
+        if ticket.status == Status::Closed {
+            return Ok(());
+        }
+        if request.told.contains(&landing) {
+            continue;
+        }
+        let Some(waiting) = tickets::load(conn, &landing)?.filter(|t| t.status != Status::Closed)
+        else {
+            continue;
+        };
+        let mut results = Vec::new();
+        for check in request.checks_of(&landing) {
+            let Some(found) = answer(conn, repo, id, &request, check, tip)? else {
+                results.clear();
+                break;
+            };
+            results.push(found);
+        }
+        if results.is_empty() {
+            continue;
+        }
+        let held = waiting.metadata.get(HOLD_TICKET).and_then(Value::as_str) == Some(id);
+        let ending = if held {
+            format!(", so the hold from `ignite release --hold-until {id}` ended")
+        } else {
+            String::new()
+        };
+        let mut ops = vec![Operation::Comment {
+            id: landing.clone(),
+            text: format!(
+                "The fleet answered every check this landing waits for in {id}{ending}: {}. Run \
+                 `ignite land` again.",
+                results.join(", ")
+            ),
+        }];
+        if held {
+            ops.push(unhold(landing.clone(), true, HOLD_TICKET));
+        }
+        request.told.insert(landing);
+        ops.push(request.update(id));
+        let versions = [&ticket, &waiting].map(|ticket| Precondition::Version {
+            id: ticket.id.clone(),
+            version: ticket.version,
+        });
+        // A ticket that changed meanwhile is looked at again on the next pass.
+        let batch = BatchRequest {
+            preconditions: versions.into(),
+            ops,
+        };
+        batch::apply(conn, &batch, UPKEEP.actor, UPKEEP.machine, now)?;
+    }
+    Ok(())
+}
+
+/// What the fleet found for `check` under the request `id`, in words, or `None` while no run
+/// answers it. A run answers a check when it passed or failed with the listed input hash, or at
+/// a newer staging commit than the one where that hash was computed.
+fn answer(
+    conn: &Connection,
+    repo: &StagingRepo,
+    id: &str,
+    request: &Request,
+    check: &RequestedCheck,
+    tip: &Commit,
+) -> Result<Option<String>> {
+    let Some(run) = newest_run(conn, id, check)? else {
+        return Ok(None);
+    };
+    let hashed_at = check.hashed_at.as_ref().unwrap_or(&request.baseline);
+    if !on_staging(&repo.repo, &run.commit, tip)?
+        || (run.hash != check.key.hash
+            && (run.commit == *hashed_at || !on_staging(&repo.repo, hashed_at, &run.commit)?))
+    {
+        return Ok(None);
+    }
+    let name = &check.key.check;
+    Ok(match run.outcome.as_str() {
+        "pass" => Some(format!("`{name}` passed")),
+        "fail" => Some(check.repair.as_ref().map_or_else(
+            || format!("`{name}` failed"),
+            |repair| format!("`{name}` failed, and {repair} repairs it"),
+        )),
+        _ => None,
+    })
+}
+
+/// Moves the unclaimed request `id` to `tip`, or closes it when the tickets of all its landings
+/// have closed.
 fn follow(
     conn: &mut Connection,
     repo: &StagingRepo,
@@ -178,13 +290,23 @@ fn follow(
     if ticket.status != Status::Open {
         return Ok(());
     }
-    let landing = &request.landing;
-    if tickets::load(conn, landing)?.is_none_or(|landing| landing.status == Status::Closed) {
+    let landings = request.landings();
+    let mut closed = Vec::new();
+    for landing in &landings {
+        if tickets::load(conn, landing)?.is_none_or(|landing| landing.status == Status::Closed) {
+            closed.push(landing.as_str());
+        }
+    }
+    let waits = closed
+        .iter()
+        .fold(true, |_, landing| request.drop_landing(landing));
+    if !waits {
         let close = Operation::Close {
             id: id.to_owned(),
             reason: format!(
-                "{landing}, whose cloud landing waited for this request, closed before a worker \
-                 claimed it."
+                "{}, whose cloud landings waited for this request, closed before a worker \
+                 claimed it.",
+                closed.join(" and ")
             ),
             include_ready: false,
         };
@@ -194,7 +316,8 @@ fn follow(
         return Ok(());
     }
     // A landing may have reported at a newer tip than the one this pass fetched.
-    if !on_staging(&repo.repo, tip, &request.baseline)? && request.move_to(tip) {
+    let moved = !on_staging(&repo.repo, tip, &request.baseline)? && request.move_to(tip);
+    if moved || !closed.is_empty() {
         clearing::apply(conn, &ticket, vec![request.update(id)], now)?;
     }
     Ok(())

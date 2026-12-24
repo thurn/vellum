@@ -30,6 +30,7 @@ fn lease(conn: &Connection, id: &str, owner: Option<(&str, &str)>) {
             last_used: None,
             owner: None,
             landing_refused_by_freeze: false,
+            verifies_staging: false,
         },
     )
     .unwrap();

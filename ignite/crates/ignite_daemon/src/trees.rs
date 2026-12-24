@@ -219,6 +219,9 @@ pub struct LeaseRequest {
     /// The check families the ticket repairs, which choose what its lease prebuilds.
     pub families: Vec<String>,
     pub warm: Vec<String>,
+    /// Whether the ticket is a request to verify a staging failure, one of which may hold a
+    /// build slot past the configured ones.
+    pub verifies_staging: bool,
 }
 
 /// How [`Trees::lease`] answered.
@@ -472,6 +475,9 @@ impl Trees {
         .map_err(|e| store_error(&e))?;
         if !taken {
             return Err(Error::Conflict(format!("tree {id} was taken")));
+        }
+        if request.verifies_staging {
+            store::set_verifies_staging(&locked.db, id.as_str()).map_err(|e| store_error(&e))?;
         }
         locked.ticket_tree_work.insert(id.clone());
         Ok(Some(id))

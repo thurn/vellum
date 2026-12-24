@@ -3,7 +3,7 @@
 //! retry to leave the check out of the gate. The commit may be older than the tip: `staging`
 //! moves every few minutes, and a result with the same input hash says the same about both.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use rusqlite::{Connection, OptionalExtension, params};
@@ -33,6 +33,11 @@ use crate::upkeep::{regressions, signature::Signature};
 /// The metadata key of a request for the fleet to verify staging failures. Its value is a
 /// [`Request`].
 pub(crate) const VERIFICATION_KEY: &str = "baseline_verification";
+
+/// Whether `ticket` asks the fleet to verify staging failures.
+pub fn verifies_staging(ticket: &Ticket) -> bool {
+    ticket.metadata.contains_key(VERIFICATION_KEY)
+}
 
 /// The checkout, remote and `master` branch a repair's last good commit is read from.
 #[derive(Clone, Copy)]
@@ -255,17 +260,23 @@ pub(crate) fn file_repair(
 /// How many checks a verification request's body lists. Its metadata keeps every check.
 pub(crate) const LISTED_CHECKS: usize = 50;
 
-/// What a verification request stores under [`VERIFICATION_KEY`]: the landing, the staging tip
-/// the request now names, and every check the landing asked the fleet to run.
+/// What a verification request stores under [`VERIFICATION_KEY`]: the staging tip the request
+/// now names, and every check that a cloud landing asked the fleet to run. Several landings can
+/// share one request.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Request {
     pub baseline: Commit,
+    /// The first landing that waits. The others are named by the checks they wait for.
     pub landing: String,
     pub platform: Option<Os>,
     pub checks: Vec<RequestedCheck>,
+    /// The landings upkeep already told that the fleet answered every check they wait for.
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
+    pub told: BTreeSet<String>,
 }
 
-/// One check of a verification request, with both of the input hashes the landing saw.
+/// One check of a verification request, with both of the input hashes a landing saw. A check
+/// that two landings saw with different `staging` input hashes is listed once for each hash.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct RequestedCheck {
     pub key: ResultKey,
@@ -276,6 +287,9 @@ pub(crate) struct RequestedCheck {
     /// The repair upkeep filed when the fleet confirmed the failure, so it files only one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repair: Option<TicketId>,
+    /// The landings that wait for this check. Empty when only [`Request::landing`] does.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub landings: Vec<String>,
 }
 
 impl Request {
@@ -297,21 +311,123 @@ impl Request {
         true
     }
 
-    /// Lists `check`, replacing an entry whose hashes are for other inputs or an older commit.
-    /// Returns whether anything changed.
-    fn list(&mut self, check: &RequestedCheck) -> bool {
-        let same = |listed: &&mut RequestedCheck| {
-            listed.key.check == check.key.check && listed.key.platform == check.key.platform
-        };
-        match self.checks.iter_mut().find(same) {
-            Some(listed) if listed.key == check.key && listed.hashed_at.is_none() => false,
-            Some(listed) => {
-                *listed = check.clone();
-                true
+    /// The landings that wait for `check`.
+    fn waiting_for<'a>(&'a self, check: &'a RequestedCheck) -> &'a [String] {
+        if check.landings.is_empty() {
+            std::slice::from_ref(&self.landing)
+        } else {
+            &check.landings
+        }
+    }
+
+    /// Every landing that waits for a check, the first one first.
+    pub(crate) fn landings(&self) -> Vec<String> {
+        let mut landings = Vec::new();
+        for landing in self.checks.iter().flat_map(|check| self.waiting_for(check)) {
+            if !landings.contains(landing) {
+                landings.push(landing.clone());
             }
-            None => {
-                self.checks.push(check.clone());
-                true
+        }
+        if let Some(at) = landings.iter().position(|landing| *landing == self.landing) {
+            landings[..=at].rotate_right(1);
+        }
+        landings
+    }
+
+    /// The checks `landing` waits for.
+    pub(crate) fn checks_of<'a>(
+        &'a self,
+        landing: &'a str,
+    ) -> impl Iterator<Item = &'a RequestedCheck> {
+        self.checks
+            .iter()
+            .filter(move |check| self.waiting_for(check).iter().any(|id| id == landing))
+    }
+
+    /// Lists `check` for `landing`, in place of an entry the landing had for the same check with
+    /// other inputs. Returns whether anything changed.
+    fn list(&mut self, landing: &str, check: &RequestedCheck) -> bool {
+        let current = self
+            .checks_of(landing)
+            .any(|listed| listed.key == check.key && listed.hashed_at.is_none());
+        if current && !self.told.contains(landing) {
+            return false;
+        }
+        self.told.remove(landing);
+        self.name_landings();
+        let mut replaced = None;
+        for (at, listed) in self.checks.iter_mut().enumerate() {
+            if listed.key.check == check.key.check
+                && listed.key.platform == check.key.platform
+                && listed.key != check.key
+                && listed.landings.iter().any(|id| id == landing)
+            {
+                listed.landings.retain(|id| id != landing);
+                if listed.landings.is_empty() {
+                    replaced = Some(at);
+                }
+            }
+        }
+        if let Some(listed) = self
+            .checks
+            .iter_mut()
+            .find(|listed| listed.key == check.key)
+        {
+            let mut landings = std::mem::take(&mut listed.landings);
+            if !landings.iter().any(|id| id == landing) {
+                landings.push(landing.to_owned());
+            }
+            if listed.hashed_at.is_some() {
+                *listed = check.clone();
+            }
+            listed.landings = landings;
+        } else {
+            let entry = RequestedCheck {
+                landings: vec![landing.to_owned()],
+                ..check.clone()
+            };
+            match replaced {
+                Some(at) => self.checks[at] = entry,
+                None => self.checks.push(entry),
+            }
+        }
+        self.settle();
+        true
+    }
+
+    /// Stops listing checks for `landing`. Returns whether another landing still waits.
+    pub(crate) fn drop_landing(&mut self, landing: &str) -> bool {
+        self.told.remove(landing);
+        self.name_landings();
+        for check in &mut self.checks {
+            check.landings.retain(|id| id != landing);
+        }
+        self.settle();
+        !self.checks.is_empty()
+    }
+
+    /// Names the landings of every check in the check itself, so they can be edited.
+    fn name_landings(&mut self) {
+        for check in &mut self.checks {
+            if check.landings.is_empty() {
+                check.landings.push(self.landing.clone());
+            }
+        }
+    }
+
+    /// Undoes [`Request::name_landings`] after an edit: drops the checks nobody waits for, and
+    /// leaves out the landing of each check that only the request's first landing waits for.
+    fn settle(&mut self) {
+        self.checks.retain(|check| !check.landings.is_empty());
+        let first_waits = |check: &RequestedCheck| check.landings.contains(&self.landing);
+        if !self.checks.iter().any(first_waits)
+            && let Some(check) = self.checks.first()
+        {
+            self.landing.clone_from(&check.landings[0]);
+        }
+        for check in &mut self.checks {
+            if check.landings == [self.landing.as_str()] {
+                check.landings.clear();
             }
         }
     }
@@ -332,14 +448,22 @@ impl Request {
         }
     }
 
+    /// The names of the listed checks, each once.
+    fn names(checks: &[RequestedCheck]) -> Vec<&str> {
+        let mut seen = BTreeSet::new();
+        checks
+            .iter()
+            .map(|check| check.key.check.as_str())
+            .filter(|name| seen.insert(*name))
+            .collect()
+    }
+
     fn title(&self) -> String {
-        match self.checks.as_slice() {
-            [one] => format!("Verify staging failure of {}", one.key.check),
-            [first, rest @ ..] => format!(
-                "Verify staging failures of {} and {} more",
-                first.key.check,
-                rest.len()
-            ),
+        match Self::names(&self.checks).as_slice() {
+            [one] => format!("Verify staging failure of {one}"),
+            [first, rest @ ..] => {
+                format!("Verify staging failures of {first} and {} more", rest.len())
+            }
             [] => "Verify staging failures".to_owned(),
         }
     }
@@ -347,10 +471,12 @@ impl Request {
     fn body(&self) -> String {
         let Self {
             baseline,
-            landing,
             platform,
             checks,
+            ..
         } = self;
+        let landings = self.landings();
+        let shared = landings.len() > 1;
         let listed = &checks[..checks.len().min(LISTED_CHECKS)];
         let mut lines = listed
             .iter()
@@ -359,8 +485,13 @@ impl Request {
                     .hashed_at
                     .as_ref()
                     .map_or_else(String::new, |commit| format!(" (computed at {commit})"));
+                let waiting = if shared {
+                    format!(", for {}", self.waiting_for(check).join(" and "))
+                } else {
+                    String::new()
+                };
                 format!(
-                    "- `{}`: staging input hash {}, candidate input hash {}{hashed_at}",
+                    "- `{}`: staging input hash {}, candidate input hash {}{hashed_at}{waiting}",
                     check.key.check, check.key.hash, check.candidate_hash
                 )
             })
@@ -371,43 +502,52 @@ impl Request {
                 "- and {unlisted} more, which this ticket's `{VERIFICATION_KEY}` metadata lists"
             ));
         }
-        let names = listed
-            .iter()
-            .map(|check| check.key.check.as_str())
-            .collect::<Vec<_>>()
-            .join(" ");
+        let names = Self::names(listed).join(" ");
         let older = if checks.iter().any(|check| check.hashed_at.is_some()) {
             "Staging has advanced since the landing computed the hashes marked with a commit, so \
              they may differ now. Your run records the new ones.\n\n"
         } else {
             ""
         };
+        let who = if shared {
+            format!(
+                "The cloud landings of {} each saw some of these checks fail at staging as well \
+                 as on their candidates, and wait for this request.",
+                landings.join(", ")
+            )
+        } else {
+            format!(
+                "The cloud landing of {} saw these checks fail at staging as well as on its \
+                 candidate, and waits for this request.",
+                self.landing
+            )
+        };
         format!(
-            "The cloud landing of {landing} saw these checks fail at staging as well as on its \
-             candidate, and waits for this request. Verify them independently on {} at staging \
-             commit {baseline}, or a newer one if staging has advanced.\n\n{}\n\n{older}\
+            "{who} Verify them independently on {} at staging commit {baseline}, or a newer one if staging has advanced.\n\n{}\n\n{older}\
              Fetch staging, check out its newest commit in this ticket's clean build tree and run \
              every check in one call, so the hub records each result: \
              `ignite test --rerun {names}`. If staging advances after that, keep the result: it \
              counts for as long as the check's inputs stay the same. Restore the ticket branch. \
              Close the request once every check has a pass or confirmed failure, and release it \
              with the reason if a run is inconclusive. The hub files the repair of a confirmed \
-             failure itself, and the original landing reads each check's fleet result on retry.",
+             failure itself, and each landing reads its checks' fleet results on retry.",
             platform.map_or("any supported platform", Os::as_str),
             lines.join("\n"),
         )
     }
 }
 
-/// Files a ticket asking the fleet to run the check at the baseline, or adds the check to the
-/// request the same landing already has open for this platform: one cloud landing
-/// whose failures share one cause, such as a test module that fails only in the container, used
-/// to file one ticket per test, and on December 13 eighteen of them took most of an hour's
-/// automatic filing limit and a fleet session each. An open request filed at an older staging
-/// commit is moved to this one, so a landing never has two open for one check. The ticket's
-/// result is the recorded runs, not a landing, so the filing-loop detector counts a recorded
-/// test as a result. Upkeep keeps an unclaimed request at the `staging` tip and closes it with
-/// its landing ([`crate::upkeep::verifications`]).
+/// Files a ticket asking the fleet to run the check at the baseline, or adds the check to an
+/// open request for this platform ([`open_request`]). One cloud landing whose failures share
+/// one cause, such as a test module that fails only in the container, used to file one ticket
+/// per test, and on December 13 eighteen of them took most of an hour's automatic filing limit
+/// and a fleet session each. On December 23 two landings each filed a request for one check,
+/// and two workers would have built the same tests for it. An open request filed at an older
+/// staging commit is moved to this one, so a landing never has two open for one check. The
+/// ticket's result is the recorded runs, not a landing, so the filing-loop detector counts a
+/// recorded test as a result. Upkeep keeps an unclaimed request at the `staging` tip, tells
+/// each landing when its own checks are answered, and closes an unclaimed request once its
+/// landings closed ([`crate::upkeep::verifications`]).
 ///
 /// A finished landing waits on each request, so it is filed at P0 and at the allocation that
 /// starts a ticket even on a full fleet.
@@ -433,8 +573,9 @@ fn request_verification(
         candidate_hash: candidate_hash.clone(),
         hashed_at: None,
         repair: None,
+        landings: Vec::new(),
     };
-    let id = if let Some(open) = open_request(conn, landing, key.platform)? {
+    let id = if let Some(open) = open_request(conn, landing, key)? {
         open
     } else {
         let request = Request {
@@ -442,6 +583,7 @@ fn request_verification(
             landing: landing.to_owned(),
             platform: key.platform,
             checks: vec![check.clone()],
+            told: BTreeSet::new(),
         };
         filing::file(conn, UPKEEP, &Filing {
                 evidence: format!("{} {} {}", key.check, signature.platform, key.hash),
@@ -465,36 +607,66 @@ fn request_verification(
             }, now)?
             .ticket
     };
-    add_check(conn, &id, baseline, &check, now)?;
+    add_check(conn, &id, landing, baseline, &check, now)?;
     let ticket = id
         .parse()
         .map_err(|error: ignite_core::ids::IdError| StoreError::Invalid(error.to_string()))?;
     Ok(BaselineResolution::Verification { ticket })
 }
 
-/// The request `landing` has open for `platform`, whatever staging commit it names.
-fn open_request(conn: &Connection, landing: &str, platform: Option<Os>) -> Result<Option<String>> {
-    Ok(conn
-        .query_row(
-            &format!(
-                "SELECT id FROM tickets
-                 WHERE status != 'closed' AND created_by = ?1
-                   AND metadata ->> '$.{VERIFICATION_KEY}.landing' = ?2
-                   AND COALESCE(metadata ->> '$.{VERIFICATION_KEY}.platform', '') = ?3
-                 ORDER BY created_at, id LIMIT 1"
-            ),
-            params![UPKEEP.actor, landing, platform.map_or("", Os::as_str)],
+/// The open request that takes a failure of `key` which `landing` reports, whatever staging
+/// commit it names. The first of these:
+///
+/// 1. the request the landing already waits for on this platform, claimed or not, so that a
+///    landing never waits for two;
+/// 2. a request that already lists the same check with the same input hash, claimed or not, so
+///    that the check runs once;
+/// 3. a request for this platform that no worker has claimed yet.
+fn open_request(conn: &Connection, landing: &str, key: &ResultKey) -> Result<Option<String>> {
+    let ids: Vec<String> = conn
+        .prepare(&format!(
+            "SELECT id FROM tickets
+             WHERE status != 'closed' AND created_by = ?1
+               AND metadata ->> '$.{VERIFICATION_KEY}.landing' IS NOT NULL
+               AND COALESCE(metadata ->> '$.{VERIFICATION_KEY}.platform', '') = ?2
+             ORDER BY created_at, id"
+        ))?
+        .query_map(
+            params![UPKEEP.actor, key.platform.map_or("", Os::as_str)],
             |row| row.get(0),
-        )
-        .optional()?)
+        )?
+        .collect::<rusqlite::Result<_>>()?;
+    let mut best: Option<(u8, String)> = None;
+    for id in ids {
+        let Some(ticket) = tickets::load(conn, &id)? else {
+            continue;
+        };
+        let Some(request) = Request::of(&ticket) else {
+            continue;
+        };
+        let rank = if request.checks_of(landing).next().is_some() {
+            0
+        } else if request.checks.iter().any(|check| check.key == *key) {
+            1
+        } else if ticket.status == Status::Open {
+            2
+        } else {
+            continue;
+        };
+        if best.as_ref().is_none_or(|(chosen, _)| rank < *chosen) {
+            best = Some((rank, id));
+        }
+    }
+    Ok(best.map(|(_, id)| id))
 }
 
-/// Makes the request `id` name `baseline` and list `check` as the landing saw it there, and
+/// Makes the request `id` name `baseline` and list `check` as `landing` saw it there, and
 /// rewrites the title and body to match. A worker who already claimed the request also gets a
 /// comment naming the check, unless the request already listed it with the same input hash.
 fn add_check(
     conn: &mut Connection,
     id: &str,
+    landing: &str,
     baseline: &Commit,
     check: &RequestedCheck,
     now: Timestamp,
@@ -509,7 +681,7 @@ fn add_check(
         };
         let known = request.checks.iter().any(|listed| listed.key == check.key);
         let moved = request.move_to(baseline);
-        if !request.list(check) && !moved {
+        if !request.list(landing, check) && !moved {
             return Ok(());
         }
         let mut ops = vec![request.update(id)];
@@ -517,7 +689,7 @@ fn add_check(
             ops.push(Operation::Comment {
                 id: id.to_owned(),
                 text: format!(
-                    "The landing saw `{}` fail at staging commit {baseline} (staging input hash \
+                    "The landing of {landing} saw `{}` fail at staging commit {baseline} (staging input hash \
                      {}, candidate input hash {}). Run it at that commit or a newer one as well: \
                      `ignite test --rerun {}`.",
                     check.key.check, check.key.hash, check.candidate_hash, check.key.check

@@ -3465,5 +3465,10 @@
     "label": "A landing tree with a leftover process that nothing owns is cleared and leased, and a sweep of deferred checks gives its tree to a waiting replay before its next batch. On December 23 finished landings on one machine waited up to 30 minutes at a time for one of its two landing trees, were refused, and started again.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A request to verify a staging failure starts on a machine with no free build slot, one past the configured slots on each machine while the free disk is larger than the tree ceiling. Cloud landings also share a request that no worker has claimed, and each is told when its own checks are answered. On December 23 thirteen requests were claimed after a median of 6 minutes and at most 33. By 4:30 PM Pacific four more had waited 16, 19, 25 and 33 minutes unclaimed, each holding a finished landing, and two of those four asked about the same check.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

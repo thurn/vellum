@@ -234,6 +234,7 @@ impl Fixture {
             files: Vec::new(),
             families: Vec::new(),
             warm: Vec::new(),
+            verifies_staging: false,
         }
     }
 

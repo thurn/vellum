@@ -377,3 +377,116 @@ fn a_pass_at_an_older_tip_with_the_same_inputs_blocks_the_landing() {
         BaselineResolution::Passed
     );
 }
+
+/// A second cloud landing, in a session of its own, with its tree claimed.
+fn second_landing(hubs: &Hubs) -> Tokens {
+    let ticket = hubs.create("Another cloud landing", None);
+    let tokens = hubs.session_as(&ticket, "cse_9876543210abcdefghijKLMN");
+    let claim = hubs.cloud("POST", "/claim", Some(&tokens.work), br#"{"tree":"other"}"#);
+    assert_eq!(claim.status, 200, "{}", claim.text());
+    tokens
+}
+
+fn verification(hubs: &Hubs, tokens: &Tokens, report: &BaselineFailure) -> String {
+    match send_report(hubs, tokens, report) {
+        BaselineResolution::Verification { ticket } => ticket.to_string(),
+        other => panic!("expected a verification ticket, got {other:?}"),
+    }
+}
+
+/// On December 23 two landings that met the same failing check filed a request each, so two
+/// workers would have built the same tests. They share an unclaimed request, which lists a check
+/// once unless the two landings saw it with different `staging` input hashes.
+#[test]
+fn two_cloud_landings_share_an_unclaimed_request() {
+    let (hubs, first, shared) = setup("baseline-shared");
+    let second = second_landing(&hubs);
+    let request = verification(&hubs, &first, &shared);
+
+    let mut own = shared.clone();
+    own.key.check = "unit:other".parse().unwrap();
+    assert_eq!(verification(&hubs, &second, &shared), request);
+    assert_eq!(verification(&hubs, &second, &own), request);
+    let conn = hubs.db();
+    let ticket = tickets::load(&conn, &request).unwrap().unwrap();
+    assert_eq!(
+        ticket.metadata["baseline_verification"]["checks"],
+        serde_json::json!([
+            {
+                "key": shared.key,
+                "candidate_hash": shared.candidate_hash,
+                "landings": [first.ticket, second.ticket],
+            },
+            {
+                "key": own.key,
+                "candidate_hash": own.candidate_hash,
+                "landings": [second.ticket],
+            },
+        ])
+    );
+    assert!(
+        ticket
+            .body
+            .contains("`ignite test --rerun unit:failure unit:other`"),
+        "{}",
+        ticket.body
+    );
+    // A retry changes nothing.
+    assert_eq!(verification(&hubs, &first, &shared), request);
+    let again = tickets::load(&conn, &request).unwrap().unwrap();
+    assert_eq!(again.version, ticket.version);
+
+    let mut changed = shared.clone();
+    changed.key.hash = "d".repeat(64).parse().unwrap();
+    assert_eq!(verification(&hubs, &second, &changed), request);
+    let ticket = tickets::load(&conn, &request).unwrap().unwrap();
+    let hashes: Vec<_> = ticket.metadata["baseline_verification"]["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|check| check["key"]["check"] == "unit:failure")
+        .map(|check| check["key"]["hash"].clone())
+        .collect();
+    assert_eq!(
+        hashes,
+        [shared.key.hash.as_str(), changed.key.hash.as_str()]
+    );
+    // The one command still names the check once.
+    assert!(
+        ticket
+            .body
+            .contains("`ignite test --rerun unit:failure unit:other`"),
+        "{}",
+        ticket.body
+    );
+}
+
+/// A worker who already claimed a request runs the checks it lists, so another landing's new
+/// failure gets a request of its own, while the same check with the same inputs is not run twice.
+/// Another platform's failure never joins.
+#[test]
+fn a_claimed_request_takes_only_the_checks_it_already_lists() {
+    let (hubs, first, shared) = setup("baseline-claimed");
+    let second = second_landing(&hubs);
+    let request = verification(&hubs, &first, &shared);
+    let mut mac = shared.clone();
+    mac.key.platform = Some(ignite_core::config::Os::Macos);
+    assert_ne!(verification(&hubs, &second, &mac), request);
+
+    let conn = hubs.db();
+    conn.execute(
+        "UPDATE tickets SET status = 'in_progress', machine = 'm-1' WHERE id = ?1",
+        [&request],
+    )
+    .unwrap();
+    let mut other = shared.clone();
+    other.key.check = "unit:other".parse().unwrap();
+    let filed = verification(&hubs, &second, &other);
+    assert_ne!(filed, request);
+    conn.execute(
+        "UPDATE tickets SET status = 'closed' WHERE id = ?1",
+        [&filed],
+    )
+    .unwrap();
+    assert_eq!(verification(&hubs, &second, &shared), request);
+}

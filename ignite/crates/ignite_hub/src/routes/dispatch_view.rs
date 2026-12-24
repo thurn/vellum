@@ -438,8 +438,12 @@ fn take(seat: &mut Seat, ticket: &ReadyTicket, now: Timestamp) {
     if ticket.kind != TicketKind::Regression {
         seat.free.free_cores -= ticket.expected_cores;
     }
-    seat.budget
-        .hold(&ticket.id, ticket.needs_build_slot, Some(now));
+    seat.budget.hold(
+        &ticket.id,
+        ticket.needs_build_slot,
+        ticket.baseline_verification,
+        Some(now),
+    );
     seat.taken += 1;
 }
 

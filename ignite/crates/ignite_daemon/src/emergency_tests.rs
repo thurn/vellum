@@ -272,6 +272,7 @@ fn a_landing_freeze_refusal_is_carried_into_the_release_until_land_can_run() {
                 last_used: None,
                 owner: None,
                 landing_refused_by_freeze: false,
+                verifies_staging: false,
             },
         )
         .unwrap();
@@ -377,6 +378,7 @@ fn a_cloud_landing_refused_by_the_hubs_freeze_releases_as_a_landing_freeze() {
             last_used: None,
             owner: None,
             landing_refused_by_freeze: false,
+            verifies_staging: false,
         },
     )
     .unwrap();

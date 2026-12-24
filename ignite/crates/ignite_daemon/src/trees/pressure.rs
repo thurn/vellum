@@ -65,10 +65,12 @@ impl Trees {
             .flatten()
             .cloned()
             .collect();
-        let disk = volume_space(&self.root());
+        let (root, settings) = self.build_volume();
+        let disk = volume_space(&root);
         let (slots, ordinary_free, slot_holders) = self.slot_availability();
         let mut pressure = DispatchPressure {
             free_gb: disk.map(|disk| disk.available / BYTES_PER_GIB),
+            tree_ceiling_gb: Some(settings.tree_ceiling_gb),
             build_slots: slots.total,
             build_slots_free: ordinary_free,
             slot_holders,

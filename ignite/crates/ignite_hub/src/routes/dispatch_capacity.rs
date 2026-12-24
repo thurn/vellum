@@ -9,6 +9,8 @@ use ignite_core::time::Timestamp;
 use ignite_store::Result;
 use ignite_store::hub::{fleet, tickets};
 
+use crate::routes::checks::baseline::VERIFICATION_KEY;
+
 use super::{Candidate, Requirements, expected_cores, named_implementation_files, resolved_files};
 
 pub(super) struct Capacity<'a> {
@@ -86,7 +88,8 @@ pub(super) fn read<'a>(
                         .map(|expiry| expiry.plus_seconds(-fleet::RESERVATION_SECONDS))
                 });
             let build = requirements.needs_build_slot(&ticket, ticket.needs_os, cores, &files);
-            if capacity.budget.hold(&ticket.id, build, since) {
+            let verification = ticket.metadata.contains_key(VERIFICATION_KEY);
+            if capacity.budget.hold(&ticket.id, build, verification, since) {
                 capacity.builds.push((id, since, claimed.is_some()));
             }
         }

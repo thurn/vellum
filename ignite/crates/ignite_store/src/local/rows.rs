@@ -18,6 +18,9 @@ crate::tables! {
         owner: Option<String>,
         /// Whether the lease's last landing attempt was refused by a landings-only emergency.
         landing_refused_by_freeze: bool,
+        /// Whether the lease's ticket is a request to verify a staging failure, one of which may
+        /// hold a build slot past the configured ones.
+        verifies_staging: bool,
     }
 
     Grant = "grants" {

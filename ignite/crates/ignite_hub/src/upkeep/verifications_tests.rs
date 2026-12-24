@@ -1,7 +1,7 @@
 //! Upkeep keeps an unclaimed request to verify a staging failure at the tip while its landing is
 //! open, and files the repair of a failure the fleet confirmed under a request.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, params};
 use serde_json::json;
@@ -56,7 +56,9 @@ fn request(
             candidate_hash: "c".repeat(64).parse().unwrap(),
             hashed_at: None,
             repair: None,
+            landings: Vec::new(),
         }],
+        told: BTreeSet::new(),
     };
     let filing = Filing {
         evidence: baseline.to_owned(),
@@ -232,4 +234,156 @@ fn a_failure_recorded_under_a_request_files_its_repair_once() {
     clock.advance(60.0);
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert_eq!(ticket(&conn, &open[0].1).status, Status::Closed);
+}
+
+/// Adds `checks`, which `landing` waits for, to the request `id`.
+fn join(conn: &mut Connection, id: &str, landing: &str, checks: &[&str], now: Timestamp) {
+    let mut shared = stored(&ticket(conn, id));
+    for name in checks {
+        shared.checks.push(RequestedCheck {
+            key: key(name, 'a'),
+            landings: vec![landing.to_owned()],
+            ..shared.checks[0].clone()
+        });
+    }
+    apply(conn, vec![shared.update(id)], now);
+}
+
+fn comments(conn: &Connection, id: &str) -> Vec<String> {
+    let comments = tickets::comments(conn, id).unwrap();
+    comments.into_iter().map(|comment| comment.text).collect()
+}
+
+/// Two landings share a request, and each is told, and its hold ended, once its own checks have
+/// results, while the other still waits. A run at an older commit with other inputs is no answer.
+#[test]
+fn each_landing_of_a_shared_request_is_told_when_its_own_checks_are_answered() {
+    let repos = GitRepos::new("telling");
+    let clock = FakeClock::new(Timestamp::EPOCH);
+    let mut conn = hub::open_in_memory().unwrap();
+    let old = git(&repos.worker_checkout, &["rev-parse", "HEAD"]);
+    let baseline = repos.push_commit("src/lib.rs", "feat: advance staging");
+    let [first, second] = [(); 2].map(|()| landing(&mut conn, clock.now()));
+    let id = request(
+        &mut conn,
+        &first,
+        "unit:first",
+        baseline.as_str(),
+        clock.now(),
+    );
+    join(
+        &mut conn,
+        &id,
+        &second,
+        &["unit:second", "unit:third"],
+        clock.now(),
+    );
+    claim(&conn, &id);
+    let until = clock.now().plus_seconds(86_400.0);
+    for landing in [&first, &second] {
+        conn.execute(
+            "UPDATE tickets SET defer_until = ?2,
+                 metadata = json_set(metadata, '$.hold_ticket', ?3) WHERE id = ?1",
+            params![landing, until.to_string(), id],
+        )
+        .unwrap();
+    }
+    let mut upkeep = Upkeep::new(None).unwrap().with_staging(repos.staging());
+    let mut pass = |conn: &mut Connection| {
+        clock.advance(60.0);
+        upkeep.pass(conn, clock.now()).unwrap();
+    };
+
+    let now = Timestamp::EPOCH;
+    run(
+        &mut conn,
+        &id,
+        key("unit:first", 'b'),
+        &old,
+        Outcome::Pass,
+        now,
+    );
+    run(
+        &mut conn,
+        &id,
+        key("unit:second", 'a'),
+        baseline.as_str(),
+        Outcome::Pass,
+        now,
+    );
+    pass(&mut conn);
+    for landing in [&first, &second] {
+        assert!(comments(&conn, landing).is_empty());
+        assert_eq!(ticket(&conn, landing).defer_until, Some(until));
+    }
+
+    run(
+        &mut conn,
+        &id,
+        key("unit:first", 'a'),
+        baseline.as_str(),
+        Outcome::Fail,
+        now.plus_seconds(1.0),
+    );
+    pass(&mut conn);
+    pass(&mut conn);
+    let told = comments(&conn, &first);
+    assert_eq!(told.len(), 1, "{told:?}");
+    let repair = stored(&ticket(&conn, &id)).checks[0]
+        .repair
+        .clone()
+        .unwrap();
+    assert!(
+        told[0].contains(&format!("`unit:first` failed, and {repair} repairs it")),
+        "{told:?}"
+    );
+    let released = ticket(&conn, &first);
+    assert_eq!(released.defer_until, None);
+    assert!(!released.metadata.contains_key("hold_ticket"));
+    assert!(comments(&conn, &second).is_empty());
+    assert_eq!(ticket(&conn, &second).defer_until, Some(until));
+
+    run(
+        &mut conn,
+        &id,
+        key("unit:third", 'a'),
+        baseline.as_str(),
+        Outcome::Pass,
+        now,
+    );
+    pass(&mut conn);
+    let told = comments(&conn, &second);
+    assert_eq!(told.len(), 1, "{told:?}");
+    assert!(
+        told[0].contains("`unit:second` passed, `unit:third` passed"),
+        "{told:?}"
+    );
+    assert_eq!(ticket(&conn, &second).defer_until, None);
+}
+
+/// An unclaimed request that two landings share stays open for the one whose ticket is open, and
+/// lists only its checks.
+#[test]
+fn a_shared_request_drops_the_checks_of_a_closed_landing() {
+    let repos = GitRepos::new("dropping");
+    let clock = FakeClock::new(Timestamp::EPOCH);
+    let mut conn = hub::open_in_memory().unwrap();
+    let baseline = git(&repos.worker_checkout, &["rev-parse", "HEAD"]);
+    let [first, second] = [(); 2].map(|()| landing(&mut conn, clock.now()));
+    let id = request(&mut conn, &first, "unit:first", &baseline, clock.now());
+    join(&mut conn, &id, &second, &["unit:second"], clock.now());
+    let mut upkeep = Upkeep::new(None).unwrap().with_staging(repos.staging());
+
+    close(&mut conn, &first, clock.now());
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    let left = ticket(&conn, &id);
+    assert_eq!(left.status, Status::Open);
+    assert_eq!(left.title, "Verify staging failure of unit:second");
+    assert_eq!(stored(&left).landings(), std::slice::from_ref(&second));
+
+    close(&mut conn, &second, clock.now());
+    clock.advance(60.0);
+    upkeep.pass(&mut conn, clock.now()).unwrap();
+    assert_eq!(ticket(&conn, &id).status, Status::Closed);
 }
