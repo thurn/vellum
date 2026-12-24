@@ -1,7 +1,7 @@
 [package]
 name = "vellum_test_files"
 version = "0.1.0"
-description = "Opens repository files for tests and records the reads for Ignite's input hashes"
+description = "Support for tests: recorded reads of repository files, and reports of endless games"
 edition.workspace = true
 license.workspace = true
 publish = false

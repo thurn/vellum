@@ -14,7 +14,7 @@
 use std::fmt::Write;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use crate::common::{first_seed, games};
+use crate::common::{GameSeed, first_seed, games};
 use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::test_runner::{Config, RngAlgorithm, TestError, TestRng, TestRunner};
@@ -276,6 +276,7 @@ fn shrink(cases: u32, deck: Deck, format: Format, check: Check) -> Option<(Game,
         },
     );
     match runner.run(&games, |game| {
+        let _game = GameSeed::new(game.seed);
         game.play(check, |_, _, _, _| {})
             .map_err(TestCaseError::fail)
     }) {

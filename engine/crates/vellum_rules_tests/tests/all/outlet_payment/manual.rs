@@ -3,8 +3,8 @@
 use vellum_kernel::zone::Place;
 
 use super::{
-    ISLAND, OutcomeCheck, RITE, ROCK, SAC_ARTIFACT, SPAWN, SPELL_2U, TAP_CREATURE, UNTAP_CREATURE,
-    check_payment, every_sequence_casts,
+    ISLAND, OutcomeCheck, PETAL, RITE, ROCK, SAC_ARTIFACT, SELF_TAP, SPAWN, SPELL_2U, TAP_CREATURE,
+    UNTAP_CREATURE, check_payment, every_sequence_casts,
 };
 use crate::cast::{Game, TREASURE};
 use crate::facade::card::{ManaColor, ManaCost};
@@ -16,9 +16,11 @@ use crate::facade::{Bitboard, CardTable, Choice, Opt, Payment, Profile, Replay, 
 
 static MANUAL_CARDS: CardTable = CardTable::new(&[
     &ISLAND,
+    &PETAL,
     &RITE,
     &ROCK,
     &SAC_ARTIFACT,
+    &SELF_TAP,
     &SPAWN,
     &SPELL_2U,
     &TAP_CREATURE,
@@ -363,4 +365,25 @@ fn tap_then_untap_limitation_in_reference_outlets_vs_outcome() {
 
     check_payment(&g2.s, &g2.t, p2, "{G}", true);
     check_payment(&g2.s, &g2.t, p2, "{G}{U}", false);
+}
+
+/// Eight permanents that each make one mana of any color, beside two outlets, have more
+/// positions than the reference visits, and none of them has colorless mana. The reference still
+/// answers that {C} can't be paid, without visiting them: the search for that answer took
+/// seconds at every decision of a random Commander game.
+#[test]
+fn the_reference_refuses_a_kind_of_mana_the_board_never_makes() {
+    let deck = [(12, ISLAND.name), (8, PETAL.name), (2, SELF_TAP.name)];
+    let mut g = Game::with(&MANUAL_CARDS, &deck, Profile::EXACT);
+    let p = g.me;
+    for _ in 0..8 {
+        g.give(p, PETAL.name, Zone::Battlefield);
+    }
+    for _ in 0..2 {
+        g.give(p, SELF_TAP.name, Zone::Battlefield);
+    }
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut Sink::off()).unwrap();
+    check_payment(&g.s, &g.t, p, "{C}", false);
+    check_payment(&g.s, &g.t, p, "{1}{C}", false);
+    check_payment(&g.s, &g.t, p, "{W}{U}{B}{R}{G}", true);
 }

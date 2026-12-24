@@ -13,6 +13,8 @@
 //! A test that reads a repository file some other way is not recorded, and Ignite reuses its
 //! result after the file changes.
 
+pub mod overlong;
+
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Component, Path, PathBuf};

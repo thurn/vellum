@@ -8637,6 +8637,7 @@ dependencies = [
  "vellum_exhaust",
  "vellum_scenario",
  "vellum_search_frozen",
+ "vellum_test_files",
  "vellum_workspace_hack",
 ]
 

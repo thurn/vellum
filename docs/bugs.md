@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Checking that a board makes no colorless mana took five seconds.** Where a
+  player controls a mana ability that sacrifices or taps another permanent, the
+  payment check of debug builds and fuzz games (`reference_outlets`) tries every
+  order of their mana abilities. With ten lands that each make mana of any
+  color, it visited 165,504 positions to say that {C} can't be paid, and it
+  asked at every decision. Three nightly Commander searches reached their time
+  limit without a result. `ample::could_pay` in
+  `vellum_rules/src/reference/outlets/ample.rs` now refuses a cost first if
+  unlimited mana of the kinds the board makes could not pay it. Guard:
+  `the_reference_refuses_a_kind_of_mana_the_board_never_makes` in
+  `vellum_rules_tests/tests/all/outlet_payment/manual.rs`, whose board is past
+  the search's limit. A fuzz game that is still being played after five minutes
+  now fails its search with its seed (`vellum_test_files::overlong`), whatever
+  the cause.
+
 - **A discard of two cards put the first onto the battlefield before the second
   was chosen.** When an opponent's Mind Rot had a player discard two copies of
   Wilt-Leaf Liege, the first was already on the battlefield while its owner

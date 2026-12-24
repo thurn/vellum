@@ -34,6 +34,7 @@ use super::{UNITS, controls, reference_pays, spendable};
 use uses::Uses;
 pub(super) use uses::is_outlet;
 
+mod ample;
 mod sets;
 mod uses;
 
@@ -151,6 +152,9 @@ pub fn reference_outlets<L: Layout>(
     }
     let board = collect_permanents(s, t, player, paying)?;
     let pool = pool_units(s, t, player, Bitboard::EMPTY)?;
+    if !ample::could_pay(&board.permanents, &pool, cost) {
+        return Some(false);
+    }
     let status: Vec<u8> = (board.permanents.iter())
         .map(|p| u8::from(s.object(p.slot).is_tapped()))
         .collect();
