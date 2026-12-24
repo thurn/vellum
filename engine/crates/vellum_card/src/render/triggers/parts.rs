@@ -424,6 +424,15 @@ impl Ctx {
             let duration = if trigger.this_turn { " this turn" } else { "" };
             return format!("{text}{duration}");
         }
+        // "When you next activate an exhaust ability that isn't a mana ability this turn".
+        if matches!(trigger.event, TriggerEvent::Acts(_))
+            && trigger.delayed
+            && trigger.until.is_none()
+        {
+            let text = text.replacen("whenever you ", "when you next ", 1);
+            let duration = if trigger.this_turn { " this turn" } else { "" };
+            return format!("{text}{duration}");
+        }
         // One that lasts the turn: "whenever you cast a noncreature spell this turn".
         if (casts || attacks) && trigger.until == Some(Duration::EndOfTurn) {
             return format!("{text} this turn");

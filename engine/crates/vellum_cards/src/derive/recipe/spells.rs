@@ -147,6 +147,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::BecomesSaddled
         | Act::DayNightChanges
         | Act::Expend
+        | Act::ActivatesExhaust
+        | Act::ActivatesExhaustMana
         | Act::Firebends
         | Act::Waterbends => return None,
     };

@@ -546,7 +546,7 @@ pub(super) fn finish<L: Layout>(
     if c.from_graveyard_permission() {
         graveyard::use_permission(s, t, sink, c.player)?;
     }
-    if !c.replicates.is_zero() {
+    if c.kind != CastKind::Activation && !c.replicates.is_zero() {
         replicate::record_paid(s, t, c.replicates)?;
     }
     if State::<L>::KEEPS_COMMAND_ZONE
@@ -618,6 +618,7 @@ pub(super) fn finish<L: Layout>(
     }
     if t.listens_anywhere().hears(EventKind::Acted) {
         parts::waterbent(s, t, &c)?;
+        crate::stack::trigger::exhaust_activated(s, t)?;
     }
     Ok(())
 }

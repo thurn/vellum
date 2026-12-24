@@ -1,18 +1,19 @@
 //! Act triggers ([`crate::card::TriggerEvent::Acts`]): a player scries, surveils or searches
 //! their library; a creature crews a Vehicle or saddles a Mount; a Vehicle or Mount becomes
-//! crewed or saddled; day becomes night or night becomes day; a player bends. No
+//! crewed or saddled; day becomes night or night becomes day; a player bends or activates an
+//! exhaust ability. No
 //! [`crate::replacement::event::Event`] says an act, so the rule that performs one raises it
 //! here, once the act is done, in a game whose cards listen for acts.
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
-use super::match_kind;
-use crate::card::{Ability, Act};
+use super::match_built;
+use crate::card::{Ability, Act, Limit};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{EventKind, MatchedEvent};
-use crate::state::{Count, LinkKind, Memo, StackEntry, State};
+use crate::state::{Count, LinkKind, Memo, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::Span;
 use vellum_kernel::Number as _;
@@ -43,7 +44,7 @@ pub(crate) fn player_acted<L: Layout>(
         }
     }
     crate::continuous::layers::rederive(s, t)?;
-    match_kind(
+    match_built(
         s,
         t,
         &MatchedEvent::Acted {
@@ -51,6 +52,38 @@ pub(crate) fn player_acted<L: Layout>(
             player,
             by: None,
             object: None,
+            before: L::Count::ZERO,
+            after: L::Count::ZERO,
+        },
+    )
+}
+
+/// The top of the stack has just been activated, its costs paid: if it is an exhaust ability,
+/// its controller activates one ([`Act::ActivatesExhaust`]). The ability is on the stack and the
+/// triggered abilities are not, so they go on above it and resolve first. Its source is the
+/// object of the event, and the trigger records the ability's place too (`fires`). Its caller
+/// tests first that a card of the game listens for acts.
+#[cold]
+#[inline(never)]
+pub(crate) fn exhaust_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    let Some(entry) = s.stack().last() else {
+        return Ok(());
+    };
+    let exhausts = matches!(entry.item, StackItem::Activated { .. })
+        && (entry.ability_in(t)).is_some_and(|a| a.limit() == Limit::Exhaust);
+    if !exhausts {
+        return Ok(());
+    }
+    let (player, object) = (entry.controller(), entry.source());
+    crate::continuous::layers::rederive(s, t)?;
+    match_built(
+        s,
+        t,
+        &MatchedEvent::Acted {
+            act: Act::ActivatesExhaust,
+            player,
+            by: None,
+            object,
             before: L::Count::ZERO,
             after: L::Count::ZERO,
         },
@@ -68,7 +101,7 @@ pub(crate) fn expended<L: Layout>(
     before: L::Count,
     after: L::Count,
 ) -> Result<(), Full> {
-    match_kind(
+    match_built(
         s,
         t,
         &MatchedEvent::Acted {
@@ -157,7 +190,7 @@ fn creature_tapped<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> R
     };
     let (player, object) = (entry.controller(), entry.object());
     let by = s.object_ref(by);
-    match_kind(
+    match_built(
         s,
         t,
         &MatchedEvent::Acted {
@@ -195,7 +228,7 @@ pub(crate) fn act_resolved<L: Layout>(
     let Some(act) = mount_act(ability, Act::BecomesCrewed, Act::BecomesSaddled) else {
         return Ok(());
     };
-    match_kind(
+    match_built(
         s,
         t,
         &MatchedEvent::Acted {

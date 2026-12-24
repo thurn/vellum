@@ -347,8 +347,11 @@ pub(super) fn total_cost_with<L: Layout>(
             {
                 printed = super::power_up::powered_up(s, t, source.slot, a, printed);
             }
+            // Increases before reductions (see CR 601.2f), as they were when the activation began.
+            let more = c.activation_increase().to_u64();
             let mut cost = printed.map_generic(|n| {
-                u64::from(n).saturating_add(u64::from(printed.x).saturating_mul(entry.x.to_u64()))
+                (u64::from(n).saturating_add(more))
+                    .saturating_add(u64::from(printed.x).saturating_mul(entry.x.to_u64()))
             });
             if cost.phyrexian() > 0 {
                 cost = super::phyrexian::paying_life(cost, c);
@@ -395,26 +398,33 @@ fn activation_reduction<L: Layout>(
     }
 }
 
-/// The reduction to keep through payment. A fixed cost can use only the generic mana
-/// printed on it. A cost with X can also use the reduction against the mana added by X.
+/// Keeps in `c`, an activation that is beginning, what its cost is raised and reduced by
+/// through payment. A fixed cost can use a reduction only against the generic mana printed on it
+/// and added to it. A cost with X can also use the reduction against the mana added by X.
 #[cold]
 #[inline(never)]
-pub(super) fn locked_activation_reduction<L: Layout>(
+pub(super) fn lock_activation_changes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    player: Seat,
     slot: L::Slot,
     ability: &Ability,
-) -> Result<L::Mana, Full> {
+    c: &mut Casting<L>,
+) -> Result<(), Full> {
+    let player = c.player;
     let own = activation_reduction(s, t, player, slot, ability)?;
     let rules = ability_cost::reductions(s, t, player, slot, ability);
-    let mana = ability.cost().mana;
+    if rules.more > 0 {
+        let more = L::Count::try_from_u64(rules.more.into()).ok_or(Full::here())?;
+        c.set_activation_increase(more);
+    }
+    let mana = rules.raised(ability.cost().mana);
     let reduction = if mana.x == 0 {
         ability_cost::fixed_reduction(mana, own, rules)
     } else {
         own.saturating_add(rules.less)
     };
-    L::Mana::try_from_u64(u64::from(reduction)).ok_or(Full::here())
+    c.activation_reduction = L::Mana::try_from_u64(u64::from(reduction)).ok_or(Full::here())?;
+    Ok(())
 }
 
 /// The most that reductions read from the targets
@@ -494,6 +504,7 @@ pub fn activation_mana<L: Layout>(
     let cost = super::power_up::powered_up(s, t, slot, ability, cost);
     let own = activation_reduction(s, t, player, slot, ability)?;
     let rules = ability_cost::reductions(s, t, player, slot, ability);
+    let cost = rules.raised(cost);
     let mut reduction = ability_cost::fixed_reduction(cost, own, rules);
     // Before a target is chosen, the cost is the least that some legal target leaves.
     if ability_cost::may_be_aimed(t, ability) {

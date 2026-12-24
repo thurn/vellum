@@ -304,7 +304,7 @@ fn apply_remove_stack_entry<L: Layout>(
             )?;
         }
     } else {
-        state.take_ability_off_stack(&mut Sink::off(), index);
+        state.take_ability_off_stack(&mut Sink::off(), index)?;
     }
     if index + 1 == len && matches!(state.pending(), Pending::Casting(_)) {
         state.pending = Pending::None;

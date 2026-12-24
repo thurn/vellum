@@ -48,6 +48,13 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
         ]
         .map(|(name, rule)| (name.to_owned(), Governed::Player(rule)))
     });
+    // Another rule of the player's own turn, which lets no ability be activated again.
+    let exhausts = (changes == PlayerRules::ACTIVATE_EXHAUST_AGAIN).then(|| {
+        (
+            "no maximum hand size".to_owned(),
+            Governed::Player(PlayerRules::NO_MAXIMUM_HAND_SIZE),
+        )
+    });
     bits.into_iter()
         .enumerate()
         .filter(|&(_, bit)| changes.contains(bit))
@@ -64,6 +71,7 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
             )
         })
         .chain(unspent)
+        .chain(exhausts)
         .chain(from_opponents.into_iter().flatten())
         .collect()
 }

@@ -14,6 +14,7 @@ use crate::bitboard::Bitboard;
 #[cfg(test)]
 use crate::card::Amount;
 use crate::card::{AbilityKind, CostAction, CostPart, Keywords, ManaCost, Timing, Types};
+use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
@@ -217,6 +218,9 @@ fn activations<L: Layout>(
     exclude: Bitboard<L::Slot>,
     needed: ManaCost,
 ) -> Option<Vec<Vec<Activation>>> {
+    if super::limits::reuses(s, t, player) {
+        return None;
+    }
     let mut permanents = Vec::new();
     let counting = counting(s, t, player);
     let mut gone = Vec::new();
@@ -248,6 +252,10 @@ fn activations<L: Layout>(
         } else {
             0
         };
+        // An intrinsic ability that costs more is no plain source, and none is read here.
+        if intrinsic != 0 && is_raised(s, t, player, slot, &vellum_card::INTRINSIC_MANA[0]) {
+            return None;
+        }
         let mut taps = intrinsic_activations(intrinsic, &changes)?;
         let mut sacrifices = Vec::new();
         let mut options = Vec::new();
@@ -258,7 +266,7 @@ fn activations<L: Layout>(
                 || (!can_tap && a.cost().does(CostAction::Tap))
                 || (!can_untap && a.cost().untaps())
                 || a.timing() == Timing::AsInstant
-                || used_up(s, slot, ability, a)
+                || super::limits::used_up(s, t, slot, ability, a)
                 || super::outlets::is_outlet(a)
                 || !spendable(s, t, paying, slot, a)
                 || !controls(s, t, player, slot, a, &words)
@@ -698,25 +706,6 @@ fn choose(
         choose(kinds, at + 1, left - n, counts, each);
     }
     counts[at] = 0;
-}
-
-/// Whether `a`, the ability `ability` of the permanent in `slot`, has an activation limit and was
-/// activated already, so no payment can activate it again (see CR 702.177a): "Activate only
-/// once.", or not again this turn (see CR 602.5b). Read from the memo itself, apart from the solver's own check of the limit.
-pub(super) fn used_up<L: Layout>(
-    s: &State<L>,
-    slot: L::Slot,
-    ability: crate::card::ObjectAbility,
-    a: &crate::card::Ability,
-) -> bool {
-    let key = vellum_kernel::memos::AbilityKey::of(ability);
-    let limit = a.limit();
-    limit != crate::card::Limit::None
-        && if limit.is_once() {
-            s.ability_used_once(slot, key)
-        } else {
-            s.ability_used_this_turn(slot, key)
-        }
 }
 
 #[cfg(test)]

@@ -231,6 +231,13 @@ kinds! {
         /// first time you flip one or more coins each turn". Kept only in a game with
         /// [`Capability::FirstFlipsEachTurn`].
         CoinsFlipped = "times coins were flipped this turn" => None,
+        /// The exhaust abilities the player began to activate this turn, mana abilities
+        /// included (see [CR 702.177b]): "Such an effect allows that action only if you haven't
+        /// begun to activate an exhaust ability this turn." Elvish Refueler's "as long as you
+        /// haven't activated an exhaust ability this turn" reads it.
+        ///
+        /// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
+        ExhaustActivations = "exhaust abilities activated this turn" => None,
     }
 }
 

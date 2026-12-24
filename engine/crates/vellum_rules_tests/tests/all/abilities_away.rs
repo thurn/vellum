@@ -274,7 +274,11 @@ fn a_watched_state_trigger_taken_off_the_stack_triggers_again() {
         .unwrap();
     crate::facade::sba::check(&mut s, &t, &mut x.events).unwrap();
     assert!(s.triggers().is_empty(), "not while it is on the stack");
-    assert!(s.take_ability_off_stack(&mut Sink::off(), 0).is_some());
+    assert!(
+        s.take_ability_off_stack(&mut Sink::off(), 0)
+            .unwrap()
+            .is_some()
+    );
     crate::facade::sba::check(&mut s, &t, &mut x.events).unwrap();
     assert_eq!(s.triggers().len(), 1, "again once it has left the stack");
 }

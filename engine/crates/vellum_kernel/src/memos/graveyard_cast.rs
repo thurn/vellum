@@ -137,6 +137,10 @@ impl<L: Layout> State<L> {
         ability: AbilityKey,
     ) -> Result<(), crate::fixed::Full> {
         if limit.is_once() {
+            // One activated again, as an effect may allow (see CR 702.177b), has its memo.
+            if self.ability_used_once(slot, ability) {
+                return Ok(());
+            }
             self.mark_ability_used_once(slot, ability)
         } else {
             self.mark_ability_used(slot, ability)

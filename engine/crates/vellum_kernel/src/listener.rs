@@ -398,6 +398,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::TurnedFaceUp
         | EventKind::DesignationTaken
         | EventKind::CombatDamageBatch
+        | EventKind::Acted
             if !matches!(trigger.subject, Subject::This | Subject::AttachedTo) =>
         {
             Ok(None)
@@ -485,6 +486,9 @@ pub(crate) fn of(def: &CardDef) -> Result<(Vec<Listener>, Listens), Unmatched> {
                 } else if matches!(trigger.event, TriggerEvent::ControlChanges { .. }) {
                     // Control changes are looked for only in games with a subscriber.
                     delayed_events |= Listens::event(EventKind::ControlChanged);
+                } else if trigger.delayed && matches!(trigger.event, TriggerEvent::Acts(_)) {
+                    // The rules raise acts only in a game with a card that listens for them.
+                    delayed_events |= Listens::event(EventKind::Acted);
                 }
             }
         }

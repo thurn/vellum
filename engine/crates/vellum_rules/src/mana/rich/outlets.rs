@@ -23,6 +23,7 @@ use vellum_card::mana::SymbolCount;
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, CostAction, ManaCost, ManaSet, ObjectAbility};
+use crate::continuous::ability_cost::is_raised;
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -107,7 +108,10 @@ pub(crate) fn outlets<L: Layout>(
                 continue;
             };
             let taps_self = a.cost().does(CostAction::Tap);
-            if (taps_self && !can_tap(s, player, slot, d))
+            // One that a static ability gives a mana price is activated at priority alone, where
+            // the price is paid first.
+            if is_raised(s, t, player, slot, a)
+                || (taps_self && !can_tap(s, player, slot, d))
                 || !allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
             {
                 continue;

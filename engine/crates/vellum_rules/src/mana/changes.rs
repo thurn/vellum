@@ -574,7 +574,10 @@ pub(super) fn standalone_kinds<L: Layout>(
     let mut kinds = s.intrinsic_mana(t, slot);
     for (ability, a) in s.abilities(t, slot) {
         let words = s.ability_words(slot, ability);
-        if crate::table::is_simple(a) && super::limits::allowed(s, t, slot, a, player, || words) {
+        if crate::table::is_simple(a)
+            && !crate::continuous::ability_cost::is_raised(s, t, player, slot, a)
+            && super::limits::allowed(s, t, slot, a, player, || words)
+        {
             if has_dynamic_kinds(a) {
                 kinds |= dynamic_kinds(s, t, slot, a, &words);
             } else {

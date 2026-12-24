@@ -266,7 +266,11 @@ fn limit_allows<L: Layout>(
         // See CR 702.177a: "Activate only once." See CR 702.193a: "Activate this ability only
         // once." The memo ends with the object, so a permanent that returns is a new object
         // that may activate it again (see CR 400.7).
-        Limit::Exhaust | Limit::PowerUp => !s.ability_used_once(slot, key),
+        Limit::PowerUp => !s.ability_used_once(slot, key),
+        // Or an effect lets the player activate it as though it hadn't been (see CR 702.177b).
+        Limit::Exhaust => {
+            !s.ability_used_once(slot, key) || rule_change::exhausts_again(s, t, player)
+        }
     };
     // See CR 602.5: "A player can't begin to activate an ability that's prohibited from being
     // activated", as one whose "Activate only if" condition is false is.
@@ -312,7 +316,9 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     // Only mana that a card remembers asks whether it pays for an equip ability.
     let equip = t.can(Capability::RemembersMana) && a.is_equip();
     let life = owed::of_cost(t, a.cost(), a.least_x().into());
-    let paying = mana::Paying::activating(s, t, slot, equip).owing(life);
+    let paying = mana::Paying::activating(s, t, slot, equip)
+        .owing(life)
+        .activating_ability(a);
     let substitute = if a.cost().chooses() {
         parts::substitute(a.cost().parts(), a.least_x().into())
     } else {
@@ -420,9 +426,12 @@ fn phyrexian_symbols<L: Layout>(
             player,
             cost.paying_life(life),
             spent,
-            mana::Paying::NOTHING.owing(
-                owed::of_cost(t, a.cost(), a.least_x().into()).saturating_add(2 * u16::from(life)),
-            ),
+            mana::Paying::NOTHING
+                .owing(
+                    owed::of_cost(t, a.cost(), a.least_x().into())
+                        .saturating_add(2 * u16::from(life)),
+                )
+                .activating_ability(a),
         )
         .unwrap_or(false)
     })

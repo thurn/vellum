@@ -11,8 +11,8 @@ use super::Governed;
 ///
 /// Bits 0 to 15 are the constants below (bits 5 to 9 the colors of hexproof). Bits 16 to 21 and
 /// 22 to 27 say what happens to mana the player would lose as a step or phase ends
-/// ([`PlayerRules::unspent_mana`]). Bit 28 is protection from opponents, and bits 29 to 31 are
-/// free.
+/// ([`PlayerRules::unspent_mana`]). Bit 28 is protection from opponents, bit 29 is
+/// activating exhaust abilities again, and bits 30 and 31 are free.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u32);
 
@@ -168,6 +168,14 @@ impl PlayerRules {
     ///
     /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
     pub const PROTECTION_FROM_OPPONENTS: PlayerRules = PlayerRules(1 << 28);
+
+    /// "You may activate exhaust abilities as though they haven't been activated"
+    /// ([CR 702.177b]): "Such an effect allows that action only if you haven't begun to activate
+    /// an exhaust ability this turn." The static ability that makes it says so in its condition,
+    /// with [`crate::Tally::ExhaustActivations`], as Elvish Refueler's does.
+    ///
+    /// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
+    pub const ACTIVATE_EXHAUST_AGAIN: PlayerRules = PlayerRules(1 << 29);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {

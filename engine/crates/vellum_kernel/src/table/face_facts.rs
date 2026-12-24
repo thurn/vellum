@@ -258,6 +258,32 @@ impl FaceFacts {
     }
 }
 
+impl FaceFacts {
+    /// [`FaceFacts::of`] in a game with `capabilities`. Where a static ability can raise what a
+    /// mana ability costs ([`Capability::ActivationTax`]), a permanent's mana may have a price
+    /// that its face doesn't say, so no face is a plain source: the solver reads each
+    /// permanent, and plans in sequence only those whose abilities cost more.
+    pub(super) fn in_game(face: &Face, capabilities: Capabilities) -> FaceFacts {
+        let mut facts = FaceFacts::of(face);
+        if capabilities.contains(Capability::ActivationTax)
+            && let ManaFace::Plain { other, .. } = facts.mana
+        {
+            facts.mana = ManaFace::Read { other };
+        }
+        facts
+    }
+}
+
+/// The facts of the first two faces of each card of a game with `capabilities`.
+pub(super) fn of_cards(defs: &[&CardDef], capabilities: Capabilities) -> Vec<[FaceFacts; 2]> {
+    let of = |def: &CardDef, i: usize| {
+        (def.faces.get(i)).map_or(FaceFacts::NONE, |face| {
+            FaceFacts::in_game(face, capabilities)
+        })
+    };
+    defs.iter().map(|def| [of(def, 0), of(def, 1)]).collect()
+}
+
 /// The abilities that the designation pass handles, in a game with any.
 #[derive(Clone, Debug, Default)]
 pub(super) struct Designated {

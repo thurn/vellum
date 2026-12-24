@@ -11,6 +11,7 @@ use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{GameTable, is_costly};
 
+use super::super::limits::ExhaustUse;
 use super::super::remembered::Paying;
 use super::super::rich::Extra;
 use super::super::solver::PlanRef;
@@ -123,12 +124,19 @@ impl<L: Layout> Sources<L> {
         }
     }
 
-    /// These sources once a mana ability has taken `life` life, `None` where that changes
-    /// nothing they may take.
-    pub(in crate::mana) fn after_life(&self, life: u8) -> Option<Self> {
-        let left = self.life.filter(|_| life != 0)?;
-        Some(Sources {
-            life: Some(left.saturating_sub(life.into())),
+    /// These sources once a mana ability has taken `life` life and is `exhaust`, `None` where that
+    /// changes nothing they may take: an exhaust ability keeps any other from being activated
+    /// again (see CR 702.177b).
+    pub(in crate::mana) fn after(&self, life: u8, exhaust: ExhaustUse) -> Option<Self> {
+        let reuses = self.reuses && exhaust == ExhaustUse::None;
+        let life = if life == 0 {
+            self.life
+        } else {
+            self.life.map(|left| left.saturating_sub(life.into()))
+        };
+        (life != self.life || reuses != self.reuses).then(|| Sources {
+            life,
+            reuses,
             ..self.clone()
         })
     }

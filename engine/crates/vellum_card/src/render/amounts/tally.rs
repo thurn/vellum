@@ -73,6 +73,9 @@ impl Ctx {
                 self.possessive(players)
             ),
             Tally::CardsDiscarded => format!("the number of cards {who} discarded {when}"),
+            Tally::ExhaustActivations => {
+                format!("the number of exhaust abilities {who} activated {when}")
+            }
             Tally::CreaturesEntered => format!(
                 "the number of creatures that entered the battlefield under {} control {when}",
                 self.possessive(players)

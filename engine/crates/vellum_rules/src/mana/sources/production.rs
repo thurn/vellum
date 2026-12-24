@@ -3,6 +3,7 @@
 //! Implements: none. Classifies the production of available mana abilities.
 
 use crate::card::{AbilityIx, CostAction, Face, INTRINSIC_MANA, ManaSet, ObjectAbility, Timing};
+use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AbilityMask as _, Derived, State};
@@ -304,6 +305,7 @@ pub(in crate::mana) fn sacrifice_without_tap<L: Layout>(
             && a.timing() != Timing::AsInstant
             && !a.cost().does(CostAction::Tap)
             && a.produces().colors != 0
+            && !is_raised(s, t, player, slot, a)
             && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
     })?;
     Some((ability, a.produces()))

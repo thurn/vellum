@@ -180,6 +180,38 @@ fn adjusted_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, changes: 
     u32::try_from(size.max(0)).unwrap_or(u32::MAX)
 }
 
+/// Whether a rule change in force for `player` lets them activate exhaust abilities as though
+/// they haven't been activated. Its static ability holds only until the player begins to
+/// activate one, which [`exhaust_begun`] counts (see [CR 702.177b]): "An effect may allow you to
+/// take an action as long as you haven't activated an exhaust ability this turn." One AND while
+/// no card in the game makes a change to players.
+///
+/// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
+#[inline]
+pub(crate) fn exhausts_again<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    player_rule(s, t, player, PlayerRules::ACTIVATE_EXHAUST_AGAIN)
+}
+
+/// Counts an exhaust ability `player` begins to activate, a mana ability or not, in a game a card
+/// of which asks (see [CR 702.177b]): "Such an effect allows that action only if you haven't begun
+/// to activate an exhaust ability this turn." The rule changes in force are found again at once,
+/// so that a mana ability paying for this one isn't activated again under such an effect.
+///
+/// [CR 702.177b]: https://yawgatog.com/resources/magic-rules/#R702177b
+pub(crate) fn exhaust_begun<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Result<(), crate::fixed::Full> {
+    use vellum_kernel::Number as _;
+    let count = Count::ExhaustActivations;
+    if t.tally_place(count, vellum_card::Span::ThisTurn).is_none() {
+        return Ok(());
+    }
+    s.count_by(t, count, player, L::Count::ONE)?;
+    crate::continuous::layers::rederive(s, t)
+}
+
 /// How many of `cards` draws `player` may make now. A rule change in force for them that says
 /// they "can't draw more than one card each turn" ([`PlayerRules::ONE_DRAW_EACH_TURN`]) leaves
 /// them one draw while they have drawn no card this turn and none once they have, and the other

@@ -13,6 +13,7 @@
 use std::collections::BTreeSet;
 
 use super::super::colors::pay_hybrids;
+use super::super::limits::ExhaustUse;
 use super::super::units::symbol_kinds;
 use super::extra::Priced;
 use super::prune::{
@@ -37,7 +38,10 @@ use super::super::{KINDS, Taps};
 use super::walk::{
     Chosen, Free, Walk, WalkCost, after_restricted, is_free, restricted_units, unrestricted,
 };
-use super::{Sequence, Step, each_pool_payment, pays_as_counted, recount, unlimited};
+use super::{
+    Extra, RichSupply, Searched, Sequence, Step, add_units, each_least_units_payment,
+    each_pool_payment, exchanges, pays_as_counted, recount, searched_units, unlimited,
+};
 
 /// Adds to `out` the plans of a payment of `cost` by `player` with none of `exclude`, for what
 /// `paying` is for, that activate the sources the classes of `sources` cannot say
@@ -232,6 +236,7 @@ fn run_search<L: Layout>(
                     price: act.price,
                     life: act.life,
                     exchanges: unlimited::exchanges(extra),
+                    exhaust: act.exhaust,
                     made,
                     restricted_made,
                 });
@@ -394,9 +399,17 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
                 continue;
             }
             let option = &self.options[i];
-            let Some(budget) = budget.less(option.life, option.exchanges) else {
+            let Some(mut budget) = budget.less(option.life, option.exchanges) else {
                 continue;
             };
+            // One exhaust ability at most is activated again. The order that puts it before the
+            // others is chosen once all are ([`unlimited::exhausts_in_order`]).
+            if option.exhaust == ExhaustUse::Again {
+                let Some(left) = budget.exhausting(option.exhaust) else {
+                    continue;
+                };
+                budget = left;
+            }
             let exchanged = self.exchanged;
             if self.options[i].exchanges {
                 if !self.needs.has_use(&self.options[i], exchanged) {
@@ -479,7 +492,9 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
                 let mut order = chosen.to_vec();
                 let mut paid = false;
                 loop {
-                    paid |= self.order(ch, &order);
+                    if unlimited::exhausts_in_order(&self.options, &order) {
+                        paid |= self.order(ch, &order);
+                    }
                     if self.done()
                         || self.enough()
                         || !unlimited::order_matters(&self.options, chosen)
@@ -652,6 +667,63 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
         );
         true
     }
+}
+
+/// Whether some order of activations of `extras` beyond those `used` pays `cost` from `pool` and
+/// `restricted`, within `budget`.
+pub(super) fn pays_dfs<L: Layout>(
+    pool: &RichSupply,
+    restricted: &RichSupply,
+    used: Taps<L>,
+    extras: &[Extra<L>],
+    budget: unlimited::Budget,
+    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
+    seen: &mut Searched,
+) -> Result<bool, Full> {
+    if add_units(pool, restricted).pays(cost) {
+        return Ok(true);
+    }
+    if !seen.insert((
+        used.as_slice().to_vec(),
+        budget,
+        searched_units(pool, restricted),
+    )) {
+        return Ok(false);
+    }
+    for (i, extra) in extras.iter().enumerate() {
+        if used[i] >= extra.count {
+            continue;
+        }
+        let mut next_used = used.clone();
+        next_used[i] += 1;
+        let exchanges = exchanges(extra);
+        for act in &extra.activations {
+            if !act.price.is_zero() && !pool.pays(act.price) {
+                continue;
+            }
+            let left = budget.less(act.life, exchanges);
+            let Some(budget) = left.and_then(|b| b.exhausting(act.exhaust)) else {
+                continue;
+            };
+            let exhausted = each_least_units_payment(pool, act.price, &mut |left| {
+                act.each_units_split(&left, restricted, &mut |next_pool, next_restricted| {
+                    Ok(!pays_dfs(
+                        &next_pool,
+                        &next_restricted,
+                        next_used.clone(),
+                        extras,
+                        budget,
+                        cost,
+                        seen,
+                    )?)
+                })
+            })?;
+            if !exhausted {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 /// Rearranges `order` into the next greater permutation, as C++'s `next_permutation`: false,

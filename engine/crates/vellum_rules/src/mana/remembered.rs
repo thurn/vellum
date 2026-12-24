@@ -17,6 +17,7 @@ use vellum_card::{AlsoPays, Behavior, Effect, ManaRestriction, ObjectAbility, Pl
 
 use crate::bitboard::Bitboard;
 use crate::card::{Castings, CostAction, CostPart, Face, FaceIx, ManaColor, Words};
+use crate::continuous::ability_cost::is_raised;
 use crate::continuous::rule_change;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
@@ -64,6 +65,8 @@ pub struct Paying<L: Layout = Small> {
     /// The life the payer still pays for it once its mana is paid, which no mana ability may
     /// take ([`Paying::owing`]).
     owes: u16,
+    /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
+    pub(crate) exhausts: bool,
 }
 
 impl<L: Layout> Paying<L> {
@@ -77,6 +80,7 @@ impl<L: Layout> Paying<L> {
         from: None,
         tap_cost: None,
         owes: 0,
+        exhausts: false,
     };
 
     /// A payment for casting `face` of `card`, which is not yet on the stack.
@@ -89,6 +93,7 @@ impl<L: Layout> Paying<L> {
             from: None,
             tap_cost: None,
             owes: 0,
+            exhausts: false,
         }
     }
 
@@ -126,6 +131,21 @@ impl<L: Layout> Paying<L> {
     #[inline]
     pub(crate) fn owing(self, life: u16) -> Self {
         Paying { owes: life, ..self }
+    }
+
+    /// The same payment, for activating `ability`, before that begins. An exhaust ability has
+    /// begun to be activated by the time mana abilities are activated to pay for it (see
+    /// CR 602.2a), so an effect that lets exhaust abilities be activated again lets none of those
+    /// (see CR 702.177b): "only if you haven't begun to activate an exhaust ability this turn."
+    #[inline]
+    pub(crate) fn activating_ability(self, ability: &vellum_card::Ability) -> Self {
+        self.exhausting(ability.limit() == vellum_card::Limit::Exhaust)
+    }
+
+    /// The same payment, which begins to activate an exhaust ability if `exhausts`.
+    #[inline]
+    pub(crate) fn exhausting(self, exhausts: bool) -> Self {
+        Paying { exhausts, ..self }
     }
 
     /// The life the payer still pays for it once its mana is paid.
@@ -355,6 +375,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
         from: None,
         tap_cost: None,
         owes: 0,
+        exhausts: false,
     }
 }
 
@@ -425,6 +446,8 @@ fn restricted_ability<L: Layout>(
                 // A product of several terms is planned in sequence (`super::rich`).
                 && a.produces() != vellum_card::ManaSet::NONE
                 && wanted(ability, a)
+                // One that a static ability gives a price is planned in sequence too.
+                && !is_raised(s, t, player, slot, a)
                 && allowed(s, t, slot, a, player, || s.ability_words(slot, ability)) =>
         {
             Some((ability, a))

@@ -67,6 +67,7 @@ import forge.game.player.PlayerActionConfirmMode;
 import forge.game.player.PlayerController.BinaryChoiceType;
 import forge.game.player.PlayerController;
 import forge.game.player.RegisteredPlayer;
+import forge.game.ability.AbilityKey;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.ability.effects.CharmEffect;
@@ -76,6 +77,7 @@ import forge.game.spellability.OptionalCostValue;
 import forge.game.spellability.SpellAbility;
 import forge.game.spellability.SpellAbilityStackInstance;
 import forge.game.spellability.TargetRestrictions;
+import forge.game.trigger.TriggerType;
 import forge.game.trigger.WrappedAbility;
 import forge.game.zone.ZoneType;
 import forge.gui.GuiBase;
@@ -2779,6 +2781,19 @@ public final class VellumForgeHarness {
             sa.setPayCosts(payment);
         }
 
+        /**
+         * Does what Forge's `MagicStack.add` does for a mana ability besides resolving it, which
+         * `playNoStack` leaves out: counts the activation, and fires the abilities that trigger on
+         * one, as "Whenever you activate an exhaust ability" does.
+         */
+        private void noteManaActivation(SpellAbility sa) {
+            getGame().getStack().addAbilityActivatedThisTurn(sa);
+            Map<AbilityKey, Object> activation = AbilityKey.newMap();
+            activation.put(AbilityKey.Activator, player);
+            activation.put(AbilityKey.SpellAbility, sa);
+            getGame().getTriggerHandler().runTrigger(TriggerType.AbilityCast, activation, true);
+        }
+
         @Override
         public boolean playChosenSpellAbility(SpellAbility sa) {
             if (sa.isManaAbility()) {
@@ -2788,6 +2803,7 @@ public final class VellumForgeHarness {
                 if (!ComputerUtil.playNoStack(player, sa, getGame(), true)) {
                     throw new StepFailed("Forge could not activate " + sa);
                 }
+                noteManaActivation(sa);
                 // A mana ability does not use the stack (CR 605.3b), so the player's next
                 // priority is the decision the asserts after the activation apply to. A choice
                 // the activation asked for (such as which replacement effect applies to the

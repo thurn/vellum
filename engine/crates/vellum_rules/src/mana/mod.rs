@@ -32,6 +32,7 @@ mod pool;
 mod printed;
 mod priority;
 mod production;
+mod raised;
 mod remembered;
 pub(crate) use approximate::assumed_payable;
 pub(crate) use remembered::{chosen_type, may_pay_for};

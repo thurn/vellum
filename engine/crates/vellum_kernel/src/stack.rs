@@ -414,7 +414,8 @@ impl<L: Layout> State<L> {
     /// Takes the activated or triggered ability at `place` off the stack, counted from the
     /// bottom, for an effect that counters it (see [CR 701.6a]): "To counter a spell or ability
     /// means to cancel it, removing it from the stack." Nothing if no ability is there. The
-    /// sink is told it left.
+    /// sink is told it left. An ability that a trigger on its activation would copy is kept
+    /// for that trigger ([`State::departed_ability`]). [`Full`] if that table has no room.
     ///
     /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
     #[inline]
@@ -422,12 +423,17 @@ impl<L: Layout> State<L> {
         &mut self,
         sink: &mut Sink<L>,
         place: usize,
-    ) -> Option<StackEntry<L>> {
-        let entry = self.stack.as_slice().get(place)?;
-        entry
-            .spell()
-            .is_none()
-            .then(|| self.remove_from_stack(sink, place).0)
+    ) -> Result<Option<StackEntry<L>>, Full> {
+        let is_ability = |entry: &StackEntry<L>| entry.spell().is_none();
+        if !self.stack.as_slice().get(place).is_some_and(is_ability) {
+            return Ok(None);
+        }
+        let copied = self.trigger_acts_on_ability(place);
+        let (entry, shares) = self.remove_from_stack(sink, place);
+        if copied {
+            self.keep_departed_ability(&entry, shares)?;
+        }
+        Ok(Some(entry))
     }
 
     /// Removes the entry at `i`, wherever in the stack it is, and repairs the ability targets

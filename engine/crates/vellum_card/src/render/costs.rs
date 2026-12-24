@@ -11,7 +11,7 @@ use crate::ability::{Ability, Limit, Timing};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::effect::{Amount, Comparison, Condition, Players};
 use crate::ids::Zone;
-use crate::{AbilityCost, AbilityKind, AbilitySources, CounterKind, Objects, Words};
+use crate::{AbilityKind, CounterKind, Objects, Words};
 
 /// Counter symbols for a payment, or the amount and kind for an unnamed symbol.
 pub fn counter_payment(kind: CounterKind, count: u8) -> String {
@@ -201,65 +201,6 @@ impl Ctx {
         }
         if ability.timing() == Timing::AsInstant {
             text.push_str(" Activate only as an instant.");
-        }
-    }
-
-    /// A change to what other sources' activated abilities cost: "Enchanted artifact's
-    /// activated abilities cost {2} less to activate. This effect can't reduce the mana in that
-    /// cost to less than one mana." `who` names the players who activate them.
-    pub(super) fn ability_cost_change(&mut self, cost: AbilityCost, who: &str) -> String {
-        use std::fmt::Write as _;
-        let mut abilities = self.activated_abilities_of(cost.sources, who);
-        if cost.equip_only {
-            abilities = abilities.replace("abilities", "equip abilities");
-            abilities = abilities.replace("activated equip abilities", "equip abilities");
-        }
-        if let Some(filter) = cost.targeting {
-            let target = if crate::continuous::names_maker(filter) {
-                self.objects(Objects::This)
-            } else {
-                self.noun(*filter, Kind::Permanent)
-                    .indefinite(Kind::Permanent)
-            };
-            let _ = write!(abilities, " that target {target}");
-        }
-        // An equip ability is no mana ability, so nothing is said of those.
-        if !cost.mana_abilities && !cost.equip_only {
-            abilities.push_str(" that aren't mana abilities");
-        }
-        let less = mana_text(crate::ManaCost::generic(cost.less));
-        let mut text = format!("{abilities} cost {less} less to activate");
-        if cost.min_mana > 0 {
-            let mana = number(cost.min_mana);
-            let _ = write!(
-                text,
-                ". This effect can't reduce the mana in that cost to less than {mana} mana"
-            );
-        }
-        text
-    }
-
-    /// The activated abilities of the sources a rule change names: "enchanted artifact's
-    /// activated abilities", "activated abilities of creatures you control", "abilities you
-    /// activate". `who` names the players who activate them.
-    pub(super) fn activated_abilities_of(&mut self, sources: AbilitySources, who: &str) -> String {
-        match sources {
-            AbilitySources::AttachedTo => {
-                let permanent = self.objects(Objects::AttachedTo);
-                format!("{permanent}'s activated abilities")
-            }
-            AbilitySources::Matching(filter) if crate::continuous::names_maker(&filter) => {
-                let permanent = self.objects(Objects::This);
-                format!("{permanent}'s activated abilities")
-            }
-            AbilitySources::Matching(filter) => {
-                let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-                format!("activated abilities of {permanents}")
-            }
-            AbilitySources::Any => format!("abilities {who} activate"),
-            AbilitySources::Named(_) => {
-                "activated abilities of sources with the chosen name".to_owned()
-            }
         }
     }
 

@@ -372,7 +372,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
             .expect("activated mana ability")
     });
     if let (Some(id), Some(a)) = (act.ability, ability) {
-        super::super::limits::mark_used(s, slot, id, a)?;
+        super::super::limits::mark_used(s, t, slot, id, a)?;
     }
     let (card, face) = s.definition(slot).record(t);
     let follow_up = ability.filter(|a| !a.after_mana().is_empty()).map(|a| {

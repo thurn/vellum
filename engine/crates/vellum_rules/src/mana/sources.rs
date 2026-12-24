@@ -40,6 +40,7 @@ use super::remembered::{self, Paying, may_have_restricted};
 use super::rich::Extra;
 use super::solver::PlanRef;
 use super::{CLASSES, KINDS, Taps};
+pub(super) use split::capacity;
 use split::{link_twins, push_stack, twin_count};
 
 /// Interchangeable sources: the same mana, and nothing else to do with them.
@@ -200,6 +201,9 @@ pub(crate) struct Sources<L: Layout = Small> {
     /// The most exchanges of mana (`mana::rich`'s unlimited abilities) a payment may make, where
     /// a search bounds them.
     pub(super) exchanges: Option<u64>,
+    /// Whether a payment may activate again one exhaust ability activated before, before any
+    /// other ([`super::limits::ExhaustUse::Again`]).
+    pub(super) reuses: bool,
 }
 
 pub(super) use super::limits::allowed;
@@ -327,19 +331,6 @@ fn hand_and_locked<L: Layout>(
         super::hand::classes(s, t, player, exclude, out)?;
     }
     Ok(locked(s, t, player).excluding(exclude))
-}
-
-/// The most a source makes that can tap for `kinds` and `amount` or, as its twin, for
-/// `twin`'s kinds and amount, as one count of units of some kinds: the larger amount of one
-/// kind where both make the same kinds, and one amount of either's kinds where they differ.
-/// Where the two differ in both kinds and amount, this is the smaller amount, which never
-/// says that a source pays what it cannot.
-pub(super) fn capacity(kinds: u8, amount: u8, twin: Option<(u8, u8)>) -> (u8, u8) {
-    match twin {
-        None => (kinds, amount),
-        Some((k, n)) if k == kinds => (kinds, amount.max(n)),
-        Some((k, n)) => (kinds | k, amount.min(n)),
-    }
 }
 
 impl<L: Layout> Sources<L> {
@@ -589,6 +580,7 @@ impl<L: Layout> Sources<L> {
             if out.extras.iter().any(|e| e.life() != 0) {
                 out.price_life(s, t, player, paying);
             }
+            super::rich::order_exhausts(&mut out);
         }
         Ok(out)
     }

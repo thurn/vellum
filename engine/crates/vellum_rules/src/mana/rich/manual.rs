@@ -52,8 +52,8 @@ pub(in crate::mana) fn manual_extra_options<
         let mut extra_used: Taps<L> = Table::filled(0);
         extra_used[ei] = 1;
         for act in &extra.activations {
-            let after_life = sources.after_life(act.life);
-            let sources = after_life.as_ref().unwrap_or(sources);
+            let after = sources.after(act.life, act.exhaust);
+            let sources = after.as_ref().unwrap_or(sources);
             let mut ok = !filtered && super::super::amounts_pay(pool, act.price);
             each_pool_payment(pool, act.price, &mut |_, pool_after_price| {
                 if ok {
@@ -250,8 +250,8 @@ fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: Symb
     extra_used: &Taps<L>,
     remaining: ManaCost<N, S>,
 ) -> Result<(bool, ActivationPayment<L::Mana>), Full> {
-    let after_life = sources.after_life(act.life);
-    let sources = after_life.as_ref().unwrap_or(sources);
+    let after = sources.after(act.life, act.exhaust);
+    let sources = after.as_ref().unwrap_or(sources);
     let mut chosen = None;
     // A payment with outlets tries each option and keeps those after which the rest is still
     // payable (`casting::outlets`), which the test below cannot see: there, any way to pay the

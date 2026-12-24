@@ -4,6 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, CostAction, CostPart, Keywords, ManaCost, Types};
+use crate::continuous::ability_cost::is_raised;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::Paying;
@@ -164,7 +165,10 @@ fn reference_units<L: Layout>(
         // activating an ability that requires a mana payment, or whenever a rule or effect
         // asks for a mana payment".
         for &slot in s.hand_by_definition(player).as_slice() {
-            let Some((_, a)) = s.abilities(t, slot).find(|&(_, a)| is_hand_mana(a)) else {
+            let Some((_, a)) = s
+                .abilities(t, slot)
+                .find(|&(_, a)| is_hand_mana(a) && !is_raised(s, t, player, slot, a))
+            else {
                 continue;
             };
             for _ in 0..a.produces().amount {
@@ -209,7 +213,9 @@ pub(super) fn mana_locked<L: Layout>(
                             AbilitySources::AttachedTo => {
                                 s.object(maker).attached_to() == Some(slot)
                             }
-                            AbilitySources::Named(_) | AbilitySources::Any => false,
+                            AbilitySources::Named(_)
+                            | AbilitySources::Others(_)
+                            | AbilitySources::Any => false,
                         }
                 )
         })

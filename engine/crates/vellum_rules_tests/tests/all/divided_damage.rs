@@ -316,7 +316,7 @@ fn share_rows_follow_stack_entries_when_the_state_widens_and_an_entry_leaves() {
     let mut wide = game.s.widen();
     let mut sink = Sink::off();
     wide.announce_share(TargetPlace::FIRST, 2).unwrap();
-    assert!(wide.take_ability_off_stack(&mut sink, 2).is_some());
+    assert!(wide.take_ability_off_stack(&mut sink, 2).unwrap().is_some());
     assert_eq!(wide.stack_shares(0).get(TargetPlace::FIRST), 3);
     assert_eq!(wide.stack_shares(2).get(TargetPlace::FIRST), 2);
     assert_eq!(wide.stack_shares(3).get(TargetPlace::FIRST), 1);

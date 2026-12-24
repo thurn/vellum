@@ -586,6 +586,8 @@ pub(super) fn fires<L: Layout>(
                     | Act::SearchOwnLibrary
                     | Act::DayNightChanges
                     | Act::Expend
+                    | Act::ActivatesExhaust
+                    | Act::ActivatesExhaustMana
                     | Act::Airbends
                     | Act::Earthbends
                     | Act::Firebends
@@ -596,8 +598,16 @@ pub(super) fn fires<L: Layout>(
                     Some(None) => false,
                     None => true,
                 };
-                (acts.has(act) && whose(player) && subject_matches)
-                    .then(|| info(object, player, L::Count::ZERO))
+                (acts.has(act) && whose(player) && subject_matches).then(|| {
+                    let info = info(object, player, L::Count::ZERO);
+                    // The exhaust ability is on top of the stack, and is no object: the
+                    // trigger records its place, for "copy it".
+                    if act == Act::ActivatesExhaust {
+                        info.with_stack_entry(s.stack().len() - 1)
+                    } else {
+                        info
+                    }
+                })
             } else if let ClassifiedTrigger::Expended(n) = classified {
                 (act == Act::Expend
                     && before.to_i64() < i64::from(n)

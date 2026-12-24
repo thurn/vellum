@@ -358,6 +358,7 @@ fn store_bits() {
         (PlayerRules::unspent_mana_becomes(ManaColor::White), 22),
         (PlayerRules::unspent_mana_becomes(ManaColor::Colorless), 27),
         (PlayerRules::PROTECTION_FROM_OPPONENTS, 28),
+        (PlayerRules::ACTIVATE_EXHAUST_AGAIN, 29),
     ];
     for (rule, bit) in player_rules {
         assert_eq!(rule.bits(), 1 << bit, "{rule:?}");
@@ -426,6 +427,7 @@ fn turn_trackers() {
         Count::CombatDamagerKinds,
         Count::CardsLeftGraveyard,
         Count::CoinsFlipped,
+        Count::ExhaustActivations,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

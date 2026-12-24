@@ -98,6 +98,12 @@ impl Ctx {
                     "you've played a land or cast a spell {when} from anywhere other than your hand"
                 ));
             }
+            // "As long as you haven't activated an exhaust ability this turn".
+            (Tally::ExhaustActivations, Some(false))
+                if players == Players::You && span == Span::ThisTurn =>
+            {
+                return Some(format!("you haven't activated an exhaust ability {when}"));
+            }
             // "No spells were cast last turn", "no creatures died this turn": of every player.
             (Tally::SpellsCast, Some(false)) if players == Players::EachPlayer => {
                 return Some(format!("no spells were cast {when}"));
@@ -242,6 +248,10 @@ impl Ctx {
                 format!("{many} cards left {} graveyard {when}", whose(who, you))
             }
             Tally::CardsDiscarded => format!("{who} discarded {many} cards {when}"),
+            Tally::ExhaustActivations => {
+                let activated = has_done(you, span, "activated", "activated");
+                format!("{who}{activated} {many} exhaust abilities {when}")
+            }
             Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => format!(
                 "{many} {}s entered the battlefield under {} control {when}",
                 entered_noun(tally),
@@ -338,6 +348,7 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             format!("a card left {} graveyard {when}", whose(who, you))
         }
         Tally::CardsDiscarded => format!("{who} discarded a card {when}"),
+        Tally::ExhaustActivations => format!("{who} activated an exhaust ability {when}"),
         Tally::LandsEntered | Tally::CreaturesEntered | Tally::ArtifactsEntered => {
             let whose = whose(who, you);
             let what = entered_noun(tally);
@@ -380,6 +391,7 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::PermanentsSacrificed => "sacrifice a permanent",
         Tally::PlayedFromElsewhere => "play a land or cast a spell from anywhere other than a hand",
         Tally::CardsDiscarded => "discard a card",
+        Tally::ExhaustActivations => "activate an exhaust ability",
         Tally::SpellsWarped => "warp a spell",
         Tally::CreaturesDied
         | Tally::PermanentsLeft
