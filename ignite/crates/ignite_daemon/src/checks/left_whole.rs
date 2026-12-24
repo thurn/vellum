@@ -9,7 +9,7 @@
 //! A family declares that cost as `list_cpu_seconds`. A container that would need more than half
 //! the hang limit for it leaves the family to tip verification, whose machines list it whole,
 //! and says so. A container still lists part of the family: the files a change edits
-//! (`gate_list_paths`) or the groups that check names start with (`test_list_groups`).
+//! (`gate_list_paths`) or the groups that check names start with (`list_groups`).
 
 use std::collections::BTreeMap;
 

@@ -212,7 +212,7 @@ pub struct Family {
     /// CPU seconds that listing the whole family takes, for a `list` that does the checks' work.
     /// A cloud container leaves the family to tip verification when its cores would need more
     /// than half the command's hang limit for that. It still lists the checks of the paths a
-    /// change edits (`gate_list_paths`) and of the groups a command names (`test_list_groups`).
+    /// change edits (`gate_list_paths`) and of the groups a command names (`list_groups`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub list_cpu_seconds: Option<u32>,
     /// Prints the family's checks, each with any inputs of its own.
@@ -237,8 +237,14 @@ pub struct Family {
     /// For checks asked for by name, the command and arguments that enumerate the first
     /// path components of this family's checks. The list command accepts exact
     /// groups as trailing arguments. Reserved groups require a full listing.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub test_list_groups: Vec<String>,
+    ///
+    /// The key was `test_list_groups` while only `ignite test` used it.
+    #[serde(
+        default,
+        alias = "test_list_groups",
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    pub list_groups: Vec<String>,
     /// Repository paths or globs that require this family for ordinary ticket dispatch.
     /// When omitted, dispatch uses the path patterns from `inputs`, `package_inputs`, and
     /// `digest_inputs`. An empty list opts out of path-based dispatch for this family.

@@ -21,7 +21,7 @@ list = "lister"
 run = "runner {{checks}}"
 list_cpu_seconds = {list_cpu_seconds}
 gate_list_paths = ["src/cards/*.py"]
-test_list_groups = ["groups", '{{"groups":["red","blue"],"reserved":["fixtures"]}}']
+list_groups = ["groups", '{{"groups":["red","blue"],"reserved":["fixtures"]}}']
 "#
     );
     let mut w = world(&manifest, changed, FakeHistory::default());

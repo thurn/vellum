@@ -194,7 +194,7 @@ pub(super) fn group_scopes(checks: &Checks, words: &[&str]) -> BTreeMap<String, 
     let mut scopes = BTreeMap::new();
     for (name, _) in checks
         .families()
-        .filter(|(_, f)| !f.test_list_groups.is_empty())
+        .filter(|(_, f)| !f.list_groups.is_empty())
     {
         let mut groups = BTreeSet::new();
         for &word in words {

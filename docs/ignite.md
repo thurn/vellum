@@ -2385,9 +2385,10 @@ The fields:
   clippy family lists one check per package from `cargo metadata`, and waiting
   for the `clippy` product made a one-line card change build clippy only to list
   it.
-- A JSONL family with checks named `family:group/path` can set
-  `test_list_groups` to an array containing a command and its arguments. The
-  command prints a JSON object such as
+- A JSONL family with checks named `family:group/path` can set `list_groups` to
+  an array containing a command and its arguments (the key was
+  `test_list_groups` until it served replays too, and that name still works).
+  The command prints a JSON object such as
   `{"groups":["red","red-fox","blue"],"reserved":["fixtures"]}`. Together the
   arrays must cover every group in the current tree. Each check name has only
   one colon. The ordinary list command must accept one or more names from
@@ -2397,7 +2398,10 @@ The fields:
   `ignite test family:red/` can then list just `red`. A request for `family:red`
   still lists the whole family because it also matches `red-fox`. Reserved
   groups, bare words and globs in the group name also use full discovery. Only
-  the local daemon remembers partial listings.
+  the local daemon remembers partial listings. A landing's recheck does the same
+  for a check it runs by name, unless it rechecks the whole family. A listing
+  with a `{stage}` can have groups, because the key of a partial listing covers
+  the stage's command and history.
 - `list_cpu_seconds` says how many CPU seconds listing the whole family takes,
   for a family whose `list` does its checks' work. When a cloud container's
   cores (`[pool.cloud] cores`) would need more than half the command's hang
@@ -2405,10 +2409,10 @@ The fields:
   `test` then say on their `left` line that the family is left to tip
   verification, which lists it whole. The container still lists the files a
   change edits (`gate_list_paths`) and the groups that named checks belong to
-  (`test_list_groups`). A command whose names only that family could hold exits
-  1, as nothing ran for them. Vellum's `script` family sets it: in the 48 hours
-  to 2:37 PM Pacific on 2026-12-23, containers started its whole listing 11
-  times and each was stopped at 30 minutes without a verdict.
+  (`list_groups`). A command whose names only that family could hold exits 1, as
+  nothing ran for them. Vellum's `script` family sets it: in the 48 hours to
+  2:37 PM Pacific on 2026-12-23, containers started its whole listing 11 times
+  and each was stopped at 30 minutes without a verdict.
 - `list_without_resources = true` lets `list` run without the family's shared
   resources when it does not use them. The benchmark families use it to list
   checks while the virtual machine is busy, and the `oracle` families to list
@@ -3547,6 +3551,13 @@ hour, it gives up after losing three such passes. Turns were once longer. From
 the lease for 777, 494 and 916 seconds to run a check on `staging` and then on
 the replay. None of them landed, and three other landings waited over 40 minutes
 each for the lease.
+
+A check that the gate left to the replay is run by its name, and its family is
+listed only for the check's group when it has `list_groups`. Until December 23,
+2026 the recheck listed the family whole. Landings that left one check of the
+game client's recordings to the replay then built the client and played every
+recording on each pass, 3 to 5 minutes after the build, to run a check of 2
+seconds. One such landing lost eight passes in 2 hours.
 
 A recheck answers each check whose inputs did not change since the last pass
 from that pass's result. So when the commits that moved the tip touch none of

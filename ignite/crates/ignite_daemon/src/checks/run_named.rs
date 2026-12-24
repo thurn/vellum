@@ -5,6 +5,33 @@ use super::{
 };
 
 impl Checks {
+    /// The groups to list of each family that a replay runs only the checks in `names` of, and
+    /// not the family as a whole (`whole`). A family that cannot list part of itself
+    /// (`list_groups`) has none.
+    ///
+    /// A replay often runs one check of a family, which the gate left to it because the check
+    /// fails at the gate's base too. It used to list the family whole to find that check, on
+    /// every pass. For the recordings of a game's client that played every recording: 3 to 5
+    /// minutes of listing on December 23, 2026 for a check that takes 2 seconds, so the recheck
+    /// was too long for the landing's turn.
+    pub(crate) fn named_groups(
+        &self,
+        names: &[CheckName],
+        whole: &[&str],
+    ) -> std::collections::BTreeMap<String, Vec<String>> {
+        let mut words = std::collections::BTreeMap::<&str, Vec<&str>>::new();
+        for name in names {
+            if !whole.contains(&name.family()) {
+                words.entry(name.family()).or_default().push(name.as_str());
+            }
+        }
+        let mut groups = std::collections::BTreeMap::new();
+        for words in words.values() {
+            groups.extend(group_scopes(self, words));
+        }
+        groups
+    }
+
     /// Runs the named checks in `tree`, reusing cached results unless `options.rerun`. A name
     /// its family does not list is incomplete.
     pub fn run(

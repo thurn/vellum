@@ -568,7 +568,7 @@ inputs = ["src"]
 digest_inputs = ["src"]
 list = "lister"
 run = "runner {checks}"
-test_list_groups = ["groups", '{"groups":["red","red-fox","blue"],"reserved":["fixtures"]}']
+list_groups = ["groups", '{"groups":["red","red-fox","blue"],"reserved":["fixtures"]}']
 "#,
         &[],
         FakeHistory::default(),

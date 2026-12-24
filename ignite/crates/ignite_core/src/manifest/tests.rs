@@ -716,11 +716,21 @@ fn listing_inputs_opt_in_only_with_repository_paths() {
             .contains("gate_list_paths")
     );
     assert!(
-        parse(r#"test_list_groups = ["groups"]"#)
+        parse(r#"list_groups = ["groups"]"#)
             .unwrap_err()
             .to_string()
-            .contains("test_list_groups")
+            .contains("list_groups")
     );
+    // A listing that depends on the stage can list groups too, under the key's old name as well.
+    for key in ["list_groups", "test_list_groups"] {
+        let text = format!(
+            "[family.replays]\nkind = \"regression\"\nadapter = \"jsonl\"\nplatforms = \"any\"\n\
+             inputs = [\"src/**\"]\nlist = \"list --stage {{stage}}\"\nrun = \"run {{checks}}\"\n\
+             {key} = [\"groups\"]\n"
+        );
+        let parsed = Manifest::from_files(&files(&[("checks/replays.toml", &text)])).unwrap();
+        assert_eq!(parsed.families["replays"].family.list_groups, ["groups"]);
+    }
     let off = parse("list_inputs = []").unwrap();
     assert_eq!(old, off);
     assert!(

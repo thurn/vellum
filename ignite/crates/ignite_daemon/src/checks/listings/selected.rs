@@ -156,9 +156,9 @@ impl<'a> Selection<'a> {
         scope: Option<&'a [String]>,
         key: Option<&ListingKey>,
     ) -> Option<Self> {
-        let requested = scope.filter(|s| !s.is_empty() && !family.test_list_groups.is_empty())?;
+        let requested = scope.filter(|s| !s.is_empty() && !family.list_groups.is_empty())?;
         let mut key = key?.clone();
-        let settings = serde_json::to_string(&(&family.test_list_groups, requested)).ok()?;
+        let settings = serde_json::to_string(&(&family.list_groups, requested)).ok()?;
         key.hash = hash::listing_key(&key.hash, "partial test discovery", &settings, None, None);
         Some(Self { requested, key })
     }
@@ -188,7 +188,7 @@ impl<'a> Selection<'a> {
             &self.key.family,
             family,
             super::execute::LIST,
-            family.test_list_groups.clone(),
+            family.list_groups.clone(),
             &tree.path,
             super::base_env(ctx),
             options,
