@@ -393,14 +393,15 @@ def check_profile_config() -> tuple[str, ...]:
         "half",
         "miniz_oxide",
     )
-    return (
+    settings = [
         "profile.dev.debug=0",
         *(f"profile.dev.package.{pkg}.opt-level=0" for pkg in unoptimized),
         *(
             f"profile.dev.package.{pkg}.opt-level=1"
             for pkg in ("vellum_card_build", "vellum_card_store", "serde_json")
         ),
-    )
+    ]
+    return tuple(settings)
 
 
 def debug_target_dir(workspace: Path) -> Path:

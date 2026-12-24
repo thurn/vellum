@@ -91,7 +91,7 @@ def test_editing_a_module_changes_only_the_tests_that_reach_it(tmp_path: Path) -
 def test_an_import_inside_a_function_is_an_input_only_where_the_record_has_it(
     tmp_path: Path,
 ) -> None:
-    project = synthetic(tmp_path)
+    project: Path = synthetic(tmp_path)
     write(
         project,
         {
@@ -100,8 +100,8 @@ def test_an_import_inside_a_function_is_an_input_only_where_the_record_has_it(
             "src/pkg/f.py": "",
         },
     )
-    files = adapter.project_files(project)
-    graph = adapter.import_graph(files)
+    files: dict[str, Path] = adapter.project_files(project)
+    graph: adapter.ImportGraph = adapter.import_graph(files)
 
     def found(record: dict[str, list[str]]) -> set[str]:
         inputs = adapter.test_inputs(
