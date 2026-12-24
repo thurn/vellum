@@ -1,4 +1,8 @@
 //! The list of purposes, one entry per question a prompt can be for.
+//!
+//! A new entry goes at the end. The derived `Hash` of a [`Purpose`](super::Purpose) is its place
+//! in this list, and a game state with a question pending hashes it, so an entry added in the
+//! middle changes the hashes that the champion benchmark pins.
 
 use super::Shape;
 
@@ -140,10 +144,6 @@ purposes! {
     /// something] unless [a player does something else]". Cumulative upkeep paid in life asks
     /// it with the total for every age counter.
     UnlessPaysLife = "unless-pays-life" => YesNo,
-    /// Whether to discard a card at random so that an effect does not happen
-    /// ([CR 118.12a](https://yawgatog.com/resources/magic-rules/#R11812a)): ward's "Discard a
-    /// card at random." Alpharael, Stonechosen asks it.
-    UnlessDiscardsAtRandom = "unless-discards-at-random" => YesNo,
     /// The value of X ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b)): "If
     /// the spell has a variable cost that will be paid as it's being cast (such as an {X} in
     /// its mana cost; see rule 107.3), the player announces the value of that variable."
@@ -563,4 +563,8 @@ purposes! {
     /// and its kind of counter is [`Prompt::counter_kind`](super::Prompt::counter_kind); the
     /// question is about the permanent.
     PutCounters = "put-counters" => Number,
+    /// Whether to discard a card at random so that an effect does not happen
+    /// ([CR 118.12a](https://yawgatog.com/resources/magic-rules/#R11812a)): ward's "Discard a
+    /// card at random." Alpharael, Stonechosen asks it.
+    UnlessDiscardsAtRandom = "unless-discards-at-random" => YesNo,
 }

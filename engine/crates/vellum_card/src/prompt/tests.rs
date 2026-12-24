@@ -39,3 +39,35 @@ fn a_scry_is_one_record_through_its_run() {
     assert!(bottom.places.iter().all(|p| p.ordered()));
     assert!(!Place::Hand.ordered());
 }
+
+/// Every purpose in the order of its number, which the derived `Hash` writes.
+const NUMBERED: &str = "
+    priority target choose discard cleanup put-on-bottom legend-rule look search untap
+    manifest-dread exile-cost combat-damage trigger-order scry arrange put-back may repeat
+    may-search move fateseal top-or-bottom mutate miracle explore unless-pays pay-life
+    unless-pays-life x play-or-draw mulligan cast-offer act color creature-type card-name
+    card-name-of-kind replace-word new-word divide-damage distribute-counters mana crew
+    waterbend convoke improvise delve attack block enter-order pile-order replace wish
+    companion pay-counters modes take-by-type surveil return-to-hand-cost mana-color
+    may-draw sacrifice retarget exile-other-cost may-shuffle opening-hand room
+    phyrexian-cost may-pay pay-any-counters replicate dungeon enter-as-copy keep-by-type
+    proliferate command-zone multikicker learn fabricate endure splice madness fight
+    change-target pair blight remove-counters-among cost-choice ring-bearer saddle station
+    attach-which attach-to exert entry-counter graft choose-player basic-land-type card-type
+    parity remove-counter-kind squad tap-cost tap-x choose-keyword may-sacrifice
+    assign-as-unblocked keep-tapped amplify tribute enlist keep-by-power search-pair
+    search-different-names enchant may-exchange-life search-zone dig-alternate attach
+    may-damage attach-each remove-counter-each put-counters unless-discards-at-random
+";
+
+/// A purpose keeps its number. One added in the middle renumbers every later one, which changes
+/// the hash of each game state with such a question pending.
+#[test]
+fn purposes_keep_their_numbers() {
+    let numbered: Vec<&str> = NUMBERED.split_whitespace().collect();
+    let names: Vec<&str> = Purpose::ALL.iter().map(|p| p.name()).collect();
+    assert_eq!(
+        names, numbered,
+        "add a new purpose at the end of `purposes!`, and its name at the end of `NUMBERED`"
+    );
+}
