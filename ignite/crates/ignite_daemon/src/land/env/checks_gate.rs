@@ -171,8 +171,7 @@ impl LandGate for ChecksGate {
         families.dedup();
         let mut run = CheckRun::default();
         let scopes = runner.named_groups(checks, &whole);
-        let mut prepared =
-            runner.prepare_scoped(ctx, &open, &families, &scopes, options, &mut run);
+        let mut prepared = runner.prepare_scoped(ctx, &open, &families, &scopes, options, &mut run);
         let mut keyed_checks = BTreeMap::new();
         if let Some(sides) = both {
             sides.narrow(ctx, &open, &mut prepared, checks, &whole);

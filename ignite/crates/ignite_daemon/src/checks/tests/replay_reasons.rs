@@ -82,8 +82,7 @@ fn a_whole_family_is_listed_whole_beside_a_check_run_by_name() {
     let named = [name("unit:red/play/a")];
     let whole = ["unit".to_owned()];
     let options = options(false);
-    let verdicts =
-        gate.run_checks_and_families(&world.ctx, &tree, &named, &whole, None, &options);
+    let verdicts = gate.run_checks_and_families(&world.ctx, &tree, &named, &whole, None, &options);
     assert_eq!(verdicts.len(), 2, "{verdicts:?}");
     assert_eq!(world.launcher.commands("lister"), [vec!["lister"]]);
 }

@@ -192,10 +192,7 @@ fn cheap(family: &Family, kept: bool) -> bool {
 /// exact component from a possible prefix. A glob after the slash stays local.
 pub(super) fn group_scopes(checks: &Checks, words: &[&str]) -> BTreeMap<String, Vec<String>> {
     let mut scopes = BTreeMap::new();
-    for (name, _) in checks
-        .families()
-        .filter(|(_, f)| !f.list_groups.is_empty())
-    {
+    for (name, _) in checks.families().filter(|(_, f)| !f.list_groups.is_empty()) {
         let mut groups = BTreeSet::new();
         for &word in words {
             let Some((prefix, rest)) = word.split_once(':') else {
