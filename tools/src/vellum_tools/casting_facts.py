@@ -25,6 +25,11 @@ GRANTED_HARMONIZE = 1 << 4
 KEYED: int = FREE | GRANTED_MAYHEM
 # The bits of a cast for the warp cost that a rule gives the card, as Tannuk gives it.
 GIVEN_WARP: int = ESCAPE | GRANTED_MAYHEM
+# The bits of a cast for a cost of mana that a rule gives the spell and no keyword names, as Leyline
+# of Mutation gives it, and of one that it gives a spell cast from a named zone, as Warped Space
+# does. A granted retrace may set its own bits beside the first.
+GIVEN_COST: int = KEYED | GRANTED_HARMONIZE
+GIVEN_COST_FROM: int = GIVEN_WARP | GRANTED_HARMONIZE
 # The bits of a cast from a graveyard for what a rule asks beside the spell's other costs, by the
 # way it is paid (`Castings::with_graveyard_way`): forage's exile and its sacrifice.
 GRAVEYARD_WAYS: tuple[int, int] = (

@@ -56,6 +56,9 @@ def refuse_cost_choice(purpose: object) -> None:
         # It pays a cost's counters (AiCostDecision), and chooses the kinds an effect removes
         # with its own logic.
         raise Unsupported("a choice of the kind of counter to remove")
+    if purpose == "may-pay-either":
+        # The harness scripts no answer to "discard a card or pay {2}".
+        raise Unsupported("a choice between discarding a card and paying mana")
 
 
 def add_position_details(step: JsonObject, position: JsonObject) -> None:

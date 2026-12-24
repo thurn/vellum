@@ -150,6 +150,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Attach { .. }
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
+        | Effect::ReplaceUntil { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
         | Effect::ControlPlayer(..)

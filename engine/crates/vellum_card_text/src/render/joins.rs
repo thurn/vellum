@@ -74,6 +74,22 @@ impl Ctx {
         Some((list(&parts, "and"), 1 + rest.len()))
     }
 
+    /// "You may cast spells from your graveyard this turn, and if a card would be put into
+    /// your graveyard from anywhere this turn, exile it instead": a rule change and the
+    /// replacement that goes with it are one sentence.
+    pub(super) fn change_and_replacement(&mut self, effects: &[Effect]) -> Option<String> {
+        let [
+            change @ Effect::ChangeRule { .. },
+            replacement @ Effect::ReplaceUntil { .. },
+        ] = effects
+        else {
+            return None;
+        };
+        let change = self.effect(change).join(" ");
+        let replacement = self.effect(replacement).join(" ");
+        Some(format!("{change}, and {replacement}"))
+    }
+
     /// "Add {W}{U}{B}{R}{G}": one addition of mana of each of several kinds is said as one.
     pub(super) fn add_each_kind(&mut self, effects: &[Effect]) -> Option<String> {
         if effects.len() < 2 {

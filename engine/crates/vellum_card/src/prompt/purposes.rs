@@ -609,4 +609,8 @@ purposes! {
     /// ([CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)). The prompt's count is
     /// the most the player may pay, their life total. An answer is a number from 0 to it.
     PayAnyLife = "pay-any-life" => Number,
+    /// Which way to pay "you may discard a card or pay {2}" as an effect resolves (see CR
+    /// 118.12): 0 discards a card and 1 pays the prompt's mana, each offered only where it can
+    /// be paid, or done to pay neither.
+    MayPayEither = "may-pay-either" => Mode,
 }

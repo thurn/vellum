@@ -184,7 +184,9 @@ pub enum CostPart {
     /// or player is being affected by a spell or ability doesn't make that object or player a
     /// target of that spell or ability." The objects are an [`Objects::All`] of one zone or an
     /// [`Objects::And`] of them, read for the player paying, and the effect names the one
-    /// chosen as [`Objects::Paid`] of [`CostAction::Choose`]. Close Encounter has it.
+    /// chosen as [`Objects::Paid`] of [`CostAction::Choose`]. Close Encounter has it. A card
+    /// chosen in the payer's hand is revealed to every player and stays there, as Monstrous
+    /// Emergence's "choose a creature you control or reveal a creature card from your hand" says.
     ///
     /// [CR 118.1]: https://yawgatog.com/resources/magic-rules/#R1181
     /// [CR 115.10a]: https://yawgatog.com/resources/magic-rules/#R11510a

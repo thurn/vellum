@@ -152,6 +152,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Attach { .. }
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
+        | Effect::ReplaceUntil { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
         | Effect::PermitCast { .. }

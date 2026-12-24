@@ -690,6 +690,10 @@ impl Ctx {
                 rewrite,
                 duration,
             } => vec![self.lasting_damage(matching, rewrite, duration)],
+            Effect::ReplaceUntil {
+                replacement,
+                duration,
+            } => vec![self.lasting_replacement(replacement, duration)],
             Effect::GainGraveyardCast { objects, keyword } => {
                 self.gain_graveyard_cast(objects, keyword)
             }

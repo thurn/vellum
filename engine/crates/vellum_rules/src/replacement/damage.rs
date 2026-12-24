@@ -550,7 +550,7 @@ fn filter_at<L: Layout>(
     clippy::disallowed_methods,
     reason = "reads an ability by the face and place a stored effect recorded"
 )]
-fn body_of<C: vellum_kernel::CardId>(
+pub(super) fn body_of<C: vellum_kernel::CardId>(
     t: &GameTable,
     card: C,
     face: vellum_card::FaceIx,
@@ -709,6 +709,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::Attach { .. }
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
+        | Effect::ReplaceUntil { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
         | Effect::PermitCast { .. }

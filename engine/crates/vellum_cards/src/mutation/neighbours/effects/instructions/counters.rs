@@ -1,14 +1,18 @@
 //! Neighbours of instructions that give a player counters or offer a payment of counters or
 //! mana.
 
-use vellum_card::{Amount, Cost, CounterKind, DividedTotal, Effect, ManaCost, Objects, SpecIx};
+use vellum_card::{
+    Amount, Cost, CostPart, CounterKind, DividedTotal, Effect, Filter, ManaCost, Objects, Players,
+    SpecIx, Zone,
+};
 
-use super::super::super::Kind;
 use super::super::super::costs::{parts, unsigned};
 use super::super::super::operands::{
     amounts, chooser, counters as object_counters, objects_in, objects_of, player_count,
     player_counters as counter_kinds,
 };
+use super::super::super::targets::{Scope, filters_in};
+use super::super::super::{Kind, leak_slice};
 
 /// Divided counter distribution (`Amount::Divided`): substituting `objects` while keeping
 /// `Amount::Divided` fails `CardDef::check`, so test another object with the full count, plus
@@ -139,6 +143,9 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
             for (name, player) in chooser(player) {
                 add(Kind::EffectPlayers, name, Effect::MayPay { player, cost });
             }
+            if let Some((filter, mana)) = cost.discard_or_mana() {
+                return either_way(player, filter, mana, add);
+            }
             if cost.parts().is_empty() {
                 for generic in unsigned(cost.mana.generic) {
                     let mana = ManaCost {
@@ -168,6 +175,38 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
             }
         }
         _ => unreachable!("only instructions about counters on players or optional payments"),
+    }
+}
+
+/// "You may discard a card or pay {2}": the mana alone, one more or one fewer generic mana
+/// beside the discard, and another kind of card to discard.
+fn either_way(
+    player: Players,
+    filter: Filter,
+    mana: ManaCost,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let paying = |cost: Cost| Effect::MayPay { player, cost };
+    let either = |filter: Filter, mana: ManaCost| {
+        let discard = Cost::of_parts(leak_slice(vec![CostPart::discard(filter)]));
+        let ways = leak_slice(vec![discard, Cost::mana(mana)]);
+        paying(Cost::of_parts(leak_slice(vec![CostPart::OneOf(ways)])))
+    };
+    let name = "the mana alone".to_owned();
+    add(Kind::Amount, name, paying(Cost::mana(mana)));
+    for generic in unsigned(mana.generic) {
+        let changed = ManaCost { generic, ..mana };
+        if !changed.is_empty() {
+            let name = format!("generic {generic}");
+            add(Kind::Amount, name, either(filter, changed));
+        }
+    }
+    for (name, filter) in filters_in(filter, Scope::for_zone(Zone::Hand)) {
+        add(
+            Kind::Amount,
+            format!("discard {name}"),
+            either(filter, mana),
+        );
     }
 }
 

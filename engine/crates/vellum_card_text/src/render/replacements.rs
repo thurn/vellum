@@ -396,7 +396,7 @@ impl Ctx {
     }
 
     /// "If [objects] would be put into [zone] from anywhere, [instead]."
-    fn replaced_put_into(
+    pub(super) fn replaced_put_into(
         &mut self,
         objects: Filter,
         zone: Zone,
@@ -432,6 +432,15 @@ impl Ctx {
         // "If a card or token would be put into your graveyard from anywhere": a graveyard holds
         // what its player owns, so the owner says whose it is (Hades, Sorcerer of Eld).
         let your_graveyard = zone == Zone::Graveyard && objects == Filter::Owned(&Players::You);
+        // "If a card would be put into your graveyard from anywhere": a card, so not a token.
+        let your_card = zone == Zone::Graveyard
+            && matches!(
+                objects,
+                Filter::All(
+                    &[Filter::Owned(&Players::You), Filter::Not(&Filter::Token)]
+                        | &[Filter::Not(&Filter::Token), Filter::Owned(&Players::You)]
+                )
+            );
         // "If a permanent would be put into a graveyard, exile it instead": the filter is the
         // battlefield, so the move is from there and Oracle text does not say "from anywhere"
         // (Samurai of the Pale Curtain).
@@ -450,7 +459,7 @@ impl Ctx {
             self.this.clone()
         } else if objects == Filter::Any || your_graveyard {
             "a card or token".to_owned()
-        } else if opponents_graveyard {
+        } else if opponents_graveyard || your_card {
             "a card".to_owned()
         } else if not_controlled {
             "a card you didn't control".to_owned()
@@ -462,7 +471,7 @@ impl Ctx {
             Zone::Graveyard if opponents_graveyard || not_controlled => {
                 "an opponent's graveyard".to_owned()
             }
-            Zone::Graveyard if your_graveyard => "your graveyard".to_owned(),
+            Zone::Graveyard if your_graveyard || your_card => "your graveyard".to_owned(),
             Zone::Exile => "exile".to_owned(),
             zone @ (Zone::Library
             | Zone::Hand

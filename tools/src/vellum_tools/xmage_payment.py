@@ -15,7 +15,12 @@ from .card_facts import (
     Unsupported,
 )
 from . import xmage_guards
-from .casting_facts import REPEATED_KEYWORDS
+from .casting_facts import (
+    GIVEN_COST,
+    GIVEN_COST_FROM,
+    REPEATED_KEYWORDS,
+    UNLISTED_WAY,
+)
 from .mana_symbols import (
     split_mana_ability,
     SYMBOLS,
@@ -695,8 +700,9 @@ def cast_choices(
     lines: list[str] = []
     if face in (FACE_DOWN, FACE_DOWN_WARD):
         return []
-    free = bool(costs & FREE)
-    costs &= ~FREE
+    given = costs & UNLISTED_WAY in (GIVEN_COST, GIVEN_COST_FROM)
+    free = given or bool(costs & FREE)
+    costs &= ~UNLISTED_WAY if given else ~FREE
     questions = cast_answers(cards, card, face)
     if (
         costs >> len(questions)
@@ -708,6 +714,9 @@ def cast_choices(
     ):
         raise Unsupported(f"casting option {costs:#b} of {card}")
     alternative = "Cast without paying its mana cost" if free else None
+    if given:
+        # A cost of mana that a rule gives the spell (`AlternativeCostSourceAbility`).
+        alternative = "Cast with alternative cost"
     for bit, (paid, unpaid) in enumerate(questions):
         answer = paid if costs >> bit & 1 else unpaid
         if unpaid == "Cast with no":

@@ -209,7 +209,8 @@ impl ChosenKind {
             | Purpose::RemoveCountersAmong
             | Purpose::CostChoice
             | Purpose::Forage
-            | Purpose::ForageCost => None,
+            | Purpose::ForageCost
+            | Purpose::MayPayEither => None,
         }
     }
 }

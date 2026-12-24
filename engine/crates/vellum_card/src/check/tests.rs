@@ -805,6 +805,7 @@ mod distinct;
 mod durations;
 mod entrants;
 mod flanking;
+mod may_pay;
 mod mill;
 mod players_who;
 mod target_words;

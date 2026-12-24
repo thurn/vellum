@@ -12,6 +12,7 @@ mod face;
 mod facts;
 pub(in crate::table) use facts::{counted_casts, entered_filters, history_filters, tallies_read};
 mod game;
+mod given_costs;
 mod keywords;
 use game::mana_change_capabilities;
 pub(in crate::table) use game::{
@@ -619,7 +620,8 @@ vellum_card::bit_kinds! {
         /// one that leaves the battlefield keeps its last-known information.
         SharingTargets = 144,
         /// A card has a static ability that gives some spells a keyword cost, such as
-        /// web-slinging, so casting offers that way.
+        /// web-slinging, or a cost of mana to pay rather than their mana cost, so casting offers
+        /// that way.
         KeyedCostRule = 145,
         /// An instruction reads which cards each player revealed earlier in the same resolution
         /// ([`vellum_card::Objects::RevealedBy`]), so an instruction that reveals cards notes who

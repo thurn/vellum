@@ -2436,6 +2436,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Anthropede",
+    "scenario": "generated 31: cast from hand with a regeneration shield on a filter partner",
+    "gap": "XMage's test player picks a target by its name, and a Room with both doors locked has none (CR 709.5), so it never finds the Room that the reflexive ability targets."
+  },
+  {
+    "oracle": "xmage",
     "card": "Broodheart Engine",
     "scenario": "generated 51: cannot activate targeted ability 1 while tapped on the battlefield",
     "failure": "Missing TARGET def for turn 1, step UPKEEP, PlayerA",
@@ -2662,12 +2668,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Officious Interrogation",
-    "scenario": "generated 19: create Clue Token and activate its ability 0 from hand",
-    "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
-  },
-  {
-    "oracle": "xmage",
     "card": "Deeproot Pilgrimage",
     "scenario": "two Merfolk tapped for mana one after the other make two tokens",
     "gap": "The exporter activates mana abilities before it casts the spell they pay for. The two abilities that trigger as the Merfolk become tapped are then on the stack, and XMage does not let an artifact spell be cast. Vellum and Forge activate them while the spell is being cast."
@@ -2876,5 +2876,11 @@
     "card": "Planar Genesis",
     "scenario": "generated 22: take the last of 4 cards looked at from hand",
     "gap": "Forge's script takes one mandatory card from among the four and then offers a land for the battlefield, where Vellum asks an optional land pick and, only if none is taken, a card for the hand. The harness cannot turn one into the other. XMage plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Officious Interrogation",
+    "scenario": "generated 19: create Clue Token and activate its ability 0 from hand",
+    "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
   }
 ]

@@ -389,6 +389,7 @@ impl Ctx {
                     .flatten()
             })
             .or_else(|| self.add_each_kind(effects))
+            .or_else(|| self.change_and_replacement(effects))
         {
             return vec![clause];
         }

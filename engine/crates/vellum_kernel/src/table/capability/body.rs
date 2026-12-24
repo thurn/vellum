@@ -254,6 +254,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         | Effect::ChangeRule { duration, .. }
         | Effect::ChangeMana { duration, .. }
         | Effect::ReplaceDamage { duration, .. }
+        | Effect::ReplaceUntil { duration, .. }
         | Effect::BecomeCopy { duration, .. }
         | Effect::PermitCast { duration, .. } = instruction
         {

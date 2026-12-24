@@ -257,9 +257,10 @@ fn spend_as_any_color_is_a_player_rule_for_you_as_usual() {
     assert_eq!(RuleKind::of(&never), Err(Unchecked::Rule));
 }
 
-/// An alternative cost of no mana a rule gives is a rule of players; a cost of some mana,
-/// which no code prices yet, or a filter that reads more than a spell's own characteristics,
-/// is refused.
+/// An alternative cost of no mana a rule gives is a rule of players, and one of some mana is
+/// another, which a cast names by its number. One with {X}, one for the nth spell and a filter
+/// that reads more than a spell's own characteristics are refused, and so is a once each turn
+/// that is not for "you".
 #[test]
 fn a_free_cast_rule_is_a_player_rule() {
     let rule =
@@ -269,17 +270,41 @@ fn a_free_cast_rule_is_a_player_rule() {
     let Governed::AlternativeCost { spells, from, .. } = rule.what else {
         unreachable!("an alternative cost");
     };
-    let priced = RuleChange {
+    let priced = |players, cost, nth, once_each_turn| RuleChange {
+        players,
         what: Governed::AlternativeCost {
             spells,
             from,
-            cost: vellum_card::ManaCost::generic(1),
-            nth: None,
+            cost: Some(cost),
+            nth,
             own_turn: false,
+            once_each_turn,
         },
         ..rule
     };
-    assert_eq!(RuleKind::of(&priced), Err(Unchecked::Rule));
+    let one = vellum_card::ManaCost::generic(1);
+    let you = Players::You;
+    assert_eq!(
+        RuleKind::of(&priced(you, one, None, false)),
+        Ok(RuleKind::KeyedCost)
+    );
+    assert_eq!(
+        RuleKind::of(&priced(you, vellum_card::ManaCost::NONE, None, true)),
+        Ok(RuleKind::KeyedCost)
+    );
+    assert_eq!(
+        RuleKind::of(&priced(you, one, Some(1), false)),
+        Err(Unchecked::Rule)
+    );
+    let with_x = vellum_card::ManaCost { x: 1, ..one };
+    assert_eq!(
+        RuleKind::of(&priced(you, with_x, None, false)),
+        Err(Unchecked::Rule)
+    );
+    assert_eq!(
+        RuleKind::of(&priced(Players::EachPlayer, one, None, true)),
+        Err(Unchecked::Players)
+    );
     let tapped = RuleChange::cast_without_paying(Players::You, Filter::Tapped, None);
     assert_eq!(RuleKind::of(&tapped), Err(Unchecked::Filter));
 }

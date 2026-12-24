@@ -162,6 +162,7 @@ impl Effect {
                 | Effect::Attach { .. }
                 | Effect::ChangeRule { .. }
                 | Effect::ReplaceDamage { .. }
+                | Effect::ReplaceUntil { .. }
                 | Effect::ChangeMana { .. }
                 | Effect::GainGraveyardCast { .. }
                 | Effect::PermitCast { .. }
@@ -342,6 +343,7 @@ impl Effect {
             | Effect::Attach { .. }
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
+            | Effect::ReplaceUntil { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
@@ -475,6 +477,11 @@ impl Effect {
                 } = self
                 {
                     amount.walk(visit);
+                }
+                if let Effect::ReplaceUntil { replacement, .. } = self
+                    && let crate::Replaced::PutInto(filter, _) = replacement.replaces
+                {
+                    filter.walk(visit);
                 }
                 if let Some(restriction) = self.restricted_mana() {
                     restriction.walk(visit);

@@ -23,4 +23,5 @@ impl Kinds {
     pub(super) const IN_PHASE: u16 = 1 << 12;
     pub(super) const DAMAGE: u16 = 1 << 13;
     pub(super) const ENTERS_WITH: u16 = 1 << 14;
+    pub(super) const REPLACING: u16 = 1 << 15;
 }

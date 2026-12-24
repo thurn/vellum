@@ -461,12 +461,23 @@ impl RuleChange {
             (
                 Governed::AlternativeCost {
                     spells: filter,
+                    cost,
                     nth,
                     own_turn,
+                    once_each_turn,
                     ..
                 },
                 _,
-            ) => alternative_cost_words(spells(filter), nth, own_turn),
+            ) => {
+                let words = alternative_cost_words(spells(filter), nth, own_turn);
+                let price = cost.map_or(String::new(), |cost| format!(" of {cost:?}"));
+                let once = if once_each_turn {
+                    ", once each turn"
+                } else {
+                    ""
+                };
+                format!("{words}{price}{once}")
+            }
             (
                 Governed::KeyedCost {
                     spells: filter,

@@ -149,14 +149,15 @@ pub(super) fn spell_cost_neighbours(
 }
 
 /// The neighbours of an alternative cost a rule gives spells: its filter's, another zone to cast
-/// from, and of a rule about only the nth spell, the next one, every one, and whether it is
+/// from, of a cost of mana that cost's and whether it is offered once each turn, and of a rule about only the nth spell, the next one, every one, and whether it is
 /// only on the caster's own turn.
 pub(super) fn alternative_cost_neighbours(
     spells: Filter,
     from: Option<Zone>,
-    cost: ManaCost,
+    cost: Option<ManaCost>,
     nth: Option<u8>,
     own_turn: bool,
+    once_each_turn: bool,
 ) -> Neighbours<Governed> {
     let with = |spells, from, nth, own_turn| Governed::AlternativeCost {
         spells,
@@ -164,6 +165,7 @@ pub(super) fn alternative_cost_neighbours(
         cost,
         nth,
         own_turn,
+        once_each_turn,
     };
     let mut out: Neighbours<Governed> = filters(spells)
         .into_iter()
@@ -178,6 +180,23 @@ pub(super) fn alternative_cost_neighbours(
         format!("from {other:?}"),
         with(spells, other, nth, own_turn),
     ));
+    if let Some(cost) = cost {
+        let changed = |cost, once_each_turn| Governed::AlternativeCost {
+            spells,
+            from,
+            cost: Some(cost),
+            nth,
+            own_turn,
+            once_each_turn,
+        };
+        out.extend(costs::unsigned(cost.generic).map(|generic| {
+            let cost = ManaCost { generic, ..cost };
+            (format!("generic {generic}"), changed(cost, once_each_turn))
+        }));
+        if once_each_turn {
+            out.push(("as often as they like".to_owned(), changed(cost, false)));
+        }
+    }
     if let Some(n) = nth {
         out.push((
             "the next one".to_owned(),

@@ -574,8 +574,7 @@ pub enum Effect {
         rule: &'static RuleChange,
         duration: Duration,
     },
-    /// "Goad [objects]" ([CR 701.15a](https://yawgatog.com/resources/magic-rules/#R70115a)): it
-    /// starts [`crate::GOADED`] on each creature, its ability's [`crate::Ability::rule`].
+    /// "Goad [objects]" (see CR 701.15a): it starts [`crate::GOADED`], its ability's rule.
     Goad(Objects),
     /// "[Duration], whenever a player taps [tapped] for mana, that player adds an additional
     /// [added]": a continuous effect from a resolving spell or ability that creates a triggered
@@ -585,15 +584,15 @@ pub enum Effect {
         change: &'static crate::ManaChange,
         duration: Duration,
     },
-    /// "[Duration], if a source would deal damage to that player or a permanent that player
-    /// controls, it deals double that damage instead": a replacement effect (see CR 614.1a)
-    /// about one player, fixed as the instruction resolves. [`crate::DamageMatch::to`] is
-    /// [`Players::ThatPlayer`], with or without the permanents that player controls when damage
-    /// would be dealt (Lightning, Army of One), or `None` for any permanent or player. An amount
-    /// ([`crate::Rewrite::PlusAmount`]) is read once, as it resolves (see CR 611.2d).
+    /// A lasting change of damage (see CR 614.1a); its rules are on its definition check.
     ReplaceDamage {
         matching: &'static crate::DamageMatch,
         rewrite: crate::Rewrite,
+        duration: Duration,
+    },
+    /// A lasting replacement of zone changes (see CR 614.1a): `build::replace_until`.
+    ReplaceUntil {
+        replacement: &'static crate::Replacement,
         duration: Duration,
     },
     /// "[Objects] gain [keyword] until end of turn. The [keyword] cost is equal to its mana

@@ -21,6 +21,17 @@ impl Ctx {
             }
             // "You may forage" (see CR 701.61a).
             [part] if part.is_forage() => (("forage", "forages"), String::new()),
+            // "You may discard a card or pay {2}", its two ways in the card's order.
+            [part] if cost.discard_or_mana().is_some() => {
+                let ways = self.cost_part(*part).unwrap_or_default();
+                match ways.strip_prefix("pay ") {
+                    Some(rest) => (("pay", "pays"), rest.to_owned()),
+                    None => (
+                        ("discard", "discards"),
+                        ways.trim_start_matches("discard ").to_owned(),
+                    ),
+                }
+            }
             [CostPart::Chosen(CostAction::Tap, chosen)] => {
                 (("tap", "taps"), self.untapped_things(*chosen))
             }

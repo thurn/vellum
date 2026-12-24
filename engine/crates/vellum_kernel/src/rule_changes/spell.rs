@@ -9,8 +9,10 @@ use vellum_card::{
 use super::{RuleKind, Unchecked};
 
 /// [`RuleKind::of`] for a change to what casting the spells `spells` accepts costs: a change
-/// to the total cost, or an alternative cost. An alternative cost other than none would be
-/// priced where the mana cost is, and no code does that yet.
+/// to the total cost, or an alternative cost. An alternative cost of mana is one that a cast names
+/// by its number ([`vellum_card::KeyedGrants`]), as it names a keyword's. No code asks for an X
+/// in one, or counts the spells one of them is for, and only one of them may be for one spell
+/// each turn.
 pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchecked> {
     if matches!(what, Governed::SpellCosts { .. })
         && matches!(
@@ -36,11 +38,18 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     if !of_a_spells_characteristics(spells) {
         return Err(Unchecked::Filter);
     }
-    if let Governed::AlternativeCost { cost, .. } = what {
-        if cost == vellum_card::ManaCost::NONE {
-            Ok(RuleKind::AlternativeCost)
-        } else {
-            Err(Unchecked::Rule)
+    if let Governed::AlternativeCost {
+        cost,
+        nth,
+        own_turn,
+        once_each_turn,
+        ..
+    } = what
+    {
+        match cost {
+            None if !once_each_turn => Ok(RuleKind::AlternativeCost),
+            Some(cost) if cost.x == 0 && nth.is_none() && !own_turn => Ok(RuleKind::KeyedCost),
+            None | Some(_) => Err(Unchecked::Rule),
         }
     } else {
         Ok(RuleKind::SpellCost)

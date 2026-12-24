@@ -16,7 +16,7 @@ from . import oracle_names, xmage_classes, xmage_commander
 from .oracle_tokens import xmage_token
 from .oracle_counters import PT_COUNTERS, require_counter, xmage_counters
 from .card_store import named
-from .given_costs import given_keyed
+from .given_costs import UNNAMED, given_keyed
 from .casting_facts import (
     FACE_DOWN_KEYWORDS,
     FACE_DOWN_WARD,
@@ -708,6 +708,9 @@ def spell_cast(cards: Cards, card: str, face: int, costs: int) -> SpellCast:
         return SpellCast(name + SPELL_SUFFIX[keyword], name, face, 0)
     if (given := given_keyed(cards, card, costs)) is not None:
         keyword, _ = given
+        if keyword in UNNAMED:
+            # The regular spell ability opens XMage's alternative-cost menu (`cast_choices`).
+            return SpellCast(name, name, face, costs)
         if keyword not in SPELL_SUFFIX:
             raise Unsupported(f"casting {card} for a given {keyword} cost")
         return SpellCast(name + SPELL_SUFFIX[keyword], name, face, 0)

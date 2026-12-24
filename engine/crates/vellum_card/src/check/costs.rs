@@ -63,9 +63,10 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 
 /// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
 /// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
-/// N of the payer's own counters or an amount of them, collecting evidence N, foraging, or tapping or sacrificing N
-/// permanents, each with no mana, or exiling N cards from the payer's graveyard, alone or with
-/// mana.
+/// N of the payer's own counters or an amount of them, collecting evidence N, foraging, or
+/// tapping or sacrificing N permanents, each with no mana, exiling N cards from the payer's
+/// graveyard, alone or with mana, or a choice between discarding a card and paying mana
+/// ([`Cost::discard_or_mana`]).
 pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     let no_mana = no_mana(cost);
     match cost.parts() {
@@ -76,6 +77,7 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         [CostPart::PayCountersFor(..)] if no_mana => Ok(()),
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         [part] if no_mana && part.is_forage() => Ok(()),
+        [_] if cost.discard_or_mana().is_some() => Ok(()),
         [
             CostPart::Chosen(
                 CostAction::Tap,

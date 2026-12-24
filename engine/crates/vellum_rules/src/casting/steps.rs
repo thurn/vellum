@@ -585,6 +585,9 @@ pub(super) fn finish<L: Layout>(
     if c.from_graveyard_permission() {
         graveyard::use_permission(s, t, sink, c.player)?;
     }
+    if t.can(Capability::KeyedCostRule) {
+        super::legal::granted::use_once_each_turn(s, t, sink, c.player)?;
+    }
     if c.kind != CastKind::Activation && !c.replicates.is_zero() {
         replicate::record_paid(s, t, sink, c.replicates)?;
     }

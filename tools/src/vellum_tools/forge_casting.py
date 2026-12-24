@@ -4,9 +4,14 @@ from __future__ import annotations
 
 from typing import cast
 
-from .casting_facts import GRANTED_HARMONIZE, GRANTED_MAYHEM, GRANTED_RETRACE
+from .casting_facts import (
+    GRANTED_HARMONIZE,
+    GRANTED_MAYHEM,
+    GRANTED_RETRACE,
+    UNLISTED_WAY,
+)
 from .card_facts import Cards, ESCAPE, FREE, Unsupported, setup_face
-from .given_costs import given_keyed, printed_beside_given
+from .given_costs import UNNAMED, given_keyed, printed_beside_given
 
 # What Forge calls each way to cast that a rule or an effect gives, by a Cast's `costs`. It names
 # a keyword an effect grants as it names a printed one.
@@ -52,7 +57,12 @@ def casting_option(cards: Cards, card: str, costs: int, face: int = 0) -> str:
     Multiple distinct kickers are named `Kicker1`, `Kicker2`, or `Kicker1,Kicker2` in face
     order."""
     if (given := given_keyed(cards, card, costs)) is not None:
-        return given[0]
+        if given[0] not in UNNAMED:
+            return given[0]
+        if costs & ~UNLISTED_WAY:
+            raise Unsupported(f"a cost given to {card} with another cost")
+        # Forge names no alternative cost for it, as it names none for Force of Will's.
+        return "Alternative"
     if costs in GRANTED_KEYWORDS:
         return GRANTED_KEYWORDS[costs]
     all_options = cards.casting(card, face)

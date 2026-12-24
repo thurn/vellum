@@ -386,6 +386,13 @@ impl Effect {
                 Some(Recipients::Permanents(_)) | None => Operands::NONE,
             }
             .filter(Some(&matching.source)),
+            Effect::ReplaceUntil { replacement, .. } => Operands::NONE.filter(
+                if let crate::Replaced::PutInto(filter, _) = replacement.replaces {
+                    Some(filter)
+                } else {
+                    None
+                },
+            ),
             Effect::GrantTrigger {
                 player: Some(players),
                 ..

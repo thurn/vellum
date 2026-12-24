@@ -168,7 +168,7 @@ impl Mode {
         // A yes or no shown as a chooser names its answers by what they do, not "Yes" and "No",
         // and puts neither forward: the player weighs the counters against the tokens.
         // Nor is one of several additional costs put forward (`g_Oit-lEcs4` 12:05.5).
-        let which_cost = purpose == Purpose::CostChoice;
+        let which_cost = matches!(purpose, Purpose::CostChoice | Purpose::MayPayEither);
         let answers = matches!(purpose, Purpose::Fabricate | Purpose::Endure);
         let answer = |index: u16| {
             (selection.iter().flat_map(|selection| &selection.options))

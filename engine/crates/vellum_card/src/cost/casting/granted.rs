@@ -1,4 +1,4 @@
-//! [`KeyedGrants`]: the keyword costs a game's rule changes give spells, what they ask for beside
+//! [`KeyedGrants`]: the costs a game's rule changes give spells, what they ask for beside
 //! the other costs of spells cast from a graveyard, and how a [`Castings`] names what a cast pays.
 
 use crate::counter::CounterKind;
@@ -17,11 +17,17 @@ pub enum GrantedKeyword {
     Keyed(CostKeyword),
     /// Warp, which [`crate::Governed::GrantWarp`] gives some cards in a hand.
     Warp,
+    /// No keyword: the cost some spells may be cast for rather than their mana cost, from
+    /// whatever zone ([`crate::Governed::AlternativeCost`]), as "{W}{U}{B}{R}{G}".
+    Cost,
+    /// The same, for spells cast from this zone.
+    CostFrom(crate::ids::Zone),
 }
 
 /// A keyword and its cost that a rule change gives some spells
 /// ([`crate::Governed::KeyedCost`]), as "web-slinging {G}{W}{U}", or some cards in a hand
-/// ([`crate::Governed::GrantWarp`]), as "warp {2}{R}".
+/// ([`crate::Governed::GrantWarp`]), as "warp {2}{R}". Or a cost that no keyword names
+/// ([`crate::Governed::AlternativeCost`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct KeyedGrant {
     pub keyword: GrantedKeyword,
@@ -34,14 +40,19 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => CastingOption::keyed(keyword, self.cost),
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
+            GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => {
+                CastingOption::alternative(self.cost, &[])
+            }
         }
     }
 
-    /// The kind of cost it is.
+    /// The kind of cost it is. One that no keyword names has none: [`CastingKind::Alternative`]
+    /// is the alternative cost a face prints, which is what a card that asks about it means.
     pub const fn kind(self) -> Option<CastingKind> {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.kind(),
             GrantedKeyword::Warp => Some(CastingKind::Warp),
+            GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => None,
         }
     }
 
@@ -49,8 +60,18 @@ impl KeyedGrant {
     pub const fn condition(self) -> Option<&'static Condition> {
         match self.keyword {
             GrantedKeyword::Keyed(keyword) => keyword.condition(),
-            GrantedKeyword::Warp => None,
+            GrantedKeyword::Warp | GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => None,
         }
+    }
+
+    /// Whether a spell may be cast for it from a graveyard, under a permission or for a retrace
+    /// cost (see CR 702.81a): warp is cast from a hand (see CR 702.185a), and a cost of spells
+    /// cast from another zone is not paid there.
+    pub const fn from_graveyard(self) -> bool {
+        matches!(
+            self.keyword,
+            GrantedKeyword::Keyed(_) | GrantedKeyword::Cost
+        )
     }
 
     /// The place its keyword has among a game's grants ([`KeyedGrants`]).
@@ -58,6 +79,8 @@ impl KeyedGrant {
         match self.keyword {
             GrantedKeyword::Keyed(_) => 0,
             GrantedKeyword::Warp => 1,
+            GrantedKeyword::Cost => 2,
+            GrantedKeyword::CostFrom(_) => 3,
         }
     }
 }
@@ -105,7 +128,8 @@ impl GraveyardGrant {
 }
 
 /// The distinct [`KeyedGrant`]s of a game's cards: number 0 is a keyword of the
-/// [`CostKeyword`] table and number 1 is warp. A game's card table finds them once, so a cast says which it pays by its number
+/// [`CostKeyword`] table, number 1 is warp, number 2 is a cost with no keyword and number 3 is one
+/// of spells cast from a named zone. A game's card table finds them once, so a cast says which it pays by its number
 /// alone and its cost is read without the rule change, which may end before it is paid: the
 /// permanent that makes it may be the creature returned. The [`GraveyardGrant`] of the game is
 /// beside them for the same reason.
@@ -116,9 +140,9 @@ pub struct KeyedGrants(
 );
 
 impl KeyedGrants {
-    /// The most a game has: a [`Castings`] has one code for a keyword of the table and one for
-    /// warp, so a card that gives a second different one of either needs a wider [`Castings`].
-    pub const MOST: usize = 2;
+    /// The most a game has: a [`Castings`] has one code for each number, so a card that gives a
+    /// second different cost of the same number needs a wider [`Castings`].
+    pub const MOST: usize = 4;
     pub const NONE: KeyedGrants = KeyedGrants([None; KeyedGrants::MOST], None);
 
     /// Adds `grant` unless it is there already; whether there was room for it.
@@ -166,7 +190,15 @@ impl Castings {
     /// (see CR 702.185a), so never with a retrace.
     const WARP: u8 = Castings::ESCAPE.0 | Castings::GRANTED_MAYHEM.0;
 
-    /// The same options, cast for the keyword cost a rule change gives that is numbered
+    /// The bits of a cast for a cost that a rule change gives and no keyword names: those of
+    /// [`Castings::KEYED`] and [`Castings::GRANTED_HARMONIZE`]. A retrace may be paid with it too.
+    const COST: u8 = Castings::KEYED | Castings::GRANTED_HARMONIZE.0;
+
+    /// The same for a cost of spells cast from a named zone, those of [`Castings::WARP`] and
+    /// [`Castings::GRANTED_HARMONIZE`]: never with a retrace.
+    const COST_FROM: u8 = Castings::WARP | Castings::GRANTED_HARMONIZE.0;
+
+    /// The same options, cast for the cost a rule change gives that is numbered
     /// `number` among the game's ([`KeyedGrants`]).
     #[must_use]
     pub const fn with_keyed(self, number: u8) -> Castings {
@@ -182,21 +214,32 @@ impl Castings {
                 && self.granted_keyed().is_none(),
             "one alternative cost at most"
         );
-        if number == 0 {
-            Castings(self.0 | Castings::KEYED)
-        } else {
-            assert!(!self.retraces(), "warp is cast from a hand");
-            Castings(self.0 | Castings::WARP)
-        }
+        let code = match number {
+            0 => Castings::KEYED,
+            1 => Castings::WARP,
+            2 => Castings::COST,
+            _ => Castings::COST_FROM,
+        };
+        assert!(
+            number == 0 || number == 2 || !self.retraces(),
+            "not cast from a graveyard"
+        );
+        Castings(self.0 | code)
     }
 
-    /// The number of the keyword cost a rule change gives that the cast pays
+    /// The number of the cost a rule change gives that the cast pays
     /// ([`Castings::with_keyed`]).
     pub const fn granted_keyed(self) -> Option<u8> {
         if self.0 & Castings::KEYED == Castings::KEYED {
-            Some(0)
+            Some(if self.0 & Castings::COST == Castings::COST {
+                2
+            } else {
+                0
+            })
         } else if self.pays_granted_warp() {
             Some(1)
+        } else if self.0 & Castings::UNLISTED == Castings::COST_FROM {
+            Some(3)
         } else {
             None
         }
@@ -308,6 +351,47 @@ mod tests {
             costs
                 .kinds(&Face::EMPTY, &grants)
                 .contains(CastingKind::Warp)
+        );
+    }
+
+    #[test]
+    fn a_cost_no_keyword_names_is_told_from_the_other_granted_casts() {
+        let cost = |keyword| KeyedGrant {
+            keyword,
+            cost: mana("{W}{U}{B}{R}{G}"),
+        };
+        let anywhere = cost(GrantedKeyword::Cost);
+        let from_exile = cost(GrantedKeyword::CostFrom(crate::Zone::Exile));
+        let mut grants = KeyedGrants::NONE;
+        assert!(grants.add(anywhere) && grants.add(from_exile));
+        assert!(!grants.add(cost(GrantedKeyword::CostFrom(crate::Zone::Hand))));
+        assert_eq!(
+            grants.iter().collect::<Vec<_>>(),
+            [(2, anywhere), (3, from_exile)]
+        );
+        for (costs, number, retraces) in [
+            (Castings::only(1).with_keyed(2), 2, false),
+            (Castings::only(1).with_retrace().with_keyed(2), 2, true),
+            (Castings::only(1).with_keyed(3), 3, false),
+        ] {
+            assert_eq!(costs.granted_keyed(), Some(number));
+            assert_eq!(costs.retraces(), retraces);
+            assert!(!costs.is_free() && !costs.escapes() && !costs.pays_granted_warp());
+            assert!(!costs.has_granted_mayhem() && !costs.has_granted_harmonize());
+            assert!(!costs.discards_instead() && costs.graveyard_way().is_none());
+            assert_eq!(costs.indices().count(), 1);
+            assert!(
+                (costs.paid(&Face::EMPTY, &grants))
+                    .any(|paid| paid == CastingOption::alternative(anywhere.cost, &[]))
+            );
+            // "If its alternative cost was paid" is about the cost the face prints.
+            assert!(!(costs.kinds(&Face::EMPTY, &grants)).contains(CastingKind::Alternative));
+        }
+        assert_eq!(Castings::NONE.with_keyed(0).granted_keyed(), Some(0));
+        assert_eq!(Castings::NONE.with_keyed(1).granted_keyed(), Some(1));
+        assert_eq!(
+            Castings::GRANTED_RETRACE.with_keyed(0).granted_keyed(),
+            Some(0)
         );
     }
 

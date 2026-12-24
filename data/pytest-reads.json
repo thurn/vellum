@@ -1517,6 +1517,9 @@
     "tools/tests/test_phase_bridge_b14_replexec.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-replexec.json"
+    ],
+    "tools/tests/test_given_costs.py": [
+      "data/oracle-token-names.json"
     ]
   }
 }

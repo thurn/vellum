@@ -455,6 +455,7 @@ pub(crate) fn pay_with_all<L: Layout>(
     objects: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     if action == CostAction::Choose {
+        super::choose::reveal_chosen(s, sink, player, objects);
         return Ok(());
     }
     // Every way of collecting evidence ends here, so this is where "whenever you collect

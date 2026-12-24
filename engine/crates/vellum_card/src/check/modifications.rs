@@ -452,8 +452,13 @@ impl Scope<'_> {
 }
 
 impl Scope<'_> {
-    /// An [`Effect::ReplaceDamage`]: more damage to that player ([`about_that_player`]) or to any
-    /// permanent or player, until an end that no object bounds.
+    /// An [`Effect::ReplaceDamage`], "[duration], if a source would deal damage to that player or
+    /// a permanent that player controls, it deals double that damage instead": a replacement
+    /// effect (see CR 614.1a) about one player, fixed as the instruction resolves.
+    /// [`crate::DamageMatch::to`] is [`Players::ThatPlayer`] ([`about_that_player`]), with or
+    /// without the permanents that player controls when damage would be dealt, or `None` for any
+    /// permanent or player, and the end is one that no object bounds. An amount
+    /// ([`crate::Rewrite::PlusAmount`]) is read once, as it resolves (see CR 611.2d).
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other rewrite changes something else than how much damage is dealt"
@@ -487,6 +492,75 @@ impl Scope<'_> {
             )),
         }
     }
+}
+
+impl Scope<'_> {
+    /// An [`Effect::ReplaceUntil`]: "if a card would be put into your graveyard from anywhere
+    /// this turn, exile it instead", a replacement effect (see CR 614.1a) of the controller of
+    /// the resolving spell or ability, until an end that no object bounds. Only an exile instead
+    /// of a graveyard is carried out, of objects the filter tells apart by what they are.
+    pub(super) const fn lasting_replacement(
+        self,
+        replacement: &crate::Replacement,
+        duration: Duration,
+    ) -> Checked {
+        if !matches!(
+            duration,
+            Duration::EndOfTurn
+                | Duration::UntilYourNextTurn
+                | Duration::UntilYourNextEndStep
+                | Duration::EndOfYourNextTurn
+                | Duration::Indefinite
+        ) {
+            return Err(Malformed::WhileSource);
+        }
+        let crate::Replacement {
+            replaces: crate::Replaced::PutInto(filter, Zone::Graveyard),
+            rewrite: crate::Rewrite::ToZone(Zone::Exile),
+        } = *replacement
+        else {
+            return Err(Malformed::NotYet(
+                "a lasting replacement other than exile instead of a graveyard",
+            ));
+        };
+        if !about_the_object(filter) {
+            return Err(Malformed::NotYet(
+                "a lasting replacement of objects told apart by more than what they are",
+            ));
+        }
+        self.filter(filter)
+    }
+}
+
+/// Whether `filter` asks only about what an object is, and whose it is where that is "yours".
+const fn about_the_object(filter: &crate::Filter) -> bool {
+    if let Filter::Not(inner) = filter {
+        return about_the_object(inner);
+    }
+    if let Filter::All(each) | Filter::AnyOf(each) = filter {
+        let mut i = 0;
+        while i < each.len() {
+            if !about_the_object(&each[i]) {
+                return false;
+            }
+            i += 1;
+        }
+        return true;
+    }
+    matches!(
+        filter,
+        Filter::Any
+            | Filter::Types(_)
+            | Filter::Supertypes(_)
+            | Filter::SubtypeWord(_)
+            | Filter::ColorWords(_)
+            | Filter::Colorless
+            | Filter::Colored
+            | Filter::Multicolored
+            | Filter::Token
+            | Filter::Named(_)
+            | Filter::Owned(Players::You)
+    )
 }
 
 /// Whether `matching` is of damage to "that player", or to them "or a permanent that player

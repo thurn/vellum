@@ -182,6 +182,10 @@ impl Ctx {
             None if objects == Objects::This && !self.in_graveyard => {
                 (self.objects(objects), Kind::Permanent)
             }
+            // "If the discarded card wasn't a land card".
+            None if matches!(objects, Objects::Paid(crate::CostAction::Discard)) => {
+                (self.objects(objects), Kind::Card(None))
+            }
             // "If the sacrificed permanent was a Vehicle".
             None if matches!(objects, Objects::Paid(_)) => (self.objects(objects), Kind::Permanent),
             None => (self.objects(objects), Kind::Card(None)),
@@ -286,6 +290,10 @@ impl Ctx {
         };
         let noun = self.noun(filter, kind);
         let noun = (noun.adjectives_only()).unwrap_or_else(|| noun.indefinite(kind));
+        // "If the discarded card wasn't a land card": what a cost took is said in the past.
+        if matches!(objects, Objects::Paid(_)) {
+            return format!("{what} wasn't {noun}");
+        }
         format!("{} {noun}", be(&what, self.is_plural(objects), false))
     }
 }

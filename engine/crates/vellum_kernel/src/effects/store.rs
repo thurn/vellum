@@ -111,6 +111,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::ExtraTurn(_)
                 | Payload::InPhase(..)
                 | Payload::Damage(_)
+                | Payload::Replacing(_)
                 | Payload::Mana(_) => {}
             }
         }
@@ -146,9 +147,10 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::ExtraTurn(_)
                                 | Payload::InPhase(..)
                                 | Payload::Damage(_)
+                                | Payload::Replacing(_)
                         ),
-                        "an effect on a player that is no rule change, shield, damage change, control \
-                         or extra turn",
+                        "an effect on a player that is no rule change, shield, damage change, move \
+                         replacement, control or extra turn",
                         Some(At::Player(player)),
                     )?;
                     None
@@ -285,11 +287,24 @@ impl<L: Layout> Store<L> for Effects<L> {
                 e.duration.words()
             ))
         };
+        let replacing = || {
+            let e = (self.entries.iter()).find(|e| matches!(e.payload, Payload::Replacing(_)))?;
+            let Affects::Player(player) = e.affected else {
+                return None;
+            };
+            Some(format!(
+                "a replacement by {} of where player {}'s cards go {}",
+                t.def(e.source).name,
+                player.get(),
+                e.duration.words()
+            ))
+        };
         on_objects
             .or_else(permission)
             .or_else(rule_change)
             .or_else(extra_turn)
             .or_else(damage)
+            .or_else(replacing)
     }
 }
 

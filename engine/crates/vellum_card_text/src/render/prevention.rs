@@ -357,6 +357,26 @@ impl Ctx {
         }
     }
 
+    /// The clause of an [`crate::Effect::ReplaceUntil`]: "if a card would be put into your
+    /// graveyard from anywhere this turn, exile it instead".
+    pub(super) fn lasting_replacement(
+        &mut self,
+        replacement: &Replacement,
+        duration: Duration,
+    ) -> String {
+        let (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) =
+            (replacement.replaces, replacement.rewrite)
+        else {
+            return String::new();
+        };
+        let clause = self.replaced_put_into(objects, zone, instead, None);
+        if duration == Duration::EndOfTurn {
+            return clause.replacen(" from anywhere,", " from anywhere this turn,", 1);
+        }
+        let prefix = self.duration_prefix(duration);
+        format!("{prefix}{clause}")
+    }
+
     /// The clause of an [`crate::Effect::ReplaceDamage`]: "until your next turn, if a source
     /// would deal damage to that player or a permanent that player controls, it deals double
     /// that damage instead".

@@ -172,6 +172,13 @@ impl RolloutPolicy {
                             p.value(slot) - 2 * crate::bounded::WORTH
                         }
                         Purpose::ReturnToHandCost => p.return_cost(slot),
+                        // A cost that only chooses, or reveals a card in hand, takes nothing, so
+                        // it chooses the greatest power, which is what such a spell reads.
+                        Purpose::Choose
+                            if vellum_engine::objects_being_chosen(obs.shown(), t).is_some() =>
+                        {
+                            obs.shown().power(t, slot).quantity()
+                        }
                         // Craft's materials and forage's Food: a permanent only after every
                         // graveyard card.
                         Purpose::ExileCost | Purpose::ForageCost
@@ -335,6 +342,9 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::CostChoice => p.cost_choice(d, pick),
             DecisionKind::Mode if d.prompt.purpose == Purpose::Forage => {
                 crate::rollout::costs::forage(d, pick)
+            }
+            DecisionKind::Mode if d.prompt.purpose == Purpose::MayPayEither => {
+                crate::rollout::costs::may_pay_either(d, pick)
             }
             DecisionKind::Mode if d.prompt.purpose == Purpose::Replicate => {
                 p.replicate_mode(d, pick)

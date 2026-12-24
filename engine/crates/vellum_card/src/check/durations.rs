@@ -22,7 +22,8 @@ const fn lasting(effect: &Effect) -> Option<Duration> {
         | Effect::ChangeMana { duration, .. }
         | Effect::BecomeCopy { duration, .. }
         | Effect::PermitCast { duration, .. }
-        | Effect::ReplaceDamage { duration, .. } => Some(*duration),
+        | Effect::ReplaceDamage { duration, .. }
+        | Effect::ReplaceUntil { duration, .. } => Some(*duration),
         _ => None,
     }
 }

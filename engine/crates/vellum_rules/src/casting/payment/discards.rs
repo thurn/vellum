@@ -146,6 +146,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Attach { .. }
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
+        | Effect::ReplaceUntil { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainGraveyardCast { .. }
         | Effect::PermitCast { .. }

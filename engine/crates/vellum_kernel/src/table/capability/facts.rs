@@ -719,7 +719,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     found |= Capabilities::when(
         matches!(
             rule.what,
-            Governed::AlternativeCost { .. }
+            Governed::AlternativeCost { cost: None, .. }
                 | Governed::CastFromLibraryTop { pay_life: true, .. }
                 | Governed::CastExiledWithThis { pay_life: true, .. }
         ),
@@ -758,26 +758,7 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::GrantPayment { .. }),
         Capability::PaysWithObjects,
     );
-    if let Governed::KeyedCost { keyword, cost, .. } = rule.what {
-        found |= Capability::KeyedCostRule.bit();
-        found |= Capabilities::when(
-            keyword.parts().iter().any(CostPart::requires_permanent),
-            Capability::UsesPermanentToCast,
-        );
-        found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
-        if let Some(condition) = keyword.condition() {
-            found |= facts_read_by_condition(condition);
-        }
-    }
-    if let Governed::GrantWarp { cost, .. } = rule.what {
-        // A spell cast for the cost creates the delayed ability of a printed warp.
-        const WARP: Ability = Ability::warp();
-        found |= Capability::KeyedCostRule.bit()
-            | Capability::CastResolutionTriggers.bit()
-            | super::body::body_capabilities(WARP.body())
-            | facts_read_by(&WARP);
-        found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
-    }
+    found |= super::given_costs::facts(rule);
     if let Governed::Player(changes) = rule.what {
         found |=
             Capabilities::when(

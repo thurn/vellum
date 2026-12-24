@@ -1,5 +1,7 @@
 //! "Choose a creature you control or a warped creature card you own in exile"
 //! ([`CostPart::Choose`]): one object chosen as a cost is paid, which paying it does nothing to.
+//! A card chosen in the payer's hand is revealed, as "choose a creature you control or reveal a
+//! creature card from your hand" says, and stays there.
 //!
 //! Implements: none. Pays a part the parent module declares.
 //!
@@ -12,6 +14,7 @@ use crate::card::{Chosen, CostPart, Filter, Measure, Objects, Words};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::{State, Zone};
 use crate::table::GameTable;
 
@@ -66,4 +69,21 @@ pub(super) fn payable<L: Layout>(
     objects: &Objects,
 ) -> bool {
     !candidates(s, t, player, itself, objects, s.words_of(itself)).is_empty()
+}
+
+/// Shows every player the one card among `chosen` that lies in `player`'s hand, if one does
+/// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
+/// show that card to all players for a brief time." A permanent and a card in exile are seen
+/// already.
+pub(super) fn reveal_chosen<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    player: Seat,
+    chosen: Bitboard<L::Slot>,
+) {
+    if let Some(slot) = chosen.sole()
+        && s.object(slot).zone() == Zone::Hand
+    {
+        s.reveal(sink, player, slot);
+    }
 }

@@ -2,12 +2,28 @@
 //! mill and otherwise look through a library.
 
 use crate::characteristics::Types;
+use crate::continuous::{Duration, Replacement};
 use crate::effect::{
     Amount, Choose, Departure, Effect, Found, INTO_HAND, LibraryOrder, LibraryPosition,
     LibraryRest, Objects, Players, PutOnto, Regeneration, Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
+
+/// [`Effect::ReplaceUntil`], "if a card would be put into your graveyard from anywhere this turn,
+/// exile it instead": a replacement effect of the resolving spell or ability's controller
+/// ([CR 614.1a]): "Effects that use the word 'instead' are replacement effects." It is a
+/// continuous effect that lasts for `duration` (see [CR 611.2]), whoever controls the permanent
+/// whose ability made it from then on.
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+/// [CR 611.2]: https://yawgatog.com/resources/magic-rules/#R6112
+pub const fn replace_until(replacement: &'static Replacement, duration: Duration) -> Effect {
+    Effect::ReplaceUntil {
+        replacement,
+        duration,
+    }
+}
 
 /// [`Effect::Counter`]: "counter [spell]".
 pub const fn counter(objects: Objects) -> Effect {

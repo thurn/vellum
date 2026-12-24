@@ -218,6 +218,24 @@ impl super::Ctx {
     /// ("sacrifice another creature or artifact"), says "the sacrificed permanent".
     pub(super) fn paid_noun(&mut self, action: CostAction) -> String {
         let base = paid_object(action);
+        // "The creature you chose or the card you revealed", of a cost that takes either.
+        let reveals = |face: &crate::Face| {
+            face.additional_cost.iter().any(|part| {
+                matches!(
+                    part,
+                    crate::CostPart::Choose(Objects::And(
+                        _,
+                        Objects::All {
+                            zone: Zone::Hand,
+                            ..
+                        }
+                    ))
+                )
+            })
+        };
+        if action == CostAction::Choose && self.face.is_some_and(reveals) {
+            return "the creature you chose or the card you revealed".to_owned();
+        }
         let filter = self.ability.and_then(|ability| {
             // A replacement as a spell's permanent enters reads what the spell's own keyword
             // cost took: web-slinging's "the returned creature".

@@ -1,15 +1,23 @@
-"""The keyword costs that a card's rule gives spells, as Amazing Spider-Man gives web-slinging
-and Tannuk gives warp: which one a Cast pays, for the oracle exporters."""
+"""The costs of mana that a card's rule gives spells, as Amazing Spider-Man gives web-slinging,
+Tannuk gives warp and Leyline of Mutation gives a cost that no keyword names: which one a Cast
+pays, for the oracle exporters."""
 
 from __future__ import annotations
 
 from typing import cast
 
 from .card_facts import Cards, Json, Unsupported
-from .casting_facts import ESCAPE, FREE, GIVEN_WARP, GRANTED_MAYHEM, KEYED
+from .casting_facts import (
+    GIVEN_COST,
+    GIVEN_COST_FROM,
+    GIVEN_WARP,
+    KEYED,
+    UNLISTED_WAY,
+)
 
-# The bits of the code of a way of casting that no face lists.
-UNLISTED: int = FREE | ESCAPE | GRANTED_MAYHEM
+# The keywords the scenario tool names a cost with that no keyword of the game names
+# (`GrantedKeyword::Cost`, `GrantedKeyword::CostFrom`).
+UNNAMED: tuple[str, str] = ("Cost", "CostFrom")
 
 
 def all_given(cards: Cards) -> set[tuple[str, str]]:
@@ -38,19 +46,28 @@ def printed_beside_given(cards: Cards, card: str, costs: int, face: int) -> str 
 
 def given_keyed(cards: Cards, card: str, costs: int) -> tuple[str, str] | None:
     """The keyword and the mana of the cost a Cast's `costs` pays where a rule gives it to
-    the spell, or None if the cast pays no such cost. A game's cards give
-    at most one such cost of warp, and one of another keyword."""
-    if costs & UNLISTED == GIVEN_WARP:
-        bits, warp = GIVEN_WARP, True
-    elif costs & KEYED == KEYED:
-        bits, warp = KEYED, False
+    the spell, or None if the cast pays no such cost. A game's cards give at most one such cost of
+    warp, one of another keyword, one that no keyword names and one of those for spells cast from
+    a named zone. One that no keyword names may be paid beside the options the card lists.
+    """
+    code = costs & UNLISTED_WAY
+    if code == GIVEN_WARP:
+        named = {"Warp"}
+    elif code & GIVEN_COST == GIVEN_COST:
+        if code != GIVEN_COST:
+            raise Unsupported(f"a cost given to {card} with a granted retrace")
+        named = {"Cost"}
+    elif code == GIVEN_COST_FROM:
+        named = {"CostFrom"}
+    elif code & KEYED == KEYED:
+        named = {
+            keyword
+            for keyword, _ in all_given(cards)
+            if keyword not in ("Warp", *UNNAMED)
+        }
     else:
         return None
-    given = {
-        (keyword, mana)
-        for keyword, mana in all_given(cards)
-        if (keyword == "Warp") == warp
-    }
-    if costs != bits or len(given) != 1:
-        raise Unsupported(f"a keyword cost given to {card} with another cost")
+    given = {(k, mana) for k, mana in all_given(cards) if k in named}
+    if len(given) != 1 or costs != code and not named <= set(UNNAMED):
+        raise Unsupported(f"a cost given to {card} with another cost")
     return given.pop()

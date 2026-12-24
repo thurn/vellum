@@ -175,6 +175,7 @@
 //!
 //! | What a card creates | Where it lives |
 //! | --- | --- |
+//! | a replacement of zone changes until a time ("if a card would be put into your graveyard from anywhere this turn, exile it instead") | Effects: an entry on the player who controlled the spell or ability, payload [`effects::Payload::Replacing`], which names the instruction by card, ability and place. Every move applies it (the rules' `replacement::moving`) |
 //! | a layer change on an object | Effects: an entry on the object, payload [`effects::Payload::Layer`] of a [`effects::LayerChange`] |
 //! | an object put somewhere else instead of a graveyard | Effects: an entry on the object, payload [`effects::Payload::Move`] |
 //! | a rule change for a player for a while ("you may cast sorceries as though they had flash" until their next turn) | Effects: an entry on the player, payload [`effects::Payload::Rule`]. A game numbers the rule changes its cards name ([`rule_changes::Rules`]); a static ability's rule changes for players are found with the layers ("Static rule changes") |

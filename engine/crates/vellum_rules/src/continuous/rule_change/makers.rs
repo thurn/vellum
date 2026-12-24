@@ -9,6 +9,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleId, RuleKind, Rules, State};
 use crate::table::GameTable;
+use vellum_kernel::memos::AbilityKey;
 
 /// The rule changes of `kind`, which let players play cards from another zone, in force for
 /// `player` now. One whose condition the layers don't read ([`GameTable::rule_condition`]), such
@@ -57,4 +58,25 @@ pub(crate) fn makers<L: Layout>(
             })
             .map(move |id| (maker, id, d.controller))
     })
+}
+
+/// The first permanent of `player` that makes the rule change `id`, of `kind`, by an ability it has
+/// not used this turn, and that ability's key: what a rule change that is offered once each turn
+/// asks, since each permanent that says it offers it for itself.
+#[cold]
+#[inline(never)]
+pub(crate) fn unused_this_turn<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kind: RuleKind,
+    id: RuleId,
+    player: Seat,
+) -> Option<(L::Slot, AbilityKey)> {
+    makers(s, t, kind)
+        .filter(|&(_, made, controller)| made == id && controller == player)
+        .find_map(|(maker, ..)| {
+            let (ability, _) = maker_of(s, t, maker, id)?;
+            let ability = s.ability_key(t, ability);
+            (!s.ability_used_this_turn(maker, ability)).then_some((maker, ability))
+        })
 }

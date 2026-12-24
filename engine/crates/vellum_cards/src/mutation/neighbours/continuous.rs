@@ -669,7 +669,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             cost,
             nth,
             own_turn,
-        } => alternative_cost_neighbours(spells, from, cost, nth, own_turn),
+            once_each_turn,
+        } => alternative_cost_neighbours(spells, from, cost, nth, own_turn, once_each_turn),
         G::KeyedCost {
             spells,
             keyword,

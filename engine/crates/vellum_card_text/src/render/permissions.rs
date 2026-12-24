@@ -386,6 +386,18 @@ impl Ctx {
     /// had flash."
     fn rule_this_turn(&mut self, rule: &RuleChange) -> Option<String> {
         match (rule.what, rule.when) {
+            // "You may cast spells from your graveyard this turn."
+            (
+                Governed::CastFromGraveyard {
+                    spells: Filter::Any,
+                    parts: [],
+                    enters_with: None,
+                },
+                When::AsUsual,
+            ) => {
+                let clause = self.cast_from_graveyard(rule.players, Filter::Any, &[], None);
+                Some(format!("{clause} this turn"))
+            }
             (Governed::MustBlock(objects), _) => {
                 let attackers = self.objects(objects);
                 Some(format!(

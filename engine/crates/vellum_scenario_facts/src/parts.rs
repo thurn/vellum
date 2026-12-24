@@ -134,14 +134,15 @@ pub(crate) fn take_fact(take: Taken) -> Value {
     }
 }
 
-/// A keyword cost a rule change gives spells, its keyword named as in [`CastingFacts`].
+/// A cost of mana a rule change gives spells, its keyword named as in [`CastingFacts`], or as its
+/// [`GrantedKeyword`] where no keyword names it.
 #[derive(Debug, Serialize)]
 pub struct KeyedFacts {
     pub keyword: String,
     pub mana: String,
 }
 
-/// The keyword costs `face`'s rule changes give spells or cards in a hand.
+/// The costs of mana `face`'s rule changes give spells or cards in a hand.
 pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
     let rules = face.abilities.iter().filter_map(vellum_card::Ability::rule);
     rules
@@ -150,7 +151,9 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
             Some(KeyedFacts {
                 keyword: match grant.keyword {
                     GrantedKeyword::Keyed(keyword) => variant(&keyword),
-                    GrantedKeyword::Warp => variant(&grant.keyword),
+                    GrantedKeyword::Warp | GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => {
+                        variant(&grant.keyword)
+                    }
                 },
                 mana: mana_text(grant.cost).unwrap_or_default(),
             })
