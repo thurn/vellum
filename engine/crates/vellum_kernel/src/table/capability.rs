@@ -689,7 +689,7 @@ vellum_card::bit_kinds! {
         /// ([`crate::table::is_restricted_grant`]), as Mm'menon, the Right Hand does, so a
         /// payment that its restriction accepts looks for one among each permanent's granted
         /// abilities too.
-        GrantsRestrictedMana = 171,
+        GrantsRestrictedMana = 172,
     }
     numbers below Capabilities::BITS;
 }
