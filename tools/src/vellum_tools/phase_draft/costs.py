@@ -93,7 +93,10 @@ def restrictions(values: object, ability_expr: str, build: Build | None = None) 
 
 
 def mana_part(node: Node, build: Build) -> tuple[str, list[str]]:
-    return mana_cost(node.take("cost")), []
+    # The bridge module is imported when a translation runs, as it imports this module.
+    from .bridge.b13_costx import activation_mana
+
+    return activation_mana(node.take("cost"), build), []
 
 
 def tap(node: Node, build: Build) -> tuple[str, list[str]]:
