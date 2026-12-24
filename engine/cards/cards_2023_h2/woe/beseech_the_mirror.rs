@@ -27,6 +27,7 @@ pub static CARD: CardDef = Printed::BeseechTheMirror
                         face: CastFace::Up,
                         within_x: false,
                         any_number: false,
+                        instead: None,
                     },
                 ),
                 if_then(

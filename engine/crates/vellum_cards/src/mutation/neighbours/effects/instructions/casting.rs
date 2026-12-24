@@ -186,12 +186,13 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         face,
         within_x,
         any_number,
+        instead,
     } = *effect
     else {
         return;
     };
     let terms = *terms;
-    let offer = |card, terms, free_below, face, within_x| Effect::MayCast {
+    let offer = |card, terms: CastTerms, free_below, face, within_x| Effect::MayCast {
         player,
         card,
         terms: leak(terms),
@@ -200,6 +201,8 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         face,
         within_x,
         any_number,
+        // A free cast is paid no substitute.
+        instead: if terms.free { None } else { instead },
     };
     if any_number {
         add(
@@ -214,6 +217,24 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
                 face,
                 within_x,
                 any_number: false,
+                instead,
+            },
+        );
+    }
+    if instead.is_some() {
+        add(
+            Kind::FreeCast,
+            "instead: None".to_owned(),
+            Effect::MayCast {
+                player,
+                card,
+                terms: leak(terms),
+                free_below,
+                copy,
+                face,
+                within_x,
+                any_number,
+                instead: None,
             },
         );
     }

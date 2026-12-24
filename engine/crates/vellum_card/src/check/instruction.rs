@@ -214,6 +214,12 @@ impl Scope<'_> {
                 duration: Duration::WhileAffectedHas(_),
                 ..
             } => Err(Malformed::WhileAffectedHas),
+            // Kept mana empties as combat or the turn ends, and at no other time.
+            Effect::AddManaKept { until, .. }
+                if !matches!(until, Duration::EndOfCombat | Duration::EndOfTurn) =>
+            {
+                Err(Malformed::KeptMana)
+            }
             _ if super::movement::outlasts_no_exile(effect) => Err(Malformed::UntilAnotherExiled),
             Effect::ChangeRule { rule, .. } => self.rule(rule),
             Effect::DealDamage {
@@ -310,6 +316,7 @@ impl Scope<'_> {
             Effect::EndTurn if matches!(self.ability.kind(), AbilityKind::Replacement) => {
                 Err(Malformed::EndTurn)
             }
+            Effect::LoseLifeUnlessEach { cost, life, .. } => self.cost_each_time(cost, *life),
             // Its cost is the ability's, paid for each age counter: mana alone or life alone.
             Effect::CumulativeUpkeep => {
                 let cost = self.ability.cost();
@@ -360,6 +367,9 @@ impl Scope<'_> {
                 player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
                 ..
             } => Err(Malformed::CastPlayer),
+            _ if super::casting::substitute_conflicts(effect) => Err(Malformed::NotYet(
+                "MayCast::instead beside free, a limit or another face",
+            )),
             Effect::ExileUntil {
                 player: Players::EachPlayer | Players::EachOpponent | Players::EachOther(_),
                 ..
@@ -605,7 +615,7 @@ impl Scope<'_> {
             | Effect::Proliferate
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }

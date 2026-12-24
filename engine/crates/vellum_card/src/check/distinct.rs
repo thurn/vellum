@@ -52,6 +52,13 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
                     && !targets[i].exactly_x
                     && targets[i].required() == 0
                     && !matches!(targets[i].kind, TargetKind::Player) => {}
+            // Each permanent has one controller. A fixed number of targets is offered only
+            // where that many players control one.
+            Some(Quality::Controller)
+                if matches!(targets[i].kind, TargetKind::Permanent)
+                    && !targets[i].exactly_x
+                    && (targets[i].several() && targets[i].required() == 0
+                        || targets[i].count >= 2 && !targets[i].optional) => {}
             Some(_) => return Err(Malformed::Different),
         }
         // Only a spell has costs paid as it was cast: a triggered ability that asks says so of
@@ -95,7 +102,8 @@ const fn together(spec: &TargetSpec) -> bool {
             | Quality::Color
             | Quality::Power
             | Quality::Name
-            | Quality::CounterKind,
+            | Quality::CounterKind
+            | Quality::Controller,
         ) => false,
     };
     let totals = match spec.total {

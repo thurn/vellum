@@ -29,9 +29,7 @@ use crate::replacement::event::{self, Entry, Event, Reason, Sink, Tagged};
 use crate::resolution::Resolution;
 use crate::scratch::Scratch;
 use crate::stack::{batch, trigger};
-use crate::state::{
-    Pending, Shares, StackEntry, State, TargetPlaces, Zone,
-};
+use crate::state::{Pending, Shares, StackEntry, State, TargetPlaces, Zone};
 use crate::table::{Capability, GameTable};
 use crate::{interpret, replacement};
 use vellum_kernel::memos::Memo;

@@ -100,12 +100,17 @@ pub(super) const fn substitute_conflicts(effect: &Effect) -> bool {
         free_below,
         face,
         within_x,
+        any_number,
         ..
     } = effect
     else {
         return false;
     };
-    terms.free || free_below.is_some() || *within_x || !matches!(face, CastFace::Up)
+    terms.free
+        || free_below.is_some()
+        || *within_x
+        || *any_number
+        || !matches!(face, CastFace::Up)
 }
 
 #[test]

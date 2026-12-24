@@ -3,7 +3,9 @@
 
 use super::filters::{Kind, zone_name};
 use super::{Ctx, EachObject};
-use crate::effect::{Amount, CastTerms, Condition, Effect, LibraryPosition, Objects, Players};
+use crate::effect::{
+    Amount, CastSubstitute, CastTerms, Condition, Effect, LibraryPosition, Objects, Players,
+};
 use crate::filter::Filter;
 
 /// How text names the one card an exile-until instruction stopped at.
@@ -101,6 +103,23 @@ impl Ctx {
                 target.filter == YOURS
             }
         })
+    }
+
+    /// "You may cast [card] by discarding a card rather than paying its mana cost."
+    pub(super) fn cast_by(
+        &mut self,
+        player: Players,
+        card: Objects,
+        instead: CastSubstitute,
+    ) -> Vec<String> {
+        self.may = true;
+        let paying = match instead {
+            CastSubstitute::DiscardACard => "by discarding a card",
+        };
+        vec![self.clause(player, ("cast", "casts"), |c| {
+            let cast = c.spell_offered(card);
+            format!("{cast} {paying} rather than paying its mana cost")
+        })]
     }
 
     /// What is cast: one card by its name in the text, or of a group of cards one spell, "a

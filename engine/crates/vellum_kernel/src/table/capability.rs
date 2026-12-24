@@ -600,9 +600,10 @@ vellum_card::bit_kinds! {
         /// `Objects::Granter`), as Trusty Boomerang's does, so activating one keeps that permanent
         /// and two grants of it are two candidates.
         ReadsGranter = 143,
-        /// A target spec compares its targets' creature types with each other
-        /// ([`vellum_card::TargetSpec::sharing`]), so a target of one that leaves the battlefield
-        /// keeps its last-known information.
+        /// A target spec compares its targets with each other, their creature types
+        /// ([`vellum_card::TargetSpec::sharing`]) or their controllers
+        /// ([`vellum_card::TargetSpec::different`]), so a target of one that leaves the
+        /// battlefield keeps its last-known information.
         SharingTargets = 144,
         /// A card has a static ability that gives some spells a keyword cost, such as
         /// web-slinging, so casting offers that way.

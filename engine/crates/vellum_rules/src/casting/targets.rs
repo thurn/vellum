@@ -390,6 +390,11 @@ pub(super) fn enough_candidates<L: Layout>(
         let set = candidates_through(s, t, spec, you, itself, x, source, words());
         return together::enough_share(s, t, set.objects, spec.required().into());
     }
+    if spec.different == Some(vellum_card::Quality::Controller) {
+        let set = candidates_through(s, t, spec, you, itself, x, source, words());
+        let controllers = different::most(s, t, set, vellum_card::Quality::Controller);
+        return controllers >= u64::from(spec.required());
+    }
     let TargetSet {
         objects,
         players,

@@ -85,6 +85,7 @@ pub use definition::{
     BESTOW_ENCHANT, CardDef, FACE_DOWN, FACE_DOWN_COPY, FACE_DOWN_WARD, FACE_DOWN_WARD_CARD, Face,
     FaceAbility, FaceIx, FlavorWord, ObjectAbility, card, card_with_shape,
 };
+pub use effect::CastSubstitute;
 pub use effect::{
     Amount, Arrival, Attacking, CastFace, CastTerms, ColorChooser, Comparison, Condition,
     ControlSpan, CopyChange, CopyException, Defenders, Departure, DieResult, DividedTotal, Drawers,
@@ -123,6 +124,7 @@ pub use words::{
 /// Everything a card file uses: the vocabulary's types and its builders,
 /// `use vellum_card::prelude::*;`.
 pub mod prelude {
+    pub use crate::CastSubstitute;
     pub use crate::CostKeyword;
     pub use crate::SourceBound;
     pub use crate::backup;

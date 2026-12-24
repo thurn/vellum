@@ -3,6 +3,7 @@
 
 use crate::definition::Face;
 use crate::index::CastingIx;
+use crate::mana::ManaCost;
 
 mod granted;
 mod keyed;
@@ -23,7 +24,9 @@ pub use option::{
 /// face lists: [`Castings::FREE`] for a cast without paying its mana cost that a rule change
 /// gives, [`Castings::with_keyed`] for a cast for a keyword cost that a rule change gives, and
 /// [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`], [`Castings::GRANTED_MAYHEM`] and
-/// [`Castings::GRANTED_HARMONIZE`] for a cast with the ability an effect grants the card.
+/// [`Castings::GRANTED_HARMONIZE`] for a cast with the ability an effect grants the card, and
+/// [`Castings::DISCARD_INSTEAD`] for a cast an effect lets its controller pay for by discarding a
+/// card.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Castings(u8);
 
@@ -76,6 +79,13 @@ impl Castings {
     /// the card's mana cost.
     pub const GRANTED_HARMONIZE: Castings = Castings(1 << 4);
 
+    /// Cast by discarding a card rather than paying its mana cost, as an effect lets its
+    /// controller, an alternative cost
+    /// ([CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189)): "An alternative cost is
+    /// a cost listed in a spell's text, or applied to it from another effect, that its
+    /// controller may pay rather than paying the spell's mana cost." No cast is both free and
+    /// for a harmonize cost, so this is the code with both bits set.
+    pub const DISCARD_INSTEAD: Castings = Castings(Castings::FREE.0 | Castings::GRANTED_HARMONIZE.0);
     /// The option at index `i` in [`Face::casting`] alone, counting from 0, as a scenario
     /// writes it.
     pub const fn only(i: u8) -> Castings {
@@ -121,6 +131,16 @@ impl Castings {
         Castings(self.0 | Castings::GRANTED_HARMONIZE.0)
     }
 
+    /// The same options, paying a discard rather than the mana cost.
+    #[must_use]
+    pub const fn with_discard_instead(self) -> Castings {
+        Castings(self.0 | Castings::DISCARD_INSTEAD.0)
+    }
+
+    /// Whether it is that cast ([`Castings::DISCARD_INSTEAD`]).
+    pub const fn discards_instead(self) -> bool {
+        self.0 & Castings::UNLISTED == Castings::DISCARD_INSTEAD.0
+    }
     /// Whether an effect gives the cast an option it pays: any way no face lists but the free
     /// cast, which pays none.
     const fn pays_given(self) -> bool {
@@ -229,13 +249,18 @@ impl Castings {
             .chain((0..given).filter_map(move |i| self.given(i, face, grants)))
     }
 
-    /// The options an effect gives the cast, by place: the granted escape, mayhem, harmonize or
-    /// retrace, and then the granted keyword cost.
+    /// The options an effect gives the cast, by place: the granted escape, mayhem, harmonize,
+    /// retrace or discard, and then the granted keyword cost.
     #[cold]
     #[inline(never)]
     fn given(self, place: u8, face: &Face, grants: &KeyedGrants) -> Option<CastingOption> {
         if place == 1 {
             Some(grants.get(self.granted_keyed()?)?.option())
+        } else if self.discards_instead() {
+            Some(CastingOption::alternative(
+                ManaCost::NONE,
+                &option::DISCARD_INSTEAD_PARTS,
+            ))
         } else if self.escapes() {
             Some(CastingOption::Escape {
                 cost: face.cost,
@@ -287,6 +312,9 @@ impl Castings {
     #[cold]
     #[inline(never)]
     fn with_given_kinds(self, mut kinds: CastingKinds, grants: &KeyedGrants) -> CastingKinds {
+        if self.discards_instead() {
+            kinds = kinds.with(CastingKind::Alternative);
+        }
         if self.escapes() {
             kinds = kinds.with(CastingKind::Escape);
         }
@@ -308,6 +336,31 @@ impl Castings {
 mod tests {
     use super::*;
     use crate::mana;
+
+    #[test]
+    fn a_cast_for_a_discard_is_told_from_the_other_granted_casts() {
+        for costs in [
+            Castings::NONE.with_discard_instead(),
+            Castings::only(1).with_discard_instead(),
+        ] {
+            assert!(costs.discards_instead());
+            assert!(!costs.escapes() && !costs.has_granted_mayhem() && !costs.retraces());
+            assert!(!costs.is_free() && !costs.pays_granted_warp());
+            assert_eq!(costs.granted_keyed(), None);
+        }
+        for costs in [
+            Castings::NONE,
+            Castings::FREE,
+            Castings::ESCAPE,
+            Castings::GRANTED_RETRACE,
+            Castings::GRANTED_MAYHEM,
+            Castings::GRANTED_HARMONIZE,
+            Castings::NONE.with_keyed(0),
+            Castings::NONE.with_keyed(1),
+        ] {
+            assert!(!costs.discards_instead());
+        }
+    }
 
     #[test]
     fn castings_kinds_distinguishes_first_and_second_kicker() {

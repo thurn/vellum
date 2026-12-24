@@ -456,6 +456,12 @@ fn casting_values() {
     );
     assert_eq!(Castings::GRANTED_HARMONIZE.bits(), 1 << 4);
 
+    // A cast paid with a discard is the one with the bits of a free cast and a granted harmonize.
+    let (discard, harmonize) = (Castings::DISCARD_INSTEAD, Castings::GRANTED_HARMONIZE);
+    assert!(discard.discards_instead() && !harmonize.discards_instead());
+    assert!(!discard.has_granted_harmonize() && !discard.is_free());
+    assert_eq!(discard.bits(), Castings::FREE.bits() | harmonize.bits());
+
     let plain = Permission::new(Seat::P1);
     assert_eq!(plain.status, PermitStatus::None);
     let before = (

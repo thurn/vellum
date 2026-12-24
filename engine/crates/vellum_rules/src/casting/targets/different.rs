@@ -14,8 +14,9 @@
 use vellum_card::{Quality, SpecIx};
 
 use crate::bitboard::Bitboard;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{StackEntry, State, Target, TargetPlace, placed};
+use crate::state::{ObjectRef, StackEntry, State, Target, TargetPlace, placed};
 use crate::table::GameTable;
 
 use super::TargetSet;
@@ -39,6 +40,7 @@ fn differ<L: Layout>(
             named && !(a.names(t).into_iter().flatten()).any(|name| b.has_name(t, name))
         }
         Quality::Power => s.power(t, a) != s.power(t, b),
+        Quality::Controller => s.controller(a) != s.controller(b),
         Quality::CardType
         | Quality::CreatureType
         | Quality::BasicLandType
@@ -66,8 +68,44 @@ pub(super) fn narrow<L: Layout>(
         if Some(place) == except || target.spec() != spec {
             continue;
         }
-        if let Some(object) = target.as_object().filter(|&object| s.is_current(object)) {
+        if quality == Quality::Controller {
+            let theirs = target
+                .as_object()
+                .and_then(|object| last_controller(s, object));
+            set.objects = (set.objects).filter(|slot| Some(s.controller(slot)) != theirs);
+        } else if let Some(object) = target.as_object().filter(|&object| s.is_current(object)) {
             set.objects = (set.objects).filter(|slot| differ(s, t, quality, slot, object.slot));
+        }
+    }
+    if quality == Quality::Controller {
+        need_two_controllers(s, t, entry, spec, except, set);
+    }
+}
+
+/// Before the first of two or more targets controlled by different players is chosen, leaves
+/// nothing to choose from where one player controls everything in `set`: no second target
+/// could follow.
+#[cold]
+#[inline(never)]
+fn need_two_controllers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    spec: SpecIx,
+    except: Option<TargetPlace>,
+    set: &mut TargetSet<L>,
+) {
+    let chosen = placed(entry.targets.as_slice())
+        .any(|(place, target)| Some(place) != except && target.spec() == spec);
+    let several = !chosen
+        && crate::casting::target_spec(s, t, entry, spec).is_some_and(|spec| spec.required() >= 2);
+    if !several {
+        return;
+    }
+    if let Some(first) = set.objects.min(|slot| slot) {
+        let first = s.controller(first);
+        if !set.objects.any(|slot| s.controller(slot) != first) {
+            set.objects = Bitboard::EMPTY;
         }
     }
 }
@@ -108,9 +146,48 @@ pub(super) fn still_differs<L: Layout>(
     let Some(object) = target.as_object() else {
         return true;
     };
+    if quality == Quality::Controller {
+        return controlled_apart(s, entry, target, object);
+    }
     (entry.targets.iter())
         .filter(|other| other.spec() == target.spec())
         .filter_map(|other| other.as_object())
         .filter(|&other| other != object && s.is_current(other))
         .all(|other| differ(s, t, quality, object.slot, other.slot))
+}
+
+/// [`still_differs`] for controllers. A target that has left is compared by its controller as it
+/// last was (see [CR 608.2h]): Run Away Together's ruling is "If the illegal target has left the
+/// battlefield, use its last known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn controlled_apart<L: Layout>(
+    s: &State<L>,
+    entry: &StackEntry<L>,
+    target: Target<L>,
+    object: ObjectRef<L>,
+) -> bool {
+    let controller = s.controller(object.slot);
+    (entry.targets.iter())
+        .filter(|other| other.spec() == target.spec())
+        .filter_map(|other| other.as_object())
+        .filter(|&other| other != object)
+        .all(|other| last_controller(s, other) != Some(controller))
+}
+
+/// The player who controls the target `object`, or who did as it was last on the battlefield if
+/// it has left or phased out (see [CR 702.26b]): "If a permanent phases out, its status changes to
+/// “phased out.” Except for rules and effects that specifically mention phased-out permanents, a
+/// phased-out permanent is treated as though it does not exist."
+///
+/// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
+fn last_controller<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> Option<Seat> {
+    if s.is_current(object) {
+        let phased_out = s.phased_out_under(object.slot);
+        Some(phased_out.unwrap_or_else(|| s.controller(object.slot)))
+    } else {
+        s.last_known(object).map(|row| row.derived.controller)
+    }
 }

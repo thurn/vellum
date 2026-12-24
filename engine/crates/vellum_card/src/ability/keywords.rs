@@ -83,6 +83,7 @@ pub(crate) static CASCADE: Effect = Effect::Sequence(&[
             face: crate::CastFace::Up,
             within_x: false,
             any_number: false,
+            instead: None,
         },
     },
     Effect::PutIntoLibrary {
@@ -471,6 +472,7 @@ impl Ability {
             face: crate::CastFace::Up,
             within_x: false,
             any_number: false,
+            instead: None,
         };
         Ability::triggered(&Trigger::MIRACLE)
             .in_zones(ZoneSet::of(Zone::Hand))

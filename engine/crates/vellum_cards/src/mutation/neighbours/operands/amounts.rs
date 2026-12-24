@@ -342,6 +342,9 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                     Amount::Count(which),
                 )],
                 Quality::CardType | Quality::Color => Vec::new(),
+                Quality::Controller => {
+                    vec![("count, not controllers".to_owned(), Amount::Count(which))]
+                }
             };
             out.extend(
                 counted_objects(*which)
@@ -434,6 +437,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Tally::SpellsWarped => Some(Tally::SpellsCast),
                 // A permanent card that arrived in the graveyard, and one that left it.
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
+                // A creature that was exiled, and one that died.
+                Tally::CreaturesExiled => Some(Tally::CreaturesDied),
                 _ => None,
             };
             if let Tally::EnteredMatching(filter) = tally {
