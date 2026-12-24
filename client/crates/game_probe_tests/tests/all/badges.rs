@@ -454,3 +454,57 @@ fn gained_and_lost_abilities_wear_tiles_clear_of_the_plaque() {
         }
     }
 }
+
+/// The exhaust tile stands clear of the plaque and of an ability's tile, and says how many
+/// abilities are left only from two up. The generic checks see the card as one element.
+#[test]
+fn unused_exhaust_abilities_wear_a_tile_that_counts_from_two() {
+    use kit_ui::widgets::icons::{AbilityIcon, EXHAUST};
+    use vellum_protocol::protocol::{
+        AbilityChange, CardType, DesignationView, MarkedAbility, PowerToughness, Side, ZoneName,
+    };
+    use vellum_protocol::testing::ViewBuilder;
+
+    let cells = [EXHAUST, AbilityIcon::Hexproof.id()].map(|icon| IconCell {
+        icon,
+        size: LOCK_SIDE,
+        rect: [if icon == EXHAUST { 48 } else { 96 }, 0, 48, 48],
+        shadow: 0,
+    });
+    for (left, number) in [(1, ""), (3, "3")] {
+        let mut view = ViewBuilder::new();
+        let permanent = view.card(ZoneName::Battlefield, Side::OPPONENT, "Wetland Sambar");
+        permanent.types = vec![CardType::Creature];
+        permanent.pt = Some(PowerToughness {
+            power: 2,
+            toughness: 1,
+        });
+        permanent.designations = vec![DesignationView::Exhaust { left }];
+        permanent.ability_changes = vec![AbilityChange {
+            ability: MarkedAbility::Hexproof,
+            lost: false,
+        }];
+        for (width, height) in [(1728.0, 1117.0), (393.0, 852.0)] {
+            let mut show = badged(
+                Show::new(Table::new(crate::test_data::data(), window(width, height))),
+                &view.update(),
+            );
+            show.badges_mut().add_icons(3, &cells);
+            let mut scratch = empty_frame();
+            let frame = frame(&mut show, &mut scratch, 1_000 * MS);
+            assert_badges(&frame, &show, &[(0, "2/1"), (0, number), (0, "")]);
+            let icons = table_records(&frame, Material::Icon);
+            let place = |cell| {
+                let icon = icons.iter().find(|&&(x, _)| x == cell);
+                icon.expect("the tile has its icon").1
+            };
+            // The wider tile leaves the other no room beside the plaque, so it goes above.
+            let (exhaust, hexproof) = (place(48), place(96));
+            if number.is_empty() {
+                assert!(exhaust.x < hexproof.x, "the exhaust tile is the first");
+            } else {
+                assert!(exhaust.y < hexproof.y, "the exhaust tile is the first");
+            }
+        }
+    }
+}

@@ -5,10 +5,11 @@ use kit_base::atlas::artwork::{Artwork, Fill, Outline, PAWPRINT as PAWPRINT_PATH
 
 use crate::widgets::icons::{
     ACCESSIBILITY, AMETHYST, BOOK, BUG, BUTTON_SIDE, CARDS, CARET_RIGHT, CARET_SIDE, CHAIN, CHIP,
-    CLOSE, CROWN, D20, D20_SIDE, EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR, GLINT,
-    GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS, PASS_ON,
-    PAWPRINT, PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS, SECTION_SIDE, SHIELD,
-    SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP, WHOLE, WRENCH,
+    CLOSE, CROWN, D20, D20_SIDE, EARTHBEND, EXHAUST, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE, GEAR,
+    GLINT, GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONITOR, MONSTROUS,
+    PASS_ON, PAWPRINT, PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS,
+    SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP,
+    WHOLE, WRENCH,
 };
 
 /// The view box of the web's 24-unit icons.
@@ -187,14 +188,26 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
     out
 }
 
-/// The widgets' own icons, in ID order: the corner badges a spell's costs give it and then the
-/// symbols that stand in a line of text come last.
+/// The widgets' own icons, in ID order: the corner badges a spell's costs give it, then the
+/// symbol that stands in a line of text and the exhaust tile's battery come last.
 const OWN: [Artwork; WIDGETS.len() + super::corner::ALL.len() + SYMBOLS.len()] = join(
     &join::<{ WIDGETS.len() + super::corner::ALL.len() }>(&WIDGETS, &super::corner::ALL),
     &SYMBOLS,
 );
 
-const SYMBOLS: [Artwork; 1] = [button(PAWPRINT, &[filled(PAWPRINT_PATH)])];
+const SYMBOLS: [Artwork; 2] = [
+    button(PAWPRINT, &[filled(PAWPRINT_PATH)]),
+    // An upright battery cell, half of it charged, the tile of a permanent's unused exhaust
+    // abilities (`table::badges`).
+    mark(
+        EXHAUST,
+        &[
+            filled("M6 0.8 H10 V3 H6 Z"),
+            stroked("M3.9 3.7 H12.1 V14.3 H3.9 Z", 1.7),
+            filled("M5.9 8 H10.1 V12.3 H5.9 Z"),
+        ],
+    ),
+];
 
 /// The widgets' icons before the corner badges of [`super::corner`], in ID order.
 const WIDGETS: [Artwork; 70] = [

@@ -6,7 +6,8 @@ use vellum_engine::{Large, Outcome, Relayout, Seat, SlotId as _, Zone, observe, 
 use crate::preview;
 use crate::protocol::{
     Drawn, LossReason, Moment, ObjectId, PlayerView, Status, ZoneName, heard,
-    hold_back_activation_being_paid, last_loser, loss_reason, player_view_after, side,
+    hold_back_activation_being_paid, keep_exhaust_unused, last_loser, loss_reason,
+    player_view_after, side,
 };
 use crate::script::Subject;
 
@@ -266,7 +267,7 @@ impl Game {
                 names.push(asking);
             }
             let held = view.stack.len();
-            hold_back_activation_being_paid(&mut view, shown);
+            let exhausting = hold_back_activation_being_paid(&mut view, &self.table, shown);
             if view.stack.len() < held {
                 names.remove(view.stack.len());
             }
@@ -283,6 +284,7 @@ impl Game {
             }
             super::prompts::hold(&mut self.prompt, &mut view, &b.state, shown, &self.table, asked);
             b.drawings.keep(viewer, Drawn::new(shown, &view.objects));
+            keep_exhaust_unused(&mut view, exhausting);
             (view, heard)
         });
         if let Status::Deciding { decision } = &mut view.status {

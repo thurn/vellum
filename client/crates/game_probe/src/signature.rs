@@ -483,7 +483,8 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
         object.renowned,
         object.paired_with.is_some(),
         object.designations.contains(&DesignationView::Suspected),
-        object.designations.contains(&DesignationView::Harnessed)
+        object.designations.contains(&DesignationView::Harnessed),
+        object.exhausts_left()
     ])
 }
 

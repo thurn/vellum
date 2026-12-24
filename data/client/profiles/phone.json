@@ -58,6 +58,7 @@
       "dual_top": 148,
       "pad": 6,
       "artist": 20,
+      "mark": [0.062, 0.19],
       "least_width": 200,
       "narrow_step": 10,
       "edge": 66.5,

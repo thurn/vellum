@@ -41,6 +41,18 @@
       "clicks": ["The Soul Stone", "press option 1", "Grizzly Bears", "press confirm"]
     },
     {
+      "name": "exhaust-unused",
+      "board": "exhaust-unused",
+      "until": "first priority decision for seat 0 from turn 5"
+    },
+    {
+      "name": "exhaust-on-stack",
+      "board": "exhaust-on-stack",
+      "stops": { "fullControl": true },
+      "until": "first priority decision for seat 0",
+      "where": ["player targeted on the stack"]
+    },
+    {
       "name": "web-slinging",
       "board": "web-slinging",
       "until": "first priority decision for seat 0",

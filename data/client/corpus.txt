@@ -2947,6 +2947,8 @@ excavation-technique/not-demonstrated-destroys-one-permanent
 excavation-technique/not-demonstrated-destroys-one-permanent-yes-2
 excavation-technique/on-a-regenerating-creature-still-makes-treasures
 excavation-technique/s-treasures-pay-for-a-white-spell
+exhaust-on-stack
+exhaust-unused
 exile-cast
 exile-cast-three
 exile-cast-two-row

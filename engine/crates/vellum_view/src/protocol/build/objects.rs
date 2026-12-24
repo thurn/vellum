@@ -1,8 +1,8 @@
 //! Per-object subviews: hand costs, combat roles, counters, and whether it stays tapped.
 
-use vellum_card::{Amount, Designation, Node, Players};
+use vellum_card::{Amount, Designation, Limit, Node, Players};
 use vellum_engine::state::{
-    AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
+    AbilityKey, AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
 };
 use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
@@ -122,9 +122,11 @@ pub(super) fn counter_views<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -
 
 /// The designations of the permanent in `slot` that the view shows ([`DesignationView`]): a
 /// Class's level, from its memo or 1 without one, when `class` says it is a Class, solved,
-/// monstrous, saddled, suspected, harnessed, prepared, earthbent and a battle's protector; none off the battlefield, as
-/// `on_battlefield` says. Designations are public.
+/// monstrous, saddled, suspected, harnessed, prepared, earthbent, a battle's protector and the
+/// number of unused exhaust abilities; none off the battlefield, as `on_battlefield` says.
+/// Designations are public.
 pub(super) fn designations<L: Layout>(
+    t: &GameTable,
     obs: Observation<'_, L>,
     slot: L::Slot,
     on_battlefield: bool,
@@ -178,7 +180,30 @@ pub(super) fn designations<L: Layout>(
             side: super::players::side(obs, protector),
         });
     }
+    let left = exhausts_left(t, obs, slot);
+    if left > 0 {
+        out.push(DesignationView::Exhaust { left });
+    }
     out
+}
+
+/// How many exhaust abilities that the permanent in `slot` has now were never activated
+/// ([CR 702.177a]): "Exhaust — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only once."
+/// An activation counts from its beginning, so a countered ability is used too. A game that
+/// limits no ability pays one capability test.
+///
+/// [CR 702.177a]: https://yawgatog.com/resources/magic-rules/#R702177a
+fn exhausts_left<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> u8 {
+    if !t.can(Capability::AbilityUsedThisTurn) {
+        return 0;
+    }
+    let s = obs.shown();
+    let left = (s.abilities(t, slot))
+        .filter(|(at, ability)| {
+            ability.limit() == Limit::Exhaust && !s.ability_used_once(slot, AbilityKey::of(*at))
+        })
+        .count();
+    u8::try_from(left).unwrap_or(u8::MAX)
 }
 
 /// Whether an earthbend's delayed ability waits for the permanent in `slot` to leave

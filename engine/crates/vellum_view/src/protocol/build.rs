@@ -1,5 +1,6 @@
 //! Building a [`PlayerView`] from one player's [`Observation`].
 
+use vellum_card::Limit;
 use vellum_card::definition::Shape;
 use vellum_engine::card::{
     Ability, AbilityKind, CastingKind, FaceIx, Keywords, Part, Purpose, Types,
@@ -13,9 +14,10 @@ use vellum_engine::{
 };
 
 use super::{
-    CardType, DecisionId, DoorsView, Facing, Keyword, ObjectId, ObjectRecord, ObjectView,
-    PlayerView, Players, SHARED_PILE_SIDE, SharedPiles, Side, StackItem, Status, StopsSetting,
-    TurnView, decision_view, game_events, halt_view, outcome_view, own_number, stack_item,
+    CardType, DecisionId, DesignationView, DoorsView, Facing, Keyword, ObjectId, ObjectRecord,
+    ObjectView, PlayerView, Players, SHARED_PILE_SIDE, SharedPiles, Side, StackItem, Status,
+    StopsSetting, TurnView, ZoneName, decision_view, game_events, halt_view, outcome_view,
+    own_number, stack_item,
 };
 
 mod ability_changes;
@@ -326,18 +328,59 @@ pub(super) fn pending_attackers<L: Layout>(moment: Moment<'_, L>) -> Option<Vec<
 /// tap before the activation lifts from its source. The controller's own view keeps the entry,
 /// which says what they are paying for. A game does this as it draws a view; a view built from
 /// a position alone ([`player_view`]) has it done here.
-pub fn hold_back_activation_being_paid<L: Layout>(view: &mut PlayerView, s: &State<L>) {
-    if matches!(s.pending(), Pending::Casting(_))
-        && matches!(
-            view.stack.last(),
-            Some(StackItem::Ability {
-                controller,
-                taps_to_pay: Some(true),
-                ..
-            }) if *controller != Side::YOU
-        )
-    {
-        view.stack.pop();
+///
+/// Returns the ability's source when it is an exhaust ability, for [`keep_exhaust_unused`].
+#[must_use]
+pub fn hold_back_activation_being_paid<L: Layout>(
+    view: &mut PlayerView,
+    t: &GameTable,
+    s: &State<L>,
+) -> Option<ObjectId> {
+    if !matches!(s.pending(), Pending::Casting(_)) {
+        return None;
+    }
+    let Some(StackItem::Ability {
+        controller,
+        taps_to_pay: Some(true),
+        source,
+        ..
+    }) = view.stack.last()
+    else {
+        return None;
+    };
+    if *controller == Side::YOU {
+        return None;
+    }
+    let source = *source;
+    view.stack.pop();
+    let ability = s.stack().last().and_then(|entry| entry.ability_in(t));
+    source.filter(|_| ability.is_some_and(|ability| ability.limit() == Limit::Exhaust))
+}
+
+/// Counts as unused the exhaust ability of `source` that
+/// [`hold_back_activation_being_paid`] took off the viewer's stack: the number beside its
+/// source falls as the viewer sees the ability on the stack. The engine counts it used from
+/// the start of its activation, so this is not part of what the position shows: a game
+/// applies it after it keeps the view's objects for the next view.
+///
+/// An ability that an effect lets its controller activate again counts here too while it is
+/// paid for, since the position doesn't tell the two apart.
+pub fn keep_exhaust_unused(view: &mut PlayerView, source: Option<ObjectId>) {
+    let Some(object) = (view.objects.iter_mut())
+        .find(|object| Some(object.slot) == source && object.zone == ZoneName::Battlefield)
+    else {
+        return;
+    };
+    let left = (object.designations.iter_mut()).find_map(|designation| match designation {
+        DesignationView::Exhaust { left } => Some(left),
+        _ => None,
+    });
+    if let Some(left) = left {
+        *left = left.saturating_add(1);
+    } else {
+        object
+            .designations
+            .push(DesignationView::Exhaust { left: 1 });
     }
 }
 
@@ -435,7 +478,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     let (owner, controller) = owner_and_controller(obs, slot);
     let chosen = obs.shown().chosen(slot);
     let class_bars = class_bars(t, obs, slot, on_battlefield);
-    let designations = designations(obs, slot, on_battlefield, !class_bars.is_empty());
+    let designations = designations(t, obs, slot, on_battlefield, !class_bars.is_empty());
     let doors = doors(t, obs, slot);
     ObjectView::from(ObjectRecord {
         slot: ObjectId(slot.num()),

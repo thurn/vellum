@@ -258,6 +258,9 @@ pub struct Inspector {
     pub pad: f32,
     #[serde(deserialize_with = "nonnegative")]
     pub artist: f32,
+    /// How far in from the card's left edge and down from its top a badge on it begins, as
+    /// shares of the card's width: just under its name, as the corner badges of a table card.
+    pub mark: [f32; 2],
     #[serde(deserialize_with = "positive")]
     pub least_width: f32,
     #[serde(deserialize_with = "positive")]

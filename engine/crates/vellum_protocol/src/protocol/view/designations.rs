@@ -33,6 +33,16 @@ impl ObjectView {
                 _ => None,
             })
     }
+
+    /// How many exhaust abilities of a permanent have not been activated, or none when every
+    /// one has or it has none.
+    #[must_use]
+    pub fn exhausts_left(&self) -> Option<u8> {
+        (self.designations.iter()).find_map(|designation| match designation {
+            DesignationView::Exhaust { left } => Some(*left),
+            _ => None,
+        })
+    }
 }
 
 /// A designation a permanent has. A designation is not a characteristic, a counter or a
@@ -66,4 +76,9 @@ pub enum DesignationView {
     RingBearer,
     /// A battle's protector ([CR 310.9](https://yawgatog.com/resources/magic-rules/#R3109)).
     Protector { side: Side },
+    /// How many exhaust abilities of the permanent have not been activated
+    /// ([CR 702.177a](https://yawgatog.com/resources/magic-rules/#R702177a)), 1 or more. Absent
+    /// when none is left and for a permanent without one. Not a rules designation; Arena badges
+    /// it (`4KQXE9AfCUs` 28:50).
+    Exhaust { left: u8 },
 }

@@ -2572,6 +2572,36 @@
     },
     {
       "kind": "settled",
+      "name": "Exhaust",
+      "rule": "A permanent with an exhaust ability that has not been activated wears a gold battery badge in the tiles at the lower left of its card, and first of them. With two or more such abilities the tile also says how many are left. The number falls, or the badge goes, as the ability is put on the stack or its mana is made. The inspected card has the badge too, larger, at its upper left. Both players see it.",
+      "arena": {
+        "does": "A permanent whose exhaust ability is unused has a gold badge among the keyword badges at the lower left of its card, and a larger one at the upper left of the enlarged card. The badge goes as the ability's card, which reads \"Exhaust — {4}{U}: Put two +1/+1 counters on this creature.\", lands on the stack, and it does not come back. Both players see it.",
+        "evidence": [
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "28:50.0"
+          },
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "51:21.0"
+          },
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "1:11:55.0"
+          },
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "1:13:23.0"
+          },
+          {
+            "recording": "J4uabWq757Y",
+            "time": "24:58.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Exiled and returned transformed",
       "rule": "A permanent that exiles itself and returns transformed vanishes from the battlefield when exiled (0.42 s on your turn, 0.21 s on the opponent's) and returns to its new battlefield row from exile (0.8 s on your turn, 0.4 s on the opponent's). Inspecting a transformed permanent on the battlefield shows its front face beside it under \"Transformed From\".",
       "arena": {

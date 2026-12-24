@@ -64,7 +64,8 @@
     "icon": 1.4,
     "gap": 0.15,
     "radius": 0.4,
-    "border": 0.1
+    "border": 0.1,
+    "numerals": 1.5
   },
   "count": {
     "right": 0.15,

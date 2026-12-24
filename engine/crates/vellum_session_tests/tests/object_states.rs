@@ -8,7 +8,7 @@ use crate::common::fixtures::{
 use vellum_cards::names;
 use vellum_cards::props::Prop;
 use vellum_engine::TurnStep;
-use vellum_scenario::prelude::{ME, Resolve, advance_to};
+use vellum_scenario::prelude::{DecisionKind, ME, Resolve, advance_to, stack};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_session::protocol::{Facing, ObjectView, PlayerView, Side, ZoneName};
 
@@ -520,4 +520,115 @@ fn both_seats_see_the_abilities_a_permanent_is_granted() {
         }
         assert!(named(&view, names::ISLAND)[0].granted.is_empty());
     }
+}
+
+/// How many unused exhaust abilities `view` says that the permanent `name` has.
+fn exhausts_left(view: &PlayerView, name: &str) -> Option<u8> {
+    named(view, name)[0].exhausts_left()
+}
+
+/// The size of the stack and what [`exhausts_left`] says in each seat's views, without repeats.
+fn exhaust_counts(scenario: &Scenario, name: &str) -> [Vec<(usize, Option<u8>)>; 2] {
+    let views = common::views(scenario, |_, _, _| {});
+    [0, 1].map(|seat| {
+        let mut counts: Vec<_> = (views.iter())
+            .map(|seats| (seats[seat].stack.len(), exhausts_left(&seats[seat], name)))
+            .collect();
+        counts.dedup();
+        counts
+    })
+}
+
+/// The number falls as an exhaust ability is put on the stack, or as a mana ability makes its
+/// mana, and no number is left once every ability is used.
+#[test]
+fn both_seats_see_unused_exhaust_abilities_run_out() {
+    const LOOT: &str = names::LOOT_THE_PATHFINDER;
+    const ENGINEER: &str = names::SKYSTREAK_ENGINEER;
+    // Shock keeps its owner's priority open while the ability is on the stack.
+    const DRAW: Scenario = Scenario::new("Loot exhausts to draw three")
+        .hand(P0, &[names::SHOCK])
+        .battlefield(P0, &[LOOT, names::ISLAND, names::MOUNTAIN])
+        .library(P0, &[names::ISLAND; 5])
+        .actions(&[ME.activates(LOOT, 1), stack(1)]);
+    const MANA: Scenario = Scenario::new("Loot exhausts for mana")
+        .battlefield(P0, &[LOOT, names::FOREST])
+        .actions(&[
+            ME.activates(LOOT, 0),
+            ME.chooses_color(vellum_engine::card::Colors::RED),
+        ]);
+    const ONLY: Scenario = Scenario::new("an exhaust ability with no other beside it")
+        .hand(P0, &[names::SHOCK])
+        .battlefield(
+            P0,
+            &[
+                ENGINEER,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::MOUNTAIN,
+            ],
+        )
+        .actions(&[ME.activates(ENGINEER, 0), stack(1), Resolve]);
+    for (scenario, name, seen) in [
+        (&DRAW, LOOT, &[(0, Some(3)), (1, Some(2))][..]),
+        (&MANA, LOOT, &[(0, Some(3)), (0, Some(2))]),
+        (&ONLY, ENGINEER, &[(0, Some(1)), (1, None), (0, None)]),
+    ] {
+        for counts in exhaust_counts(scenario, name) {
+            assert_eq!(counts, seen, "{}", scenario.name);
+        }
+    }
+}
+
+/// While an opponent still pays for an exhaust ability by tapping permanents, the ability is
+/// not on the viewer's stack yet, and it still counts as unused.
+#[test]
+fn an_exhaust_ability_being_paid_for_counts_as_unused_to_the_opponent() {
+    use vellum_engine::card::Purpose;
+    use vellum_session::protocol::{
+        Moment, hold_back_activation_being_paid, keep_exhaust_unused, player_view,
+    };
+
+    const VEHICLE: &str = names::INVASION_SUBMERSIBLE;
+    const BEND: Scenario = Scenario::new("waterbend for an exhaust ability")
+        .battlefield(
+            P0,
+            &[
+                VEHICLE,
+                Prop::Vanilla,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .actions(&[
+            ME.activates(VEHICLE, 1),
+            ME.chooses(DecisionKind::ManaPayment, Prop::Vanilla),
+        ]);
+    let (table, _) = vellum_scenario::position(&vellum_cards::CARDS, &BEND).unwrap();
+    let mut paying = 0;
+    vellum_scenario::visit(&vellum_cards::CARDS, &BEND, |_, state, decision| {
+        if decision.prompt.purpose != Purpose::Waterbend {
+            return;
+        }
+        paying += 1;
+        let seen = [P0, P1].map(|viewer| {
+            let mut view = player_view(
+                &table,
+                vellum_engine::Observation::new(state, viewer),
+                Moment::Playing,
+                vellum_session::StopsSetting::SMART,
+                &[],
+            );
+            let source = hold_back_activation_being_paid(&mut view, &table, state);
+            keep_exhaust_unused(&mut view, source);
+            (view.stack.len(), exhausts_left(&view, VEHICLE))
+        });
+        assert_eq!(seen, [(1, None), (0, Some(1))]);
+    })
+    .unwrap();
+    assert!(paying > 0, "the payment was asked for");
 }

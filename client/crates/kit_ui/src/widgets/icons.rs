@@ -93,9 +93,11 @@ pub const GIFT: IconId = IconId(73);
 pub const OMEN: IconId = IconId(74);
 /// A pawprint, the {P} that a mode of a card costs, drawn in a line of text in the text's color.
 pub const PAWPRINT: IconId = IconId(75);
+/// A battery cell, the tile of a permanent's unused exhaust abilities (`table::badges`).
+pub const EXHAUST: IconId = IconId(76);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = PAWPRINT.0 + 1;
+const PAD_FIRST: u16 = EXHAUST.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 
@@ -185,10 +187,10 @@ impl AbilityIcon {
     }
 }
 
-/// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 14] = [
+/// The corner badges' icons, the counter marks and the exhaust tile's battery, each drawn at [`LOCK_SIDE`].
+pub const CORNER_MARKS: [IconId; 15] = [
     LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM,
-    GIFT, OMEN,
+    GIFT, OMEN, EXHAUST,
 ];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.

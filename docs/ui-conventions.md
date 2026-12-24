@@ -1132,6 +1132,18 @@ restore the old behavior.
   Clicking Glorybringer in "Choose attackers." opens "Attack" and "Exert" above
   the creature, with "Cancel" in the action corner (3sEoP_s4DQE 26:19.0,
   3sEoP_s4DQE 42:17.5, 5UHzpVvUkfI 26:53.5).
+- **Exhaust.** A permanent with an exhaust ability that has not been activated
+  wears a gold battery badge in the tiles at the lower left of its card, and
+  first of them. With two or more such abilities the tile also says how many are
+  left. The number falls, or the badge goes, as the ability is put on the stack
+  or its mana is made. The inspected card has the badge too, larger, at its
+  upper left. Both players see it. A permanent whose exhaust ability is unused
+  has a gold badge among the keyword badges at the lower left of its card, and a
+  larger one at the upper left of the enlarged card. The badge goes as the
+  ability's card, which reads "Exhaust — {4}{U}: Put two +1/+1 counters on this
+  creature.", lands on the stack, and it does not come back. Both players see it
+  (4KQXE9AfCUs 28:50.0, 4KQXE9AfCUs 51:21.0, 4KQXE9AfCUs 1:11:55.0, 4KQXE9AfCUs
+  1:13:23.0, J4uabWq757Y 24:58.0).
 - **Exiled and returned transformed.** A permanent that exiles itself and
   returns transformed vanishes from the battlefield when exiled (0.42 s on your
   turn, 0.21 s on the opponent's) and returns to its new battlefield row from

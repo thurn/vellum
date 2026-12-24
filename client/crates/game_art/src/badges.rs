@@ -170,6 +170,15 @@ impl Label {
         label
     }
 
+    /// The unused exhaust abilities of a permanent with two or more, beside the battery of
+    /// their tile.
+    #[must_use]
+    pub fn exhaust(left: u8) -> Self {
+        let mut label = Self::default();
+        label.unsigned_with_tone(u64::from(left), color::GOLD, Tone::Printed);
+        label
+    }
+
     /// The charge counters on the plate of a permanent with a station symbol.
     #[must_use]
     pub fn station(count: u64) -> Self {
