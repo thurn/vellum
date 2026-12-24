@@ -3752,14 +3752,15 @@ about every two minutes.
   that waits for its turn has begun no checks yet. Until December 2026 a turn
   went first when its landing had lost more passes. On December 23 a change of
   three lines passed its checks at 8:58 PM Pacific and then waited 31 minutes
-  for the lease, 1,788 seconds of them for 12 turns of other landings.
+  for the lease, 1,788 seconds of them for 12 turns of other landings. A tip
+  round's revert and a release train's writer go before every landing, and the
+  landing of an open `train-adaptation` ticket goes before every other landing,
+  because no train reaches `master` without it. A landing that waits for a turn
+  names that landing's ticket in what `ignite wait` prints, in its reply's
+  `pass` line and in a cloud session's pass comment.
 - A push that finds the tip moved does not keep the lease as its turn while a
   landing that has lost more passes waits. The hub frees the lease for that one,
-  and the push's landing rechecks without it. A tip round's revert and a release train's writer go before every
-  landing, and the landing of an open `train-adaptation` ticket goes before
-  every other landing, because no train reaches `master` without it. A landing
-  that waits for a turn names that landing's ticket in what `ignite wait`
-  prints, in its reply's `pass` line and in a cloud session's pass comment.
+  and the push's landing rechecks without it.
 - A cloud session takes the lease through `POST /cloud/v1/staging-lease`. An
   error or no answer from the hub is not a grant: the landing keeps its pass and
   asks again, after 1 second at first and every 15 seconds at most. After 3
