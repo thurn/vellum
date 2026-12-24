@@ -668,7 +668,7 @@ fn one_mana_line(run: ManaSet, before: &Ability, ability: &Ability) -> Option<Ma
 /// "This creature escapes with a +1/+1 counter on it"
 /// ([CR 702.138c](https://yawgatog.com/resources/magic-rules/#R702138c)): "An ability that
 /// reads '[This permanent] escapes with [one or more of a kind of counter]' means 'If this
-/// permanent escaped, it enters with [those counters].'" It is printed after the escape line.
+/// permanent escaped, it enters with [those counters]'" It is printed after the escape line.
 fn escapes_with(ability: &Ability) -> bool {
     ability.condition() == Some(&crate::Condition::Paid(CastingKind::Escape))
         && matches!(
