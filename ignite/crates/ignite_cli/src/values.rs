@@ -30,6 +30,19 @@ pub fn parse_saving(text: &str) -> Result<(f64, String), String> {
     })
 }
 
+/// A value of `--allocation`: a weight, or `None` for `none`, which clears the ticket's own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Allocation(pub Option<u32>);
+
+pub fn parse_allocation(text: &str) -> Result<Allocation, String> {
+    if text == "none" {
+        return Ok(Allocation(None));
+    }
+    text.parse()
+        .map(|weight| Allocation(Some(weight)))
+        .map_err(|_| format!("{text:?} is not a weight of 0 or more, or `none`"))
+}
+
 pub fn parse_priority(text: &str) -> Result<u8, String> {
     let digits = text.strip_prefix(['P', 'p']).unwrap_or(text);
     match digits.parse::<u8>() {

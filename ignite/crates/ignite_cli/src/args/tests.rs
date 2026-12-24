@@ -675,3 +675,52 @@ fn ticket_comment_takes_text_or_dash_m() {
     assert!(Cli::try_parse_from(["ignite", "ticket", "comment", "C-1", "Landed"]).is_ok());
     assert!(Cli::try_parse_from(["ignite", "ticket", "comment", "C-1"]).is_err());
 }
+
+#[test]
+fn queue_commands_take_one_position_and_every_weight() {
+    let parse = |args: &str| {
+        Cli::try_parse_from(["ignite", "queue"].into_iter().chain(args.split(' ')))
+            .map(|cli| cli.command)
+    };
+    let Command::Queue {
+        command:
+            QueueCommand::Set {
+                name,
+                top,
+                step,
+                floor,
+            },
+    } = parse("set sets --top 8000 --step 75 --floor 500").unwrap()
+    else {
+        panic!("not a queue set");
+    };
+    assert_eq!((name.as_str(), top, step, floor), ("sets", 8000, 75, 500));
+    assert!(parse("set sets --top 8000").is_err());
+    assert!(matches!(
+        parse("add sets E2 --beside E1").unwrap(),
+        Command::Queue { command: QueueCommand::Add { beside: Some(epic), before: None, .. } }
+            if epic == "E1"
+    ));
+    assert!(parse("add sets E2 --beside E1 --before E1").is_err());
+    assert!(parse("remove E2").is_ok());
+    assert!(parse("list").is_ok());
+}
+
+#[test]
+fn an_allocation_is_a_weight_or_none() {
+    use crate::values::Allocation;
+    let parse = |weight: &str| {
+        let cli = Cli::try_parse_from(["ignite", "ticket", "update", "E1", "--allocation", weight]);
+        match cli?.command {
+            Command::Ticket { command: update } => match *update {
+                TicketCommand::Update { fields, .. } => Ok(fields.allocation),
+                _ => panic!("not an update"),
+            },
+            _ => panic!("not a ticket command"),
+        }
+    };
+    assert_eq!(parse("0").unwrap(), Some(Allocation(Some(0))));
+    assert_eq!(parse("none").unwrap(), Some(Allocation(None)));
+    let bad: Result<_, clap::Error> = parse("lots");
+    assert!(bad.is_err());
+}

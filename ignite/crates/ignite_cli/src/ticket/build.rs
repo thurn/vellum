@@ -19,7 +19,7 @@ fn shared_fields(fields: &mut Fields, args: &TicketFieldArgs) -> Result<()> {
     put(fields, "acceptance", args.acceptance.clone());
     put(fields, "notes", read_file(args.notes_file.as_deref())?);
     put(fields, "design", read_file(args.design_file.as_deref())?);
-    put(fields, "allocation", args.allocation);
+    put(fields, "allocation", args.allocation.map(|a| json!(a.0)));
     put(fields, "max_workers", args.max_workers);
     put(fields, "cores", args.cores);
     put(
@@ -455,7 +455,7 @@ mod tests {
         let fields = TicketFieldArgs {
             priority: Some(1),
             parent: Some("Tig9a".into()),
-            allocation: Some(3),
+            allocation: Some(crate::values::Allocation(Some(3))),
             max_workers: Some(5),
             cores: Some(2.5),
             estimate_minutes: Some(45),

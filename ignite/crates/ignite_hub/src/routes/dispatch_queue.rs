@@ -33,6 +33,7 @@ use ignite_core::protocol::hub::{MachineFree, Reservation};
 use ignite_core::protocol::tickets::{LandedWork, Saving, Ticket, TicketType};
 use ignite_core::shares::{self, Group, Unit};
 use ignite_core::time::Timestamp;
+use ignite_store::hub::epic_queues::Weights;
 use ignite_store::hub::{flaky_triage, fleet, fleet_settings, provider_usage, releases, tickets};
 use ignite_store::{Result, StoreError};
 
@@ -379,6 +380,8 @@ pub(super) use chain::{candidate_for_chain, chain_machine, chain_next};
 pub(super) struct Snapshot {
     tree: Arc<Tree>,
     allocations: Allocations,
+    /// The weights that the epic queues give their epics.
+    queued: Weights,
     /// Reserved tickets and the session each waits for.
     reserved: HashMap<String, String>,
     requirements: Requirements,
@@ -406,17 +409,18 @@ impl Snapshot {
             .collect::<rusqlite::Result<_>>()?;
         let heard = pins::heard_machines(conn, now)?;
         let landers = pins::landers(conn, &heard)?;
+        let settings = fleet_settings::settings(conn)?;
+        let queued = Weights::of(conn, &settings)?;
         Ok(Snapshot {
             tree: Tree::load(conn)?,
-            allocations: fleet_settings::settings(conn)?
-                .allocations
-                .unwrap_or_default(),
+            top_epic_weight: held::top_epic_weight(conn, &queued)?,
+            queued,
+            allocations: settings.allocations.unwrap_or_default(),
             reserved,
             requirements: Requirements::load(conn)?,
             tip_blockers: held::tip_blockers(conn)?,
             ready: releases::offerable(conn, tickets::ready(conn, now)?)?,
             triage_busy: flaky_triage::slot_taken(conn, now)?,
-            top_epic_weight: held::top_epic_weight(conn)?,
             landing_freeze: super::releasing::landing_freeze(conn, now)?,
             parked_recovery: crate::upkeep::freeze::parked_recovery(conn, now)?,
             heard,

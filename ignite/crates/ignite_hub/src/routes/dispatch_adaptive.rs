@@ -180,7 +180,11 @@ impl Snapshot {
     }
 
     pub(super) fn priority(&self, t: &ReadyTicket) -> u8 {
-        if !self.enabled || queue::held::holds_master(t) || t.saved_work == SavedWork::Finished || t.ahead_since.is_some() {
+        if !self.enabled
+            || queue::held::holds_master(t)
+            || t.saved_work == SavedWork::Finished
+            || t.ahead_since.is_some()
+        {
             0
         } else if t.labels.iter().any(|l| l == "audit") || class(&t.files) == "cards" {
             1

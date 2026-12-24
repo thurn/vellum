@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand};
 
-use crate::values::{parse_every, parse_priority, parse_saving};
+use crate::values::{Allocation, parse_allocation, parse_every, parse_priority, parse_saving};
 
 /// Fields shared by `ticket create` and `ticket update`.
 #[derive(Debug, Args)]
@@ -33,9 +33,10 @@ pub struct TicketFieldArgs {
     /// sections its children's `design:<id>` labels name.
     #[arg(long)]
     pub design_file: Option<PathBuf>,
-    /// An epic's worker share or a ticket's queue weight. Zero parks work.
-    #[arg(long, alias = "workers")]
-    pub allocation: Option<u32>,
+    /// An epic's worker share or a ticket's queue weight. Zero parks work. `none` clears it, so
+    /// the parent's, the pool's or the epic queue's applies.
+    #[arg(long, alias = "workers", value_parser = parse_allocation)]
+    pub allocation: Option<Allocation>,
     /// A hard cap on an epic's workers.
     #[arg(long)]
     pub max_workers: Option<u32>,

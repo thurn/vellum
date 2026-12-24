@@ -97,6 +97,7 @@ const fn partly(words: &'static [&'static str]) -> HubCommand {
 pub const HUB_COMMANDS: &[HubCommand] = &[
     whole(&["ledger"]),
     whole(&["fleet"]),
+    whole(&["queue"]),
     whole(&["status"]),
     whole(&["flaky"]),
     partly(&["list"]),

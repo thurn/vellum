@@ -11,6 +11,7 @@ pub mod cli;
 pub mod config;
 pub mod dispatch;
 pub mod dispatch_pressure;
+pub mod epic_queue;
 pub mod explore;
 pub mod fakes;
 pub mod family_budget;

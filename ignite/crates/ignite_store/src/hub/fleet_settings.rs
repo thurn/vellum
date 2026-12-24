@@ -12,7 +12,7 @@ use ignite_core::protocol::tickets::FeedChange;
 use ignite_core::time::Timestamp;
 
 use super::rows;
-use super::{feed, fleet, meta};
+use super::{epic_queues, feed, fleet, meta};
 use crate::{Result, StoreError};
 
 const KEY: &str = "fleet";
@@ -256,13 +256,16 @@ pub fn put(
     actor: &str,
     now: Timestamp,
 ) -> Result<PutOutcome> {
-    let transaction = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let mut transaction = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let before = settings(&transaction)?;
     if expected_version != before.version {
         return Ok(PutOutcome::Conflict(before));
     }
     validate_tree_settings(&transaction, &before, &proposed, now)?;
+    let queued = epic_queues::Weights::of(&transaction, &before)?;
     let stored = write(&transaction, &before, proposed, actor, now)?;
+    epic_queues::validate(&transaction, &before, &stored)?;
+    epic_queues::settle(&mut transaction, (&before, &queued), &stored, actor, now)?;
     transaction.commit()?;
     Ok(PutOutcome::Stored(stored))
 }
@@ -436,6 +439,9 @@ fn write(
     if proposed.allocations.is_none() {
         proposed.allocations.clone_from(&before.allocations);
     }
+    if proposed.queues.is_none() {
+        proposed.queues.clone_from(&before.queues);
+    }
     if proposed.cloud.is_none() {
         proposed.cloud = before.cloud;
     }
@@ -467,8 +473,8 @@ fn write(
             settings_json
         ],
     )?;
-    if before.allocations != proposed.allocations {
-        // The Tickets page refreshes its category headings when a pool weight changes.
+    if before.allocations != proposed.allocations || before.queues != proposed.queues {
+        // The Tickets page shows the weights of pools and epics, so it refreshes.
         feed::record(
             conn,
             &FeedChange {

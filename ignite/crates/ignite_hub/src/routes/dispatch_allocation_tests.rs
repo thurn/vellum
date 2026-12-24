@@ -12,6 +12,8 @@ use ignite_store::hub::{self, batch, flaky_triage, fleet_settings};
 
 use super::tests::{at, claim, claim_reserved, free, landed, open, post, register, start};
 
+#[path = "dispatch_epic_queue_tests.rs"]
+mod epic_queue;
 #[path = "dispatch_urgent_tests.rs"]
 mod urgent;
 

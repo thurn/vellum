@@ -8,7 +8,7 @@ use ignite_core::ids::TicketId;
 use ignite_core::protocol::tickets::{Status, Ticket, TicketFields, TicketType};
 use ignite_core::shares;
 
-use super::{Run, Step, dedupe, rejected, tickets};
+use super::{Run, Step, dedupe, epic_queues, rejected, tickets};
 
 impl Run<'_> {
     /// The set fields of an update or create as column changes, checked as the ticket service
@@ -73,11 +73,14 @@ impl Run<'_> {
         Ok(changes)
     }
 
+    /// Adds the changes to the ticket's allocation that `fields` ask for or bring with them, and
+    /// returns whether they release a pending ticket.
     pub(super) fn update_allocation(
+        &self,
         ticket: &Ticket,
         fields: &TicketFields,
         changes: &mut Map<String, Value>,
-    ) -> bool {
+    ) -> Step<bool> {
         let kind = fields.ticket_type.unwrap_or(ticket.ticket_type);
         Self::allocation_changes(fields, kind, changes);
         if !changes.contains_key("allocation")
@@ -111,13 +114,14 @@ impl Run<'_> {
                 && ticket.workers.is_none()
                 && fields.workers.is_none()
                 && fields.allocation.is_none()
+                && epic_queues::queue_of(self.conn, &ticket.id)?.is_none()
             {
                 let allocation = json!(shares::DEFAULT_EPIC_ALLOCATION);
                 changes.insert("workers".to_owned(), allocation.clone());
                 changes.insert("allocation".to_owned(), allocation);
             }
         }
-        releasing
+        Ok(releasing)
     }
 
     /// Releases the pending line in the same transaction as its root's allocation change.

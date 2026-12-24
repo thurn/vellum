@@ -15,6 +15,7 @@ use ignite_core::protocol::tickets::{INCIDENT_LABEL, Status, Ticket, TicketType}
 use ignite_core::shares::{Group, forms_group, group_of, priority_band};
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
+use ignite_store::hub::epic_queues::Weights;
 use ignite_store::hub::{candidate_round, capacity, emergency, fleet, provider_usage, tickets};
 
 use super::super::releasing::{landing_freeze, landing_retry_blocked};
@@ -275,13 +276,15 @@ pub(super) fn holds_master_id(conn: &Connection, id: &str) -> Result<bool> {
     has_blocker(conn, "t.id = ?5", id)
 }
 
-/// The highest positive worker allocation among open or in-progress epics.
-pub fn top_epic_weight(conn: &Connection) -> Result<Option<u32>> {
+/// The highest positive worker allocation among open or in-progress epics, their own or from a
+/// queue.
+pub fn top_epic_weight(conn: &Connection, queued: &Weights) -> Result<Option<u32>> {
     let mut query = conn.prepare_cached(
         "SELECT MAX(workers) FROM tickets
          WHERE type = 'epic' AND status != 'closed' AND workers > 0",
     )?;
-    Ok(query.query_row([], |row| row.get(0))?)
+    let own: Option<u32> = query.query_row([], |row| row.get(0))?;
+    Ok(own.max(queued.largest()))
 }
 
 /// Whether `ticket` is a P0 ticket under an active epic with the top worker allocation.
@@ -289,7 +292,8 @@ pub fn is_top_epic_p0(conn: &Connection, ticket: &Ticket) -> Result<bool> {
     if priority_band(ticket.local_allocation()) != 0 {
         return Ok(false);
     }
-    let Some(top_weight) = top_epic_weight(conn)? else {
+    let queued = Weights::load(conn)?;
+    let Some(top_weight) = top_epic_weight(conn, &queued)? else {
         return Ok(false);
     };
     let mut seen = HashSet::new();
@@ -303,7 +307,7 @@ pub fn is_top_epic_p0(conn: &Connection, ticket: &Ticket) -> Result<bool> {
             break;
         };
         let active = node.status != Status::Closed;
-        let workers = node.workers.filter(|_| active);
+        let workers = queued.in_force(&id, node.workers).filter(|_| active);
         let container = matches!(
             node.ticket_type,
             TicketType::Epic | TicketType::Milestone | TicketType::Meta

@@ -24,7 +24,9 @@ use ignite_core::protocol::tickets::{
 use ignite_core::time::Timestamp;
 
 use crate::hub::fix_outcomes::{self, LandingFix};
-use crate::hub::{feed, findings, flaky_triage, fleet, placement_deferrals, releases, tickets};
+use crate::hub::{
+    epic_queues, feed, findings, flaky_triage, fleet, placement_deferrals, releases, tickets,
+};
 use crate::{Result, StoreError};
 
 pub(crate) mod ancestors;
@@ -609,7 +611,11 @@ impl<'a> Run<'a> {
         if let Some(metadata) = metadata {
             changes.insert("metadata".to_owned(), json!(metadata));
         }
-        let releasing = Self::update_allocation(ticket, fields, &mut changes);
+        let positive = |weight: Option<Option<u32>>| weight.flatten().is_some_and(|n| n > 0);
+        if positive(fields.allocation) || positive(fields.workers) {
+            epic_queues::refuse_own_weight(self.conn, &ticket.id)?;
+        }
+        let releasing = self.update_allocation(ticket, fields, &mut changes)?;
         let releasing_epic = releasing && ticket.ticket_type == TicketType::Epic;
         let was_closed = ticket.status == Status::Closed;
         let closing = !was_closed && fields.status == Some(Status::Closed);

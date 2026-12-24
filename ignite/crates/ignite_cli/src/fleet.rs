@@ -416,19 +416,26 @@ fn edit(
     editor: Editor,
     put: impl FnMut(&FleetUpdate) -> Result<FleetSettings>,
 ) -> Result<Reply> {
-    edit_with(|settings| command.apply(settings, editor), before, put)
+    edit_with(
+        |settings| {
+            command.apply(settings, editor);
+            Ok(())
+        },
+        before,
+        put,
+    )
 }
 
 /// Writes `apply`'s change to the fleet settings, applying it again once to the hub's newer
 /// settings if another edit came first.
 pub(crate) fn edit_with(
-    apply: impl Fn(&mut FleetSettings),
+    apply: impl Fn(&mut FleetSettings) -> std::result::Result<(), String>,
     mut before: FleetSettings,
     mut put: impl FnMut(&FleetUpdate) -> Result<FleetSettings>,
 ) -> Result<Reply> {
     let mut attempt = |before: &FleetSettings| {
         let mut settings = before.clone();
-        apply(&mut settings);
+        apply(&mut settings).map_err(usage)?;
         settings.validate().map_err(usage)?;
         put(&FleetUpdate {
             version: before.version,

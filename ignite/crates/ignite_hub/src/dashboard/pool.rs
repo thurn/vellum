@@ -8,6 +8,7 @@
 use rusqlite::Connection;
 
 use ignite_core::time::Timestamp;
+use ignite_store::hub::epic_queues::Weights;
 use ignite_store::hub::{fleet_settings, tickets};
 
 use super::attention::{STUCK_SECONDS, age, frame, machine_state, seconds_since};
@@ -298,6 +299,7 @@ pub(crate) fn epics(
             ))
         })?
         .collect::<Result<Vec<_>, _>>()?;
+    let queued = Weights::load(conn)?;
     let mut rows = Vec::new();
     let mut parked = Vec::new();
     for (id, title, allocation, max_workers, status, parent) in &epics {
@@ -305,9 +307,9 @@ pub(crate) fn epics(
         let allocation = if status == "pending_approval" {
             Some(0)
         } else {
-            *allocation
+            super::data::queued_weight(&queued, id).or(*allocation)
         };
-        let inherited = super::data::inherited_worker_share(conn, parent.as_deref())?;
+        let inherited = super::data::inherited_worker_share(conn, &queued, parent.as_deref())?;
         let list = if allocation.or(inherited) == Some(0) {
             &mut parked
         } else {

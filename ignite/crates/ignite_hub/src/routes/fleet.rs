@@ -8,6 +8,7 @@ use ignite_core::fleet::{
     FleetMachine, FleetSettings, FleetUpdate, FleetView, MachineSetting, ProviderSetting,
 };
 use ignite_core::time::Timestamp;
+use ignite_store::hub::epic_queues;
 use ignite_store::hub::fleet_settings::{self, PutOutcome};
 use ignite_store::hub::rows::Machine;
 use ignite_store::hub::{
@@ -102,6 +103,7 @@ pub(crate) fn view_in_snapshot(
     let candidate = candidate_round::status(conn)?;
     let train = train::report(conn, candidate.as_ref().map(|status| &status.policy), now)?;
     Ok(FleetView {
+        queue_members: epic_queues::list(conn, &settings)?,
         waivers: ignite_store::hub::tip_coverage::waiver::active(conn, now)?,
         candidate,
         train,

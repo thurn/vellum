@@ -81,11 +81,14 @@ fn execute(
             format!("nothing  {machine} has no planned shutdown"),
         ));
     }
-    let apply = |settings: &mut FleetSettings| match at {
-        Some(at) => plan(settings, machine, at, now),
-        None => {
-            settings.end_shutdown(machine);
+    let apply = |settings: &mut FleetSettings| {
+        match at {
+            Some(at) => plan(settings, machine, at, now),
+            None => {
+                settings.end_shutdown(machine);
+            }
         }
+        Ok(())
     };
     let mut reply = crate::fleet::edit_with(apply, view.settings, |update| {
         serde_json::from_str(&hub.put_versioned(&["fleet"], &json!(update))?.body).map_err(usage)

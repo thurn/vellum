@@ -23,6 +23,7 @@ pub mod cycles;
 pub mod edges;
 pub mod efficiency;
 pub mod emergency;
+pub mod epic_queues;
 pub mod feed;
 pub mod filer_deps;
 pub mod findings;

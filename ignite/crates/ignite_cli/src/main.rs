@@ -19,6 +19,7 @@ mod ledger;
 mod manifest;
 mod plan;
 mod pool_watch;
+mod queue;
 mod reattach;
 mod rejected;
 mod replay;
@@ -145,6 +146,7 @@ fn answer(cli: &Cli, raw: &[String]) -> Reply {
             ticket::run(&ticket_shorthand(&cli.command))
         }
         Command::Fleet { command } => fleet::run(command.as_ref(), &current_dir()),
+        Command::Queue { command } => queue::run(command, &current_dir()),
         Command::Shutdown(args) => shutdown::run(args, &current_dir()),
         // Answered here: a cloud session's container runs no daemon before its first command.
         Command::Start {

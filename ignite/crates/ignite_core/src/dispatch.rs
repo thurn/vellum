@@ -704,9 +704,8 @@ fn urgent_order<'a>(ready: &'a [ReadyTicket], epic_order: &[Group]) -> Vec<&'a R
         .filter(|t| t.kind != TicketKind::Regression && epic_order.contains(&t.epic))
         .filter_map(|t| t.ahead_since.map(|since| (since, t)))
         .collect();
-    urgent.sort_by(|(a_since, a), (b_since, b)| {
-        a_since.cmp(b_since).then_with(|| queue_order(a, b))
-    });
+    urgent
+        .sort_by(|(a_since, a), (b_since, b)| a_since.cmp(b_since).then_with(|| queue_order(a, b)));
     urgent.into_iter().map(|(_, ticket)| ticket).collect()
 }
 

@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::capacity::CapacityReport;
 use crate::config::Os;
+use crate::epic_queue::{EpicQueue, QueueMember};
 use crate::ids::MachineId;
 use crate::plan_usage::{DEFAULT_HOLD_PERCENT, Hold};
 use crate::shares::Source;
@@ -30,6 +31,10 @@ pub struct FleetSettings {
     /// Only a person's session (never a `cli-*` worker) may change this setting.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub freeze_landings: Option<bool>,
+    /// The queues that work out their epics' weights, by name ([`crate::epic_queue`]). Omitted
+    /// by older fleet clients. Their writes leave the queues in place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queues: Option<BTreeMap<String, EpicQueue>>,
 }
 
 /// Whether dispatch starts cloud sessions, and how many may be open at once. A session is open
@@ -478,6 +483,15 @@ impl FleetSettings {
                 source.label()
             ));
         }
+        let mut placed = BTreeSet::new();
+        for (name, queue) in self.queues.iter().flatten() {
+            queue.validate(name)?;
+            if let Some(epic) = queue.members().find(|epic| !placed.insert(*epic)) {
+                return Err(format!(
+                    "{epic} is in more than one place in the epic queues"
+                ));
+            }
+        }
         if self.cloud().max_sessions > MAX_CLOUD_SESSIONS {
             return Err(format!(
                 "cloud: at most {MAX_CLOUD_SESSIONS} sessions may be open at once"
@@ -515,6 +529,17 @@ fn allocation_changes(before: &FleetSettings, after: &FleetSettings, changes: &m
                 source.label(),
                 describe(new.sources.get(&source).copied())
             ));
+        }
+    }
+}
+
+/// Adds the changes to the epic queues to `changes`.
+fn queue_changes(before: &FleetSettings, after: &FleetSettings, changes: &mut Vec<String>) {
+    let none = BTreeMap::new();
+    let old = before.queues.as_ref().unwrap_or(&none);
+    for (name, queue) in after.queues.iter().flatten() {
+        if old.get(name) != Some(queue) {
+            changes.push(format!("queue {name}: {}", queue.describe()));
         }
     }
 }
@@ -594,6 +619,7 @@ pub fn summary(before: &FleetSettings, after: &FleetSettings) -> String {
         }
     }
     allocation_changes(before, after, &mut changes);
+    queue_changes(before, after, &mut changes);
     if before.cloud() != after.cloud() {
         let cloud = after.cloud();
         let state = if cloud.enabled { "on" } else { "off" };
@@ -682,6 +708,9 @@ pub struct FleetView {
     /// The cloud's sessions and dispatch answers, when `[pool.cloud]` is configured.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cloud: Option<crate::protocol::cloud::CloudStatus>,
+    /// Each queue's epics in order, with the weights in force. Older hubs send none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub queue_members: Vec<QueueMember>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

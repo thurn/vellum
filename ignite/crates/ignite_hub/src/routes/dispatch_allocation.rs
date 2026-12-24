@@ -92,8 +92,8 @@ impl Snapshot {
             .ancestors(id)
             .filter_map(|id| {
                 let node = self.tree.nodes.get(&id)?;
-                shares::forms_group(node.container, node.closed, node.workers)
-                    .then_some((id, node.workers))
+                let workers = self.queued.in_force(&id, node.workers);
+                shares::forms_group(node.container, node.closed, workers).then_some((id, workers))
             })
             .collect();
         if ancestors.is_empty()
@@ -105,11 +105,15 @@ impl Snapshot {
         shares::group_of(&ancestors)
     }
 
-    /// A group's weight of workers, `None` when nobody set one.
+    /// A group's weight of workers, `None` when nobody set one. An epic in a queue has the weight
+    /// of its place.
     pub(super) fn allocation(&self, group: &Group) -> Option<u32> {
         match group {
             Group::General => self.allocations.general,
-            Group::Epic(id) => self.tree.nodes.get(id).and_then(|node| node.workers),
+            Group::Epic(id) => {
+                let own = self.tree.nodes.get(id).and_then(|node| node.workers);
+                self.queued.in_force(id, own)
+            }
             Group::Source(source) => self.allocations.sources.get(source).copied(),
         }
     }

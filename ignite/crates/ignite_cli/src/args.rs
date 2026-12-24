@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
 use crate::fleet::FleetCommand;
+pub use crate::queue::QueueCommand;
 pub use pool::PoolCommand;
 pub use ticket::{
     DepCommand, MaintenanceCommand, RegressionCommand, TicketCommand, TicketFieldArgs,
@@ -274,6 +275,12 @@ pub enum Command {
     Fleet {
         #[command(subcommand)]
         command: Option<FleetCommand>,
+    },
+    /// Order epics in a queue, whose places the hub turns into weights, so that the later epics
+    /// move up by themselves when the first one closes.
+    Queue {
+        #[command(subcommand)]
+        command: QueueCommand,
     },
     /// Plan a reboot of this machine: it stops taking work an hour ahead, tells its sessions to
     /// wrap up 15 minutes ahead, stops the rest at the deadline with their work saved for other
@@ -646,6 +653,7 @@ impl Command {
             Command::Guide { .. } => "guide",
             Command::Install => "install",
             Command::Fleet { .. } => "fleet",
+            Command::Queue { .. } => "queue",
             Command::Shutdown(_) => "shutdown",
             Command::Trees { .. } => "trees",
             Command::Pool { .. } => "pool",

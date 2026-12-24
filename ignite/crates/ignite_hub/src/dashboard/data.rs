@@ -7,7 +7,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Connection, OptionalExtension, Row, params};
 use serde_json::Value;
 
 use ignite_core::dispatch::SavedWork;
@@ -16,6 +16,7 @@ use ignite_core::protocol::tickets::{EdgeKind, Status, Ticket};
 use ignite_core::schedule;
 use ignite_core::time::Timestamp;
 use ignite_core::work_estimate::{EstimateDefault, WorkRemaining};
+use ignite_store::hub::epic_queues::Weights;
 use ignite_store::hub::{edges, schedules, shared_reads, tickets};
 
 use super::references::{mentions, ticket_paths};
@@ -359,9 +360,10 @@ pub fn home_data(conn: &Connection) -> Result<(Vec<HomeCard>, Arc<Forecasts>), R
         })
     })?;
     let mut cards: Vec<HomeCard> = rows.collect::<Result<_, _>>()?;
+    let queued = Weights::load(conn)?;
     for ticket in &mut cards {
         if ticket.card.allocation.is_none() {
-            ticket.inherited_allocation = inherited_allocation(conn, &ticket.card)?;
+            ticket.inherited_allocation = inherited_allocation(conn, &queued, &ticket.card)?;
         }
     }
     cards.sort_by(|left, right| by_recency(&left.card, &right.card));
@@ -493,41 +495,61 @@ pub fn ticket_row(conn: &Connection, id: &str) -> Result<Option<TicketRow>, Read
     let Some(mut ticket) = rows.next().transpose()? else {
         return Ok(None);
     };
-    ticket.inherited_allocation = inherited_allocation(conn, &ticket.card)?;
+    ticket.inherited_allocation = inherited_allocation(conn, &Weights::load(conn)?, &ticket.card)?;
     Ok(Some(ticket))
 }
 
-/// The allocation `card` takes without one of its own: an epic or milestone takes its nearest
-/// ancestor's share, a meta-ticket the general pool's weight, and any other ticket the default
+/// The allocation `card` takes without one of its own: an epic in a queue takes its place's
+/// weight, any other epic or milestone its nearest ancestor's share, a meta-ticket the general pool's weight, and any other ticket the default
 /// ticket weight.
-fn inherited_allocation(conn: &Connection, card: &Card) -> Result<Option<u32>, ReadError> {
+fn inherited_allocation(
+    conn: &Connection,
+    queued: &Weights,
+    card: &Card,
+) -> Result<Option<u32>, ReadError> {
     Ok(match card.ticket_type.as_str() {
-        "epic" | "milestone" => inherited_worker_share(conn, card.parent.as_deref())?,
+        "epic" | "milestone" => {
+            let own = queued_weight(queued, &card.id);
+            own.map_or_else(
+                || inherited_worker_share(conn, queued, card.parent.as_deref()),
+                |weight| Ok(Some(weight)),
+            )?
+        }
         "meta" => Some(ignite_core::shares::DEFAULT_GENERAL_ALLOCATION),
         _ => Some(ignite_core::shares::DEFAULT_TICKET_ALLOCATION),
     })
 }
 
-/// The allocation of the nearest ancestor with its own share.
+/// The weight an epic queue gives the ticket `id` now, if one does.
+pub(super) fn queued_weight(queued: &Weights, id: &str) -> Option<u32> {
+    queued.in_force(&id.parse().ok()?, None)
+}
+
+/// The allocation of the nearest ancestor with its own share or a place in a queue.
 pub(super) fn inherited_worker_share(
     conn: &Connection,
+    queued: &Weights,
     parent: Option<&str>,
 ) -> Result<Option<u32>, ReadError> {
-    let Some(parent) = parent else {
-        return Ok(None);
-    };
-    Ok(conn.query_row(
-        "WITH RECURSIVE ancestors(id, parent, weight) AS (
-           SELECT id, parent, coalesce(workers, CASE type WHEN 'meta' THEN 1 END)
-           FROM tickets WHERE id = ?1
-           UNION
-           SELECT t.id, t.parent, coalesce(t.workers, CASE t.type WHEN 'meta' THEN 1 END)
-           FROM tickets t JOIN ancestors a ON t.id = a.parent WHERE a.weight IS NULL
-         )
-         SELECT max(weight) FROM ancestors",
-        [parent],
-        |row| row.get(0),
-    )?)
+    let mut parent = parent.map(str::to_owned);
+    let mut seen = std::collections::HashSet::new();
+    let mut select = conn.prepare_cached(
+        "SELECT parent, coalesce(workers, CASE type WHEN 'meta' THEN 1 END)
+         FROM tickets WHERE id = ?1",
+    )?;
+    while let Some(id) = parent.take().filter(|id| seen.insert(id.clone())) {
+        let row = select
+            .query_row([&id], |row| {
+                Ok((row.get(0)?, row.get::<_, Option<u32>>(1)?))
+            })
+            .optional()?;
+        let Some((above, own)) = row else { break };
+        if let Some(weight) = queued_weight(queued, &id).or(own) {
+            return Ok(Some(weight));
+        }
+        parent = above;
+    }
+    Ok(None)
 }
 
 /// The members of a JSON object in the order they were written; empty if it is not one.
