@@ -10,7 +10,7 @@ use kit_base::data::profiles::{Piece, SlotName};
 use kit_base::geometry::{Rect, Window};
 use kit_base::tokens::{color, gradient, shadow, size, space, type_style};
 use kit_text::text::TypeStyle;
-use kit_ui::element::{Align, Anchor, Element, TextAlign, column, text};
+use kit_ui::element::{Anchor, Element, Justify, TextAlign, column, row, text};
 use kit_ui::layout::{DOCK_BOTTOM, DOCK_RIGHT};
 use vellum_protocol::prompt::PromptView;
 use vellum_protocol::protocol::Side;
@@ -108,6 +108,9 @@ const BAND_REACH: (f32, f32) = (space::M, DOCK_RIGHT);
 /// row's right end, with nothing behind its letters. It wraps in the room right of the row
 /// instead. Where the row leaves less room than a button's width, the words stand over the row
 /// and take the dark band that a question written across the table has.
+///
+/// The words stand at the dock's right edge. The stepper of an X makes the dock wider than the
+/// room beside the row, and words at the dock's left edge lay over the row there.
 pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> Element {
     let profile = input.profile;
     let Some((row_right, slot)) = input.back_row_right.zip(profile.slot(SlotName::PromptBar))
@@ -135,13 +138,15 @@ pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> E
     } else if words.style.width.is_none() {
         words.style.max_width = Some(width.min(size::DOCK_MAX_WIDTH));
     }
+    // Words with no width of their own take the dock's, up to that limit, and are centred in it.
+    words = if words.style.width.is_some() {
+        words.shrink(0.0)
+    } else {
+        words.grow(1.0)
+    };
+    let at_right = |words| row().justify_content(Justify::End).child(words);
     if room >= size::BUTTON_WIDTH {
-        // Narrowed words stretch from the dock's left edge, which is where the row ends, so
-        // they stand at the dock's right edge instead.
-        if words.style.width.is_none() && room < slot.rect.width {
-            words.style.align_self = Some(Align::End);
-        }
-        return words;
+        return at_right(words);
     }
     let (tall, wide) = BAND_REACH;
     words.style.padding = [tall, wide, tall, wide];
@@ -152,7 +157,7 @@ pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> E
     for limit in [&mut words.style.width, &mut words.style.max_width] {
         *limit = limit.map(|limit| limit + 2.0 * wide);
     }
-    words.background_image(vec![gradient::PROMPT_HEADING_BAND])
+    at_right(words.background_image(vec![gradient::PROMPT_HEADING_BAND]))
 }
 
 /// The top and bottom of the viewer's back row of permanents, their lands, planeswalkers and
