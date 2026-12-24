@@ -1,0 +1,1187 @@
+{
+ "Blot Out": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 0,
+    "description": "Target opponent exiles a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "controller": "Opponent",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": []
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "actor": {
+       "Player": {
+        "player": {
+         "type": "ParentTarget"
+        }
+       }
+      },
+      "destination": "Exile",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "filters": [
+        {
+         "controller": "ScopedPlayer",
+         "properties": [
+          {
+           "comparator": "EQ",
+           "type": "Cmc",
+           "value": {
+            "qty": {
+             "function": "Max",
+             "property": "ManaValue",
+             "source": {
+              "filter": {
+               "filters": [
+                {
+                 "controller": "TargetOpponent",
+                 "properties": [],
+                 "type": "Typed",
+                 "type_filters": [
+                  "Creature"
+                 ]
+                },
+                {
+                 "controller": "TargetOpponent",
+                 "properties": [],
+                 "type": "Typed",
+                 "type_filters": [
+                  "Planeswalker"
+                 ]
+                }
+               ],
+               "type": "Or"
+              },
+              "type": "Objects"
+             },
+             "type": "PropertyAggregate"
+            },
+            "type": "Ref"
+           }
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        {
+         "controller": "ScopedPlayer",
+         "properties": [
+          {
+           "comparator": "EQ",
+           "type": "Cmc",
+           "value": {
+            "qty": {
+             "function": "Max",
+             "property": "ManaValue",
+             "source": {
+              "filter": {
+               "filters": [
+                {
+                 "controller": "TargetOpponent",
+                 "properties": [],
+                 "type": "Typed",
+                 "type_filters": [
+                  "Creature"
+                 ]
+                },
+                {
+                 "controller": "TargetOpponent",
+                 "properties": [],
+                 "type": "Typed",
+                 "type_filters": [
+                  "Planeswalker"
+                 ]
+                }
+               ],
+               "type": "Or"
+              },
+              "type": "Objects"
+             },
+             "type": "PropertyAggregate"
+            },
+            "type": "Ref"
+           }
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Planeswalker"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_choice_timing": "Resolution",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Blot Out",
+  "oracle_text": "Target opponent exiles a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control.",
+  "triggers": []
+ },
+ "Borrowing 100,000 Arrows": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 0,
+    "description": "Draw a card for each tapped creature target opponent controls.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "controller": "Opponent",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": []
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "filter": {
+         "controller": "TargetOpponent",
+         "properties": [
+          {
+           "type": "Tapped"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Borrowing 100,000 Arrows",
+  "oracle_text": "Draw a card for each tapped creature target opponent controls.",
+  "triggers": []
+ },
+ "Chittering Rats": {
+  "abilities": [],
+  "name": "Chittering Rats",
+  "oracle_text": "When this creature enters, target opponent puts a card from their hand on top of their library.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, target opponent puts a card from their hand on top of their library.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 0,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "controller": "Opponent",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": []
+      },
+      "type": "TargetOnly"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "position": {
+        "type": "Top"
+       },
+       "target": {
+        "controller": null,
+        "properties": [
+         {
+          "controller": "ScopedPlayer",
+          "type": "Owned"
+         },
+         {
+          "type": "InZone",
+          "zone": "Hand"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Card"
+        ]
+       },
+       "type": "PutAtLibraryPosition"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_choice_timing": "Resolution",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "Deglamer": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 0,
+    "description": "Choose target artifact or enchantment. Its owner shuffles it into their library.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "filters": [
+       {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ]
+       },
+       {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Enchantment"
+        ]
+       }
+      ],
+      "type": "Or"
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "actor": {
+       "Player": {
+        "player": {
+         "type": "ParentTargetOwner"
+        }
+       }
+      },
+      "destination": "Library",
+      "library_shuffle": {
+       "type": "TerminalShuffle"
+      },
+      "origin": null,
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "target": {
+        "type": "ScopedPlayer"
+       },
+       "type": "Shuffle"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "player_scope": {
+       "caused_by": "OwnerLibraryShuffleSubject",
+       "filter": {
+        "type": "Any"
+       },
+       "possession": "Owner",
+       "relation": {
+        "type": "All"
+       },
+       "type": "TrackedSetPossessor"
+      },
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Deglamer",
+  "oracle_text": "Choose target artifact or enchantment. Its owner shuffles it into their library.",
+  "triggers": []
+ },
+ "Eaten by Spiders": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 0,
+    "description": "Destroy target creature with flying and all Equipment attached to that creature.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "WithKeyword",
+        "value": "Flying"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cant_regenerate": false,
+      "target": {
+       "filters": [
+        {
+         "type": "ParentTarget"
+        },
+        {
+         "controller": null,
+         "properties": [
+          {
+           "to": {
+            "filter": {
+             "type": "ParentTarget"
+            },
+            "type": "Host"
+           },
+           "type": "AttachedTo"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Equipment"
+          }
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "DestroyAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Eaten by Spiders",
+  "oracle_text": "Destroy target creature with flying and all Equipment attached to that creature.",
+  "triggers": []
+ },
+ "Krosan Reclamation": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Target player shuffles up to two target cards from their graveyard into their library.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "Player"
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "actor": {
+       "Player": {
+        "player": {
+         "type": "ParentTarget"
+        }
+       }
+      },
+      "destination": "Library",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "library_shuffle": {
+       "type": "TerminalShuffle"
+      },
+      "origin": "Graveyard",
+      "owner_library": false,
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "controller": {
+          "DeclaredPlayer": {
+           "group": 2147483648
+          }
+         },
+         "type": "Owned"
+        },
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "multi_target": {
+      "max": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "min": 0
+     },
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "target": {
+        "group": 2147483648,
+        "type": "DeclaredPlayer"
+       },
+       "type": "Shuffle"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Krosan Reclamation",
+  "oracle_text": "Target player shuffles up to two target cards from their graveyard into their library.\nFlashback {1}{G} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+  "triggers": []
+ },
+ "Mindmelter": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 3,
+      "shards": [
+       "Colorless"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "declares_chosen_group": 0,
+    "description": "{3}{C}: Target opponent exiles a card from their hand. Activate only as a sorcery.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "controller": "Opponent",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": []
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "actor": {
+       "Player": {
+        "player": {
+         "type": "ParentTarget"
+        }
+       }
+      },
+      "destination": "Exile",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": "Hand",
+      "owner_library": false,
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "controller": "ScopedPlayer",
+         "type": "Owned"
+        },
+        {
+         "type": "InZone",
+         "zone": "Hand"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_choice_timing": "Resolution",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Mindmelter",
+  "oracle_text": "Devoid (This card has no color.)\nThis creature can't be blocked.\n{3}{C}: Target opponent exiles a card from their hand. Activate only as a sorcery. ({C} represents colorless mana.)",
+  "triggers": []
+ },
+ "Miner's Guidewing": {
+  "abilities": [],
+  "name": "Miner's Guidewing",
+  "oracle_text": "Flying, vigilance\nWhen this creature dies, target creature you control explores. (Reveal the top card of your library. Put that card into your hand if it's a land. Otherwise, put a +1/+1 counter on that creature, then put the card back or put it into your graveyard.)",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ dies, target creature you control explores.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 0,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "TargetOnly"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "type": "Explore"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Mudhole": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 0,
+    "description": "Target player exiles all land cards from their graveyard.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "Player"
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "actor": {
+       "Player": {
+        "player": {
+         "type": "ParentTarget"
+        }
+       }
+      },
+      "destination": "Exile",
+      "origin": "Graveyard",
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "controller": "ScopedPlayer",
+         "type": "Owned"
+        },
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ]
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_choice_timing": "Resolution",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Mudhole",
+  "oracle_text": "Target player exiles all land cards from their graveyard.",
+  "triggers": []
+ },
+ "Oblation": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 0,
+    "description": "The owner of target nonland permanent shuffles it into their library, then draws two cards.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Permanent",
+       {
+        "Non": "Land"
+       }
+      ]
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Library",
+      "library_shuffle": {
+       "type": "TerminalShuffle"
+      },
+      "origin": null,
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "target": {
+        "type": "ScopedPlayer"
+       },
+       "type": "Shuffle"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "player_scope": {
+       "caused_by": "OwnerLibraryShuffleSubject",
+       "filter": {
+        "type": "Any"
+       },
+       "possession": "Owner",
+       "relation": {
+        "type": "All"
+       },
+       "type": "TrackedSetPossessor"
+      },
+      "sub_ability": {
+       "condition": {
+        "type": "HasObjectTarget"
+       },
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "count": {
+         "type": "Fixed",
+         "value": 2
+        },
+        "target": {
+         "type": "ScopedPlayer"
+        },
+        "type": "Draw"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Oblation",
+  "oracle_text": "The owner of target nonland permanent shuffles it into their library, then draws two cards.",
+  "triggers": []
+ },
+ "Reminisce": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 0,
+    "description": "Target player shuffles their graveyard into their library.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "Player"
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "actor": {
+       "Player": {
+        "player": {
+         "type": "ParentTarget"
+        }
+       }
+      },
+      "destination": "Library",
+      "library_shuffle": {
+       "type": "TerminalShuffle"
+      },
+      "origin": "Graveyard",
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "target": {
+        "type": "ParentTarget"
+       },
+       "type": "Shuffle"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_choice_timing": "Resolution",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Reminisce",
+  "oracle_text": "Target player shuffles their graveyard into their library.",
+  "triggers": []
+ },
+ "Street Sweeper": {
+  "abilities": [],
+  "name": "Street Sweeper",
+  "oracle_text": "Whenever this creature attacks, destroy all Auras attached to target land.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, destroy all Auras attached to target land.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 0,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ]
+      },
+      "type": "TargetOnly"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "cant_regenerate": false,
+       "target": {
+        "controller": null,
+        "properties": [
+         {
+          "to": {
+           "filter": {
+            "type": "ParentTarget"
+           },
+           "type": "Host"
+          },
+          "type": "AttachedTo"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Aura"
+         }
+        ]
+       },
+       "type": "DestroyAll"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Vessel of Malignity": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 1,
+        "shards": [
+         "Black"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "declares_chosen_group": 0,
+    "description": "{1}{B}, Sacrifice ~: Target opponent exiles two cards from their hand. Activate only as a sorcery.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "controller": "Opponent",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": []
+     },
+     "type": "TargetOnly"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "actor": {
+       "Player": {
+        "player": {
+         "type": "ParentTarget"
+        }
+       }
+      },
+      "destination": "Exile",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": "Hand",
+      "owner_library": false,
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "controller": "ScopedPlayer",
+         "type": "Owned"
+        },
+        {
+         "type": "InZone",
+         "zone": "Hand"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "multi_target": {
+      "max": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "min": 2
+     },
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_choice_timing": "Resolution",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "name": "Vessel of Malignity",
+  "oracle_text": "{1}{B}, Sacrifice this enchantment: Target opponent exiles two cards from their hand. Activate only as a sorcery.",
+  "triggers": []
+ }
+}
