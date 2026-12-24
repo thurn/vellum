@@ -44,7 +44,7 @@ impl Ctx {
                 let noun = self.noun(filter, Kind::Card(None));
                 format!(
                     "{} in {owner} {}",
-                    noun.singular(Kind::Card(None)),
+                    noun.every(Kind::Card(None), false),
                     zone_name(zone)
                 )
             }

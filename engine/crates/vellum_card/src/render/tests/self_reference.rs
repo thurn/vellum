@@ -229,16 +229,16 @@ fn a_named_creature_is_that_creature_after_damage_and_its_after_its_name() {
         },
         Effect::Untap(target()),
     ]);
-    assert_eq!(
-        render_ability(&Ability::spell().target(&SPEC).effect(&SEQ)),
-        "This spell deals 2 damage to target creature. Untap that creature."
-    );
     static PUMP: Effect = modify(
         Objects::This,
         &[Modification::ModifyPt(1, 0)],
         Duration::EndOfTurn,
     );
     static SELF: Effect = sequence(&[PUMP, Effect::Untap(Objects::This)]);
+    assert_eq!(
+        render_ability(&Ability::spell().target(&SPEC).effect(&SEQ)),
+        "This spell deals 2 damage to target creature. Untap that creature."
+    );
     assert_eq!(
         render_ability(&Ability::spell().effect(&SELF)),
         "This spell gets +1/+0 until end of turn. Untap it."

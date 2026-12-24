@@ -206,7 +206,7 @@ impl Ctx {
                 let noun = self.noun(filter, Kind::Card(None));
                 format!(
                     "{} in {owner} {}",
-                    noun.plural(Kind::Card(None)),
+                    noun.every(Kind::Card(None), true),
                     zone_name(zone)
                 )
             }

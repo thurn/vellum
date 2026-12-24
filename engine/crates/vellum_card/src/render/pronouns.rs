@@ -1,33 +1,38 @@
 //! Which word the text uses for an object it has named: "it", "that creature", or the name.
 
 use super::Ctx;
-use crate::effect::{Effect, Objects};
+use super::joins::joined_by_and;
+use crate::effect::{Amount, Effect, Objects};
 use crate::index::SpecIx;
 use crate::trigger::{Subject, TriggerEvent};
 use crate::{Ability, Behavior, Declared, Modification, Trigger, Types};
 
 /// Whether the first thing `effect` does is something this object does or has done to it.
 fn acts_on_this_first(effect: &Effect) -> bool {
-    match effect {
-        Effect::Sequence([first, ..]) => acts_on_this_first(first),
-        Effect::May { effect, .. } => acts_on_this_first(effect),
-        Effect::DealDamage { .. }
-        | Effect::AddCounters {
-            objects: Objects::This,
-            ..
-        }
-        | Effect::Modify {
-            objects: Objects::This,
-            ..
-        }
-        | Effect::Regenerate(Objects::This)
-        | Effect::Untap(Objects::This)
-        | Effect::Sacrifice(Objects::This)
-        | Effect::SkipNextUntap(Objects::This)
-        | Effect::Explore(Objects::This)
-        | Effect::Fight(Objects::This, _) => true,
-        _ => false,
+    if let Effect::Sequence([first, ..]) = effect {
+        return acts_on_this_first(first);
     }
+    if let Effect::May { effect, .. } = effect {
+        return acts_on_this_first(effect);
+    }
+    matches!(
+        effect,
+        Effect::DealDamage { .. }
+            | Effect::AddCounters {
+                objects: Objects::This,
+                ..
+            }
+            | Effect::Modify {
+                objects: Objects::This,
+                ..
+            }
+            | Effect::Regenerate(Objects::This)
+            | Effect::Untap(Objects::This)
+            | Effect::Sacrifice(Objects::This)
+            | Effect::SkipNextUntap(Objects::This)
+            | Effect::Explore(Objects::This)
+            | Effect::Fight(Objects::This, _)
+    )
 }
 
 impl Ctx {
@@ -164,6 +169,34 @@ impl Ctx {
                     | Modification::ModifyPt(..)
                     | Modification::SetColorWords(..)
             )
+    }
+
+    /// Whether an instant or sorcery says its last instruction, after `before`, in a sentence
+    /// of its own where a permanent's ability would say "and": "You gain 3 life. Draw a
+    /// card."
+    fn spell_says_apart(&self, before: &Effect, last: &Effect) -> bool {
+        self.trigger.is_none()
+            && self.face.is_some_and(crate::Face::is_instant_or_sorcery)
+            && matches!(
+                (before, last),
+                (
+                    Effect::GainLife {
+                        amount: Amount::Fixed(_),
+                        ..
+                    },
+                    Effect::Draw {
+                        count: Amount::Fixed(1),
+                        ..
+                    }
+                )
+            )
+    }
+
+    /// Whether "and" joins `effect` to the instruction before it, `before`, with `rest` still
+    /// to come.
+    pub(super) fn says_and(&self, before: &Effect, effect: &Effect, rest: &[Effect]) -> bool {
+        joined_by_and(before, effect, rest.first())
+            && !(rest.is_empty() && self.spell_says_apart(before, effect))
     }
 
     /// [`Ctx::choose_unmentioned_target`], after which "it" would not mean this object.

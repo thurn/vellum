@@ -388,8 +388,17 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
     matches!(
         (before, after),
         (
+            // "Draw four cards, then discard three cards at random."
             Effect::Draw { .. },
-            Effect::Discard { .. } | Effect::PutBack { .. }
+            Effect::Discard { .. } | Effect::PutBack { .. } | Effect::DiscardAtRandom { .. }
+        ) | (
+            // "Return this card to its owner's hand, then discard a card at random."
+            Effect::ReturnToHand(_),
+            Effect::DiscardAtRandom { .. }
+        ) | (
+            // "Exile target creature, then proliferate", "counter target spell, then proliferate".
+            Effect::Exile(_) | Effect::AddCounters { .. } | Effect::Counter(_),
+            Effect::Proliferate
         ) | (
             // "Target player scries X, then draws a card".
             Effect::Discard { .. }
@@ -469,10 +478,6 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 ..
             })
         ) | (
-            // "Counter target spell, then proliferate."
-            Effect::Counter(_),
-            Effect::Proliferate
-        ) | (
             // "Mill two cards, then you may return a permanent card from your graveyard to your
             // hand." The optional step must be the milling player's own and must not name a
             // target, since Oracle's choice happens on resolution.
@@ -493,6 +498,9 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                 cards: Objects::This | Objects::Those,
                 ..
             } | Effect::ReturnToBattlefield(Objects::Those)
+                // "Exile ~, then return target card to your hand."
+                | Effect::ReturnToHand(_)
+                | Effect::ShuffleInto { .. }
         )
     )
 }
@@ -515,6 +523,7 @@ fn draws_for_each_discard(before: &Effect, after: &Effect) -> bool {
 /// the preceding instruction put on a permanent, or for each card discarded this turn.
 pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool {
     draws_for_each_discard(before, after)
+        || super::shared_subject::counts_the_counter_just_put(before, after)
         || matches!(
             (before, after),
             (_, Effect::Amass { .. } | Effect::Shuffle { .. })
