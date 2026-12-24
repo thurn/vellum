@@ -2,8 +2,19 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
-from vellum_tools import phase_draft
+from vellum_tools import (
+    card_recall,
+    draft,
+    draft_compile,
+    phase_coverage,
+    phase_draft,
+)
+from vellum_tools.card_ingest import driver
+from vellum_tools.card_store import Json
+from vellum_tools.draft_reading import Clause
 from vellum_tools.phase_draft import delayed, hoist
 from vellum_tools.phase_draft.bridge import b7_keywords_costs
 from vellum_tools.phase_draft.build import Build, put_onto
@@ -70,3 +81,96 @@ def test_a_noncreature_card_cannot_be_cast_face_down_for_its_disguise() -> None:
             {"type": "Cost", "shards": ["White"], "generic": 0}, build
         )
     assert error.value.node_kind == "keyword:Disguise.noncreature"
+
+
+class Drafts:
+    """A drafter of the cards of `held`, each complete unless its text is None."""
+
+    def __init__(self, held: dict[str, str | None]) -> None:
+        self.held = held
+        self.drafted: list[str] = []
+
+    def draft(self, record: Json) -> draft.Draft:
+        name = str(record["name"])
+        self.drafted.append(name)
+        text = self.held[name]
+        return draft.Draft(text or "", () if text else (Clause("", ""),))
+
+
+class Tree:
+    """An empty checkout. `compiled` holds the drafts that stood in its card crates when cargo
+    ran."""
+
+    def __init__(self, root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.root = root
+        self.compiled: list[str] = []
+        self.errors: list[str] = []
+        self.drafts = Drafts({})
+        # The first set of each card that is not of `lea`.
+        self.sets: dict[str, str] = {}
+        self.crates: list[str] = []
+        monkeypatch.setenv("VELLUM_CACHE", str(root / "cache"))
+        monkeypatch.setattr(card_recall, "drafter", lambda *a, **k: self.drafts)
+        monkeypatch.setattr(phase_coverage, "all_records", lambda _: self.records())
+        monkeypatch.setattr(
+            driver, "texts", lambda items: [p.expression for _, p in items]
+        )
+        monkeypatch.setattr(draft_compile, "check_crates", self.check)
+
+    def records(self) -> list[Json]:
+        return [
+            {"name": n, "first_set": self.sets.get(n, "lea"), "faces": [{"name": n}]}
+            for n in self.drafts.held
+        ]
+
+    def check(self, root: Path, crates: list[str]) -> list[str]:
+        self.crates = crates
+        files = (root / "engine" / "cards").rglob("*.rs")
+        self.compiled = sorted(f.read_text(encoding="utf-8") for f in files)
+        return self.errors
+
+    def problems(self, **held: str | None) -> list[str]:
+        self.drafts = Drafts(held)
+        self.compiled = []
+        return draft_compile.problems(self.root)
+
+
+PLAIN = "Plain { a: 1 }"
+RARE = "Rare { a: 1 }"
+
+
+@pytest.fixture
+def tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Tree:
+    return Tree(tmp_path, monkeypatch)
+
+
+def test_the_check_compiles_a_card_for_each_literal_it_finds(tree: Tree) -> None:
+    held = {"Plain": PLAIN, "Partial": None, "Found": RARE, "Twin": RARE}
+    assert tree.problems(**held) == []
+    assert tree.compiled == [PLAIN, RARE]
+    assert not list((tree.root / "engine" / "cards").rglob("*.rs"))
+    # With the same inputs, the next run drafts only the cards it picked.
+    assert tree.problems(**held) == []
+    assert tree.compiled == [PLAIN, RARE]
+    assert tree.drafts.drafted == ["Found", "Plain"]
+
+
+def test_cards_are_picked_from_as_few_crates_as_hold_every_literal(tree: Tree) -> None:
+    tree.sets = {"Rare": "neo", "Twin": "neo"}
+    assert tree.problems(Plain=PLAIN, Rare=RARE, Twin=PLAIN) == []
+    assert len(tree.crates) == 1
+    assert tree.compiled == [PLAIN, RARE]
+
+
+def test_a_change_to_an_input_of_drafting_picks_again(tree: Tree) -> None:
+    tree.problems(Plain=PLAIN, Found=None)
+    reader = tree.root / draft_compile.TOOLS / "draft_wording.py"
+    reader.parent.mkdir(parents=True)
+    reader.write_text("", encoding="utf-8")
+    assert tree.problems(Plain=PLAIN, Found=RARE) == []
+    assert tree.compiled == [PLAIN, RARE]
+
+
+def test_a_draft_that_does_not_compile_fails(tree: Tree) -> None:
+    tree.errors = ["error[E0063]: missing field"]
+    assert tree.problems(Plain=PLAIN) == tree.errors

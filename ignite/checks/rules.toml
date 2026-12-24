@@ -109,6 +109,7 @@ always_when = [
   "tools/src/vellum_tools/draft_reading.py",
   "tools/src/vellum_tools/draft_scope.py",
   "tools/src/vellum_tools/draft_tokens.py",
+  "tools/src/vellum_tools/draft_wording.py",
   "tools/src/vellum_tools/phase_data.py",
   "tools/src/vellum_tools/render_diff.py",
   "tools/src/vellum_tools/render_phrases.py",
@@ -127,7 +128,8 @@ inputs = [
 # crates, a small set of drafts that holds every struct literal and `use` line of them all
 # (tools/src/vellum_tools/draft_compile.py). Without it, a new field of an engine struct fails a
 # whole batch at ingest's first step: 138 drafts on 2026-12-23. It runs when the vocabulary or
-# the translator changes. On 2026-12-24 drafting took 30 CPU-seconds. On a 4-core container,
+# the translator changes. On 2026-12-24 drafting every card took 30 CPU-seconds, which a change
+# that drafting does not read skips, because the picked names are cached. On a 4-core container,
 # compiling 32 cards took 48 s and 165 CPU-seconds with cold card crates, and 14 s with warm
 # ones. A machine without the
 # pinned Phase JSON downloads it, and reports incomplete when it cannot.
@@ -148,6 +150,7 @@ always_when = [
   "tools/src/vellum_tools/draft_compile.py",
   "tools/src/vellum_tools/draft_faces.py",
   "tools/src/vellum_tools/draft_reading.py",
+  "tools/src/vellum_tools/draft_wording.py",
   "tools/src/vellum_tools/phase_draft/**",
 ]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-compile"

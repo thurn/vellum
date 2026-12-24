@@ -30,7 +30,7 @@ def rejection(card: str) -> set[str]:
 def test_that_spells_mana_value_is_the_countered_spells() -> None:
     assert (
         expression("Access Denied")
-        == "Printed::AccessDenied.abilities(&[\n    Ability::spell().target(&TargetSpec::spell()).effect(&sequence(&[counter(target()), create_tokens_arriving(you(), &THOPTER, Amount::ManaValue(target()), Arrival::NONE)])),\n]).card().creating(&[&THOPTER])"
+        == "Printed::AccessDenied.abilities(&[\n    Ability::spell().where_x().target(&TargetSpec::spell()).effect(&sequence(&[counter(target()), create_tokens_arriving(you(), &THOPTER, Amount::ManaValue(target()), Arrival::NONE)])),\n]).card().creating(&[&THOPTER])"
     )
 
 
@@ -65,7 +65,7 @@ def test_a_tapped_creature_bites_another_target() -> None:
 def test_half_rounded_down_is_half() -> None:
     assert (
         expression("Endless Ranks of the Dead")
-        == "Printed::EndlessRanksOfTheDead.abilities(&[\n    Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&create_tokens_arriving(you(), &ZOMBIE, Amount::Half { of: &Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Zombie), Filter::Whose(&Players::You)]))), round_up: false }, Arrival::NONE)),\n]).card().creating(&[&ZOMBIE])"
+        == "Printed::EndlessRanksOfTheDead.abilities(&[\n    Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).where_x().effect(&create_tokens_arriving(you(), &ZOMBIE, Amount::Half { of: &Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Zombie), Filter::Whose(&Players::You)]))), round_up: false }, Arrival::NONE)),\n]).card().creating(&[&ZOMBIE])"
     )
 
 
@@ -100,7 +100,7 @@ def test_a_sacrifice_takes_a_computed_count() -> None:
 def test_bolster_takes_a_computed_count() -> None:
     assert (
         expression("Dragonscale General")
-        == "Printed::DragonscaleGeneral.abilities(&[\n    Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&Effect::Keyword(&KeywordEffect::Bolster { player: you(), count: Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), Filter::Tapped]))) })),\n]).card()"
+        == "Printed::DragonscaleGeneral.abilities(&[\n    Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).where_x().effect(&Effect::Keyword(&KeywordEffect::Bolster { player: you(), count: Amount::Count(&permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), Filter::Tapped]))) })),\n]).card()"
     )
 
 
@@ -114,7 +114,7 @@ def test_the_damaged_player_loses_half_their_life() -> None:
 def test_a_limit_may_be_the_life_gained() -> None:
     assert (
         expression("Celestine, the Living Saint")
-        == 'Printed::CelestineTheLivingSaint.keywords(Keywords::FLYING.union(Keywords::LIFELINK)).abilities(&[\n    Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).target(&TargetSpec::one(TargetKind::GraveyardCard, Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::Amount(&Amount::Tally(Players::You, Tally::LifeGained, Span::ThisTurn)))]))).effect(&return_to_battlefield(target())),\n]).flavor_words(&[FlavorWord::new(0, "Healing Tears")]).card()'
+        == 'Printed::CelestineTheLivingSaint.keywords(Keywords::FLYING.union(Keywords::LIFELINK)).abilities(&[\n    Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).where_x().target(&TargetSpec::one(TargetKind::GraveyardCard, Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::Amount(&Amount::Tally(Players::You, Tally::LifeGained, Span::ThisTurn)))]))).effect(&return_to_battlefield(target())),\n]).flavor_words(&[FlavorWord::new(0, "Healing Tears")]).card()'
     )
 
 

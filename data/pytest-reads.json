@@ -1395,6 +1395,9 @@
       "ignite/checks/python.toml",
       "tools/src",
       "tools/tests"
+    ],
+    "tools/tests/test_phase_draft_compile.py": [
+      "data/set-groups.json"
     ]
   }
 }

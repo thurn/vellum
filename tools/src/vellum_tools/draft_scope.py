@@ -70,6 +70,7 @@ SHARED: tuple[str, ...] = (
             "draft_reading",
             "draft_scope",
             "draft_tokens",
+            "draft_wording",
             "phase_data",
             "render_diff",
             "render_phrases",
