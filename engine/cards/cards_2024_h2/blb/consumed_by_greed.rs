@@ -34,6 +34,7 @@ pub static CARD: CardDef = Printed::ConsumedByGreed
     .casting(&[CastingOption::Gift])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

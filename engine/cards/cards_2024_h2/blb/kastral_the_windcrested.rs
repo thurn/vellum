@@ -57,6 +57,7 @@ pub static CARD: CardDef = Printed::KastralTheWindcrested
     .choosing(&MODES)])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

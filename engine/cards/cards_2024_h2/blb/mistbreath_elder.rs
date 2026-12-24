@@ -29,6 +29,7 @@ pub static CARD: CardDef = Printed::MistbreathElder
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

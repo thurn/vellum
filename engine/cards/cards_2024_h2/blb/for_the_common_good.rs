@@ -35,6 +35,7 @@ pub static CARD: CardDef = Printed::ForTheCommonGood
         ]))])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
     use crate::tokens::RABBIT_TOKEN;

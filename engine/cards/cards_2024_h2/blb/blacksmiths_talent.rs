@@ -49,6 +49,7 @@ pub static CARD: CardDef = Printed::BlacksmithsTalent
     .card()
     .creating(&[&SWORD]);
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

@@ -59,6 +59,7 @@ from .. import (
     rule_ownership,
     rulings,
     scenario_fixtures,
+    scenario_guards,
     scryfall,
     thread_starts,
     two_player,
@@ -486,6 +487,12 @@ CHECKS: tuple[Check, ...] = (
             module("scenario_fixtures"),
             *CARD_NAME_MODULES,
         ),
+    ),
+    Check(
+        "scenario-guards",
+        "source",
+        lambda root: scenario_guards.check(root),
+        ("engine/cards/**", module("scenario_guards")),
     ),
     Check(
         "two-player",
