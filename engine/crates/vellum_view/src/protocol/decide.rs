@@ -16,7 +16,7 @@ use vellum_engine::{
 };
 use vellum_messages::Msg;
 
-use super::asker::{any_number_what, asker_does};
+use super::asker::{any_number_what, decision_does};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
     Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, name, shown, side,
@@ -108,28 +108,7 @@ pub(super) fn decision_view<L: Layout>(
     };
     // What the asker's filter says its candidates are, for the prompt to name them.
     let what = decision_what(t, obs, d, resolving);
-    let does = if d.prompt.purpose == Purpose::ChoosePlayer
-        && !d
-            .candidates
-            .options()
-            .any(|opt| opt == Opt::Player(d.player))
-    {
-        Does::ChooseOpponent
-    } else if d.prompt.purpose == Purpose::Color
-        && d.about
-            .sole()
-            .is_some_and(|slot| obs.object(slot).zone() == Zone::Stack)
-    {
-        Does::ColorAsEnters
-    } else if vellum_engine::choosing_emerge_sacrifice(obs.shown()) {
-        Does::Emerge
-    } else if d.prompt.purpose == Purpose::May
-        && let Some(does) = resolving.and_then(|entry| optional::does(entry.ability_in(t)?))
-    {
-        does
-    } else {
-        asker_does(t, resolving)
-    };
+    let does = decision_does(t, obs, d, resolving);
     let mut prompt = prompt_view(t, obs, d, asker, what.as_deref(), does);
     // An offer to cast asks in the words of the sentence that makes it, as "Cast the exiled
     // card without paying its mana cost?" (`_R14oAqrau4 30:05.0`).

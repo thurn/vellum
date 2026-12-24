@@ -64,6 +64,7 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
         Does::ChooseOpponent,
         Does::ColorAsEnters,
         Does::ExileFaceDown,
+        Does::StationWithToughness,
     ];
     PARTS.into_iter().flat_map(move |part| {
         PLACES.into_iter().flat_map(move |place| {

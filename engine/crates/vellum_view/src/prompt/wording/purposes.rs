@@ -330,6 +330,10 @@ impl Holes<'_> {
                 auto: Msg::prompt_auto_pay(),
                 ..Said::picks(Msg::prompt_saddle_title(count))
             },
+            // One title stands over every candidate, and some may station with their power.
+            Purpose::Station if self.does == Does::StationWithToughness => {
+                Said::picks(Msg::prompt_station_unnumbered())
+            }
             Purpose::Station => Said::picks(Msg::prompt_station_title()),
             // Composed: the instruction's own words. "Decline" is on this pick alone, where
             // attaching is optional.

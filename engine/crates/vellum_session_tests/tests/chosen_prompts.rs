@@ -6,9 +6,10 @@ use vellum_cards::names::{
     BARTER_IN_BLOOD, BYGONE_COLOSSUS, CLOSE_ENCOUNTER, COLDSTEEL_HEART, CONVINCING_MIRAGE,
     EARTH_KINGDOM_SOLDIER, FERTILE_IMAGINATION, FOREST, FURY, GLIMMER_LENS, GRIZZLY_BEARS,
     HEI_BAI_SPIRIT_OF_BALANCE, ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, MULTIVERSAL_PASSAGE,
-    NYXATHID, ORNITHOPTER, PLAINS, STUFFY_DOLL, SWAMP, TRINKET_MAGE, WETLAND_SAMBAR,
-    ZERO_POINT_BALLAD,
+    NYXATHID, ORNITHOPTER, PLAINS, STUFFY_DOLL, SWAMP, TAPESTRY_WARDEN, TRINKET_MAGE,
+    WARMAKER_GUNSHIP, WETLAND_SAMBAR, ZERO_POINT_BALLAD,
 };
+use vellum_scenario::Permanent;
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario};
 use vellum_session::prompt::{ButtonId, Click, Purpose, ShapeBody};
 use vellum_session::protocol::{Candidate, GameEvent, Side, StackItem, Step, ZoneName};
@@ -306,4 +307,29 @@ fn a_creature_or_a_warped_card_is_chosen_where_it_lies() {
         play.named(CLOSE_ENCOUNTER, ZoneName::Hand, Side::YOU)
             .is_empty()
     );
+}
+
+/// Tapestry Warden has a creature station with its toughness where that is greater than its
+/// power, so the prompt stops saying "equal to its power" while it can tap such a creature.
+#[test]
+fn a_station_prompt_names_power_only_where_every_creature_uses_it() {
+    const POWER: &str = "Tap a creature to add charge counters equal to its power.";
+    const WARDEN: &[Permanent] = &[Permanent::new(TAPESTRY_WARDEN).tapped()];
+    const EQUAL: &[&str] = &[WARMAKER_GUNSHIP, TRINKET_MAGE, GRIZZLY_BEARS];
+    const MIXED: &[&str] = &[WARMAKER_GUNSHIP, ORNITHOPTER, GRIZZLY_BEARS];
+    for (wardens, battlefield, title) in [
+        (&[][..], MIXED, POWER),
+        (WARDEN, EQUAL, POWER),
+        (WARDEN, MIXED, "Tap a creature to add charge counters."),
+    ] {
+        let mut play = Play::scenario(
+            &Scenario::new("station with one of two creatures")
+                .permanents(P0, wardens)
+                .battlefield(P0, battlefield),
+        );
+        play.choose(|c| matches!(c, Candidate::Activate { .. }));
+        let prompt = &play.decision().prompt;
+        assert!(prompt.is(Purpose::Station), "{battlefield:?}");
+        assert_eq!(english(&prompt.title), title, "{battlefield:?}");
+    }
 }
