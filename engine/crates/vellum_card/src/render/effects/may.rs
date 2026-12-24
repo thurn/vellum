@@ -68,7 +68,13 @@ impl Ctx {
         let mut clauses = self.effect(effect);
         if std::mem::take(&mut self.may) {
             let who = self.player(player);
-            prefix(&mut clauses, &format!("{who} may have "));
+            // "You may tap target creature": you tap it yourself, so nothing is had done.
+            let have = if player == Players::You && matches!(effect, Effect::Tap(_)) {
+                ""
+            } else {
+                "have "
+            };
+            prefix(&mut clauses, &format!("{who} may {have}"));
             // "You may have it become a 0/0 Elemental creature".
             // Only the main verb: a quoted ability keeps its own.
             if matches!(effect, Effect::Modify { .. })

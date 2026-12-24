@@ -162,6 +162,9 @@ impl Ctx {
                 (true, 1) => "up to one target".to_owned(),
                 (false, 1) => "one target".to_owned(),
                 (false, 2) => "one or two targets".to_owned(),
+                (false, 3) if spec.required() == 1 && spec.count == total => {
+                    "one, two, or three targets".to_owned()
+                }
                 _ => match limit {
                     Some(limit) => format!("up to {limit} targets"),
                     None => "any number of targets".to_owned(),

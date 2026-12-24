@@ -222,7 +222,9 @@ impl Ctx {
                 if names_carried(effect)
                     && (matches!(trigger.event, TriggerEvent::Step(_))
                         || self.carried_tokens_plural.is_some()
-                            && trigger.event == TriggerEvent::Leaves) =>
+                            && trigger.event == TriggerEvent::Leaves)
+                    // "Draw a card at the beginning of the next turn's upkeep."
+                    || trigger.next_turn && matches!(effect, Effect::Draw { .. }) =>
             {
                 let mut clauses = self.body(ability.body());
                 let lead = self.trigger_text(trigger);
