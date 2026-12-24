@@ -102,6 +102,7 @@ fn of_option(option: CastingOption) -> Option<Reduced> {
 }
 
 /// The reduced cost of the spell `entry`, if it is a spell cast for one.
+#[inline]
 #[allow(clippy::disallowed_methods, reason = "the face being cast")]
 fn of_entry<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<Reduced> {
     match entry.item {

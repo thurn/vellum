@@ -137,7 +137,7 @@ impl Ways {
                     && s.holds(player, slot)
                     && granted::has(s, t, player, slot, Granted::Mayhem);
                 let granted_harmonize =
-                    t.can(Capability::UsesPermanentToCast) && start::harmonized(s, player, slot);
+                    t.can(Capability::GivesHarmonize) && start::harmonized(s, player, slot);
                 let library_top = permission.is_none()
                     && t.can(Capability::LibraryTop)
                     && s.object(slot).zone() == Zone::Library;
@@ -291,7 +291,8 @@ impl Ways {
     /// face option; the granted escape cost uses [`Castings::ESCAPE`], and the granted retrace
     /// [`Castings::GRANTED_RETRACE`]. Granted mayhem, whose cost is the face's mana cost, uses
     /// [`Castings::GRANTED_MAYHEM`], and a face with no mana cost is not cast for it (see
-    /// CR 118.6). Granted harmonize is the same, with [`Castings::GRANTED_HARMONIZE`]. Each can be combined with the face's additional costs.
+    /// CR 118.6). Granted harmonize is the same, with [`Castings::GRANTED_HARMONIZE`].
+    /// Each can be combined with the face's additional costs.
     ///
     /// Granted retrace pays the face's mana cost, or an alternative cost the face lists, as
     /// the retrace a face prints does (see CR 702.81a): "Casting a spell using its retrace

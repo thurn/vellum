@@ -191,7 +191,11 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             ..
         } = instruction
         {
-            walked.set(walked.get() | Capability::UsesPermanentToCast.bit());
+            walked.set(
+                walked.get()
+                    | Capability::UsesPermanentToCast.bit()
+                    | Capability::GivesHarmonize.bit(),
+            );
         }
         if let Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_)) = instruction {
             walked.set(walked.get() | Capability::GivesSuspend.bit());
