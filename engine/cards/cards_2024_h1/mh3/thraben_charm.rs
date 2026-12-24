@@ -67,7 +67,6 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(CHARM),
                 ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
-                ME.targets(Card::GloriousAnthem),
                 Resolve,
                 THEM.has(Zone::Graveyard, Card::GloriousAnthem, 1),
             ]),
@@ -80,8 +79,6 @@ pub mod scenarios {
                 ME.casts(CHARM),
                 ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
                 ME.target_count(2),
-                ME.targets_player(ME),
-                ME.targets_player(THEM),
                 Resolve,
                 ME.has(Zone::Exile, Prop::Vanilla, 1),
                 THEM.has_cards(Zone::Graveyard, 0),
