@@ -308,7 +308,9 @@ def record_payment_pick(
     if purpose == "tap-cost":
         options = str(paying.get("cost", "")).split(",")
         if "Conspire" not in options:
-            return False
+            if "tap-chosen" not in paying:
+                return False
+            purpose = "tap-chosen"
     # A discard is a cost only of an activation that says how many cards it takes; a
     # spell's, and what an ability does as it resolves, are not scripted here.
     if purpose == "discard" and len(

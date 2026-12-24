@@ -19,10 +19,10 @@ impl Ctx {
         else {
             unreachable!("only an instruction for each player is written here")
         };
-        if let Some(clause) = all_but_bottom(players, effect) {
-            return vec![clause];
-        }
-        let mut clauses = self.for_each_player(players, effect);
+        let mut clauses = match all_but_bottom(players, effect) {
+            Some(clause) => vec![clause],
+            None => self.for_each_player(players, effect),
+        };
         if starting_with_you {
             super::clauses::prefix(&mut clauses, "starting with you, ");
         }

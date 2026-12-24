@@ -118,7 +118,7 @@ impl Ctx {
         };
         let kind = parts.iter().find_map(|&part| {
             if let Filter::Types(set) = part {
-                Some(words::types(set).join(" "))
+                single(words::types(set))
             } else {
                 None
             }
@@ -164,8 +164,8 @@ impl Ctx {
         let kinds = either
             .iter()
             .map(|&each| match each {
-                Filter::Supertypes(set) => Some(words::supertypes(set).join(" ")),
-                Filter::Types(set) => Some(words::types(set).join(" ")),
+                Filter::Supertypes(set) => single(words::supertypes(set)),
+                Filter::Types(set) => single(words::types(set)),
                 _ => None,
             })
             .collect::<Option<Vec<_>>>()?;
@@ -228,4 +228,10 @@ impl Ctx {
         });
         Some(vec![first, second])
     }
+}
+
+/// The only word of a set. A filter accepts any member of its set, so several words side by
+/// side would say all of them at once.
+fn single(mut words: Vec<String>) -> Option<String> {
+    words.pop().filter(|_| words.is_empty())
 }

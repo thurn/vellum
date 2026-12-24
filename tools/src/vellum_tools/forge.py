@@ -278,6 +278,8 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         if chooses_as_cost(cards, card, face):
             # The picks of `forge_payment.record_payment_pick` join it.
             out["choose-cost"] = []
+        if cards.taps_as_cost(card, face):
+            out["tap-chosen"] = []
         return out
     if kind == "Activate":
         return activate_step(cards, action)

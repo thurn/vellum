@@ -8,6 +8,7 @@
 //! Whenever this permanent enters or attacks, create a tapped colorless land token named Everywhere
 //! that is every basic land type.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
