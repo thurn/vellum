@@ -1406,6 +1406,12 @@
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b14-costs.json"
+    ],
+    "tools/tests/test_additions_merge.py": [
+      ".gitattributes",
+      "rustfmt.toml",
+      "tools/src/vellum_tools/additions_merge.py",
+      "tools/src/vellum_tools/capability_merge.py"
     ]
   }
 }

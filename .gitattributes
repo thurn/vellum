@@ -13,6 +13,10 @@ data/oracle-exporter-gaps.json merge=efficiency-changes
 data/rulings-ledger.json merge=efficiency-changes
 # And for what each Python test file reads, which every change that adds a test file adds to.
 data/pytest-reads.json merge=efficiency-changes
+# Two changes to the engine that each add a variant, a match arm, a function or a test at the same
+# place keep both (tools/src/vellum_tools/additions_merge.py). The last matching line decides, so
+# this one stays above the files under engine/crates/ that have a driver of their own.
+engine/crates/**/*.rs merge=rust-additions
 # Two changes that each add a capability both keep it, and the one that lands second takes the next
 # number (tools/src/vellum_tools/capability_merge.py).
 engine/crates/vellum_kernel/src/table/capability.rs merge=capability-numbers
