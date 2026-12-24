@@ -83,7 +83,9 @@ def follows_controller(link: object, text: str) -> None:
                 f"ability.player_scope@then:{kind}", "a later link that may be theirs"
             )
         if theirs(effect) or theirs(node.get("condition")):
-            raise refused("ability.player_scope@then_theirs", "a link that reads theirs")
+            raise refused(
+                "ability.player_scope@then_theirs", "a link that reads theirs"
+            )
         if node.get("condition") is not None:
             raise refused("ability.player_scope@then_condition", "a conditional link")
         verb = (
@@ -121,7 +123,9 @@ class Scoped:
             if link.get(field) not in (None, False):
                 raise refused(f"ability.{field}@player_scope", "for each player")
         if theirs(link.get("condition")):
-            raise refused("ability.condition@player_scope", "a condition on each player")
+            raise refused(
+                "ability.condition@player_scope", "a condition on each player"
+            )
         follows_controller(following, text)
 
     def read(self, code: Node, build: Build, reader: Reader) -> str:
