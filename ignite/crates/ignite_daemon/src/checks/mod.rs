@@ -300,7 +300,8 @@ pub struct CheckRun {
     /// them is kept.
     pub cold_families: Vec<String>,
     /// Those of `cold_families` that a cloud container could not have listed within its hang
-    /// limit (see `left_whole.rs`). Commands other than the gate name theirs here too.
+    /// limit, or whose listing costs more than a gate may spend (see `left_whole.rs`). Commands
+    /// other than the gate name theirs here too.
     pub left_whole: Vec<String>,
     /// Families in the landing gate's scope that it left to tip verification because their
     /// listing could not measure this machine and the change edits none of their own files

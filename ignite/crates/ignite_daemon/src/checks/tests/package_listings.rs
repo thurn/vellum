@@ -146,7 +146,15 @@ pub(super) fn gate_listing(world: &World, checks: &Checks) -> Vec<String> {
     let among: Vec<_> = checks.families().collect();
     let mut run = CheckRun::default();
     let cold = |_: &str, _: &ignite_core::manifest::Family| false;
-    let prepared = checks.prepare_gate(&world.ctx, &tree, &among, &options(false), &mut run, &cold);
+    let prepared = checks.prepare_gate(
+        &world.ctx,
+        &tree,
+        &among,
+        &options(false),
+        &mut run,
+        &cold,
+        &BTreeMap::new(),
+    );
     assert!(run.incomplete_families.is_empty(), "{run:?}");
     let mut names: Vec<String> = prepared
         .iter()

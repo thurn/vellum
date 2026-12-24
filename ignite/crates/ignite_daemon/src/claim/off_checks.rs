@@ -172,6 +172,22 @@ impl Held {
         families
     }
 
+    /// Those of [`Held::retire_families`] that the gate did not list whole, and that the
+    /// candidate's manifests still declare.
+    pub fn unlisted_retirements(&self) -> Vec<String> {
+        let mut families = self.retire_families();
+        families.retain(|family| {
+            let declared = self.declared.is_empty() || self.declared.contains(family);
+            declared && !self.listings.contains_key(family)
+        });
+        families
+    }
+
+    /// Adds the whole listings `run` made to what the gate observed.
+    pub fn note_listings(&mut self, run: &CheckRun) {
+        self.listings.extend(run.authoritative_listings.clone());
+    }
+
     /// The checks whose open regressions the ticket holds, switched off or not.
     pub fn open(&self) -> &BTreeSet<CheckName> {
         &self.all_open

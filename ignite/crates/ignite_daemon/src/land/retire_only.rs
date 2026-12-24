@@ -99,6 +99,33 @@ impl Landing {
         ))
     }
 
+    /// Lists whole each family of a check the landing retires that its gate did not list whole.
+    /// A gate lists only the edited files of a family that is costly to list (see
+    /// `crate::checks`), which cannot show that a check is gone. A listing that fails adds
+    /// nothing, and the landing then refuses the retirement.
+    pub(super) fn list_retired(
+        &self,
+        ctx: &Context,
+        held: &TicketTree,
+        off: &mut Held,
+        options: &RunOptions,
+    ) {
+        let families = off.unlisted_retirements();
+        if families.is_empty() {
+            return;
+        }
+        steps::step(format!(
+            "listing {} to confirm the retired checks are gone",
+            families.join(", ")
+        ));
+        let tree = GateTree {
+            tree: held.tree.clone(),
+            path: held.path.clone(),
+        };
+        let run = self.gate.verify_held(ctx, &tree, &[], &families, options);
+        off.note_listings(&run);
+    }
+
     fn gate_staging_pass(
         &self,
         ctx: &Context,

@@ -135,6 +135,8 @@ impl Checks {
     ///
     /// A family for which `cold` holds (its listing needs a product the tree has never built)
     /// and of which no listing is kept is not listed, and is named in `run.cold_families`.
+    /// `scopes` names the groups to list some families for.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn prepare_gate(
         &self,
         ctx: &Context,
@@ -143,6 +145,7 @@ impl Checks {
         options: &RunOptions,
         run: &mut CheckRun,
         cold: Cold<'_>,
+        scopes: &BTreeMap<String, Vec<String>>,
     ) -> Vec<Prepared> {
         self.prepare_families(
             ctx,
@@ -154,7 +157,7 @@ impl Checks {
                 cold,
                 defer: &|_| {},
             }),
-            &BTreeMap::new(),
+            scopes,
             None,
         )
     }
@@ -266,9 +269,20 @@ impl Checks {
                 !unlisted
             });
         }
-        self.leave_whole_lists(ctx, tree, &mut among, scopes, run, |name| {
-            kept.contains_key(name) || reuse.contains_key(name)
-        });
+        // Neither a gate nor names: the caller needs the whole inventory, such as a landing that
+        // confirms which checks were deleted.
+        let whole = gate.is_none() && only.is_none();
+        Self::leave_whole_lists(
+            tree,
+            &mut among,
+            scopes,
+            run,
+            |name| kept.contains_key(name) || reuse.contains_key(name),
+            |name, family| {
+                self.cannot_list_whole(ctx, name, family)
+                    || !whole && self.leaves_whole(ctx, name, family, options)
+            },
+        );
         let work: Vec<FamilyWork> = among
             .iter()
             .map(|&(name, family)| FamilyWork {

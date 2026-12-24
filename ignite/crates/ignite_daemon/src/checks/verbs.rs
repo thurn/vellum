@@ -153,8 +153,11 @@ fn plan_checks(ctx: &Context, checks: &Checks, tree: &mut OpenTree, options: &Ru
     let catches =
         plan::GateCatches::read(checks, ctx, tree, changes.paths, options.ticket.as_ref());
     let among = if read.is_ok() {
-        let (among, left_out) = checks.scope_with_deletions(ctx, tree, &regression, &mut changes);
+        let (mut among, left_out) =
+            checks.scope_with_deletions(ctx, tree, &regression, &mut changes);
         run.out_of_scope = left_out;
+        let required = super::gate::required_families(&catches, options);
+        checks.select_gate_paths(ctx, tree, &mut among, &changes, &required, options);
         among
     } else {
         regression

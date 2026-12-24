@@ -181,7 +181,12 @@ impl Checks {
                 &names.iter().map(CheckName::as_str).collect::<Vec<_>>(),
             )
         } else {
-            checks.scopes_with(ctx, &std::collections::BTreeMap::new(), names.iter())
+            checks.scopes_with(
+                ctx,
+                &std::collections::BTreeMap::new(),
+                names.iter(),
+                options,
+            )
         };
         let among = checks
             .families()

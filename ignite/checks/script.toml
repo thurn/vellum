@@ -48,8 +48,8 @@ behavior_path = true
 stage = "candidate"
 cpu_minutes = 3.0
 legacy_stage = "gate"
-# In a gate that forbids extra builds, play only edited cards when the listing
-# products are current. A candidate and a rollback still list every moment.
+# A landing and an `ignite check` play only the edited cards, and those whose checks they must
+# name (see `list_cpu_seconds`). A candidate still lists every moment.
 gate_list_paths = ["engine/cards/*/*/*.rs"]
 # A selector without a slash can match longer card names. Resolve the live
 # modules in registry order, including split cards, before playing any moments.
@@ -61,7 +61,8 @@ import json
 from pathlib import Path
 from vellum_tools.ignite.script import edited_cards
 paths = sorted(p.as_posix() for p in Path("engine/cards").glob("*/*/*.rs"))
-print(json.dumps({"groups": edited_cards(Path.cwd(), json.dumps(paths)), "reserved": ["fixtures"]}))
+groups = [*edited_cards(Path.cwd(), json.dumps(paths)), "fixtures"]
+print(json.dumps({"groups": groups, "reserved": []}))
 """,
 ]
 kind = "regression"
@@ -127,6 +128,13 @@ inputs = [
 # with every card. A cloud container's 4 cores never finished it inside the 30-minute hang limit
 # (11 runs, 5.5 hours, no verdict), so a container lists only the cards a change edits or a
 # command names, and leaves the whole family to the release train.
+#
+# It is also more than `[gate] total_cpu_minutes` lets a whole gate spend, so a landing and an
+# `ignite check` on a fleet machine do the same. In the 24 hours to 2:40 PM Pacific on 2026-12-24
+# they still listed every card when the ticket repaired a check of the family, a recent product
+# catch was one of its checks, the change deleted a card file or the gate ran with full coverage.
+# One landing spent 10, 20, 12 and 32 minutes of its gates that way. `ignite test 'script:*'`
+# still lists every card on a fleet machine, because its author asked for it.
 list_cpu_seconds = 5400
 # Every input a check prints of its own: a fixture check's definitions, card files and the two
 # data files `engine-bins` does not read (`fixture_checks` in the adapter). Moment checks print

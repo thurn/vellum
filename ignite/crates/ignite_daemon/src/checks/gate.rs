@@ -258,7 +258,7 @@ impl Checks {
         let required = required_families(&catches, options);
         let (mut among, left_out) = self.gate_scope(ctx, tree, &mut changes, &catches, options);
         run.touched_families = among.iter().map(|(name, _)| (*name).to_owned()).collect();
-        tree.select_gate_paths(ctx, &mut among, &changes, &required);
+        self.select_gate_paths(ctx, tree, &mut among, &changes, &required, options);
         run.out_of_scope = left_out;
         let among = self.narrow_for_train(ctx, tree, changes.paths, &catches, options, among);
         let scoped: Vec<String> = among.iter().map(|(name, _)| (*name).to_owned()).collect();

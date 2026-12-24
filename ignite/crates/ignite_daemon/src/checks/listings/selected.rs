@@ -1,7 +1,7 @@
 //! Gate and named tests can list a subset without publishing it as a family inventory.
 //! Only the current daemon may reuse a partial listing. Its key includes both
 //! the ordinary listing inputs and the selected paths and contents or test groups.
-use super::super::{OpenTree, scope::GateChanges};
+use super::super::{OpenTree, RunOptions, scope::GateChanges};
 use super::{
     Arc, BTreeMap, BTreeSet, Checks, Family, HashMap, InputHash, Kept, ListingKey, PoisonError, fs,
     hash, inputs, remember,
@@ -12,17 +12,29 @@ use std::path::Path;
 #[derive(Default)]
 pub(in crate::checks) struct GatePaths(BTreeMap<String, (String, InputHash)>);
 
-impl OpenTree {
+impl Checks {
+    /// Chooses the families of `among` that the gate lists only for the files the change edits.
+    /// A family the run does not list whole (see `left_whole.rs`) is always one of them: the
+    /// causes that otherwise ask for its whole listing cost a landing up to 32 minutes.
     pub(in crate::checks) fn select_gate_paths(
-        &mut self,
+        &self,
         ctx: &Context,
+        tree: &mut OpenTree,
         among: &mut Vec<(&str, &Family)>,
         changes: &GateChanges<'_>,
         required: &BTreeSet<&str>,
+        options: &RunOptions,
     ) {
-        self.gate_paths.clear();
-        if ctx.config.gate.zero_extra_builds {
-            self.gate_paths.select(among, changes, required, &self.path);
+        tree.gate_paths.clear();
+        let narrow = ctx.config.gate.zero_extra_builds;
+        let never_whole: BTreeSet<&str> = among
+            .iter()
+            .filter(|(name, family)| self.leaves_whole(ctx, name, family, options))
+            .map(|(name, _)| *name)
+            .collect();
+        if narrow || !never_whole.is_empty() {
+            tree.gate_paths
+                .select(among, changes, required, &tree.path, narrow, &never_whole);
         }
     }
 }
@@ -42,12 +54,13 @@ impl GatePaths {
         changes: &GateChanges<'_>,
         required: &BTreeSet<&str>,
         root: &Path,
+        narrow: bool,
+        never_whole: &BTreeSet<&str>,
     ) {
         among.retain(|&(name, family)| {
-            if family.gate_list_paths.is_empty()
-                || required.contains(name)
-                || changes.need_listing(name, family)
-            {
+            let whole = !narrow || required.contains(name) || changes.need_listing(name, family);
+            let never_whole = never_whole.contains(name);
+            if family.gate_list_paths.is_empty() || whole && !never_whole {
                 return true;
             }
             let matches = |path: &str| {
@@ -57,8 +70,10 @@ impl GatePaths {
                     .any(|pattern| inputs::path_matches(pattern, path))
             };
             // A deleted file cannot generate its old checks. Leave the original
-            // inventory available to the deletion and regression checks.
-            if changes.deleted.iter().any(|path| matches(path)) {
+            // inventory available to the deletion and regression checks. A family that is
+            // never listed whole here lists the files that are left.
+            let deletes = changes.deleted.iter().any(|path| matches(path));
+            if deletes && !never_whole {
                 return true;
             }
             let paths: BTreeSet<_> = changes
@@ -66,14 +81,18 @@ impl GatePaths {
                 .iter()
                 .map(String::as_str)
                 .filter(|path| matches(path))
+                .filter(|path| !changes.deleted.iter().any(|gone| gone == path))
                 .collect();
             if paths.is_empty() {
-                return family.always_for(changes.paths);
+                // A family kept here with no path is listed for the checks the gate names, or
+                // else reported as left to tip verification.
+                return whole || deletes || family.always_for(changes.paths);
             }
             let Ok(json) = serde_json::to_string(&paths) else {
                 return true;
             };
-            // Large changes and unreadable paths use normal full discovery.
+            // Large changes and unreadable paths use normal full discovery, or leave a family
+            // that is never listed whole here to tip verification.
             if json.len() > 16_384 {
                 return true;
             }

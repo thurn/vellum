@@ -477,6 +477,8 @@ impl Checks {
     ) -> std::result::Result<Listing, ListError> {
         let selection = selected::Selection::new(family, scope, key.as_ref());
         let gate_subset = tree.gate_paths.get(name).is_some();
+        // The kept listing of the edited files alone lacks the groups asked for beside them.
+        let kept = kept.filter(|_| !gate_subset || selection.is_none());
         let partial = gate_subset || (kept.is_none() && selection.is_some());
         if let Some((key, kept)) = kept.or_else(|| selection.as_ref()?.cached(self)) {
             run.listings_kept += 1;
@@ -568,7 +570,13 @@ impl Checks {
             // If the targeted command fails, give the full list its normal retries.
             for _ in 0..TRIES + u32::from(groups.is_some()) {
                 let selected = groups.take();
-                if selected.is_none() && !gate_subset && self.leaves_whole(ctx, name, family) {
+                // A gate that asked for some groups does not fall back to the whole family. One
+                // that asked for the whole, to confirm which checks were deleted, gets it.
+                let refused = || {
+                    self.cannot_list_whole(ctx, name, family)
+                        || selection.is_some() && self.leaves_whole(ctx, name, family, options)
+                };
+                if selected.is_none() && !gate_subset && refused() {
                     return Err(ListError::Whole);
                 }
                 let mut command = args.clone();

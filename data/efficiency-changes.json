@@ -3840,5 +3840,10 @@
     "label": "The cloud worker guides and `ignite prime` no longer have a worker run `ignite check` before `ignite land`, which runs the same gate. Cloud sessions did, and `check card-scenarios` reran on each engine change from `staging`: 515 `check card-scenarios` runs took 12.7 agent-hours in the week to December 24, 2026, and every one in a tiered ticket passed. Judge it a week after landing by the `repeated-command` hours of `check card-scenarios` in tier:sonnet (2.4) and by the agent `check card-scenarios` hours of all tickets (12.7).",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing and an `ignite check` on a fleet machine list only the cards of the `script` family that the change edits or whose checks they must name, and leave the rest to the release train. In the 24 hours to 2:40 PM Pacific on December 24, 2026 the family used 40 CPU-hours: 22.5 in tip rounds, 10.3 in workers' commands and 7.4 in landings. Judge it 24 hours after it lands by the family's CPU-hours a day (40) and by its landing or `ignite check` commands over 5 minutes on the fleet, which should be 0.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

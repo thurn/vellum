@@ -359,6 +359,8 @@ pub struct CacheGate {
     pub cold: Vec<&'static str>,
     /// The families every pass reports the tree's manifests declare; empty for none read.
     pub declared: Mutex<Vec<&'static str>>,
+    /// Families whose gate lists only the files the change edits.
+    pub edited_only: Mutex<Vec<&'static str>>,
     /// Run at the next `run_family`, before it runs.
     pub on_family: Mutex<Option<Hook>>,
     /// Checks that fail in a tree where a file holds the given text: check, path, text.
@@ -498,6 +500,9 @@ impl LandGate for CacheGate {
         let hits = ctx.hub.lookup(&keys).unwrap();
         let mut run = CheckRun::default();
         self.record_listings(&judged, &incomplete_families, &mut run);
+        let edited_only = self.edited_only.lock().unwrap();
+        run.authoritative_listings
+            .retain(|family, _| !edited_only.contains(&family.as_str()));
         let mut ran = Vec::new();
         for (key, hit) in keys.into_iter().zip(hits) {
             if hit.is_some_and(|h| h.outcome == Outcome::Pass) {

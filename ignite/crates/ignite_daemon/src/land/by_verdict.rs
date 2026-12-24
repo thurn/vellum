@@ -502,6 +502,7 @@ impl Landing {
             };
         };
 
+        self.list_retired(ctx, held, &mut off, &options);
         let settled = off.settle(&ticket)?;
         let switch_on = settled.switch_on;
         let retire = settled.retire;

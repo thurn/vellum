@@ -1,4 +1,4 @@
-//! Families a cloud container does not list whole, because it could not finish.
+//! Families that a cloud container, a landing or an `ignite check` does not list whole.
 //!
 //! A family whose `list` does its checks' work costs more with every check added. On 2026-12-23
 //! such a listing took 3,800 to 5,400 CPU seconds, and a container with 4 cores never finished
@@ -10,6 +10,13 @@
 //! the hang limit for it leaves the family to tip verification, whose machines list it whole,
 //! and says so. A container still lists part of the family: the files a change edits
 //! (`gate_list_paths`) or the groups that check names start with (`list_groups`).
+//!
+//! On a fleet machine such a listing finishes, but a landing waits for it. On 2026-12-24 one
+//! landing spent 10, 20, 12 and 32 minutes of its gates on it and lost its turn to other
+//! landings meanwhile. So a landing and an `ignite check` leave the family in the same way on
+//! any machine, when its listing alone costs more CPU than `[gate] total_cpu_minutes` lets a
+//! whole gate spend. `ignite test`, tip verification and a landing that retires a deleted
+//! check still list it whole on the fleet.
 
 use std::collections::BTreeMap;
 
@@ -18,7 +25,7 @@ use ignite_core::manifest::Family;
 
 use super::execute::LIST;
 use super::named::group_scopes;
-use super::{CheckRun, Checks, OpenTree, hang_limit_s};
+use super::{CheckRun, Checks, OpenTree, RunOptions, hang_limit_s};
 use crate::server::Context;
 
 /// The share of the hang limit a whole listing may be expected to take. A container's cores are
@@ -26,8 +33,27 @@ use crate::server::Context;
 const LIMIT_SHARE: f64 = 0.5;
 
 impl Checks {
+    /// Whether a run with `options` leaves the whole of `family` to tip verification: this
+    /// machine is a container that could not list it, or the run is a gate that it costs more
+    /// than.
+    pub(super) fn leaves_whole(
+        &self,
+        ctx: &Context,
+        name: &str,
+        family: &Family,
+        options: &RunOptions,
+    ) -> bool {
+        let allowed_s = ctx.config.gate.total_cpu_minutes.saturating_mul(60);
+        let gates = matches!(options.verb.as_str(), "land" | "check");
+        gates
+            && family
+                .list_cpu_seconds
+                .is_some_and(|cpu_s| u64::from(cpu_s) > allowed_s)
+            || self.cannot_list_whole(ctx, name, family)
+    }
+
     /// Whether this machine is a cloud container that could not list the whole of `family`.
-    pub(super) fn leaves_whole(&self, ctx: &Context, name: &str, family: &Family) -> bool {
+    pub(super) fn cannot_list_whole(&self, ctx: &Context, name: &str, family: &Family) -> bool {
         let (Some(cpu_s), true) = (family.list_cpu_seconds, crate::land::publish::is_cloud(ctx))
         else {
             return false;
@@ -40,21 +66,20 @@ impl Checks {
 
     /// Takes each family that would have to be listed whole here out of `among`, before a
     /// product is built to list it, and names it in `run`. `served` says which families a kept
-    /// listing answers.
+    /// listing answers, and `leaves` which families this run does not list whole.
     pub(super) fn leave_whole_lists(
-        &self,
-        ctx: &Context,
         tree: &OpenTree,
         among: &mut Vec<(&str, &Family)>,
         scopes: &BTreeMap<String, Vec<String>>,
         run: &mut CheckRun,
         served: impl Fn(&str) -> bool,
+        leaves: impl Fn(&str, &Family) -> bool,
     ) {
         among.retain(|&(name, family)| {
             let leave = !served(name)
                 && tree.gate_paths.get(name).is_none()
                 && !scopes.contains_key(name)
-                && self.leaves_whole(ctx, name, family);
+                && leaves(name, family);
             if leave {
                 run.leave_whole(name);
             }
@@ -63,12 +88,14 @@ impl Checks {
     }
 
     /// `scopes` with the groups of `checks` for each family that is not listed whole here, so
-    /// that a check asked for by its name still runs.
+    /// that a check asked for by its name still runs. A listing of the files a change edits then
+    /// holds those groups too.
     pub(super) fn scopes_with<'a>(
         &self,
         ctx: &Context,
         scopes: &BTreeMap<String, Vec<String>>,
         checks: impl Iterator<Item = &'a CheckName>,
+        options: &RunOptions,
     ) -> BTreeMap<String, Vec<String>> {
         let mut scopes = scopes.clone();
         let mut names: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -80,7 +107,7 @@ impl Checks {
         }
         for (name, family) in self.families() {
             if let Some(words) = names.get(name)
-                && self.leaves_whole(ctx, name, family)
+                && self.leaves_whole(ctx, name, family, options)
             {
                 scopes.extend(group_scopes(self, words));
             }
@@ -112,9 +139,9 @@ impl CheckRun {
         Some((
             "left".to_owned(),
             format!(
-                "{} not listed: listing every check takes longer than a cloud container lets a \
-                 command run; tip verification runs them all, and \
-                 `ignite test {first}:<group>/` runs one group here",
+                "{} not listed: listing every check costs more than this command may spend here; \
+                 tip verification runs them all, and `ignite test {first}:<group>/` runs one \
+                 group here",
                 self.left_whole.join(", ")
             ),
         ))

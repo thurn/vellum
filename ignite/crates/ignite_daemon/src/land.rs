@@ -651,6 +651,7 @@ impl Landing {
                 emergency_heard: Some(heard),
             };
             self.bundle(ctx, held, &rebased.onto, &rebased.head, &mut work)?;
+            self.list_retired(ctx, held, off, &options);
             let settled = off.settle(&ticket)?;
             let mut landed = message::landed_message(
                 ctx,

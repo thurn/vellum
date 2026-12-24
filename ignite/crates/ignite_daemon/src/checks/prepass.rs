@@ -167,7 +167,10 @@ impl Checks {
         let listing = Stopwatch::start(ctx);
         let own = shared.catches.regressions.iter();
         let own = own.filter(|(_, ticket)| options.ticket.as_ref() == Some(*ticket));
+        // A family that is not listed whole here is listed for the checks the gate must name:
+        // those the landing repairs and the recent product catches.
         let own = own.map(|(check, _)| check);
+        let named = own.chain(&shared.catches.recent);
         let mut prepared = if let Some(prices) = shared.prices {
             self.prepare_families(
                 ctx,
@@ -179,11 +182,12 @@ impl Checks {
                     cold,
                     defer: &|run| prices.defer_refused(run),
                 }),
-                &self.scopes_with(ctx, &prices.scopes, own),
+                &self.scopes_with(ctx, &prices.scopes, named, options),
                 None,
             )
         } else {
-            self.prepare_gate(ctx, tree, families, options, run, cold)
+            let scopes = self.scopes_with(ctx, &std::collections::BTreeMap::new(), named, options);
+            self.prepare_gate(ctx, tree, families, options, run, cold, &scopes)
         };
         let required = required_families(shared.catches, options);
         self.leave_unmeasured(&mut prepared, shared.changes.paths, &required, run);

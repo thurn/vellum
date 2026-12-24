@@ -453,7 +453,7 @@ fn a_landing_that_moved_the_release_names_its_deploy_handle() {
 /// Holds `t.1` on `tree-01`, a regression ticket whose `unit:a` was switched off by the hub and
 /// whose `unit:b` still runs, with `unit:c` switched off on another ticket. `extra` are more
 /// checks `t.1` holds that the hub has switched off.
-fn regression_with_an_off_check(extra: &[&str]) -> World {
+pub(super) fn regression_with_an_off_check(extra: &[&str]) -> World {
     let world = regression_world(extra);
     world.hold("tree-01", "t.1", "local_a", &[("a.txt", "partly fixed")]);
     world
@@ -553,7 +553,7 @@ fn a_justiciar_lands_a_regression_ticket_holding_a_switched_off_check_with_the_o
     assert!(landings[0].retire.is_empty(), "{:?}", landings[0]);
 }
 
-fn land_with_args(world: &World, args: &[&str]) -> ignite_core::protocol::client::Reply {
+pub(super) fn land_with_args(world: &World, args: &[&str]) -> ignite_core::protocol::client::Reply {
     let req = world.request("land", "tree-01", "local_a", args);
     let mut ctx = world.ctx.clone();
     ctx.session.clone_from(&req.session);
