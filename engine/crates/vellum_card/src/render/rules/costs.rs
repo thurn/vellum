@@ -80,33 +80,24 @@ impl Ctx {
         if let Some(nth) = nth {
             return self.nth_spell_cost_change(nth, &noun.singular(Kind::Spell), change);
         }
+        let plural = self.kinds_of_spells(&spells, &noun.every(Kind::Spell, true));
         match change {
             SpellCost::More(n) => {
-                format!(
-                    "{} cost {{{n}}} more to cast",
-                    noun.every(Kind::Spell, true)
-                )
+                format!("{plural} cost {{{n}}} more to cast")
             }
             SpellCost::Less(n) => {
-                format!(
-                    "{} cost {{{n}}} less to cast",
-                    noun.every(Kind::Spell, true)
-                )
+                format!("{plural} cost {{{n}}} less to cast")
             }
             SpellCost::MoreBy(amount) => {
                 let amount = self.amount(*amount);
-                format!(
-                    "{} cost {{X}} more to cast, where X is {amount}",
-                    noun.plural(Kind::Spell)
-                )
+                format!("{plural} cost {{X}} more to cast, where X is {amount}")
             }
             SpellCost::LessBy(amount) => {
                 let less = self.less_by(*amount, "cast");
-                format!("{} cost {less}", noun.plural(Kind::Spell))
+                format!("{plural} cost {less}")
             }
             SpellCost::LessMana(mana) => format!(
-                "{} cost {} less to cast",
-                noun.plural(Kind::Spell),
+                "{plural} cost {} less to cast",
                 super::super::words::mana_text(*mana)
             ),
             SpellCost::AtLeast(n) => {
@@ -119,6 +110,38 @@ impl Ctx {
             }
             SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
         }
+    }
+
+    /// `plural`, the spells whose cost changes, with both kinds counted in as Oracle text says
+    /// them: "Kithkin spells and Soldier spells", "instant and sorcery spells".
+    fn kinds_of_spells(&mut self, spells: &Filter, plural: &str) -> String {
+        let named = |f: &Filter| matches!(f, Filter::SubtypeWord(_) | Filter::ColorWords(_));
+        let parts = if let Filter::All(parts) = spells {
+            parts
+        } else {
+            std::slice::from_ref(spells)
+        };
+        let pair = parts.iter().find_map(|part| {
+            if let Filter::AnyOf([a, b]) = part
+                && named(a)
+                && named(b)
+            {
+                Some((*a, *b))
+            } else {
+                None
+            }
+        });
+        if let Some((a, b)) = pair {
+            let a = self.noun(a, Kind::Spell).plural(Kind::Spell);
+            let b = self.noun(b, Kind::Spell).plural(Kind::Spell);
+            if let (Some(first), Some(second)) =
+                (a.strip_suffix(" spells"), b.strip_suffix(" spells"))
+            {
+                let joined = format!("{first} or {second} spells");
+                return plural.replacen(&joined, &format!("{a} and {b}"), 1);
+            }
+        }
+        plural.replacen("instant or sorcery", "instant and sorcery", 1)
     }
 
     /// "The first non-Lemur creature spell with flying you cast each turn costs {1} less to

@@ -207,8 +207,24 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
         }
         previous = Some(ability);
     }
+    indestructible_after_entering(face, &mut lines);
     append_closing_paragraphs(&mut ctx, face, &mut lines, combined || trailing_haste, fuse);
     lines.join("\n")
+}
+
+/// "This land enters tapped." comes before "Indestructible" on a land, as on the artifact
+/// lands.
+fn indestructible_after_entering(face: &Face, lines: &mut [String]) {
+    if !face.types.contains(Types::LAND) || face.keywords != Keywords::INDESTRUCTIBLE {
+        return;
+    }
+    if let Some(at) = lines.iter().position(|line| line == "Indestructible")
+        && lines
+            .get(at + 1)
+            .is_some_and(|next| next.starts_with("This ") && next.ends_with(" enters tapped."))
+    {
+        lines.swap(at, at + 1);
+    }
 }
 
 /// Rewrites the last paragraph, which says `before`, to say `ability` too, when both hold
