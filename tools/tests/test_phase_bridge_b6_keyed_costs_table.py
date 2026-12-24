@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import phase_draft
+from vellum_tools import phase_draft, render_diff
 from vellum_tools.phase_draft import amounts, keywords
 
 FIXTURE: Path = (
@@ -26,7 +26,11 @@ def keyword_entry(card: str, name: str) -> object:
 def casting(card: str, name: str) -> list[str]:
     """What the keyword drafts to on the face's casting options."""
     entry = keyword_entry(card, name)
-    build = phase_draft.Build()
+    text = str(CARDS[card]["oracle_text"])
+    context = render_diff.context_of(card, [card], False)
+    build = phase_draft.Build(
+        oracle_lines=render_diff.strip_reminder_text(text, context).splitlines()
+    )
     value = {name: None} if isinstance(entry, str) else entry
     assert keywords.keyword(value, build) is None
     return build.casting

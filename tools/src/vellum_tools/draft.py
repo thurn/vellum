@@ -402,7 +402,9 @@ def compose(
     # A bestow card also holds its face's bestowed form, so the face is named first.
     if any(o.startswith("CastingOption::Bestow(") for o in part.build.casting) and code:
         above += f"const FACE: Face = {code};\n"
-        code = f"card(Card::{set_groups.camel(faces[0].name)}, &[FACE, FACE.bestowed()])"
+        code = (
+            f"card(Card::{set_groups.camel(faces[0].name)}, &[FACE, FACE.bestowed()])"
+        )
     elif code:
         code += ".card()"
     code += creating(part.build) if code else ""

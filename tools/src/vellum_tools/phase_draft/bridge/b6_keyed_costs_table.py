@@ -49,7 +49,9 @@ def keyed(name: str) -> KeywordReader:
             raise Unsupported(
                 f"keyword {name}: a cost of more than mana", f"keyword:{name}.cost"
             )
-        mana = checked_cost(name, value, printed(oracle, build, rf"{oracle} ({MANA})")[1])
+        mana = checked_cost(
+            name, value, printed(oracle, build, rf"{oracle} ({MANA})")[1]
+        )
         build.casting.append(f"CastingOption::keyed(CostKeyword::{keyword}, {mana})")
         return None
 

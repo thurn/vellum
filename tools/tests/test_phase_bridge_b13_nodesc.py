@@ -100,9 +100,11 @@ def test_a_node_that_differs_from_its_keyword_stays(
     entry = phase[card]
     abilities = cast(list[Json], entry["abilities"])
     changed = [
-        {**ability, "activation_zone": "Battlefield"}
-        if ability.get("description") is None
-        else ability
+        (
+            {**ability, "activation_zone": "Battlefield"}
+            if ability.get("description") is None
+            else ability
+        )
         for ability in abilities
     ]
     assert missing(candidates({**entry, "abilities": changed}))
