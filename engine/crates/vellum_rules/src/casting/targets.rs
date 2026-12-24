@@ -553,10 +553,28 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         && spec
             .owned_by_target
             .is_none_or(|owner| restricted::owned_by_chosen(s, entry, owner, r.slot))
+        // "Attached to that creature" (see CR 608.2b).
+        && spec.attached_to_target.is_none_or(|of| {
+            restricted::attached_to_chosen(s, entry, of, r.slot) && host_legal(s, t, entry, of)
+        })
         && (!together::compared(spec) || together::still_legal(s, t, entry, spec, target))
         && spec
             .different
             .is_none_or(|quality| different::still_differs(s, t, entry, target, quality))
+}
+
+/// Whether the target of the spec `of`, which another spec's permanent is attached to, is
+/// still legal: of an illegal one, nothing is "that creature", as Fiery Annihilation's ruling
+/// says of its Equipment.
+#[cold]
+#[inline(never)]
+fn host_legal<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>, of: u8) -> bool {
+    crate::state::placed(entry.targets.as_slice())
+        .filter(|(_, host)| host.spec().index() == usize::from(of))
+        .any(|(_, host)| {
+            target_spec(s, t, entry, host.spec())
+                .is_some_and(|spec| still_legal_for_spec(s, t, entry, spec, host))
+        })
 }
 
 /// [`still_legal`] for an ability target: out of line, as [`ability_domain`] is.

@@ -72,6 +72,14 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
         if spell && targets[i].other {
             return Err(Malformed::OtherOnSpell);
         }
+        // "Attached to that creature" names a permanent an earlier target chose.
+        if let Some(of) = targets[i].attached_to_target
+            && !((of as usize) < i
+                && matches!(targets[i].kind, TargetKind::Permanent)
+                && matches!(targets[of as usize].kind, TargetKind::Permanent))
+        {
+            return Err(Malformed::TargetsTogether);
+        }
         if !together(&targets[i]) {
             return Err(Malformed::TargetsTogether);
         }
@@ -103,7 +111,8 @@ const fn together(spec: &TargetSpec) -> bool {
             | Quality::Power
             | Quality::Name
             | Quality::CounterKind
-            | Quality::Controller,
+            | Quality::Controller
+            | Quality::ManaValue,
         ) => false,
     };
     let totals = match spec.total {

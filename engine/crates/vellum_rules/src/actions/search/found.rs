@@ -1,0 +1,66 @@
+//! What a search asks for and does with what it finds, by where it goes
+//! ([CR 701.23](https://yawgatog.com/resources/magic-rules/#R70123)).
+//!
+//! Implements: none. Applies the parent module's rules to some of its destinations.
+
+use vellum_card::Found;
+
+use crate::bitboard::Bitboard;
+use crate::card::{Purpose, Stop};
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::objects::linked;
+use crate::replacement::event::Reason;
+use crate::resolution::Resolution;
+use crate::state::{LinkKind, Zone};
+use crate::zones;
+
+/// What a library search that puts what it finds where `found` says is asked for.
+pub(super) const fn purpose(found: Found) -> Purpose {
+    match found {
+        Found::RevealOneOfEachToHand | Found::OneOfEach(_) => Purpose::SearchPair,
+        Found::DifferentNamesOpponentSplit { .. } | Found::DifferentNamesOntoBattlefieldTapped => {
+            Purpose::SearchDifferentNames
+        }
+        Found::OntoBattlefieldTappedWithoutShuffle
+        | Found::ToHand
+        | Found::ItToHand
+        | Found::RevealToHand
+        | Found::OntoBattlefield
+        | Found::ThatCardOntoBattlefield
+        | Found::OntoBattlefieldTapped
+        | Found::IntoGraveyard
+        | Found::OnTopAfterShuffle
+        | Found::RevealOnTopAfterShuffle
+        | Found::Exile
+        | Found::ExileWithThis
+        | Found::Split { .. }
+        | Found::Sorted { .. }
+        | Found::ExileFaceDown
+        | Found::TappedWithCounters { .. } => Purpose::Search,
+    }
+}
+
+/// [`Found::ExileWithThis`]: the cards found are exiled face up, and those that reached exile
+/// are linked to the ability's source, so that its other ability names them (see [CR 607.2a]):
+/// "The second ability refers only to cards in the exile zone that were put there as a result
+/// of an instruction to exile them in the first ability." A source that has left its zone by
+/// now links nothing (see CR 400.7).
+///
+/// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+#[cold]
+#[inline(never)]
+pub(super) fn exile_with_source<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
+    zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect)?;
+    if let Some(source) = resolution.source() {
+        let exiled = cards & game.state.in_zone(Zone::Exile);
+        linked::link(game, exiled, source, LinkKind::ExiledWith)?;
+    }
+    Ok(())
+}

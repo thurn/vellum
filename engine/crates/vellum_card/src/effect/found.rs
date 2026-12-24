@@ -51,6 +51,14 @@ pub enum Found {
     /// number of colorless nonland cards, exile them, then shuffle" and Surgical Extraction's
     /// search.
     Exile,
+    /// "Exile it", face up, and a later ability of the same object names "the exiled card", as
+    /// Hoarding Dragon's "search your library for an artifact card, exile it, then shuffle".
+    /// The card is linked to the ability's source ([CR 607.2a]): "The second ability refers
+    /// only to cards in the exile zone that were put there as a result of an instruction to
+    /// exile them in the first ability."
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    ExileWithThis,
     /// "Put one [first] and the other [rest]", as Cultivate's "put one onto the battlefield
     /// tapped and the other into your hand": the searcher chooses which found card goes to
     /// `first`, and the others go to `rest`. One card found goes to `first`.

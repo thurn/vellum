@@ -113,6 +113,15 @@ impl<L: Layout> Scene<'_, L> {
                 let n = party::different_values::<L, _>(slots, |slot| self.s.power(self.t, slot));
                 i64::try_from(n).unwrap_or(i64::MAX)
             }
+            // Each mana value once (see [CR 202.3]): "The mana value of an object is a number equal to the total amount of
+            // mana in its mana cost, regardless of color."
+            //
+            // [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
+            Quality::ManaValue => {
+                let n =
+                    party::different_values::<L, _>(slots, |slot| self.s.mana_value(self.t, slot));
+                i64::try_from(n).unwrap_or(i64::MAX)
+            }
             Quality::CounterKind => {
                 i64::try_from(party::kinds_of_counters(self.s, slots)).unwrap_or(i64::MAX)
             }

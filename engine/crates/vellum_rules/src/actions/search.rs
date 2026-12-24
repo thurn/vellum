@@ -23,6 +23,9 @@ use crate::table::Capability;
 use crate::zones;
 use crate::zones::library;
 
+mod found;
+use found::{exile_with_source, purpose};
+
 /// `player` searches `owner`'s library for `n` cards that pass `filter`
 /// ([CR 701.23a](https://yawgatog.com/resources/magic-rules/#R70123a)): "To search for a card
 /// in a zone, look at all cards in that zone (even if it's a hidden zone) and find a card that
@@ -316,26 +319,6 @@ pub(crate) fn instruction<L: Layout>(
     let mut all = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let restriction = match found {
-            Found::RevealOneOfEachToHand | Found::OneOfEach(_) => Purpose::SearchPair,
-            Found::DifferentNamesOpponentSplit { .. }
-            | Found::DifferentNamesOntoBattlefieldTapped => Purpose::SearchDifferentNames,
-            Found::OntoBattlefieldTappedWithoutShuffle
-            | Found::ToHand
-            | Found::ItToHand
-            | Found::RevealToHand
-            | Found::OntoBattlefield
-            | Found::ThatCardOntoBattlefield
-            | Found::OntoBattlefieldTapped
-            | Found::IntoGraveyard
-            | Found::OnTopAfterShuffle
-            | Found::RevealOnTopAfterShuffle
-            | Found::Exile
-            | Found::Split { .. }
-            | Found::Sorted { .. }
-            | Found::ExileFaceDown
-            | Found::TappedWithCounters { .. } => Purpose::Search,
-        };
         let cards = library_picks(
             game,
             resolution,
@@ -343,7 +326,7 @@ pub(crate) fn instruction<L: Layout>(
             filter,
             count,
             x,
-            restriction,
+            purpose(found),
         )?;
         match found {
             Found::ToHand | Found::ItToHand => {
@@ -395,6 +378,7 @@ pub(crate) fn instruction<L: Layout>(
             Found::Exile => {
                 zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect)?;
             }
+            Found::ExileWithThis => exile_with_source(game, resolution, player, cards)?,
             Found::ExileFaceDown => {
                 zones::exile_face_down_by(game, player, cards, Reason::Effect)?;
             }
@@ -552,7 +536,7 @@ pub(crate) fn zones_instruction<L: Layout>(
     // The prompt says where the cards found go where that is exile, which a UI words as its
     // own browser (Arena's "Exile").
     let place = match found {
-        Found::Exile | Found::ExileFaceDown => prompt::Place::Exile,
+        Found::Exile | Found::ExileWithThis | Found::ExileFaceDown => prompt::Place::Exile,
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::RevealOneOfEachToHand
@@ -589,6 +573,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::Exile => zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?,
+        Found::ExileWithThis => exile_with_source(game, resolution, searcher, cards)?,
         Found::ExileFaceDown => {
             zones::exile_face_down_by(game, searcher, cards, Reason::Effect)?;
         }

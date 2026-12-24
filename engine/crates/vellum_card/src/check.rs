@@ -49,6 +49,7 @@ mod prevention;
 mod replacement;
 mod rooms;
 mod siege;
+mod sources;
 mod suspend;
 mod target_amounts;
 mod targets_filter;

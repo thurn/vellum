@@ -130,6 +130,20 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                 };
                 add(Kind::SearchFilter, "places swapped".to_owned(), changed);
             }
+            // A card exiled with nothing to name it later.
+            if found == Found::ExileWithThis {
+                let changed = Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found: Found::Exile,
+                };
+                add(
+                    Kind::SearchFilter,
+                    "exiled with nothing".to_owned(),
+                    changed,
+                );
+            }
             // Cards that may share a name.
             if found == Found::DifferentNamesOntoBattlefieldTapped {
                 let changed = Effect::Search {

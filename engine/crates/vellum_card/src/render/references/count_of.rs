@@ -119,6 +119,13 @@ impl Ctx {
                 "{} for each time it was kicked",
                 super::super::words::with_article(singular)
             ),
+            // Lunar Insight's "draw a card for each different mana value among nonland
+            // permanents you control".
+            Amount::Distinct(crate::Quality::ManaValue, objects) => format!(
+                "{} for each different mana value among {}",
+                super::super::words::with_article(singular),
+                self.counted_objects(*objects)
+            ),
             // Fungal Sprouting's "create X 1/1 green Saproling creature tokens, where X is the
             // greatest power among creatures you control".
             // "Draw cards equal to the greatest mana value among permanents you control".

@@ -45,7 +45,8 @@ fn differ<L: Layout>(
         | Quality::CreatureType
         | Quality::BasicLandType
         | Quality::Color
-        | Quality::CounterKind => {
+        | Quality::CounterKind
+        | Quality::ManaValue => {
             unreachable!("the definition check refuses a quality with several values")
         }
     }

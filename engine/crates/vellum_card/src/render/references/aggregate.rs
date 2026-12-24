@@ -69,6 +69,7 @@ impl Ctx {
             Quality::Name => "different names",
             Quality::CounterKind => "different kinds of counters",
             Quality::Controller => "different controllers",
+            Quality::ManaValue => "mana values",
         };
         format!(
             "the number of {quality} among {}",
@@ -89,7 +90,8 @@ pub(in crate::render) const fn with_different(quality: Quality) -> Option<&'stat
         | Quality::BasicLandType
         | Quality::CreatureType
         | Quality::Color
-        | Quality::CounterKind => None,
+        | Quality::CounterKind
+        | Quality::ManaValue => None,
     }
 }
 
@@ -116,6 +118,7 @@ impl Quality {
             Quality::Name => "name",
             Quality::CounterKind => "kind of counter",
             Quality::Controller => "controller",
+            Quality::ManaValue => "mana value",
         }
     }
 }

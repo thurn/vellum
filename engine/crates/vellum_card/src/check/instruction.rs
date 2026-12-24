@@ -3,41 +3,13 @@
 use super::costs::{may_pay_cost, ward_cost_ok};
 use super::dice::die_table;
 use super::modifications::{about_that_player, one_keyword_each};
+use super::sources::needs_source;
 use super::{Checked, Malformed, Scope, both};
 use crate::ability::AbilityKind;
 use crate::continuous::Duration;
 use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
 use crate::ids::Zone;
 use crate::prompt::Shape;
-
-/// Whether `effect` needs its ability's source object (`Resolution::needed_source` in
-/// `vellum_rules`), so a dungeon room, an emblem's ability or a designation's ability cannot
-/// use it ([`Malformed::NeedsSource`]).
-const fn needs_source(effect: &Effect) -> bool {
-    matches!(
-        effect,
-        Effect::DealDamage { .. }
-            | Effect::DealDamageSplit {
-                from: Objects::This,
-                ..
-            }
-            | Effect::MarkAbilityUsed
-            | Effect::FlipCoin(_)
-            | Effect::ExileLinked(_)
-            | Effect::Dig {
-                take: crate::Taken::ExiledOneOfEachType,
-                ..
-            }
-            | Effect::ExileUntilThisLeaves(_)
-            | Effect::Mutate(_)
-            | Effect::PutOntoBattlefield(
-                crate::PutOnto {
-                    attacking: Some(_),
-                    ..
-                } | crate::PutOnto { linked: true, .. }
-            )
-    )
-}
 
 /// Whether a [`crate::StackEffect::ChangeTargets`] of `of` changes what `ability` targets on
 /// the stack, as [`Malformed::ChangeTargets`] says: `of` is a target spell or ability, and

@@ -98,16 +98,7 @@ impl Ctx {
         // "From a single graveyard" follows the noun, and one target per opponent is worded
         // by the whole phrase.
         // "Cards from their graveyard", of the target player before it.
-        let named = if spec.other_than_that && !of_the_dead {
-            let that = self.objects(crate::Objects::TriggeredOn);
-            format!("{named} other than {that}")
-        } else if spec.owned_by_target.is_some() {
-            format!("{named} from their graveyard")
-        } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
-            format!("{named} from a single graveyard")
-        } else {
-            named
-        };
+        let named = self.whose_targets(spec, named, of_the_dead);
         if spec.per != PerPlayer::No {
             return format!("up to one target {named} that player controls");
         }
@@ -118,6 +109,29 @@ impl Ctx {
             ""
         };
         format!("{count}{other}target {prefix}{named}{abilities}{single}")
+    }
+
+    /// `named` with the words that say whose permanents or cards the targets may be.
+    fn whose_targets(&mut self, spec: TargetSpec, named: String, of_the_dead: bool) -> String {
+        if spec.other_than_that && !of_the_dead {
+            let that = self.objects(crate::Objects::TriggeredOn);
+            format!("{named} other than {that}")
+        } else if spec.owned_by_target.is_some() {
+            format!("{named} from their graveyard")
+        } else if let Some(of) = spec.attached_to_target {
+            format!("{named} attached to that {}", self.host_noun(of))
+        } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
+            format!("{named} from a single graveyard")
+        } else {
+            named
+        }
+    }
+
+    /// What "attached to that" names: the permanent of the earlier spec at `of`.
+    fn host_noun(&self, of: u8) -> &'static str {
+        let creature = (self.targets.get(usize::from(of)))
+            .is_some_and(|host| host.filter == Filter::Types(crate::Types::CREATURE));
+        if creature { "creature" } else { "permanent" }
     }
 
     /// The phrases that are worded whole, apart from a noun for the filter.
@@ -297,7 +311,8 @@ fn different(noun: &mut Noun, spec: TargetSpec) {
             | Quality::CreatureType
             | Quality::BasicLandType
             | Quality::Color
-            | Quality::CounterKind,
+            | Quality::CounterKind
+            | Quality::ManaValue,
         )
         | None => {}
     }

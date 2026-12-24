@@ -26,7 +26,70 @@ use super::TargetSet;
 /// Whether `spec` restricts a target by the targets before it.
 #[inline]
 pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
-    spec.same_owner || !matches!(spec.per, PerPlayer::No) || spec.owned_by_target.is_some()
+    spec.same_owner
+        || !matches!(spec.per, PerPlayer::No)
+        || spec.owned_by_target.is_some()
+        || spec.attached_to_target.is_some()
+}
+
+/// The object chosen for the spec `of` of `entry`, while it is still that object.
+fn chosen_object<L: Layout>(s: &State<L>, entry: &StackEntry<L>, of: u8) -> Option<L::Slot> {
+    placed(entry.targets.as_slice())
+        .filter(|&(_, target)| target.spec().index() == usize::from(of))
+        .find_map(|(_, target)| target.as_object().filter(|&object| s.is_current(object)))
+        .map(|object| object.slot)
+}
+
+/// Whether the permanent `object` is attached to the object chosen for the spec `of`
+/// ([`TargetSpec::attached_to_target`]). This asks only that it is the same object; the check
+/// on resolution also asks that it is still a legal target (see CR 608.2b).
+pub(super) fn attached_to_chosen<L: Layout>(
+    s: &State<L>,
+    entry: &StackEntry<L>,
+    of: u8,
+    object: L::Slot,
+) -> bool {
+    chosen_object(s, entry, of).is_some_and(|host| s.object(object).attached_to() == Some(host))
+}
+
+/// Takes out of `set` the permanents that can't replace the target at `place`, for the spec
+/// at `ix`, while something "attached to" it is chosen: all but the current one and those with
+/// a legal permanent of the later spec, one of `candidates`, attached. The later target could
+/// otherwise not follow it (see CR 115.7a).
+#[cold]
+#[inline(never)]
+pub(super) fn narrow_host<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    ix: SpecIx,
+    place: TargetPlace,
+    candidates: impl Fn(&TargetSpec) -> TargetSet<L>,
+    set: &mut TargetSet<L>,
+) {
+    let Some(Ok(specs)) = entry
+        .ability_in(t)
+        .map(vellum_card::Ability::targets_or_modes)
+    else {
+        return;
+    };
+    for (i, spec) in specs.iter().enumerate() {
+        if spec.attached_to_target.map(usize::from) != Some(ix.index())
+            || !placed(entry.targets.as_slice()).any(|(_, target)| target.spec().index() == i)
+        {
+            continue;
+        }
+        let current = entry.targets.as_slice()[place.index()].as_object();
+        let mut hosts = Bitboard::EMPTY;
+        for slot in candidates(spec).objects.sorted(|slot| slot) {
+            if let Some(host) = s.object(slot).attached_to() {
+                hosts.insert(host);
+            }
+        }
+        set.objects = set
+            .objects
+            .filter(|slot| hosts.contains(slot) || current.is_some_and(|c| c.slot == slot));
+    }
 }
 
 /// Whether the card `object` is owned by the player who is the target of the spec `owner`
@@ -134,6 +197,11 @@ pub(super) fn narrow<L: Layout>(
             .objects
             .filter(|slot| owned_by_chosen(s, entry, owner, slot));
     }
+    if let Some(of) = spec.attached_to_target {
+        set.objects = set
+            .objects
+            .filter(|slot| attached_to_chosen(s, entry, of, slot));
+    }
     if spec.per != PerPlayer::No {
         // A changed target stays with its player, "that player" (see CR 608.2b).
         let own = except
@@ -188,6 +256,14 @@ pub(crate) fn may_keep<L: Layout>(
             .filter(|&object| s.is_current(object))
             .is_none_or(|object| owned_by_chosen(s, entry, player, object.slot));
     }
+    // Equipment off the chosen creature must be changed, unless the creature has no other to
+    // offer: the caller offers to keep a target that has no replacement.
+    if let Some(of) = spec.attached_to_target {
+        return kept
+            .as_object()
+            .filter(|&object| s.is_current(object))
+            .is_none_or(|object| attached_to_chosen(s, entry, of, object.slot));
+    }
     let Some(own) = owner(kept).filter(|_| spec.same_owner) else {
         return true;
     };
@@ -225,7 +301,7 @@ pub(in crate::casting) fn most<L: Layout>(
     spec: &TargetSpec,
     set: TargetSet<L>,
 ) -> u64 {
-    if spec.owned_by_target.is_some() {
+    if spec.owned_by_target.is_some() || spec.attached_to_target.is_some() {
         return set.objects.count().into();
     }
     if spec.same_owner {
