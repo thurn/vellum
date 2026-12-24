@@ -1675,5 +1675,28 @@
     "extra": [
       "player"
     ]
+  },
+  "Glimmer Seeker": {
+    "reason": "wording",
+    "note": "The renderer writes the second sentence's condition as \"otherwise\"; you draw with a Glimmer creature and create the token without one.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "otherwise"
+    ]
+  },
+  "Rootwise Survivor": {
+    "reason": "wording",
+    "note": "The renderer lists the added creature type, the Elemental subtype and base power and toughness 0/0 as three phrases for one change to the targeted land.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }
