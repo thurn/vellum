@@ -280,10 +280,12 @@ impl Ctx {
     pub(super) fn prevented(&mut self, matching: DamageMatch) -> String {
         let damage = damage_kind(matching.combat);
         // "Prevent all combat damage that would be dealt by this creature."
-        if matching.to.is_none() && matching.source == Filter::OneOf(&Objects::This) {
+        if matching.to.is_none()
+            && let Filter::OneOf(one @ (&Objects::This | &Objects::AttachedTo)) = matching.source
+        {
             return format!(
                 "prevent all {damage} that would be dealt by {}",
-                self.this_word()
+                self.one_damaged(*one)
             );
         }
         let to = match matching.to {
@@ -326,13 +328,16 @@ impl Ctx {
         };
         let (to, by) = (prevented(before)?, prevented(ability)?);
         let combat = to.combat;
+        let Filter::OneOf(one @ (&Objects::This | &Objects::AttachedTo)) = by.source else {
+            return None;
+        };
         let dealt_to = DamageMatch {
-            to: Some(Recipients::Permanents(Objects::This)),
+            to: Some(Recipients::Permanents(*one)),
             combat,
             ..DamageMatch::ANY
         };
         let dealt_by = DamageMatch {
-            source: Filter::OneOf(&Objects::This),
+            source: by.source,
             combat,
             ..DamageMatch::ANY
         };
@@ -340,9 +345,18 @@ impl Ctx {
             super::abilities::sentences(&[format!(
                 "prevent all {} that would be dealt to and dealt by {}",
                 damage_kind(combat),
-                self.this_word()
+                self.one_damaged(*one)
             )])
         })
+    }
+
+    /// "This creature" or "enchanted creature", of a prevention about one object.
+    fn one_damaged(&mut self, one: Objects) -> String {
+        if one == Objects::This {
+            self.this_word()
+        } else {
+            self.objects(one)
+        }
     }
 
     /// The clause of an [`crate::Effect::ReplaceDamage`]: "until your next turn, if a source
