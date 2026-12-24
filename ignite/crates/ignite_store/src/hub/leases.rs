@@ -7,9 +7,9 @@
 //!   [`WAITER_SECONDS`] after its last attempt, so a session that stops retrying drops out.
 //! - A landing says how many passes it has lost to other landings, and whether it wants its turn,
 //!   in which it holds the lease through its checks. Landings that only push go first, then those
-//!   that want a turn, each ordered by that number, most first, then by arrival. A tip round's or a release train's writer goes
-//!   ahead of every landing, and the landing of an open staging adaptation, which release trains
-//!   wait for, ahead of every other landing ([`rank`]).
+//!   that want a turn, each ordered by that number, most first, then by arrival. A tip round's
+//!   or a release train's writer goes ahead of every landing, and the landing of an open staging
+//!   adaptation, which release trains wait for, ahead of every other landing ([`rank`]).
 //! - When a lease is free, the head of the queue takes it, or a caller that ranks above the head.
 //! - A landing's turn, in which it holds a lease through its checks, ends
 //!   [`TURN_LIMIT_S`] + [`TURN_GRACE_S`] seconds after it took the lease, however often it renews
@@ -207,10 +207,10 @@ const SINCE: &str = "since";
 /// The [`rank`] of a staging adaptation's landing. Only a tip round's or a train's is higher.
 const ADAPTATION: u32 = u32::MAX - 1;
 
-/// What a caller's place among waiters goes by, higher first: the passes a landing has lost. A tip round's
-/// revert and a release train's writer go ahead of every landing, which all wait for them. The
-/// landing of a repair's staging adaptation comes next, since no train reaches `master` without
-/// it. On December 23, 2026 the adaptation of train 33 waited 45 minutes behind other landings.
+/// What a caller's place among waiters goes by, higher first: the passes a landing has lost. A
+/// tip round's revert and a release train's writer go ahead of every landing, which all wait for
+/// them. The landing of a repair's staging adaptation comes next, since no train reaches `master`
+/// without it. On December 23, 2026 the adaptation of train 33 waited 45 minutes behind other landings.
 fn rank(conn: &Connection, op: &LeaseOp) -> Result<u32> {
     let LeaseOp::Acquire { payload, lost, .. } = op else {
         return Ok(0);
@@ -339,8 +339,8 @@ fn next_payload(
 /// When a lease with `payload` ends that is taken or renewed `now` for `ttl_s` seconds. A landing
 /// limits its own turn, but a cloud session runs the Ignite it started with, which may be older
 /// than that limit. On December 23, 2026 the limit of 4 minutes reached `staging` at 7:33 PM
-/// Pacific, and four sessions with an older Ignite then held the lease for 516 to 653 seconds
-/// each in their turns while about 20 landings waited. So the hub ends a turn as well. The
+/// Pacific, and four sessions with an older Ignite then held the lease in five turns of 516 to
+/// 883 seconds while about 20 landings waited. So the hub ends a turn as well. The
 /// holder's next renewal is refused, which an Ignite of any age takes as a lost lease: it
 /// rechecks and does not push.
 fn expiry(payload: &Value, ttl_s: u64, now: Timestamp) -> Timestamp {
@@ -414,7 +414,8 @@ impl Caller<'_> {
 
 /// Answers an acquire of a lease someone else holds, or that is free but promised to the head
 /// of the queue: busy, after putting the caller in the queue by its [`rank`] and whether it only
-/// pushes, or nowhere when `queue` is `None`. A new waiter takes a feed position; a waiter retrying only refreshes its time.
+/// pushes, or nowhere when `queue` is `None`. A new waiter takes a feed position; a waiter
+/// retrying only refreshes its time.
 fn wait(
     conn: &Connection,
     current: &Lease,

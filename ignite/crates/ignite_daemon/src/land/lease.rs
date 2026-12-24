@@ -374,8 +374,9 @@ impl super::Landing {
 
     /// Takes the integration branch's lease, waiting while another landing holds it. The hub
     /// gives a free lease to the landings that only push before those that want a turn, and among
-    /// each to the one that has lost the most passes; this one has lost `lost`. The hub tells the landings that wait whether it is held for a turn. A holder
-    /// that died is waited out: its lease expires within [`LEASE_TTL_S`] seconds.
+    /// each to the one that has lost the most passes; this one has lost `lost`. The hub tells the
+    /// landings that wait whether it is held for a turn. A holder that died is waited out: its
+    /// lease expires within [`LEASE_TTL_S`] seconds.
     ///
     /// While it waits, the landing may give its tree to another one (see [`Kept::give_way`]).
     /// `None` when it did, wants its turn, and is next: it has left the queue, so that the

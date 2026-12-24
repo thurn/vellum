@@ -426,8 +426,8 @@ pub(super) fn is_build_input(file: &str, dir: &str) -> bool {
 }
 
 /// The reply to an express run that failed: exit code 2, the command and the end of its
-/// output, and how to run the same command in the ticket tree. `at_tip` says what the failed tests do at the tip, and `next` what to do instead of fixing them
-/// (see [`super::express_tip`]).
+/// output, and how to run the same command in the ticket tree. `at_tip` says what the failed
+/// tests do at the tip, and `next` what to do instead of fixing them (see [`super::express_tip`]).
 pub(super) fn failed_express(
     dir: &str,
     run: &ExpressRun,

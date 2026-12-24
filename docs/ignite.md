@@ -3742,8 +3742,8 @@ about every two minutes.
   landing renews the lease. A cloud session keeps the Ignite it started with. On
   December 23, 2026 the limit of 4 minutes reached `staging` at 7:33 PM Pacific,
   and four sessions with an older Ignite, whose turns lasted up to 15 minutes,
-  then held the lease for 516 to 653 seconds each. A landing whose turn the hub
-  ended finds that its lease is lost, and rechecks.
+  then held the lease in five turns of 516 to 883 seconds. A landing whose turn
+  the hub ended finds that its lease is lost, and rechecks.
 - Landings that wait for the lease queue for it at the hub. A free lease goes
   first to those that have passed their checks and only push, and then to those
   that want a turn. Among each it goes to the one that has lost the most passes,
@@ -3752,12 +3752,16 @@ about every two minutes.
   that waits for its turn has begun no checks yet. Until December 2026 a turn
   went first when its landing had lost more passes. On December 23 a change of
   three lines passed its checks at 8:58 PM Pacific and then waited 31 minutes
-  for the lease, 1,788 seconds of them for 12 turns of other landings. A tip
-  round's revert and a release train's writer go before every landing, and the
-  landing of an open `train-adaptation` ticket goes before every other landing,
-  because no train reaches `master` without it. A landing that waits for a turn
-  names that landing's ticket in what `ignite wait` prints, in its reply's
-  `pass` line and in a cloud session's pass comment.
+  for the lease, 1,788 seconds of them for 12 turns of other landings. A replay
+  of that evening's holds from 8 to 10 PM compared the two orders. With pushes
+  first, landings with no lost pass waited a median of 46 seconds instead of 619
+  and at most 578 instead of 1,141. Landings that waited to push lost 22 passes
+  instead of 25. Turns waited longer, at most 1,191 seconds instead of 692. A
+  tip round's revert and a release train's writer go before every landing, and
+  the landing of an open `train-adaptation` ticket goes before every other
+  landing, because no train reaches `master` without it. A landing that waits
+  for a turn names that landing's ticket in what `ignite wait` prints, in its
+  reply's `pass` line and in a cloud session's pass comment.
 - A push that finds the tip moved does not keep the lease as its turn while a
   landing that has lost more passes waits. The hub frees the lease for that one,
   and the push's landing rechecks without it.
