@@ -1,0 +1,1099 @@
+{
+ "Abzan Monument": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 1,
+        "shards": [
+         "White",
+         "Black",
+         "Green"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "count": 1,
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{1}{W}{B}{G}, {T}, Sacrifice this artifact: Create an X/X white Spirit creature token, where X is the greatest toughness among creatures you control. Activate only as a sorcery.",
+    "duration": null,
+    "effect": {
+     "colors": [
+      "White"
+     ],
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "enters_attacking": false,
+     "keywords": [],
+     "name": "Spirit",
+     "owner": {
+      "type": "Controller"
+     },
+     "power": {
+      "type": "Quantity",
+      "value": {
+       "qty": {
+        "filter": {
+         "controller": "You",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "function": "Max",
+        "property": "Toughness",
+        "type": "Aggregate"
+       },
+       "type": "Ref"
+      }
+     },
+     "tapped": false,
+     "toughness": {
+      "type": "Quantity",
+      "value": {
+       "qty": {
+        "filter": {
+         "controller": "You",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "function": "Max",
+        "property": "Toughness",
+        "type": "Aggregate"
+       },
+       "type": "Ref"
+      }
+     },
+     "type": "Token",
+     "types": [
+      "Creature",
+      "Spirit"
+     ]
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "artist": "Zara Alfonso",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "9",
+    "color_identity": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "mana_cost": "",
+      "name": "Spirit Token",
+      "oracle_text": "",
+      "power": "*",
+      "side": "front",
+      "toughness": "*",
+      "type_line": "Token Creature — Spirit"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Spirit Token",
+    "oracle_id": "e1bcaae8-7409-4af2-a3e3-f21510b51694",
+    "rarity": "common",
+    "scryfall_id": "8ea4fc2f-95a4-49d0-b06e-b88d19637737",
+    "set": "ttdm"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this artifact enters, search your library for a basic Plains, Swamp, or Forest card, reveal it, put it into your hand, then shuffle.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "filter": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [
+          {
+           "type": "HasSupertype",
+           "value": "Basic"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Land",
+          {
+           "Subtype": "Plains"
+          }
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [
+          {
+           "type": "HasSupertype",
+           "value": "Basic"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Land",
+          {
+           "Subtype": "Swamp"
+          }
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [
+          {
+           "type": "HasSupertype",
+           "value": "Basic"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Land",
+          {
+           "Subtype": "Forest"
+          }
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "reveal": true,
+      "type": "SearchLibrary"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Hand",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": "Library",
+       "owner_library": false,
+       "target": {
+        "type": "Any"
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "target": {
+         "type": "Controller"
+        },
+        "type": "Shuffle"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sorcery_speed": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Ancestral Blade": {
+  "abilities": [
+   {
+    "ability_tag": {
+     "type": "Equip"
+    },
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 1,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "Equip {1}",
+    "duration": null,
+    "effect": {
+     "selection": {
+      "at_resolution": {}
+     },
+     "target": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Attach"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "artist": "Greg Staples",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "6",
+    "color_identity": [
+     "W"
+    ],
+    "faces": [
+     {
+      "colors": [
+       "W"
+      ],
+      "mana_cost": "",
+      "name": "Soldier Token",
+      "oracle_text": "",
+      "power": "1",
+      "side": "front",
+      "toughness": "1",
+      "type_line": "Token Creature — Soldier"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Soldier Token",
+    "oracle_id": "eac25f12-6459-438c-a09e-93e23d2cf80d",
+    "rarity": "common",
+    "scryfall_id": "d093322e-a717-4e2d-8199-fa560792bcf6",
+    "set": "tfdn"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this Equipment enters, create a 1/1 white Soldier creature token, then attach this Equipment to it.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "White"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Soldier",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Soldier"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "selection": {
+        "at_resolution": {}
+       },
+       "target": {
+        "type": "LastCreated"
+       },
+       "type": "Attach"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Auriok Windwalker": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "type": "Tap"
+    },
+    "description": "{T}: Attach target Equipment you control to target creature you control.",
+    "duration": null,
+    "effect": {
+     "attachment": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Equipment"
+       }
+      ]
+     },
+     "target": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Attach"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ]
+ },
+ "Charmed Clothier": {
+  "records": [
+   {
+    "artist": "Rovina Cai",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "16",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Royal",
+      "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has ward {1}. (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {1}.)",
+      "side": "front",
+      "type_line": "Token Enchantment — Aura Role"
+     },
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Young Hero",
+      "oracle_text": "Enchant creature\nEnchanted creature has \"Whenever this creature attacks, if its toughness is 3 or less, put a +1/+1 counter on it.\"",
+      "side": "front",
+      "type_line": "Token Enchantment — Aura Role"
+     }
+    ],
+    "keywords": [
+     "Enchant"
+    ],
+    "layout": "flip",
+    "name": "Royal // Young Hero",
+    "oracle_id": "48b92b4d-ba82-4ea4-a48b-3d2813350260",
+    "rarity": "common",
+    "scryfall_id": "cff8ef48-2988-4d21-837e-01f1459e07c5",
+    "set": "twoe"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When this creature enters, create a Royal Role token attached to another target creature you control.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "attach_to": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Royal Role",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Enchantment",
+       "Aura",
+       "Role"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "David and Carol Marcus, Creators": {
+  "records": [
+   {
+    "artist": "David Frasheski",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "27",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "New Planet",
+      "oracle_text": "{T}: Add one mana of any color.",
+      "side": "front",
+      "type_line": "Token Land — Planet"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "New Planet",
+    "oracle_id": "d01f45d8-36ae-49c4-9f1c-ba9bce6da2bc",
+    "rarity": "common",
+    "scryfall_id": "21d855f7-fd5c-4eb4-b997-a905849806b9",
+    "set": "ttrk"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When David and Carol Marcus enter, create a tapped Planet land token named New Planet with \"{T}: Add one mana of any color.\"",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "New Planet",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": null,
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "definition": {
+           "condition": null,
+           "cost": {
+            "type": "Tap"
+           },
+           "description": "{T}: Add one mana of any color.",
+           "duration": null,
+           "effect": {
+            "produced": {
+             "color_options": [
+              "White",
+              "Blue",
+              "Black",
+              "Red",
+              "Green"
+             ],
+             "count": {
+              "type": "Fixed",
+              "value": 1
+             },
+             "type": "AnyOneColor"
+            },
+            "type": "Mana"
+           },
+           "forward_result": false,
+           "kind": "Activated",
+           "optional": false,
+           "optional_targeting": false,
+           "sorcery_speed": false,
+           "sub_ability": null,
+           "target_prompt": null
+          },
+          "type": "GrantAbility"
+         }
+        ]
+       }
+      ],
+      "tapped": true,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Land",
+       "Planet"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Gemini Engine": {
+  "records": [
+   {
+    "artist": "Magali Villeneuve",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "42",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Construct Token",
+      "oracle_text": "",
+      "power": "*",
+      "side": "front",
+      "toughness": "*",
+      "type_line": "Token Artifact Creature — Construct"
+     }
+    ],
+    "keywords": [],
+    "layout": "token",
+    "name": "Construct Token",
+    "oracle_id": "63ff850d-df4a-4903-95cb-cc04dfacc3f1",
+    "rarity": "common",
+    "scryfall_id": "0f3954f9-776d-4a8d-a032-724c4eae0e13",
+    "set": "tcmm"
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever this creature attacks, create a colorless Construct artifact creature token named Twin that's attacking. Its power is equal to this creature's power and its toughness is equal to this creature's toughness. Sacrifice the token at end of combat.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": true,
+      "keywords": [],
+      "name": "Twin",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Quantity",
+       "value": {
+        "qty": {
+         "scope": {
+          "type": "Source"
+         },
+         "type": "Power"
+        },
+        "type": "Ref"
+       }
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Quantity",
+       "value": {
+        "qty": {
+         "scope": {
+          "type": "Source"
+         },
+         "type": "Toughness"
+        },
+        "type": "Ref"
+       }
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Creature",
+       "Construct"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "condition": {
+        "phase": "EndCombat",
+        "type": "AtNextPhase"
+       },
+       "effect": {
+        "condition": null,
+        "cost": null,
+        "description": null,
+        "duration": null,
+        "effect": {
+         "count": {
+          "type": "Fixed",
+          "value": 1
+         },
+         "target": {
+          "type": "LastCreated"
+         },
+         "type": "Sacrifice"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sorcery_speed": false,
+        "sub_ability": null,
+        "target_prompt": null
+       },
+       "type": "CreateDelayedTrigger",
+       "uses_tracked_set": false
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sorcery_speed": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Monstrous Rage": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Target creature gets +2/+0 until end of turn. Create a Monster Role token attached to it.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "power": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 0
+     },
+     "type": "Pump"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "attach_to": {
+       "type": "ParentTarget"
+      },
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Monster Role",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Enchantment",
+       "Aura",
+       "Role"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "records": [
+   {
+    "artist": "Rovina Cai",
+    "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+    "collector_number": "15",
+    "color_identity": [],
+    "faces": [
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Monster",
+      "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has trample.",
+      "side": "front",
+      "type_line": "Token Enchantment — Aura Role"
+     },
+     {
+      "colors": [],
+      "mana_cost": "",
+      "name": "Sorcerer",
+      "oracle_text": "Enchant creature\nEnchanted creature gets +1/+1 and has \"Whenever this creature attacks, scry 1.\"",
+      "side": "front",
+      "type_line": "Token Enchantment — Aura Role"
+     }
+    ],
+    "keywords": [
+     "Enchant",
+     "Scry"
+    ],
+    "layout": "flip",
+    "name": "Monster // Sorcerer",
+    "oracle_id": "ed95e696-3e4d-4b2b-9327-46fc2604652c",
+    "rarity": "common",
+    "scryfall_id": "6b8a810b-8538-41c3-a792-dbd1a1845faa",
+    "set": "twoe"
+   }
+  ]
+ },
+ "Ronin Warclub": {
+  "abilities": [
+   {
+    "ability_tag": {
+     "type": "Equip"
+    },
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 5,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "Equip {5}",
+    "duration": null,
+    "effect": {
+     "selection": {
+      "at_resolution": {}
+     },
+     "target": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Attach"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sorcery_speed": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a creature you control enters, attach this Equipment to that creature.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "selection": {
+       "at_resolution": {}
+      },
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "Attach"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sorcery_speed": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
