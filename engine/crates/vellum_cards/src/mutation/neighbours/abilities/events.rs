@@ -15,6 +15,7 @@ fn damage_event(event: TriggerEvent) -> TriggerEvent {
         dealing,
         to,
         at_least,
+        exactly_toughness,
     } = event
     else {
         return event;
@@ -24,6 +25,16 @@ fn damage_event(event: TriggerEvent) -> TriggerEvent {
             dealing,
             to,
             at_least: Some(n + 1),
+            exactly_toughness,
+        };
+    }
+    // Any amount of the same damage.
+    if exactly_toughness {
+        return TriggerEvent::DealsDamage {
+            dealing,
+            to,
+            at_least,
+            exactly_toughness: false,
         };
     }
     match (dealing, to) {

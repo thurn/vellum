@@ -109,6 +109,12 @@ impl Ctx {
             let whose = self.possessive(player);
             return format!("that many cards from the top of {whose} library");
         }
+        // "Cards equal to its mana value from the top of target player's library".
+        if let Amount::ManaValue(Objects::TriggeredOn) = count {
+            let amount = self.amount(count);
+            let whose = self.possessive(player);
+            return format!("cards equal to {amount} from the top of {whose} library");
+        }
         // "Look at twice X cards from the top of your library".
         if let Amount::Times(2, &Amount::X) = count {
             let whose = self.possessive(player);
@@ -175,4 +181,24 @@ impl Ctx {
         let whose = self.possessive(player);
         format!("the top {cards} of {whose} library")
     }
+}
+
+/// Adds to `clauses`, the first of which says that a player may cast or play a card (`several`
+/// cards), that mana of any type can be spent on it: "until your next end step, you may play
+/// those cards, and mana of any type can be spent to cast those spells".
+pub(super) fn spend_any_mana(clauses: &mut Vec<String>, several: bool) {
+    let until = " until your next end step";
+    if several && let Some(cast) = clauses[0].strip_suffix(until) {
+        clauses[0] = format!(
+            "{}, {cast}, and mana of any type can be spent to cast those spells",
+            until.trim_start()
+        );
+        return;
+    }
+    let spells = if several {
+        "spells this way"
+    } else {
+        "that spell"
+    };
+    clauses.push(format!("mana of any type can be spent to cast {spells}"));
 }

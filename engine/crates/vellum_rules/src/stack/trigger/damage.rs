@@ -95,6 +95,7 @@ pub(super) fn source_side<L: Layout>(
         (Toward::Permanent, Recipient::Permanent(object)) => {
             let TriggerEvent::DealsDamage {
                 to: DealtTo::Permanent(filter),
+                exactly_toughness,
                 ..
             } = event
             else {
@@ -104,6 +105,7 @@ pub(super) fn source_side<L: Layout>(
                 .matches_source(source, &words)
                 .then(|| damaged_permanent(subject, filter, object, &words))
                 .flatten()
+                .filter(|_| !exactly_toughness || equals_toughness(s, object, amount))
                 .map(|player| TriggerInfo::new(Some(object), player, amount))
         }
         (
@@ -112,6 +114,21 @@ pub(super) fn source_side<L: Layout>(
         )
         | (Toward::Player, Recipient::Permanent(_)) => None,
     }
+}
+
+/// Whether the `amount` dealt to the permanent `object` is its toughness, "damage equal to that
+/// creature's toughness" ([`vellum_card::Trigger::deals_damage_equal_to_toughness`]). It is
+/// matched as the damage is dealt, before a source with wither or infect puts its counters
+/// (see [CR 120.4b]): "Abilities that trigger when damage is dealt trigger now and wait to be put on
+/// the stack." Noncombat damage to or from a stack of tokens is one token's amount.
+///
+/// [CR 120.4b]: https://yawgatog.com/resources/magic-rules/#R1204b
+#[cold]
+#[inline(never)]
+fn equals_toughness<L: Layout>(s: &State<L>, object: ObjectRef<L>, amount: L::Count) -> bool {
+    use vellum_kernel::UnsignedNumber as _;
+    let toughness = s.derived(object.slot).toughness.to_i64();
+    u64::try_from(toughness).is_ok_and(|toughness| toughness == amount.to_u64())
 }
 
 /// The controller of a permanent dealt damage that the trigger's filter accepts, read for the

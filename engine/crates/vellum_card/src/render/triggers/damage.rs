@@ -16,6 +16,7 @@ impl Ctx {
             dealing,
             to,
             at_least: least,
+            exactly_toughness,
         } = trigger.event
         else {
             unreachable!("only a trigger on dealing damage is rendered here");
@@ -35,7 +36,12 @@ impl Ctx {
         } else {
             ""
         };
-        format!("{named}{deals}{duration}")
+        let equal = if exactly_toughness {
+            format!(" equal to {}'s toughness", damaged(to))
+        } else {
+            String::new()
+        };
+        format!("{named}{deals}{equal}{duration}")
     }
 
     /// What the source does: "deals damage", "deals combat damage to a player", "deals damage

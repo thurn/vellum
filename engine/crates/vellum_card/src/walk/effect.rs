@@ -181,6 +181,7 @@ impl Effect {
                 | Effect::OnStack(_)
                 | Effect::EndTurn
                 | Effect::AdditionalStep(_)
+                | Effect::AdditionalStepPhases(..)
                 | Effect::AdditionalPhases { .. }
                 | Effect::ExtraTurn(..) => {}
             }
@@ -360,6 +361,7 @@ impl Effect {
             | Effect::OnStack(_)
             | Effect::EndTurn
             | Effect::AdditionalStep(_)
+            | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. }
             | Effect::ExtraTurn(..) => None,
         }
@@ -459,6 +461,13 @@ impl Effect {
                     && let Some(condition) = terms.only_if
                 {
                     condition.walk(visit);
+                }
+                if let Effect::ReplaceDamage {
+                    rewrite: crate::Rewrite::PlusAmount(amount),
+                    ..
+                } = self
+                {
+                    amount.walk(visit);
                 }
                 if let Some(restriction) = self.restricted_mana() {
                     restriction.walk(visit);

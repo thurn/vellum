@@ -31,7 +31,7 @@ pub(crate) mod lasting;
 mod modifiers;
 mod prevented;
 
-pub(crate) use modifiers::redirects;
+pub(crate) use modifiers::{accepts_source, redirects};
 pub(crate) use prevented::{Prevented, puts_counters};
 
 /// Damage proposed before it is dealt: the proposal that prevention and replacement effects
@@ -728,6 +728,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::OnStack(_)
         | Effect::EndTurn
         | Effect::AdditionalStep(_)
+        | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
         | Effect::ExtraTurn(..) => None,
     }

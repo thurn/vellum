@@ -503,12 +503,21 @@ impl<L: Layout> Run<'_, '_, L> {
                 continuous::change_mana_instruction(self, change, duration)?
             }
             Effect::ReplaceDamage {
-                matching, duration, ..
-            } => crate::replacement::damage::lasting::instruction(self, matching, duration)?,
+                matching,
+                rewrite,
+                duration,
+            } => {
+                crate::replacement::damage::lasting::instruction(self, matching, rewrite, duration)?
+            }
             Effect::ControlPlayer(players, span) => {
                 continuous::turns::control_player_instruction(self, players, span)?
             }
             Effect::AdditionalStep(step) => crate::turn::additional_step(self.game(), step)?,
+            Effect::AdditionalStepPhases(step, amount) => {
+                let count = self.scene().amount(*amount)?;
+                let player = self.resolution().entry.controller();
+                crate::turn::additional_step_phases(self.game(), player, step, count)?
+            }
             Effect::AdditionalPhases {
                 after,
                 phases,
@@ -557,7 +566,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 carrying,
                 object,
             } => delayed_triggers::instruction(self, ability, carrying, object)?,
-            Effect::GrantTrigger { ability } => delayed_triggers::grant(self, ability)?,
+            Effect::GrantTrigger { ability, player } => {
+                delayed_triggers::grant(self, ability, player)?
+            }
             Effect::Reflexive {
                 condition,
                 ability,

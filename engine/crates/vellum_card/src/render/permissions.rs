@@ -640,12 +640,7 @@ impl Ctx {
             clauses.push("each land played this way enters tapped".to_owned());
         }
         if terms.any_mana {
-            let spells = if several {
-                "spells this way"
-            } else {
-                "that spell"
-            };
-            clauses.push(format!("mana of any type can be spent to cast {spells}"));
+            super::top_cards::spend_any_mana(&mut clauses, several);
         }
         if terms.exiled_instead {
             let graveyard = self.possessive(player);

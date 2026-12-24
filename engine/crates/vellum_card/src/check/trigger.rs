@@ -5,7 +5,7 @@ use crate::continuous::Duration;
 use crate::effect::{Branches, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
-use crate::trigger::{DealtTo, Declared, Subject, TriggerEvent};
+use crate::trigger::{Dealing, DealtTo, Declared, Subject, TriggerEvent};
 
 use super::{Checked, Malformed};
 
@@ -32,17 +32,8 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     {
         return Err(Malformed::Acts);
     }
-    // The total of what a source deals at one time names no one recipient.
-    if let TriggerEvent::DealsDamage {
-        at_least: Some(n),
-        to,
-        ..
-    } = trigger.event
-        && (n == 0 || !matches!(to, DealtTo::Anything))
-    {
-        return Err(Malformed::NotYet(
-            "\"deals N or more damage\" to one kind of recipient, or of 0",
-        ));
+    if let Err(malformed) = measured_damage(trigger.event) {
+        return Err(malformed);
     }
     // `vellum_rules`' matcher of delayed triggers reads the name of the event's object, which is
     // the trigger's subject only where the event names no other object.
@@ -231,15 +222,66 @@ const fn offers_choice(effect: &Effect) -> bool {
     }
 }
 
+/// "Deals N or more damage" and "deals damage equal to that creature's toughness", of the damage
+/// the engine can measure so.
+const fn measured_damage(event: TriggerEvent) -> Checked {
+    // The total of what a source deals at one time names no one recipient.
+    if let TriggerEvent::DealsDamage {
+        at_least: Some(n),
+        to,
+        ..
+    } = event
+        && (n == 0 || !matches!(to, DealtTo::Anything))
+    {
+        return Err(Malformed::NotYet(
+            "\"deals N or more damage\" to one kind of recipient, or of 0",
+        ));
+    }
+    // What a stack of tokens is dealt in combat is one amount for all of them, so only noncombat
+    // damage is compared with a toughness.
+    if let TriggerEvent::DealsDamage {
+        exactly_toughness: true,
+        dealing,
+        to,
+        at_least,
+    } = event
+        && !matches!(
+            (dealing, to, at_least),
+            (Dealing::Noncombat, DealtTo::Permanent(_), None)
+        )
+    {
+        return Err(Malformed::NotYet(
+            "damage equal to a toughness other than noncombat damage to a permanent",
+        ));
+    }
+    Ok(())
+}
+
 /// Whether `ability` of `face` is a delayed ability with a duration, which
 /// [`crate::Effect::GrantTrigger`] gives a player: one of the face's own, written with
-/// [`crate::Trigger::until`].
-pub(super) const fn granted(face: &crate::Face, ability: crate::AbilityIx) -> Checked {
+/// [`crate::Trigger::until`]. It is about a player the instruction names exactly when its
+/// trigger says "that player" (`about_a_player`), of damage dealt to a player: the matcher of
+/// delayed triggers compares no other event's player.
+pub(super) const fn granted(
+    face: &crate::Face,
+    ability: crate::AbilityIx,
+    about_a_player: bool,
+) -> Checked {
     if ability.index() < face.abilities.len()
         && matches!(
             face.abilities[ability.index()].trigger(),
             Some(t) if t.delayed
                 && t.until.is_some()
+                && about_a_player == matches!(t.whose, crate::Players::ThatPlayer)
+                && (!about_a_player
+                    || matches!(
+                        t.event,
+                        TriggerEvent::DealsDamage {
+                            to: DealtTo::Player,
+                            at_least: None,
+                            ..
+                        }
+                    ))
                 // Nothing is remembered for it to watch: `Effect::Delay` does that.
                 && !matches!(t.subject, Subject::Carried(_))
                 && !matches!(

@@ -429,6 +429,9 @@ impl<L: Layout> Scene<'_, L> {
                     |known| known.copiable.map_or(0, |c| count(c.subtypes(self.t))),
                 )
             }
+            Amount::ManaValue(Objects::TriggeredOn) if self.triggered_on().is_none() => {
+                self.departed_triggered_on_mana_value()
+            }
             Amount::ManaValue(objects) => self.total(
                 objects,
                 |scene, slot| i64::try_from(scene.s.mana_value(scene.t, slot)).unwrap_or(i64::MAX),
@@ -509,6 +512,26 @@ impl<L: Layout> Scene<'_, L> {
         self.s
             .last_known(object)
             .map_or(0, |row| color_count(row.derived.colors))
+    }
+
+    /// The mana value of the object the ability triggered on, which has left its zone, as it last
+    /// existed: a spell from the row kept as it left the stack, with the X it was cast for, a
+    /// permanent from its last-known row, and zero with neither ([CR 608.2h]): "if it's no longer
+    /// in that zone ... the effect uses the object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    fn departed_triggered_on_mana_value(&self) -> i64 {
+        let Some(object) = self.subject.info.object else {
+            return 0;
+        };
+        if let Some(spell) = self.s.departed_spell(object) {
+            return i64::try_from(vellum_kernel::query::spell_mana_value(self.t, &spell.entry))
+                .unwrap_or(i64::MAX);
+        }
+        self.departed_triggered_on_row()
+            .map_or(0, |row| known_mana_value(self.t, row))
     }
 
     /// The mana spent to cast the spell the ability triggered on, which has left the stack,

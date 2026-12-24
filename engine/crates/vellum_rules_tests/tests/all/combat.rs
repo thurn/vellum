@@ -920,4 +920,5 @@ mod group_picks;
 mod keywords;
 mod prevention;
 mod requirements;
+mod stacked_damage;
 mod stacks;

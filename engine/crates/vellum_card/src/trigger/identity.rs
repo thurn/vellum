@@ -21,10 +21,11 @@ impl PartialEq for TriggerEvent {
                 dealing,
                 to,
                 at_least,
+                exactly_toughness,
             } => matches!(
                 other,
-                TriggerEvent::DealsDamage { dealing: d, to: t, at_least: n }
-                    if dealing == d && to == t && at_least == n
+                TriggerEvent::DealsDamage { dealing: d, to: t, at_least: n, exactly_toughness: e }
+                    if dealing == d && to == t && at_least == n && exactly_toughness == e
             ),
             TriggerEvent::Draws(a) => matches!(other, TriggerEvent::Draws(b) if a == b),
             TriggerEvent::EntersFrom(a) => matches!(other, TriggerEvent::EntersFrom(b) if a == b),
@@ -147,7 +148,8 @@ impl std::hash::Hash for TriggerEvent {
                 dealing,
                 to,
                 at_least,
-            } => (dealing, to, at_least).hash(h),
+                exactly_toughness,
+            } => (dealing, to, at_least, exactly_toughness).hash(h),
             TriggerEvent::ClassLevel(level) => level.hash(h),
             TriggerEvent::AbilityTriggers { cause } => cause.hash(h),
             TriggerEvent::PlayerAttacks(declared) | TriggerEvent::AttacksWith(declared) => {

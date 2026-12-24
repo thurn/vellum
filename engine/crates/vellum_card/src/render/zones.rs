@@ -131,7 +131,16 @@ impl Ctx {
     /// Exile objects. A combat damage trigger's controller exiles from the damaged player's
     /// library. A group instruction such as "each player exiles" states the actors.
     pub(super) fn exile_clauses(&mut self, objects: Objects) -> Vec<String> {
-        let clause = if let Objects::LibraryTop { players, .. } = objects
+        // "Exile cards equal to its mana value from the top of target player's library."
+        let clause = if let Objects::LibraryTop {
+            count: Amount::ManaValue(Objects::TriggeredOn),
+            ..
+        } = objects
+        {
+            let cards = self.objects(objects);
+            self.plural = true;
+            format!("exile {cards}")
+        } else if let Objects::LibraryTop { players, .. } = objects
             && (self.group.is_some() || *players != Players::ThatPlayer)
         {
             let clause = self.clause(*players, ("exile", "exiles"), |c| c.objects(objects));

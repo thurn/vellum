@@ -494,6 +494,33 @@ pub(crate) fn additional_phases<L: Layout>(
     )
 }
 
+/// "You get [count] additional [step]s after this phase", said by a spell or ability `player`
+/// controls ([`State::insert_step_phases_after_current`]). It adds none to another player's turn
+/// (see CR 500.10a).
+#[cold]
+#[inline(never)]
+pub(crate) fn additional_step_phases<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    step: TurnStep,
+    count: L::Count,
+) -> Result<Instructed<L>, Full> {
+    use vellum_kernel::UnsignedNumber as _;
+    let steps = u16::try_from(count.to_u64()).map_err(|_| Full::here())?;
+    if steps == 0 || game.state.turn().active() != player {
+        return Ok(Instructed::NOTHING);
+    }
+    if !game.state.has_turn_plan() {
+        game.state.plan_from_current_step(game.table)?;
+    }
+    game.state.insert_step_phases_after_current(step, steps)?;
+    for _ in 0..steps {
+        game.sink
+            .note(Event::TurnPlanChanged(TurnChange::InsertStep(step)));
+    }
+    Instructed::of(Bitboard::EMPTY, steps.into())
+}
+
 /// Continues after a cleanup that needed no priority (see CR 514.3a).
 #[cold]
 #[inline(never)]

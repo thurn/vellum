@@ -13,11 +13,11 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
-use crate::state::State;
+use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types};
+use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types, Words};
 use vellum_kernel::Number as _;
 
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
@@ -120,17 +120,10 @@ fn accepts<L: Layout>(
         if p.source.slot != slot || !s.is_current(p.source) {
             return false;
         }
-    } else if matching.source != Filter::Any {
-        let row = (!s.is_current(p.source))
-            .then(|| s.last_known(p.source))
-            .flatten();
-        let accepted = match row {
-            Some(row) => departed_matches(s, t, matching.source, (p.source.slot, row), you, &words),
-            None => matching.source.matches(s, t, p.source.slot, you, &words),
-        };
-        if !accepted {
-            return false;
-        }
+    } else if matching.source != Filter::Any
+        && !accepts_source(s, t, matching.source, p.source, you, &words)
+    {
+        return false;
     }
     let Some(to) = matching.to else {
         return true;
@@ -155,6 +148,25 @@ fn accepts<L: Layout>(
             Recipient::Permanent(r),
         ) => s.is_current(r) && permanents(objects, r.slot),
         _ => false,
+    }
+}
+
+/// Whether `filter`, read for `you`, accepts `source` as a source of damage: as it last existed
+/// where it has left and a row says how ([`departed_matches`]), and otherwise where it is now.
+pub(crate) fn accepts_source<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    filter: Filter,
+    source: ObjectRef<L>,
+    you: Seat,
+    words: &Words,
+) -> bool {
+    let row = (!s.is_current(source))
+        .then(|| s.last_known(source))
+        .flatten();
+    match row {
+        Some(row) => departed_matches(s, t, filter, (source.slot, row), you, words),
+        None => filter.matches(s, t, source.slot, you, words),
     }
 }
 

@@ -81,6 +81,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::OnStack(_)
         | Effect::EndTurn
         | Effect::AdditionalStep(_)
+        | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
         | Effect::RestartGame { .. } => None,
         Effect::ForEachPlayer { .. }

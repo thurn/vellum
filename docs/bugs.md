@@ -24,6 +24,15 @@ was not found and fixed in the same session. Newest first.
   and the looks it calls take a `Run`) and
   `a_dig_takes_a_card_of_the_chosen_type`.
 
+- **A granted damage trigger counted a stack of tokens once.** In a game large
+  enough to keep identical tokens as one stack, "whenever a creature deals
+  combat damage to a player this turn" (The Clone Saga) triggered once for a
+  whole stack of attackers. `match_delayed` in
+  `vellum_rules/src/stack/trigger/delayed.rs` queued one ability for each damage
+  event, and a stack deals its damage in one. It now queues one for each token.
+  Guard: `an_ability_about_one_player_triggers_for_each_token_that_hits_them` in
+  `vellum_rules_tests/tests/all/combat/stacked_damage.rs`.
+
 - **Checking that a board makes no colorless mana took five seconds.** Where a
   player controls a mana ability that sacrifices or taps another permanent, the
   payment check of debug builds and fuzz games (`reference_outlets`) tries every

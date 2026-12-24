@@ -370,6 +370,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::OnStack(_)
         | Effect::EndTurn
         | Effect::AdditionalStep(_)
+        | Effect::AdditionalStepPhases(..)
         | Effect::AdditionalPhases { .. }
         | Effect::ExtraTurn(..)
         | Effect::Wish { .. } => (MAY, Bitboard::EMPTY),

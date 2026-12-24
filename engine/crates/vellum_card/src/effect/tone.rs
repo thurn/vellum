@@ -395,6 +395,7 @@ impl Effect {
             | Effect::OnStack(_)
             | Effect::EndTurn
             | Effect::AdditionalStep(_)
+            | Effect::AdditionalStepPhases(..)
             | Effect::AdditionalPhases { .. } => ToneAcc::None,
         }
     }

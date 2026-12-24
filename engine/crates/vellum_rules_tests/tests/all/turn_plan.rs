@@ -312,6 +312,45 @@ fn a_full_phase_insertion_can_retry_after_widening() {
     );
 }
 
+/// More upkeep steps than the small layout's plan has room for leave it unchanged, and fit after
+/// widening. Each is a phase of its own right after the current one (CR 500.10).
+#[test]
+fn upkeep_phases_that_overflow_the_plan_can_retry_after_widening() {
+    let t = table();
+    let mut s = State::new(&t, 1, Profile::EXACT).unwrap();
+    s.board().begin_at(3, Seat::P0, TurnStep::CombatDamage);
+    s.plan_from_current_step(&t).unwrap();
+    let before: Vec<_> = s.later_steps(t.format()).collect();
+    assert!(
+        !s.insert_step_phases_after_current(TurnStep::Upkeep, 0)
+            .unwrap()
+    );
+    assert!(
+        s.insert_step_phases_after_current(TurnStep::Upkeep, 30)
+            .is_err()
+    );
+    assert_eq!(s.later_steps(t.format()).collect::<Vec<_>>(), before);
+    let mut wide = s.widen();
+    assert!(
+        wide.insert_step_phases_after_current(TurnStep::Upkeep, 30)
+            .unwrap()
+    );
+    let after: Vec<_> = wide.later_steps(t.format()).map(|(step, _)| step).collect();
+    assert_eq!(after.len(), before.len() + 30);
+    assert_eq!(after[0], TurnStep::EndOfCombat);
+    assert!(after[1..31].iter().all(|&step| step == TurnStep::Upkeep));
+    assert_eq!(after[31], TurnStep::PostcombatMain);
+    let _step = wide.take_planned_step(&t).unwrap();
+    for _ in 0..30 {
+        assert_eq!(wide.planned_next_step(), Some((TurnStep::Upkeep, true)));
+        let _step = wide.take_planned_step(&t).unwrap();
+    }
+    assert_eq!(
+        wide.planned_next_step(),
+        Some((TurnStep::PostcombatMain, true))
+    );
+}
+
 #[test]
 fn an_ordinary_turn_distinguishes_repeated_cleanup_steps() {
     let t = super::table([super::LANDS; 2]);

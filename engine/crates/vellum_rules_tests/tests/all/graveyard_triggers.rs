@@ -169,6 +169,7 @@ static HERALD: CardDef = CardDef {
         abilities: &[
             Ability::triggered(&Trigger::ENTERS).effect(&Effect::GrantTrigger {
                 ability: AbilityIx::new(1),
+                player: None,
             }),
             Ability::triggered(
                 &Trigger::of(

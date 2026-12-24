@@ -680,6 +680,20 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::AdditionalStep(_) | Effect::RestartGame { .. } | Effect::EndTurn => {
             add(Kind::SequenceStep, turn::omission(effect), Effect::NOTHING);
         }
+        Effect::GrantTrigger {
+            ability,
+            player: Some(player),
+        } => {
+            for (name, player) in recipients(player) {
+                let player = Some(player);
+                add(
+                    Kind::EffectPlayers,
+                    name,
+                    Effect::GrantTrigger { ability, player },
+                );
+            }
+        }
+        Effect::AdditionalStepPhases(step, n) => phases::step_phases(step, *n, &mut add),
         Effect::AdditionalPhases { .. } => phases::neighbours(effect, &mut add),
         Effect::ExtraTurn(player, ability) => turn::extra_turn(player, ability, &mut add),
         Effect::ItBecomes(time) => turn::other_time(time, &mut add),
@@ -761,7 +775,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         | Effect::ChangeMana { .. }
         | Effect::GetEmblem { .. }
         // Its ability's neighbours are that ability's own.
-        | Effect::GrantTrigger { .. }
+        | Effect::GrantTrigger { player: None, .. }
         // Its choice and its counters have their own.
         | Effect::ForEachColor(_) => {}
     }

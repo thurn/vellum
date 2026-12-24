@@ -4,13 +4,12 @@
 //!
 //! Implements: none. The damage module applies them with the other replacements of damage.
 
-use vellum_card::{DamageMatch, Filter, Recipients, Rewrite, Words};
+use vellum_card::{DamageMatch, Filter, Players, Recipients, Rewrite, Words};
 
-use super::{Candidate, Change, Damage, Key, body_of, shown};
-use crate::filter::Evaluate;
+use super::{Candidate, Change, Damage, Key, accepts_source, body_of, shown};
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
+use crate::layout::{Layout, UnsignedNumber as _};
 use crate::replacement::event::Recipient;
 use crate::state::{Continuous, DamageEffect, DamageEffectAt, State};
 use crate::table::GameTable;
@@ -19,7 +18,9 @@ use crate::{bitboard::Bitboard, continuous};
 /// [`Effect::ReplaceDamage`](vellum_card::Effect::ReplaceDamage): starts the effect on each player
 /// the instruction names now. The permanents those players control are not fixed: whoever
 /// controls a permanent as it would be dealt damage is asked then, since the effect changes
-/// neither the characteristics nor the control of any object (see [CR 611.2c]).
+/// neither the characteristics nor the control of any object (see [CR 611.2c]). An effect on
+/// damage to any permanent or player is kept once, on the player who controls the spell or
+/// ability. An amount it adds is read now, and adding 0 starts nothing.
 ///
 /// [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c
 #[cold]
@@ -27,10 +28,24 @@ use crate::{bitboard::Bitboard, continuous};
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     matching: &'static DamageMatch,
+    rewrite: Rewrite,
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
-    let Some(Recipients::Players(players) | Recipients::Both(players, _)) = matching.to else {
-        return Ok(Outcome::NOTHING);
+    let players = match matching.to {
+        Some(Recipients::Players(players) | Recipients::Both(players, _)) => players,
+        None => Players::You,
+        Some(Recipients::Permanents(_) | Recipients::PlayersWho(..)) => {
+            return Ok(Outcome::NOTHING);
+        }
+    };
+    let plus = if let Rewrite::PlusAmount(amount) = rewrite {
+        let plus = run.scene().amount(*amount)?.to_u64();
+        if plus == 0 {
+            return Ok(Outcome::NOTHING);
+        }
+        u16::try_from(plus).map_err(|_| Full::here())?
+    } else {
+        0
     };
     let entry = &run.resolution().entry;
     let (controller, card) = (entry.controller(), entry.card());
@@ -45,6 +60,7 @@ pub(crate) fn instruction<L: Layout>(
             face,
             ability,
             part,
+            plus,
             controller,
             colors: resolution.words(game).color_changes(),
         };
@@ -81,6 +97,7 @@ pub(super) fn candidates<L: Layout>(
         let change = match rewrite {
             Rewrite::Multiply(n) => Change::Multiply(n),
             Rewrite::Plus(n) => Change::Plus(u32::from(n)),
+            Rewrite::PlusAmount(_) => Change::Plus(u32::from(at.effect.plus)),
             _ => continue,
         };
         if accepts(s, t, &at, matching, p) {
@@ -96,7 +113,8 @@ pub(super) fn candidates<L: Layout>(
 }
 
 /// Whether the effect applies to `p`: damage of its kind, from a source its filter accepts, to
-/// its player or, where it says so, to a permanent that player controls now.
+/// its player or, where it says so, to a permanent that player controls now, or to anything where
+/// it names no recipient.
 fn accepts<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -105,6 +123,7 @@ fn accepts<L: Layout>(
     p: &Damage<L>,
 ) -> bool {
     let to = match p.to {
+        _ if matching.to.is_none() => true,
         Recipient::Player(player) => player == at.player,
         Recipient::Permanent(r) => {
             matches!(matching.to, Some(Recipients::Both(..)))
@@ -115,6 +134,13 @@ fn accepts<L: Layout>(
     to && matching.combat.is_none_or(|combat| combat == p.combat)
         && (matching.source == Filter::Any || {
             let words = Words::of_color_changes(at.effect.colors);
-            (matching.source).matches(s, t, p.source.slot, at.effect.controller, &words)
+            accepts_source(
+                s,
+                t,
+                matching.source,
+                p.source,
+                at.effect.controller,
+                &words,
+            )
         })
 }

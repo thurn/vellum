@@ -732,7 +732,7 @@ impl Ctx {
             Effect::Delay {
                 ability, object, ..
             } => self.delay(ability, object, None),
-            Effect::GrantTrigger { ability } => self.grant_trigger(ability),
+            Effect::GrantTrigger { ability, player } => self.grant_trigger(ability, player),
             Effect::Reflexive {
                 condition,
                 ability,
@@ -767,6 +767,9 @@ impl Ctx {
                 })]
             }
             Effect::AdditionalStep(step) => super::phases::additional_step(step),
+            Effect::AdditionalStepPhases(step, amount) => {
+                vec![self.additional_step_phases(step, *amount)]
+            }
             Effect::AdditionalPhases { .. } => self.added_phases(effect),
             Effect::EndTurn | Effect::RestartGame { .. } => self.end_or_restart(effect),
             // The keyword line says the whole ability; this is its reminder's effect.

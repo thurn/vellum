@@ -27,7 +27,17 @@ pub const fn gain_harmonize(cards: Objects) -> Effect {
     }
 }
 
-/// [`Effect::PermitCast`]: "[player] may cast [cards] [duration]", on `terms`.
+/// [`Effect::PermitCast`]: "[player] may cast [cards] [duration]", on `terms`, which hold what it
+/// says of a spell cast this way.
+///
+/// It is a permission ([CR 601.3]): "A player can begin to cast a spell only if a rule or effect
+/// allows that player to cast it and no rule or effect prohibits that player from casting it."
+/// It is about each card where it is, so it ends when the card leaves that zone
+/// (see [CR 400.7]), which is the whole of "for as long as that card remains exiled"
+/// ([`Duration::Indefinite`]); "this turn" is [`Duration::EndOfTurn`].
+///
+/// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+/// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 pub const fn permit_cast(
     player: Players,
     cards: Objects,

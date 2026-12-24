@@ -23,6 +23,12 @@ pub struct DamageEffect {
     pub face: FaceIx,
     pub ability: Option<FaceAbility>,
     pub part: u8,
+    /// How much an instruction that adds an amount adds ([`vellum_card::Rewrite::PlusAmount`]),
+    /// as it was when the instruction resolved (see [CR 611.2d]): "the value of that variable
+    /// is determined only once, on resolution." 0 for any other.
+    ///
+    /// [CR 611.2d]: https://yawgatog.com/resources/magic-rules/#R6112d
+    pub plus: u16,
     pub controller: Seat,
     pub colors: ColorChanges,
 }
@@ -34,7 +40,8 @@ pub struct DamageEffectAt<L: Layout = Small> {
     pub source: L::Card,
     /// When it began: what tells it from another, as entries before it end.
     pub timestamp: u16,
-    /// The player it is about, "that player".
+    /// The player it is about, "that player", or the controller of the spell or ability for one
+    /// about damage to any permanent or player.
     pub player: Seat,
     pub effect: DamageEffect,
 }

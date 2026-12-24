@@ -3,8 +3,9 @@
 //!
 //! Implements: none. It matches events for the delayed triggers `stack::delayed_triggers` owns.
 
-use vellum_card::{ChosenKind, Filter, Subject, Trigger};
+use vellum_card::{ChosenKind, Filter, Players, Subject, Trigger};
 use vellum_kernel::Number as _;
+use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::listener::{AttackTrigger, ClassifiedTrigger};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
@@ -16,7 +17,7 @@ use super::{ability, fires};
 use crate::card::Words;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::{MatchedEvent, Reason};
+use crate::replacement::event::{MatchedEvent, Reason, Recipient};
 use crate::state::{DelayedTrigger, ObjectRef, PendingTrigger, State, TriggerInfo, Zone};
 use crate::table::GameTable;
 
@@ -40,7 +41,9 @@ use crate::table::GameTable;
 ///
 /// An ability on damage about a carried object, "whenever that creature deals combat damage
 /// this turn", matches only damage whose source is that object. A permanent that left the
-/// battlefield and returned is a new object, so it is not watched (see CR 400.7).
+/// battlefield and returned is a new object, so it is not watched (see CR 400.7). One about a
+/// carried player, "whenever a creature you control deals combat damage to that player this
+/// turn", matches only damage dealt to them, and is about the event's object and player.
 ///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
@@ -80,14 +83,16 @@ pub(super) fn match_delayed<L: Layout>(
             i += 1;
             continue;
         }
-        let Some(watched) = watching(trigger, d.info.object, e) else {
+        let Some(watched) = watching(trigger, d.info, e) else {
             i += 1;
             continue;
         };
+        let about_a_player = is_about_a_player(trigger);
         let trigger = &watched;
         let once = trigger.until.is_none();
-        // The number a trigger "with the chosen name" carries is the name, which `named` reads.
-        let carried = !trigger.chosen_name && d.info != TriggerInfo::default();
+        // The number a trigger "with the chosen name" carries is the name, which `named` reads,
+        // and the player one about "that player" carries is the one it watches.
+        let carried = !trigger.chosen_name && !about_a_player && d.info != TriggerInfo::default();
         let mut of = d.of;
         let mut fired = false;
         if let (
@@ -146,7 +151,22 @@ pub(super) fn match_delayed<L: Layout>(
         } else if let Some(info) = fires(s, t, trigger, &mut of, e, None)?
             && (!trigger.chosen_name || named(s, t, d.info.amount, info.object))
         {
-            let info = if carried { d.info } else { info };
+            let mut info = if carried { d.info } else { info };
+            // Each token of a stack that deals damage triggers it, with its own share.
+            let members = if let MatchedEvent::Damage { source, .. } = *e
+                && !once
+                && L::Multiplicity::SUPPORTED
+                && s.is_current(source)
+            {
+                s.multiplicity(source.slot)
+            } else {
+                1
+            };
+            if members > 1 && !carried {
+                info.amount = L::Count::try_from_u64((info.amount.to_u64() / members).max(1))
+                    .ok_or_else(Full::here)?;
+            }
+            let batch = L::Batch::of(members, false).unwrap_or_default();
             let times = if once { 1 } else { times(s, t, trigger, e) };
             fired = queue(
                 s,
@@ -155,7 +175,7 @@ pub(super) fn match_delayed<L: Layout>(
                     of,
                     info,
                     words: None,
-                    batch: Default::default(),
+                    batch,
                 },
                 times,
             )?;
@@ -176,19 +196,41 @@ fn of_another<L: Layout>(d: &DelayedTrigger<L>, trigger: &Trigger, e: &MatchedEv
         if matches!(trigger.subject, Subject::Carried(_)) && d.info.object != Some(object))
 }
 
+/// Whether a granted ability ([`vellum_card::Effect::GrantTrigger`]) is about the player it
+/// carries: its trigger names "that player", whom the definition check lets no other granted
+/// ability do.
+const fn is_about_a_player(trigger: &Trigger) -> bool {
+    trigger.until.is_some() && matches!(trigger.whose, Players::ThatPlayer)
+}
+
 /// `trigger` as it is matched against `e`, or `None` if `e` is damage from another source than
-/// the `object` the ability carries, as "whenever that creature deals combat damage this turn"
+/// the object the ability carries, as "whenever that creature deals combat damage this turn"
 /// watches one creature. No subject filter reads a carried object, so once the source is that
-/// object the trigger accepts any subject.
+/// object the trigger accepts any subject. It is `None` too if `e` is damage dealt to anything
+/// but the player an ability is about ([`is_about_a_player`]); once it is dealt to that player,
+/// the trigger accepts any player.
 fn watching<L: Layout>(
     trigger: &Trigger,
-    object: Option<ObjectRef<L>>,
+    carried: TriggerInfo<L>,
     e: &MatchedEvent<L>,
 ) -> Option<Trigger> {
+    if is_about_a_player(trigger) {
+        let &MatchedEvent::Damage {
+            to: Recipient::Player(player),
+            ..
+        } = e
+        else {
+            return None;
+        };
+        return (player == carried.player()).then_some(Trigger {
+            whose: Players::EachPlayer,
+            ..*trigger
+        });
+    }
     let (Subject::Carried(_), &MatchedEvent::Damage { source, .. }) = (trigger.subject, e) else {
         return Some(*trigger);
     };
-    (object == Some(source)).then_some(Trigger {
+    (carried.object == Some(source)).then_some(Trigger {
         subject: Subject::A(Filter::Any),
         ..*trigger
     })

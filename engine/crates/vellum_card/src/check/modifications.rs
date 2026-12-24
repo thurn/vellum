@@ -5,7 +5,8 @@ use super::{Checked, LayerSpec, Malformed, Scope, both};
 use crate::HandSize;
 use crate::Keywords;
 use crate::continuous::{
-    BlockedBy, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
+    BlockedBy, Duration, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost,
+    When,
 };
 use crate::effect::Comparison;
 use crate::effect::{Objects, Players, Recipients};
@@ -439,9 +440,47 @@ impl Scope<'_> {
     }
 }
 
+impl Scope<'_> {
+    /// An [`Effect::ReplaceDamage`]: more damage to that player ([`about_that_player`]) or to any
+    /// permanent or player, until an end that no object bounds.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other rewrite changes something else than how much damage is dealt"
+    )]
+    pub(super) const fn lasting_damage(
+        self,
+        matching: &crate::DamageMatch,
+        rewrite: &crate::Rewrite,
+        duration: Duration,
+    ) -> Checked {
+        if !matches!(
+            duration,
+            Duration::EndOfTurn
+                | Duration::UntilYourNextTurn
+                | Duration::UntilYourNextEndStep
+                | Duration::EndOfYourNextTurn
+                | Duration::Indefinite
+        ) {
+            return Err(Malformed::WhileSource);
+        }
+        if matching.to.is_some() && !about_that_player(matching) {
+            return Err(Malformed::NotYet(
+                "a lasting change of damage to anything but that player, or any permanent or player",
+            ));
+        }
+        match rewrite {
+            crate::Rewrite::Multiply(2..) | crate::Rewrite::Plus(1..) => Ok(()),
+            crate::Rewrite::PlusAmount(amount) => self.amount(amount),
+            _ => Err(Malformed::NotYet(
+                "a lasting change of damage other than more damage",
+            )),
+        }
+    }
+}
+
 /// Whether `matching` is of damage to "that player", or to them "or a permanent that player
-/// controls", which is all the engine keeps of an [`Effect::ReplaceDamage`].
-pub(super) const fn about_that_player(matching: &crate::DamageMatch) -> bool {
+/// controls".
+const fn about_that_player(matching: &crate::DamageMatch) -> bool {
     matches!(
         matching.to,
         Some(

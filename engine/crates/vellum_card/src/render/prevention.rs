@@ -347,12 +347,21 @@ impl Ctx {
         rewrite: Rewrite,
         duration: Duration,
     ) -> String {
-        let prefix = self.duration_prefix(duration);
-        let clause = match rewrite {
-            Rewrite::Multiply(n) => self.replaced_damage(*matching, Dealt::Times(n)),
-            Rewrite::Plus(n) => self.replaced_damage(*matching, Dealt::Plus(n)),
-            _ => String::new(),
+        let dealt = match rewrite {
+            Rewrite::Multiply(n) => Dealt::Times(n),
+            Rewrite::Plus(n) => Dealt::Plus(n),
+            Rewrite::PlusAmount(amount) => Dealt::PlusAmount(*amount),
+            _ => return String::new(),
         };
+        let clause = self.replaced_damage(*matching, dealt);
+        // "If a source you control would deal noncombat damage to a permanent or player this
+        // turn, it deals that much damage plus X instead."
+        if matching.to.is_none() && duration == Duration::EndOfTurn {
+            return clause
+                .replacen(", it deals", " this turn, it deals", 1)
+                .replacen(" to that permanent or player instead", " instead", 1);
+        }
+        let prefix = self.duration_prefix(duration);
         format!("{prefix}{clause}")
     }
 }
@@ -429,6 +438,7 @@ impl Ctx {
         let dealt = match dealt {
             // Said above.
             Dealt::AtLeast(_) => String::new(),
+            Dealt::PlusAmount(Amount::X) => "that much damage plus X".to_owned(),
             Dealt::PlusAmount(amount) => format!(
                 "that much damage plus an amount of damage equal to {}",
                 self.amount(amount)

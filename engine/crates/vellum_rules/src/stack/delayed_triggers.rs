@@ -147,6 +147,9 @@ pub(crate) fn instruction<L: Layout>(
 /// the number of the name this resolution chose, which the matcher compares and no later
 /// choice changes.
 ///
+/// An ability about `player` ([`vellum_card::effect::build::grant_trigger_about`]) carries that
+/// player, fixed now. An illegal target names no player, so nothing is created (see CR 608.2b).
+///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 /// [`Trigger::with_the_chosen_name`]: vellum_card::Trigger::with_the_chosen_name
 #[cold]
@@ -154,7 +157,16 @@ pub(crate) fn instruction<L: Layout>(
 pub(crate) fn grant<L: Layout>(
     run: &mut Run<'_, '_, L>,
     ability: AbilityIx,
+    player: Option<Players>,
 ) -> Result<Outcome<L>, Full> {
+    if let Some(players) = player {
+        for seat in run.in_turn_order(players) {
+            let (game, resolution) = run.resolving();
+            let of = source(resolution, ability);
+            game.state.delay_trigger_about(of, seat)?;
+        }
+        return Ok(Outcome::NOTHING);
+    }
     let name = run.chosen_name_number();
     let (game, resolution) = run.resolving();
     let of = source(resolution, ability);
