@@ -158,7 +158,8 @@ pub enum Malformed {
     CastBefore,
     /// An [`Amount::Tally`](crate::Amount::Tally) the kernel does not keep: a tally kept as
     /// yes or no ([`crate::Tally::is_flag`]) used as a number, or compared with anything but 0
-    /// or 1, or of a span it is not kept for ([`crate::Tally::kept_for`]).
+    /// or 1, of a span it is not kept for ([`crate::Tally::kept_for`]), or
+    /// of the permanents a filter accepts, where the filter reads more than a permanent as it enters.
     Tally,
     /// [`Objects::TriggeredOn`] in an ability that is not triggered: no event was about anything.
     TriggeredOn,
@@ -544,7 +545,7 @@ impl Malformed {
                 "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), and `Amount::Carried` also in a damage, life-gain, \"whenever you attack\" or \"one or more\" counters-put trigger: name the object or the amount directly here"
             }
             Malformed::Tally => {
-                "this tally is kept as yes or no, so it can only be compared with 0 or 1 this turn (`Condition::Compare` with `AtLeast 1`, `MoreThan 0`, `Equal 0` or `LessThan 1`); only `Tally::SpellsCast` is kept for `Span::ThisGame`"
+                "this tally is kept as yes or no, so it can only be compared with 0 or 1 this turn (`Condition::Compare` with `AtLeast 1`, `MoreThan 0`, `Equal 0` or `LessThan 1`); only `Tally::SpellsCast` is kept for `Span::ThisGame`, and the filter of `Tally::EnteredMatching` reads only the permanent that entered and the players"
             }
             Malformed::CastBefore => {
                 "`Amount::SpellsCastBefore` works only in a \"when you cast this spell\" trigger (`TriggerEvent::Casts` with `Subject::This`): move the instruction there"

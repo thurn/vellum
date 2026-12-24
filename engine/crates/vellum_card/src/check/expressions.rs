@@ -183,6 +183,13 @@ impl Scope<'_> {
             | Amount::Speed(players)
             | Amount::StartingLife(players)
             | Amount::Party(players) => self.players(players),
+            // Each permanent is judged as it enters, when nothing resolves and no permanent reads
+            // the filter.
+            Amount::Tally(_, crate::Tally::EnteredMatching(filter), _)
+                if filter.needs_a_resolution() || filter.reads_source_power() =>
+            {
+                Err(Malformed::Tally)
+            }
             // A tally kept as yes or no is a number only inside a comparison with 0 or 1
             // ([`Scope::compared`]).
             Amount::Tally(players, tally, span) if tally.kept_for(*span) && !tally.is_flag() => {

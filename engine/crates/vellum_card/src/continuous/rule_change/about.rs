@@ -43,6 +43,9 @@ impl Governed {
             | Governed::StationsWith {
                 creatures: objects, ..
             }
+            | Governed::CrewsWith {
+                creatures: objects, ..
+            }
             | Governed::LegendRule(objects)
             | Governed::RemoveDamageInCleanup(objects) => Some(objects),
             Governed::CastSpells(_)

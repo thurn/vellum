@@ -158,12 +158,11 @@ impl RolloutPolicy {
                 _ => c.object().map(|slot| {
                     let o = obs.object(slot);
                     match d.prompt.purpose {
-                        // A crew's creatures, and the unblocked attacker a ninjutsu cost
-                        // returns to its owner's hand: the least valuable.
-                        // Counters a cost takes come off the least valuable too.
-                        Purpose::Crew | Purpose::Saddle | Purpose::RemoveCountersAmong => {
-                            -p.value(slot)
-                        }
+                        // Counters a cost takes come off the least valuable, as a crew's
+                        // creatures and the unblocked attacker a ninjutsu cost returns to its
+                        // owner's hand are the least valuable too.
+                        Purpose::RemoveCountersAmong => -p.value(slot),
+                        Purpose::Crew | Purpose::Saddle => p.crew_pick(slot),
                         Purpose::Station => p.station_pick(slot),
                         // "For each color": one picked for no color yet before any other, as
                         // Call the Spirit Dragons wins with five different Dragons.

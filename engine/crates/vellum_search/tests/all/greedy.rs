@@ -335,6 +335,25 @@ fn a_crew_cost_taps_the_least_valuable_creature() {
     assert_eq!(card, Some(TRINKET_MAGE));
 }
 
+/// A creature that crews as though its power were 2 greater is tapped before a creature of the
+/// same power worth no more, because it alone pays for crew 3.
+#[test]
+fn a_crew_cost_taps_a_pilot_that_counts_for_more() {
+    const CREW: Scenario = Scenario::new("crew")
+        .battlefield(
+            P0,
+            &[
+                names::GRIZZLY_BEARS,
+                names::CLOUDSPIRE_CAPTAIN,
+                names::GRIZZLY_BEARS,
+                names::IRONTREAD_CRUSHER,
+            ],
+        )
+        .actions(&[Action::activate(P0, names::IRONTREAD_CRUSHER, 0)]);
+    let (card, _) = answer_for(&CREW, Purpose::Crew);
+    assert_eq!(card, Some(names::CLOUDSPIRE_CAPTAIN));
+}
+
 /// The life a land asks so as to enter untapped is paid only from above 10 life, where any
 /// other "may" is taken.
 #[test]

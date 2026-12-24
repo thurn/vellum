@@ -1,6 +1,8 @@
 //! [`super::RuleChange::words`]'s phrases for the kinds of rule a card may change.
 
-use super::{Assigns, BlockedBy, Governed, HandSize, PlayerRules, RuleChange, SpellCost, When};
+use super::{
+    Assigns, BlockedBy, CrewPower, Governed, HandSize, PlayerRules, RuleChange, SpellCost, When,
+};
 use crate::characteristics::{Keywords, Types};
 use crate::filter::Filter;
 use crate::mana::ManaColor;
@@ -189,7 +191,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
-        | Governed::StationsWith { .. } => unreachable!("a combat rule"),
+        | Governed::StationsWith { .. }
+        | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
     }
 }
 
@@ -322,6 +325,14 @@ impl RuleChange {
             (Governed::StationsWith { .. }, _) => {
                 "with creatures that station permanents using their toughness".to_owned()
             }
+            (Governed::CrewsWith { by, .. }, _) => match by {
+                CrewPower::Plus(n) => format!(
+                    "with creatures that saddle and crew as though their power were {n} greater"
+                ),
+                CrewPower::Toughness => {
+                    "with creatures that saddle and crew using their toughness".to_owned()
+                }
+            },
             (Governed::BlockAnyNumber(_), _) => {
                 "with creatures that can block any number of creatures".to_owned()
             }

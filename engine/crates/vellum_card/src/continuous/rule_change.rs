@@ -17,6 +17,7 @@ mod another_cost;
 mod assigns;
 mod blocked_by;
 mod cause;
+mod crew_power;
 mod hand_size;
 mod named;
 mod spell_cost;
@@ -26,6 +27,7 @@ pub use ability_sources::AbilitySources;
 pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
 pub use cause::TriggerCause;
+pub use crew_power::CrewPower;
 pub use hand_size::HandSize;
 pub use named::Named;
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
@@ -506,6 +508,19 @@ pub enum Governed {
     ///
     /// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
     StationsWith { creatures: Objects, by: Assigns },
+    /// These creatures saddle Mounts and crew Vehicles with an amount other than their power, as
+    /// [`CrewPower`] says: "This creature saddles Mounts and crews Vehicles as though its power
+    /// were 2 greater." The other rules keep reading the creature's real power ([CR 609.4]):
+    /// "Some effects state that a player may do something 'as though' some condition were true or
+    /// a creature can do something 'as though' some condition were true. This applies only to the
+    /// stated effect." It counts toward the total that a crew or a saddle cost asks for
+    /// ([CR 702.122a], [CR 702.171a]) and doesn't change which creatures may be tapped. Made with
+    /// [`When::AsUsual`], for "you", of the creature with the ability ([`Objects::This`]).
+    ///
+    /// [CR 609.4]: https://yawgatog.com/resources/magic-rules/#R6094
+    /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
+    /// [CR 702.171a]: https://yawgatog.com/resources/magic-rules/#R702171a
+    CrewsWith { creatures: Objects, by: CrewPower },
     /// Attacking and blocking with these creatures, as Pacifism's "Enchanted creature can't
     /// attack or block." and Blind-Spot Giant's "This creature can't attack or block unless you
     /// control another Giant." say. It is a restriction on attacking ([CR 508.1c]): "The active

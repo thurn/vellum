@@ -2,6 +2,7 @@
 //! player the tally is kept for.
 
 use super::Comparison;
+use crate::filter::Filter;
 
 /// What a turn tally counts, for each player it is kept for: "the life you gained this turn"
 /// (Silversmote Ghoul), "no spells were cast last turn" (Afflicted Deserter), "you descended
@@ -71,6 +72,16 @@ pub enum Tally {
     /// dealt 6 or more combat damage this turn" (Sidequest: Play Blitzball) compares the most any
     /// player was dealt ([`crate::Amount::Most`]).
     CombatDamageTaken,
+    /// The permanents the filter accepts that entered the battlefield under the player's control,
+    /// tokens included, whether or not they are still there or the filter still accepts them:
+    /// Cloudspire Coordinator's "the number of Mounts and/or Vehicles that entered the
+    /// battlefield under your control this turn". Each is judged as it entered, for the player it
+    /// entered under the control of. One that left and returned counts again ([CR 400.7]): "An
+    /// object that moves from one zone to another becomes a new object with no memory of, or
+    /// relation to, its previous existence." Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    EnteredMatching(&'static Filter),
     /// Whether the player played a land or cast a spell from anywhere other than their hand:
     /// kept as yes or no. Spider-Man 2099's "if you've played a land or cast a spell this turn
     /// from anywhere other than your hand".
@@ -142,7 +153,10 @@ impl Tally {
     pub const fn kept_for(self, span: Span) -> bool {
         match span {
             Span::ThisTurn => true,
-            Span::LastTurn => !self.is_flag() && !matches!(self, Tally::ManaSpentOnSpells),
+            Span::LastTurn => {
+                !self.is_flag()
+                    && !matches!(self, Tally::ManaSpentOnSpells | Tally::EnteredMatching(_))
+            }
             Span::ThisGame => matches!(self, Tally::SpellsCast),
         }
     }

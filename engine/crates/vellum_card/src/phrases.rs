@@ -7,9 +7,9 @@ use crate::effect::build::{
 use crate::mana::Hybrid;
 use crate::{
     Ability, Amount, Assigns, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart,
-    Duration, Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost, Modification, Objects,
-    PlayerRules, Players, Prompt, Purpose, RuleChange, Span, SpecIx, Subtype, SubtypeWord,
-    Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
+    CrewPower, Duration, Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost,
+    Modification, Objects, PlayerRules, Players, Prompt, Purpose, RuleChange, Span, SpecIx,
+    Subtype, SubtypeWord, Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
 };
 
 /// The creature subtype and the printed 0/0 black Army token for an amass instruction.
@@ -396,6 +396,17 @@ pub const fn stations_with_toughness(creatures: Objects) -> RuleChange {
             creatures,
             by: Assigns::Toughness,
         },
+        when: When::AsUsual,
+    }
+}
+
+/// "[Creature] saddles Mounts and crews Vehicles as though its power were N greater." or "... using
+/// its toughness rather than its power.": the rule change of Cloudspire Captain and Interface Ace,
+/// for the player who controls the creature.
+pub const fn crews_with(creatures: Objects, by: CrewPower) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::CrewsWith { creatures, by },
         when: When::AsUsual,
     }
 }

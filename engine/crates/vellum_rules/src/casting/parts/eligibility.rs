@@ -4,6 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Chosen, CostAction, CostPart, Measure, Purpose, Words};
+use crate::continuous::rule_change::crew_power;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -109,12 +110,6 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
     }
 }
 
-/// A creature's power counted toward a total; less than 0 counts as 0.
-pub(super) fn power_of<L: Layout>(s: &State<L>, slot: L::Slot) -> u64 {
-    use vellum_kernel::Number as _;
-    s.derived(slot).power.to_i64().max(0).unsigned_abs()
-}
-
 /// Whether `player` has the objects to pay a part with
 /// ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)): "A player can't pay a
 /// cost without having the necessary resources to pay it fully." A part paid rather than
@@ -162,7 +157,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         Measure::TotalPower(n) => {
             s.sum_objects(
                 candidates_through(s, t, player, itself, action, chosen, words),
-                |slot| power_of(s, slot),
+                |slot| crew_power(s, t, slot),
             ) >= u64::from(n)
         }
         Measure::CardTypes(n) => super::totals::payable(

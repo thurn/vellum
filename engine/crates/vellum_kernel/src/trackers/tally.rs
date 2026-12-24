@@ -15,7 +15,7 @@ use crate::table::GameTable;
 
 impl Count {
     /// The count that keeps `tally`, or `None` for a tally kept as a flag
-    /// ([`TurnFlag::of_tally`]).
+    /// ([`TurnFlag::of_tally`]) or by its filter ([`State::entered_matching`]).
     #[inline]
     pub const fn of_tally(tally: Tally) -> Option<Count> {
         match tally {
@@ -39,7 +39,8 @@ impl Count {
             | Tally::NonlandsLeft
             | Tally::SpellsWarped
             | Tally::DealtDamage
-            | Tally::PlayedFromElsewhere => None,
+            | Tally::PlayedFromElsewhere
+            | Tally::EnteredMatching(_) => None,
         }
     }
 }
@@ -70,7 +71,8 @@ impl TurnFlag {
             | Tally::ArtifactsEntered
             | Tally::CombatDamageTaken
             | Tally::CardsLeftGraveyard
-            | Tally::CreaturesEntered => None,
+            | Tally::CreaturesEntered
+            | Tally::EnteredMatching(_) => None,
         }
     }
 }
@@ -79,6 +81,13 @@ impl<L: Layout> State<L> {
     /// `player`'s `tally` of `span`: the count kept for it, or 1 or 0 for a tally kept as a
     /// flag. Zero, in a game no card of which reads it.
     pub fn tallied(&self, t: &GameTable, tally: Tally, span: Span, player: Seat) -> i64 {
+        if let Tally::EnteredMatching(filter) = tally {
+            return if span == Span::ThisTurn {
+                self.entered_matching(t, filter, player).to_i64()
+            } else {
+                0
+            };
+        }
         match Count::of_tally(tally) {
             Some(count) => self.counted(t, count, span, player).to_i64(),
             None => i64::from(self.tally_happened(t, tally, span, player)),

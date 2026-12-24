@@ -507,6 +507,7 @@ impl Generator<'_> {
         for opening in witness::expiry::openings(self.def)
             .into_iter()
             .chain(witness::standing::openings(self.def))
+            .chain(witness::crews::openings(self.def))
         {
             self.play_recipe(&opening);
         }

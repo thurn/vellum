@@ -42,6 +42,7 @@ pub(crate) use totals::{Total, options as total_options, payable as total_payabl
 mod decision;
 pub(super) use decision::decision;
 use decision::{after_delve, end_substitutes, next_substitute, pay_with};
+mod crew;
 mod eligibility;
 mod materials;
 mod mill;
@@ -56,7 +57,6 @@ mod removal;
 mod source;
 
 pub(in crate::casting) use eligibility::payable_through;
-use eligibility::power_of;
 pub(super) use eligibility::tap_beside_mana;
 pub(crate) use eligibility::{beside_source, candidates, candidates_through, payable, purpose};
 pub(crate) use materials::materials_payable;
@@ -660,25 +660,6 @@ fn ask_for_objects<L: Layout>(s: &mut State<L>, mut c: Casting<L>, index: u8, n:
     s.ask(Pending::Casting(c));
 }
 
-/// Taps one creature for a part measured in total power, as crewing or saddling does, and
-/// returns the power still needed. See CR 702.122b: "A creature 'crews a Vehicle' when it's
-/// tapped to pay the cost to activate a Vehicle's crew ability." The power left floors at 0
-/// once met.
-fn pay_with_power<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    action: CostAction,
-    slot: L::Slot,
-    left: u8,
-) -> Result<u8, Full> {
-    let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
-    let power = power_of(s, slot);
-    pay_with(s, t, sink, action, slot)?;
-    crate::stack::trigger::tapped_for_mount(s, t, slot)?;
-    Ok(left - u8::try_from(power.min(u64::from(left))).expect("bounded by the remaining cost"))
-}
-
 /// Applies an answer to [`CastStep::Objects`] for a part paid with objects.
 fn pay_with_object<L: Layout>(
     s: &mut State<L>,
@@ -763,7 +744,7 @@ fn pay_with_object<L: Layout>(
         }
         Measure::TotalPower(_) => {
             let slot = object.expect("an object to pay with");
-            paying.left = pay_with_power(s, t, sink, action, slot, paying.left)?;
+            paying.left = crew::pay_with_power(s, t, sink, action, slot, paying.left)?;
         }
         Measure::Count(_) | Measure::AtLeast(_) | Measure::UpTo(_) | Measure::ExactlyX => {
             // CR 601.2h: "The player pays the total cost." The cards stay where they are

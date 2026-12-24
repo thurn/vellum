@@ -376,3 +376,12 @@ fn has_face_down_ward(def: &CardDef) -> bool {
                 .any(|effect| effect.any(&cloaks))
     })
 }
+
+/// What a [`super::TableError::Unlisted`] names for a designation whose definition a game lacks.
+pub(super) const fn designation_name(designation: vellum_card::PlayerDesignation) -> &'static str {
+    match designation {
+        vellum_card::PlayerDesignation::Monarch => "the monarch",
+        vellum_card::PlayerDesignation::Initiative => "the initiative",
+        vellum_card::PlayerDesignation::CitysBlessing => "the city's blessing",
+    }
+}

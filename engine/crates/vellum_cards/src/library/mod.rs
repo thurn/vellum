@@ -71,6 +71,7 @@ pub mod multiplayer;
 pub mod one_object;
 pub mod paid;
 pub mod pawprints;
+pub mod pilots;
 pub mod references;
 pub mod replacement;
 pub mod resolving_choices;
@@ -185,6 +186,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     one_object::BY_CARD,
     paid::BY_CARD,
     pawprints::BY_CARD,
+    pilots::BY_CARD,
     references::BY_CARD,
     replacement::BY_CARD,
     resolving_choices::BY_CARD,

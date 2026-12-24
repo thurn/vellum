@@ -19,8 +19,8 @@ mod tokens;
 
 pub(in crate::derive) use late::late_mana_openings;
 
-pub(in crate::derive) use tokens::token_activation_openings;
 use tokens::{append_extra_token_product_openings, token_opening};
+pub(in crate::derive) use tokens::{make_token_beside, token_activation_openings};
 
 /// Only abilities available from this permanent can fund a battlefield opening.
 fn battlefield_mana(ability: &Ability) -> bool {

@@ -318,8 +318,8 @@ pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;
 pub use continuous::rule_change::stations_with_toughness;
 pub use continuous::rule_change::{
-    cant_gain_life, keeps_unspent_mana, protected_from_everything, protected_from_opponents,
-    stays_tapped_in_untap,
+    cant_gain_life, crew_power, keeps_unspent_mana, protected_from_everything,
+    protected_from_opponents, stays_tapped_in_untap,
 };
 pub use engine::{
     AdvanceUntil, Counts, Scratch, apply, apply_decided, concede, decision, interchangeable, next,

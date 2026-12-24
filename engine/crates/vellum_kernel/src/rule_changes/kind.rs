@@ -311,6 +311,11 @@ pub enum RuleKind {
     ///
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     CastFromGraveyard,
+    /// The creature with the ability saddles Mounts and crews Vehicles with an amount other than
+    /// its power (see [CR 702.122a]). Asked of each creature as a saddle or a crew cost counts it.
+    ///
+    /// [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a
+    CrewsWith,
 }
 
 impl RuleKind {
@@ -318,7 +323,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CastFromGraveyard as usize + 1;
+    pub(super) const COUNT: usize = Self::CrewsWith as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -451,6 +456,15 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::StationsWith)
             }
+            // "This creature saddles Mounts and crews Vehicles as though its power were 2 greater":
+            // its controller pays the cost, so the change is asked of the creature itself.
+            (
+                Governed::CrewsWith {
+                    creatures: Objects::This,
+                    ..
+                },
+                When::AsUsual,
+            ) => for_controller(RuleKind::CrewsWith),
             // "Untap this artifact during each other player's untap step": of the permanent itself
             // or of the permanents a filter accepts, read for its controller.
             (
@@ -671,7 +685,8 @@ impl RuleKind {
                 | Governed::SpendAsAnyColor(_)
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
-                | Governed::StationsWith { .. },
+                | Governed::StationsWith { .. }
+                | Governed::CrewsWith { .. },
                 _,
             ) => Err(Unchecked::Rule),
         }

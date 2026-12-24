@@ -121,6 +121,7 @@ impl Ctx {
                 return format!("the \"legend rule\" doesn't apply to {objects}");
             }
             Governed::StationsWith { creatures, by } => return self.stationing(creatures, by),
+            Governed::CrewsWith { creatures, by } => return self.crewing(creatures, by),
             // "Untap this artifact during each other player's untap step."
             Governed::UntapDuringUntapStepOf { objects, players } => {
                 let whose = if players == Players::EachOpponent {
@@ -473,7 +474,8 @@ impl Ctx {
             | Governed::SpendAsAnyColor(_)
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)
-            | Governed::StationsWith { .. } => unreachable!("a combat rule"),
+            | Governed::StationsWith { .. }
+            | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
         }
     }
 

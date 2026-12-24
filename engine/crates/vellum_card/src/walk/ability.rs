@@ -357,6 +357,9 @@ impl crate::RuleChange {
             | Governed::StationsWith {
                 creatures: objects, ..
             }
+            | Governed::CrewsWith {
+                creatures: objects, ..
+            }
             | Governed::BlockAnyNumber(objects)
             | Governed::Counter(objects)
             | Governed::MustBlock(objects)
