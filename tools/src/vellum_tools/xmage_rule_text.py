@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import re
+
 from typing import TYPE_CHECKING, cast
 
 from .mana_symbols import (
@@ -47,7 +49,9 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
         # XMage's selector matches the raw HTML ability word and printed cost.
         return f"<i>Channel</i> &mdash; {cost['mana']}, Discard this card"
     paragraphs = cards.paragraphs(cards.written_on(card, how))
-    if typecycling := typecycling_line(ability, cost, parts, paragraphs):
+    if typecycling := typecycling_line(
+        ability, cost, parts, paragraphs, cards.abilities(card)
+    ):
         return typecycling
     start = rule_start(ability, cost, parts)
     if start is None:
@@ -71,6 +75,7 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
             rest, _, effect = own[len(oracle) :].partition(": ")
             # XMage writes the card's reference to itself in a cost as "{this}".
             rest = SELF_REFERENCE.sub(" {this}", rest)
+            effect = re.sub(r"^[Tt]his \w+", "{this}", effect)
             effect = SELF_REFERENCE.split(effect, maxsplit=1)[0]
             name = cards.printed_name(cards.written_on(card, how))
             first = cut_card_name(effect, name).split()[:EFFECT_WORDS]
@@ -93,9 +98,17 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
             written.append(p[len(word) + len(" \u2014 ") :])
             if word != GRANTING_WORD:
                 text = f"<i>{word}</i> &mdash; {text}"
+    shared = len(written) > 1
+    if shared:
+        own = shared_start(ability, cards.abilities(card), written)
+        written = [own] if own is not None else []
     if len(written) != 1:
         return None
-    effect = SELF_REFERENCE.split(written[0][len(oracle) :], maxsplit=1)[0]
+    rest = written[0][len(oracle) :]
+    effect = SELF_REFERENCE.split(rest, maxsplit=1)[0]
+    if shared and not effect.strip() and SELF_REFERENCE.search(rest):
+        # "{B}: This creature gets +1/+1": XMage writes "{this}" for the reference.
+        effect = " {this}" + SELF_REFERENCE.split(rest, maxsplit=1)[1]
     # XMage's rule text keeps `{this}` or uses the full name where Oracle text names it.
     effect = cut_card_name(effect, cards.printed_name(cards.written_on(card, how)))
     return " ".join([text, *effect.split()[:EFFECT_WORDS]]).split(". ")[0]

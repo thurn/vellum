@@ -59,6 +59,7 @@ from .card_facts import (
 )
 from .forge_abilities import ability_selector as ability_selector, activate_step
 from .distribution import add_shares, replays_share
+from .oracle_tokens import token_script
 from .forge_casting import (
     cast_cost,
     casting_option,
@@ -178,7 +179,7 @@ def state_text(
             lines.append(f"p{seat}sideboard={printed}")
         permanents = []
         for permanent in cast(list[JsonObject], player["battlefield"]):
-            text = permanent_text(permanent, faces, store)
+            text = permanent_text(permanent, faces, store, cards.faces)
             text += melded(cards, cast(str, permanent["card"]))
             permanents.append(marker.mark(text, cast(str, permanent["card"])))
         lines.append(f"p{seat}battlefield={';'.join(permanents)}")
@@ -186,13 +187,19 @@ def state_text(
 
 
 def permanent_text(
-    permanent: JsonObject, faces: Mapping[str, Card], store: Path
+    permanent: JsonObject,
+    faces: Mapping[str, Card],
+    store: Path,
+    named: Iterable[str] = (),
 ) -> str:
     card = cast(str, permanent["card"])
-    index = placed_face(permanent)
+    if permanent.get("token") and (script := token_script(store, card, named)):
+        index, placed = 0, f"T:{script}"
+    else:
+        index, placed = placed_face(permanent), card
     # These permanents start on the battlefield. Forge's NoETBTrigs setup path
     # places them there without an origin zone, bypassing entry replacements.
-    parts = [card, "NoETBTrigs"]
+    parts = [placed, "NoETBTrigs"]
     if permanent["tapped"]:
         parts.append("Tapped")
     if index:
@@ -270,8 +277,14 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         if action["kind"] == "DamageDivision" and pick["pick"] == "Number":
             raise Unsupported("assigning an exact share of combat damage")
         # A plan, or the permanent chosen to pay a tap cost: Forge's AI pays its own costs.
-        if pick["pick"] == "Plan" or action["kind"] == "PaymentPlan":
+        if pick["pick"] == "Plan":
+            return None  # The sources the trace says were tapped chose the plan.
+        if action["kind"] == "PaymentPlan":
             raise Unsupported("a chosen payment plan")
+        if purpose == "phyrexian-cost" and pick == {"pick": "Number", "n": 0}:
+            return (
+                None  # All paid with mana, from the sources the trace says were tapped.
+            )
         if action["kind"] == "Priority" and pick["pick"] == "Card":
             raise Unsupported("a mana ability activated at priority")
         refuse_cost_choice(purpose)

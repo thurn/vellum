@@ -208,5 +208,9 @@ def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
     paid = 0
     if paid_at is not None:
         paid = sum(cast(int, m.get("amount", 1)) for m in paid_at.mana)
-    for _ in range(min(phyrexian, max(0, total - paid))):
+    with_life = min(phyrexian, max(0, total - paid))
+    colors = {symbol for symbol in symbols if symbol.endswith("/P")}
+    if len(colors) > 1 and 0 < with_life < phyrexian:
+        raise Unsupported("a choice of which Phyrexian mana symbols to pay with life")
+    for _ in range(with_life):
         exporter.emit(f"setChoice({who}, true);")

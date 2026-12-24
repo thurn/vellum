@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, Unsupported
 from .mana_symbols import split_mana_ability
-from .xmage_java import COLORS
+from .xmage_java import COLORS, java_string
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -56,3 +56,28 @@ def combination_choice(exporter: Exporter, who: str, mana: str) -> str:
     offered = ["WUBRG".index(s) for s in symbols] or list(range(len(COLORS)))
     amounts = ", ".join(str(colors.count(n)) for n in offered)
     return f"setChoiceAmount({who}, {amounts});"
+
+
+def tapped_as_cost(
+    exporter: Exporter, who: str, card: str, ability: tuple[str, str, int]
+) -> list[str]:
+    """Which permanents pay a mana ability's "Tap an untapped creature you control", which
+    XMage asks even where only one can: the trace says what was tapped, the source among
+    them where its own cost taps it."""
+    described = exporter.cards.ability(*ability) or {}
+    cost = cast(Json, described.get("cost", {}))
+    parts = cast(list[Json], cost.get("parts", []))
+    if not any(p["action"] == "Tap" and p.get("of") == "Chosen" for p in parts):
+        return []
+    at = exporter.index + 1
+    while (
+        at + 1 < len(exporter.trace)
+        and not exporter.trace[at].taps
+        and exporter.actions[at]["action"] == "Answer"
+    ):
+        at += 1
+    tapped = list(exporter.trace[at].taps) if at < len(exporter.trace) else []
+    if any(p["action"] == "Tap" and p.get("of") == "This" for p in parts):
+        if card in tapped:
+            tapped.remove(card)
+    return [f"setChoice({who}, {java_string(name)});" for name in tapped]

@@ -1650,7 +1650,8 @@ public final class VellumForgeHarness {
             boolean hasExile = step.has("exile-cost") && exilePayment == null;
             boolean hasDiscard = step.has("discard-cost");
             boolean hasChoice = step.has("choose-cost");
-            if (!hasReturn && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard && !hasChoice) {
+            boolean hasTapChosen = step.has("tap-chosen");
+            if (!hasTapChosen && !hasReturn && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard && !hasChoice) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
@@ -1687,6 +1688,12 @@ public final class VellumForgeHarness {
                 // CR 702.184a: station's cost is "Tap another untapped creature you control". The
                 // AI would choose the creature, so replay the one Vellum's player chose.
                 ArrayDeque<JsonObject> picks = costPicks(step, "station");
+                payment.getCostParts().replaceAll(part -> part instanceof CostTapType tap && !tap.payCostFromSource()
+                        ? new ScriptedTapType(tap, picks) : part);
+            }
+            if (hasTapChosen) {
+                // "Tap an untapped Wizard you control": the AI would choose the permanents.
+                ArrayDeque<JsonObject> picks = costPicks(step, "tap-chosen");
                 payment.getCostParts().replaceAll(part -> part instanceof CostTapType tap && !tap.payCostFromSource()
                         ? new ScriptedTapType(tap, picks) : part);
             }

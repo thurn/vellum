@@ -138,11 +138,9 @@ def queue_answer(
             exporter.emit(line)
         return
     if action.get("purpose", p.purpose) == "phyrexian-cost":
-        # XMage asks "Pay 2 life instead of {B}?" once for each symbol, in an order the
-        # scenario's one number does not say.
-        raise Unsupported(
-            "a choice of how many Phyrexian mana symbols to pay with life"
-        )
+        # XMage asks "Pay 2 life instead of {B}?" once for each symbol, which
+        # `xmage_costs.phyrexian_life` answers from the mana the trace says was paid.
+        return
     if action.get("purpose", p.purpose) == "remove-counter-kind":
         # XMage's RemoveCounterCost and RemoveCounterTargetEffect ask the kind of counter
         # once, with how many of it, where Vellum asks a kind for each counter.
@@ -252,7 +250,7 @@ def queue_answer(
             required[source] = card
         elif kind == "YesNo" and what == "No":
             required.pop(source, None)
-    if kind == "PaymentPlan" and exporter.payments.as_made:
+    if kind == "PaymentPlan" and (what == "Plan" or exporter.payments.as_made):
         # The payment's taps, replayed with the mana each made, chose the plan already.
         return
     if kind == "ChooseUpTo" and what == "Cast":

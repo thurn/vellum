@@ -219,6 +219,8 @@ def priced_ability_text(
         # write a cost of {0} as no mana.
         free = [p for p in paragraphs if p.startswith("{0}: Add ")]
         return free[0].split(", where ")[0] if len(free) == 1 else None
+    if not payment and (start := explicit_mana_text(ability, cost, parts, paragraphs)):
+        return start
     if not cost.get("mana") and not removes:
         # An explicit activation names the ability. A payment trace names only
         # the mana, which the same land may also produce without sacrificing it.
@@ -254,6 +256,26 @@ def priced_ability_text(
     if len(matches) != 1:
         return None
     return matches[0].split(".")[0]
+
+
+def explicit_mana_text(
+    ability: Json, cost: Json, parts: list[Json], paragraphs: list[str]
+) -> str | None:
+    """The cost that names a mana ability which sacrifices its source for no mana, "Sacrifice
+    this creature: Add {B}.", or whose cost its payer chooses what to tap or sacrifice for,
+    "Tap an untapped Druid you control: Add {G}.": as the paragraph starts, up to the words
+    XMage writes otherwise. None for another ability, or where paragraphs don't tell it apart.
+    """
+    chosen = any(
+        p.get("of") == "Chosen" and p["action"] in ("Tap", "Sacrifice") for p in parts
+    )
+    if not chosen and parts != [{"action": "Sacrifice", "of": "This"}]:
+        return None
+    prefix = cost_text(ability, cost, parts)
+    if prefix is None:
+        return None
+    written = [p for p in paragraphs if p.startswith(prefix) and ": Add " in p]
+    return prefix if len(written) == 1 else None
 
 
 def sacrifice_tap_text(abilities: list[Json], made: Json) -> str | None:
@@ -354,7 +376,7 @@ NUMBER_WORDS: tuple[str, ...] = tuple(
 
 
 # The actions of a cost whose objects its payer chooses, written as their first word.
-CHOSEN_COSTS = ("Sacrifice", "Discard", "Exile")
+CHOSEN_COSTS = ("Sacrifice", "Discard", "Exile", "Tap")
 
 
 def shared_start(
@@ -379,7 +401,11 @@ def shared_start(
 
 
 def typecycling_line(
-    ability: Json, cost: Json, parts: list[Json], paragraphs: list[str]
+    ability: Json,
+    cost: Json,
+    parts: list[Json],
+    paragraphs: list[str],
+    abilities: Sequence[Json] = (),
 ) -> str | None:
     """The keyword and cost of a typecycling ability (CR 702.29e), "Swampcycling {2}" or
     "Basic landcycling {1}", as the card's Oracle `paragraphs` print it; None for any other
@@ -389,14 +415,22 @@ def typecycling_line(
     if not discards or "Search" not in kinds or "mana" not in cost:
         return None
     mana = re.escape(cast(str, cost["mana"]))
-    lines = {
+    lines = [
         found
         for p in paragraphs
         for found in re.findall(rf"(?:^|, )([A-Za-z ]*cycling) {mana}(?![{{\w])", p)
-    }
-    if len(lines) != 1:
+    ]
+    if not lines:
         return None
-    line = lines.pop()
+    if len(set(lines)) == 1:
+        line = lines[0]
+    else:
+        # "Swampcycling {2}, mountaincycling {2}": the abilities are listed in the order
+        # the line prints their keywords.
+        peers = [a for a in abilities if a.get("cost") == ability.get("cost")]
+        if len(peers) != len(lines) or ability not in peers:
+            return None
+        line = lines[peers.index(ability)]
     return f"{line[0].upper()}{line[1:]} {cost['mana']}"
 
 
@@ -447,9 +481,9 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             # Both oracles name the keyword, not the exile it means (see CR 701.59a).
             return ", ".join([*words, f"Collect evidence {part['total_mana_value']}"])
         if part.get("of") == "Chosen" and part["action"] in CHOSEN_COSTS:
-            # "Sacrifice a creature", "Discard a card" and "Exile a card from your
-            # graveyard", as the card's text goes on: the count and the filter's words
-            # are left to the text.
+            # "Sacrifice a creature", "Discard a card", "Exile a card from your
+            # graveyard" and "Tap an untapped Wizard you control", as the card's text goes
+            # on: the count and the filter's words are left to the text.
             return ", ".join([*words, cast(str, part["action"])])
         if part.get("of") == "Granter" and part["action"] == "Exile":
             # "Exile The Dominion Bracelet", the permanent that granted the ability: its
@@ -482,6 +516,9 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             count = NUMBER_WORDS[cast(int, part["count"])]
             return ", ".join([*words, f"Remove {count} {counter}counters"])
         return None
+    if not words and not parts and ability.get("kind") == "Activated":
+        # "{0}: Regenerate enchanted creature.": the facts write {0} as no mana.
+        return "{0}:"
     return ", ".join(words) + ":" if words else None
 
 
@@ -516,6 +553,10 @@ def keyword_cost(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         # Activate only as a sorcery."
         return f"Level up {cost.get('mana', '')}"
     actions = [p["action"] for p in parts]
+    if actions == ["Reveal", "ReturnToHand"] and parts[0].get("of") == "This":
+        # CR 702.49a: "Ninjutsu [cost]" means "[Cost], Reveal this card from your hand,
+        # Return an unblocked attacking creature you control to its owner's hand: ...".
+        return f"Ninjutsu {cost.get('mana', '')}"
     instructions = cast(list[Json], ability.get("instructions", []))
     if ability.get("cycling") or (
         actions == ["Discard"] and parts[0].get("of") == "This"

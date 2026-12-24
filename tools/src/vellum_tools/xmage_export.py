@@ -7,10 +7,17 @@ from collections.abc import Sequence
 from typing import cast
 
 from .card_facts import Json, Unsupported
+from .oracle_tokens import xmage_token
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices
 from .xmage import Exporter
-from .xmage_java import Export, Faces, method_name, setup_cards, xmage_spelling
+from .xmage_java import (
+    Export,
+    Faces,
+    method_name,
+    setup_cards,
+    xmage_spelling,
+)
 
 
 def export_one(entry: Json, index: int, faces: Faces, cards: set[str]) -> Export:
@@ -32,10 +39,11 @@ def _export_one(entry: Json, index: int, faces: Faces, known: set[str]) -> Expor
         return export
     try:
         writer = Exporter(entry, faces, export)
+        named = writer.cards.faces
         missing = sorted(
             c
             for c in {writer.cards.printed_name(n) for n in setup_cards(entry)}
-            if xmage_spelling(c) not in known
+            if xmage_spelling(c) not in known and xmage_token(c, named) is None
         )
         if missing:
             raise Unsupported(f"XMage lacks {', '.join(missing)}")

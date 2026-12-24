@@ -61,7 +61,9 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
     if ability["kind"] != "Activated":
         raise Unsupported("activating an ability that is not an activated ability")
     printed = cards.paragraphs(cards.written_on(card, how))
-    if typecycling := typecycling_line(ability, cost, parts, printed):
+    if typecycling := typecycling_line(
+        ability, cost, parts, printed, cards.abilities(card)
+    ):
         # Forge's description starts with the keyword: "Basic landcycling {1} (...)".
         return typecycling.rsplit(" ", 1)[0]
     keyword = keyword_cost(ability, cost, parts)
@@ -112,7 +114,13 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         raise Unsupported("an activated ability not found by its cost in Oracle text")
     paragraph, activation = written[0]
     others = [p for p in paragraphs if p != paragraph and ": " in p]
-    effect = SELF_REFERENCE.split(activation.partition(": ")[2], maxsplit=1)[0]
+    whole_effect = activation.partition(": ")[2]
+    effect = SELF_REFERENCE.split(whole_effect, maxsplit=1)[0]
+    cost_words = activation.partition(": ")[0]
+    if not effect and any(f"{cost_words}:" in p for p in others):
+        # "This creature gets +0/+5": Forge writes the card's name, so the words after it
+        # tell the ability apart.
+        effect = SELF_REFERENCE.split(whole_effect, maxsplit=1)[1].lstrip()
     first_clause = CLAUSE_END.split(effect, maxsplit=1)[0]
     short = " ".join(first_clause.split()[:EFFECT_WORDS])
     if short:
@@ -155,6 +163,12 @@ def activate_step(cards: Cards, action: JsonObject) -> JsonObject:
     )
     if discards:
         out["discards"] = discards
+    if any(
+        part["action"] == "Tap" and part.get("of") == "Chosen"
+        for part in cast(list[JsonObject], spent.get("parts", []))
+    ):
+        # "Tap an untapped Wizard you control": the picks are the creatures to tap.
+        out["taps_chosen"] = True
     if described is not None and described["kind"] == "Mana":
         out["mana"] = True
         if cards.priced_activation_text(written, source, index) is not None:

@@ -4,5 +4,12 @@
   },
   "xmage": {
     "Human Citizen Token": "Human Token"
+  },
+  "setup": {
+    "b_2_2_zombie": "ZombieToken",
+    "b_2_2_zombie_decayed": "ZombieDecayedToken",
+    "c_a_treasure_sac": "TreasureToken",
+    "g_4_4_beast": "Beast44Token",
+    "w_1_1_spirit_flying": "SpiritWhiteToken"
   }
 }

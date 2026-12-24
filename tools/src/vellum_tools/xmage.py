@@ -713,6 +713,9 @@ class Exporter:
                 if " or " in mana:
                     mana = xmage_mana_choice.split_mana_choice(self, mana)
             self.emit(self.cards.tap_source(self.at(p), who, card, mana))
+            self.lines.extend(
+                xmage_mana_choice.tapped_as_cost(self, who, card, (written, how, index))
+            )
             if xmage_mana_choice.COMBINATION in mana:
                 self.emit(xmage_mana_choice.combination_choice(self, who, mana))
             return None

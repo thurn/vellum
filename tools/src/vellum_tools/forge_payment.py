@@ -279,6 +279,8 @@ def record_payment_pick(
                 "a return-to-hand cost outside a scripted cast or non-mana activation"
             )
         return False
+    if purpose == "choose" and paying.get("taps_chosen"):
+        purpose = "tap-chosen"
     if purpose == "choose" and "choose-cost" not in paying:
         return False
     if purpose == "tap-cost":
@@ -326,9 +328,9 @@ def record_payment_pick(
     else:
         key = str(purpose)
     picks = cast(list[JsonObject], paying.setdefault(key, []))
-    if purpose in TAPPED_AS_COST:
-        # The trace's taps include the creatures that crewed, saddled or stationed, and one
-        # with a mana ability is not to be tapped for mana first.
+    if purpose in (*TAPPED_AS_COST, "tap-chosen"):
+        # The trace's taps include the creatures tapped as a cost, and one with a mana
+        # ability is not to be tapped for mana first.
         tapped = cast(list[object], paying.get("taps", []))
         if pick.get("card") in tapped:
             tapped.remove(pick.get("card"))
@@ -344,7 +346,7 @@ def refuse_unexported_pick(
 ) -> None:
     """Do not let Forge choose a card that an escape payment failed to export, or decide for
     itself how many Phyrexian mana symbols to pay with life."""
-    if purpose == "phyrexian-cost":
+    if purpose == "phyrexian-cost" and cast(JsonObject, answer["pick"]).get("n") != 0:
         raise Unsupported(
             "a choice of how many Phyrexian mana symbols to pay with life"
         )

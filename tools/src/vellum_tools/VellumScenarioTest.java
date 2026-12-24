@@ -1545,6 +1545,33 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     }
 
     /**
+     * Gives `player` a token of the class `tokenClass` when `step` of turn 1 comes, as one it
+     * has controlled since the turn began. `addCard` places cards alone.
+     */
+    protected void tokenAtStart(TestPlayer player, PhaseStep step, String tokenClass, boolean tapped) {
+        runCode("create " + tokenClass + " at the start", 1, step, player, (info, who, game) -> {
+            try {
+                mage.game.permanent.token.Token token = (mage.game.permanent.token.Token) Class
+                        .forName("mage.game.permanent.token." + tokenClass)
+                        .getDeclaredConstructor()
+                        .newInstance();
+                mage.abilities.Ability source = new mage.abilities.common.SimpleStaticAbility(
+                        mage.constants.Zone.ALL, (mage.abilities.effects.Effect) null);
+                source.setControllerId(who.getId());
+                token.putOntoBattlefield(1, game, source, who.getId(), tapped, false);
+                for (java.util.UUID id : token.getLastAddedTokenIds()) {
+                    java.lang.reflect.Field field = mage.game.permanent.PermanentImpl.class
+                            .getDeclaredField("controlledFromStartOfControllerTurn");
+                    field.setAccessible(true);
+                    field.setBoolean(game.getPermanent(id), true);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("XMage has no token " + tokenClass, e);
+            }
+        });
+    }
+
+    /**
      * Taps a permanent named `name` that `player` controls and gives it `count` stun counters
      * when `step` of turn 1 comes, without events. XMage puts a permanent that enters tapped
      * with stun counters onto the battlefield with them, and its untap step removes one

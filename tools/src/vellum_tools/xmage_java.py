@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import cast
 
 from . import oracle_names, xmage_classes, xmage_commander
+from .oracle_tokens import xmage_token
 from .oracle_counters import PT_COUNTERS, require_counter, xmage_counters
 from .card_store import named
 from .given_costs import given_keyed
@@ -528,6 +529,12 @@ def battlefield_card(
     """The setup commands for one permanent and the counters it starts with."""
     lines: list[str] = []
     card = cast(str, permanent["card"])
+    if permanent.get("token") and (made := xmage_token(card, cards.faces)):
+        if permanent["counters"] is not None or permanent.get("sick"):
+            raise Unsupported("a token that starts with counters or summoning sick")
+        tapped = "true" if permanent["tapped"] else "false"
+        step = f"PhaseStep.{STEPS[start]}"
+        return [f"tokenAtStart({who}, {step}, {java_string(made)}, {tapped});"]
     name = faces.back[card] if setup_face(permanent) else card
     quoted = java_string(name)
     # XMage plays turn 1 from its untap step, which untaps player A's permanents.
