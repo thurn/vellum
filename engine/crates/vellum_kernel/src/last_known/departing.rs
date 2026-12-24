@@ -13,7 +13,7 @@ use crate::trackers::Tracker;
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
-const DEPARTING_SOURCES: [Capability; 8] = [
+const DEPARTING_SOURCES: [Capability; 9] = [
     Capability::ReadsFormerAttachments,
     Capability::ReadsPaid,
     Capability::Lifelink,
@@ -22,6 +22,7 @@ const DEPARTING_SOURCES: [Capability; 8] = [
     Capability::Hexproof,
     Capability::EnteredThisTurn,
     Capability::CarriesEntrants,
+    Capability::DamageTriggersReadSource,
 ];
 
 impl<L: Layout> State<L> {
@@ -31,8 +32,8 @@ impl<L: Layout> State<L> {
     /// ([`State::record_target_source`]) in a game with hexproof, what a card a cost chose
     /// was ([`State::record_paid_card`]), all of a permanent that a "one or more permanents enter"
     /// ability carries, and, in a game that asks, all of a permanent that
-    /// entered this turn, which its tracker forgets as it leaves. A game with none of them
-    /// pays one test.
+    /// entered this turn, which its tracker forgets as it leaves, or in a game whose damage
+    /// triggers ask what a source is. A game with none of them pays one test.
     #[inline]
     pub fn record_departing_sources(
         &mut self,
@@ -77,7 +78,8 @@ impl<L: Layout> State<L> {
             // information of that object if it's in the public zone it was expected to be
             // in; if it's no longer in that zone, or if the effect has moved it from a public
             // zone to a hidden zone, the effect uses the object's last known information."
-            if self.tracked(Tracker::EnteredThisTurn, slot)
+            if (self.tracked(Tracker::EnteredThisTurn, slot)
+                || t.can(Capability::DamageTriggersReadSource))
                 && let Some(permanent) = self.permanent_at(slot)
             {
                 self.record_last_known(permanent)?;

@@ -215,7 +215,7 @@ pub(super) fn fires<L: Layout>(
             };
             (damage::counts(dealing, combat)
                 && amount.to_u64() >= u64::from(at_least)
-                && subject.matches(source, words))
+                && subject.matches_source(source, words))
             .then(|| info(Some(source), you, amount))
         }
         MatchedEvent::DesignationTaken {

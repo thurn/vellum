@@ -758,6 +758,10 @@ vellum_card::bit_kinds! {
         /// ability carries them and each keeps its last known information if it leaves before
         /// the ability resolves ([`crate::State::carry_entrants`]).
         CarriesEntrants = 188,
+        /// A triggered ability on damage asks what the source of that damage is ("a source you
+        /// control", "a creature you control"), so a permanent about to leave keeps its last-known
+        /// information for its damage to be matched by ([`crate::State::record_departing_sources`]).
+        DamageTriggersReadSource = 174,
     }
     numbers below Capabilities::BITS;
 }

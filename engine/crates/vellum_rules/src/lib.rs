@@ -263,6 +263,7 @@ pub mod card;
 pub mod casting;
 pub mod combat;
 pub mod continuous;
+mod departed;
 pub mod engine;
 pub mod game;
 pub mod interpret;

@@ -80,16 +80,16 @@ pub(super) fn source_side<L: Layout>(
     let whose = |player: Seat| is_for(whose, player, you);
     match (toward, to) {
         (Toward::Anything, _) => subject
-            .matches(source, words)
+            .matches_source(source, words)
             .then(|| TriggerInfo::new(Some(source), you, amount)),
         (Toward::Player | Toward::PlayerOrPlaneswalker, Recipient::Player(player))
-            if whose(player) && subject.matches(source, &words) =>
+            if whose(player) && subject.matches_source(source, &words) =>
         {
             Some(TriggerInfo::new(Some(source), player, amount))
         }
         (Toward::PlayerOrPlaneswalker, Recipient::Permanent(object)) => {
             planeswalker_controller(s, object)
-                .filter(|&player| whose(player) && subject.matches(source, &words))
+                .filter(|&player| whose(player) && subject.matches_source(source, &words))
                 .map(|player| TriggerInfo::new(Some(source), player, amount))
         }
         (Toward::Permanent, Recipient::Permanent(object)) => {
@@ -101,7 +101,7 @@ pub(super) fn source_side<L: Layout>(
                 return None;
             };
             subject
-                .matches(source, &words)
+                .matches_source(source, &words)
                 .then(|| damaged_permanent(subject, filter, object, &words))
                 .flatten()
                 .map(|player| TriggerInfo::new(Some(object), player, amount))
@@ -170,7 +170,7 @@ pub(super) fn recipient_side<L: Layout>(
             whose(player).then(|| TriggerInfo::new(None, player, dealt.amount))
         }
         (DamageTaker::PlayerBySource, Recipient::Player(player)) => (whose(player)
-            && subject.matches(dealt.source, &words))
+            && subject.matches_source(dealt.source, &words))
         .then(|| TriggerInfo::new(Some(dealt.source), player, dealt.amount)),
         (DamageTaker::Permanent, Recipient::Player(_))
         | (DamageTaker::Player | DamageTaker::PlayerBySource, Recipient::Permanent(_)) => None,
