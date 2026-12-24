@@ -1,0 +1,771 @@
+{
+ "Gallows Warden": {
+  "record": {
+   "name": "Gallows Warden",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Gallows Warden",
+     "type_line": "Creature — Spirit",
+     "oracle_text": "Flying\nOther Spirit creatures you control get +0/+1."
+    }
+   ]
+  },
+  "phase": {
+   "name": "Gallows Warden",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "White"
+    ],
+    "generic": 4
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Spirit"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Flying\nOther Spirit creatures you control get +0/+1.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    "Flying"
+   ],
+   "abilities": [],
+   "triggers": [],
+   "static_abilities": [
+    {
+     "mode": "Continuous",
+     "affected": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature",
+       {
+        "Subtype": "Spirit"
+       }
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ]
+     },
+     "modifications": [
+      {
+       "type": "AddPower",
+       "value": 0
+      },
+      {
+       "type": "AddToughness",
+       "value": 1
+      }
+     ],
+     "condition": null,
+     "affected_zone": null,
+     "effect_zone": null,
+     "active_zones": [],
+     "characteristic_defining": false,
+     "description": "Spirit creatures you control get +0/+1."
+    }
+   ],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "White"
+   ],
+   "scryfall_oracle_id": "06157e34-dbe1-4936-a718-3b1d70726794",
+   "metadata": {
+    "source_printing_ids": [
+     "15947b20-8c8e-42ed-9599-8b180a382d21"
+    ]
+   },
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "ISD",
+    "J22"
+   ],
+   "rarities": [
+    "uncommon"
+   ]
+  }
+ },
+ "Long Goodbye": {
+  "record": {
+   "name": "Long Goodbye",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Long Goodbye",
+     "type_line": "Instant",
+     "oracle_text": "This spell can't be countered. (This includes by the ward ability.)\nDestroy target creature or planeswalker with mana value 3 or less."
+    }
+   ]
+  },
+  "phase": {
+   "name": "Long Goodbye",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Black"
+    ],
+    "generic": 1
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Instant"
+    ],
+    "subtypes": []
+   },
+   "power": null,
+   "toughness": null,
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "This spell can't be countered. (This includes by the ward ability.)\nDestroy target creature or planeswalker with mana value 3 or less.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [
+    {
+     "kind": "Spell",
+     "effect": {
+      "type": "Destroy",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": null,
+         "properties": [
+          {
+           "type": "Cmc",
+           "comparator": "LE",
+           "value": {
+            "type": "Fixed",
+            "value": 3
+           }
+          }
+         ]
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Planeswalker"
+         ],
+         "controller": null,
+         "properties": [
+          {
+           "type": "Cmc",
+           "comparator": "LE",
+           "value": {
+            "type": "Fixed",
+            "value": 3
+           }
+          }
+         ]
+        }
+       ]
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "Destroy target creature or planeswalker with mana value 3 or less.",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    }
+   ],
+   "triggers": [],
+   "static_abilities": [
+    {
+     "mode": "CantBeCountered",
+     "affected": {
+      "type": "SelfRef"
+     },
+     "modifications": [],
+     "condition": null,
+     "affected_zone": null,
+     "effect_zone": null,
+     "active_zones": [],
+     "characteristic_defining": false,
+     "description": "This spell can't be countered."
+    }
+   ],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Black"
+   ],
+   "scryfall_oracle_id": "9d63ba8a-a5cd-4fdb-bba3-95612be0077c",
+   "metadata": {
+    "source_printing_ids": [
+     "b12a8889-1323-4268-b34c-146c4136fd53",
+     "b8f4205f-6a9e-4648-bb30-fb6edaaa50ff",
+     "c3896705-bbd2-4ffb-a590-ee78e0eabdc5"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "standard": "legal",
+    "standardbrawl": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "MKM",
+    "SLD"
+   ],
+   "rulings": [
+    {
+     "date": "2024-02-02",
+     "text": "If you target a creature or planeswalker with ward, you may still pay the ward cost, but Long Goodbye won't be countered even if you don't."
+    }
+   ],
+   "rarities": [
+    "uncommon",
+    "rare"
+   ]
+  }
+ },
+ "Fiery Inscription": {
+  "record": {
+   "name": "Fiery Inscription",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Fiery Inscription",
+     "type_line": "Enchantment",
+     "oracle_text": "When this enchantment enters, the Ring tempts you.\nWhenever you cast an instant or sorcery spell, this enchantment deals 2 damage to each opponent."
+    }
+   ]
+  },
+  "phase": {
+   "name": "Fiery Inscription",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Red"
+    ],
+    "generic": 2
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Enchantment"
+    ],
+    "subtypes": []
+   },
+   "power": null,
+   "toughness": null,
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "When this enchantment enters, the Ring tempts you.\nWhenever you cast an instant or sorcery spell, this enchantment deals 2 damage to each opponent.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "RingTemptsYou"
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "When ~ enters, the ring tempts you.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    },
+    {
+     "mode": "SpellCast",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "DamageEachPlayer",
+       "amount": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "player_filter": {
+        "type": "Opponent"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Instant"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Sorcery"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     },
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": {
+      "type": "Controller"
+     },
+     "valid_source": null,
+     "description": "Whenever you cast an instant or sorcery spell, ~ deals 2 damage to each opponent.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Red"
+   ],
+   "scryfall_oracle_id": "111889d4-bcca-4b1f-ad48-3077e2f5136f",
+   "metadata": {
+    "source_printing_ids": [
+     "8c321159-43e5-40fc-9f0c-4ecc4f6cfd20",
+     "db71f158-87ac-40df-bb3d-4bf18a3b49e7"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "LTR"
+   ],
+   "rulings": [
+    {
+     "date": "2023-06-16",
+     "text": "As the Ring tempts you, you get an emblem named The Ring if you don't have one. Then your emblem gains its next ability and you choose a creature you control to become (or remain) your Ring-bearer."
+    },
+    {
+     "date": "2023-06-16",
+     "text": "Each player can have only one emblem named The Ring and only one Ring-bearer at a time."
+    },
+    {
+     "date": "2023-06-16",
+     "text": "Each time the Ring tempts you, you must choose a creature if you control one."
+    },
+    {
+     "date": "2023-06-16",
+     "text": "Fiery Inscription's second triggered ability will resolve before the spell that caused the ability to trigger."
+    },
+    {
+     "date": "2023-06-16",
+     "text": "If the creature you choose as your Ring-bearer was already your Ring-bearer, that still counts as choosing that creature as your Ring-bearer for the purpose of abilities that trigger \"whenever you choose a creature as your Ring-bearer\" or abilities that care about which creature was chosen as your Ring-bearer."
+    },
+    {
+     "date": "2023-06-16",
+     "text": "Some spells and abilities that cause the Ring to tempt you may require targets. If each target chosen is an illegal target as that spell or ability tries to resolve, it won't resolve. The Ring won't tempt you."
+    },
+    {
+     "date": "2023-06-16",
+     "text": "The Ring can tempt you even if you don't control a creature. In this case, abilities that trigger \"whenever the Ring tempts you\" will still trigger."
+    },
+    {
+     "date": "2023-06-16",
+     "text": "The Ring gains its abilities in order from top to bottom. Once it gains an ability, it has that ability for the rest of the game."
+    }
+   ],
+   "rarities": [
+    "uncommon"
+   ]
+  }
+ },
+ "Mirri the Cursed": {
+  "record": {
+   "name": "Mirri the Cursed",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Mirri the Cursed",
+     "type_line": "Legendary Creature — Vampire Cat",
+     "oracle_text": "Flying, first strike, haste\nWhenever Mirri deals combat damage to a creature, put a +1/+1 counter on Mirri."
+    }
+   ]
+  },
+  "phase": {
+   "name": "Mirri the Cursed",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Black",
+     "Black"
+    ],
+    "generic": 2
+   },
+   "card_type": {
+    "supertypes": [
+     "Legendary"
+    ],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Vampire",
+     "Cat"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Flying, first strike, haste\nWhenever Mirri deals combat damage to a creature, put a +1/+1 counter on Mirri.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [
+    "FirstStrike",
+    "Flying",
+    "Haste"
+   ],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "DamageDone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "P1P1",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "SelfRef"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": null,
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "CombatOnly",
+     "secondary": false,
+     "valid_target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "valid_source": {
+      "type": "SelfRef"
+     },
+     "description": "Whenever ~ deals combat damage to a creature, put a +1/+1 counter on ~.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Black"
+   ],
+   "scryfall_oracle_id": "19d6a20b-4641-4c79-ae70-ed1ad5085472",
+   "brawl_commander": true,
+   "is_commander": true,
+   "metadata": {
+    "source_printing_ids": [
+     "24c1706d-2faa-452b-a192-204386df29f6",
+     "70e498ff-2b09-48ad-b2af-41e1d6a2699f"
+    ]
+   },
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "PLC",
+    "PLST",
+    "TSR"
+   ],
+   "rulings": [
+    {
+     "date": "2021-03-19",
+     "text": "If Mirri the Cursed is blocking or blocked by a creature that doesn't have first strike or double strike, Mirri will deal combat damage to that creature, then get a +1/+1 counter, then (if the other creature survived) Mirri will be dealt combat damage."
+    }
+   ],
+   "rarities": [
+    "rare"
+   ]
+  }
+ },
+ "Chromatic Sphere": {
+  "record": {
+   "name": "Chromatic Sphere",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Chromatic Sphere",
+     "type_line": "Artifact",
+     "oracle_text": "{1}, {T}, Sacrifice this artifact: Add one mana of any color. Draw a card. (Activate only as an instant.)"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Chromatic Sphere",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [],
+    "generic": 1
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Artifact"
+    ],
+    "subtypes": []
+   },
+   "power": null,
+   "toughness": null,
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "{1}, {T}, Sacrifice this artifact: Add one mana of any color. Draw a card. (Activate only as an instant.)",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [
+    {
+     "kind": "Activated",
+     "effect": {
+      "type": "Mana",
+      "produced": {
+       "type": "AnyOneColor",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "color_options": [
+        "White",
+        "Blue",
+        "Black",
+        "Red",
+        "Green"
+       ]
+      }
+     },
+     "cost": {
+      "type": "Composite",
+      "costs": [
+       {
+        "type": "Mana",
+        "cost": {
+         "type": "Cost",
+         "shards": [],
+         "generic": 1
+        }
+       },
+       {
+        "type": "Tap"
+       },
+       {
+        "type": "Sacrifice",
+        "target": {
+         "type": "SelfRef"
+        },
+        "count": 1
+       }
+      ]
+     },
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Draw",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": "{1}, {T}, Sacrifice ~: Add one mana of any color. Draw a card. Activate only as an instant.",
+     "target_prompt": null,
+     "activation_restrictions": [
+      {
+       "type": "AsInstant"
+      }
+     ],
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    }
+   ],
+   "triggers": [],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "scryfall_oracle_id": "2e03e44a-9fff-4490-859f-b42e89e8563a",
+   "metadata": {
+    "source_printing_ids": [
+     "fd71f597-ad12-4d2b-93af-3f8dfe4027b2"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "premodern": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "INV",
+    "JMP",
+    "MRD",
+    "PLST",
+    "SCH"
+   ],
+   "rulings": [
+    {
+     "date": "2026-08-05",
+     "text": "Chromatic Sphere’s ability is not a mana ability. Players can respond to it, and it can’t be activated in the middle of paying for a cost. A recent update to rule 605.1a has made any abilities that move cards to or from libraries no longer mana abilities."
+    }
+   ],
+   "rarities": [
+    "uncommon"
+   ]
+  }
+ }
+}
