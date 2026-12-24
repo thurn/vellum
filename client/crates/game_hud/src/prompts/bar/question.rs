@@ -10,7 +10,7 @@ use kit_base::data::profiles::{Piece, SlotName};
 use kit_base::geometry::{Rect, Window};
 use kit_base::tokens::{color, gradient, shadow, size, space, type_style};
 use kit_text::text::TypeStyle;
-use kit_ui::element::{Anchor, Element, TextAlign, column, text};
+use kit_ui::element::{Align, Anchor, Element, TextAlign, column, text};
 use kit_ui::layout::{DOCK_BOTTOM, DOCK_RIGHT};
 use vellum_protocol::prompt::PromptView;
 use vellum_protocol::protocol::Side;
@@ -136,6 +136,11 @@ pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> E
         words.style.max_width = Some(width.min(size::DOCK_MAX_WIDTH));
     }
     if room >= size::BUTTON_WIDTH {
+        // Narrowed words stretch from the dock's left edge, which is where the row ends, so
+        // they stand at the dock's right edge instead.
+        if words.style.width.is_none() && room < slot.rect.width {
+            words.style.align_self = Some(Align::End);
+        }
         return words;
     }
     let (tall, wide) = BAND_REACH;

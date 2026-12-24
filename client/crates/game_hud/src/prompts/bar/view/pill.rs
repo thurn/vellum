@@ -166,6 +166,7 @@ fn pill(
     let top = between.map_or(top, |gap| gap.y + (gap.height - height) / 2.0);
     let min_width = least_width(asks, below_text.as_deref(), below_size, slots);
     let mut bounds = rect(x, top, width, height);
+    let mut below_scale = 1.0;
     if between.is_none()
         && let Some(scene) = slots.scene
     {
@@ -180,6 +181,12 @@ fn pill(
                 })
             });
             bounds = over_slot(scene, slots, bounds, needed, min_width, ways_width);
+            if bounds.width < slots.bar.width
+                && slots.keep_clear.is_some()
+                && let Some(subtitle) = below_text.as_deref()
+            {
+                below_scale = one_line_scale(subtitle, below_size, bounds.width, slots);
+            }
         } else {
             let words = (asks, below_text.as_deref().map(|text| (text, below_size)));
             let least = (slots.word_width(asks), min_width);
@@ -189,6 +196,9 @@ fn pill(
     let mut title = text(asks).style(style).text_align(TextAlign::Center);
     title.style.fit = one_line;
     let mut below = below;
+    if let Some(words) = &mut below {
+        words.style.text.size *= below_scale;
+    }
     if let Some(scale) = squeezed {
         for words in std::iter::once(&mut title).chain(&mut below) {
             words.style.text.size *= scale / slots.font_scale;
@@ -202,26 +212,52 @@ fn pill(
         None => title,
     }
     .width(bounds.width)
-    .min_height(if between.is_some() { line } else { height })
+    // A shrunk subtitle takes less than the lines the estimate allowed for.
+    .min_height(if between.is_some() || below_scale < 1.0 {
+        line
+    } else {
+        height
+    })
     .background(color::PANEL)
     // A pill of two lines keeps the ends of one, rounding only its corners.
     .radius(line / 2.0)
     .passes(true);
     pill.style.padding = [padding / 2.0, padding, padding / 2.0, padding];
-    pill.anchor = Some(match (between, place) {
+    pill.anchor = Some(anchor(between, place, squeezed.is_some(), bounds));
+    (pill, bounds)
+}
+
+/// Where the pill stands by its box `bounds`: centred in the room `between` two cards, or else
+/// by the corner its `place` and words call for.
+fn anchor(between: Option<Rect>, place: PillPlace, squeezed: bool, bounds: Rect) -> Anchor {
+    match (between, place) {
         (Some(gap), _) => Anchor::Point(
             Vec2::new(bounds.x, gap.y + gap.height / 2.0),
             Vec2::new(0.0, 0.5),
         ),
         // The box is as tall as the estimated lines, which can be more than the words take.
-        (None, _) if squeezed.is_some() => Anchor::Point(
+        (None, _) if squeezed => Anchor::Point(
             Vec2::new(bounds.x, bounds.y + bounds.height / 2.0),
             Vec2::new(0.0, 0.5),
         ),
         (None, PillPlace::Over(_)) => Anchor::Point(Vec2::new(bounds.x, bounds.bottom()), Vec2::Y),
         (None, _) => Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO),
-    });
-    (pill, bounds)
+    }
+}
+
+/// How much to shrink the line under a title so that it stays on one line in a pill `width`
+/// wide, where the phase button narrowed the pill: a second line would raise the pill into the
+/// opponent's name. One where the line fits as it is, or where it would shrink under the least
+/// text size the profile allows.
+fn one_line_scale(subtitle: &str, size: f32, width: f32, slots: &PromptSlots) -> f32 {
+    let inner = width - 2.0 * slots.metrics.pill_padding;
+    let needed = slots.metrics.text_width(subtitle, size * slots.font_scale);
+    let scale = inner / needed;
+    if scale < 1.0 && scale * size * slots.font_scale >= slots.text_points {
+        scale
+    } else {
+        1.0
+    }
 }
 
 /// Where the pill holding `words`, a question and the line under it with its size, stands on a
@@ -480,6 +516,8 @@ fn over_slot(
             y: (words.y - gap - above.height).max(0.0),
             ..above
         });
+    // Raised that far, it can reach the phone's phase button in the column's corner.
+    let above = left_of_phase(above, above.height, slots);
     let candidate = |bounds: Rect| {
         let extra_line = if bounds.width < needed {
             bounds.height - slots.metrics.pill_padding
