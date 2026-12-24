@@ -1504,19 +1504,9 @@ def test_loyalty_abilities_of_one_change_are_told_apart_by_their_effects() -> No
         "kind": "Loyalty",
         "cost": {"parts": [{"action": "Loyalty", "amount": 1}]},
     }
-    sample: Json = {
-        "cards": {
-            "Made-Up Twins": [
-                {
-                    "name": "Made-Up Twins",
-                    "abilities": [
-                        {**plus_one, "index": "Own 0"},
-                        {**plus_one, "index": "Own 1"},
-                    ],
-                }
-            ]
-        }
-    }
+    twins: list[Json] = [{**plus_one, "index": f"Own {n}"} for n in range(2)]
+    face: Json = {"name": "Made-Up Twins", "abilities": twins}
+    sample: Json = {"Made-Up Twins": {"faces": [face]}}
     oracle = {
         "Made-Up Twins": "+1: Draw a card, then discard a card.\n"
         "+1: Target creature gets +2/+0 until end of turn."
