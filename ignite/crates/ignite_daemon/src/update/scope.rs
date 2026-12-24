@@ -166,37 +166,6 @@ pub fn waits_for_train(at: Source<'_>, path: &str) -> bool {
     })
 }
 
-/// The daemon's landing code, relative to Ignite's source directory: the `land` module, which
-/// `ignite land` runs in its verb process.
-const LANDING_CODE: &[&str] = &[
-    "crates/ignite_daemon/src/land.rs",
-    "crates/ignite_daemon/src/land/",
-];
-
-/// Whether `path`, relative to the repository, is part of the code a landing runs. A landing whose verb process runs an older build than the daemon
-/// goes on under that build unless the release changed such a file (see `server/outdated.rs`),
-/// and only such a release waits for the landings that run before it restarts the daemon (see
-/// `main/selfupdate.rs`).
-pub fn affects_landing(at: Source<'_>, path: &str) -> bool {
-    affects_daemon(at, path)
-        && inside(at.source, path)
-            .is_some_and(|inside| LANDING_CODE.iter().any(|code| inside.starts_with(code)))
-}
-
-/// The files changed between `from` and `to` that are part of the code a landing runs, sorted.
-/// Empty when a landing started under `from` would run the same landing code under `to`.
-pub fn landing_changes(
-    git: &dyn Git,
-    at: Source<'_>,
-    from: &Commit,
-    to: &Commit,
-) -> Result<Vec<String>> {
-    Ok(daemon_changes(git, at, from, to)?
-        .into_iter()
-        .filter(|path| affects_landing(at, path))
-        .collect())
-}
-
 /// `changes` for a message: the first three, then how many more.
 pub fn summary(changes: &[String]) -> String {
     let shown = changes

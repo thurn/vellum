@@ -61,22 +61,25 @@ use super::both_sides::Sides;
 use super::env::{GateTree, TicketTree};
 use super::older_base;
 use super::passes::Passed;
+use super::progress::SavedGate;
 use super::records::{LandingRecord, RecordState};
 use super::replies::{conflict, failed_gate, nothing_to_land, stopped};
 use super::timeline::{Mode, Timeline};
 use super::turn;
 use super::{Landing, Rebased, Stop, line, short, stop};
-use crate::checks::verbs::{built_lines, gate_lines, render};
+use crate::checks::verbs::render;
 use crate::checks::{Excused, GateRun, RunOptions};
 
 use crate::server::{Context, error_reply};
 use crate::steps;
 
+mod lines;
 mod mixed;
 mod on_staging;
 mod rebased;
 pub(super) mod recheck;
 
+use lines::judged_lines;
 pub(crate) use mixed::refuse_mixed;
 use mixed::touches_ignite;
 
@@ -171,7 +174,6 @@ impl Landing {
         let io = |e: Error| Box::new(error_reply(&e));
         steps::set_class(Class::Land);
         steps::set_ticket(&ticket, Some(&session));
-        let mut timeline = Timeline::start(ctx, self.gate.as_ref(), &ticket, Mode::ByVerdict);
 
         // A landing already pushed but not yet told to the hub is never pushed again, and one
         // whose push was cut short landed only if its commit is in the tip's history.
@@ -202,6 +204,9 @@ impl Landing {
         if start.changed.is_empty() {
             return self.settle_without_commits(ctx, args, held, &mut off);
         }
+        // Only now, because `land_at` above begins a timeline of its own.
+        let gate = self.gate.as_ref();
+        let mut timeline = Timeline::start(ctx, gate, &self.records, &ticket, Mode::ByVerdict);
         // Landing by verdict asks about an emergency at its start and its push as a checked
         // landing does. Before it did, a cloud session, whose daemon hears no heartbeat, landed
         // three tickets by verdict through a landings-only emergency. `land_in_mode` sends every
@@ -298,6 +303,8 @@ impl Landing {
                     displaced_catches: verdict.displaced_catches,
                 };
             }
+            // An earlier run of this landing that was cut off may have passed this very gate.
+            let saved = timeline.saved_gate(ctx, &at, &off);
             // A conflict already on staging makes this gate's result unusable. Keep a
             // clean replay for the push path if neither commit changes while the gate runs.
             if at.onto != tip {
@@ -320,10 +327,11 @@ impl Landing {
             };
             // Another tree's build may leave less to compile at the rebased commit, or hold a
             // product the gate needs that this tree never built (see `trees/seed_gate.rs`).
-            if let Some(seeded) = self.trees.seed_for_gate(&held.tree, &built, &at.head) {
+            if saved.is_none()
+                && let Some(seeded) = self.trees.seed_for_gate(&held.tree, &built, &at.head)
+            {
                 steps::step(format!("{} starts from a copy of {seeded}", held.tree));
             }
-            steps::step(format!("running the gate in {}", held.tree));
             let pass = super::base::Pass {
                 repair: None,
                 holder: &holder,
@@ -341,6 +349,11 @@ impl Landing {
                 own: off.open(),
                 turns: None,
             };
+            let saved = saved.map(|saved| {
+                excused = saved.excused;
+                oldest_base = saved.since;
+                saved.gated
+            });
             // What a gate finished before it failed or was ended is kept for the next one.
             let note = |ended: &Result<GateRun, MovedTip>, excused: &Excused| {
                 let gated = match ended {
@@ -356,8 +369,12 @@ impl Landing {
             // nothing to land or the same conflict anyway (see `watch`).
             // The checks the last gate refused the change for run alone first (see
             // `recheck_first`).
-            let result = match self.recheck_first(ctx, &tree, &at.head, &options, &excused) {
-                Some(refused) => Ok(refused),
+            let settled = saved.or_else(|| {
+                steps::step(format!("running the gate in {}", held.tree));
+                self.recheck_first(ctx, &tree, &at.head, &options, &excused)
+            });
+            let result = match settled {
+                Some(settled) => Ok(settled),
                 None => super::watch::unless_settled(
                     ctx,
                     &held.path,
@@ -450,6 +467,9 @@ impl Landing {
                     None => failed,
                 }));
             }
+            let since = oldest_base.clone();
+            let saved = SavedGate::new(ctx, &at, &off, &gated, &excused, since);
+            self.records.save_gate(&ticket, saved);
             self.require_repairs(ctx, &tree, &options, &repairs, &gated)?;
             off.note(&gated.run);
             off.note_known(&gated, &ticket);
@@ -770,32 +790,5 @@ fn replay_candidate(
             landed_since,
         }),
         Rebase::Conflict { files } => Err(conflict(ctx, tip, &files)),
-    }
-}
-
-/// The reply lines that say how the gate was settled: the stored verdict's age, or the gate's
-/// own lines and whether its verdict was stored.
-fn judged_lines(judged: &Judged, base: &Commit) -> Vec<(String, String)> {
-    match judged {
-        Judged::Reused { age_s, on, .. } => vec![line(
-            "verdict",
-            format!(
-                "passed for this {} {:.0} min ago on {}{}",
-                if on.is_some() { "change" } else { "tree" },
-                age_s / 60.0,
-                short(base),
-                if on.is_some() {
-                    ", before the branch was rebased"
-                } else {
-                    ""
-                }
-            ),
-        )],
-        Judged::Ran { gated, stored } => {
-            let mut lines = built_lines(&gated.run);
-            lines.extend(gate_lines(gated));
-            lines.push(line("verdict", stored.clone()));
-            lines
-        }
     }
 }

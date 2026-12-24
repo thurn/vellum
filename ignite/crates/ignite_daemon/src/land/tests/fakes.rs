@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ignite_core::fakes::FakeClock;
-use ignite_core::ids::{CheckName, Commit, Oid};
+use ignite_core::ids::{CheckName, Commit, Handle, Oid};
 use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{CheckFix, ResultKey};
@@ -381,6 +381,8 @@ pub struct CacheGate {
     /// Checks whose build fails in a tree where every one of the files holds its text, as two
     /// changes that each compile alone fail to compile together: check, then (path, text).
     pub unbuildable_with: Mutex<Vec<Unbuildable>>,
+    /// When every landing's handle began, if the test says.
+    pub handle_began: Mutex<Option<Timestamp>>,
 }
 
 impl CacheGate {
@@ -574,6 +576,10 @@ impl LandGate for CacheGate {
         products.sort();
         products.dedup();
         products
+    }
+
+    fn began(&self, _handle: &Handle) -> Option<Timestamp> {
+        *self.handle_began.lock().unwrap()
     }
 
     fn build_families(&self) -> BTreeMap<String, Vec<String>> {

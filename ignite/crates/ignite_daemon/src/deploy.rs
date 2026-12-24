@@ -115,7 +115,8 @@ pub enum Work {
     /// Built and tested; the daemon restarts into it once its restart window allows.
     Restarting {
         commit: Commit,
-        /// When the restart goes ahead if no newer release appears and no landing holds it.
+        /// When the restart goes ahead if no newer release appears and no dashboard action holds
+        /// it.
         /// `None`, or a moment already past, means at the next heartbeat.
         due: Option<Timestamp>,
         /// The latest the restart can be held to, a push in progress aside.
@@ -218,8 +219,8 @@ fn local_line(
 }
 
 /// Says when the daemon restarts into `commit`: at its next heartbeat once `due` has passed,
-/// else when `due` comes, unless a newer release or a landing holds it, and at the latest at
-/// `cap`.
+/// else when `due` comes, unless a newer release or a dashboard action holds it, and at the
+/// latest at `cap`.
 fn restarting(
     commit: &Commit,
     due: Option<Timestamp>,
@@ -233,7 +234,8 @@ fn restarting(
                 format!(", at the latest in {}", span(cap.seconds_since(now)))
             });
             format!(
-                "restarting into {short} in {} unless a newer release or a landing holds it{latest}",
+                "restarting into {short} in {} unless a newer release or a dashboard action holds \
+                 it{latest}",
                 span(left)
             )
         }

@@ -15,6 +15,7 @@ mod races;
 mod recheck;
 mod release;
 mod repo;
+mod resumed;
 mod stack;
 mod sync_base;
 mod train;

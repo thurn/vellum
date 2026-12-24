@@ -222,10 +222,15 @@ preflight_checks = ["client-validation:corpus"]
 [self_update]
 quiet_seconds = 5
 cap_seconds = 30
-# A restart that would stop a running landing (a release that changes the landing code) waits up
-# to an hour for it: the stopped landing runs again from the start, and on the slowest machines
-# one gated pass takes over an hour.
-landing_cap_seconds = 3600
+# A restart ends the command of a running dashboard action, such as an install build, so it waits
+# up to an hour for one. It never waits for a landing: each landing finishes under the build that
+# started it, whatever the release changes.
+action_cap_seconds = 3600
+# To stop the landings that still run under a build with a harmful landing bug, set the commit on
+# `staging` that fixed it, in a second landing after the fix. Each restarted daemon then stops the
+# landings whose build lacks that commit, unless their push has begun, and runs them again under
+# its own build. Remove the line once those landings are done.
+# recall_landings_before = "<commit>"
 
 [hub]
 url = "https://jarvis.tail4b0774.ts.net:8443"

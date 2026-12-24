@@ -1,32 +1,35 @@
-//! Running a landing again under the daemon's new build when it was started under an older one.
+//! Stopping a landing that runs under a build known to be harmful, and running it again under the
+//! daemon's own build.
 //!
 //! A verb process runs the executable that started it, so a landing whose verb process outlives a
-//! restart of the daemon into a new release goes on with the old release's code. When that code
-//! is what the release fixed, the landing keeps the bug: on 2026-11-18 six landings went on
-//! waiting for the express lane under a broken daemon for minutes after the fix had reached every
-//! machine, until each session stopped its landing and landed again by hand.
+//! restart of the daemon into a new release finishes with the old release's code, as a `check`, a
+//! `test` and a `tip-round` do. That is the rule: a daemon restart never ends or repeats a
+//! landing's work, whatever the release changed.
 //!
-//! So a restarted daemon that finds a `land` verb process alive whose row names another Ignite
-//! commit than its own, and whose release changed the landing code between the two (the `land`
-//! module, see [`crate::update::scope::affects_landing`]), asks that landing to stop, exactly as
-//! `ignite stop` would. A release that changed only other daemon code leaves the landing running
-//! under its build, as a `check` or `test` is, so the daemon need not wait for the landings that
-//! run before it restarts. On 2026-11-19 every restart instead waited up to its 600 s cap
-//! while landings ran, because each landing would have been run again, and `ignite wait
-//! deploy-<commit>` took 470 to 563 s during bursts of landings. A landing whose
-//! push has begun refuses to stop (the refusal is kept in the local database, so the restarted
-//! daemon knows it), and is left to finish under the old build: a push cut short may or may not
-//! have reached the remote. Asking for the stop first also means a landing about to begin its push
-//! no longer can, because its refusal is then turned down.
+//! The one exception is asked for by name. On 2026-11-18 six landings went on waiting for the
+//! express lane under a broken build for minutes after the fix had reached every machine, until
+//! each session stopped its landing and landed again by hand. So `[self_update]
+//! recall_landings_before` in `ignite.toml` may name the commit that fixed such a bug. A
+//! restarted daemon that finds a `land` verb process alive whose build does not contain that
+//! commit asks the landing to stop, exactly as `ignite stop` would. It recalls nothing when the
+//! value is unset, when Git cannot resolve it or the landing's build, or when the daemon's own
+//! build lacks the commit too, as after a rollback: running the landing again would then not help
+//! it, and each later restart would stop it again.
+//!
+//! From 2026-11-18 to 2026-12-23 the daemon instead compared the `land` module of the two builds
+//! and stopped every landing for which it differed. In the last 25 hours of that, 15 of 46
+//! releases changed the module, and 9 landings lost 8.1 hours between them.
+//!
+//! A landing whose push has begun refuses to stop (the refusal is kept in the local database, so
+//! the restarted daemon knows it), and is left to finish under the old build: a push cut short
+//! may or may not have reached the remote. Asking for the stop first also means a landing about to
+//! begin its push no longer can, because its refusal is then turned down.
 //!
 //! A landing whose gate runs is not stopped until the gate ends: the verb process reports the
 //! gate with each step (see `crate::steps::gate`), and a thread waits for the report to say it
-//! has ended. Stopping mid-gate ended the gate's builds and tests, which the run again started
-//! over; stopped after the gate, the run again finds each of its checks in the result cache. A
-//! verb process of a build that does not report its gate is stopped at once, as before.
-//!
-//! A landing that agreed to stop and is still running [`Processes::stop_wait`] later (the
-//! [`STOP_WAIT`] of `ignite stop`) never looks at its stop where it is, and its verb process is
+//! has ended. The run again then finds the finished gate's result (see `crate::land::progress`).
+//! A landing that agreed to stop and still runs after [`Processes::stop_wait`] ([`STOP_WAIT`],
+//! 60 s) does not look at its stop where it is, such as in a loop on the CPU: its verb process is
 //! ended with its process group, as `ignite stop` ends one. On 2026-11-19 two landings spent
 //! over an hour in a loop on the CPU while planning their gates, and each restart of the daemon
 //! asked them to stop again without effect, until someone ended the verb process by hand.
@@ -39,21 +42,8 @@
 //! on waiting and gets the new run's reply; a wait that ends first says, in a `restart` line, that
 //! the landing was restarted under the new build.
 //!
-//! Only landings are stopped for an older build. A `check` or `test` started under the old build
-//! only reports on a commit, its commands would be ended and started again, and the landing gate
-//! runs the checks again under the new build anyway; so it finishes under the build that started
-//! it.
-//!
-//! A `tip-round` also finishes under the build that started it, whatever the release changed.
-//! Until 2026-12-10 a restart into a release that changed the `tip` module stopped the round,
-//! and the tip loop started a new one. Ignite's own code changed the `tip` module several times
-//! an hour, so on jarvis from 2026-12-09 17:00 to 2026-12-10 08:30, restarts stopped seven of 31
-//! rounds. Three of the replacement rounds ran at the same commit,
-//! where the stopped round had been cut off while listing families, so the replacement built the
-//! same products again: 28 builds and 1.77 core-hours. A hung round needs no stop here: the
-//! daemon ends any `tip-round` that makes no progress for its stall limit, under any build (see
-//! `server/stalled.rs`). A fix to a round's logic that does not hang it takes effect at the next
-//! round.
+//! A hung `tip-round` needs no recall: the daemon ends any that makes no progress for its stall
+//! limit, under any build (see `server/stalled.rs`).
 //!
 //! Its tests are in `outdated_tests.rs`, which uses the verb processes of `process_tests.rs`.
 //!
@@ -72,59 +62,43 @@ use super::process::Shared;
 use super::{Server, Verb};
 use crate::host::Host;
 use crate::stop::EndVerbProcess;
-use crate::update::scope::{Source, landing_changes};
 
-/// The verbs whose verb process a restarted daemon stops and runs again under its own build.
-pub const RESTARTED_UNDER_NEW_BUILD: &[&str] = &["land"];
+/// The verb whose verb process a restarted daemon may recall.
+const LAND: &str = "land";
 
-/// The version an executable outside the executable store reports, which says nothing about
-/// what code it runs.
-const UNKNOWN_VERSION: &str = "unknown";
-
-/// How many of the server's watch intervals a restarted daemon waits for an outdated landing's
+/// How many of the server's watch intervals a restarted daemon waits for a recalled landing's
 /// first step report, which says whether its gate runs, before it stops the landing anyway.
 const FIRST_REPORT_WATCHES: u32 = 5;
 
 impl Server {
-    /// For a verb process the restarted daemon found alive: when it runs a landing under another
-    /// build than the daemon's own and agrees to stop, asks it to stop and returns true; once the
-    /// process has ended, a new verb process runs the landing again under the same handle. A
-    /// landing whose gate runs is asked once the gate ends, and true is returned at once. False
-    /// otherwise, as for any other verb or when the landing's push has begun.
-    pub(super) fn restart_if_outdated(
+    /// For a verb process the restarted daemon found alive: when it runs a landing whose build
+    /// lacks the commit that `recall_landings_before` names and agrees to stop, asks it to stop
+    /// and returns true; once the process has ended, a new verb process runs the landing again
+    /// under the same handle. A landing whose gate runs is asked once the gate ends, and true is
+    /// returned at once. False otherwise, as for any other verb or when the landing's push has
+    /// begun.
+    pub(super) fn recall_landing(
         &self,
         handle: &Handle,
         verb: &str,
         request: Option<&Request>,
     ) -> bool {
-        if !RESTARTED_UNDER_NEW_BUILD.contains(&verb) {
+        let Some(fix) = &self.ctx.config.self_update.recall_landings_before else {
+            return false;
+        };
+        if verb != LAND {
             return false;
         }
         let Some(processes) = &self.processes else {
             return false;
         };
-        let Some(own) = processes
-            .version
-            .as_deref()
-            .filter(|v| *v != UNKNOWN_VERSION)
-        else {
+        let (Some(git), Some(own)) = (&processes.git, &processes.version) else {
             return false;
         };
-        let shared = self.shared();
-        let Some(old) = shared
-            .row(handle)
-            .and_then(|row| row.executable)
-            .filter(|old| old != own && old != UNKNOWN_VERSION)
-        else {
+        let Some(old) = self.shared().row(handle).and_then(|row| row.executable) else {
             return false;
         };
-        if !landing_code_changed(processes.git.as_deref(), &old, own) {
-            eprintln!(
-                "ignite: `ignite {verb}` ({handle}) goes on under ignite {}: ignite {} changed \
-                 none of the landing code",
-                short(&old),
-                short(own)
-            );
+        if !lacks_fix(git.as_ref(), fix, &old, own) {
             return false;
         }
         let (Some(request), Some(rerun)) = (request.cloned(), self.registry.resumable(verb)) else {
@@ -134,9 +108,11 @@ impl Server {
             return false;
         };
         let note = format!(
-            "{handle} was restarted under ignite {}: it had not begun its push under ignite {}",
+            "{handle} was restarted under ignite {}: ignite {}, which it ran under, lacks the fix \
+             {}",
             short(own),
-            short(&old)
+            short(&old),
+            short(fix)
         );
         let restart = Restart {
             shared: self.shared(),
@@ -148,7 +124,7 @@ impl Server {
             handle: handle.clone(),
             verb: verb.to_owned(),
             old,
-            own: own.to_owned(),
+            own: own.clone(),
             note,
             rerun,
             request,
@@ -333,20 +309,17 @@ fn run_again_once_ended(
     super::resume::run_again(shared, handle, verb, Ok((rerun, request)), true);
 }
 
-/// Whether a landing started under the build `old` would run other landing code under `own`
-/// (see [`crate::update::scope::affects_landing`]). True whenever that cannot be told: with no
-/// `git`, when either version is not a commit, when `own` does not follow `old`, or when Git
-/// fails, since running the landing again is what keeps a fix from missing it.
-fn landing_code_changed(git: Option<&dyn Git>, old: &str, own: &str) -> bool {
-    let (Some(git), Ok(old), Ok(own)) = (git, Commit::new(old), Commit::new(own)) else {
-        return true;
+/// Whether the build `old` lacks the commit `fix` while the daemon's build `own` contains it.
+/// False whenever Git cannot tell: a build outside the executable store reports no commit, and
+/// `fix` may be mistyped. [`Git::is_ancestor`] answers false for a commit it does not know, so
+/// that `old` is a known commit is asked apart, by whether it is in its own history.
+fn lacks_fix(git: &dyn Git, fix: &str, old: &str, own: &str) -> bool {
+    let (Ok(fix), Ok(old), Ok(own)) = (Commit::new(fix), Commit::new(old), Commit::new(own)) else {
+        return false;
     };
-    if !git.is_ancestor(&old, &own).unwrap_or(false) {
-        return true;
-    }
-    // The landing code is the `land` module, which never lies in the check manifests' directory,
-    // so this needs no directory to leave out.
-    landing_changes(git, Source::ignite(""), &old, &own).map_or(true, |changes| !changes.is_empty())
+    git.is_ancestor(&fix, &own).unwrap_or(false)
+        && git.is_ancestor(&old, &old).unwrap_or(false)
+        && !git.is_ancestor(&fix, &old).unwrap_or(true)
 }
 
 /// The first seven characters of a commit, as `ignite status` shows it.

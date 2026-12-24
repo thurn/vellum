@@ -8,6 +8,15 @@
 //! on disk until the hub confirms the landing and has no successor reservation left. That
 //! lets the daemon's sender recover a reply lost after the hub closed the ticket, and retry
 //! the hand-off while the landing worker is still finishing its turn.
+//!
+//! A landing finishes under the build that started it, so its records are read and written by
+//! landings and daemons of several builds at once, older and newer. The same holds for the files
+//! in the folders beside them (`verdicts`, `progress`) and for the rows of the local database (see
+//! `ignite_store::local`). So a change to any of them follows the rule of the host protocol
+//! (`ignite_core::protocol::host`): it adds an optional field with a default, and never renames,
+//! retypes or removes one, adds a variant to a stored enum, or gives a field a new meaning. An
+//! older build ignores a field it does not know and drops it when it writes the file again, so a
+//! reader takes a missing field to mean that nothing is known, never that there is nothing.
 
 use std::fs;
 use std::io::Write as _;
@@ -84,6 +93,12 @@ impl Records {
     /// `by_verdict::rebased`). `all` reads only the records' own files, so it never sees it.
     pub(super) fn verdicts_dir(&self) -> PathBuf {
         self.dir.join("verdicts")
+    }
+
+    /// The folder, beside the records, where each running landing keeps what it has reached (see
+    /// [`super::progress`]).
+    pub(super) fn progress_dir(&self) -> PathBuf {
+        self.dir.join("progress")
     }
 
     fn path(&self, ticket: &TicketId) -> PathBuf {

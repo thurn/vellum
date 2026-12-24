@@ -635,8 +635,8 @@ impl Server {
     /// process is alive (it holds its lock), lists it and watches it, and returns true. A
     /// process that ended after writing its reply has its reply handed on, and also returns
     /// true. False when the process died, or none was started: the caller runs the verb again
-    /// or ends it. A landing that runs under an older build than the daemon's is stopped and run
-    /// again under the daemon's instead, unless its push has begun (see `server/outdated.rs`). A
+    /// or ends it. A landing whose build lacks the commit that `ignite.toml` recalls landings
+    /// before is stopped and run again, unless its push has begun (see `server/outdated.rs`). A
     /// verb that cannot be run again is ended if it makes no progress for
     /// [`Processes::stall_limit`] (see `server/stalled.rs`).
     pub(super) fn adopt_process(
@@ -652,7 +652,7 @@ impl Server {
         if crate::verbproc::alive(&processes.home, handle) {
             eprintln!("ignite: `ignite {verb}` ({handle}) still runs in its verb process");
             processes.host.track(&self.ctx, handle);
-            if self.restart_if_outdated(handle, verb, request) {
+            if self.recall_landing(handle, verb, request) {
                 return true;
             }
             let rerun = self.registry.resumable(verb);

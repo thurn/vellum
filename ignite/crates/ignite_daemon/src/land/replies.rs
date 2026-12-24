@@ -8,8 +8,11 @@ use serde_json::json;
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::client::{Exit, Reply};
 
+use super::express::ExpressRun;
+use super::format::Formatted;
 use super::records::LandingRecord;
-use super::{Landing, Rebased, Settled, Stop, Summary, line, short, stop};
+use super::timeline::Timeline;
+use super::{Landing, Rebased, Stop, line, short, stop};
 use crate::checks::verbs::{built_lines, gate_lines, render};
 use crate::checks::{GateRun, UnfiledRegression};
 use crate::server::Context;
@@ -339,4 +342,23 @@ impl Landing {
             handle: None,
         }
     }
+}
+
+/// What step 7 did, for the landing's output.
+pub(super) struct Settled {
+    pub closed: String,
+    pub released: String,
+    pub problems: Vec<(String, String)>,
+}
+
+/// What a landing did besides step 7, for its output.
+pub(super) struct Summary {
+    pub tip: Commit,
+    pub landed_since: u32,
+    pub passes: u32,
+    pub gated: GateRun,
+    pub release: Option<(String, String)>,
+    pub express: Option<ExpressRun>,
+    pub formatted: Option<Formatted>,
+    pub timeline: Timeline,
 }

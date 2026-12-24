@@ -9,8 +9,8 @@
 //! - runs the verb again under the same handle if it is [resumable](super::Registry::register_resumable),
 //!   in a new verb process when the verb runs in one, so the run again outlives the next restart
 //!   too. On 2026-11-20 a landing run again on a thread of the daemon was cut off by each of the
-//!   four restarts that followed within 13 minutes, since a restart waits only for landings whose
-//!   code its release changes, and each run started its gate over.
+//!   four restarts that followed within 13 minutes, and each run started its gate over. A landing
+//!   run again now goes on from its last finished gate (see `crate::land::progress`).
 //!   Its checks that finished come back from the result cache, and each command that was still
 //!   running is taken over from its supervisor instead of being started again (see
 //!   [`crate::adopt`]), so the run finishes as the old daemon's would have: results stored once,
@@ -24,10 +24,9 @@
 //! the process, which goes on with the new daemon through the host protocol. A process that
 //! wrote its reply while no daemon ran has the reply handed on. Only a verb process that died
 //! (its lock is free and its handle still `running`) has its leftover commands ended and its
-//! verb run again here, under the rules above. The exception is a landing whose live verb
-//! process runs an older build than this daemon, whose landing code differs from this daemon's,
-//! and has not begun its push: it is stopped and run again here under the same handle, so that it
-//! runs the new build's code (see `server/outdated.rs`).
+//! verb run again here, under the rules above. The exception is a landing whose build lacks the
+//! commit that `[self_update] recall_landings_before` names, and which has not begun its push: it
+//! is stopped and run again under the same handle and this build (see `server/outdated.rs`).
 
 use std::sync::Arc;
 

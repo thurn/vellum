@@ -3,8 +3,8 @@
 //! On 2026-11-19 on jarvis, `ignite status` showed a `check` under a tip commit "stopping" for
 //! 5.6 hours while its verb process (`ignite internal verb <handle>`, started by an older
 //! release) used most of a core and held its tree. `ignite stop` ends a verb process that
-//! ignores its stop ([`crate::stop::StopVerb`]), and a restart into a new release does the same
-//! for a landing it stops (see `server/outdated.rs`). A stop asked by `ignite close` or `ignite
+//! ignores its stop ([`crate::stop::StopVerb`]), and a restarted daemon does the same
+//! for a landing it recalls (see `server/outdated.rs`). A stop asked by `ignite close` or `ignite
 //! release` (see [`crate::trees`]), or one the daemon read back from the local database after a
 //! restart, only asked: nothing ended a process that never looked at it.
 //!

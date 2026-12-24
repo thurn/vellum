@@ -8,6 +8,8 @@
 //! adapter logs each run and then waits until the file `gate` exists. Every wait in the test is
 //! for a condition (a file, a line, a process), never for a length of time.
 
+mod landings;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
@@ -29,8 +31,8 @@ run = '{adapter} run {checks}'
 inputs = ["src/**"]
 "#;
 
-/// `ignite.toml` for a hub at `url`.
-fn config(url: &str) -> String {
+/// `ignite.toml` for a hub at `url`, with the lines `more` after those of `[repository]`.
+fn config(url: &str, more: &str) -> String {
     format!(
         r#"[repository]
 remote = "origin"
@@ -38,6 +40,7 @@ staging = "staging"
 master = "master"
 trees = ".trees"
 checks = "checks"
+{more}
 
 [hub]
 url = "{url}"
@@ -124,11 +127,19 @@ impl Drill {
     /// The repository, the remote and the hub, under a short temporary path so the daemon's
     /// socket path stays short.
     fn new() -> Drill {
-        let root = ignite_core::test_files::temp_dir().join(format!("irst-{}", std::process::id()));
+        Drill::with("", "", "b\n")
+    }
+
+    /// [`Drill::new`] in a directory of its own for `name`, with the lines `more` in
+    /// `ignite.toml` and the text `b` in `src/b.txt`.
+    fn with(name: &str, more: &str, b: &str) -> Drill {
+        let root =
+            ignite_core::test_files::temp_dir().join(format!("irst{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("marks")).unwrap();
         let executable = copy_executable(&root);
-        let placeholder = Config::parse("ignite.toml", &config("http://127.0.0.1:1")).unwrap();
+        let placeholder =
+            Config::parse("ignite.toml", &config("http://127.0.0.1:1", more)).unwrap();
         let hub = HubServer {
             config: placeholder,
             listen: "127.0.0.1:0".to_owned(),
@@ -142,10 +153,10 @@ impl Drill {
         let (path, command, script) = super::fixture::adapter("slow-checks");
         let seed = root.join("seed");
         for (relative, text) in [
-            ("ignite.toml", config(&url)),
+            ("ignite.toml", config(&url, more)),
             (".gitignore", ".trees/\n".to_owned()),
             ("src/a.txt", "a\n".to_owned()),
-            ("src/b.txt", "b\n".to_owned()),
+            ("src/b.txt", b.to_owned()),
             (
                 "checks/families.toml",
                 MANIFEST.replace("{adapter}", command),

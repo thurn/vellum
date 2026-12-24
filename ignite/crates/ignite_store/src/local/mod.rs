@@ -36,6 +36,13 @@ use crate::migrate::{self, Migration};
 
 /// The local schema, oldest step first. A later change appends a step; it never edits one. A
 /// step that is not purely additive carries a `-- breaking:` line (see `migrate`).
+///
+/// Verb processes of older builds go on using the database after a restarted daemon migrated it,
+/// for as long as a landing, a check or a test runs, and a daemon reads rows that newer or older
+/// processes wrote. So the rule of the host protocol (`ignite_core::protocol::host`) holds here
+/// too: a step adds a table, an index or a column with a default, and never renames, retypes,
+/// removes or gives a new meaning to anything stored. A breaking step would make every running
+/// landing fail at its next connection. A test holds this for each new step.
 pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,

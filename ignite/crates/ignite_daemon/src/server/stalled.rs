@@ -25,9 +25,8 @@
 //! then ends `incomplete` like that of any verb process that died, so the loop that waits on it
 //! starts afresh.
 //!
-//! A verb the daemon can run again, such as a landing, is left alone: `server/outdated.rs`
-//! decides whether it runs again under a new build, and a stuck one that is not run again is
-//! the job of `ignite stop`.
+//! A verb the daemon can run again, such as a landing, is left alone: a stuck one is the job of
+//! `ignite stop`, or of a recall when its build is at fault (see `server/outdated.rs`).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

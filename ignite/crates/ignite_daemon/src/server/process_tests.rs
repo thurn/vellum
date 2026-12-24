@@ -413,6 +413,8 @@ struct Machine {
     in_daemon: BTreeMap<&'static str, Arc<AtomicUsize>>,
     /// What the daemons it starts compare a landing's build with theirs through, if anything.
     git: Mutex<Option<Arc<FakeGit>>>,
+    /// `[self_update] recall_landings_before` of the daemons it starts.
+    recall: Mutex<Option<String>>,
     /// What ends a verb process that does not stop, and how long it has: by default an ender
     /// that ends nothing, since the native one would signal the test's own process group.
     ender: Mutex<(Arc<dyn EndVerbProcess>, Duration)>,
@@ -459,6 +461,7 @@ impl Machine {
             threads,
             in_daemon: counters(),
             git: Mutex::new(None),
+            recall: Mutex::new(None),
             ender: Mutex::new((Arc::new(EndsNothing), crate::stop::STOP_WAIT)),
         }
     }
@@ -533,14 +536,14 @@ impl Machine {
             stall_limit: super::STALL_LIMIT,
             cloud_failures,
         };
-        let server = Server::with_processes(
-            context(),
-            registry,
-            Some(self.db.clone()),
-            steps,
-            Some(processes),
-        )
-        .unwrap();
+        let mut ctx = context();
+        ctx.config
+            .self_update
+            .recall_landings_before
+            .clone_from(&lock(&self.recall));
+        let server =
+            Server::with_processes(ctx, registry, Some(self.db.clone()), steps, Some(processes))
+                .unwrap();
         Arc::new(server)
     }
 

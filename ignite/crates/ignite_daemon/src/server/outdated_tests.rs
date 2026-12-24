@@ -1,11 +1,57 @@
-//! A daemon restarted into a new build runs again, under the same handle, a landing whose verb
-//! process still runs the old build and has not begun its push (see `server/outdated.rs`),
-//! against the verb processes of `process_tests.rs`, which run build `87631b5`.
+//! A restarted daemon leaves a landing to finish under the build that started it, unless
+//! `recall_landings_before` names a commit that build lacks (see `server/outdated.rs`), against
+//! the verb processes of `process_tests.rs`, which run build `87631b5`.
 
 use super::*;
 
 /// The build the daemon restarts into.
 const NEW_BUILD: &str = "eda21bd0000000000000000000000000000000000";
+
+/// The build the verb processes run.
+const OLD_BUILD: &str = "87631b5";
+
+/// A commit that fixed a harmful landing bug.
+const FIX: &str = "f1c5a00";
+
+fn commit(id: &str) -> Commit {
+    Commit::new(id).unwrap()
+}
+
+/// A machine whose `ignite.toml` recalls landings before [`FIX`], which the build `87631b5`
+/// lacks and [`NEW_BUILD`] has.
+fn recalling(name: &str) -> (Machine, Arc<FakeGit>) {
+    let machine = Machine::new(name, false);
+    let git = Arc::new(FakeGit::default());
+    git.set_not_ancestor(&commit(FIX), &commit(OLD_BUILD));
+    git.set_changed(
+        &commit(OLD_BUILD),
+        &commit(NEW_BUILD),
+        &["ignite/crates/ignite_daemon/src/land/lease.rs"],
+    );
+    *lock(&machine.git) = Some(git.clone());
+    *lock(&machine.recall) = Some(FIX.to_owned());
+    (machine, git)
+}
+
+/// Restarts the daemon into [`NEW_BUILD`] while a landing runs, and checks that the landing
+/// finishes in the verb process that started it.
+fn finishes_under_its_build(machine: &Machine) {
+    let (first, land, _test) = landing_and_test(machine);
+    let second = restart(machine, first);
+    assert!(!wait_now(&second, &land).text.contains("restart"));
+    machine.commands.finish_all();
+    assert_eq!(waited(&second, &land).text, "land: Some(0)");
+    assert_eq!(machine.switch.stops.load(Ordering::SeqCst), 0);
+    let runs = (
+        machine.ran_in_process("land"),
+        machine.ran_in_daemon("land"),
+    );
+    assert_eq!(runs, (1, 0));
+    let row = handle_store::get(&lock(&machine.db), land.as_str())
+        .unwrap()
+        .unwrap();
+    assert_eq!(row.executable.as_deref(), Some(OLD_BUILD));
+}
 
 /// `ignite wait <handle>` with no time to wait, as a session whose wait ends first.
 fn wait_now(server: &Server, handle: &Handle) -> Reply {
@@ -37,11 +83,11 @@ fn restart(machine: &Machine, first: Arc<Server>) -> Arc<Server> {
     second
 }
 
-/// The acceptance test: a landing waiting under build A is stopped and run again under build B
-/// with the same handle, which its waiter keeps; a test started under build A finishes there.
+/// A landing whose build lacks the recalled commit is stopped and run again under the new build
+/// with the same handle, which its waiter keeps; a test started under the old build finishes there.
 #[test]
-fn a_landing_waiting_under_an_old_build_runs_again_under_the_new_one() {
-    let machine = Machine::new("outdated-land", false);
+fn a_landing_whose_build_lacks_the_recalled_commit_runs_again_under_the_new_one() {
+    let (machine, _git) = recalling("outdated-land");
     let (first, land, test) = landing_and_test(&machine);
     let second = restart(&machine, first);
 
@@ -54,8 +100,8 @@ fn a_landing_waiting_under_an_old_build_runs_again_under_the_new_one() {
     assert_eq!(early.exit, Exit::Running, "{}", early.text);
     assert!(
         early.text.starts_with(&format!(
-            "restart  {land} was restarted under ignite eda21bd: it had not begun its push under \
-             ignite 87631b5\n"
+            "restart  {land} was restarted under ignite eda21bd: ignite 87631b5, which it ran \
+             under, lacks the fix f1c5a00\n"
         )),
         "{}",
         early.text
@@ -96,10 +142,10 @@ fn a_landing_waiting_under_an_old_build_runs_again_under_the_new_one() {
     assert_eq!(row.state.as_str(), "done");
 }
 
-/// A landing whose push has begun under build A refuses the stop and finishes there.
+/// A recalled landing whose push has begun refuses the stop and finishes under its build.
 #[test]
 fn a_landing_in_its_push_is_left_to_finish_under_its_build() {
-    let machine = Machine::new("outdated-push", false);
+    let (machine, _git) = recalling("outdated-push");
     let (first, land, _test) = landing_and_test(&machine);
     // What the landing's verb process asks of the daemon as its push begins.
     let refused = machine
@@ -142,55 +188,36 @@ fn a_restart_into_the_same_build_restarts_no_landing() {
     assert_eq!(machine.ran_in_daemon("land"), 0);
 }
 
-/// A release that changed none of the landing code leaves the landing running under its build,
-/// so the daemon need not wait for landings before it restarts (see `main/selfupdate.rs`).
+/// A release that changed the landing code leaves the landing running when nothing is recalled.
 #[test]
-fn a_landing_goes_on_under_its_build_when_the_release_changed_no_landing_code() {
-    let machine = Machine::new("outdated-unchanged", false);
-    let git = Arc::new(FakeGit::default());
-    git.set_changed(
-        &Commit::new("87631b5").unwrap(),
-        &Commit::new(NEW_BUILD).unwrap(),
-        &["ignite/crates/ignite_daemon/src/main/loops.rs"],
-    );
-    *lock(&machine.git) = Some(git.clone());
-    let (first, land, _test) = landing_and_test(&machine);
-    let second = restart(&machine, first);
-
-    assert!(!wait_now(&second, &land).text.contains("restart"));
-    machine.commands.finish_all();
-    assert_eq!(waited(&second, &land).text, "land: Some(0)");
-    assert_eq!(
-        (
-            machine.ran_in_process("land"),
-            machine.ran_in_daemon("land")
-        ),
-        (1, 0),
-        "the landing finished in its verb process"
-    );
+fn a_landing_goes_on_under_its_build_when_the_release_changed_landing_code() {
+    let (machine, _git) = recalling("outdated-changed");
+    *lock(&machine.recall) = None;
+    finishes_under_its_build(&machine);
 }
 
-/// A release that changed the landing code still runs the landing again under it.
 #[test]
-fn a_landing_runs_again_when_the_release_changed_landing_code() {
-    let machine = Machine::new("outdated-changed", false);
-    let git = Arc::new(FakeGit::default());
-    git.set_changed(
-        &Commit::new("87631b5").unwrap(),
-        &Commit::new(NEW_BUILD).unwrap(),
-        &["ignite/crates/ignite_daemon/src/land/lease.rs"],
-    );
-    *lock(&machine.git) = Some(git.clone());
-    let (first, land, _test) = landing_and_test(&machine);
-    let second = restart(&machine, first);
+fn a_landing_whose_build_has_the_recalled_commit_is_left_alone() {
+    let (machine, _git) = recalling("outdated-fixed");
+    *lock(&machine.git) = Some(Arc::new(FakeGit::default()));
+    finishes_under_its_build(&machine);
+}
 
-    assert!(until(|| wait_now(&second, &land)
-        .text
-        .starts_with("restart  ")));
-    assert!(until(|| machine.switch.stops.load(Ordering::SeqCst) >= 2));
-    machine.commands.finish_all();
-    assert_eq!(waited(&second, &land).text, "land: Some(0)");
-    assert_eq!(machine.ran_in_process("land"), 2);
+/// Real Git answers that a commit it does not know is in no history, so neither a mistyped value
+/// nor a build this checkout never fetched may be read as "the build lacks the fix".
+#[test]
+fn a_commit_or_a_build_that_git_cannot_resolve_recalls_nothing() {
+    let (machine, git) = recalling("outdated-unknown-fix");
+    git.set_not_ancestor(&commit(FIX), &commit(NEW_BUILD));
+    finishes_under_its_build(&machine);
+
+    let (machine, _git) = recalling("outdated-mistyped-fix");
+    *lock(&machine.recall) = Some("the landing fix".to_owned());
+    finishes_under_its_build(&machine);
+
+    let (machine, git) = recalling("outdated-unknown-build");
+    git.set_not_ancestor(&commit(OLD_BUILD), &commit(OLD_BUILD));
+    finishes_under_its_build(&machine);
 }
 
 /// Ends a verb process as the native ender would, by letting its command finish so that it
@@ -212,7 +239,7 @@ impl EndVerbProcess for FinishesCommands {
 /// without anyone finishing its command.
 #[test]
 fn a_landing_that_does_not_stop_when_asked_is_ended_and_runs_again() {
-    let machine = Machine::new("outdated-unstopped", false);
+    let (machine, _git) = recalling("outdated-unstopped");
     let ender = Arc::new(FinishesCommands(
         machine.commands.clone(),
         AtomicUsize::new(0),

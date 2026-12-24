@@ -18,21 +18,20 @@ const NEW: &str = "e4f5a6b";
 const WINDOW: ignite_core::config::SelfUpdateConfig = ignite_core::config::SelfUpdateConfig {
     quiet_seconds: 0.0,
     cap_seconds: 600.0,
-    landing_cap_seconds: 3600.0,
+    action_cap_seconds: 3600.0,
+    recall_landings_before: None,
 };
 
 /// Nothing runs that a restart waits for.
 const IDLE: Busy<'static> = Busy {
     train: None,
     critical: false,
-    landing: false,
     action: false,
 };
 /// A landing is pushing.
 const PUSHING: Busy<'static> = Busy {
     train: None,
     critical: true,
-    landing: true,
     action: false,
 };
 

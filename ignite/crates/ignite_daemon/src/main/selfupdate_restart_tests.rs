@@ -10,8 +10,7 @@ use ignite_core::time::Timestamp;
 /// A third commit, after `NEW`.
 const NEWER: &str = "c7d8e9f";
 
-/// A file of the landing code, which a landing started under an older build would run again
-/// under the new one for (see `server/outdated.rs`).
+/// A file of the landing code, which a landing started under an older build goes on without.
 const LANDING_FILE: &str = "ignite/crates/ignite_daemon/src/land/express.rs";
 
 /// A file of the daemon's code outside the landing code.
@@ -20,19 +19,21 @@ const DAEMON_FILE: &str = "ignite/crates/ignite_daemon/src/x.rs";
 /// A file of the tip-verification code, which a tip round started under an older build runs.
 const TIP_FILE: &str = "ignite/crates/ignite_daemon/src/tip/round.rs";
 
-/// A landing runs, and no verb is in a part that may not be cut short.
-const LANDING: Busy<'static> = Busy {
-    train: None,
-    critical: false,
-    landing: true,
-    action: false,
-};
+/// What holds a restart while a landing runs outside its push: nothing.
+fn landing() -> Busy<'static> {
+    let steps = crate::steps::Steps::new(Arc::new(FakeClock::new(Timestamp::EPOCH)));
+    let _landing = steps.begin(
+        crate::steps::Kind::Verb("land".to_owned()),
+        crate::steps::Work::default(),
+    );
+    assert_eq!(steps.live().len(), 1);
+    Busy::of(&steps, None, false)
+}
 
 /// A dashboard action runs, such as an install build, and nothing else.
 const ACTION: Busy<'static> = Busy {
     train: None,
     critical: false,
-    landing: false,
     action: true,
 };
 
@@ -192,51 +193,15 @@ fn a_release_that_does_not_follow_the_daemon_restarts_it_whatever_changed() {
 }
 
 #[test]
-fn a_release_of_landing_code_waits_for_a_landing_up_to_the_landing_cap() {
-    let (update, git, restart, clock) = daemon_with_clock(NEW);
-    git.set_changed(&commit(OLD), &commit(NEW), &[LANDING_FILE]);
-    let home = home_with_this_run(&update);
-    update.after_master_moved().unwrap();
-    settle(&update);
-
-    update.after_heartbeat(Some(OLD), LANDING);
-    clock.advance(WINDOW.landing_cap_seconds - 1.0);
-    update.after_heartbeat(Some(OLD), LANDING);
-    assert!(restart.started().is_empty());
-    clock.advance(1.0);
-    update.after_heartbeat(Some(OLD), LANDING);
-    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
-    let reason = this_run(&home).reason.unwrap();
-    assert!(
-        reason.ends_with(
-            ", after waiting 3600 s for landings, actions, newer releases and the main checkout"
-        ),
-        "{reason}"
-    );
-}
-
-#[test]
-fn a_release_of_landing_code_goes_ahead_once_the_landing_ends() {
-    let (update, git, restart, clock) = daemon_with_clock(NEW);
-    git.set_changed(&commit(OLD), &commit(NEW), &[LANDING_FILE]);
-    update.after_master_moved().unwrap();
-    settle(&update);
-    update.after_heartbeat(Some(OLD), LANDING);
-    clock.advance(10.0);
-    update.after_heartbeat(Some(OLD), IDLE);
-    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
-}
-
-#[test]
 fn releases_that_land_while_a_restart_waits_make_one_restart_into_the_newest() {
     let (update, git, restart, clock) = daemon_with_clock(NEW);
     git.set_changed(&commit(OLD), &commit(NEW), &[LANDING_FILE]);
     update.after_master_moved().unwrap();
     settle(&update);
-    update.after_heartbeat(Some(OLD), LANDING);
+    update.after_heartbeat(Some(OLD), ACTION);
 
     // Another release lands while the restart waits: it is built, and the restart waits for it
-    // even after the landing ended.
+    // even after the action ended.
     git.set_tip("master", commit(NEWER));
     git.set_changed(
         &commit(OLD),
@@ -322,26 +287,25 @@ fn heartbeats(update: &SelfUpdate, clock: &FakeClock, n: usize, busy: Busy) {
 fn a_release_outside_the_landing_code_restarts_while_landings_run() {
     let (update, git, restart, clock) = daemon_with_default_window(NEW);
     land_release(&update, &git, &commit(NEW), DAEMON_FILE);
-    heartbeats(&update, &clock, 2, LANDING);
+    heartbeats(&update, &clock, 2, landing());
     assert!(restart.started().is_empty(), "{:?}", restart.started());
-    update.after_heartbeat(Some(OLD), LANDING);
+    update.after_heartbeat(Some(OLD), landing());
     assert_eq!(clock.now(), Timestamp::from_millis(20_000));
     assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
 }
 
-/// Releases come from landings. While the next landing runs, the landing hold merges the
-/// releases that change the landing code into one restart; the quiet window then only adds its
-/// 15 s.
+/// While a dashboard action runs, its hold merges the releases into one restart; the quiet
+/// window then only adds its 15 s.
 #[test]
-fn three_releases_30_s_apart_while_landings_run_make_one_restart_into_the_last() {
+fn three_releases_30_s_apart_while_an_action_runs_make_one_restart_into_the_last() {
     let (update, git, restart, clock) = daemon_with_default_window(NEW);
     let releases = [commit(NEW), commit(NEWER), commit("f0e1d2c")];
     for release in &releases[..2] {
         land_release(&update, &git, release, LANDING_FILE);
-        heartbeats(&update, &clock, 3, LANDING);
+        heartbeats(&update, &clock, 3, ACTION);
         assert!(restart.started().is_empty(), "{:?}", restart.started());
     }
-    // The last release appeared at 60 s with no landing left, so the quiet window ends at 75 s.
+    // The last release appeared at 60 s with no action left, so the quiet window ends at 75 s.
     land_release(&update, &git, &releases[2], LANDING_FILE);
     heartbeats(&update, &clock, 2, IDLE);
     assert!(restart.started().is_empty(), "{:?}", restart.started());
@@ -355,7 +319,7 @@ fn the_cap_forces_a_restart_under_a_constant_stream_of_releases() {
     let (update, git, restart, clock) = daemon_with_default_window(NEW);
     let start = clock.now();
     let mut newest = commit(NEW);
-    // A release every 30 s, with a landing always running and a heartbeat every 10 s, until
+    // A release every 30 s, with an action always running and a heartbeat every 10 s, until
     // the daemon restarts.
     let mut restarted_at = None;
     for round in 0u32.. {
@@ -363,7 +327,7 @@ fn the_cap_forces_a_restart_under_a_constant_stream_of_releases() {
             newest = commit(&format!("{:07x}", 0x0a0_0000 + round / 3));
             land_release(&update, &git, &newest, LANDING_FILE);
         }
-        update.after_heartbeat(Some(OLD), LANDING);
+        update.after_heartbeat(Some(OLD), ACTION);
         if !restart.started().is_empty() {
             restarted_at = Some(clock.now());
             break;
@@ -374,7 +338,7 @@ fn the_cap_forces_a_restart_under_a_constant_stream_of_releases() {
         );
         clock.advance(10.0);
     }
-    // The landing holds each release up to the landing cap, so the heartbeat an hour after the
+    // The action holds each release up to the action cap, so the heartbeat an hour after the
     // first release restarts the daemon into the newest release built by then.
     assert_eq!(restarted_at, Some(start.plus_seconds(3600.0)));
     assert_eq!(restart.started(), [update.store.path(&newest)]);
@@ -399,13 +363,14 @@ fn status_says_when_a_pending_restart_goes_ahead() {
 }
 
 /// A daemon as [`daemon_with_clock`] makes it, with the restart window of this repository's
-/// `ignite.toml`: a 5 s quiet window, a 30 s cap and the default landing cap of an hour.
+/// `ignite.toml`: a 5 s quiet window, a 30 s cap and the default action cap of an hour.
 fn daemon_with_30_s_cap(master: &str) -> (SelfUpdate, Arc<FakeGit>, FakeRestart, Arc<FakeClock>) {
     let (mut update, git, restart, clock) = daemon_with_clock(master);
     update.window = Mutex::new(RestartWindow::new(ignite_core::config::SelfUpdateConfig {
         quiet_seconds: 5.0,
         cap_seconds: 30.0,
-        landing_cap_seconds: 3600.0,
+        action_cap_seconds: 3600.0,
+        recall_landings_before: None,
     }));
     (update, git, restart, clock)
 }
@@ -414,7 +379,7 @@ fn daemon_with_30_s_cap(master: &str) -> (SelfUpdate, Arc<FakeGit>, FakeRestart,
 /// landings and newer releases", past the 30 s cap. The release had not been built ahead of its
 /// landing, so its build took those 185 s, and the restart went ahead at the first heartbeat
 /// after it was ready. The reason now names the build's time apart from the hold. Here the
-/// build takes longer than even the hour a landing may hold a restart.
+/// build takes longer than even the hour a dashboard action may hold a restart.
 #[test]
 fn a_release_that_built_past_the_cap_restarts_at_once_and_says_it_was_building() {
     let (update, git, restart, clock) = daemon_with_30_s_cap(NEW);
@@ -423,7 +388,7 @@ fn a_release_that_built_past_the_cap_restarts_at_once_and_says_it_was_building()
     update.after_master_moved().unwrap();
     clock.advance(3700.0);
     settle(&update);
-    update.after_heartbeat(Some(OLD), LANDING);
+    update.after_heartbeat(Some(OLD), landing());
     assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
     let reason = this_run(&home).reason.unwrap();
     assert!(
@@ -432,36 +397,22 @@ fn a_release_that_built_past_the_cap_restarts_at_once_and_says_it_was_building()
     );
 }
 
-/// On 2026-12-01 a daemon on a slow machine restarted 30 s after each release that changed the
-/// landing code was ready, and each restart stopped the landings running there and ran them
-/// again from the start, so a landing whose gated pass took over an hour never finished one. A
-/// release that changes the landing code now waits past the 30 s cap while a landing runs, and
-/// restarts once it has ended, so the landing's pass is not cut off and run again.
+/// Until 2026-12-23 a release that changed the landing code waited up to an hour for running
+/// landings and then stopped them. Seven restarts that day waited 3,390 to 3,580 s. A landing now
+/// goes on under its own build across the restart (see `server/outdated.rs`), so the restart
+/// comes in the ordinary window.
 #[test]
-fn a_landing_holds_a_release_that_changes_the_landing_code_until_it_ends() {
+fn a_release_of_landing_code_restarts_in_the_ordinary_window_while_a_landing_runs() {
     let (update, git, restart, clock) = daemon_with_30_s_cap(NEW);
-    let home = home_with_this_run(&update);
-    git.set_changed(&commit(OLD), &commit(NEW), &[LANDING_FILE]);
-    update.after_master_moved().unwrap();
-    clock.advance(10.0);
-    settle(&update);
-    // The landing's gated pass goes on for 40 minutes after the release is ready.
-    heartbeats(&update, &clock, 240, LANDING);
-    assert!(restart.started().is_empty(), "{:?}", restart.started());
-    let Some(Work::Restarting { cap, .. }) = update.local().work else {
-        panic!("{:?}", update.local().work);
-    };
-    assert_eq!(cap, Some(Timestamp::from_millis(3_600_000)));
-    update.after_heartbeat(Some(OLD), IDLE);
-    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
-    let reason = this_run(&home).reason.unwrap();
+    land_release(&update, &git, &commit(NEW), LANDING_FILE);
+    update.after_heartbeat(Some(OLD), landing());
     assert!(
-        reason.ends_with(
-            ", ready 10 s after the release appeared, after waiting 2400 s for landings, \
-             actions, newer releases and the main checkout"
-        ),
-        "{reason}"
+        restart.started().is_empty(),
+        "the quiet window has not passed"
     );
+    clock.advance(5.0);
+    update.after_heartbeat(Some(OLD), landing());
+    assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
 }
 
 /// A release that changes the tip code restarts the daemon in the ordinary window, as any other
@@ -693,7 +644,7 @@ fn neither_a_hub_only_release_nor_a_rollback_waits_for_train_verification() {
 /// On 2026-12-20 a daemon restart into a release cut off the dashboard's iPad install build
 /// seven minutes in, and the dashboard reported only "jarvis stopped reporting on the run". Any
 /// restart cuts an action's command off, so a running action holds even a release that changes
-/// none of the landing code, up to the landing cap, and the restart goes ahead once it ends.
+/// one file of the daemon, up to the action cap, and the restart goes ahead once it ends.
 #[test]
 fn a_running_dashboard_action_holds_any_restart_until_it_ends() {
     let (update, git, restart, clock) = daemon_with_clock(NEW);
@@ -702,11 +653,8 @@ fn a_running_dashboard_action_holds_any_restart_until_it_ends() {
     settle(&update);
 
     update.after_heartbeat(Some(OLD), ACTION);
-    // Past the ordinary cap, short of the landing cap.
-    clock.advance(f64::midpoint(
-        WINDOW.cap_seconds,
-        WINDOW.landing_cap_seconds,
-    ));
+    // Past the ordinary cap, short of the action cap.
+    clock.advance(f64::midpoint(WINDOW.cap_seconds, WINDOW.action_cap_seconds));
     update.after_heartbeat(Some(OLD), ACTION);
     assert!(restart.started().is_empty());
     clock.advance(10.0);
@@ -714,16 +662,16 @@ fn a_running_dashboard_action_holds_any_restart_until_it_ends() {
     assert_eq!(restart.started(), [update.store.path(&commit(NEW))]);
 }
 
-/// An action that runs longer than the landing cap does not keep the daemon on an old build.
+/// An action that runs longer than the action cap does not keep the daemon on an old build.
 #[test]
-fn a_dashboard_action_holds_a_restart_at_most_the_landing_cap() {
+fn a_dashboard_action_holds_a_restart_at_most_the_action_cap() {
     let (update, git, restart, clock) = daemon_with_clock(NEW);
     git.set_changed(&commit(OLD), &commit(NEW), &[DAEMON_FILE]);
     update.after_master_moved().unwrap();
     settle(&update);
 
     update.after_heartbeat(Some(OLD), ACTION);
-    clock.advance(WINDOW.landing_cap_seconds - 1.0);
+    clock.advance(WINDOW.action_cap_seconds - 1.0);
     update.after_heartbeat(Some(OLD), ACTION);
     assert!(restart.started().is_empty());
     clock.advance(1.0);

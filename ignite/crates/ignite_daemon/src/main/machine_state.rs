@@ -350,19 +350,8 @@ fn restart_if_ready(
         }
         crate::tip::train::verifying(db, update.clock.now())
     };
-    let steps = server.steps();
-    let landing = steps.live().iter().any(
-        |activity| matches!(activity.kind(), crate::steps::Kind::Verb(verb) if verb == "land"),
-    );
-    update.after_heartbeat(
-        hub_version,
-        Busy {
-            critical: steps.critical_now(),
-            train: Some(&train),
-            landing,
-            action: actions.any_running(),
-        },
-    );
+    let busy = Busy::of(server.steps(), Some(&train), actions.any_running());
+    update.after_heartbeat(hub_version, busy);
 }
 
 /// The families the main checkout's `ignite.toml` lists for this machine now, empty for every

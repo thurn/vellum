@@ -194,9 +194,7 @@ pub(super) fn waited_for(waited: f64, held: f64, train: bool) -> String {
     let waiting = if train {
         format!(", after waiting {held:.0} s including train verification")
     } else if held > 0.0 {
-        format!(
-            ", after waiting {held:.0} s for landings, actions, newer releases and the main checkout"
-        )
+        format!(", after waiting {held:.0} s for actions, newer releases and the main checkout")
     } else {
         String::new()
     };

@@ -134,6 +134,17 @@ fn gate() {
     until(|| path.exists());
 }
 
+/// Waits until the gate file lets a slow check of the text `source` finish: an empty file lets
+/// every one, and any other only those of the texts it lists, one on each line. So a test can
+/// let a landing's gate finish and still hold what the landing runs next.
+fn gate_for(source: &str) {
+    let path = PathBuf::from(var("FIXTURE_GATE"));
+    until(|| {
+        fs::read_to_string(&path)
+            .is_ok_and(|open| open.is_empty() || open.lines().any(|line| line == source))
+    });
+}
+
 /// Libtest writes the test name before calling the fixture. Start any response on a new line.
 fn output(message: impl std::fmt::Display) {
     let mut stdout = io::stdout().lock();
@@ -225,6 +236,7 @@ fn checks(role: &str) {
         }
         "run" => {
             let checks: Vec<_> = args.collect();
+            let mut broken = false;
             let (outcome, message) = if core {
                 let source = "crates/alpha/src/lib.rs";
                 let text = fs::read_to_string(source).unwrap();
@@ -235,7 +247,9 @@ fn checks(role: &str) {
                 };
                 (outcome, source)
             } else {
+                // On one line, since the log has one line for each check.
                 let source = fs::read_to_string("src/b.txt").unwrap();
+                let source = source.lines().collect::<Vec<_>>().join("|");
                 let mut log = OpenOptions::new()
                     .create(true)
                     .append(true)
@@ -243,10 +257,11 @@ fn checks(role: &str) {
                     .unwrap();
                 let class = var("IGNITE_CLASS");
                 for check in &checks {
-                    let line = format!("{class} {check} {}\n", source.trim_end());
+                    let line = format!("{class} {check} {source}\n");
                     log.write_all(line.as_bytes()).unwrap();
                 }
-                gate();
+                gate_for(&source);
+                broken = source.contains("BROKEN");
                 ("pass", "ok")
             };
             let mut results = OpenOptions::new()
@@ -255,6 +270,12 @@ fn checks(role: &str) {
                 .open(var("IGNITE_RESULTS"))
                 .unwrap();
             for check in checks {
+                // Only `slow:one` can fail, so a landing after a refused one rechecks it alone.
+                let outcome = if broken && check == "slow:one" {
+                    "fail"
+                } else {
+                    outcome
+                };
                 writeln!(
                     results,
                     "{}",

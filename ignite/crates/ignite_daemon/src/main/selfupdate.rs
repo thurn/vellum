@@ -39,9 +39,9 @@
 //! later releases with it. `starts.jsonl` lists the releases each run took on this way.
 //!
 //! A restart that is due waits for a quiet window (see [`crate::main::restart_window`]): until no
-//! newer release has appeared for `quiet_seconds`, no newer release is still building and, when
-//! the release changes the landing code, no landing runs, but at most `cap_seconds` from the
-//! first release it waited with (`landing_cap_seconds` while a landing holds it), so that
+//! newer release has appeared for `quiet_seconds` and no newer release is still building, but at
+//! most `cap_seconds` from the first release it waited with (`action_cap_seconds` while a
+//! dashboard action runs), so that
 //! releases landing one after another cause one restart into the newest instead of one each. A release
 //! that lands while a build runs is built as soon as that build ends, and a ready release is
 //! replaced by the newer one. Each restart records its reason in `starts.jsonl`: the release and
@@ -101,7 +101,7 @@ use ignite_core::traits::{Clock, Error, Git, Hub, Result};
 
 use crate::main::restart_window::{Decision, Held, RestartWindow};
 use crate::server::{DRAIN_WAIT, Drain};
-use crate::update::scope::{Source, affects_landing, daemon_changes, summary, waits_for_train};
+use crate::update::scope::{Source, daemon_changes, summary, waits_for_train};
 use crate::update::selftest::Selftest;
 use crate::update::{
     Builder, ExecutableStore, Plan, Restart, SOURCE, UpdateCheck, Updater, record_adopted_from,
@@ -128,17 +128,29 @@ pub struct Busy<'a> {
     /// A verb is in a part that may not be cut short, such as a landing's push. The restart
     /// waits for it however long it takes.
     pub critical: bool,
-    /// A landing runs, such as one whose gate is building. A restart into a release that
-    /// changes the landing code waits for it up to the window's landing cap, since the new daemon stops
-    /// a landing that has not begun its push and runs it again under the new build. Any other
-    /// restart leaves the landing running under its own build and does not wait.
-    pub landing: bool,
     /// A dashboard action runs, such as an install build (see [`crate::actions`]). Every restart
     /// cuts its command off, whatever the release changes, and the hub then reports the run as
     /// "stopped reporting". On 2026-12-20 a restart cut off an iPad install build seven minutes
-    /// in. The restart waits for it up to the window's landing cap, which is also an action's
+    /// in. The restart waits for it up to the window's action cap, which is also an action's
     /// default `limit_minutes`.
     pub action: bool,
+}
+
+impl<'a> Busy<'a> {
+    /// What `steps` and `action` (whether a dashboard action runs) say holds a restart. A
+    /// landing outside its push is not among it, whatever the release changes: it runs in a verb
+    /// process, which finishes under the build that started it.
+    pub fn of(
+        steps: &crate::steps::Steps,
+        train: Option<&'a dyn Fn() -> Option<Handle>>,
+        action: bool,
+    ) -> Self {
+        Busy {
+            train,
+            critical: steps.critical_now(),
+            action,
+        }
+    }
 }
 
 /// The hub's login service on this machine, which runs `bin/current hub`.
@@ -529,9 +541,9 @@ impl SelfUpdate {
     /// the daemon into a ready build of `master`, or into the hub's version when it differs,
     /// without waiting for commands. A release that changes none of the daemon's code is taken
     /// on without a restart. `busy` says what runs: the restart waits for a part that may not be
-    /// cut short (a push), and for the quiet window of [`RestartWindow`] up to its cap. A running
-    /// landing holds it, up to the longer landing cap, only when the release changes the landing
-    /// code. Only a round holding a train verification lease can defer a restart.
+    /// cut short (a push), and for the quiet window of [`RestartWindow`] up to its cap, which is
+    /// longer while a dashboard action runs. Of the tip rounds, only one that holds a train
+    /// verification lease can defer a restart.
     pub fn after_heartbeat(&self, hub_version: Option<&str>, busy: Busy) {
         let Some(own) = self.version() else {
             return;
@@ -613,18 +625,7 @@ impl SelfUpdate {
         if self.window().defer_for_train(train, self.clock.now()) {
             return;
         }
-        // A landing runs again only when the release changes landing code.
-        let landing = busy.landing
-            && changes
-                .as_ref()
-                .is_none_or(|changes| changes.iter().any(|path| affects_landing(at, path)));
-        let long = if landing {
-            Some(Held::Landing)
-        } else if busy.action {
-            Some(Held::Action)
-        } else {
-            None
-        };
+        let long = busy.action.then_some(Held::Action);
         let Some((waited, held)) = self.hold(long, target.as_ref()) else {
             return;
         };
@@ -693,8 +694,8 @@ impl SelfUpdate {
     /// Whether a restart into `target` (`None` for an executable outside the store) may go ahead
     /// now: `Some` with the seconds since the first pending release appeared and since one was
     /// ready (see [`Decision::Go`]), or `None` while the quiet window has not passed, `long`
-    /// says a landing or a dashboard action runs, or a newer release builds, until the window's
-    /// cap: the landing cap while a landing or an action runs.
+    /// says a dashboard action runs, or a newer release builds, until the window's cap: the
+    /// action cap while an action runs.
     fn hold(&self, long: Option<Held<'static>>, target: Option<&Commit>) -> Option<(f64, f64)> {
         let Some(target) = target else {
             return Some((0.0, 0.0));

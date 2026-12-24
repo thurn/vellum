@@ -783,43 +783,40 @@ How the executable is installed and kept current:
   and no parsed settings, such as a fix to the client alone, is taken on without
   a restart: the daemon reports it as its version from then on and compares
   later releases with it. A restart that is due waits for a quiet window: until
-  no newer release has appeared for `self_update.quiet_seconds` (5), no newer
-  release is still building and, when the release changes the landing code (the
-  daemon's `land` module), no landing runs, but at most
-  `self_update.cap_seconds` (30) from the first release it waits with, counted
-  from when its build started. While a landing holds it, the limit is
-  `self_update.landing_cap_seconds` (3600) instead: such a restart stops the
-  landing and runs it again from the start, and on a slow machine one gated pass
-  takes over an hour. A running dashboard action (see "Dashboard actions") holds
-  any restart up to the same limit, whatever the release changes, because the
-  restart cuts off the action's command. Releases that land one after another
-  therefore cause one restart into the newest: a release that lands while
-  another builds is built as soon as that build ends, and replaces it as the one
-  to restart into. The restart also waits, up to the same cap, until the main
-  checkout holds the release: the daemon fast-forwards the checkout's
-  integration branches itself, without waiting for the 30-second fast-forward
-  loop, and asks whether the commit checked out there contains the release. The
-  new daemon then reads the `ignite.toml` that came with the release. On
-  2026-11-20 a release that changed both `[repository]` and the daemon's code
-  restarted every daemon two seconds before its checkout was fast-forwarded, so
-  each kept the old names until a later release. A checkout with local edits
-  cannot be fast-forwarded, so the daemon restarts at the cap on the
-  `ignite.toml` it has. A push in progress holds the restart even past the cap.
-  It never waits for running commands or verb processes, which survive it.
-  Before it restarts, the daemon answers every new request, except the calls of
-  verb processes, with a reply that says it is restarting, which the client
-  sends again, and waits up to 30 seconds for the verbs running on its own
-  threads, such as a `release`. It does not wait for a `start` that only waits
-  for a free tree: the new daemon runs that `start` again under its handle, and
-  the rerun claims the tree if one was leased to the session meanwhile. Daemons
-  fetch the ref every five minutes, so a fix pushed to it by hand
-  (`git push origin <commit>:refs/ignite/release`) deploys too. A landing on the
-  machine moves the release ref from a worktree of the main checkout, which
-  updates the checkout's copy of the ref. The sender loop runs a round every 10
-  seconds, but it reads that copy every second between rounds and starts a round
-  as soon as the ref moves, a release build finishes, or a landing names a
-  release candidate (below). Before 2026-11-19 each of those waited for the next
-  round, up to 10 s.
+  no newer release has appeared for `self_update.quiet_seconds` (5) and no newer
+  release is still building, but at most `self_update.cap_seconds` (30) from the
+  first release it waits with, counted from when its build started. No landing
+  holds a restart, whatever the release changes, because each landing finishes
+  under the build that started it (see "How a restart is survived"). A running
+  dashboard action (see "Dashboard actions") holds any restart up to
+  `self_update.action_cap_seconds` (3600) instead, because the restart cuts off
+  the action's command. Releases that land one after another therefore cause one
+  restart into the newest: a release that lands while another builds is built as
+  soon as that build ends, and replaces it as the one to restart into. The
+  restart also waits, up to the same cap, until the main checkout holds the
+  release: the daemon fast-forwards the checkout's integration branches itself,
+  without waiting for the 30-second fast-forward loop, and asks whether the
+  commit checked out there contains the release. The new daemon then reads the
+  `ignite.toml` that came with the release. On 2026-11-20 a release that changed
+  both `[repository]` and the daemon's code restarted every daemon two seconds
+  before its checkout was fast-forwarded, so each kept the old names until a
+  later release. A checkout with local edits cannot be fast-forwarded, so the
+  daemon restarts at the cap on the `ignite.toml` it has. A push in progress
+  holds the restart even past the cap. It never waits for running commands or
+  verb processes, which survive it. Before it restarts, the daemon answers every
+  new request, except the calls of verb processes, with a reply that says it is
+  restarting, which the client sends again, and waits up to 30 seconds for the
+  verbs running on its own threads, such as a `release`. It does not wait for a
+  `start` that only waits for a free tree: the new daemon runs that `start`
+  again under its handle, and the rerun claims the tree if one was leased to the
+  session meanwhile. Daemons fetch the ref every five minutes, so a fix pushed
+  to it by hand (`git push origin <commit>:refs/ignite/release`) deploys too. A
+  landing on the machine moves the release ref from a worktree of the main
+  checkout, which updates the checkout's copy of the ref. The sender loop runs a
+  round every 10 seconds, but it reads that copy every second between rounds and
+  starts a round as soon as the ref moves, a release build finishes, or a
+  landing names a release candidate (below). Before 2026-11-19 each of those
+  waited for the next round, up to 10 s.
 - An express landing builds its release before it lands. After its rebase and
   formatting, it points the local ref `refs/ignite/release-candidate` at the
   commit it is about to check. The daemon reads the ref, and when the commit
@@ -988,8 +985,8 @@ How the executable is installed and kept current:
   queued its release since 2026-12-11, and nothing reported it.
 - Each build is stored under its commit, so a new executable never replaces a
   file that is running. Supervisors and verb processes finish under the version
-  that started them, except a landing that has not begun its push when the
-  release changed the landing code (see "How a restart is survived");
+  that started them, except a landing recalled by
+  `self_update.recall_landings_before` (see "How a restart is survived");
   `ignite status` names the commit each running verb runs under, such as
   `L-6 land under 87631b5 …`.
 - The hub updates first. Before the daemon on jarvis restarts into a release, or
@@ -1042,46 +1039,65 @@ How a restart is survived:
   daemon run the verb itself, as below. A verb process that dies while the
   daemon runs is noticed within a second and treated the same way, after the
   daemon ends the commands it left.
-- A landing whose verb process is alive but runs another build than the
-  restarted daemon, when the landing code (the daemon's `land` module, outside
-  its tests) differs between the two builds, is asked to stop, as `ignite stop`
-  would ask it, so that a release that fixes a landing bug reaches the landings
-  already queued. On 2026-11-18 six landings went on waiting for the express
-  lane under a broken daemon after the fix had reached every machine, until each
-  session stopped its landing and landed again by hand. When Git cannot compare
-  the two builds, it is asked to stop too. A landing whose landing code is
-  unchanged goes on under its build, as a `check` or `test` does, so a restart
-  into such a release does not wait for the landings that run. On 2026-11-19
-  every restart waited for the landings instead, and with about 194 landings a
-  day one was nearly always running, so `ignite wait deploy-<commit>` took 470
-  to 563 seconds during bursts of landings. A landing whose push has begun
-  refuses to stop and finishes under its build, since a push cut short may or
-  may not have reached the remote. One that stops gives back its cores, lease
-  and tree, and once its process has ended the daemon runs it again under the
-  same handle, with the same request, so the same note and session. The run
-  again starts in a new verb process, as does the run of any verb whose process
-  died while no daemon ran, so it outlives the next restart too. On 2026-11-20 a
-  landing run again on a thread of the daemon was cut off by each of the four
-  restarts that followed in 13 minutes, since a restart waits only for landings
-  whose code its release changes, and each run started its gate over. A verb
-  process that dies while the daemon runs is run again on a thread of the daemon
-  instead, so a process that dies at once cannot start another forever. A
-  landing that agreed to stop and is still running 60 seconds later has its verb
-  process ended, as `ignite stop` ends one. The stopped reply never reaches the
-  session: its `ignite wait` keeps waiting and gets the new run's reply, and a
-  wait that ends first starts with a line such as
-  `restart  L-128 was restarted under ignite eda21bd: it had not begun its push under ignite 87631b5`.
-  A `check` or `test` started under the old build is not restarted: it only
-  reports on a commit, restarting it would end its running commands, and the
-  landing gate runs its checks again under the new build anyway. A tip round
-  also finishes under the build that started it, whatever the release changed,
-  and a restart does not wait for one. A hung tip round is ended when it makes
-  no progress for 20 minutes, under any build. The daemon asks for a justiciar
-  over its tip loop only after three hours with neither a finished round nor
-  progress in one, because a sweep at a new `master` can run for longer. Until
-  2026-12-10 a release that changed the tip code stopped the round, and the tip
-  loop started another, at times at the same commit, where it built the same
-  products again: 1.77 core-hours on one machine in one night.
+- A landing whose verb process is alive finishes under the build that started
+  it, as a `check` or `test` does, even when the release changed the landing
+  code (the daemon's `land` module). It keeps its cores, its place in the queue
+  for the lease and what its gate has done. Until 2026-12-23 a daemon that
+  restarted into other landing code stopped every landing that had not begun its
+  push and ran it again from the start. On that day nine landings lost 8.1 hours
+  to it, and seven restarts first waited 3,390 to 3,580 seconds for landings to
+  end.
+- When a release fixes a landing bug that does harm, such as a push of the wrong
+  commit or a wait that never ends, `self_update.recall_landings_before` in
+  `ignite.toml` stops the landings that still run without the fix. Its value is
+  the commit on the integration branch that fixed the bug, so it is set in a
+  second landing, after the fix has landed, and removed once no landing runs
+  under an older build. Each restarted daemon compares it with the build of each
+  live landing. It stops a landing whose build does not contain that commit, as
+  `ignite stop` would, and runs it again under its own build. It leaves alone a
+  landing whose build contains the commit, a landing whose push has begun, since
+  a push cut short may or may not have reached the remote, and every landing
+  when the setting is absent, when Git does not know one of the two commits, or
+  when the daemon's own build lacks the fix, since a run again would lack it
+  too. A landing whose gate runs is asked to stop once the gate has ended. On
+  2026-11-18 six landings went on waiting for the express lane under a broken
+  daemon after the fix had reached every machine, until each session stopped its
+  landing and landed again by hand; this setting is for such a day.
+- A recalled landing gives back its cores, lease and tree, and once its process
+  has ended the daemon runs it again under the same handle, with the same
+  request, so the same note and session. The run again starts in a new verb
+  process, as does the run of any verb whose process died while no daemon ran,
+  so it outlives the next restart too. A verb process that dies while the daemon
+  runs is run again on a thread of the daemon instead, so a process that dies at
+  once cannot start another forever. A landing that agreed to stop and is still
+  running 60 seconds later has its verb process ended, as `ignite stop` ends
+  one. The stopped reply never reaches the session: its `ignite wait` keeps
+  waiting and gets the new run's reply, and a wait that ends first starts with a
+  line such as
+  `restart  L-128 was restarted under ignite eda21bd: ignite 87631b5, which it ran under, lacks the fix 1c02b7e`.
+- A landing that runs again, whether it was recalled or its verb process died,
+  goes on from the last gate it finished. Each gate that passes is saved in
+  `progress/<ticket>.json` beside the landing records, with the landing's
+  handle, the commit and base it judged, the gate's settings and the ticket's
+  switched-off checks and open regressions. The run again uses the saved gate
+  only when all of these are unchanged; otherwise it gates as any landing does.
+  Its reply then has the line
+  `resumed  from the gate that an earlier run of this landing passed, without running it again`.
+  This matters most for a ticket that a tip round reverted or that holds
+  switched-off checks: a stored verdict does not say which checks passed, so it
+  cannot serve such a landing, and the whole gate ran again.
+- The machine's database and the files of the landing records are read by
+  daemons and verb processes of different builds at the same time, so they
+  follow the host protocol's rule: a change adds a field with a default, or a
+  column or table, and an older build ignores what it does not know.
+- A tip round also finishes under the build that started it, whatever the
+  release changed, and a restart does not wait for one. A hung tip round is
+  ended when it makes no progress for 20 minutes, under any build. The daemon
+  asks for a justiciar over its tip loop only after three hours with neither a
+  finished round nor progress in one, because a sweep at a new `master` can run
+  for longer. Until 2026-12-10 a release that changed the tip code stopped the
+  round, and the tip loop started another, at times at the same commit, where it
+  built the same products again: 1.77 core-hours on one machine in one night.
 - For a verb that ran on the previous daemon's threads, or whose verb process
   died, the daemon runs `test`, `check`, `land` and a waiting `start` again
   under the same handle. Finished checks come from the result cache. Each
@@ -1145,10 +1161,10 @@ How a broken build or a crash is survived:
   fresh trial for the build it installs.
 - A clean stop also records its `reason` on the run's line in `starts.jsonl`:
   the release the daemon restarted into and the daemon files that release
-  changed, with how long the restart waited for landings; a drill; or `SIGTERM`.
-  A run's line lists in `adopted` the releases it took on without restarting.
-  Together they let a postmortem count the restarts releases caused and the ones
-  they avoided.
+  changed, with how long the restart waited after the first of them; a drill; or
+  `SIGTERM`. A run's line lists in `adopted` the releases it took on without
+  restarting. Together they let a postmortem count the restarts releases caused
+  and the ones they avoided.
 - `ignite install` also installs a monitor, a second login service that runs
   `ignite monitor` from the last-good build every two minutes. It restarts a
   daemon that does not answer, rolls back a build that crash-loops, and when
@@ -3814,10 +3830,12 @@ for listing faults, but runs every selected check after check failures:
 - A landing's reply, landed or refused, adds a `pass` line for each pass that
   did not land, with its seconds and why it ended (the tip moved, the lease was
   lost, the push was refused), and a `landing` line with the seconds since its
-  handle began, split into earlier runs that daemon restarts cut off, the passes
-  before the last and the last pass, whose gate is the one the `took` line
-  splits. On 2026-11-20 a landing ran for 13.4 minutes and its reply said only
-  `took 28 s`.
+  handle began, split into earlier runs that were cut off, the passes before the
+  last and the last pass, whose gate is the one the `took` line splits. The
+  earlier runs are counted only when the landing did run before, from when its
+  first run began to when this one did, so a landing that no restart cut off
+  reports none. On 2026-11-20 a landing ran for 13.4 minutes and its reply said
+  only `took 28 s`.
 - When judging scope, `crate-closure` stands for the packages the family's
   listed checks belong to. In a listing hash it stands for the packages of the
   workspaces the family's other inputs reach into, so a change to Ignite's own

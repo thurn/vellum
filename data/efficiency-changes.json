@@ -3590,5 +3590,10 @@
     "label": "A landing or tip round keeps one copy of what its checks share: each listed check, each distinct list of input paths, each check's name and each family's record from the hub. The checks' keys also hash a shared list of inputs once. On December 23 at 9:38 PM Pacific Ignite's processes held 10.9 of the 31 GiB of cygnus, one landing 4.9 GiB of it (6.2 at its peak), and the hub gave the machine no work while 40 tickets were ready. A tip round on a Mac held 4.2 GB. Listing, keying and scoring that round's 882,356 checks again from its kept listings peaks at 1.7 GB instead of 3.6 and takes 18 CPU seconds instead of 42.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A daemon that restarts into a release that changes the landing code no longer stops the landings that run, and no longer waits up to an hour for them: each finishes under the build that started it. A landing whose process dies goes on from the last gate it finished. On December 23 nine landings lost 8.1 hours to such restarts, and seven restarts waited 3,390 to 3,580 seconds.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

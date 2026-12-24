@@ -1,12 +1,14 @@
 //! Where a landing's time went, for its reply: each pass that did not land and why it ended,
-//! the runs that daemon restarts cut off, and the last pass.
+//! the runs that were cut off, and the last pass.
 //!
 //! A landing's reply once described only its last gate. On 2026-11-20 a landing of a one-card
 //! comment change ran for 13.4 minutes and its reply said "took 28 s": the tip had moved during
 //! earlier passes, and five restarts of the daemon into new releases had each cut the landing
 //! off and run it again from its start under the same handle, and the reply named none of it.
 //! The reply now says how long the landing took since its handle began, and where that time
-//! went.
+//! went. Whether an earlier run was cut off is read from what that run saved (see
+//! [`super::progress`]). It was once taken from the time between the handle's start and the
+//! run's, so every landing reported the 1 to 5 seconds that its verb process took to start.
 //!
 //! A cloud session's landing also posts each pass that ended without landing as a comment on
 //! its ticket. On 2026-12-18 a cloud landing gated 11 times in 6 hours without landing, and its
@@ -20,18 +22,25 @@ use ignite_core::time::Timestamp;
 use serde_json::{Value, json};
 
 use super::env::LandGate;
-use super::line;
+use super::progress::{Earlier, Resumed, SavedGate};
+use super::records::Records;
+use super::{Rebased, line};
 use crate::checks::verbs::render;
+use crate::claim::off_checks::Held;
 use crate::server::Context;
 use crate::steps;
 
 /// The passes a landing has run in this run, and when the landing began.
 pub(super) struct Timeline {
-    /// When the landing's handle began, which is before `run_began` when a daemon restart cut
-    /// off an earlier run of it.
+    /// When the landing's handle began.
     began: Timestamp,
-    /// When this run of the landing began.
-    run_began: Timestamp,
+    /// The seconds from the start of the landing's first run to the start of this one, when an
+    /// earlier run under the same handle was cut off.
+    cut_off_s: Option<f64>,
+    /// The last gate that an earlier run passed, until this run looks at it.
+    saved: Option<SavedGate>,
+    /// This run used that gate instead of running its own.
+    resumed: bool,
     /// When the pass running now began, once one has.
     pass_began: Option<Timestamp>,
     /// Each pass that ended without landing: its seconds and why it ended.
@@ -73,24 +82,48 @@ impl Timeline {
     pub(super) fn start(
         ctx: &Context,
         gate: &dyn LandGate,
+        records: &Records,
         ticket: &TicketId,
         mode: Mode,
     ) -> Timeline {
         let now = ctx.clock.now();
-        let began = steps::current()
-            .and_then(|activity| activity.handle())
-            .and_then(|handle| gate.began(&handle))
+        let handle = steps::current().and_then(|activity| activity.handle());
+        let began = handle
+            .as_ref()
+            .and_then(|handle| gate.began(handle))
             .filter(|began| *began <= now)
             .unwrap_or(now);
+        let earlier = handle.and_then(|handle| records.begin_run(ticket, &handle, now));
+        let (cut_off_s, saved) = match earlier {
+            Some(Earlier { began, gate }) => (Some(now.seconds_since(began).max(0.0)), gate),
+            None => (None, None),
+        };
         Timeline {
             began,
-            run_began: now,
+            cut_off_s,
+            saved,
+            resumed: false,
             pass_began: None,
             ended: Vec::new(),
             ticket: Some(ticket.clone()),
             mode,
             turn: String::new(),
         }
+    }
+
+    /// The gate that an earlier run of this landing passed for exactly the commit `at`, with the
+    /// held checks `off`, for this run to use instead of running it again. It is offered once:
+    /// a later pass of this run has its own gates to go on from.
+    pub(super) fn saved_gate(
+        &mut self,
+        ctx: &Context,
+        at: &Rebased,
+        off: &Held,
+    ) -> Option<Resumed> {
+        let resumed = self.saved.take()?.resume(ctx, at, off)?;
+        self.resumed = true;
+        steps::step("going on from the gate that an earlier run of this landing passed");
+        Some(resumed)
     }
 
     /// A new pass begins. The one before it, if any, ended without landing because of `cause`.
@@ -168,7 +201,6 @@ impl Timeline {
     /// gate, or express run, took `gate_s` seconds.
     pub(super) fn lines(&self, now: Timestamp, gate_s: f64) -> Vec<(String, String)> {
         let total = now.seconds_since(self.began).max(0.0);
-        let cut_off = self.run_began.seconds_since(self.began).max(0.0);
         let earlier: f64 = self.ended.iter().map(|(seconds, _)| seconds).sum();
         let last = self
             .pass_began
@@ -180,11 +212,15 @@ impl Timeline {
                 format!("{} took {seconds:.0} s and ended: {cause}", index + 1),
             ));
         }
-        let mut parts = Vec::new();
-        if cut_off >= 1.0 {
-            parts.push(format!(
-                "{cut_off:.0} s in earlier runs that daemon restarts cut off"
+        if self.resumed {
+            lines.push(line(
+                "resumed",
+                "from the gate that an earlier run of this landing passed, without running it again",
             ));
+        }
+        let mut parts = Vec::new();
+        if let Some(cut_off) = self.cut_off_s {
+            parts.push(format!("{cut_off:.0} s in earlier runs that were cut off"));
         }
         if !self.ended.is_empty() {
             let passes = if self.ended.len() == 1 {
@@ -214,7 +250,8 @@ impl Timeline {
     pub(super) fn json(&self, now: Timestamp) -> Value {
         json!({
             "took_s": now.seconds_since(self.began).max(0.0),
-            "cut_off_s": self.run_began.seconds_since(self.began).max(0.0),
+            "cut_off_s": self.cut_off_s.unwrap_or(0.0),
+            "resumed": self.resumed,
             "passes": self.ended.iter().map(|(seconds, cause)| json!({
                 "took_s": seconds, "ended": cause,
             })).chain(std::iter::once(json!({
@@ -263,7 +300,9 @@ mod tests {
     fn a_refusal_accounts_for_restarts_and_every_pass() {
         let timeline = Timeline {
             began: at(0.0),
-            run_began: at(706.0),
+            cut_off_s: Some(706.0),
+            saved: None,
+            resumed: false,
             pass_began: Some(at(776.0)),
             ended: vec![(70.0, "the tip moved from 5955ef1 to 7520466".to_owned())],
             ticket: None,
@@ -283,8 +322,8 @@ mod tests {
             reply.text,
             "gate     1 failed\n\
              pass     1 took 70 s and ended: the tip moved from 5955ef1 to 7520466\n\
-             landing  took 804 s: 706 s in earlier runs that daemon restarts cut off, 70 s in the \
-             1 pass before it, 28 s in pass 2 (28 s gating, 0 s in its other steps: rebasing, \
+             landing  took 804 s: 706 s in earlier runs that were cut off, 70 s in the 1 \
+             pass before it, 28 s in pass 2 (28 s gating, 0 s in its other steps: rebasing, \
              formatting, the lease, the push)\n\
              rerun    ignite test x\n\
              next     fix it\n"
@@ -300,7 +339,9 @@ mod tests {
     fn a_landing_in_one_pass_has_one_line() {
         let timeline = Timeline {
             began: at(0.0),
-            run_began: at(0.0),
+            cut_off_s: None,
+            saved: None,
+            resumed: false,
             pass_began: Some(at(0.0)),
             ended: Vec::new(),
             ticket: None,

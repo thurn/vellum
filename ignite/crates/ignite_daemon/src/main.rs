@@ -303,7 +303,9 @@ fn self_update(
         adopted: Mutex::default(),
         release_seen: Mutex::default(),
         source_proofs: Mutex::default(),
-        window: Mutex::new(restart_window::RestartWindow::new(base.config.self_update)),
+        window: Mutex::new(restart_window::RestartWindow::new(
+            base.config.self_update.clone(),
+        )),
         checkout: Arc::new(selfupdate::RepositoryCheckout {
             trees: trees.clone(),
             repo: options.repo.clone(),

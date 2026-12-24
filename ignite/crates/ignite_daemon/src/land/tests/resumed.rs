@@ -1,0 +1,145 @@
+//! A landing that is run again under its handle, because its verb process died or its build was
+//! recalled, goes on from the gate its earlier run passed (see `land::progress`).
+
+use ignite_core::config::LandMode;
+use ignite_core::ids::{CheckName, Handle};
+use ignite_core::protocol::client::{Exit, Reply};
+use ignite_core::protocol::hub::OpenRegression;
+
+use super::{World, world};
+use crate::steps::{self, Kind, Work};
+
+/// Lands `t.1` as one run of the landing `handle`, as a verb process does.
+fn run(world: &World, handle: &str) -> Reply {
+    let activity = steps::global().begin(Kind::Verb("land".to_owned()), Work::default());
+    activity.attach_handle(&Handle::new(handle).unwrap());
+    let _entered = activity.enter();
+    world.land_as("tree-01", "local_a")
+}
+
+/// Ends the next run of the landing once its gate has passed: it is stopped as it takes the
+/// lease for its push.
+fn ends_after_its_gate(world: &World) {
+    world.hub.on_acquire(|_| {
+        if let Some(activity) = steps::current() {
+            let _ = activity.request_stop();
+        }
+    });
+}
+
+fn held(check: &str, off: bool) -> OpenRegression {
+    OpenRegression {
+        check: check.parse().unwrap(),
+        ticket: "t.1".parse().unwrap(),
+        off,
+        retiring: false,
+    }
+}
+
+/// `t.1`, which holds the regressions `open`, after a landing `L-1` that ended between its gate
+/// and its push.
+fn cut_off_after_the_gate(mode: LandMode, open: &[OpenRegression]) -> World {
+    let mut world = world();
+    world.ctx.config.land.mode = mode;
+    world.hub.hub.set_open_regressions(open.to_vec());
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    ends_after_its_gate(&world);
+    let ended = run(&world, "L-1");
+    assert_ne!(ended.exit, Exit::Success, "{}", ended.text);
+    assert!(world.git.pushes().is_empty());
+    assert_eq!(gates(&world), 1);
+    world.hub.on_acquire(|_| {});
+    world.clock.advance(100.0);
+    world
+}
+
+fn gates(world: &World) -> usize {
+    world.gate.judged.lock().unwrap().len()
+}
+
+/// No stored verdict serves these tickets, because their landing must know which checks passed.
+/// The off check is switched on by the gate that the first run passed.
+#[test]
+fn a_landing_run_again_lands_without_repeating_its_gate() {
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        for off in [true, false] {
+            let world = cut_off_after_the_gate(mode, &[held("unit:a", off)]);
+
+            let reply = run(&world, "L-1");
+
+            assert_eq!(reply.exit, Exit::Success, "{mode:?} {off}: {}", reply.text);
+            assert_eq!(gates(&world), 1, "{mode:?} {off}: {}", reply.text);
+            assert!(
+                reply.text.contains("resumed  from the gate"),
+                "{}",
+                reply.text
+            );
+            assert!(
+                reply
+                    .text
+                    .contains("100 s in earlier runs that were cut off"),
+                "{}",
+                reply.text
+            );
+            let landed = &world.landings()[0];
+            let on: &[CheckName] = if off {
+                &["unit:a".parse().unwrap()]
+            } else {
+                &[]
+            };
+            assert_eq!(landed.switch_on, on, "{mode:?}");
+            let passes: Vec<_> = landed.work.repair_passes.iter().map(|k| &k.check).collect();
+            assert_eq!(passes, [&"unit:a".parse::<CheckName>().unwrap()]);
+        }
+    }
+}
+
+#[test]
+fn a_saved_gate_serves_only_its_own_handle() {
+    let world = cut_off_after_the_gate(LandMode::Strict, &[held("unit:a", true)]);
+    let reply = run(&world, "L-2");
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(gates(&world), 2);
+    assert!(!reply.text.contains("cut off"), "{}", reply.text);
+}
+
+/// The saved gate says nothing about a check switched off since, nor about a moved tip.
+#[test]
+fn a_run_again_gates_as_usual_once_anything_the_gate_depended_on_changed() {
+    let held_since = cut_off_after_the_gate(LandMode::Strict, &[held("unit:a", true)]);
+    held_since
+        .hub
+        .hub
+        .set_open_regressions(vec![held("unit:a", true), held("unit:b", true)]);
+    let moved = cut_off_after_the_gate(LandMode::Strict, &[held("unit:a", true)]);
+    moved.git.land_other(&[("c.txt", "theirs")]);
+    for world in [held_since, moved] {
+        let reply = run(&world, "L-1");
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        assert_eq!(gates(&world), 2, "{}", reply.text);
+        assert!(!reply.text.contains("resumed"), "{}", reply.text);
+    }
+}
+
+/// A verb process takes 1 to 5 seconds to start, which every landing once reported as time lost
+/// to restarts.
+#[test]
+fn a_landing_that_nothing_cut_off_reports_no_lost_time() {
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        for open in [vec![], vec![held("unit:a", true)]] {
+            let mut world = world();
+            world.ctx.config.land.mode = mode;
+            world.hub.hub.set_open_regressions(open);
+            *world.gate.handle_began.lock().unwrap() = Some(world.ctx.clock.now());
+            world.clock.advance(5.0);
+            world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+
+            let reply = run(&world, "L-1");
+
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            assert!(!reply.text.contains("cut off"), "{}", reply.text);
+            assert!(reply.text.contains("landing  took 5 s"), "{}", reply.text);
+            assert_eq!(reply.json.unwrap()["landing"]["cut_off_s"], 0.0);
+        }
+    }
+}

@@ -73,6 +73,7 @@ mod message;
 mod moving;
 mod older_base;
 mod passes;
+mod progress;
 pub(crate) mod publish;
 mod recheck_first;
 pub mod records;
@@ -112,11 +113,12 @@ use crate::steps;
 use crate::update::prebuild;
 use args::LandArgs;
 use env::{GateTree, LandGate, LandTrees, TicketTree};
-use express::{ExpressLane, ExpressRun, Expressed};
+use express::{ExpressLane, Expressed};
 use format::{Formatted, Formatter};
 use passes::{GateHome, Passed};
+use progress::SavedGate;
 use records::{LandingRecord, RecordState, Records};
-use replies::{conflict, failed_gate, nothing_to_land, stopped};
+use replies::{Settled, Summary, conflict, failed_gate, nothing_to_land, stopped};
 use timeline::{Mode, Timeline};
 
 /// The passes after which a landing gives up, so a branch that never gets a push through
@@ -287,7 +289,13 @@ impl Landing {
         let mut formatted: Option<Formatted> = None;
         // Checks found failing at the tip as well, left out of every later gate (see `base`).
         let mut excused = crate::checks::Excused::new();
-        let mut timeline = Timeline::start(ctx, self.gate.as_ref(), &ticket, Mode::ExactTip);
+        let mut timeline = Timeline::start(
+            ctx,
+            self.gate.as_ref(),
+            &self.records,
+            &ticket,
+            Mode::ExactTip,
+        );
         loop {
             timeline.next_pass(ctx, &last_cause);
             if passes >= MAX_PASSES {
@@ -383,7 +391,16 @@ impl Landing {
                 session: Some(session.clone()),
                 reserve: None,
             };
-            let (gated, expressed) = if let Some((lane, section)) = &express {
+            // An earlier run of this landing that was cut off may have passed this very gate.
+            let saved = match express {
+                None => timeline.saved_gate(ctx, &rebased, off),
+                Some(_) => None,
+            };
+            let resumed = saved.is_some();
+            let (gated, expressed) = if let Some(saved) = saved {
+                excused = saved.excused;
+                (saved.gated, None)
+            } else if let Some((lane, section)) = &express {
                 // A pass after one whose commands passed, or after `ignite check` passed them in
                 // this tree, runs them again only when the commits landed since touch what they
                 // depend on (see `express::Expressed` and `express::reused`).
@@ -503,6 +520,10 @@ impl Landing {
                     gated.seconds,
                 )));
             }
+            if expressed.is_none() {
+                let saved = SavedGate::new(ctx, &rebased, off, &gated, &excused, None);
+                self.records.save_gate(&ticket, saved);
+            }
             off.note(&gated.run);
             off.note_known(&gated, &ticket);
             // Whether the commit may move the release branch is settled now, running the
@@ -527,7 +548,7 @@ impl Landing {
             if let Some(run) = &expressed {
                 last_expressed = Some(Expressed::new(commit, files, run.clone()));
             } else {
-                if let Some(families) = self.exact_tip_families(ctx) {
+                if let Some(families) = self.exact_tip_families(ctx).filter(|_| !resumed) {
                     turns.measure(ctx, &gated, &families);
                 }
                 last_passed = Some(Passed::new(commit, files, gated.clone()));
@@ -699,6 +720,7 @@ impl Landing {
         park_at: &Commit,
     ) -> Settled {
         self.forget_refusal(&held.ticket);
+        self.records.forget_progress(&held.ticket);
         let closed =
             match self
                 .records
@@ -759,23 +781,4 @@ struct Rebased {
     onto: Commit,
     head: Commit,
     landed_since: u32,
-}
-
-/// What step 7 did, for the landing's output.
-struct Settled {
-    closed: String,
-    released: String,
-    problems: Vec<(String, String)>,
-}
-
-/// What a landing did besides step 7, for its output.
-struct Summary {
-    tip: Commit,
-    landed_since: u32,
-    passes: u32,
-    gated: GateRun,
-    release: Option<(String, String)>,
-    express: Option<ExpressRun>,
-    formatted: Option<Formatted>,
-    timeline: Timeline,
 }

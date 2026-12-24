@@ -1,16 +1,13 @@
 //! Whether a landing's gate runs: [`Activity::enter_gate`] and [`Activity::in_gate`].
 //!
-//! A daemon that restarts into a release that changed the landing code stops each landing that
-//! still runs under the old build and runs it again under the new one (see
-//! `server/outdated.rs`). Stopping a landing in the middle of its gate ends the commands it runs,
-//! and the run again starts them over: the checks that finished come back from the result cache,
-//! but a build or test batch cut off halfway is paid for twice. In the week to 2026-12-17 the 51
-//! releases that changed the landing code met running landings about 40 times on the three fleet
-//! machines, and one landing gated from 7:04 AM to 11:13 AM Pacific across six such restarts.
+//! A restarted daemon stops a landing whose build `ignite.toml` recalls, and runs it again under
+//! its own build (see `server/outdated.rs`). Stopping a landing in the middle of its gate ends the
+//! commands it runs, and the run again starts them over: the checks that finished come back from
+//! the result cache, but a build or test batch cut off halfway is paid for twice.
 //!
 //! So a landing marks the time its gate runs, the verb process reports the mark with each step
 //! (`host-step`'s `gate`), and the restarted daemon asks a landing to stop only once its gate has
-//! ended. The run again then finds every check of the gate in the result cache.
+//! ended. The run again then reuses the finished gate (see `crate::land::progress`).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};

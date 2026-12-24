@@ -442,9 +442,9 @@ pub struct StepUpdate {
     /// Bounded gate diagnostics. Older hosts still receive the failed names.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gate_notices: Vec<String>,
-    /// Whether a landing's gate runs now. A daemon restarting into a release that changed the
-    /// landing code asks the landing to stop only once this is false. A verb process that does
-    /// not know the field never sends it, and is stopped at once.
+    /// Whether a landing's gate runs now. A restarted daemon that recalls the landing (see
+    /// `[self_update] recall_landings_before`) asks it to stop only once this is false. A verb
+    /// process that does not know the field never sends it, and is stopped at once.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gate: bool,
 }

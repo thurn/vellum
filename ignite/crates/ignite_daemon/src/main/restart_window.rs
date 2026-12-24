@@ -3,14 +3,13 @@
 //! On 2026-11-18 the daemon on the hub's machine restarted 16 times in under two hours, once for
 //! each landed release that changed Ignite's code, and each restart reran every `ignite start`
 //! in progress. A restart now waits for a quiet window: it goes ahead once no newer release has
-//! appeared for `quiet_seconds` and nothing else holds it (a landing, when the release changes
-//! the landing code, or a newer release still building), but never later than `cap_seconds` after the first release it waited with, so a
-//! fix reaches the machine even while releases keep landing. A running landing that the restart
-//! would stop holds it longer, up to `landing_cap_seconds`. On 2026-12-01 a daemon on a slow
-//! machine restarted 11 times for releases, each 30 s after the release was ready, and every
-//! restart into a release that changed the landing code stopped the landings running there and
-//! ran them again from the start: one landing reported 12850 s spent in runs cut off this way,
-//! and another gated for six hours across two restarts. All three numbers come from the
+//! appeared for `quiet_seconds` and nothing else holds it (such as a newer release still
+//! building), but never later than `cap_seconds` after the first release it waited with, so a
+//! fix reaches the machine even while releases keep landing. A running dashboard action, whose
+//! command the restart would end, holds it longer, up to `action_cap_seconds`. A running landing
+//! does not hold it, because the landing finishes under the build that started it. Until
+//! 2026-12-23 a release that changed the landing code waited up to an hour for landings and then
+//! stopped them: seven restarts that day waited 3,390 to 3,580 s. All three numbers come from the
 //! `[self_update]` section of `ignite.toml`. Only a round with a train verification lease can defer a restart
 //! beyond the ordinary window. A push in progress holds the restart
 //! regardless of the cap; [`super::selfupdate::SelfUpdate::after_heartbeat`] checks that before asking
@@ -32,9 +31,9 @@ struct Pending {
     /// When a restart into one of them was first asked for, which happens once a release is
     /// built and ready: the time before this went to building, not to the hold.
     ready_at: Option<Timestamp>,
-    /// Whether a running landing or dashboard action held the restart when it was last asked
-    /// about, which makes its cap `landing_cap_seconds`.
-    landing: bool,
+    /// Whether a running dashboard action held the restart when it was last asked about, which
+    /// makes its cap `action_cap_seconds`.
+    action: bool,
     /// Renewing the lease or receiving another release never extends the wait.
     train: TrainWait,
 }
@@ -42,11 +41,8 @@ struct Pending {
 /// What holds a restart that is due, as [`RestartWindow::decide`] is told.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Held<'a> {
-    /// A landing runs that the restart would stop and run again: held up to
-    /// `landing_cap_seconds`.
-    Landing,
     /// A dashboard action runs, whose command any restart cuts off: held up to
-    /// `landing_cap_seconds`, like a landing.
+    /// `action_cap_seconds`.
     Action,
     /// Something else, named for the log, such as a newer release that builds: held up to
     /// `cap_seconds`.
@@ -97,7 +93,7 @@ impl RestartWindow {
                     newest: commit.clone(),
                     newest_at: now,
                     ready_at: None,
-                    landing: false,
+                    action: false,
                     train: TrainWait::Idle,
                 });
             }
@@ -142,12 +138,12 @@ impl RestartWindow {
     }
 
     /// Whether a restart into `target` may go ahead at `now`. `held` says what else holds it
-    /// (a landing runs, a newer release builds), if anything. A restart with no recorded
+    /// (a dashboard action runs, a newer release builds), if anything. A restart with no recorded
     /// release, such as one into the hub's version, starts its window now. It is asked only
     /// once a release is ready, so a release that took longer than the cap to build restarts at
     /// the first call.
     pub fn decide(&mut self, target: &Commit, now: Timestamp, held: Option<Held>) -> Decision {
-        let config = self.config;
+        let config = self.config.clone();
         if self.pending.is_none() {
             self.saw(target, now);
         }
@@ -157,7 +153,7 @@ impl RestartWindow {
                 held: 0.0,
             };
         };
-        pending.landing = matches!(held, Some(Held::Landing | Held::Action));
+        pending.action = matches!(held, Some(Held::Action));
         let cap = pending.cap(&config);
         let waited = now.seconds_since(pending.first);
         let held_for = now.seconds_since(*pending.ready_at.get_or_insert(now));
@@ -169,7 +165,6 @@ impl RestartWindow {
         }
         let quiet_for = now.seconds_since(pending.newest_at);
         let why = match held {
-            Some(Held::Landing) => "a landing runs".to_owned(),
             Some(Held::Action) => "a dashboard action runs".to_owned(),
             Some(Held::Other(why)) => why.to_owned(),
             None if quiet_for < config.quiet_seconds => format!(
@@ -203,8 +198,8 @@ impl RestartWindow {
         Some(quiet.min(cap))
     }
 
-    /// The latest moment the pending restart can be held to, a push aside: the landing cap
-    /// while a landing holds it. `None` with nothing pending.
+    /// The latest moment the pending restart can be held to, a push aside: the action
+    /// cap while a dashboard action holds it. `None` with nothing pending.
     pub fn cap_at(&self) -> Option<Timestamp> {
         let pending = self.pending.as_ref()?;
         Some(pending.first.plus_seconds(pending.cap(&self.config)))
@@ -212,11 +207,11 @@ impl RestartWindow {
 }
 
 impl Pending {
-    /// The seconds from the first release that the restart may be held: `landing_cap_seconds`
-    /// while a landing holds it, never less than `cap_seconds`.
+    /// The seconds from the first release that the restart may be held: `action_cap_seconds`
+    /// while a dashboard action holds it, never less than `cap_seconds`.
     fn cap(&self, config: &SelfUpdateConfig) -> f64 {
-        if self.landing {
-            config.landing_cap_seconds.max(config.cap_seconds)
+        if self.action {
+            config.action_cap_seconds.max(config.cap_seconds)
         } else {
             config.cap_seconds
         }

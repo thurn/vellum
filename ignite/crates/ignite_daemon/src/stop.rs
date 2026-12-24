@@ -50,7 +50,7 @@ use crate::steps::Steps;
 /// `SIGKILL` ten seconds later, and a request waiting for cores is withdrawn within a second, so
 /// this is only reached by a verb that does not look at its stop between commands. A verb
 /// process still running then is ended, and the stop waits as long again for the daemon to see
-/// it finish. A daemon restarted into a new build waits as long for a landing it asked to stop
+/// it finish. A restarted daemon waits as long for a landing it recalls
 /// (see `server/outdated.rs`).
 pub const STOP_WAIT: Duration = Duration::from_secs(60);
 

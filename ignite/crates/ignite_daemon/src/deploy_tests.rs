@@ -220,7 +220,7 @@ fn status_says_the_release_is_pending_then_deployed() {
     assert_eq!(
         world.section()[1],
         "this daemon runs aaaaaaa; restarting into bbbbbbb in 80 s unless a newer release or a \
-         landing holds it, at the latest in 10 min"
+         dashboard action holds it, at the latest in 10 min"
     );
 
     world.state.edit(|local| {
