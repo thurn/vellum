@@ -68,7 +68,7 @@ use crate::time::Timestamp;
 use crate::traits::{CommandSpec, Error, Reserve, Result};
 
 /// The newest version of the host protocol this build speaks.
-pub const PROTOCOL_VERSION: u32 = 4;
+pub const PROTOCOL_VERSION: u32 = 5;
 
 /// The longest a call that waits holds its connection before it answers `waiting`.
 pub const MAX_BLOCK_S: u32 = 30;
@@ -89,7 +89,7 @@ pub trait HostCall: Serialize + DeserializeOwned {
 }
 
 /// Every call, with the version that introduced it. A daemon registers a verb for each.
-pub const CALLS: [(&str, u32); 15] = [
+pub const CALLS: [(&str, u32); 16] = [
     (Hello::VERB, Hello::SINCE),
     (Run::VERB, Run::SINCE),
     (Build::VERB, Build::SINCE),
@@ -105,6 +105,7 @@ pub const CALLS: [(&str, u32); 15] = [
     (ReturnCores::VERB, ReturnCores::SINCE),
     (Selected::VERB, Selected::SINCE),
     (ReadDispatchPressure::VERB, ReadDispatchPressure::SINCE),
+    (ReadReplayWaits::VERB, ReadReplayWaits::SINCE),
 ];
 
 /// Whether a verb process speaking `own` may make the call introduced in `since` to a daemon
@@ -555,6 +556,23 @@ impl HostCall for ReadDispatchPressure {
     const VERB: &'static str = "host-dispatch-pressure";
     const SINCE: u32 = 3;
     type Reply = Option<crate::dispatch_pressure::DispatchPressure>;
+
+    fn handle(&self) -> &Handle {
+        &self.handle
+    }
+}
+
+/// `host-replay-waits`: whether a landing's replay waits for a landing tree, which a sweep of
+/// deferred checks asks before each batch so that it can give up its own.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadReplayWaits {
+    pub handle: Handle,
+}
+
+impl HostCall for ReadReplayWaits {
+    const VERB: &'static str = "host-replay-waits";
+    const SINCE: u32 = 5;
+    type Reply = bool;
 
     fn handle(&self) -> &Handle {
         &self.handle

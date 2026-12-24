@@ -3445,5 +3445,10 @@
     "label": "`vellum_cli` compiles at opt-level 0 in the test profile. A build of the engine programs after an engine edit uses about 60 of its 1,007 CPU-seconds less, and a sample of `vellum_cli specs-check` took 142 CPU-seconds against 136 on December 23.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing tree with a leftover process that nothing owns is cleared and leased, and a sweep of deferred checks gives its tree to a waiting replay before its next batch. On December 23 finished landings on one machine waited up to 30 minutes at a time for one of its two landing trees, were refused, and started again.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

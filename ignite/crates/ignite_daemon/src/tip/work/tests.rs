@@ -379,6 +379,33 @@ fn a_tip_round_frees_its_tree_for_work_at_another_commit() {
     assert_eq!(trees.freed.lock().unwrap()[0], (kept, Some(tip)));
 }
 
+/// The tree a round keeps goes to the replay that waits for it once the round ends, which a
+/// sweep does before its next batch (see `Round::gives_tree_to_replay`).
+#[test]
+fn a_round_learns_that_a_replay_waits_and_its_kept_tree_goes_there_when_it_ends() {
+    let (ctx, work, trees, _) = round_work();
+    let tip = ctx.git.tip("staging").unwrap();
+    work.begin_round(&tip);
+    work.checks(&ctx, &tip, ListingPhase::All).unwrap();
+    let kept = work.round_tree.kept().unwrap();
+    while trees.lease_landing("land", &tip).unwrap().is_some() {
+        trees.held.lock().unwrap().retain(|(h, _)| h != "land");
+    }
+    assert!(!work.replay_waits());
+    let replay = || {
+        trees
+            .lease_landing_for_replay("local:T1:replay", &tip, &[])
+            .unwrap()
+    };
+    assert!(replay().is_none());
+    assert!(work.replay_waits());
+
+    work.end_round();
+
+    assert_eq!(replay().unwrap().tree, kept);
+    assert!(!work.replay_waits());
+}
+
 /// A phase's families share the round's tree and hand it back to the round when they finish.
 #[test]
 fn a_tip_phase_runs_in_the_tree_the_round_keeps() {

@@ -23,6 +23,10 @@ fn finds_a_process_by_its_working_directory_and_ends_it() {
         vec![child.id()]
     );
     assert_eq!(Native.parent(child.id()), Some(std::process::id()));
+    let process = Native.process(child.id()).unwrap();
+    assert_eq!(process.command, "/bin/sleep 1000");
+    assert!(process.executable.is_some());
+    assert!(process.age < Duration::from_hours(1), "{:?}", process.age);
 
     let killed = Native.end(&[child.id()], Duration::from_secs(3)).unwrap();
     assert!(killed.is_empty(), "sleep exits on SIGTERM");

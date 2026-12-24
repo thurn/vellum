@@ -571,6 +571,8 @@ mod settled;
 
 #[path = "train_deferred.rs"]
 mod deferred;
+#[path = "train_deferred_replay.rs"]
+mod deferred_replay;
 
 #[path = "train_early.rs"]
 mod early;

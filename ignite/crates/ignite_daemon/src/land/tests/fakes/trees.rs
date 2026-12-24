@@ -227,6 +227,9 @@ impl LandTrees for TestTrees {
         self.landing_waiters.lock().unwrap().retain(|w| w != holder);
         Ok(())
     }
+    fn replay_waits(&self) -> bool {
+        !self.landing_waiters.lock().unwrap().is_empty()
+    }
     fn landing_holders(&self) -> Result<Vec<String>> {
         let mut holders: Vec<String> = self
             .held

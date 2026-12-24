@@ -25,6 +25,7 @@
 //! - `host-selected` answers which packages the build of a product selects for the packages a
 //!   verb process wants, since only the build manager compares their features with the whole
 //!   workspace's (`host/builds.rs`).
+//! - `host-replay-waits` answers whether a landing's replay waits for a landing tree.
 //! - `host-lease-landing` and `host-release-landing` lease and free a landing tree, owned by the
 //!   handle, so a restarted daemon keeps it (`host/landing.rs`).
 //! - `host-borrow-cores` and `host-return-cores` lend a verb process the scheduler cores that are
@@ -155,6 +156,10 @@ pub trait LandingTrees: Send + Sync {
     }
     /// Clears any pending replay waits owned by `owner`, such as when its verb finishes or dies.
     fn clear_waiters(&self, _owner: &Handle) {}
+    /// Whether a live replay waits for a landing tree.
+    fn replay_waits(&self) -> bool {
+        false
+    }
     /// Frees `tree` if `owner` still holds it; a tree already freed is left alone.
     fn release(&self, owner: &Handle, tree: &TreeId, built: Option<&Commit>) -> Result<()>;
     /// Restores a temporarily detached cloud checkout after its verb process exits.

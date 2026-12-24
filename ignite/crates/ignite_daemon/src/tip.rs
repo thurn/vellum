@@ -384,6 +384,11 @@ pub trait TipWork: Send + Sync {
         }
         (runs, ran)
     }
+    /// Whether a landing's replay waits for a landing tree, which a sweep of deferred checks
+    /// asks before each batch.
+    fn replay_waits(&self) -> bool {
+        false
+    }
     /// How many families a round may run at once.
     fn parallel(&self) -> usize {
         1

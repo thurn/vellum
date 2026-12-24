@@ -26,12 +26,12 @@ fn other(text: &str, hash: char) -> TipCheck {
 /// A train that verified on Linux alone within one minute, requiring `cheap` and `edited` and
 /// deferring `expensive` and `old`, and now promoting. `old`'s newest result is an hour older
 /// than `expensive`'s, so the sweep runs it first even though its family sorts last.
-fn promoting() -> (Fleet, TipCheck, TipCheck) {
+pub(super) fn promoting() -> (Fleet, TipCheck, TipCheck) {
     promoting_with(|_| {})
 }
 
 /// [`promoting`], with `setup` applied to the fleet before the train is cut.
-fn promoting_with(setup: impl FnOnce(&mut Fleet)) -> (Fleet, TipCheck, TipCheck) {
+pub(super) fn promoting_with(setup: impl FnOnce(&mut Fleet)) -> (Fleet, TipCheck, TipCheck) {
     let (mut fleet, [cheap, expensive, edited]) = selecting(1);
     fleet.linux.config.train.sweep_deferred = true;
     setup(&mut fleet);
@@ -55,19 +55,19 @@ fn promoting_with(setup: impl FnOnce(&mut Fleet)) -> (Fleet, TipCheck, TipCheck)
 }
 
 /// Promotes and reconciles the train, so that no train is active.
-fn ship(fleet: &Fleet, verifier: &mut TipVerifier) {
+pub(super) fn ship(fleet: &Fleet, verifier: &mut TipVerifier) {
     assert_eq!(round(fleet, verifier), TipOutcome::Verified);
     assert_eq!(fleet.world.master(), commit(CUT));
     assert_eq!(round(fleet, verifier), TipOutcome::Recovered);
     fleet.complete();
 }
 
-fn round(fleet: &Fleet, verifier: &mut TipVerifier) -> TipOutcome {
+pub(super) fn round(fleet: &Fleet, verifier: &mut TipVerifier) -> TipOutcome {
     verifier.round(&fleet.linux, 0).unwrap().unwrap().1
 }
 
 /// The checks run at `at` since run `from`, in order.
-fn ran_at(fleet: &Fleet, at: &str, from: usize) -> Vec<CheckName> {
+pub(super) fn ran_at(fleet: &Fleet, at: &str, from: usize) -> Vec<CheckName> {
     fleet.world.work.runs()[from..]
         .iter()
         .filter(|run| run.1 == commit(at))

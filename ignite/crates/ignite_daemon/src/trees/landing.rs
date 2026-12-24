@@ -132,6 +132,14 @@ impl Trees {
         Self::remove_landing_waiter(&mut locked, holder, owner);
     }
 
+    /// Whether a live replay waits for a landing tree, so that a sweep holding one gives it up
+    /// (see [`crate::tip`]).
+    pub fn replay_waits(&self) -> bool {
+        let mut locked = self.lock();
+        self.prune_landing_waiters(&mut locked);
+        !locked.landing_waiters.is_empty()
+    }
+
     /// Clears all pending replay waits owned by `owner`, such as when its verb finishes or dies.
     pub fn clear_landing_waiters_for_owner(&self, owner: &Handle) {
         let mut locked = self.lock();
@@ -141,7 +149,8 @@ impl Trees {
     }
 
     /// The landing trees that are currently busy and who holds them, for diagnostics when a
-    /// waiting replay gives up.
+    /// waiting replay gives up. A tree that no lease holds is named with the process that keeps
+    /// it from being leased.
     pub fn landing_holders(&self) -> Result<Vec<String>> {
         let locked = self.lock();
         let root = self.root_in(&locked.db);
@@ -169,6 +178,8 @@ impl Trees {
                 holders.push(format!("{}: seeding", row.id));
             } else if Self::legacy_command_in(&locked, path) {
                 holders.push(format!("{}: active command", row.id));
+            } else if let Some(blocked) = self.blocked_by(&id, path)? {
+                holders.push(format!("{}: {blocked}", row.id));
             }
         }
         holders.sort();
@@ -670,7 +681,8 @@ impl Trees {
 
     /// A verb stopped while waiting for cleanup can release its lease even while
     /// another process still uses the tree. Keep the next checkout reset behind
-    /// the same protections as build output cleanup.
+    /// the same protections as build output cleanup. A process that nothing owns any more is
+    /// ended instead (see [`super::leftovers`]), or the tree would never be leased again.
     fn landing_reset_guard(
         &self,
         locked: &Locked,
@@ -685,7 +697,7 @@ impl Trees {
             return Ok(None);
         }
         let guard = super::slots::try_exclusive(path)?;
-        if guard.is_some() && self.tree_processes_clear(&id, path)? {
+        if guard.is_some() && self.clear_leftovers(locked, &id, path)? {
             Ok(guard)
         } else {
             Ok(None)

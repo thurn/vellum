@@ -179,6 +179,9 @@ struct Round<'a> {
     own_stopped: AtomicBool,
     /// The commit that ended the round, or the error reading `staging` after promotion.
     ended: Mutex<Option<Result<Commit>>>,
+    /// Set once a [`RunPhase::Deferred`] sweep has given up its landing tree to a replay (see
+    /// [`Round::gives_tree_to_replay`]).
+    gave_tree: AtomicBool,
     /// Set once a required check fails before `master` moves, so no worker starts another
     /// family on a tip that can no longer promote.
     failed_required: AtomicBool,
@@ -371,7 +374,35 @@ impl Round<'_> {
         {
             return true;
         }
-        self.should_stop_except_failure()
+        self.should_stop_except_failure() || self.gives_tree_to_replay()
+    }
+
+    /// Whether this sweep of deferred checks starts no further batch because a landing's replay
+    /// waits for a landing tree. The sweep holds one tree until its phase ends, which can take
+    /// hours: on December 23, 2026 a tip round held one of a machine's two landing trees for over
+    /// two hours while four finished landings waited for the other. Nothing waits for the sweep,
+    /// so it ends here with what it has run, and the next round sweeps the same `master` for the
+    /// checks still without a verdict.
+    ///
+    /// Batches under way finish, unlike when a train waits. The sweep first finishes at least
+    /// one, so that landings which keep coming cannot stop it from ever progressing. No other
+    /// phase gives up its tree: a train waits on them.
+    fn gives_tree_to_replay(&self) -> bool {
+        if self.phase != RunPhase::Deferred {
+            return false;
+        }
+        if self.gave_tree.load(Ordering::SeqCst) {
+            return true;
+        }
+        let gives =
+            self.owed_progressed.load(Ordering::SeqCst) && self.verifier.work.replay_waits();
+        if gives && !self.gave_tree.swap(true, Ordering::SeqCst) {
+            eprintln!(
+                "ignite: the deferred checks at {} give their landing tree to a waiting replay",
+                self.tip
+            );
+        }
+        gives
     }
 
     /// Before promotion, landings can keep advancing `staging` while both verifiers work
@@ -380,7 +411,9 @@ impl Round<'_> {
     /// (see `candidate::ends_checks`).
     /// After promotion, a newer `staging` tip can use these trees.
     fn should_stop(&self) -> bool {
-        self.failed_required.load(Ordering::SeqCst) || self.should_stop_except_failure()
+        self.failed_required.load(Ordering::SeqCst)
+            || self.should_stop_except_failure()
+            || self.gives_tree_to_replay()
     }
 
     /// Whether [`RunPhase::Owed`] has finished at least one batch and reached its per-round
@@ -851,6 +884,7 @@ impl TipVerifier {
             activity: crate::steps::current(),
             own_stopped: AtomicBool::new(false),
             ended: Mutex::new(None),
+            gave_tree: AtomicBool::new(false),
             failed_required: AtomicBool::new(false),
             failing: Mutex::new(Failing::default()),
             runs: Mutex::new(Vec::new()),

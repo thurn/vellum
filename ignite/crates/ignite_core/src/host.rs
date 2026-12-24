@@ -9,9 +9,9 @@
 
 use crate::protocol::host::{
     Ack, AllowStop, BorrowCores, BorrowCoresReply, Build, BuildReply, ExpressBuild, Finished,
-    Hello, HelloReply, LeaseLanding, LeaseLandingReply, Poll, ReadDispatchPressure, RefuseStop,
-    RefuseStopReply, ReleaseLanding, ReturnCores, Run, RunReply, Selected, SelectedReply,
-    StepUpdate, StopState,
+    Hello, HelloReply, LeaseLanding, LeaseLandingReply, Poll, ReadDispatchPressure,
+    ReadReplayWaits, RefuseStop, RefuseStopReply, ReleaseLanding, ReturnCores, Run, RunReply,
+    Selected, SelectedReply, StepUpdate, StopState,
 };
 use crate::traits::Result;
 
@@ -52,5 +52,9 @@ pub trait HostClient: Send + Sync {
         _call: &ReadDispatchPressure,
     ) -> Result<Option<crate::dispatch_pressure::DispatchPressure>> {
         Ok(None)
+    }
+    /// `host-replay-waits`; an older host cannot say, and no sweep gives up its tree for it.
+    fn replay_waits(&self, _call: &ReadReplayWaits) -> Result<bool> {
+        Ok(false)
     }
 }

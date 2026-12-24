@@ -157,6 +157,7 @@ fn a_queued_replay_gets_a_released_tree_ahead_of_background_requests() {
             .unwrap()
             .is_none()
     );
+    assert!(f.trees.replay_waits());
 
     // The waiting replay claims the released tree and clears its waiter on grant.
     let replay = f
@@ -165,6 +166,7 @@ fn a_queued_replay_gets_a_released_tree_ahead_of_background_requests() {
         .unwrap()
         .expect("waiting replay receives the released tree");
     assert_eq!(replay.tree, second.tree);
+    assert!(!f.trees.replay_waits());
 
     // After the replay relinquishes the tree, background verification can lease it again.
     f.trees.release_landing(&replay.tree, Some(&tip)).unwrap();

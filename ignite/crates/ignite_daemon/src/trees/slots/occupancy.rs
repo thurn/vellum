@@ -80,7 +80,7 @@ pub(crate) fn caller_processes(caller: Option<u32>) -> BTreeSet<u32> {
 }
 
 /// A process by its executable's name and PID, or by its PID alone.
-pub(super) fn describe_occupant(process: &Occupant) -> String {
+pub(in crate::trees) fn describe_occupant(process: &Occupant) -> String {
     process
         .executable
         .as_deref()

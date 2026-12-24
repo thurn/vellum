@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::unix::end;
-use super::{Occupant, Occupants};
+use super::{Occupant, Occupants, ProcessInfo};
 use crate::Native;
 use crate::procfs;
 
@@ -37,6 +37,23 @@ impl Occupants for Native {
 
     fn parent(&self, pid: u32) -> Option<u32> {
         procfs::stat(pid).ok().map(|stat| stat.parent)
+    }
+
+    fn process(&self, pid: u32) -> Option<ProcessInfo> {
+        let stat = procfs::stat(pid).ok()?;
+        let uptime = std::fs::read_to_string("/proc/uptime").ok()?;
+        let uptime: f64 = uptime.split_whitespace().next()?.parse().ok()?;
+        let arguments = std::fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+        Some(ProcessInfo {
+            executable: link(pid, "exe"),
+            command: arguments
+                .split(|&byte| byte == 0)
+                .filter(|argument| !argument.is_empty())
+                .map(String::from_utf8_lossy)
+                .collect::<Vec<_>>()
+                .join(" "),
+            age: Duration::from_secs_f64((uptime - procfs::seconds(stat.start)).max(0.0)),
+        })
     }
 
     fn children(&self, pid: u32) -> io::Result<Vec<u32>> {
