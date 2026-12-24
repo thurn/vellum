@@ -189,6 +189,26 @@ impl Ctx {
         }
     }
 
+    /// "Add {R}. Until end of turn, you don't lose this mana as steps and phases end."
+    pub(super) fn add_mana_kept(
+        &mut self,
+        player: Players,
+        kind: ManaColor,
+        amount: Amount,
+        until: crate::Duration,
+    ) -> Vec<String> {
+        let mut clauses = self.add_mana_of_kind(player, kind, amount);
+        let end = if until == crate::Duration::EndOfTurn {
+            "turn"
+        } else {
+            "combat"
+        };
+        clauses.push(format!(
+            "until end of {end}, you don't lose this mana as steps and phases end"
+        ));
+        clauses
+    }
+
     /// "Add {G}{G}", or "add an amount of {G} equal to its power".
     pub(super) fn add_mana_of_kind(
         &mut self,

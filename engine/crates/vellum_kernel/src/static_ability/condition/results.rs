@@ -45,6 +45,7 @@ pub fn reads_results(condition: &Condition) -> bool {
                 Some(
                     Counted::Permanents(_)
                         | Counted::Others(_)
+                        | Counted::ExiledWithThisTypes
                         | Counted::Hand
                         | Counted::GraveyardCards(_)
                         | Counted::GraveyardTypes(_)
@@ -93,6 +94,9 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::EnteredThisTurnUnder { .. }
+        | Condition::SacrificedThisTurn(..)
+        | Condition::FirstCastThisTurn { .. }
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::MeldPair(_)
