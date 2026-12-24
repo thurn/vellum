@@ -16,8 +16,9 @@ use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_consumed,
-    is_instant_mana, is_life_price, is_outlet_mana, is_priced, is_simple, is_tap_for_mana,
-    is_tap_with_mana_price, is_untap_with_mana_price, mana_life, removed_counter,
+    is_consumed_with_mana_price, is_instant_mana, is_life_price, is_outlet_mana, is_priced,
+    is_simple, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price, mana_life,
+    removed_counter,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -80,12 +81,18 @@ fn has_tap_product<L: Layout>(
 }
 
 /// Whether the source can be tapped or untapped for this ability at priority when its mana price
-/// is payable, or need be neither ([`is_bare_mana_price`]). Its mana is unrestricted, and the
+/// is payable, or need be neither ([`prices_untapped`]). Its mana is unrestricted, and the
 /// cost may also sacrifice the source.
 fn is_mana_priced(a: &Ability) -> bool {
     a.timing() != Timing::AsInstant
         && a.spend().is_none()
-        && (is_tap_with_mana_price(a) || is_untap_with_mana_price(a) || is_bare_mana_price(a))
+        && (is_tap_with_mana_price(a) || is_untap_with_mana_price(a) || prices_untapped(a))
+}
+
+/// Whether the price of a mana ability neither taps nor untaps its source: it is mana alone, or
+/// mana and the sacrifice or exile of the source.
+fn prices_untapped(a: &Ability) -> bool {
+    is_bare_mana_price(a) || is_consumed_with_mana_price(a)
 }
 
 /// The payment of the price of the mana ability `a`, which leaves the life its cost takes.
@@ -161,7 +168,7 @@ fn has_mana_priced<L: Layout>(
         }
         ((tap && is_tap_with_mana_price(a))
             || (untap && is_untap_with_mana_price(a))
-            || is_bare_mana_price(a))
+            || prices_untapped(a))
             && !super::limits::used_up(s, t, slot, ability, a)
             && is_mana_priced_now(
                 s,
@@ -591,7 +598,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
             }
         }
         // A mana ability whose cost takes life, removes a counter, untaps its source or is mana
-        // alone, which need not tap its source.
+        // with no {T}, which need not tap its source.
         if priced {
             let untap = super::sources::can_untap(s, t, player, slot, d);
             for (ability, a) in s.abilities(t, slot) {
@@ -600,7 +607,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 }
                 if is_counter_mana_now(s, t, player, slot, ability, a)
                     || is_life_mana_now(s, t, player, slot, ability, a)
-                    || (((untap && is_untap_with_mana_price(a)) || is_bare_mana_price(a))
+                    || (((untap && is_untap_with_mana_price(a)) || prices_untapped(a))
                         && !super::limits::used_up(s, t, slot, ability, a)
                         && is_mana_priced_now(
                             s,

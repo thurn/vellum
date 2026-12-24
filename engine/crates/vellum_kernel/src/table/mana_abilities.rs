@@ -229,6 +229,19 @@ pub fn is_tap_with_mana_price(a: &Ability) -> bool {
             || (a.cost().does(CostAction::Tap) && has_consuming_parts(a)))
 }
 
+/// Whether a mana ability costs a fixed mana price and the sacrifice or exile of its source,
+/// without {T}, as "{3}, Sacrifice this creature: Add {R}{R}{R}." does. Its source
+/// may be tapped, or a creature that came under its controller's control this turn. The rich
+/// solver pays the price before the source goes, as it does for one with {T}
+/// ([`is_tap_with_mana_price`]).
+pub fn is_consumed_with_mana_price(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana
+        && !a.cost().mana.is_zero()
+        && a.cost().mana.x == 0
+        && !a.cost().does(CostAction::Tap)
+        && has_consuming_parts(a)
+}
+
 /// Whether the mana solver reads `a` from the abilities a permanent has when a continuous effect
 /// grants it, apart from a plain {T} ability ([`is_simple`]): a mana price with {T}
 /// ([`is_tap_with_mana_price`]), as a station symbol gives "{G}, {T}: Add {G} for each creature

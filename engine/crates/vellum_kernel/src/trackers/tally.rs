@@ -198,6 +198,21 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Whether any of `players` cast a spell this turn that `filter` accepted as it became cast,
+    /// for a static ability of a permanent `you` control as its layer applies: "as long as you've
+    /// cast an instant or sorcery spell this turn".
+    pub fn cast_spell_kind_for(
+        &self,
+        t: &GameTable,
+        you: Seat,
+        players: Players,
+        filter: &vellum_card::Filter,
+    ) -> bool {
+        let named = self.tally_players(you, players);
+        (self.with_departed_actors(players, named).in_seat_order())
+            .any(|player| self.cast_spell_kind(t, filter, player))
+    }
+
     /// `tally` of `span` summed over `players`, for a static ability of a permanent `you`
     /// control as its layer applies: "+X/+0, where X is the life you've lost this turn".
     pub fn tally_for(

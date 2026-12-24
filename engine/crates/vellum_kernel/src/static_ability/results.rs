@@ -85,6 +85,13 @@ pub trait LayerResults {
     fn tally_happened(&self, _players: vellum_card::Players, _tally: vellum_card::Tally) -> bool {
         unreachable!("a tally is read as the layer applies")
     }
+
+    /// Whether any of `players` (you or each opponent) cast a spell this turn that `filter`
+    /// accepted ([`vellum_card::Condition::CastSpellThisTurn`]), as [`LayerResults::tally`] reads
+    /// them.
+    fn cast_spell_kind(&self, _players: vellum_card::Players, _filter: &Filter) -> bool {
+        unreachable!("what was cast this turn is read as the layer applies")
+    }
 }
 
 /// No layer results, for a condition that reads none: what a caller passes [`holds`](super::holds) for a

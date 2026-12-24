@@ -683,6 +683,8 @@ fn tally_reader<'a>(
             *seen = true;
             flagged = Some(core::ptr::from_ref(left));
         } else if matches!(node, Node::Condition(Condition::CastSpellThisTurn(..))) {
+            // A static ability's "as long as you've cast" may begin to apply with the cast.
+            *seen = true;
             let read = (Count::SpellKindsCast, Span::ThisTurn);
             if !reads.contains(&read) {
                 reads.push(read);

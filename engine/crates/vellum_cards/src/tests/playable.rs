@@ -228,6 +228,61 @@ static GREAT_DESERT_PROSPECTOR: CardDef = creature("Great Desert Prospector", "{
     .card()
     .creating(&[&POWERSTONE]);
 
+/// Triggers as a creature attacks its controller.
+static HISSING_MIASMA: CardDef = Face::EMPTY
+    .named("Hissing Miasma")
+    .types(Types::ENCHANTMENT)
+    .cost(mana("{1}{B}{B}"))
+    .abilities(&[Ability::triggered(
+        &const {
+            Trigger::of(
+                TriggerEvent::Attacks,
+                Subject::A(Filter::Types(Types::CREATURE)),
+            )
+            .attacking(Players::You)
+        },
+    )
+    .effect(&lose_life(controller_of(that_card()), 1))])
+    .card();
+
+/// Applies only once its controller has cast a spell of a kind this turn.
+static LEAPFROG: CardDef = creature("Leapfrog", "{2}{U}", 3, 1)
+    .abilities(&[Ability::static_ability(&LayerSpec {
+        affected: Objects::This,
+        condition: Some(Condition::CastSpellThisTurn(
+            Players::You,
+            &Filter::Types(Types::INSTANT.union(Types::SORCERY)),
+        )),
+        modifications: &[Modification::AddKeywords(Keywords::FLYING)],
+    })])
+    .card();
+
+/// Targets up to two creatures, where each player had the same two.
+static GHOSTFORM: CardDef = Face::EMPTY
+    .named("Ghostform")
+    .types(Types::SORCERY)
+    .cost(mana("{1}{U}"))
+    .abilities(&[Ability::spell()
+        .target(&TargetSpec::up_to(
+            2,
+            TargetKind::Permanent,
+            Filter::Types(Types::CREATURE),
+        ))
+        .effect(&change_rule(
+            &RuleChange {
+                players: Players::You,
+                what: Governed::BeBlocked(target()),
+                when: When::AsUsual,
+            },
+            Duration::EndOfTurn,
+        ))])
+    .card();
+
+/// Has each player sacrifice a land, after its own mana tapped one land of each type.
+static RAZING_SNIDD: CardDef = creature("Razing Snidd", "{4}{B}{R}", 3, 3)
+    .abilities(&[when_enters(&sacrifice_chosen(each_player(), LAND, 1))])
+    .card();
+
 static FIXTURES: &[&CardDef] = &[
     &FAVORABLE_WINDS,
     &BAG_END_BANQUET,
@@ -245,6 +300,10 @@ static FIXTURES: &[&CardDef] = &[
     &RADIANT_PURGE,
     &HALL_OF_TAGSIN,
     &GREAT_DESERT_PROSPECTOR,
+    &HISSING_MIASMA,
+    &LEAPFROG,
+    &GHOSTFORM,
+    &RAZING_SNIDD,
 ];
 
 #[test]

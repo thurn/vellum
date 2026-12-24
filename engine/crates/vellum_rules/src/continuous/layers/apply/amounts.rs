@@ -122,6 +122,25 @@ pub(super) fn defined<L: Layout>(
                 .fold(Colors::NONE, |colors, i| colors.union(s.rows()[i].colors));
             colors.0.count_ones() as usize
         }
+        // "The number of basic land types among lands you control", as layer 4 left them, and "the
+        // number of differently named lands you control".
+        Amount::Distinct(
+            quality @ (vellum_card::Quality::BasicLandType | vellum_card::Quality::Name),
+            &Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => {
+            let passing = || (0..s.battlefield().len()).filter(|&i| passes(s, t, filter, i, by));
+            if quality == vellum_card::Quality::Name {
+                s.names_among(t, passing().map(|i| s.battlefield()[i]))
+            } else {
+                let has = |subtype| {
+                    passing().any(|i| s.rows()[i].subtypes.contains(t.subtypes(), subtype))
+                };
+                vellum_kernel::query::basic_land_types_among(has)
+            }
+        }
         Amount::Greatest(
             Stat::ManaValue,
             objects @ &(Objects::All {

@@ -51,6 +51,7 @@ use position::{
     Place, early, preamble, start, with_face_down_partner, with_filter_partners,
     with_graveyard_payment, with_object_payment,
 };
+use unreached::Alike;
 use witness::{Witness, witnesses};
 
 /// Each resolving instruction with the targets its indices refer to. Target zero
@@ -188,6 +189,7 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
         def,
         counters: recipe::counter_payment_setup(def),
         generated: &mut generated,
+        alike: Vec::new(),
     };
     if def
         .faces
@@ -279,6 +281,7 @@ fn play_all(cards: &'static CardTable, def: &'static CardDef) -> Generated {
     generator.late_openings();
     witness::condition_contrasts(&mut generator);
     generator.closing_openings();
+    generator.final_openings();
     generated
 }
 
@@ -287,6 +290,9 @@ struct Generator<'a> {
     def: &'static CardDef,
     counters: [&'static [Counters]; 2],
     generated: &'a mut Generated,
+    /// The openings that stopped at a question whose candidates share their names, each with
+    /// the failure it recorded.
+    alike: Vec<Alike>,
 }
 
 impl Generator<'_> {
@@ -761,7 +767,18 @@ impl Generator<'_> {
             let run = match walk(self.def, stimuli, from, answer, &mut taken, &mut branches) {
                 Ok(walked) => walked.finish(self.def, place),
                 Err(e) => {
-                    self.generated.failures.push(format!("{label}: {e}"));
+                    let failure = format!("{label}: {e}");
+                    if e.starts_with(play::NO_ANSWER) {
+                        self.alike.push(Alike {
+                            failure: failure.clone(),
+                            place,
+                            start: *start,
+                            prelude: prelude.to_vec(),
+                            label: label.to_owned(),
+                            stimuli: stimuli.to_vec(),
+                        });
+                    }
+                    self.generated.failures.push(failure);
                     break;
                 }
             };

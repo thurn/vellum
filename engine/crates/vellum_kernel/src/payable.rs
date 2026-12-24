@@ -17,8 +17,8 @@ mod modes;
 pub(crate) mod outlets;
 
 use crate::table::{
-    is_bare_mana_price, is_consumed, is_hand_mana, is_life_price, is_tap_for_mana,
-    is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
+    is_bare_mana_price, is_consumed, is_consumed_with_mana_price, is_hand_mana, is_life_price,
+    is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
 };
 use modes::check_modes;
 use outlets::is_outlet_mana;
@@ -334,7 +334,8 @@ fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
 /// solver, which taps its source, sacrifices or exiles it with optional {T}, pays a mana price
 /// without {X} and taps it, optionally sacrificing it too, removes counters from it with
 /// optional {T} ([`removed_counter`]), pays a mana price and untaps it
-/// ([`is_untap_with_mana_price`]), pays a mana price alone, as often as its limit allows
+/// ([`is_untap_with_mana_price`]), pays a mana price and sacrifices or exiles it
+/// ([`is_consumed_with_mana_price`]), pays a mana price alone, as often as its limit allows
 /// ([`is_bare_mana_price`]), pays life with optional {T} ([`is_life_price`]), or exiles its card from its owner's hand
 /// ([`is_hand_mana`]). It may also be activated at priority as an instant-only mana
 /// ability ([`is_instant_mana`]) or an outlet ([`is_outlet_mana`]).
@@ -355,6 +356,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
         && !is_tap_with_mana_price(a)
         && !is_untap_with_mana_price(a)
         && !is_bare_mana_price(a)
+        && !is_consumed_with_mana_price(a)
         && !is_life_price(a)
         && removed_counter(a).is_none()
     {

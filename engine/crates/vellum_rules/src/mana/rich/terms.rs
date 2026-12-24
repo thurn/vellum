@@ -15,8 +15,9 @@ use crate::layout::Layout;
 use crate::objects::linked::exiled_colors;
 use crate::state::{Derived, State};
 use crate::table::{
-    Capability, GameTable, is_bare_mana_price, is_consumed, is_life_price, is_tap_for_mana,
-    is_tap_with_mana_price, is_untap_with_mana_price, mana_life, removed_counter,
+    Capability, GameTable, is_bare_mana_price, is_consumed, is_consumed_with_mana_price,
+    is_life_price, is_tap_for_mana, is_tap_with_mana_price, is_untap_with_mana_price, mana_life,
+    removed_counter,
 };
 
 use super::super::changes::{self, MatchingChanges, Product};
@@ -502,6 +503,7 @@ fn eval_activation<L: Layout>(
         && !is_tap_with_mana_price(a)
         && !is_untap_with_mana_price(a)
         && !is_bare_mana_price(a)
+        && !is_consumed_with_mana_price(a)
         && removed_counter(a).is_none()
         && !is_life_price(a)
     {

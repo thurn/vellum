@@ -328,3 +328,29 @@ fn a_granted_keyword_cost_is_a_player_rule() {
     let tapped = given(Filter::Tapped, 1);
     assert_eq!(RuleKind::of(&tapped), Err(Unchecked::Filter));
 }
+
+/// What a spell costs may depend on any comparison of its mana value, whose reader tries each X,
+/// and on whether it is multicolored. A permission to cast it for another cost still takes only
+/// an upper limit.
+#[test]
+fn a_cost_change_compares_a_spells_mana_value_either_way() {
+    use vellum_card::{Comparison, ManaCost, SpellCost, Stat, StatValue};
+    let from_six = Filter::stat(Stat::ManaValue, Comparison::AtLeast, StatValue::Number(6));
+    for spells in [from_six, Filter::Multicolored] {
+        let rule = RuleChange::spell_costs(Players::You, spells, SpellCost::Less(2));
+        assert_eq!(RuleKind::of(&rule), Ok(RuleKind::SpellCost), "{spells:?}");
+    }
+    let free = RuleChange {
+        players: Players::You,
+        what: Governed::AlternativeCost {
+            spells: from_six,
+            from: None,
+            cost: Some(ManaCost::NONE),
+            nth: None,
+            own_turn: false,
+            once_each_turn: false,
+        },
+        when: When::AsUsual,
+    };
+    assert_eq!(RuleKind::of(&free), Err(Unchecked::Filter));
+}

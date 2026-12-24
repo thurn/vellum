@@ -1,16 +1,19 @@
 //! Openings and positions for a card that nothing else could play: a card in a graveyard for its
-//! target or its count, lands for its hybrid mana, a spell for it to answer or to be spliced
+//! target or its count, several objects for a target that takes more than one, lands for its
+//! hybrid mana, a spell for it to answer or to be spliced
 //! onto, and two blocking creatures. Only a card with no scenario yet gets these, so no other
 //! card's scenario numbers move.
 
-use vellum_card::{AbilityKind, CardDef, Filter, Node, Objects, TargetKind};
+use std::collections::BTreeSet;
+
+use vellum_card::{AbilityKind, CardDef, Filter, Node, Objects, Seat, TargetKind, TargetSpec};
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, Scenario};
+use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
 
 use super::opening::Opening;
 use super::{CombatAction, Recipe, open_recipe, stack};
 use crate::derive::play::Stimulus;
-use crate::derive::position::{Place, start};
+use crate::derive::position::{Place, partners, printed, start};
 use crate::{names, props};
 
 pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
@@ -21,8 +24,8 @@ pub(in crate::derive) fn openings(def: &'static CardDef) -> Vec<Opening> {
 }
 
 /// The starting position with a card in a graveyard for each filter of cards there that `def`
-/// targets or counts, and a land for each hybrid symbol of its cost. `None` when it needs
-/// neither.
+/// targets or counts, as many objects as each of its targets takes, and a land for each hybrid
+/// symbol of its cost. `None` when it needs none of these.
 pub(in crate::derive) fn position(def: &'static CardDef, place: Place) -> Option<Scenario> {
     if !matches!(place, Place::Hand | Place::Graveyard) {
         return None;
@@ -48,6 +51,9 @@ pub(in crate::derive) fn position(def: &'static CardDef, place: Place) -> Option
     for filter in filters {
         changed |= opening.graveyard_target(def, filter);
     }
+    for spec in (def.front().abilities.iter()).flat_map(vellum_card::Ability::targets) {
+        changed |= several_targets(&mut opening, def, spec);
+    }
     for (colors, count) in def.front().cost.hybrid.pairs() {
         let land = [
             names::PLAINS,
@@ -62,6 +68,68 @@ pub(in crate::derive) fn position(def: &'static CardDef, place: Place) -> Option
         }
     }
     changed.then_some(opening.start)
+}
+
+/// Adds objects to `opening` until `spec`, which takes several, has as many candidates as it
+/// takes, each with a name of its own, as "Destroy six target creatures" needs six. Whether it
+/// added one.
+fn several_targets(opening: &mut Opening, def: &'static CardDef, spec: &TargetSpec) -> bool {
+    let zone = match spec.kind {
+        TargetKind::Permanent => Zone::Battlefield,
+        TargetKind::GraveyardCard => Zone::Graveyard,
+        _ => return false,
+    };
+    if spec.count < 2 {
+        return false;
+    }
+    let accepted = |seat: Seat, permanent: Permanent| {
+        crate::CARDS.get(permanent.card).is_some_and(|card| {
+            partners::matches(spec.filter, seat, &|part| {
+                printed(part, permanent, card.front(), zone)
+            }) == Some(true)
+        })
+    };
+    let mut changed = false;
+    loop {
+        let players = &opening.start.setup.players;
+        let in_zone = [P0, P1].map(|seat| {
+            let setup = players[seat.index()];
+            if zone == Zone::Battlefield {
+                setup.permanents.to_vec()
+            } else {
+                setup.graveyard.iter().map(|&c| Permanent::new(c)).collect()
+            }
+        });
+        let used: Vec<&str> = (in_zone.iter().flatten()).map(|p| p.card).collect();
+        let is_used = |name: &str| used.contains(&name);
+        let candidates: BTreeSet<&str> = [P0, P1]
+            .into_iter()
+            .flat_map(|seat| in_zone[seat.index()].iter().map(move |&p| (seat, p)))
+            .filter(|&(seat, permanent)| accepted(seat, permanent))
+            .map(|(_, permanent)| permanent.card)
+            .collect();
+        if candidates.len() >= usize::from(spec.count) {
+            return changed;
+        }
+        if zone == Zone::Battlefield {
+            let Some((seat, permanent)) = partners::candidate(def, spec.filter, &is_used) else {
+                return changed;
+            };
+            let setup = &mut opening.start.setup.players[seat.index()];
+            setup.permanents = Vec::leak([setup.permanents, &[permanent]].concat());
+            opening.admit(def, permanent.card);
+        } else {
+            let Some((seat, card)) =
+                partners::pick_unused_graveyard_target(def, spec.filter, &is_used)
+            else {
+                return changed;
+            };
+            let setup = &mut opening.start.setup.players[seat.index()];
+            setup.graveyard = Vec::leak([setup.graveyard, &[card]].concat());
+            opening.admit(def, card);
+        }
+        changed = true;
+    }
 }
 
 /// Player 0 casts an Arcane spell that draws a card, and may splice the card onto it (see CR

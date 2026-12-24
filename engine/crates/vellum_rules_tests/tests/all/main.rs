@@ -76,6 +76,7 @@ mod companion;
 mod conditional_alternative_cost;
 mod conditional_mana;
 mod conditional_player_rules;
+mod consumed_price_mana;
 mod control_changes;
 mod controlled_apart;
 mod convoke;

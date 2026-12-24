@@ -361,14 +361,20 @@ fn spell_cap_openings(
                 .stimuli
                 .push(Stimulus::Try(Action::cast(player, card)));
         }
-        opening
-            .stimuli
-            .push(Stimulus::Act(Action::assert(Assertion::CastAvailable {
-                player,
-                zone: Zone::Hand,
-                card,
-                available: !super::players(capped).contains(&player),
-            })));
+        let capped = Action::assert(Assertion::CastAvailable {
+            player,
+            zone: Zone::Hand,
+            card,
+            available: !super::players(capped).contains(&player),
+        });
+        // A creature may attack on the way to the opponent's turn and die, and its cap with it:
+        // such a run is left out.
+        let may_die = player == P1 && def.front().types.contains(Types::CREATURE);
+        opening.stimuli.push(if may_die {
+            Stimulus::Try(capped)
+        } else {
+            Stimulus::Act(capped)
+        });
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);
     }

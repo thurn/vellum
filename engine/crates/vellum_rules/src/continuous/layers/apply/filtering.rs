@@ -11,7 +11,7 @@ use crate::filter::{self, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Characteristics, Zone};
+use crate::state::{Characteristics, Tracker, Zone};
 use crate::table::GameTable;
 
 /// The player the permanent with the ability chose, if it has chosen one.
@@ -46,6 +46,8 @@ pub(super) fn passes<L: Layout>(
         Filter::SharesColorWithThis | Filter::HasFlashback | Filter::Modal => false,
         Filter::Colored => !d.colors.is_empty(),
         Filter::Multicolored => d.colors.is_multicolored(),
+        // Noted as the permanent entered, and forgotten as the next turn begins.
+        Filter::EnteredThisTurn => s.tracked(Tracker::EnteredThisTurn, s.battlefield()[i]),
         Filter::Whose(vellum_card::Players::Chosen) => chosen_by(s, by) == Some(d.controller),
         Filter::Owned(vellum_card::Players::Chosen) => {
             let owner = s.object(s.battlefield()[i]).owner();
@@ -151,7 +153,6 @@ pub(super) fn passes<L: Layout>(
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
-        | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtDamageAsSourceThisTurn

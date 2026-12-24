@@ -67,7 +67,7 @@ pub enum Unapplied {
     SetPower,
     /// A power or base power and toughness is an amount the layers do not read as they
     /// apply: anything but a number, a count of permanents by their characteristics and
-    /// controllers, the colors among such permanents or the counters of a kind on them, the
+    /// controllers, the colors, basic land types or names among such permanents or the counters of a kind on them, the
     /// cards or the card types in all graveyards, the controller's graveyard or those of the
     /// controller's opponents, the cards in the hands a [`HandScope`] names, the cards the
     /// controller owns in exile, the counters
@@ -75,10 +75,11 @@ pub enum Unapplied {
     /// or one with a maximum. A characteristic-defining ability reads fewer
     /// ([`read_off_the_battlefield`]).
     Amount,
-    /// A static ability a card grants, or one of an emblem, reads which creatures are attacking:
-    /// a change in that marks the layer results stale only for the abilities of the faces on the
-    /// battlefield ([`Inputs::ATTACKERS`]).
-    UnwatchedAttackers,
+    /// A static ability a card grants, or one of an emblem, reads which creatures are attacking
+    /// or which permanents entered this turn: a change in either marks the layer results stale
+    /// only for the abilities of the faces on the battlefield ([`Inputs::ATTACKERS`],
+    /// [`Inputs::TURN`]).
+    Unwatched,
     /// A static ability a card grants reads an amount as its layer applies: the layers read
     /// amounts by the ability's place on its permanent's face, and a granted one has none.
     GrantedAmount,
@@ -391,8 +392,12 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
                 filter,
             })),
         )
+        // The basic land types among them, which layer 4 settles, and their names, which no layer
+        // after the third changes.
         | Amount::Distinct(
-            vellum_card::Quality::Color,
+            vellum_card::Quality::Color
+            | vellum_card::Quality::BasicLandType
+            | vellum_card::Quality::Name,
             &Objects::All {
                 zone: Zone::Battlefield,
                 filter,
@@ -572,6 +577,9 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // A creature that becomes an attacking creature or stops being one marks the results
         // stale while a permanent's ability asks ([`Inputs::ATTACKERS`]).
         | Filter::Attacking
+        // A permanent's entry marks the results stale, and so does the beginning of a turn while
+        // a permanent's ability asks ([`Inputs::TURN`]).
+        | Filter::EnteredThisTurn
         // Turning a permanent face up or face down marks the results stale (see CR 110.5).
         | Filter::FaceDown
         // The mark of a permanent that has dealt damage marks the results stale as it is made
@@ -611,7 +619,6 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
-        | Filter::EnteredThisTurn
         | Filter::PutIntoGraveyardThisTurn
         | Filter::DealtDamageThisTurn
         | Filter::DealtDamageAsSourceThisTurn
@@ -656,9 +663,9 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
     }
     if granted()
         .filter_map(vellum_card::Ability::layer)
-        .any(inputs::reads_attackers)
+        .any(|spec| inputs::reads_attackers(spec) || inputs::reads_entries(spec))
     {
-        return Err(Unapplied::UnwatchedAttackers);
+        return Err(Unapplied::Unwatched);
     }
     Ok(())
 }

@@ -1,12 +1,62 @@
 //! The last openings of the generator: those a card needs when no other opening shows what it
-//! does, or when nothing else could play it at all.
+//! does, when nothing else could play it at all, or when a script could name no answer to a
+//! question.
 
 use std::collections::BTreeSet;
 
+use vellum_scenario::{Action, Scenario};
+
 use super::position::Place;
-use super::{Generator, openings, recipe, without_targets, witness};
+use super::position::apart::names_apart;
+use super::{Generator, openings, play, recipe, without_targets, witness};
+
+/// An opening of [`Generator::names_apart_openings`].
+pub(super) struct Alike {
+    pub(super) failure: String,
+    pub(super) place: Place,
+    pub(super) start: Scenario,
+    pub(super) prelude: Vec<Action>,
+    pub(super) label: String,
+    pub(super) stimuli: Vec<play::Stimulus>,
+}
 
 impl Generator<'_> {
+    /// Play the openings that come after every other one, so no scenario's number changes.
+    pub(super) fn final_openings(&mut self) {
+        for opening in recipe::tapped_sacrifice_openings(self.cards, self.def) {
+            self.play_recipe(&opening);
+        }
+        self.names_apart_openings();
+    }
+
+    /// Play each opening that failed because a question's candidates share their names once more
+    /// from a position with one of its own name for each player ([`names_apart`]). Where that
+    /// plays, it stands in for the opening that failed. They come last, so no scenario's number
+    /// changes.
+    fn names_apart_openings(&mut self) {
+        for alike in std::mem::take(&mut self.alike) {
+            let failures = &self.generated.failures;
+            let Some(at) = failures.iter().position(|f| *f == alike.failure) else {
+                continue;
+            };
+            let (failed, played) = (failures.len(), self.generated.scenarios.len());
+            self.play_opening(
+                alike.place,
+                &names_apart(self.def, &alike.start),
+                &alike.prelude,
+                &format!("{} with names apart", alike.label),
+                &alike.stimuli,
+                &mut BTreeSet::new(),
+            );
+            if self.generated.failures.len() == failed && self.generated.scenarios.len() > played {
+                self.generated.failures.remove(at);
+            } else {
+                self.generated.failures.truncate(failed);
+                self.generated.scenarios.truncate(played);
+            }
+        }
+    }
+
     /// The openings for abilities that show only while a creature attacks, is face down or has
     /// protection from a class ([`witness::granted`]), and those of [`Generator::unreached`].
     pub(super) fn unreached_openings(&mut self) {

@@ -22,6 +22,7 @@ use crate::table::{Capability, GameTable};
 
 mod base_power;
 pub(crate) mod defined_power;
+pub use defined_power::basic_land_types_among;
 mod names;
 pub mod zone_characteristics;
 

@@ -15,7 +15,7 @@ mod counted;
 
 use counted::{Counted, counted, different_powers};
 
-use super::mentions::{mentions_attacking, mentions_counter, mentions_tapped};
+use super::mentions::{mentions_attacking, mentions_counter, mentions_entered, mentions_tapped};
 use super::player_totals::each_total;
 use super::{Inputs, LayerResults, read_by_the_layers};
 
@@ -101,7 +101,7 @@ pub fn watched(condition: &Condition) -> bool {
 
 /// Whether `condition` asks a filter predicate of the permanent with the ability or of the
 /// permanents it counts.
-fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -> bool {
+pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -> bool {
     match condition {
         Condition::Is(_, filter) | Condition::CardIs(_, filter) => mentions(*filter),
         Condition::Compare(..) => compares(condition, &|n| {
@@ -111,10 +111,10 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
                     if mentions(*f)
             )
         }),
-        Condition::Not(condition) => condition_reads_filter(condition, mentions),
+        Condition::Not(condition) => reads_filter(condition, mentions),
         Condition::All(conditions) | Condition::Any(conditions) => conditions
             .iter()
-            .any(|condition| condition_reads_filter(condition, mentions)),
+            .any(|condition| reads_filter(condition, mentions)),
         Condition::Paid(_)
         | Condition::SpentMana(_)
         | Condition::AbilityNotUsedThisTurn
@@ -272,22 +272,22 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             compared(|n| matches!(n, Counted::ExiledCards)),
             Inputs::EXILE,
         ),
+        (reads_filter(condition, mentions_tapped), Inputs::TAPPED),
         (
-            condition_reads_filter(condition, mentions_tapped),
-            Inputs::TAPPED,
-        ),
-        (
-            condition_reads_filter(condition, mentions_counter),
+            reads_filter(condition, mentions_counter),
             Inputs::ANY_COUNTERS,
         ),
-        (asks_turn(condition), Inputs::TURN),
+        (
+            asks_turn(condition) || reads_filter(condition, mentions_entered),
+            Inputs::TURN,
+        ),
         (asks_step(condition), Inputs::STEP),
         (
             compared(|n| matches!(n, Counted::CounterKinds(_))),
             Inputs::ANY_COUNTERS,
         ),
         (
-            condition_reads_filter(condition, mentions_attacking),
+            reads_filter(condition, mentions_attacking),
             Inputs::ATTACKERS,
         ),
     ]
@@ -376,7 +376,11 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         Condition::Is(Objects::This, filter) => read_by_the_layers(*filter),
         Condition::Not(condition) => supported(condition),
         Condition::All(conditions) | Condition::Any(conditions) => conditions.iter().all(supported),
-        Condition::TurnOf(players) => turn_of(*players).is_some(),
+        // "As long as you've cast an instant or sorcery spell this turn", noted as each spell
+        // becomes cast.
+        Condition::TurnOf(players) | Condition::CastSpellThisTurn(players, _) => {
+            turn_of(*players).is_some()
+        }
         Condition::During { turn, .. } => during_supported(*turn),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
@@ -415,7 +419,6 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
-        | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
@@ -621,6 +624,7 @@ pub fn holds<L: Layout>(
         Condition::All(conditions) => conditions.iter().all(|c| holds(s, at, c, results)),
         Condition::Any(conditions) => conditions.iter().any(|c| holds(s, at, c, results)),
         Condition::TurnOf(players) => is_turn_of(s, *players, results),
+        Condition::CastSpellThisTurn(players, filter) => results.cast_spell_kind(*players, filter),
         Condition::During { turn, point } => during(s, *turn, *point, results),
         Condition::AbilityNotUsedThisTurn
         | Condition::EchoDue
@@ -659,7 +663,6 @@ pub fn holds<L: Layout>(
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
-        | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
         | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }

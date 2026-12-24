@@ -35,7 +35,15 @@ pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchec
     if matches!(what, Governed::SpellCosts { .. }) && of_cast_zone_and_characteristics(spells) {
         return Ok(RuleKind::SpellCost);
     }
-    if !of_a_spells_characteristics(spells) {
+    // "Creature spells you cast with mana value 6 or greater cost {2} less": the reader of a
+    // change to what a spell costs tries each X at which the change could start to apply
+    // (`vellum_rules`' `SpellCosts::last_x_cost_drop`).
+    let values = if matches!(what, Governed::SpellCosts { .. }) {
+        ManaValues::Any
+    } else {
+        ManaValues::AtMost
+    };
+    if !of_spell_characteristics(spells, values) {
         return Err(Unchecked::Filter);
     }
     if let Governed::AlternativeCost {
@@ -188,7 +196,8 @@ enum ManaValues {
     None,
     /// "With mana value N or less", which only the least X can meet.
     AtMost,
-    /// Any comparison, for a permission whose reader finds the least X it accepts.
+    /// Any comparison, for a permission whose reader finds the least X it accepts and a cost
+    /// change whose reader tries each X that could start or end it.
     Any,
 }
 
@@ -213,6 +222,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
+        | Filter::Multicolored
         | Filter::Named(_)
         | Filter::Keywords(_)
         | Filter::FaceDown
@@ -263,7 +273,6 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::Equipped
         | Filter::Enchanted { .. }
         | Filter::EnchantedByYou
-        | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
         | Filter::AttachedTo(_)

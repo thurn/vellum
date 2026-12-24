@@ -50,6 +50,27 @@ pub(super) fn candidates(def: &'static CardDef, place: Place) -> Vec<Permanent> 
     }
 }
 
+/// `start` with a land and a creature for each player that share their names with nothing else
+/// there, untapped: the ones a script can name where a question takes a land or a creature and
+/// each of the others has a double, as after a spell's mana has tapped one land of each type.
+pub(in crate::derive) fn names_apart(def: &CardDef, start: &Scenario) -> Scenario {
+    let (mut battlefield, graveyards) = zones(start);
+    for (seat, added) in [
+        (P0, [names::SNOW_COVERED_PLAINS, props::GREEN_CREATURE.card]),
+        (
+            P1,
+            [names::SNOW_COVERED_ISLAND, props::GREEN_WHITE_CREATURE.card],
+        ),
+    ] {
+        for card in added {
+            if card != def.name && !battlefield.iter().flatten().any(|p| p.card == card) {
+                battlefield[seat.index()].push(Permanent::new(card));
+            }
+        }
+    }
+    with_zones(start, battlefield, graveyards)
+}
+
 /// Whether casting `def` makes a copy of it, a token by offspring or a copy of the spell, and
 /// the card targets a permanent only player 0 can control. The position has no such permanent
 /// but the lands, tapped and untapped of each name, and the two copies of the card.
