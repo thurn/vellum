@@ -196,6 +196,8 @@ fn departed<L: Layout>(
         | Filter::Chosen(_)
         | Filter::Targets { .. }
         | Filter::HasFlashback
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
