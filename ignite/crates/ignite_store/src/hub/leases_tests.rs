@@ -217,7 +217,7 @@ fn landing(holder: &str, lost: u32) -> LeaseOp {
 fn a_free_lease_goes_to_the_landing_that_lost_the_most_passes_and_first_to_a_tip_round() {
     let mut conn = open_in_memory().unwrap();
     held(apply(&mut conn, "staging", &landing("owner", 2), "m-1", START).unwrap());
-    let first = busy(apply(&mut conn, "staging", &landing("a", 0), "m-2", START).unwrap());
+    let first = busy(apply(&mut conn, "staging", &landing("a", 2), "m-2", START).unwrap());
     assert_eq!(
         (first.position, first.payload["ticket"].as_str()),
         (Some(1), Some("owner"))
@@ -228,7 +228,7 @@ fn a_free_lease_goes_to_the_landing_that_lost_the_most_passes_and_first_to_a_tip
     held(apply(&mut conn, "staging", &release("owner"), "m-1", START).unwrap());
 
     // The lease is free: neither a landing that lost fewer passes nor a new one takes it.
-    let passed_over = busy(apply(&mut conn, "staging", &landing("a", 0), "m-2", START).unwrap());
+    let passed_over = busy(apply(&mut conn, "staging", &landing("a", 2), "m-2", START).unwrap());
     assert_eq!(passed_over.position, Some(2));
     assert_eq!(passed_over.payload, serde_json::Value::Null);
     // A tip round's revert, which waits in no queue, goes ahead of every landing.
@@ -244,7 +244,7 @@ fn a_free_lease_goes_to_the_landing_that_lost_the_most_passes_and_first_to_a_tip
 
     // The head gives up, so the next landing does not wait for it to drop out.
     busy(apply(&mut conn, "staging", &release("b"), "m-3", START).unwrap());
-    held(apply(&mut conn, "staging", &landing("a", 0), "m-2", START).unwrap());
+    held(apply(&mut conn, "staging", &landing("a", 2), "m-2", START).unwrap());
 }
 
 /// Trains wait for an adaptation, so its landing goes before one that has lost more passes, but
@@ -278,7 +278,7 @@ fn the_landing_of_an_open_train_adaptation_goes_ahead_of_other_landings() {
         held(apply(&mut conn, "staging", &landing("owner", 0), "m-1", START).unwrap());
         busy(apply(&mut conn, "staging", &landing("a", 5), "m-2", START).unwrap());
         let place =
-            busy(apply(&mut conn, "staging", &landing(&adaptation, 0), "m-3", START).unwrap());
+            busy(apply(&mut conn, "staging", &landing(&adaptation, 2), "m-3", START).unwrap());
         assert_eq!(place.position, Some(if open { 1 } else { 2 }));
         let mut writer = landing("writer", 0);
         if let LeaseOp::Acquire { payload, .. } = &mut writer {
@@ -388,5 +388,45 @@ fn a_lease_that_is_no_turn_has_no_such_limit() {
             let now = START.plus_seconds(f64::from(minute) * 60.0);
             held(apply(&mut conn, &holder, &renew, "m-1", now).unwrap());
         }
+    }
+}
+
+#[test]
+fn a_landing_that_only_pushes_goes_ahead_of_those_that_want_a_turn() {
+    let mut conn = open_in_memory().unwrap();
+    held(apply(&mut conn, "staging", &landing("owner", 2), "m-1", START).unwrap());
+    // `landing` wants a turn once it has lost two passes.
+    let mut place = |holder: &str, lost| {
+        let op = landing(holder, lost);
+        busy(apply(&mut conn, "staging", &op, "m-2", START).unwrap()).position
+    };
+    assert_eq!(place("turn", 5), Some(1));
+    assert_eq!(place("push", 0), Some(1));
+    assert_eq!(place("push-lost", 1), Some(1));
+    assert_eq!(place("push-late", 0), Some(3));
+    assert_eq!(place("turn", 5), Some(4));
+
+    held(apply(&mut conn, "staging", &release("owner"), "m-1", START).unwrap());
+    busy(apply(&mut conn, "staging", &landing("turn", 5), "m-2", START).unwrap());
+    held(apply(&mut conn, "staging", &landing("push-lost", 1), "m-2", START).unwrap());
+}
+
+/// The push found the tip moved, so the landing asks to keep the lease and recheck in it.
+#[test]
+fn a_push_keeps_the_lease_as_its_turn_only_when_no_waiter_lost_more_passes() {
+    for (waiter_lost, kept) in [(2, true), (3, false)] {
+        let mut conn = open_in_memory().unwrap();
+        let mut push = landing("push", 2);
+        if let LeaseOp::Acquire { payload, .. } = &mut push {
+            *payload = Some(json!({"ticket": "push", "turn": false}));
+        }
+        held(apply(&mut conn, "staging", &push, "m-1", START).unwrap());
+        let waiter = landing("waiter", waiter_lost);
+        busy(apply(&mut conn, "staging", &waiter, "m-2", START).unwrap());
+
+        let asked = apply(&mut conn, "staging", &landing("push", 2), "m-1", START).unwrap();
+        assert_eq!(matches!(asked, LeaseReply::Held(_)), kept);
+        let next = apply(&mut conn, "staging", &waiter, "m-2", START).unwrap();
+        assert_eq!(matches!(next, LeaseReply::Held(_)), !kept);
     }
 }

@@ -3738,9 +3738,24 @@ about every two minutes.
   dies, the lease expires.
 - The commands of a landing that has its turn are urgent (see
   [Cores, memory and shared resources](#cores-memory-and-shared-resources)).
-- Landings that wait for the lease queue for it at the hub. A free lease goes to
-  the one that has lost the most passes, then to the one that has waited
-  longest. A tip round's revert and a release train's writer go before every
+- The hub ends a turn as well, 5 minutes after it began, however often the
+  landing renews the lease. A cloud session keeps the Ignite it started with. On
+  December 23, 2026 the limit of 4 minutes reached `staging` at 7:33 PM Pacific,
+  and four sessions with an older Ignite, whose turns lasted up to 15 minutes,
+  then held the lease for 516 to 653 seconds each. A landing whose turn the hub
+  ended finds that its lease is lost, and rechecks.
+- Landings that wait for the lease queue for it at the hub. A free lease goes
+  first to those that have passed their checks and only push, and then to those
+  that want a turn. Among each it goes to the one that has lost the most passes,
+  then to the one that has waited longest. A push takes about 2 seconds, and a
+  turn that goes ahead of it and lands makes its checks stale, while a landing
+  that waits for its turn has begun no checks yet. Until December 2026 a turn
+  went first when its landing had lost more passes. On December 23 a change of
+  three lines passed its checks at 8:58 PM Pacific and then waited 31 minutes
+  for the lease, 1,788 seconds of them for 12 turns of other landings.
+- A push that finds the tip moved does not keep the lease as its turn while a
+  landing that has lost more passes waits. The hub frees the lease for that one,
+  and the push's landing rechecks without it. A tip round's revert and a release train's writer go before every
   landing, and the landing of an open `train-adaptation` ticket goes before
   every other landing, because no train reaches `master` without it. A landing
   that waits for a turn names that landing's ticket in what `ignite wait`
@@ -4295,6 +4310,17 @@ inert = ["docs/ignite.md", "data/efficiency-changes.json"]
   and builds nothing for the game.
 - A repository with no `[express]` or no release ref sends every landing through
   the gate.
+- When a test fails, the landing runs that test once more at the tip it was
+  rebased onto, in a landing tree, before it blames the change. An open
+  regression answers for a test without a run, and one that fails there without
+  a regression gets one. The landing is refused either way, because its commit
+  becomes Ignite's release. The `tip` lines of the refusal say which tests fail
+  without the change and which ticket has the fix, and `next` then says to
+  release the ticket until that one closes. More than 10 failed tests, and a
+  failure of another command, are not compared. On December 23, 2026 a test that
+  fails on every Mac reached `staging` from a Linux container. The refusal of
+  the next express landing said to fix it, and that landing later lost half an
+  hour to a conflict with another ticket's fix of the same test.
 - The integration ref's lease and the push are the same as for any landing.
 
 ### Formatting at landing
