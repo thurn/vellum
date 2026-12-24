@@ -3610,5 +3610,10 @@
     "label": "The `set-epic` skill no longer makes the leftovers ticket wait for clause groups, Wordings and mechanics, tells engine tickets to add vocabulary without changing entries that existing card files write out, and tells them to land one squashed commit without running the engine's whole suite again after each rebase. In Edge of Eternities the leftovers waited 11.3 hours after the last batch, and one mechanic spent 10.4 hours landing, most of it on conflicts.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`client/AGENTS.md` and the `set-epic` skill tell agents to run `client-clippy` at most once before landing, for the crates they edited, because `ignite check` and `ignite land` run it too. From December 17 to 24, agents built it 572 times on 313 tickets (16.3 hours), 259 of them repeats, and 192 of the builds were in cloud containers (9.2 hours).",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

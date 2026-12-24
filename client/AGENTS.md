@@ -58,7 +58,8 @@ for only the phone windows. `just client record` builds the corpus pack from the
 fixtures in `data/client/fixtures.json` and card spec moments.
 `just client corpus --sweep` checks card spec moments for signatures the corpus
 lacks. `corpus.txt` omits `// Phase draft` cards (the nightly sweep samples one
-in eight). `ignite test client-completion --all` plays each moment.
+in eight). `ignite test client-completion --all` plays each moment. Run
+`client-clippy` once, after your last edit; `ignite land` runs it too.
 
 ## Language and test locales
 
@@ -157,11 +158,10 @@ a rise over 5% between measurements or over 10% within seven days.
 
 Start with `just client new` for the available scaffolds and
 `just client new <kind> --help` for the recipe. Keep a story beside the crate or
-feature it exercises. The `guides` source check limits this guide to 150 lines
-and each crate guide to 60. Use a card scenario for something the engine must
-play, and a story for a client state you can supply directly.
+feature it exercises. Use a card scenario for something the engine must play,
+and a story for a client state you can supply directly.
 
-The workspace and native hosts are under `client/`. The data and its
-[guide](../data/client/AGENTS.md) are under `data/client/`. The CLI is in
-`tools/src/vellum_tools/client/`. The Ignite adapter is
+The workspace and native hosts are under `client/`, the data and its
+[guide](../data/client/AGENTS.md) under `data/client/`, the CLI in
+`tools/src/vellum_tools/client/` and the Ignite adapter in
 `tools/src/vellum_tools/ignite/client.py`.
