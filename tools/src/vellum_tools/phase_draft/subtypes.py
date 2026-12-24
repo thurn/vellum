@@ -58,8 +58,12 @@ def says_bare(name: str, noun: str, description: str) -> bool:
     not "Elf creatures" or "Elf or Goblin creature"."""
     word = rf"\b(?:{'|'.join(map(re.escape, sorted(plurals(name))))})\b"
     of_noun = rf"(?:(?:,| and/or| or| and|, or|, and) [A-Z][\w-]*)*,? {noun}"
-    return bool(re.search(word, description)) and not re.search(
-        word + of_noun, description
+    # "Each creature you control that's a Wolf or a Werewolf".
+    qualified = rf"\b{noun}s?\b[^.]*\bthat(?:'s| is| are)\b[^.]*{word}"
+    return (
+        bool(re.search(word, description))
+        and not re.search(word + of_noun, description)
+        and not re.search(qualified, description, re.IGNORECASE)
     )
 
 
