@@ -1,0 +1,1019 @@
+{
+ "archfiend of sorrows": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "activation_zone": "Graveyard",
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 3,
+      "shards": [
+       "Black",
+       "Black"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "destination": "Battlefield",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": "Graveyard",
+     "owner_library": false,
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "ChangeZone"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": "It gains haste.",
+     "duration": "Permanent",
+     "effect": {
+      "duration": "Permanent",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": null,
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "keyword": "Haste",
+          "type": "AddKeyword"
+         }
+        ]
+       }
+      ],
+      "target": null,
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": "Exile it at the beginning of the next end step.",
+      "duration": null,
+      "effect": {
+       "condition": {
+        "phase": "End",
+        "type": "AtNextPhase"
+       },
+       "effect": {
+        "condition": null,
+        "cost": null,
+        "description": null,
+        "duration": null,
+        "effect": {
+         "destination": "Exile",
+         "enter_tapped": false,
+         "enter_transformed": false,
+         "enters_attacking": false,
+         "origin": "Battlefield",
+         "owner_library": false,
+         "target": {
+          "type": "SelfRef"
+         },
+         "type": "ChangeZone"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": null,
+        "target_prompt": null
+       },
+       "type": "CreateDelayedTrigger",
+       "uses_tracked_set": false
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": "If it would leave the battlefield, exile it instead of putting it anywhere else.",
+       "duration": null,
+       "effect": {
+        "replacement": {
+         "condition": null,
+         "description": null,
+         "event": "Moved",
+         "execute": {
+          "condition": null,
+          "cost": null,
+          "description": null,
+          "duration": null,
+          "effect": {
+           "destination": "Exile",
+           "enter_tapped": false,
+           "enter_transformed": false,
+           "enters_attacking": false,
+           "origin": "Battlefield",
+           "owner_library": false,
+           "target": {
+            "type": "SelfRef"
+           },
+           "type": "ChangeZone"
+          },
+          "forward_result": false,
+          "kind": "Spell",
+          "optional": false,
+          "optional_targeting": false,
+          "sub_ability": null,
+          "target_prompt": null
+         },
+         "expiry": {
+          "type": "UntilHostLeavesPlay"
+         },
+         "mode": {
+          "type": "Mandatory"
+         },
+         "valid_card": {
+          "type": "SelfRef"
+         }
+        },
+        "target": {
+         "type": "SelfRef"
+        },
+        "type": "AddTargetReplacement"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Demon"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying",
+   {
+    "Unearth": {
+     "generic": 3,
+     "shards": [
+      "Black",
+      "Black"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "22eb0d3c-41e6-4e3f-8f5b-52850ab2301c",
+    "f4d089f1-718e-4853-a634-64114735fba5"
+   ]
+  },
+  "name": "Archfiend of Sorrows",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhen this creature enters, creatures your opponents control get -2/-2 until end of turn.\nUnearth {3}{B}{B} ({3}{B}{B}: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth only as a sorcery.)",
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "fe84966e-0f0c-4df8-b61c-e9693492dfd8",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, creatures your opponents control get -2/-2 until end of turn.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "power": {
+       "type": "Fixed",
+       "value": -2
+      },
+      "target": {
+       "controller": "Opponent",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": -2
+      },
+      "type": "PumpAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "briarblade adept": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "activation_zone": "Graveyard",
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 3,
+        "shards": [
+         "Black"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "filter": {
+        "type": "SelfRef"
+       },
+       "type": "Exile",
+       "zone": "Graveyard"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "type": "Encore"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Assassin"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Encore": {
+     "generic": 3,
+     "shards": [
+      "Black"
+     ],
+     "type": "Cost"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "0a417209-92ea-5ce3-ae2c-251ee22f1b92",
+    "cf04eb05-5d99-5015-921c-d7df230b0341"
+   ],
+   "source_printing_ids": [
+    "9be1fd1f-50e8-4638-a1cf-d67cdd42dc8c",
+    "9d3fb5f1-baf5-4934-aac7-ffbaa85b2428"
+   ]
+  },
+  "name": "Briarblade Adept",
+  "non_ability_text": null,
+  "oracle_text": "Whenever this creature attacks, target creature an opponent controls gets -1/-1 until end of turn.\nEncore {3}{B} ({3}{B}, Exile this card from your graveyard: For each opponent, create a token copy that attacks that opponent this turn if able. They gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.)",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "6680a5f7-3ac1-4550-a29a-9553ad7ae465",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, target creature an opponent controls gets -1/-1 until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "power": {
+       "type": "Fixed",
+       "value": -1
+      },
+      "target": {
+       "controller": "Opponent",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": -1
+      },
+      "type": "Pump"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "durkwood baloth": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "MatchesCardCastTiming"
+     }
+    ],
+    "activation_zone": "Hand",
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 0,
+        "shards": [
+         "Green"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "filter": {
+        "type": "SelfRef"
+       },
+       "type": "Exile",
+       "zone": "Hand"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 5
+     },
+     "counter_type": "time",
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "PutCounter"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Suspend": {
+     "cost": {
+      "generic": 0,
+      "shards": [
+       "Green"
+      ],
+      "type": "Cost"
+     },
+     "count": 5
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "5f638803-0985-40b9-9b59-a7de6dd48721",
+    "7d7c7dea-c73d-47ee-9119-5c8a4357d79e",
+    "dce39dd1-ca51-420f-a627-1511192d34c2",
+    "df027117-9cb2-428f-b5ab-eb4491493fa3"
+   ]
+  },
+  "name": "Durkwood Baloth",
+  "non_ability_text": null,
+  "oracle_text": "Suspend 5\u2014{G} (Rather than cast this card from your hand, you may pay {G} and exile it with five time counters on it. At the beginning of your upkeep, remove a time counter. When the last is removed, you may cast it without paying its mana cost. It has haste.)",
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "1732cd31-1393-426f-a2fe-9b6b3f27136b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "counters": {
+      "data": "time",
+      "type": "OfType"
+     },
+     "minimum": 1,
+     "type": "HasCounters"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "CR 702.62a: At the beginning of your upkeep, if this card is suspended, remove a time counter from it.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "time",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "RemoveCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Exile"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "counter_filter": {
+     "counter_type": "time",
+     "threshold": 0
+    },
+    "damage_kind": "Any",
+    "description": "CR 702.62a: When the last time counter is removed from this card, if it's exiled, you may play it without paying its mana cost.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "driver": "DuringResolution",
+      "mode": "Cast",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "CastFromZone",
+      "without_paying_mana_cost": true
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "CounterRemoved",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Exile"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "firdoch core": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "type": "Tap"
+    },
+    "description": "{T}: Add one mana of any color.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "color_options": [
+       "White",
+       "Blue",
+       "Black",
+       "Red",
+       "Green"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "AnyOneColor"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "is_mana_ability": true,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 4,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{4}: ~ becomes a 4/4 artifact creature until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "SelfRef"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "become a 4/4 artifact creature",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "type": "SetPower",
+         "value": 4
+        },
+        {
+         "type": "SetToughness",
+         "value": 4
+        },
+        {
+         "core_type": "Artifact",
+         "type": "AddType"
+        },
+        {
+         "core_type": "Creature",
+         "type": "AddType"
+        }
+       ]
+      }
+     ],
+     "target": null,
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Kindred",
+    "Artifact"
+   ],
+   "subtypes": [
+    "Shapeshifter"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Changeling"
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "8e45cd37-bf97-4742-978d-96f96ed653cd"
+   ]
+  },
+  "name": "Firdoch Core",
+  "non_ability_text": null,
+  "oracle_text": "Changeling (This card is every creature type.)\n{T}: Add one mana of any color.\n{4}: This artifact becomes a 4/4 artifact creature until end of turn.",
+  "power": null,
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "126c75c0-414b-4e55-8747-2b5566ce716f",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": true,
+    "condition": null,
+    "description": null,
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddAllCreatureTypes"
+     }
+    ]
+   }
+  ],
+  "toughness": null,
+  "triggers": []
+ },
+ "leech gauntlet": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 4,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "selection": {
+      "at_resolution": {}
+     },
+     "target": {
+      "controller": "You",
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Attach"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "data": {
+       "condition": {
+        "required_type": "Creature",
+        "type": "SourceAttachedTo"
+       }
+      },
+      "type": "RequiresCondition"
+     },
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 4,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "attachment": {
+      "type": "SelfRef"
+     },
+     "target": {
+      "type": "Any"
+     },
+     "type": "UnattachAll"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Equipment",
+    "Leech"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Lifelink",
+   {
+    "Reconfigure": {
+     "generic": 4,
+     "shards": [],
+     "type": "Cost"
+    }
+   }
+  ],
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "97986b67-5ae4-492f-a9e0-81f57a829d86"
+   ]
+  },
+  "name": "Leech Gauntlet",
+  "non_ability_text": null,
+  "oracle_text": "Lifelink\nEquipped creature has lifelink.\nReconfigure {4} ({4}: Attach to target creature you control; or unattach from a creature. Reconfigure only as a sorcery. While attached, this isn't a creature.)",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "1aaddaeb-baab-42b6-a442-d97339da54db",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [
+      {
+       "type": "EquippedBy"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Equipped creature has lifelink.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "keyword": "Lifelink",
+      "type": "AddKeyword"
+     }
+    ]
+   },
+   {
+    "active_zones": [],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "type": "SourceAttachedToCreature"
+    },
+    "description": "CR 702.151b + CR 613.1d: a reconfigure Equipment stops being a creature while attached to a creature (Layer 4 type removal).",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "core_type": "Creature",
+      "type": "RemoveType"
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": []
+ }
+}

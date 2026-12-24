@@ -102,6 +102,7 @@ class Reading:
             build.rollback(mark, uses)
             self.rejected.append(Clause(build.description, str(error), error.node_kind))
             return
+        self.expansion(name, value)
         added = len(build.drops) - drops
         self.drop_names.extend([name] * added)
         self.drop_matched.extend([False] * added)
@@ -117,6 +118,13 @@ class Reading:
                 build.flags.append(result)
             return
         self.attempt(build.description, lambda: [result], keyword=True)
+
+    def expansion(self, name: str, value: object) -> None:
+        """Marks the nodes that the keyword `name`, which the face has, spells out."""
+        expansions = phase_draft.registry.KEYWORD_EXPANSIONS
+        if name in expansions:
+            parameter = value.get(name) if isinstance(value, dict) else None
+            self.build.optional_drops.extend(expansions.reader(name)(parameter))
 
     def card_field(self, name: str, value: object) -> None:
         missing = [
