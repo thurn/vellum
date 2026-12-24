@@ -4,8 +4,8 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, CounterKind, Duration,
-    Effect, FaceIx, Filter, Governed, LayerSpec, Modification, Objects, Players, Stat, StatValue,
-    Subject, Subtype, TriggerEvent, TurnStep, Types, Zone,
+    Effect, FaceIx, Filter, Governed, LayerSpec, Modification, Node, Objects, Players, Stat,
+    StatValue, Subject, Subtype, TriggerEvent, TurnStep, Types, Zone,
 };
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
@@ -351,6 +351,30 @@ pub(in crate::derive) fn counted_permanents(
         }
         out.push(opening);
     }
+}
+
+/// Play a card that counts the other permanents named as it is ("the number of other creatures
+/// you control named [this card]") beside two copies of itself, which no other card can stand
+/// for.
+pub(in crate::derive) fn named_copies(def: &'static CardDef) -> Option<Opening> {
+    let mut counts = false;
+    def.walk(&mut |node| {
+        if let Node::Objects(Objects::Other(Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(parts),
+        })) = node
+        {
+            counts |= parts.contains(&Filter::Named(def.name));
+        }
+    });
+    counts.then(|| {
+        let mut opening = Opening::new(def, Place::Hand, "beside two copies of itself");
+        let mine = &mut opening.start.setup.players[P0.index()];
+        mine.permanents =
+            Vec::leak([mine.permanents, &[Permanent::new(def.name).tapped(); 2]].concat());
+        opening.cast(def, P0, def.name);
+        opening
+    })
 }
 
 /// The ability's condition. A static ability with layer effects keeps it with those effects.

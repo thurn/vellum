@@ -157,12 +157,13 @@ fn attached_partner(def: &'static CardDef, filter: Filter, seat: Seat) -> bool {
     })
 }
 
-/// The ordinary pool excludes the source by name. A counted mana ability
-/// can instead start with a tapped copy beside the untapped source.
+/// The ordinary pool excludes the source by name. An ability that counts its own name can
+/// instead start with a tapped copy beside the untapped source, or beside the source in hand.
 fn copy_partner(def: &'static CardDef, filter: Filter, seat: Seat) -> bool {
     crate::derive::of_card(def).iter().any(|scenario| {
         let board = scenario.setup.players[seat.index()].permanents;
-        board.iter().any(|p| p.card == def.name && !p.tapped)
+        (board.iter().any(|p| p.card == def.name && !p.tapped)
+            || scenario.setup.players[0].hand.contains(&def.name))
             && board.iter().any(|&p| {
                 p.card == def.name
                     && p.tapped

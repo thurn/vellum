@@ -222,7 +222,7 @@ pub const DAMAGE_COUNTED: &[Scenario] =
     ];
 
 const PAKPATIQ_BOLTS: Scenario = Scenario::setup()
-    .interaction(&[BOLT, names::COUNTERSPELL])
+    .interaction(&[BOLT])
     .permanents(
         P0,
         &[

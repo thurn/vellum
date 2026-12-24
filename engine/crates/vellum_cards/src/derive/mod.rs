@@ -527,6 +527,9 @@ impl Generator<'_> {
         self.told_apart_openings();
         self.unreached_openings();
         self.temporary_openings();
+        if let Some(opening) = recipe::named_copies(self.def) {
+            self.play_recipe(&opening);
+        }
     }
 
     /// Play the openings added after every other one, so the numbers of the scenarios before
