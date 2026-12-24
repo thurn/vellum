@@ -633,7 +633,7 @@ CHECKS: tuple[Check, ...] = (
         "draft-literals",
         "phase-drafts-compile",
         draft_compile_check,
-        (*PHASE_DRAFT_INPUTS, "data/phase-draft-compile.json", "engine/crates/**"),
+        (*PHASE_DRAFT_INPUTS, "engine/crates/**"),
     ),
     Check(
         "markdown-conflict-markers",

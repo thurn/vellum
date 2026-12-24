@@ -304,8 +304,8 @@ def bite(older: Reader) -> Reader:
         # `nth_target(0)`, since `compose` renames `target()` in a later instruction to
         # the target that instruction adds.
         return (
-            "Effect::DealDamageFrom { from: nth_target(0), to: target(), "
-            "amount: Amount::Power(nth_target(0)) }"
+            "damage_from(nth_target(0), &Recipients::Permanents(target()), "
+            "Amount::Power(nth_target(0)))"
         )
 
     return read

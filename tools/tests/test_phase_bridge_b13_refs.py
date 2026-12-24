@@ -58,7 +58,7 @@ def test_cards_of_a_kind_milled_this_way_are_counted_among_them() -> None:
 def test_a_tapped_creature_bites_another_target() -> None:
     assert (
         expression("Deadshot")
-        == "Printed::Deadshot.abilities(&[\n    Ability::spell().targeting(&[TargetSpec::creature(), TargetSpec::creature().distinct()]).effect(&sequence(&[Effect::Tap(target()), Effect::DealDamageFrom { from: nth_target(0), to: nth_target(1), amount: Amount::Power(nth_target(0)) }])),\n]).card()"
+        == "Printed::Deadshot.abilities(&[\n    Ability::spell().targeting(&[TargetSpec::creature(), TargetSpec::creature().distinct()]).effect(&sequence(&[Effect::Tap(target()), damage_from(nth_target(0), &Recipients::Permanents(nth_target(1)), Amount::Power(nth_target(0)))])),\n]).card()"
     )
 
 

@@ -1,55 +1,32 @@
 """Whether what the translator writes still compiles against the engine's types.
 
 The readers write Rust as strings, so nothing else notices when a struct gains a field or a
-builder's argument changes type until ingest compiles a whole batch. `problems` drafts the
-cards of `data/phase-draft-compile.json`, chosen as a small set whose drafts hold every
-struct literal and `use` line the readers write, puts each draft in its card crate, checks
-those crates with cargo and then restores the tree.
+builder's argument changes type until ingest compiles a whole batch. `problems` drafts every
+card of the card store, picks a small set whose drafts hold every struct literal and `use`
+line that any complete draft holds, puts each of those in its card crate, checks those crates
+with cargo and then restores the tree.
 
-A literal that a reader can write and no listed card's draft holds is a problem too: the
-data file lists under `unwritten` the ones no complete draft writes at all.
+The set is picked on every run, so that a new reader needs no list to be kept up to date.
 """
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
-from typing import cast
 
 from . import (
     card,
     card_check,
     card_recall,
-    card_store,
     draft,
     phase_coverage,
     set_groups,
 )
 from .card_ingest import driver
 
-Json = card_store.Json
-
-DATA = "data/phase-draft-compile.json"
-TOOLS = "tools/src/vellum_tools"
-# A struct literal in a reader's source, whose braces an f-string doubles.
-WRITTEN: re.Pattern[str] = re.compile(
-    r"\b((?:[A-Z]\w*::)*[A-Z]\w*) \{\{? (?=[a-z_]\w*[:,]|[a-z_]\w* \}|\.\.|\{)"
-)
 # A struct literal in a draft.
 DRAFTED: re.Pattern[str] = re.compile(r"\b((?:[A-Z]\w*::)*[A-Z]\w*) \{ ")
 USES: re.Pattern[str] = re.compile(r"^use [^;]+;", re.MULTILINE)
-
-
-def written(root: Path) -> set[str]:
-    """The name of every struct literal the readers' sources spell."""
-    tools = root / TOOLS
-    paths = [*(tools / "phase_draft").rglob("*.py"), *tools.glob("draft*.py")]
-    names: set[str] = set()
-    for path in paths:
-        if path.name != "draft_compile.py":
-            names.update(WRITTEN.findall(path.read_text(encoding="utf-8")))
-    return names
 
 
 def features(proposal: draft.Draft) -> set[str]:
@@ -91,38 +68,23 @@ def check_crates(root: Path, crates: list[str]) -> list[str]:
 
 
 def problems(root: Path) -> list[str]:
-    listed = cast(Json, json.loads((root / DATA).read_text(encoding="utf-8")))
-    names = cast(list[str], listed["cards"])
-    unwritten = set(cast(list[str], listed["unwritten"]))
     sources = card.Sources(
         store=root / "data" / "card-store.tsv",
         cards=root / "engine" / "cards",
         escalations=root / "data" / "card-escalations.json",
     )
     records = {str(r["name"]): r for r in phase_coverage.all_records(sources.store)}
-    # A draft that borrows from a hand-written card needs a built renderer, so no listed
-    # card may borrow.
+    # A draft that borrows from a hand-written card needs a built renderer, so none is used.
     drafter = card_recall.drafter(sources, audit=False, lends=False)
-    found: list[str] = []
-    chosen: list[tuple[Json, draft.Draft]] = []
-    for name in names:
+    complete: dict[str, draft.Draft] = {}
+    for name, record in records.items():
         try:
-            proposal = drafter.draft(records[name])
+            proposal = drafter.draft(record)
         except card_recall.Borrows:
-            proposal = None
+            continue
         if proposal is not None and proposal.complete:
-            chosen.append((records[name], proposal))
-        else:
-            found.append(
-                f"{DATA}: {name!r} no longer drafts in full from Phase alone; "
-                "list a card whose draft writes what it did"
-            )
-    covered: set[str] = set().union(*(features(p) for _, p in chosen))
-    found.extend(
-        f"{DATA}: no listed card's draft writes the literal `{literal}`; add one to "
-        "`cards`, or the name to `unwritten` if no complete draft writes it"
-        for literal in sorted(written(root) - covered - unwritten)
-    )
+            complete[name] = proposal
+    chosen = [(records[name], complete[name]) for name in cover(complete)]
     groups = set_groups.SetGroups()
     # Each file written over, with what it held.
     saved: dict[Path, bytes | None] = {}
@@ -133,7 +95,7 @@ def problems(root: Path) -> list[str]:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
         crates = sorted({groups.group_of(record) for record, _ in chosen})
-        found.extend(check_crates(root, crates))
+        return check_crates(root, crates)
     finally:
         for path, content in saved.items():
             if content is not None:
@@ -142,4 +104,3 @@ def problems(root: Path) -> list[str]:
             path.unlink(missing_ok=True)
             if path.parent.is_dir() and not any(path.parent.iterdir()):
                 path.parent.rmdir()
-    return found
