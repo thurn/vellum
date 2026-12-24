@@ -92,9 +92,8 @@ def test_you_may_then_if_you_do() -> None:
 
 def test_an_optional_sentence_does_not_cover_the_next_one() -> None:
     """ "You may mill three cards. Then return ..." makes the mill alone optional. The
-    card is still refused for the return's "up to one", which only a spell's first
-    instruction can have."""
-    assert rejected("a-druidic ritual") == "ability.multi_target@later"
+    card is still refused, for the count of the return's targets."""
+    assert rejected("a-druidic ritual") == "ability.target@count"
 
 
 def test_otherwise_becomes_if_else() -> None:
