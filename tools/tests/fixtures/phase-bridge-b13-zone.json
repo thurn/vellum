@@ -1,0 +1,1315 @@
+{
+ "shinen of fury's fire": {
+  "name": "shinen of fury's fire",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Haste\nChannel — {R}, Discard this card: Target creature gains haste until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Haste"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "AddKeyword",
+         "keyword": "Haste"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "gain haste"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Red"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": true
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Channel — {R}, Discard this card: Target creature gains haste until end of turn.",
+    "target_prompt": null,
+    "activation_zone": "Hand",
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "consumes_source": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "5b3b512e-6849-4d2e-9352-a36bc1646a92",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PSAL",
+   "SOK"
+  ]
+ },
+ "haunt of the dead marshes": {
+  "name": "haunt of the dead marshes",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Nightmare",
+    "Elf"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, scry 1.\n{2}{B}: Return this card from your graveyard to the battlefield tapped. Activate only if you control a legendary creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Battlefield",
+     "target": {
+      "type": "SelfRef"
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": true,
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Black"
+      ],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}{B}: Return this card from your graveyard to the battlefield tapped. Activate only if you control a legendary creature.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "RequiresCondition",
+      "data": {
+       "condition": {
+        "type": "QuantityComparison",
+        "lhs": {
+         "type": "Ref",
+         "qty": {
+          "type": "ObjectCount",
+          "filter": {
+           "type": "Typed",
+           "type_filters": [
+            "Creature"
+           ],
+           "controller": "You",
+           "properties": [
+            {
+             "type": "HasSupertype",
+             "value": "Legendary"
+            },
+            {
+             "type": "InZone",
+             "zone": "Battlefield"
+            }
+           ]
+          }
+         }
+        },
+        "comparator": "GE",
+        "rhs": {
+         "type": "Fixed",
+         "value": 1
+        }
+       }
+      }
+     }
+    ],
+    "activation_zone": "Graveyard",
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "target_choice_timing": "Resolution",
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Scry",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, scry 1.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "0b683611-e46f-4105-b336-014d1556c8de",
+  "metadata": {
+   "source_printing_ids": [
+    "673c6c12-2513-4d1b-acf0-6a1f741d49dd",
+    "9b7ea1f9-4497-4f75-9483-10ad7aa46101"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "HOC",
+   "LTR"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "dread wanderer": {
+  "name": "dread wanderer",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie",
+    "Jackal"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This creature enters tapped.\n{2}{B}: Return this card from your graveyard to the battlefield. Activate only as a sorcery and only if you have one or fewer cards in hand.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Battlefield",
+     "target": {
+      "type": "SelfRef"
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Black"
+      ],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}{B}: Return this card from your graveyard to the battlefield. Activate only as a sorcery and only if you have one or fewer cards in hand.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "RequiresCondition",
+      "data": {
+       "condition": {
+        "type": "QuantityComparison",
+        "lhs": {
+         "type": "Ref",
+         "qty": {
+          "type": "HandSize",
+          "player": {
+           "type": "Controller"
+          }
+         }
+        },
+        "comparator": "LE",
+        "rhs": {
+         "type": "Fixed",
+         "value": 1
+        }
+       }
+      }
+     },
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "activation_zone": "Graveyard",
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "target_choice_timing": "Resolution",
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "SelfRef"
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "~ enters tapped.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "88154d64-221f-4742-bccb-b1b61a2e8bf0",
+  "metadata": {
+   "source_printing_ids": [
+    "343fc82d-7d10-4489-8f7e-9995322114e2"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AKH",
+   "AKR",
+   "PAKH"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "rubblebelt maaka": {
+  "name": "rubblebelt maaka",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Cat"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Bloodrush — {R}, Discard this card: Target attacking creature gets +3/+3 until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 3
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Attacking"
+       }
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Red"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": true
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Bloodrush — {R}, Discard this card: Target attacking creature gets +3/+3 until end of turn.",
+    "target_prompt": null,
+    "activation_zone": "Hand",
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "consumes_source": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "185db9c7-3936-473c-9220-ae255527aaf9",
+  "metadata": {
+   "source_printing_ids": [
+    "2f3f29fe-8985-4939-8ced-786145261085",
+    "8ead6cd6-12d9-4977-a36a-fab0cc42d0cf",
+    "bc802d62-6559-45b9-ad11-de5887aece2b",
+    "ef60e595-c1fc-4d03-a4f0-e3ae24dd6556"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DGM",
+   "MM3",
+   "PLST",
+   "RVR"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "camera launcher": {
+  "name": "camera launcher",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Construct"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Exhaust — {3}: Put a +1/+1 counter on this creature. Create a 1/1 colorless Thopter artifact creature token with flying. (Activate each exhaust ability only once.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 3
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Thopter",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Artifact",
+       "Creature",
+       "Thopter"
+      ],
+      "colors": [],
+      "keywords": [
+       "Flying"
+      ],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Exhaust — {3}: Put a +1/+1 counter on ~. Create a 1/1 colorless Thopter artifact creature token with flying.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "OnlyOnce"
+     }
+    ],
+    "ability_tag": {
+     "type": "Exhaust"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "b46bac37-5b45-4be5-93d0-76e48dbd9f74",
+  "metadata": {
+   "related_token_ids": [
+    "d0ddfd70-ed9e-56db-8424-5a30af6d2425"
+   ],
+   "source_printing_ids": [
+    "968651db-92fb-46cd-acda-9e097668b7c9"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DFT"
+  ],
+  "rulings": [
+   {
+    "date": "2025-02-07",
+    "text": "Exhaust abilities can be activated any time you could normally activate an ability."
+   },
+   {
+    "date": "2025-02-07",
+    "text": "If an ability triggers whenever you activate an exhaust ability, that ability resolves before the exhaust ability resolves."
+   },
+   {
+    "date": "2025-02-07",
+    "text": "If an exhaust ability of a permanent is activated, and then that permanent leaves the battlefield and returns to the battlefield, it becomes a new object so its exhaust ability can be activated again."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "battershield warrior": {
+  "name": "battershield warrior",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Boast — {1}{W}: Creatures you control get +1/+1 until end of turn. (Activate only if this creature attacked this turn and only once each turn.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PumpAll",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "White"
+      ],
+      "generic": 1
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "Boast — {1}{W}: Creatures you control get +1/+1 until end of turn.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "OnlyOnceEachTurn"
+     },
+     {
+      "type": "RequiresCondition",
+      "data": {
+       "condition": {
+        "type": "SourceAttackedThisTurn"
+       }
+      }
+     }
+    ],
+    "ability_tag": {
+     "type": "Boast"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "f8e8cdc6-5685-4986-a14b-20bb9e31d9cf",
+  "metadata": {
+   "source_printing_ids": [
+    "fb79dc85-f85a-4846-9ac3-c75c64ea9c0a"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "KHM"
+  ],
+  "rulings": [
+   {
+    "date": "2021-02-05",
+    "text": "A boast ability can be activated at any point after the creature with that ability has been declared as an attacker. This can be before blockers are declared, after blockers are declared but before combat damage is dealt, during combat after combat damage is dealt, during the postcombat main phase, during the end step, or, in some unusual cases, during the cleanup step."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "If a creature with a boast ability is put onto the battlefield attacking, it was never declared as an attacker. Its boast ability can't be activated that turn."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "If an effect adds additional combat phases to a turn and a creature with a boast ability attacks more than once during that turn, its boast ability can still be activated only once."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "If it's not your turn and you gain control of a creature with a boast ability after that creature attacked, you can activate that creature's boast ability if it hasn't been activated yet that turn."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "bold biochemist": {
+  "name": "bold biochemist",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Scientist"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Power-up — {5}{U}: Put a +1/+1 counter on this creature and draw two cards. (Activate each power-up ability only once. Reduce the cost by its mana cost if it entered this turn.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Blue"
+      ],
+      "generic": 5
+     }
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Power-up — {5}{U}: Put a +1/+1 counter on ~ and draw two cards.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "OnlyOnce"
+     }
+    ],
+    "ability_tag": {
+     "type": "PowerUp"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "cost_reduction": {
+     "amount_per": 1,
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "SelfManaValue"
+      }
+     },
+     "condition": {
+      "type": "SourceEnteredThisTurn"
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "45ddfa35-7b3c-4916-b231-dc721b7b56d9",
+  "metadata": {
+   "source_printing_ids": [
+    "10644127-3da0-484e-9afc-de26d9c34390"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MSH"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "demonmail hauberk": {
+  "name": "demonmail hauberk",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Equipped creature gets +4/+2.\nEquip—Sacrifice a creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Attach",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "selection": {
+      "at_resolution": {}
+     }
+    },
+    "cost": {
+     "type": "Sacrifice",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "count": 1
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Equip—Sacrifice a creature.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "ability_tag": {
+     "type": "Equip"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EquippedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 4
+     },
+     {
+      "type": "AddToughness",
+      "value": 2
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Equipped creature gets +4/+2."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "dac85722-d741-4584-8b98-8ac220958a38",
+  "metadata": {
+   "source_printing_ids": [
+    "3fcb057e-0a6f-4ed0-bdb6-1c1b93f5ad9c",
+    "aa33caa8-2a07-4f6c-a6c2-d21cf2d61193",
+    "d2045785-7a8c-4238-a081-a49908bfa844"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "INR",
+   "ISD",
+   "SIS"
+  ],
+  "rulings": [
+   {
+    "date": "2011-09-22",
+    "text": "You can sacrifice the creature Demonmail Hauberk is equipping in order to equip it to another creature."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "elvish spirit guide": {
+  "name": "elvish spirit guide",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Spirit"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Exile this card from your hand: Add {G}.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "Fixed",
+      "colors": [
+       "Green"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Exile",
+     "count": 1,
+     "zone": "Hand",
+     "filter": {
+      "type": "SelfRef"
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Exile this card from your hand: Add {G}.",
+    "target_prompt": null,
+    "activation_zone": "Hand",
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "6b0e23cf-7d68-4329-86db-7adc26abd86b",
+  "metadata": {
+   "source_printing_ids": [
+    "024110ee-5520-49f8-afab-54dcce87c650",
+    "02805527-943c-4d88-9d80-50ed71a14af2",
+    "2c645151-c98a-45e1-831e-72b43485f9a2",
+    "50aded92-f934-441f-8e48-d68d471e70d8"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ALL",
+   "DMR",
+   "MB2",
+   "ME2",
+   "PRM",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2022-12-08",
+    "text": "If a spell or ability's cost includes returning a creature to your hand and paying mana, you can't activate Elvish Spirit Guide's mana ability after returning it to your hand. This is because mana abilities must be activated before you begin paying costs."
+   }
+  ],
+  "rarities": [
+   "uncommon",
+   "rare"
+  ]
+ }
+}

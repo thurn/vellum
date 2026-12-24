@@ -45,6 +45,9 @@ def named_targets(drafted: Ability, text: object) -> None:
     # "Any number of targets" names a number of targets with one word.
     if not isinstance(text, str) or not text or PLURAL_TARGETS.search(text):
         return
+    # "Equip—[cost]" says its target only in the keyword (CR 702.6a).
+    if text.startswith("Equip\N{EM DASH}"):
+        return
     words = len(TARGET_WORD.findall(text))
     if words and not drafted.targets:
         raise Unsupported(

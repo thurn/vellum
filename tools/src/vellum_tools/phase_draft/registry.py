@@ -8,6 +8,7 @@ raises `RegistryError` at import.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from typing import Generic, Protocol, TypeVar
 
 from .build import Ability, Build, Drop, Link, Target
@@ -126,10 +127,24 @@ TriggerList = Callable[[list[Node], Build], tuple[set[int], list[Ability]] | Non
 
 # Takes the expression of one instruction and returns it with something around it.
 Wrapper = Callable[[str], str]
+
+
+@dataclass(frozen=True)
+class OnAbility:
+    """What a field adds to the activated ability itself rather than to its instruction."""
+
+    # Appended to the expression that starts the ability.
+    suffix: str = ""
+    # The expression that starts it in place of `Ability::activated(..)`, from that one.
+    builder: Callable[[str], str] | None = None
+    # The activation restrictions the builder says itself, which Phase lists again.
+    covers: tuple[object, ...] = ()
+
+
 # The value of one field of an ability node, and the ability or link that has it: what the
 # field adds around the instruction, or None when it changes nothing there. It runs before
 # the ability's cost and effect are read, so it can also leave a fact on the `Build`.
-AbilityFieldReader = Callable[[object, Build, Link], Wrapper | None]
+AbilityFieldReader = Callable[[object, Build, Link], Wrapper | OnAbility | None]
 
 
 # A creature token's abilities as `Ability` expressions, with the check of the store record

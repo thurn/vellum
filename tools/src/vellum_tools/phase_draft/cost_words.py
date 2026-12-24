@@ -63,7 +63,10 @@ def phrases(build: Build, verb: str) -> list[str]:
     found: list[str] = []
     for line in lines:
         head, colon, _ = line.partition(":")
-        if not colon:
+        if line.startswith("Equip\N{EM DASH}"):
+            # "Equip—Discard a card." is all cost, with no colon (CR 702.6a).
+            head = line.removeprefix("Equip\N{EM DASH}").partition(".")[0]
+        elif not colon:
             continue
         for part in head.split(", "):
             if part.lower().startswith(verb.lower() + " "):

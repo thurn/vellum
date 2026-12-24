@@ -127,7 +127,7 @@ def ability(
     link = Link(value, kind, parent, trigger, effect_type, child)
     wrappers = read_fields(node, build, link)
     sorcery_speed = node.take("sorcery_speed", False)
-    restricted = node.take("activation_restrictions")
+    restricted = wrappers.uncovered(node.take("activation_restrictions"))
     node.finish()
     if restricted is not None and (kind != "Activated" or parent or trigger):
         raise Unsupported(
@@ -149,10 +149,16 @@ def ability(
             )
             wrappers.refuse("Mana")
             mana = mana_ability(body, build, payment, child, restricted)
+            if any(each.builder for each in wrappers.on_ability):
+                raise Unsupported(
+                    "ability: a keyword builder on a mana ability",
+                    "ability.ability_tag@Mana",
+                )
+            mana += wrappers.suffix()
             if build.in_graveyard:
                 mana = build.graveyard_zone(mana, kind, trigger)
             return Ability(gated(conditions.gate, build, mana))
-        builder = f"Ability::activated({payment})"
+        builder = wrappers.activated(payment)
         if sorcery_speed is True:
             builder += ".as_a_sorcery()"
         elif sorcery_speed is not False:
