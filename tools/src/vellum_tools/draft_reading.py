@@ -32,6 +32,8 @@ class Candidate:
     # several abilities.
     following: tuple[Ability, ...] = ()
     keyword: bool = False
+    # A static ability whose node leaves its own object out (`clause_text.excludes_self`).
+    another: bool = False
 
 
 class Reading:
@@ -57,6 +59,7 @@ class Reading:
         missing_description: str | None = None,
         *,
         keyword: bool = False,
+        another: bool = False,
     ) -> None:
         """Adds the abilities `convert` returns as one candidate, or its rejection,
         leaving nothing of a rejected ability in `build`."""
@@ -85,7 +88,13 @@ class Reading:
                 following = tuple([*first.following, drafted[0], *following])
                 drafted = [first.ability]
             self.abilities.append(
-                Candidate(text, drafted[0], following=following, keyword=keyword)
+                Candidate(
+                    text,
+                    drafted[0],
+                    following=following,
+                    keyword=keyword,
+                    another=another,
+                )
             )
         except Unsupported as error:
             build.rollback(mark, uses)

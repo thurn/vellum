@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from .. import render_diff
+from .. import clause_text, render_diff
 from . import expansions
 from .keywords_params import SPELL
 from .node import Json, tag
@@ -633,7 +633,9 @@ def card(entry: Json, lines: list[str], context: render_diff.Context) -> Json:
             description = node.get("description")
             if isinstance(description, str) and "~" in description:
                 for line in lines:
-                    if render_diff.unify_self_reference(line, context) == description:
+                    said = render_diff.unify_self_reference(line, context)
+                    name = str(result.get("name"))
+                    if clause_text.same(said, description, name, False):
                         node["description"] = line
                         break
     expansions.consume(result)

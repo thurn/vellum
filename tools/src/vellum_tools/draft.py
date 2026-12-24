@@ -14,6 +14,7 @@ from . import (
     card,
     card_files,
     card_store,
+    clause_text,
     phase_data,
     phase_draft,
     render_diff,
@@ -216,6 +217,8 @@ def phase_candidates(
                 continue
             node = phase_draft.Node(raw, field_name)
             description = node.take("description")
+            if isinstance(description, str):
+                description = clause_text.description(raw, description)
             try:
                 if (
                     description is None
@@ -231,6 +234,7 @@ def phase_candidates(
                 str(description or ""),
                 lambda: convert(raw),
                 None if isinstance(description, str) and description else field_name,
+                another=clause_text.excludes_self(field_name, raw),
             )
     reading.unmatched_drops()
     return PhaseCandidates(
@@ -513,8 +517,13 @@ def compose_face(
                 (
                     item
                     for item in phase.rejected
-                    if sentence in clauses(item.text, context)
-                    or plain in clauses(item.text, context)
+                    if any(
+                        clause_text.same(said, part, name, another)
+                        for part in clauses(item.text, context)
+                        for said in (sentence, plain)
+                        # A rejected node's "other" may be missing too.
+                        for another in (False, True)
+                    )
                 ),
                 None,
             )
@@ -531,7 +540,10 @@ def compose_face(
             used.append(candidate)
             abilities = (candidate.ability, *candidate.following)
             covered.extend(abilities)
-            if candidate.keyword:
+            # A keyword, or a rule about the spell itself, is no part of the spell body.
+            if candidate.keyword or clause_text.spell_static(
+                candidate.ability.expression(0)
+            ):
                 keyword_abilities.extend(abilities)
             else:
                 spell_clauses.extend(text[index : index + size])
@@ -665,22 +677,32 @@ def match_clause(
     context: render_diff.Context,
     name: str,
 ) -> tuple[int, Candidate] | None:
-    for candidate in candidates:
-        if candidate.card_name == name:
-            continue
-        source_context = (
-            render_diff.context_of(
-                candidate.card_name, [candidate.card_name], context.spell
+    # A candidate with the card's exact words is preferred to one `clause_text` pairs.
+    for exact in (True, False):
+        for candidate in candidates:
+            if candidate.card_name == name:
+                continue
+            source_context = (
+                render_diff.context_of(
+                    candidate.card_name, [candidate.card_name], context.spell
+                )
+                if candidate.card_name
+                else context
             )
-            if candidate.card_name
-            else context
-        )
-        parts = clauses(candidate.text, source_context)
-        if parts and remaining[: len(parts)] == parts:
+            parts = clauses(candidate.text, source_context)
+            said = remaining[: len(parts)]
+            if not parts or len(said) != len(parts) or (exact and said != parts):
+                continue
+            if not all(
+                clause_text.same(oracle, part, name, candidate.another)
+                for oracle, part in zip(said, parts, strict=True)
+            ):
+                continue
             builder = candidate.ability.builder
             if (
                 candidate.keyword
                 or (builder == SPELL or builder.startswith(MODAL)) == context.spell
+                or clause_text.spell_static(candidate.ability.expression(0))
             ):
                 return len(parts), candidate
     return None
