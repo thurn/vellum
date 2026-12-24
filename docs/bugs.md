@@ -16,6 +16,7 @@ was not found and fixed in the same session. Newest first.
   `a_petal_is_tapped_for_granted_mana_or_sacrificed_and_never_both` in
   `vellum_rules_tests/tests/all/restricted_mana.rs`. No type yet stops two
   classes from sharing some of their permanents without a link.
+
 - **A search bounded by an amount compared with the ability's X instead.**
   "Search your library for a creature card with mana value less than or equal to
   the sacrificed creature's mana value" would have found only cards with mana
