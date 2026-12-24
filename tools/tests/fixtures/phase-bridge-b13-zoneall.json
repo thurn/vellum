@@ -1,0 +1,1559 @@
+{
+ "angel of finality": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "5e199cea-ab34-4eca-9d52-56959d648a16",
+    "634950f2-3149-41b5-a93d-81f9f1957801",
+    "907d710c-c54a-4e13-b057-71e4cc73f087",
+    "ba8741f5-f512-4c31-b4ba-3f2ef00b0102",
+    "baaabd52-3aa9-4e2f-9369-d4db8b405ba8",
+    "c3dc3acf-ec09-4c24-ade6-6f4dd30bd0a8",
+    "ed1e014c-8cf9-4193-ac8e-86a7b2311f59",
+    "fef86cfe-6e4a-4ff7-bb6d-914d8c1e0782"
+   ]
+  },
+  "name": "Angel of Finality",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhen this creature enters, exile target player's graveyard.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "AFC",
+   "C13",
+   "C20",
+   "CMA",
+   "FDC",
+   "FDN",
+   "KHC",
+   "MOC",
+   "SLD"
+  ],
+  "rarities": [
+   "uncommon",
+   "rare"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "48d14b5c-711a-4f8a-9de5-55415cb7a79a",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, exile target player's graveyard.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "origin": "Graveyard",
+      "target": {
+       "type": "Player"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "arjun, the shifting flame": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Sphinx",
+    "Wizard"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Red",
+   "Blue"
+  ],
+  "color_override": [
+   "Red",
+   "Blue"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Blue",
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1ffd3512-2328-41c7-9c37-7eeda8fa127f",
+    "2fb83da3-5a8e-4349-bbcc-dcbd3b70264b",
+    "4cfcf0e1-1918-4442-b18a-e872f5055f30"
+   ]
+  },
+  "name": "Arjun, the Shifting Flame",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhenever you cast a spell, put the cards in your hand on the bottom of your library in any order, then draw that many cards.",
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "printings": [
+   "2X2",
+   "C15",
+   "PZ1"
+  ],
+  "rarities": [
+   "rare",
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2015-11-04",
+    "text": "After Arjun's ability triggers, players may cast instants and activate activated abilities. Each time, you cast an instant spell \"in response, Arjun's ability triggers again."
+   },
+   {
+    "date": "2015-11-04",
+    "text": "Arjun's triggered ability will resolve before the spell that caused it to trigger."
+   }
+  ],
+  "scryfall_oracle_id": "ea904852-6322-4a24-9145-190acfce54ec",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a spell, put the cards in your hand on the bottom of your library in any order, then draw that many cards.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Library",
+      "library_position": {
+       "type": "Bottom"
+      },
+      "origin": "Hand",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "qty": {
+         "type": "EventContextAmount"
+        },
+        "type": "Ref"
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "cold storage": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 3,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{3}: Exile target creature you control.",
+    "duration": null,
+    "effect": {
+     "destination": "Exile",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": null,
+     "owner_library": false,
+     "target": {
+      "controller": "You",
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "ChangeZone"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "condition": null,
+    "cost": {
+     "count": 1,
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "Sacrifice"
+    },
+    "description": "Sacrifice ~: Return each creature card exiled with ~ to the battlefield under your control.",
+    "duration": null,
+    "effect": {
+     "destination": "Battlefield",
+     "enters_under": "You",
+     "origin": "Exile",
+     "target": {
+      "filters": [
+       {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       {
+        "type": "ExiledBySource"
+       }
+      ],
+      "type": "And"
+     },
+     "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "914670a1-a7de-49e0-90ae-453acad17682"
+   ]
+  },
+  "name": "Cold Storage",
+  "non_ability_text": null,
+  "oracle_text": "{3}: Exile target creature you control.\nSacrifice this artifact: Return each creature card exiled with this artifact to the battlefield under your control.",
+  "power": null,
+  "printings": [
+   "PLST",
+   "TMP"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "If it exiles a token creature, the token ceases to exist and will not return."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "If this card leaves the battlefield, the cards it exiled remain exiled."
+   },
+   {
+    "date": "2008-04-01",
+    "text": "For a time, the second ability returned all cards exiled by it to the battlefield, regardless of what types they had while exiled. It has been restored to its original functionality, so only cards that actually have the type Creature will get returned."
+   }
+  ],
+  "scryfall_oracle_id": "e23bf6bd-bc97-425d-902a-c6b606e82b65",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "gitaxian probe": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Look at target player's hand.\nDraw a card.",
+    "duration": null,
+    "effect": {
+     "card_filter": {
+      "type": "None"
+     },
+     "count": null,
+     "reveal": false,
+     "target": {
+      "type": "Player"
+     },
+     "type": "RevealHand"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "banned",
+   "modern": "banned",
+   "oathbreaker": "legal",
+   "pauper": "banned",
+   "paupercommander": "legal",
+   "vintage": "restricted"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "PhyrexianBlue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1fbb4493-23db-4c91-a3e0-17b139f5d00f",
+    "995486ce-58bb-4753-a812-0ca73ef1a235",
+    "b1234467-0f96-4021-ab3c-b4111815168f",
+    "b511dd44-4c2c-45be-a35b-61524d7a5761",
+    "e670a4e5-7992-419b-8af3-7d622fbe39b2"
+   ]
+  },
+  "name": "Gitaxian Probe",
+  "non_ability_text": null,
+  "oracle_text": "({U/P} can be paid with either {U} or 2 life.)\nLook at target player's hand.\nDraw a card.",
+  "power": null,
+  "printings": [
+   "F12",
+   "MB2",
+   "NPH",
+   "PLST",
+   "PRM",
+   "SLD"
+  ],
+  "rarities": [
+   "common",
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2011-06-01",
+    "text": "A card with Phyrexian mana symbols in its mana cost is each color that appears in that mana cost, regardless of how that cost may have been paid."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "As you cast a spell or activate an activated ability with one or more Phyrexian mana symbols in its cost, you choose how to pay for each Phyrexian mana symbol at the same time you would choose modes or choose a value for X."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "If you're at 1 life or less, you can't pay 2 life."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "Phyrexian mana is not a new color. Players can't produce Phyrexian mana."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "The targeted player may have no cards in their hand. You'll still draw a card."
+   },
+   {
+    "date": "2011-06-01",
+    "text": "To calculate the mana value of a card with Phyrexian mana symbols in its cost, count each Phyrexian mana symbol as 1."
+   }
+  ],
+  "scryfall_oracle_id": "1d67f5ff-1fce-45e5-b6a1-416c569351e2",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "go blank": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Target player discards two cards. Then exile that player's graveyard.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Player"
+     },
+     "type": "Discard"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "origin": "Graveyard",
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "17171422-2521-4f5b-986a-a8c9a9310945",
+    "846e8657-7435-44c6-a997-b8b156d0cd2c"
+   ]
+  },
+  "name": "Go Blank",
+  "non_ability_text": null,
+  "oracle_text": "Target player discards two cards. Then exile that player's graveyard.",
+  "power": null,
+  "printings": [
+   "PLST",
+   "STX"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-04-16",
+    "text": "If the target player has one card in hand as Go Blank resolves, they’ll discard it and the cards in their graveyard will be exiled. If their hand is empty, you’ll just exile the cards in their graveyard."
+   }
+  ],
+  "scryfall_oracle_id": "60186579-285b-4034-a782-431f79df5b07",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "leveler": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Juggernaut"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 5,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "3461dfd9-a905-4635-af31-e692c01195ed",
+    "54b9d8fa-2427-49fb-af69-3b2688dc8a8c",
+    "57591186-dcc5-437b-8390-fc4a7f7f13fb"
+   ]
+  },
+  "name": "Leveler",
+  "non_ability_text": null,
+  "oracle_text": "When this creature enters, exile all cards from your library.",
+  "power": {
+   "type": "Fixed",
+   "value": 10
+  },
+  "printings": [
+   "MRD",
+   "PLST",
+   "SLD",
+   "TSR"
+  ],
+  "rarities": [
+   "rare",
+   "special"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-03-19",
+    "text": "You won't lose the game until you try to draw from the empty library."
+   }
+  ],
+  "scryfall_oracle_id": "ba1d34ab-7529-4f47-a5e7-7d8f66d7b901",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 10
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, exile all cards from your library.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "origin": "Library",
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Library"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "oblivion ring": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1c7fffe8-709c-4cb4-bbad-e4a0c35b616a",
+    "1e2a73ec-39be-4d23-8c25-17d7c174dcee",
+    "2c7142a8-38fa-4e9d-9085-a26fb217a433",
+    "33330c04-4e61-4993-ba26-d2316d1e845c",
+    "83e36474-441a-48e3-967d-14984c77ec20",
+    "895c270d-84d8-4c7f-9df3-5a595e113dd7",
+    "9efc5a2a-eb76-410d-98e6-1455108faa52",
+    "bff31eba-8ab3-403e-8d82-37a18b279bec"
+   ]
+  },
+  "name": "Oblivion Ring",
+  "non_ability_text": null,
+  "oracle_text": "When this enchantment enters, exile another target nonland permanent.\nWhen this enchantment leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+  "power": null,
+  "printings": [
+   "ALA",
+   "ARC",
+   "CMD",
+   "DDG",
+   "DDI",
+   "F09",
+   "HOP",
+   "LRW",
+   "M12",
+   "M13",
+   "MM2",
+   "PLST",
+   "PRM",
+   "TD0"
+  ],
+  "rarities": [
+   "common",
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2007-10-01",
+    "text": "If Oblivion Ring leaves the battlefield before its first ability has resolved, its second ability will trigger and do nothing. Then its first ability will resolve and exile the targeted nonland permanent forever."
+   },
+   {
+    "date": "2007-10-01",
+    "text": "If there are no nonland permanents on the battlefield other than an Oblivion Ring, and the card it exiled was another Oblivion Ring, casting a third Oblivion Ring will result in an involuntary infinite loop that will end the game in a draw (unless someone chooses to break it by putting another nonland permanent onto the battlefield or destroying one of the Oblivion Rings, for example)."
+   },
+   {
+    "date": "2008-10-01",
+    "text": "If the exiled card is an Aura, that card’s owner chooses what it will enchant as it comes back onto the battlefield. An Aura put onto the battlefield this way doesn’t target anything, but the Aura’s enchant ability restricts what it can be attached to. If the Aura can’t legally be attached to anything, it remains exiled forever."
+   },
+   {
+    "date": "2012-07-01",
+    "text": "Auras attached to the exiled permanent will be put into their owners’ graveyards. Equipment attached to the exiled permanent will become unattached and remain on the battlefield. Any counters on the exiled permanent will cease to exist."
+   }
+  ],
+  "scryfall_oracle_id": "bd9b9772-f5f9-4c6b-913e-7193bea5d0a7",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, exile another target nonland permanent.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "enter_tapped": false,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ]
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "origin": "Exile",
+      "target": {
+       "type": "ExiledBySource"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "LeavesBattlefield",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield",
+     "Graveyard",
+     "Exile"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "saprazzan bailiff": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Saprazzan Bailiff",
+  "non_ability_text": null,
+  "oracle_text": "When this creature enters, exile all artifact and enchantment cards from all graveyards.\nWhen this creature leaves the battlefield, return all artifact and enchantment cards from all graveyards to their owners' hands.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "MMQ"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "1f861517-ac53-4218-b62e-35e971098b6d",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, exile all artifact and enchantment cards from all graveyards.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Exile",
+      "origin": "Graveyard",
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Enchantment"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ leaves the battlefield, return all artifact and enchantment cards from all graveyards to their owners' hands.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Hand",
+      "origin": "Graveyard",
+      "target": {
+       "filters": [
+        {
+         "controller": null,
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ]
+        },
+        {
+         "controller": null,
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Graveyard"
+          }
+         ],
+         "type": "Typed",
+         "type_filters": [
+          "Enchantment"
+         ]
+        }
+       ],
+       "type": "Or"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "LeavesBattlefield",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield",
+     "Graveyard",
+     "Exile"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "teferi's puzzle box": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1888b0f5-2c18-4a00-9a94-aaf7108f3c85",
+    "b5fb88b2-5dc6-43de-8a38-1f8982ed395a"
+   ]
+  },
+  "name": "Teferi's Puzzle Box",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of each player's draw step, that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards.",
+  "power": null,
+  "printings": [
+   "6ED",
+   "7ED",
+   "8ED",
+   "9ED",
+   "J22",
+   "PLST",
+   "SLD",
+   "VIS"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "If you have more than one of these, each effect triggers separately."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "You do your normal draw before this ability is put on the stack."
+   }
+  ],
+  "scryfall_oracle_id": "37abcc92-9466-47ea-9e0b-5eda2eb62c8e",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each player's draw step, that player puts the cards in their hand on the bottom of their library in any order, then draws that many cards.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "actor": {
+       "Player": {
+        "player": {
+         "type": "ScopedPlayer"
+        }
+       }
+      },
+      "destination": "Library",
+      "library_position": {
+       "type": "Bottom"
+      },
+      "origin": "Hand",
+      "target": {
+       "type": "ScopedPlayer"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "qty": {
+         "type": "EventContextAmount"
+        },
+        "type": "Ref"
+       },
+       "target": {
+        "type": "ScopedPlayer"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Draw",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "whirlpool drake": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Drake"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "251074d4-c4d1-426e-b364-0f306cfd07a1"
+   ]
+  },
+  "name": "Whirlpool Drake",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhen this creature enters, shuffle the cards from your hand into your library, then draw that many cards.\nWhen this creature dies, shuffle the cards from your hand into your library, then draw that many cards.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "APC",
+   "PLST"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "aef9fcf0-b755-40f6-821d-836ae1b5497a",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, shuffle the cards from your hand into your library, then draw that many cards.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Library",
+      "library_shuffle": {
+       "type": "TerminalShuffle"
+      },
+      "origin": "Hand",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Shuffle"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "count": {
+         "qty": {
+          "type": "EventContextAmount"
+         },
+         "type": "Ref"
+        },
+        "target": {
+         "type": "Controller"
+        },
+        "type": "Draw"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ dies, shuffle the cards from your hand into your library, then draw that many cards.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Library",
+      "library_shuffle": {
+       "type": "TerminalShuffle"
+      },
+      "origin": "Hand",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "ChangeZoneAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Shuffle"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "count": {
+         "qty": {
+          "type": "EventContextAmount"
+         },
+         "type": "Ref"
+        },
+        "target": {
+         "type": "Controller"
+        },
+        "type": "Draw"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
