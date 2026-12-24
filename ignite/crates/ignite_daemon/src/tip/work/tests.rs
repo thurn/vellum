@@ -194,6 +194,20 @@ fn a_tip_round_takes_its_reserved_tree_after_waiting() {
     assert!(waited.unwrap().is_some());
 }
 
+/// Each probe of release train 34's culprit search waited five minutes before it might take
+/// the last free tree.
+#[test]
+fn a_run_the_tip_loop_waits_for_takes_the_last_free_tree_at_once() {
+    let (ctx, work) = tip_work(2);
+    let tip = ctx.git.tip("staging").unwrap();
+    assert!(work.trees.lease_landing("other", &tip).unwrap().is_some());
+
+    let runs = work.run(&ctx, &tip, &["unit:a".parse().unwrap()], true, true);
+
+    assert_eq!(runs[0].outcome, Outcome::Pass);
+    assert!(work.take_tree_wait_s() < 1.0);
+}
+
 #[test]
 fn a_tip_round_yields_a_released_tree_to_a_waiting_replay_even_after_reserve_wait() {
     let (ctx, round) = tip_work(2);

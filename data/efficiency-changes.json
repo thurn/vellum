@@ -3540,5 +3540,10 @@
     "label": "A ticket's next landing starts from what its last gate on that machine finished, also when that gate left a check to the replay, failed, or was ended by a conflict. Only a gate that passed whole was kept. On December 23 landings built `engine-bins`, `client-tests` and `client-headless` for 1,469 minutes, 952 of them for a ticket that had already built the same product. `ET3JN.1.34` ran its whole gate twice on one commit, with 12 minutes of builds the second time, because the first gate had left one test to the replay.",
     "metric": "ignite.gate-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A culprit probe and a train round's listing take the last free landing tree, or one that idle work holds, at once instead of after 5 minutes, and a train's culprit search ends when its repair window does. On December 23 each probe of release train 34's search took 8 to 12 minutes, 5 of them waiting for a tree, and the search went on for more than 15 minutes after the window had ended.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

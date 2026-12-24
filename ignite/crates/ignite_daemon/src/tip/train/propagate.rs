@@ -139,7 +139,7 @@ impl TipVerifier {
             };
             let turn = StagingTurn {
                 ctx,
-                what: "a repair's staging copy",
+                what: "the gate of a repair's staging copy",
                 unwanted: |asked: u32| {
                     self.train_takes(ctx, &claim, asked.is_multiple_of(TRAIN_EVERY))
                 },

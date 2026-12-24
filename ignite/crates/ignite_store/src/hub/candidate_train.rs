@@ -340,6 +340,7 @@ fn response_for(policy: &Policy) -> Response {
         obligations: Vec::new(),
         earlier_failures: Vec::new(),
         switched_off: Vec::new(),
+        attributed: Vec::new(),
         dispositions: Vec::new(),
         evidence: Vec::new(),
         evidence_counts: Vec::new(),
@@ -505,6 +506,7 @@ fn apply_operation(
         }
         if matches!(action, Action::Claim { .. } | Action::Evidence { .. }) {
             response.evidence = train::evidence(tx, &record.pin)?;
+            response.attributed = train::deferral::attributed(tx, record)?;
         }
         let pending = match action {
             Action::Poll { history, .. } | Action::Diverged { history, .. } => {

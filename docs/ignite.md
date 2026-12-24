@@ -5787,12 +5787,23 @@ first, then the family with the fewest landings that could have broken it. It
 gives the whole search three hours, and reports each culprit to the hub as soon
 as it is confirmed. Within a family it follows the half of the landings with the
 most failures to its culprit before it starts on the other half. When the repair
-window ends, it stops searching and reverts every culprit confirmed so far with
-one commit, even if a repair is in progress, because each new head costs the
-train another verification. If their checks don't all pass with that commit, it
-reverts the first culprit whose own revert passes. If no culprit is confirmed
-yet, it reverts the next one it confirms. A probe that is already running
-finishes first. Each reverted landing stays with the ticket that owns its own
+window ends, the search ends with it: the probe under way is cancelled within
+seconds, and every culprit confirmed so far is reverted with one commit, even if
+a repair is in progress, because each new head costs the train another
+verification. If their checks don't all pass with that commit, it reverts the
+first culprit whose own revert passes. If no culprit is confirmed, nothing is
+reverted, and the hub does not offer the search again for that generation: the
+failures belong to upkeep and the repair ticket. Two searches run after the
+window. A generation that no round has searched is searched until its first
+culprit is confirmed, and a failure with a culprit already on record is searched
+again so that its landing can be reverted. A broken build is searched whatever
+the window says. Any search is also cancelled as soon as the hub moves the train
+to another generation or head. Release train 34 failed 21 checks at 9:00 PM on
+December 23. Its search had no culprit when the window ended at 9:30 PM and went
+on for more than 15 minutes, because the end of the window stopped only a search
+that had confirmed one. A probe may take the last free landing tree, or one that
+idle work holds, at once: each probe of that search took 8 to 12 minutes, 5 of
+them waiting until it was allowed to. Each reverted landing stays with the ticket that owns its own
 failure. Until 2026-12-23 one search covered every failure together and reported
 only at its end. A repair ended the searches of trains 27 to 30 and 32 before
 then, so those trains recorded no culprit and reverted nothing, although each

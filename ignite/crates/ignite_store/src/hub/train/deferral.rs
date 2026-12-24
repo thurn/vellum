@@ -86,27 +86,48 @@ pub(crate) fn next(
         }
     }
     if record.phase == Phase::Repairing {
-        let owners = repairs::owners(conn, pin.train)?;
+        let attributed = attributed(conn, record)?;
+        let window_over = record.defer_at.is_some_and(|at| now >= at);
+        // The search ends with the window. Afterwards only a culprit on record gives the verifier
+        // something to revert, unless no round has searched this generation at all.
+        let searched = window_over && searched(conn, pin, os)?;
         for report in evidence(conn, pin)?
             .into_iter()
             .filter(|r| r.platform == os)
         {
             if report.failed.iter().any(|key| {
                 record.broken_build.as_ref() == Some(key)
-                    || record.defer_at.is_some_and(|at| now >= at)
-                    || !owners.iter().any(|(_, repair)| {
-                        repair.evidence.iter().any(|s| {
-                            s.pin == *pin
-                                && s.result.as_ref() == Some(key)
-                                && s.attribution.is_some()
-                        })
-                    })
+                    || (window_over && !searched)
+                    || attributed.contains(key) == window_over
             }) {
                 return Ok(Some(Operation::Attribute(os)));
             }
         }
     }
     Ok(None)
+}
+
+/// The failures at the train's head that have a culprit on record.
+pub(crate) fn attributed(conn: &Connection, record: &Record) -> Result<Vec<ResultKey>> {
+    Ok(repairs::owners(conn, record.pin.train)?
+        .into_iter()
+        .flat_map(|(_, repair)| repair.evidence)
+        .filter(|seen| seen.pin == record.pin && seen.attribution.is_some())
+        .filter_map(|seen| seen.result)
+        .collect())
+}
+
+/// Whether a round on `os` has claimed the search for the culprits of `pin`'s failures.
+fn searched(conn: &Connection, pin: &Pin, os: Os) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM train_leases WHERE train=?1 AND generation=?2 AND operation=?3)",
+        params![
+            sql_id(pin.train.0)?,
+            sql_id(pin.generation)?,
+            json(&Operation::Attribute(os))?
+        ],
+        |row| row.get(0),
+    )?)
 }
 
 #[allow(clippy::too_many_arguments)]

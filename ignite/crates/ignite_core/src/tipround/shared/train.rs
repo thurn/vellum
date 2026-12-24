@@ -675,6 +675,10 @@ pub struct Response {
     /// leaves these checks out of the train's listing whatever their switch now says.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub switched_off: Vec<CheckName>,
+    /// With an attribution lease: the failures at the head that already have a culprit on record.
+    /// After the repair window the verifier searches only these again, to revert their landings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attributed: Vec<ResultKey>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dispositions: Vec<Disposition>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

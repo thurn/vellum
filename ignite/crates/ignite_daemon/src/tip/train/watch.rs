@@ -1,4 +1,4 @@
-//! Ending a staging gate early, once its result can no longer be used.
+//! Ending a staging gate or a culprit search early, once its result can no longer be used.
 
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Mutex, PoisonError};
@@ -42,7 +42,7 @@ pub(super) fn unless_ended<T, E: Send>(
                 };
                 if activity.stop_itself() {
                     *found.lock().unwrap_or_else(PoisonError::into_inner) = Some(reason);
-                    activity.set_step(&format!("ending the gate of {what}: {why}"));
+                    activity.set_step(&format!("ending {what}: {why}"));
                 }
                 return;
             }

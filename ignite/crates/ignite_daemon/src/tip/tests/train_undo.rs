@@ -181,7 +181,9 @@ fn a_train_can_revert_after_a_search_longer_than_fifteen_minutes() {
         .set_outcome(&tip, &failed.check, Outcome::Fail);
     assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
     fleet.peer().verify(&fleet.windows, &tip).unwrap();
-    fleet.world.clock.advance(7200.);
+    // `slow_probe` sets the verifier's clock back by the probe's length, and the search must
+    // start after the window on that clock too, or the window's end would cancel it.
+    fleet.world.clock.advance(7200. + 16. * 60.);
     let master = fleet.world.master();
     slow_probe(&mut fleet, master, 16. * 60.);
     fleet.clean(UNDO);

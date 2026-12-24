@@ -209,7 +209,7 @@ impl TipVerifier {
         }
         let turn = StagingTurn {
             ctx,
-            what: "the join of staging with the shipped release",
+            what: "the gate of the join of staging with the shipped release",
             unwanted: |_| claim.is_lost().then_some(((), "the train moved")),
         };
         let gate = |base: &Commit| self.prepare_join(ctx, record, base, response);

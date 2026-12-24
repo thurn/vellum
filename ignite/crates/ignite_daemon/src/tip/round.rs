@@ -369,7 +369,7 @@ impl TipLoop {
                     ctx,
                     &handle,
                     selected.map(|selected| &selected.commit),
-                    selected.and_then(Selected::verified_pin),
+                    selected.and_then(Selected::watched_pin),
                     Duration::ZERO,
                 )
                 .map(Some);
@@ -401,14 +401,14 @@ impl TipLoop {
         let tip = &selected.commit;
         let handle = self.server.start_internal(self.verb.clone(), request);
         crate::steps::step(format!("verifying tip {tip} in {handle}"));
-        let pin = selected.verified_pin();
+        let pin = selected.watched_pin();
         self.wait(ctx, &handle, Some(tip), pin, self.poll_every)
             .map(Some)
     }
 
     /// Waits for the round and reads its reply. An adopted round can already be obsolete,
-    /// so its first wait only checks whether it has finished. A round verifying the train
-    /// generation `pin` is stopped once the hub has moved the train off it (see
+    /// so its first wait only checks whether it has finished. A round that verifies the train
+    /// generation `pin`, or searches for its culprits, is stopped once the hub has moved the train off it (see
     /// `train::train_moved`), and the next turn looks for work at once.
     fn wait(
         &mut self,

@@ -129,9 +129,25 @@ impl CheckTipWork {
         products: &[String],
         f: impl FnOnce(&TreeId) -> T,
     ) -> Result<T> {
+        self.at_after(ctx, holder, commit, products, 0.0, f)
+    }
+
+    /// [`Self::at_for`] for work that counts as having waited `already` seconds for a tree.
+    fn at_after<T>(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        commit: &Commit,
+        products: &[String],
+        already: f64,
+        f: impl FnOnce(&TreeId) -> T,
+    ) -> Result<T> {
         let tree = match self.round_tree.take(commit) {
             Some(tree) => tree,
-            None => self.wait_for_lease(ctx, holder, commit, products)?.tree,
+            None => {
+                self.wait_for_lease_after(ctx, holder, commit, products, already)?
+                    .tree
+            }
         };
         let value = f(&tree);
         self.round_tree
@@ -319,7 +335,11 @@ impl TipWork for CheckTipWork {
             let is_build = builds.contains(family);
             train || phase.includes(is_build) && filter.includes(family, is_build)
         });
-        self.at(ctx, commit, &products, |tree| {
+        // Nothing of a train round runs before its listing, so it may take the last free tree at
+        // once, as `run` does. Train 34's culprit search waited its first 5 minutes here.
+        let already = if train { RESERVE_WAIT_S } else { 0.0 };
+        let holder = format!("tip {commit}");
+        self.at_after(ctx, &holder, commit, &products, already, |tree| {
             let target = BatchTarget {
                 commit,
                 tree: Some(tree),
@@ -424,7 +444,12 @@ impl TipWork for CheckTipWork {
         let options = options(rerun, pre_move);
         let products =
             self.products_for(|family| checks.iter().any(|check| check.family() == family));
-        match self.at(ctx, commit, &products, |tree| {
+        // The tip loop waits for these runs, so they may take the last free tree, or one that
+        // idle work holds, at once. The four probes of release train 34's culprit search
+        // (December 23) took 8 to 12 minutes each, and 5 of them passed before it was allowed to.
+        let already = if pre_move { RESERVE_WAIT_S } else { 0.0 };
+        let holder = format!("tip {commit}");
+        match self.at_after(ctx, &holder, commit, &products, already, |tree| {
             self.checks.run(ctx, tree, checks, &options)
         }) {
             Ok(run) => tip_runs(&run, &self.family_needs(), &self.build_families()),

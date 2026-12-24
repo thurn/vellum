@@ -674,6 +674,7 @@ fn a_train_effect_keeps_its_identity_across_claims_and_restart() {
             obligations: vec![],
             earlier_failures: vec![],
             switched_off: vec![],
+            attributed: vec![],
             dispositions: vec![],
             evidence: vec![],
             evidence_counts: vec![],

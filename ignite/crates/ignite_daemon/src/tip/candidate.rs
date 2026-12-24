@@ -39,6 +39,17 @@ impl Selected {
             .filter(|_| self.recovery.is_none() && !self.portable)
     }
 
+    /// The train generation the round answers for, which ends the round when the hub moves the
+    /// train off it: a verification, or a search for the culprits of its failures. The other
+    /// recoveries push to a ref, and end by their own rules.
+    pub(super) fn watched_pin(&self) -> Option<&Pin> {
+        use ignite_core::tipround::shared::train::Operation;
+        match self.recovery {
+            Some(Operation::Attribute(_)) => self.pin.as_ref(),
+            _ => self.verified_pin(),
+        }
+    }
+
     /// A train round at `pin`'s head, verifying it or recovering `recovery`.
     pub(super) fn train(
         pin: Pin,
