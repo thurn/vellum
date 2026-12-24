@@ -26,7 +26,8 @@ pub struct Operands<'a> {
     /// A second set of objects, as the creature an Equipment is attached to.
     pub to: Option<&'a Objects>,
     pub amount: Option<&'a Amount>,
-    /// A second amount, as the size of the X/X tokens [`Effect::CreateSizedTokens`] creates.
+    /// A second amount, as the size of the X/X tokens [`Effect::CreateSizedTokens`] creates or
+    /// the counters [`Effect::CreateTokensWithCounters`] puts.
     pub size: Option<&'a Amount>,
     pub filter: Option<&'a Filter>,
     pub condition: Option<&'a Condition>,
@@ -178,6 +179,7 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::IntoHand(_)
         | Taken::Alternate { .. }
         | Taken::FaceDownPile { .. }
+        | Taken::RevealedPiles { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(Choose {
             filter: Filter::Any,
@@ -220,6 +222,7 @@ impl Effect {
             | Effect::ItBecomes(_)
             | Effect::Proliferate
             | Effect::Adapt(_)
+            | Effect::Choice(crate::ChoiceEffect::ChooseSecretly { .. })
             | Effect::EndTurn => Operands::NONE,
             Effect::OnStack(crate::StackEffect::ChangeTargets { of, how }) => Operands {
                 to: match how {
@@ -478,6 +481,10 @@ impl Effect {
                 size: Some(&sized.size),
                 ..Operands::of_players(&sized.player).amount(&sized.count)
             },
+            Effect::CreateTokensWithCounters(made) => Operands {
+                size: Some(&made.counters),
+                ..Operands::of_players(&made.player).amount(&made.count)
+            },
             Effect::CreateTokens {
                 player,
                 count,
@@ -529,7 +536,8 @@ impl Effect {
                 ..
             } => Operands::of_players(player).objects(among).amount(count),
             Effect::KeepByPowerSacrificeRest { players, among, .. }
-            | Effect::KeepByTypeSacrificeRest { players, among, .. } => {
+            | Effect::KeepByTypeSacrificeRest { players, among, .. }
+            | Effect::Choice(crate::ChoiceEffect::ChooseForEachPlayer { players, among, .. }) => {
                 Operands::of_players(players).filter(Some(among))
             }
             Effect::SacrificeChosen {
@@ -583,6 +591,7 @@ impl Effect {
                     | Taken::IntoHand(_)
                     | Taken::Alternate { .. }
                     | Taken::FaceDownPile { .. }
+                    | Taken::RevealedPiles { .. }
                     | Taken::FaceDown(_) => None,
                 },
                 size: if let Taken::IntoHand(amount) = take {

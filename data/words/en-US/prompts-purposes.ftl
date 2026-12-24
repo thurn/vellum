@@ -475,12 +475,15 @@ prompt-class-level = Level { $level }
 
 # Arena: QPaMM489gGE 1:02:40 ("Divide Cards Into Piles", over "Drag cards to move them between
 # piles. The top pile will be face-down.", with "Done").
+# `.revealed` is composed, for two piles that both lie face up.
 prompt-separate =
     .title = Divide Cards Into Piles
     .subtitle = Drag cards to move them between piles. The top pile will be face-down.
+    .revealed = Drag cards to move them between piles.
 
 # Arena: QPaMM489gGE 1:01:24 ("Select a pile", over "Choose a pile.", with "Pile 1" and "Pile 2"
-# under the two piles and a "Choose" button under each). The first is the face-down pile.
+# under the two piles and a "Choose" button under each). The first is the face-down pile,
+# where one lies face down.
 prompt-choose-pile =
     .title = Select a pile
     .subtitle = Choose a pile.

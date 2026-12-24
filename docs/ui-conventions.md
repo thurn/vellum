@@ -1553,7 +1553,9 @@ restore the old behavior.
   over "Pile 1", and the face-up cards over "Pile 2", side by side, or one over
   the other on a phone. Each pile has its own "Choose" button under it, or at
   its left on a phone with no height for that, and no key chooses a pile.
-  Nothing on screen names a face-down card to the player who chooses. "Divide
+  Nothing on screen names a face-down card to the player who chooses. Cards
+  revealed to every player first, as Intrude on the Mind reveals them, use the
+  same two prompts with both piles face up. Those are not seen in Arena. "Divide
   Cards Into Piles" stands over "Drag cards to move them between piles. The top
   pile will be face-down.", with the cards face up in a lower row and one "Done"
   button. A card dragged to the upper row turns to its owner's card back. The

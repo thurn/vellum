@@ -38,6 +38,9 @@ impl Effect {
                         .with(crate::Subtype::Army)
                         .with(army.subtype.read(&Words::NONE));
                 }
+                Effect::Choice(crate::ChoiceEffect::ChooseSecretly { among, .. }) => {
+                    *found = among.iter().copied().fold(*found, Subtypes::with);
+                }
                 Effect::ChangeText { words, .. } if words.land_types() => {
                     *found = (BasicLandTypes::ALL.subtypes()).fold(*found, Subtypes::with);
                 }
@@ -63,6 +66,7 @@ impl Effect {
                 | Effect::ChooseFor(_)
                 | Effect::LookAt { .. }
                 | Effect::ChooseValue { .. }
+                | Effect::Choice(_)
                 | Effect::Counter(_)
                 | Effect::CounterInto { .. }
                 | Effect::CopySpell { .. }
@@ -126,6 +130,7 @@ impl Effect {
                 | Effect::SetLife { .. }
                 | Effect::CreateTokens { .. }
                 | Effect::CreateSizedTokens(_)
+                | Effect::CreateTokensWithCounters(_)
                 | Effect::CreateCopies { .. }
                 | Effect::BecomeCopy { .. }
                 | Effect::Mutate(_)
@@ -224,6 +229,7 @@ impl Effect {
                 found: crate::Found::TappedWithCounters { kind, .. },
                 ..
             } => Some(*kind),
+            Effect::CreateTokensWithCounters(made) => Some(made.kind),
             Effect::Earthbend { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) => {
                 Some(CounterKind::PlusOne)
             }
@@ -257,6 +263,7 @@ impl Effect {
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
+            | Effect::Choice(_)
             | Effect::Counter(_)
             | Effect::CounterInto { .. }
             | Effect::CopySpell { .. }

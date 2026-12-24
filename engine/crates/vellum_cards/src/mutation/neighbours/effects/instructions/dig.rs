@@ -10,6 +10,10 @@ use super::{Kind, player_count};
 
 /// Changes what is taken, by its filter, its condition or how many cards are exiled face down;
 /// whose library it is, where that is not the looker's; and who looks at how many cards.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm for each way of taking cards"
+)]
 pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let Effect::Dig {
         player,
@@ -50,7 +54,14 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         }
         // Its filter, and the same choice among cards only looked at.
         Taken::ChooseRevealed(choose) => revealed(choose, &with_take, add),
-        Taken::FaceDownPile { chooser } => pile_choosers(*chooser, &with_take, add),
+        Taken::FaceDownPile { chooser } => {
+            let build = |chooser| with_take(Taken::FaceDownPile { chooser });
+            pile_choosers(*chooser, &build, add);
+        }
+        Taken::RevealedPiles { chooser } => {
+            let build = |chooser| with_take(Taken::RevealedPiles { chooser });
+            pile_choosers(*chooser, &build, add);
+        }
         Taken::IntoHand(&amount) => counts_into_hand(amount, &with_take, add),
         // The second pick by its filter, and each pick left out.
         Taken::ChooseThen(first, then) => {
@@ -169,10 +180,10 @@ fn first_of_two(
     }
 }
 
-/// Changes who chooses between the two piles ([`Taken::FaceDownPile`]).
+/// Changes who chooses between the two piles ([`Taken::FaceDownPile`], [`Taken::RevealedPiles`]).
 fn pile_choosers(
     chooser: Players,
-    with_take: &impl Fn(Taken) -> Effect,
+    build: &impl Fn(&'static Players) -> Effect,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
     let (name, chooser) = if chooser == Players::You {
@@ -180,8 +191,7 @@ fn pile_choosers(
     } else {
         ("you choose the pile", &Players::You)
     };
-    let other = with_take(Taken::FaceDownPile { chooser });
-    add(Kind::EffectPlayers, name.to_owned(), other);
+    add(Kind::EffectPlayers, name.to_owned(), build(chooser));
 }
 
 /// Changes what a picked card may do in place of going to the hand

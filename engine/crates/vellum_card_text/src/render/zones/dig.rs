@@ -57,7 +57,10 @@ impl Ctx {
             return self.dig_alternate(player, look);
         }
         if let Taken::FaceDownPile { chooser } = take {
-            return self.dig_piles(player, look, *chooser);
+            return self.dig_piles(player, look, *chooser, false);
+        }
+        if let Taken::RevealedPiles { chooser } = take {
+            return self.dig_piles(player, look, *chooser, true);
         }
         let reveals = matches!(
             take,
@@ -175,7 +178,9 @@ impl Ctx {
                 })
             }
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
-            Taken::FaceDownPile { .. } => unreachable!("worded by `dig_piles`"),
+            Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. } => {
+                unreachable!("worded by `dig_piles`")
+            }
             Taken::ChooseThen(&a, &b) => return self.dig_twice(player, looks, a, b, rest),
             Taken::ChooseElse(&a, &b) => return self.dig_else(player, looks, a, b, rest),
         };
@@ -236,14 +241,28 @@ impl Ctx {
     /// "Look at the top five cards of your library and separate them into a face-down pile and a
     /// face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the
     /// other into your graveyard."
-    fn dig_piles(&mut self, player: Players, look: Amount, chooser: Players) -> Vec<String> {
-        let separates = self.clause(player, ("look", "looks"), |c| {
-            let separate = c.verb("separate", "separates");
-            format!(
-                "at {} and {separate} them into a face-down pile and a face-up pile",
-                c.top_cards(player, look)
-            )
-        });
+    fn dig_piles(
+        &mut self,
+        player: Players,
+        look: Amount,
+        chooser: Players,
+        revealed: bool,
+    ) -> Vec<String> {
+        let separates = if revealed {
+            self.clause(player, ("reveal", "reveals"), |c| {
+                let separate = c.verb("separate", "separates");
+                let cards = c.top_cards(player, look);
+                format!("{cards} and {separate} them into two piles")
+            })
+        } else {
+            self.clause(player, ("look", "looks"), |c| {
+                let separate = c.verb("separate", "separates");
+                format!(
+                    "at {} and {separate} them into a face-down pile and a face-up pile",
+                    c.top_cards(player, look)
+                )
+            })
+        };
         let picks = if chooser == Players::You {
             "you choose one of those piles"
         } else {

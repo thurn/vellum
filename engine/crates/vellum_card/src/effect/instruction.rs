@@ -98,23 +98,20 @@ pub enum Effect {
         limit: PickLimit,
         prompt: Prompt,
     },
-    /// "[Player] chooses a [kind]" as reached (CR 608.2d), kept for "the chosen name": a game
-    /// card's or "another card" (CR 201.4). `among` restricts names, to cards it accepts as
-    /// printed and "another card" ("a nonland card name"), or card types ("artifact or land").
+    /// "[Player] chooses a [kind]" ([`super::choices`]).
     ChooseValue {
         player: Players,
         kind: ChosenKind,
         among: Option<&'static Filter>,
     },
+    /// "Secretly choose Human, Merfolk, or Goblin" and "for each player, up to one ...".
+    Choice(super::ChoiceEffect),
     /// One of `[objects]`, chosen uniformly at random, for the next instruction to act on as
     /// [`Objects::Those`]: "a creature card at random from your graveyard" (see CR 609.3).
     ChooseAtRandom(Objects),
     /// Makes [`Objects`] the source's "last chosen card" ([`crate::LentFrom::LastChosen`]).
     ChooseFor(Objects),
-    /// "[Player] looks at [cards]", cards of a hidden zone
-    /// ([CR 400.2](https://yawgatog.com/resources/magic-rules/#R4002)): "Hidden zones are
-    /// zones in which not all players can be expected to see the cards' faces." The player
-    /// knows them from then on; no one else learns anything.
+    /// "[Player] looks at [cards]", cards of a hidden zone ([`super::build::look_at`]).
     LookAt { player: Players, cards: Objects },
     /// "Counter [spell]" ([CR 701.6a](https://yawgatog.com/resources/magic-rules/#R7016a)): "To
     /// counter a spell or ability means to cancel it, removing it from the stack. It doesn't
@@ -784,6 +781,8 @@ pub enum Effect {
     RollDie(super::Roll),
     /// "[Player] creates [count] X/X [token] tokens, where X is [size]" ([`super::SizedTokens`]).
     CreateSizedTokens(&'static super::SizedTokens),
+    /// "Create a [token], then put [n] [kind] counters on it" ([`super::CounteredTokens`]).
+    CreateTokensWithCounters(&'static super::CounteredTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
     Manifest(super::face_down::Manifest),
     /// "Add [mana]. Until [end of turn or end of combat], you don't lose this mana as steps and

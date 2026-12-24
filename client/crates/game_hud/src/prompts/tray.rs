@@ -107,7 +107,7 @@ impl Kind {
         let left = matches!(from.place, Some(PlaceName::Top | PlaceName::Bottom));
         if purpose == Purpose::Surveil {
             Self::Surveil
-        } else if purpose == Purpose::Separate {
+        } else if purpose.separates() {
             Self::Stacked
         } else if purpose == Purpose::Scry
             && onto.place == Some(PlaceName::Bottom)

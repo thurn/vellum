@@ -5,12 +5,15 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from .card_facts import Json
+from .card_facts import Json, Unsupported
 from .xmage_java import java_string
 
 if TYPE_CHECKING:
     from .xmage import Exporter
     from .xmage_trace import Position
+
+# `Purpose::SEARCH_HAND_GRAVEYARD` and `Purpose::SEARCH_ALL`, of a search of three zones.
+SEARCH_HAND_GRAVEYARD, SEARCH_ALL = 3, 4
 
 
 def answered(
@@ -29,10 +32,24 @@ def answered(
         # XMage's `SearchLibraryGraveyardPutInHandEffect` asks whether to search the library,
         # and then, if nothing was found there, whether to search the graveyard.
         zone = cast(int, pick["n"])
+        if zone == SEARCH_ALL:
+            # `AgencyOutfitterEffect` takes a card found in the library from the target queue and
+            # one of the hand or the graveyard from the choice queue.
+            raise Unsupported("the zone each card of a search of three zones was in")
+        if zone == SEARCH_HAND_GRAVEYARD:
+            # It asks only whether to search the library, and then takes choices.
+            exporter.emit(f"setChoice({who}, false);")
+            return True
         exporter.searching_zones = zone
         if zone == 1:
             exporter.emit(f"setChoice({who}, false);")
         exporter.emit(f"setChoice({who}, true);")
+        return True
+    if purpose == "choose-revealed-pile":
+        # `IntrudeOnTheMindEffect` asks with `choosePile`, which XMage's test player leaves to its
+        # computer player, who always takes the first pile.
+        if pick["n"] != 0:
+            raise Unsupported("choosing the second of two revealed piles")
         return True
     if purpose == "choose-pile":
         # `CuratorOfDestiniesEffect` asks the opponent a yes or no, whose yes is the face-down pile.

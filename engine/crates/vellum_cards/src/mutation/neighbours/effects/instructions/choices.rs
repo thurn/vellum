@@ -1,0 +1,50 @@
+//! Neighbours of the choices an instruction makes ([`ChoiceEffect`]): what may be chosen in
+//! secret, and for which players a permanent is chosen and which permanents.
+
+use vellum_card::{ChoiceEffect, Effect, Filter, Players};
+
+use super::super::super::leak_slice;
+use super::super::super::targets::{Scope, filters_matching};
+use super::super::accepted;
+use super::Kind;
+
+pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String, Effect)) {
+    match choice {
+        // One type fewer to choose, each in turn.
+        ChoiceEffect::ChooseSecretly { kind, among } => {
+            for (i, left_out) in among.iter().enumerate() {
+                let mut among = among.to_vec();
+                among.remove(i);
+                let among = leak_slice(among);
+                let fewer = Effect::Choice(ChoiceEffect::ChooseSecretly { kind, among });
+                if accepted(fewer) {
+                    let name = format!("without {}", left_out.name());
+                    add(Kind::SearchFilter, name, fewer);
+                }
+            }
+        }
+        ChoiceEffect::ChooseForEachPlayer {
+            players,
+            among,
+            prompt,
+        } => {
+            let build = |players, among| {
+                Effect::Choice(ChoiceEffect::ChooseForEachPlayer {
+                    players,
+                    among,
+                    prompt,
+                })
+            };
+            let (name, others) = if players == Players::EachPlayer {
+                ("each opponent", Players::EachOpponent)
+            } else {
+                ("each player", Players::EachPlayer)
+            };
+            add(Kind::EffectPlayers, name.to_owned(), build(others, among));
+            let valid = |filter: Filter| accepted(build(players, filter));
+            for (name, changed) in filters_matching(among, Scope::Battlefield, &valid) {
+                add(Kind::SearchFilter, name, build(players, changed));
+            }
+        }
+    }
+}

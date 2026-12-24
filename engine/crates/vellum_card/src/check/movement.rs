@@ -6,6 +6,7 @@ use crate::effect::{
     Amount, Choose, Effect, Found, LibraryOrder, LibraryRest, Objects, PutTo, Revealed, Taken,
 };
 use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::{ByType, PutOnto, TargetKind, TargetSpec};
 
 use super::{Checked, Malformed};
@@ -74,6 +75,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::RevealUntil { .. }
         | Effect::LookAt { .. }
         | Effect::ChooseValue { .. }
+        | Effect::Choice(_)
         | Effect::CopySpell { .. }
         | Effect::Regenerate(_)
         | Effect::Tap(_)
@@ -113,6 +115,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::SetLife { .. }
         | Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_)
+        | Effect::CreateTokensWithCounters(_)
         | Effect::CreateCopies { .. }
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)
@@ -354,7 +357,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         }
         _ if library.is_some() => Err(Malformed::Dig),
         // The two piles are all the cards, and only the graveyard is built for the other one.
-        (Taken::FaceDownPile { .. }, rest)
+        (Taken::FaceDownPile { .. } | Taken::RevealedPiles { .. }, rest)
             if *top > 0 || !matches!(rest, LibraryRest::Graveyard) =>
         {
             Err(Malformed::Dig)
@@ -442,6 +445,16 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
                     | (Filter::AnyOf([_, _, _]), Amount::Fixed(3))
             ) && matches!(to, PutTo::Graveyard | PutTo::Hand { .. }))
         }
+        // "A card named [first] and/or a card named [second]", from the zones the searcher
+        // chooses, both put onto the battlefield.
+        Effect::SearchZones {
+            zones: [Zone::Graveyard, Zone::Hand, Zone::Library],
+            filter: Filter::AnyOf([_, _]),
+            count: Amount::Fixed(2),
+            found: Found::OneOfEach(PutTo::Battlefield { .. }),
+            either: true,
+            ..
+        } => false,
         Effect::SearchZones {
             found:
                 Found::RevealOneOfEachToHand

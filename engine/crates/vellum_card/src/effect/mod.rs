@@ -34,6 +34,7 @@ mod asks;
 pub mod build;
 mod by_choice;
 mod changes;
+mod choices;
 mod condition;
 mod control_span;
 mod departure;
@@ -60,6 +61,7 @@ mod traversal;
 
 pub use amount::{Amount, DividedTotal, Quality};
 pub use by_choice::ByChoice;
+pub use choices::ChoiceEffect;
 pub use condition::{Comparison, Condition, TurnPoint, during};
 pub use control_span::ControlSpan;
 pub use departure::Departure;
@@ -79,9 +81,9 @@ pub use tally::{Span, Tally};
 pub use terms::CastSubstitute;
 pub(crate) use terms::INTO_HAND;
 pub use terms::{
-    Arrival, Attacking, CastFace, CastTerms, CopyChange, CopyException, Defenders, ExileMatch,
-    LibraryOrder, LibraryPosition, LibraryRest, MOST_ARRIVAL_COUNTERS, PermitStatus, PreventSide,
-    Prevention, PutOnto, Regeneration, SizedTokens, Stop, Taken, TimeOfDay,
+    Arrival, Attacking, CastFace, CastTerms, CopyChange, CopyException, CounteredTokens, Defenders,
+    ExileMatch, LibraryOrder, LibraryPosition, LibraryRest, MOST_ARRIVAL_COUNTERS, PermitStatus,
+    PreventSide, Prevention, PutOnto, Regeneration, SizedTokens, Stop, Taken, TimeOfDay,
 };
 pub use terms::{Choose, PutTo, Revealed};
 pub(crate) use tone::{attached_face_tone, attaches_this_to};

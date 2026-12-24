@@ -12,6 +12,7 @@ use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
 mod battlefield;
 mod cards;
 mod casting;
+mod choices;
 mod counters;
 mod damage;
 mod dig;
@@ -394,7 +395,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             );
         }
         Effect::CreateTokens { .. }
-        | Effect::CreateSizedTokens(_) => tokens::neighbours(*effect, &mut add),
+        | Effect::CreateSizedTokens(_)
+        | Effect::CreateTokensWithCounters(_) => tokens::neighbours(*effect, &mut add),
         Effect::CreateCopies {
             player,
             of,
@@ -763,6 +765,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::CumulativeUpkeep | Effect::Proliferate => {
             add(Kind::Keyword, "no effect".to_owned(), Effect::NOTHING);
         }
+        Effect::Choice(choice) => choices::neighbours(choice, &mut add),
         Effect::ChooseValue { .. }
         // Who pays life is the one field, and it is the ability's controller.
         | Effect::MayPayAnyLife { .. }

@@ -85,6 +85,12 @@ pub(super) fn replaced(
                 ..*sized
             })))
         }
+        Effect::CreateTokensWithCounters(created) if std::ptr::eq(created.token, old) => Some(
+            Effect::CreateTokensWithCounters(leak(vellum_card::CounteredTokens {
+                token: made,
+                ..*created
+            })),
+        ),
         Effect::Amass {
             player,
             army,

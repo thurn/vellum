@@ -24,6 +24,7 @@ use crate::target::TargetKind;
 
 mod anchors;
 mod casting;
+mod choices;
 mod costs;
 mod scope;
 mod search;
@@ -158,7 +159,7 @@ const fn check_excepts(face: &Face) -> Checked {
 }
 
 const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -> Checked {
-    if let Err(malformed) = check_rooms(face, abilities) {
+    if let Err(malformed) = both(check_rooms(face, abilities), choices::revealed(abilities)) {
         return Err(malformed);
     }
     let mut i = 0;

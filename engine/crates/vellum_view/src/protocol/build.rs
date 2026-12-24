@@ -484,7 +484,8 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
     let permanent_pt = derived.filter(|_| creature).map(|d| (d.power, d.toughness));
     let (text, type_line) = super::rules_text::object_rules(t, obs, slot);
     let (owner, controller) = owner_and_controller(obs, slot);
-    let chosen = obs.shown().chosen(slot);
+    // A secret choice is shown to the player who made it alone.
+    let chosen = (obs.shown().chosen(slot)).or_else(|| obs.secret_choice(slot));
     let class_bars = class_bars(t, obs, slot, on_battlefield);
     let designations = designations(t, obs, slot, on_battlefield, !class_bars.is_empty());
     let doors = doors(t, obs, slot);

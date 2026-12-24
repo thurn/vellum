@@ -133,8 +133,9 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         ) => true,
         // An activation's {Q} (see CR 107.6), its mill (see CR 701.17b), "Pay X life", "Pay X
         // {E}" and "Discard your hand": a spell's cost has none of them.
-        // "Exert Basri" can always be paid (see CR 701.43b).
-        CostPart::This(CostAction::Untap | CostAction::Exert)
+        // "Exert Basri" can always be paid (see CR 701.43b). "Reveal the creature type you chose"
+        // is an activated ability's.
+        CostPart::This(CostAction::Untap | CostAction::Exert | CostAction::RevealChoice)
         | CostPart::Mill(_)
         | CostPart::LifeX
         | CostPart::PayCountersX(_)
@@ -258,7 +259,8 @@ fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
                         | CostPart::This(
                             CostAction::RemoveCounter(None)
                             | CostAction::RemoveCounters(None, _)
-                            | CostAction::Exert,
+                            | CostAction::Exert
+                            | CostAction::RevealChoice,
                         ),
                     ] => false,
                     [CostPart::Chosen(_, chosen)]

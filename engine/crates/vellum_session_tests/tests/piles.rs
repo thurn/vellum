@@ -9,7 +9,8 @@ use crate::play;
 
 use play::Play;
 use vellum_cards::names::{
-    CURATOR_OF_DESTINIES, FOREST, GRIZZLY_BEARS, HILL_GIANT, ISLAND, LIGHTNING_BOLT, PLAINS, SWAMP,
+    CURATOR_OF_DESTINIES, FOREST, GRIZZLY_BEARS, HILL_GIANT, INTRUDE_ON_THE_MIND, ISLAND,
+    LIGHTNING_BOLT, PLAINS, SWAMP,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::{Choice, Decision, Layout, Observation, Opt, TurnStep};
@@ -110,7 +111,7 @@ fn separating_goes_on_after_one_pick_was_made_for_the_player() {
     assert!(!piles[1].cards.contains(&offered), "{}", play.prompt());
 }
 
-/// An opponent that casts the Curator and puts the first two cards it can into the face-down pile.
+/// An opponent that casts its one spell and puts the first two cards it can into the first pile.
 #[derive(Default)]
 struct TwoFaceDown {
     down: usize,
@@ -118,7 +119,7 @@ struct TwoFaceDown {
 
 impl<L: Layout> Agent<L> for TwoFaceDown {
     fn choose(&mut self, _: Observation<'_, L>, d: &Decision<L>, _: AgentDecision) -> Choice {
-        let at = if d.prompt.purpose == Purpose::Separate && self.down < 2 {
+        let at = if d.prompt.purpose.separates() && self.down < 2 {
             self.down += 1;
             (d.candidates.options()).position(|o| matches!(o, Opt::Object(_)))
         } else {
@@ -183,4 +184,40 @@ fn the_chooser_sees_no_card_of_the_face_down_pile() {
             .iter()
             .all(|&slot| zone(slot) == ZoneName::Graveyard)
     );
+}
+
+/// Two piles of revealed cards both lie face up, and the player who chooses sees every card.
+#[test]
+fn the_chooser_sees_both_piles_of_revealed_cards() {
+    let theirs = Scenario::new("their intrusion")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P1, &[ISLAND; 5])
+        .hand(P1, &[INTRUDE_ON_THE_MIND])
+        .library(P0, &[ISLAND; 4])
+        .library(
+            P1,
+            &[
+                GRIZZLY_BEARS,
+                LIGHTNING_BOLT,
+                PLAINS,
+                HILL_GIANT,
+                SWAMP,
+                FOREST,
+            ],
+        );
+    let mut play = Play::against(&theirs, Some(Box::new(TwoFaceDown::default())));
+    while !play.decision().prompt.is(Purpose::ChooseRevealedPile) {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    let ShapeBody::Mode { piles, .. } = play.decision().prompt.body.clone() else {
+        panic!("a choice of piles:\n{}", play.prompt());
+    };
+    assert_eq!([piles[0].cards.len(), piles[1].cards.len()], [2, 3]);
+    for pile in &piles {
+        assert!(!pile.face_down, "{}", play.prompt());
+        assert!((pile.cards.iter()).all(|&slot| play.object(slot).name.is_some()));
+    }
+    assert_eq!(play.press(ButtonId::Option { index: 0 }), None);
+    let zone = |slot: ObjectId| play.object(slot).zone;
+    assert!((piles[1].cards.iter()).all(|&slot| zone(slot) == ZoneName::Graveyard));
 }

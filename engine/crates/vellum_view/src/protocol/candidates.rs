@@ -94,7 +94,7 @@ fn worded_option(purpose: vellum_card::Purpose, option: u8) -> Option<Msg> {
     match purpose {
         vellum_card::Purpose::Learn => Some(wording::learn_option(option)),
         vellum_card::Purpose::SearchZone => Some(wording::search_zone_option(option)),
-        vellum_card::Purpose::ChoosePile => Some(wording::pile_option(option)),
+        purpose if purpose.chooses_pile() => Some(wording::pile_option(option)),
         _ => None,
     }
 }

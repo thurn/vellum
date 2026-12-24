@@ -357,6 +357,9 @@ impl Ctx {
             }
             CostPart::This(CostAction::Exile) => format!("exile {}", self.this),
             CostPart::This(CostAction::Reveal) => "reveal this card".to_owned(),
+            CostPart::This(CostAction::RevealChoice) => {
+                "reveal the creature type you chose".to_owned()
+            }
             CostPart::This(CostAction::Choose) => format!("choose {}", self.this),
             CostPart::This(CostAction::Exert) => format!("exert {}", self.this),
             CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
@@ -452,7 +455,7 @@ impl Ctx {
             CostAction::ReturnToHand => "return",
             CostAction::Discard => "discard",
             CostAction::Exile => "exile",
-            CostAction::Reveal => "reveal",
+            CostAction::Reveal | CostAction::RevealChoice => "reveal",
             CostAction::Choose => "choose",
             CostAction::Exert => "exert",
             CostAction::RemoveCounters(..) => "remove counters from",

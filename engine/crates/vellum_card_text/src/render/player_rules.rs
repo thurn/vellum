@@ -281,6 +281,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::EndOfYourNextTurn) => {
             format!("until the end of your next turn, {clause}")
         }
+        Some(Duration::EndOfTheirNextTurn) => {
+            format!("until the end of their next turn, {clause}")
+        }
         Some(Duration::WhileControlled) => {
             format!("until you lose control of the spell or the permanent it becomes, {clause}")
         }

@@ -350,6 +350,29 @@ pub(crate) fn create_sized_instruction<L: Layout>(
     Ok(Outcome::acted_on(run.state(), tokens))
 }
 
+/// [`Effect::CreateTokensWithCounters`](vellum_card::Effect::CreateTokensWithCounters): "[Player]
+/// creates [count] [token] tokens, then puts [counters] [kind] counters on each of them". Both
+/// numbers are read before anything is created, since the tokens become the outcome that a
+/// number of "that many" reads (see CR 608.2h). The tokens enter without the counters. The
+/// outcome is the tokens.
+#[cold]
+#[inline(never)]
+pub(crate) fn create_countered_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    made: &vellum_card::CounteredTokens,
+) -> Result<Outcome<L>, Stop> {
+    let counters = run.scene().amount(made.counters)?;
+    let created = create_instruction(run, made.player, made.token, made.count, Arrival::NONE)?;
+    if counters.is_zero() {
+        return Ok(created);
+    }
+    let tokens: Vec<Option<L::Slot>> = (run.in_game_order(created.objects)?.iter())
+        .map(|&slot| Some(slot))
+        .collect();
+    super::counters::add_picked(run, &tokens, made.kind, counters)?;
+    Ok(created)
+}
+
 /// Creates `count` tokens with the copiable values `what`, each remembering `x` as the X its
 /// characteristic-defining ability reads (`Ability::sized_by_x`). With no X, the tokens are
 /// created as any are.

@@ -117,6 +117,7 @@ impl Ctx {
             Duration::UntilYourNextEndStep => "until your next end step, ".to_owned(),
             Duration::UntilNextEndStep => "until the next end step, ".to_owned(),
             Duration::EndOfYourNextTurn => "until the end of your next turn, ".to_owned(),
+            Duration::EndOfTheirNextTurn => "until the end of their next turn, ".to_owned(),
             Duration::WhileControlled => {
                 "until you lose control of the spell or the permanent it becomes, ".to_owned()
             }
@@ -434,6 +435,7 @@ impl Ctx {
 
     /// How long a permission for `cards`, said as `what`, lasts: what goes before the clause,
     /// how the clause names the cards, and what goes after it.
+    #[allow(clippy::too_many_lines, reason = "one arm for each duration's words")]
     fn permitted_when(
         &self,
         cards: Objects,
@@ -496,6 +498,16 @@ impl Ctx {
             | Duration::UntilNextEndStep => {
                 let suffix = duration_suffix(duration, &self.this);
                 (String::new(), what, suffix)
+            }
+            // "They may play those cards until the end of their next turn."
+            Duration::EndOfTheirNextTurn => {
+                let cards = match what.as_str() {
+                    "it" => "that card".to_owned(),
+                    "them" => "those cards".to_owned(),
+                    _ => what,
+                };
+                let suffix = duration_suffix(duration, &self.this);
+                (String::new(), cards, suffix)
             }
             // "Until the end of your next turn, you may play that card", ahead of the clause.
             Duration::EndOfYourNextTurn if what == "it" && cards == Objects::Those => (

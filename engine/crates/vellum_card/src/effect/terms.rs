@@ -595,6 +595,13 @@ pub enum Taken {
     ///
     /// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
     FaceDownPile { chooser: &'static Players },
+    /// "Reveal the top five cards of your library and separate them into two piles. An opponent
+    /// chooses one of those piles. Put that pile into your hand and the other into your
+    /// graveyard": every card is revealed first, then the piles are made and chosen as for
+    /// [`Taken::FaceDownPile`], but both lie face up. The outcome is the cards of the other pile
+    /// that reached the graveyard, which a "for each card put into your graveyard this way"
+    /// counts as [`Amount::ThatMany`]. Intrude on the Mind.
+    RevealedPiles { chooser: &'static Players },
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:
@@ -783,4 +790,20 @@ pub struct SizedTokens {
     pub token: &'static CardDef,
     pub count: Amount,
     pub size: Amount,
+}
+
+/// What [`Effect::CreateTokensWithCounters`] creates: "[player] creates [count] [token] tokens,
+/// then puts [counters] [kind] counters on each of them". `count` and `counters` are both read
+/// as the instruction begins, so that `counters` may be [`Amount::ThatMany`] of the instruction
+/// before. The tokens enter without the counters, and then the counters are put on them: this
+/// differs from [`Arrival::counters`], whose tokens enter with theirs (see CR 122.6). A 0/0
+/// token given none dies as state-based actions are next checked (see CR 704.5f). Intrude on the
+/// Mind's Thopter.
+#[derive(Clone, Copy, Debug)]
+pub struct CounteredTokens {
+    pub player: Players,
+    pub token: &'static CardDef,
+    pub count: Amount,
+    pub kind: CounterKind,
+    pub counters: Amount,
 }

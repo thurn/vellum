@@ -11,7 +11,7 @@
 
 use crate::prelude::*;
 
-static THOPTER: CardDef = Token::ThopterToken.keywords(Keywords::FLYING).card();
+static THOPTER: CardDef = Token::ThopterTokenC11.keywords(Keywords::FLYING).card();
 
 pub static CARD: CardDef = Printed::SurveillanceMonitor
     .abilities(&[

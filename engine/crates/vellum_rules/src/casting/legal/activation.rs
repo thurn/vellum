@@ -99,6 +99,14 @@ pub(super) fn tap_failure<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<Fail
     None
 }
 
+/// "Reveal the creature type you chose": whether the cost asks for that of a player who has made
+/// no secret choice for the permanent in `slot`.
+#[cold]
+#[inline(never)]
+fn nothing_to_reveal<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, a: &Ability) -> bool {
+    a.cost().does(CostAction::RevealChoice) && s.secret_choice(player, slot).is_none()
+}
+
 pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIMIT: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -135,7 +143,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     if a.cost().untaps() && !can_untap(s, slot) {
         return Some(Failure::Cost);
     }
-    if rule_change::cant_be_sacrificed(s, t, slot) && a.cost().does(CostAction::Sacrifice) {
+    if (rule_change::cant_be_sacrificed(s, t, slot) && a.cost().does(CostAction::Sacrifice))
+        || (t.can(Capability::SecretChoices) && nothing_to_reveal(s, player, slot, a))
+    {
         return Some(Failure::Cost);
     }
     // CR 118.3: "A player can't pay a cost without having the necessary resources to pay it

@@ -50,6 +50,7 @@ mod memo;
 mod paired;
 mod piles;
 mod preparation;
+mod secret;
 mod spell;
 mod variant;
 
@@ -295,17 +296,24 @@ pub struct MemosOf<'a, L: Layout = Small> {
     slot: L::Slot,
     /// The state, for which object is now in a slot a memo names.
     state: &'a State<L>,
+    /// Who reads them, where that is one player, from whom another player's secret choice is
+    /// left out ([`Memo::SecretChoice`]).
+    viewer: Option<Seat>,
 }
 
 impl<L: Layout> MemosOf<'_, L> {
     /// The object's memos, in the order they were written.
     #[inline]
     pub fn iter(&self) -> impl Iterator<Item = Memo<L>> + '_ {
-        let slot = self.slot;
+        let (slot, viewer) = (self.slot, self.viewer);
         self.entries
             .iter()
             .filter(move |e| e.slot == slot)
             .map(|e| e.memo)
+            .filter(move |memo| match (viewer, memo) {
+                (Some(viewer), Memo::SecretChoice { by, .. }) => *by == viewer,
+                _ => true,
+            })
     }
 
     /// Whether the object remembers a cost of this kind paid for its spell.
@@ -344,9 +352,13 @@ impl<L: Layout> MemosOf<'_, L> {
 }
 
 impl<L: Layout> PartialEq for MemosOf<'_, L> {
+    /// Two permanents of which each has a secret choice are never alike, whatever was chosen:
+    /// whether a list of candidates offers one of them or both would tell another player that
+    /// the choices are the same.
     #[inline]
     fn eq(&self, other: &Self) -> bool {
         self.iter().eq(other.iter())
+            && (self.slot == other.slot || self.state.who_chose_secretly(self.slot).is_none())
     }
 }
 
@@ -592,6 +604,7 @@ impl<L: Layout> State<L> {
             },
             slot,
             state: self,
+            viewer: None,
         }
     }
 }
@@ -600,9 +613,13 @@ impl<'a, L: Layout> Observation<'a, L> {
     /// Everything the object in `slot` remembers. A memo is as public as its object: how a
     /// spell was cast is announced
     /// (see [CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b)), and the permanent
-    /// it became is on the battlefield for every player to see.
+    /// it became is on the battlefield for every player to see. A secret choice of another player
+    /// is the one exception, and is left out.
     pub fn memos(&self, slot: L::Slot) -> MemosOf<'a, L> {
-        self.shown().memos(slot)
+        MemosOf {
+            viewer: Some(self.viewer()),
+            ..self.shown().memos(slot)
+        }
     }
 }
 

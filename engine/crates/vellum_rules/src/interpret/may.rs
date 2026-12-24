@@ -278,6 +278,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::ChooseFor(_)
         | Effect::LookAt { .. }
         | Effect::ChooseValue { .. }
+        | Effect::Choice(_)
         | Effect::Counter(_)
         | Effect::CounterInto { .. }
         | Effect::CopySpell { .. }
@@ -333,6 +334,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::SetLife { .. }
         | Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_)
+        | Effect::CreateTokensWithCounters(_)
         | Effect::CreateCopies { .. }
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)

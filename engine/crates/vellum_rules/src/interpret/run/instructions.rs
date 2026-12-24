@@ -186,6 +186,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 kind,
                 among,
             } => named::instruction(self, player, kind, among)?,
+            Effect::Choice(choice) => super::choices::instruction(self, choice)?,
             Effect::Counter(objects) => counter::instruction(self, objects)?,
             Effect::CounterInto { spells, zone } => counter::into_instruction(self, spells, zone)?,
             Effect::CopySpell {
@@ -385,6 +386,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 arrival,
             } => tokens::create_instruction(self, player, token, count, arrival)?,
             Effect::CreateSizedTokens(sized) => tokens::create_sized_instruction(self, sized)?,
+            Effect::CreateTokensWithCounters(made) => {
+                tokens::create_countered_instruction(self, made)?
+            }
             Effect::CreateCopies {
                 player,
                 of,
@@ -684,6 +688,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
+            | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }

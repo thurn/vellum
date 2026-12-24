@@ -39,6 +39,16 @@ impl Ctx {
         format!("{put} {it} {first} if it's {card}. Otherwise, {put} {it} {second}")
     }
 
+    /// "A card named Magnifying Glass and/or a card named Thinking Cap": up to one card of each
+    /// of `kinds`, of a search of several zones.
+    pub(super) fn one_of_each_of(&mut self, kinds: &[Filter]) -> String {
+        let card = Kind::Card(None);
+        let kinds: Vec<String> = (kinds.iter())
+            .map(|&kind| with_article(&self.noun(kind, card).singular(card)))
+            .collect();
+        kinds.join(" and/or ")
+    }
+
     /// A search for one card of each of `kinds`: "your library for a black card, a green
     /// card, and a blue card. Put those cards into your graveyard, then shuffle". `None` for
     /// any other search.

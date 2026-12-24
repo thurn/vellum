@@ -117,6 +117,7 @@ impl Effect {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
+            | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::AddCounters { .. }
@@ -158,6 +159,7 @@ impl Effect {
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
+            | Effect::Choice(_)
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::ReturnToBattlefield(_)

@@ -47,6 +47,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::CreateTokens { player, .. }
         | Effect::CreateCopies { player, .. }
         | Effect::CreateSizedTokens(&crate::SizedTokens { player, .. })
+        | Effect::CreateTokensWithCounters(&crate::CounteredTokens { player, .. })
         | Effect::AddMana { player, .. }
         | Effect::AddManaOfKind { player, .. }
         | Effect::AddManaKept { player, .. }
@@ -88,6 +89,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ForEachColor(_)
+        | Effect::Choice(_)
         | Effect::ChooseAtRandom(_)
         | Effect::ChooseFor(_)
         | Effect::Counter(_)

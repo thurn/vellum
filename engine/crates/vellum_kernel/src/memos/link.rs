@@ -317,6 +317,7 @@ impl<L: Layout> crate::state::State<L> {
             Memo::Paid(_)
             | Memo::X(_)
             | Memo::Chosen(_)
+            | Memo::SecretChoice { .. }
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)

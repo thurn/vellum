@@ -1601,5 +1601,14 @@
     "extra": [
       "another"
     ]
+  },
+  "A Killer Among Us": {
+    "reason": "wording",
+    "note": "The renderer writes one sentence for each of the three tokens and says \"if that creature is a permanent of the chosen type, ... target attacking creature token\" where Oracle names the target in the condition: the same one target is checked and changed.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ],
+    "order": "create, sacrifice, reveal -> create, create, create, sacrifice, reveal"
   }
 }

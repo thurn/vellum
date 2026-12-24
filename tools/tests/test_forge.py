@@ -780,13 +780,18 @@ def test_forge_stops_at_the_recorded_stack_depth_after_a_resolution_choice(
 
 @pytest.mark.parametrize(
     ("purpose", "resolves"),
-    [("mode", {"op": "resolve", "stack": 1}), ("choose-pile", None)],
+    [
+        ("mode", {"op": "resolve", "stack": 1}),
+        ("choose-pile", None),
+        ("choose-revealed-pile", None),
+        ("search-zone", None),
+    ],
 )
-def test_choosing_a_pile_leaves_nothing_for_forge_to_resolve(
+def test_choosing_as_an_ability_resolves_leaves_nothing_for_forge_to_resolve(
     purpose: str, resolves: Json | None
 ) -> None:
-    """A mode chosen as a spell is cast leaves it on Forge's stack. A pile is chosen as the
-    ability resolves, by a prompt of the same kind."""
+    """A mode chosen as a spell is cast leaves it on Forge's stack. A pile, or the zones
+    to search, are chosen as the ability resolves, by a prompt of the same kind."""
     phase: Json = {"turn": 3, "step": "PrecombatMain"}
     before: Json = {
         **phase,

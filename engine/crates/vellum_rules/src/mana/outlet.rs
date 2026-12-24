@@ -476,6 +476,7 @@ fn activate_outlet_whole<L: Layout>(
         CostAction::Untap
         | CostAction::Discard
         | CostAction::Reveal
+        | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)

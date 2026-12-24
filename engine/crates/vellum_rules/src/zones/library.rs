@@ -328,7 +328,8 @@ pub fn dig<L: Layout>(
         Taken::PutIf { .. }
         | Taken::IntoHand(_)
         | Taken::Alternate { .. }
-        | Taken::FaceDownPile { .. } => {
+        | Taken::FaceDownPile { .. }
+        | Taken::RevealedPiles { .. } => {
             unreachable!("dig_instruction resolves the count, or asks another player too")
         }
     }
@@ -752,6 +753,9 @@ pub(crate) fn dig_instruction<L: Layout>(
     }
     if let Taken::FaceDownPile { chooser } = take {
         return separate::instruction(run, players, look, *chooser);
+    }
+    if let Taken::RevealedPiles { chooser } = take {
+        return separate::instruction_revealed(run, players, look, *chooser);
     }
     let mut taken = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {

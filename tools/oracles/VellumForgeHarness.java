@@ -1037,7 +1037,8 @@ public final class VellumForgeHarness {
          */
         Player takePileChooser(Player player) {
             int i = next;
-            while (i < steps.size() && isAnswerFor(steps.get(i), player, "separate")) {
+            while (i < steps.size() && (isAnswerFor(steps.get(i), player, "separate")
+                    || isAnswerFor(steps.get(i), player, "separate-revealed"))) {
                 i++;
             }
             if (i == steps.size() || !isAnswerFor(steps.get(i), player, "choose")
@@ -4065,6 +4066,18 @@ public final class VellumForgeHarness {
                 }
                 return true;
             }
+            // "Would you like to search your library?" and then each other zone of a search of a
+            // library, a graveyard and a hand: Vellum's one answer says which (0 the library, 1 the
+            // graveyard, 2 both, 3 the hand and graveyard, 4 all three). The search takes it
+            // (`takeSearchZone`).
+            if (mode == PlayerActionConfirmMode.ChangeZoneFromAltSource
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "search-zone")) {
+                int zones = run.peekPastAsserts().getAsJsonObject("pick").get("n").getAsInt();
+                if (message.startsWith("Would you like to search your library")) {
+                    return zones != 1 && zones != 3;
+                }
+                return message.contains("hand") ? zones >= 3 : zones != 0;
+            }
             return yes(YES_NO, "confirm " + message, super.confirmAction(sa, mode, message, options, cardToShow, params));
         }
 
@@ -5677,7 +5690,10 @@ public final class VellumForgeHarness {
                     return null;
                 }
             }
-            List<Card> picked = pickMany(List.copyOf(fetchList), isOptional ? 0 : 1, 1, "move " + selectPrompt);
+            // Forge takes a match in a graveyard or a hand for one that must be found, though a card
+            // of a stated quality never must (CR 701.23b), so a search for one of each asks.
+            boolean mayStop = isOptional || run.isAnswerFor(run.peekPastAsserts(), player, "search-pair");
+            List<Card> picked = pickMany(List.copyOf(fetchList), mayStop ? 0 : 1, 1, "move " + selectPrompt);
             if (picked == null) {
                 return super.chooseSingleCardForZoneChange(destination, origin, sa, fetchList, delayedReveal, selectPrompt, isOptional, decider);
             }

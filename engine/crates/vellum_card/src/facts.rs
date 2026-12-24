@@ -159,6 +159,7 @@ impl Effect {
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
+            | Effect::Choice(_)
             | Effect::Counter(_)
             | Effect::CounterInto { .. }
             | Effect::CopySpell { .. }
@@ -225,6 +226,7 @@ impl Effect {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
+            | Effect::CreateTokensWithCounters(_)
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
@@ -509,6 +511,7 @@ impl Effect {
                             | crate::KeywordEffect::InvestigateTimes { .. }
                     )
                     | Effect::CreateSizedTokens(_)
+                    | Effect::CreateTokensWithCounters(_)
                     | Effect::Amass { .. }
             )
             || matches!(

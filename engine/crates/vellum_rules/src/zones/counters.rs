@@ -320,7 +320,8 @@ pub(crate) fn add_instruction<L: Layout>(
 }
 
 /// Puts `count` counters of `kind` on each of `picks` at the same time, once for each time it is
-/// among them, for "for each color" ([`vellum_card::Effect::ForEachColor`]). The outcome is the
+/// among them, for "for each color" ([`vellum_card::Effect::ForEachColor`]) and for the tokens
+/// just created ([`vellum_card::Effect::CreateTokensWithCounters`]). The outcome is the
 /// permanents that got a counter, which a permanent that can't have counters put on it did not,
 /// and how many were put.
 #[cold]
@@ -329,9 +330,8 @@ pub(crate) fn add_picked<L: Layout>(
     run: &mut Run<'_, '_, L>,
     picks: &[Option<L::Slot>],
     kind: CounterKind,
-    count: Amount,
+    count: L::Count,
 ) -> Result<Outcome<L>, Full> {
-    let count = run.scene().amount(count)?;
     let slots: Bitboard<L::Slot> = picks.iter().flatten().copied().collect();
     let permanents = run.state().permanents_in(slots);
     let before = counters_on(run, permanents, Some(kind));

@@ -2882,5 +2882,11 @@
     "card": "The Millennium Calendar",
     "scenario": "the 1,000 life is lost though the artifact is no longer there to sacrifice",
     "gap": "XMage's test player stops with \"Can't find ability to activate\" for one of the two activations of the doubling ability, before the ability this scenario is about triggers. With no instant in your hand the script activates it twice, as in the scenario that reaches 1,000 counters, which XMage plays. Forge plays this one and agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Krenko's Buzzcrusher",
+    "scenario": "generated 12: cast from hand with a shield counter",
+    "gap": "XMage asks which nonbasic land to destroy even of a player who controls none. Vellum skips that player, so the exporter has no answer to this extra choice."
   }
 ]

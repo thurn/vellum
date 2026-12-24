@@ -73,6 +73,46 @@ impl Ctx {
         })
     }
 
+    /// "Create a 0/0 colorless Thopter artifact creature token with flying, then put a +1/+1
+    /// counter on it for each card put into your graveyard this way"
+    /// ([`crate::Effect::CreateTokensWithCounters`]).
+    pub(in crate::render) fn create_countered_tokens(
+        &mut self,
+        made: &crate::CounteredTokens,
+    ) -> String {
+        let created = self.create_tokens(
+            made.player,
+            made.token,
+            made.count,
+            crate::effect::Arrival::NONE,
+        );
+        let on = if made.count == Amount::Fixed(1) {
+            "it"
+        } else {
+            "each of them"
+        };
+        let put = if made.player == Players::You {
+            "put"
+        } else {
+            "puts"
+        };
+        let kind = made.kind.name();
+        if made.counters == Amount::ThatMany {
+            let whose = self.possessive(made.player);
+            return format!(
+                "{created}, then {put} {} counter on {on} for each card put into {whose} \
+                 graveyard this way",
+                with_article(kind)
+            );
+        }
+        let counters = self.count_of(
+            made.counters,
+            &format!("{kind} counter"),
+            &format!("{kind} counters"),
+        );
+        format!("{created}, then {put} {counters} on {on}")
+    }
+
     /// [`Ctx::tokens_with_adjectives`], with the power and toughness `size` says in place of
     /// the face's when it has one.
     fn sized_tokens(

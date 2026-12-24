@@ -175,7 +175,7 @@ fn show_answers<L: Layout>(
         | Purpose::RemoveCounterKind
         | Purpose::ChooseKeyword
         | Purpose::Anchor => show_choices(view, t, obs, d),
-        Purpose::ChoosePile => show_piles(view, obs, d),
+        Purpose::ChoosePile | Purpose::ChooseRevealedPile => show_piles(view, obs, d),
         Purpose::Modes => show_modes(view, t, obs, d, holes),
         Purpose::DivideDamage | Purpose::DistributeCounters => show_division(view, obs, d),
         _ => {}
@@ -275,8 +275,9 @@ fn word_selection<L: Layout>(
     }
 }
 
-/// "An opponent chooses one of those piles": the face-down pile, the cards the question is about,
-/// and then the face-up pile, the other cards the controller of the ability looked at. Those lie
+/// "An opponent chooses one of those piles": the first pile, the cards the question is about, which
+/// lie face down where the cards were not all revealed ([`Purpose::ChoosePile`]), and then the
+/// second, the other cards the controller of the ability separated. Those lie
 /// on top of the controller's library until a pile is chosen (see CR 700.3c). Arena labels them
 /// "Pile 1" and "Pile 2" (`QPaMM489gGE 1:01:24`).
 fn show_piles<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &Decision<L>) {
@@ -300,7 +301,7 @@ fn show_piles<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &Dec
             pile(
                 crate::prompt::wording::pile_option(0),
                 view.about.clone(),
-                true,
+                d.prompt.purpose == Purpose::ChoosePile,
             ),
             pile(crate::prompt::wording::pile_option(1), slots(up), false),
         ],

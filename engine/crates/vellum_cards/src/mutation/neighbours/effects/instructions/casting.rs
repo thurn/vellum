@@ -114,6 +114,8 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
     }
     let others: &[Duration] = match duration {
         Duration::EndOfYourNextTurn => &[Duration::EndOfTurn, Duration::UntilYourNextEndStep],
+        // The ability's controller in place of the player permitted, and one turn alone.
+        Duration::EndOfTheirNextTurn => &[Duration::EndOfTurn, Duration::EndOfYourNextTurn],
         // One until another card is exiled also lasts for good, which shows as that card is,
         // or until this turn ends, which shows on the next.
         Duration::UntilAnotherExiledWithThis => &[Duration::Indefinite, Duration::EndOfTurn],

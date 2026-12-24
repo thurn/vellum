@@ -476,7 +476,11 @@ def queue_answer(
     ):
         exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
         exporter.may_choose = None
-    elif kind == "ChooseUpTo" and purpose in ("look", "separate"):
+    elif kind == "ChooseUpTo" and purpose in (
+        "look",
+        "separate",
+        "separate-revealed",
+    ):
         if purpose == "look" and (
             granter := granted_hand_put(exporter.cards, resolving)
         ):

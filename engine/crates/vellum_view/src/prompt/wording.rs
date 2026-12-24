@@ -141,6 +141,8 @@ pub fn search_zone_option(option: u8) -> Msg {
     match option {
         Purpose::SEARCH_LIBRARY => Msg::prompt_search_zone_library(),
         Purpose::SEARCH_GRAVEYARD => Msg::prompt_search_zone_graveyard(),
+        Purpose::SEARCH_HAND_GRAVEYARD => Msg::prompt_search_zone_hand_graveyard(),
+        Purpose::SEARCH_ALL => Msg::prompt_search_zone_all(),
         _ => Msg::prompt_search_zone_both(),
     }
 }
@@ -176,7 +178,7 @@ pub(super) fn counters_or_tokens(purpose: Purpose, most: u16, name: &str) -> Opt
     }
 }
 
-/// What a pile is called, a [`Purpose::ChoosePile`] option: "Pile 1", the face-down pile, or
+/// What a pile is called, a [`Purpose::ChoosePile`] option: "Pile 1", the face-down pile if one is, or
 /// "Pile 2".
 pub fn pile_option(option: u8) -> Msg {
     if option == 0 {

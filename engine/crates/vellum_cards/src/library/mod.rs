@@ -123,6 +123,7 @@ pub mod rooms;
 pub mod rulings;
 pub mod seasons;
 pub mod second_halves;
+mod secrets_and_piles;
 pub mod shared;
 pub mod shields;
 pub mod silent_entries;
@@ -254,6 +255,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     granted_storm::BY_CARD,
     entered_together::BY_CARD,
     entering_ways::BY_CARD,
+    secrets_and_piles::BY_CARD,
     interactions::BY_CARD,
     kept_and_restricted::BY_CARD,
     layer_amounts::BY_CARD,

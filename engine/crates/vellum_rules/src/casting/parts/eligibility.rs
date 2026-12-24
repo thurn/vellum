@@ -115,6 +115,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::Discard
         | CostAction::Exile
         | CostAction::Reveal
+        | CostAction::RevealChoice
         | CostAction::RemoveCounter(_)
         | CostAction::ReturnToHand
         | CostAction::RemoveCounters(..)

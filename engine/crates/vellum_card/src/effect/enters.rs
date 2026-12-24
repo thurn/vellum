@@ -136,6 +136,7 @@ impl Effect {
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }
+            | Effect::Choice(_)
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
@@ -196,6 +197,7 @@ impl Effect {
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
+            | Effect::CreateTokensWithCounters(_)
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
