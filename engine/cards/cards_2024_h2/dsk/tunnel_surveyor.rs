@@ -4,6 +4,7 @@
 //!
 //! When this creature enters, create a 1/1 white Glimmer enchantment creature token.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Tunnel Surveyor

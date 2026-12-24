@@ -5,6 +5,7 @@
 //! Whenever this creature attacks, tap any number of untapped creatures you control. This creature
 //! gets +1/+1 until end of turn for each creature tapped this way.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

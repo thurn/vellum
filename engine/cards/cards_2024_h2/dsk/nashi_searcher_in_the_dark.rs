@@ -7,6 +7,7 @@
 //! of legendary and/or enchantment cards from among them into your hand. If you put no cards into
 //! your hand this way, put a +1/+1 counter on Nashi.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
