@@ -469,6 +469,13 @@ def queue_answer(
     ):
         # XMage's `CraftCost` targets its materials among permanents and graveyard.
         exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+    elif purpose_of(action, p) == "tap-cost" and exporter.cards.unless(
+        resolving, "Tap"
+    ):
+        # "Unless you tap an untapped permanent": XMage asks yes or no before which one.
+        exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
+        if card is not None:
+            exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
     elif action.get("purpose", p.purpose) == "tap-cost":
         xmage_exile.tap_cost(exporter, who, p, card)
     elif action.get("purpose", p.purpose) == "enlist":
@@ -477,13 +484,6 @@ def queue_answer(
         action.get("purpose", p.purpose) == xmage_counters.PURPOSE and card is not None
     ):
         xmage_counters.picked(exporter, who, p, p.object_name(card))
-    elif purpose_of(action, p) == "tap-cost" and exporter.cards.unless(
-        resolving, "Tap"
-    ):
-        # "Unless you tap an untapped permanent": XMage asks yes or no before which one.
-        exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
-        if card is not None:
-            exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
     elif action.get("purpose", p.purpose) == "return-to-hand-cost" and card is not None:
         exporter.emit(return_cost_choice(who, p.object_name(card)))
     elif kind == "Target" and action.get("purpose") == "retarget":
