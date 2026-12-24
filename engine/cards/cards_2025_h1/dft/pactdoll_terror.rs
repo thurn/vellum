@@ -13,5 +13,8 @@ pub static CARD: CardDef = Printed::PactdollTerror
         TriggerEvent::Enters,
         vellum_card::Subject::ThisOr(Filter::All(&[Filter::Types(Types::ARTIFACT), yours()])),
     ))
-    .effect(&drain_each_opponent(1))])
+    .effect(&sequence(&[
+        lose_life(each_opponent(), 1),
+        gain_life(you(), 1),
+    ]))])
     .card();

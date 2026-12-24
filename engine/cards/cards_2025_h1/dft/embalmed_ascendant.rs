@@ -21,7 +21,10 @@ pub static CARD: CardDef = Printed::EmbalmedAscendant
                 TriggerEvent::Dies,
                 vellum_card::Subject::A(creature_you_control()),
             ))
-            .effect(&drain_each_opponent(1)),
+            .effect(&sequence(&[
+                lose_life(each_opponent(), 1),
+                gain_life(you(), 1),
+            ])),
         ),
     ])
     .card()
