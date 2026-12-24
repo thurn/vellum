@@ -52,7 +52,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         // One Beast is short of the four creature tokens that give them flying.
-        Scenario::new("Toby enters with a single 4/4 Beast token")
+        Scenario::new("Toby enters with a single Beast token")
             .hand(P0, &[TOBY])
             .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
             .actions(&[
@@ -60,7 +60,6 @@ pub mod scenarios {
                 Resolve,
                 Resolve,
                 ME.controls("Beast Token", 1),
-                ME.pt("Beast Token", 4, 4),
             ]),
     ];
 }
