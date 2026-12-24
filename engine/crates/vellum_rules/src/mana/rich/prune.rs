@@ -56,7 +56,7 @@ pub(super) fn offers_nothing<L: Layout>(
                 .iter()
                 .all(|act| !act.restricted && !act.consumed && !act.rider && act.total_mana() <= 1)
     });
-    let plain = ([L::Mana::ZERO; KINDS], 0, 0, false, 0, (false, 0));
+    let plain = ([L::Mana::ZERO; KINDS], 0, 0, 0, 0, (false, 0));
     units
         && priced
         && out

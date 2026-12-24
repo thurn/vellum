@@ -7,9 +7,8 @@
 //!
 //! A source whose mana ability makes restricted mana is a class of its own in a payment its
 //! restriction accepts, and in no other ([`super::sources::Sources::of`]). Mana that remembers
-//! in a pool pays only what its restriction accepts. Spent on a spell, its rider becomes a rule
-//! change on that spell, which `vellum_kernel`'s [`State::effect_rules_on`] reads. Everything
-//! here is read only in a game whose cards make such mana ([`Capability::RemembersMana`]).
+//! in a pool pays only what its restriction accepts. Spent on a spell, its rider changes that
+//! spell or triggers an ability ([`rider`]). Everything here is read only in a game whose cards make such mana ([`Capability::RemembersMana`]).
 //!
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
@@ -29,10 +28,10 @@ use vellum_kernel::reference::{Permanent, Spell};
 
 mod reserved;
 use reserved::Spared;
+mod rider;
+mod source;
 
-use crate::state::{
-    Continuous, Derived, Duration, ObjectRef, StackEntry, StackItem, State, Subject, Zone,
-};
+use crate::state::{Derived, ObjectRef, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, FaceFacts, GameTable, is_restricted_grant, is_tap_for_mana};
 
 use super::sources::{allowed, can_tap};
@@ -56,6 +55,10 @@ pub struct Paying<L: Layout = Small> {
     /// game's number: read as the payment starts, while the permanent is on the battlefield.
     /// The game numbers such restrictions first ([`GameTable::restriction`]).
     abilities: u32,
+    /// That object, where a restriction to the sources "of the chosen type" accepts it but for the
+    /// value that each such mana remembers ([`source::has_chosen`]). Only its slot, as every
+    /// payment of every game copies this.
+    source: Option<L::Slot>,
     /// Whether the spell reads the colors of mana spent to cast it (`Amount::ColorsSpent`), so
     /// that plans spending different colors are different choices ([`super::colors`]).
     colors: bool,
@@ -80,6 +83,7 @@ impl<L: Layout> Paying<L> {
         spell: None,
         object: None,
         abilities: 0,
+        source: None,
         colors: false,
         from: None,
         tap_cost: None,
@@ -94,6 +98,7 @@ impl<L: Layout> Paying<L> {
             spell: Some((card, face)),
             object: None,
             abilities: 0,
+            source: None,
             colors: false,
             from: None,
             tap_cost: None,
@@ -297,13 +302,18 @@ impl<L: Layout> Paying<L> {
     )]
     pub(crate) fn accepts(
         &self,
+        s: &State<L>,
         t: &GameTable,
         restriction: RestrictionId,
         chosen_type: u8,
     ) -> bool {
         let Some((card, face)) = self.spell else {
-            return (restriction.index() < 32 && self.abilities & (1 << restriction.index()) != 0)
-                || t.restriction(restriction).also == AlsoPays::Everything;
+            let bit = restriction.index() < 32 && self.abilities & (1 << restriction.index()) != 0;
+            let also = t.restriction(restriction).also;
+            return (bit
+                && (self.source)
+                    .is_none_or(|source| source::has_chosen(s, t, also, source, chosen_type)))
+                || also == AlsoPays::Everything;
         };
         let restriction: &ManaRestriction = t.restriction(restriction);
         // See CR 601.2a: a spell is cast from the zone its card was in before the stack.
@@ -345,6 +355,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
         return Paying::NOTHING;
     };
     let mut abilities = 0u32;
+    let mut source = None;
     for (i, restriction) in t.restrictions().iter().enumerate() {
         // The game numbers the restrictions that pay for abilities first.
         if !restriction.also.pays_abilities() {
@@ -357,7 +368,15 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
             continue;
         };
         let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
-        if (permanent || any_zone) && filter.matches(s, t, slot, you, &Words::NONE) {
+        if !permanent && !any_zone {
+            continue;
+        }
+        if filter.reads_chosen() {
+            if source::may_have_chosen(s, t, *filter, slot, you) {
+                abilities |= 1 << i;
+                source = Some(slot);
+            }
+        } else if filter.matches(s, t, slot, you, &Words::NONE) {
             abilities |= 1 << i;
         }
     }
@@ -365,6 +384,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
         spell: None,
         object: None,
         abilities,
+        source,
         colors: false,
         from: None,
         tap_cost: None,
@@ -508,7 +528,7 @@ fn paying_ability<L: Layout>(
         let accepted = |_: ObjectAbility, a: &vellum_card::Ability| {
             wanted(a)
                 && (a.spend().and_then(|r| t.restriction_id(r)))
-                    .is_some_and(|id| paying.accepts(t, id, chosen_type(s, slot)))
+                    .is_some_and(|id| paying.accepts(s, t, id, chosen_type(s, slot)))
         };
         if let Some(found) = restricted_ability(s, t, player, slot, d, accepted) {
             return Some(found);
@@ -622,11 +642,11 @@ pub(crate) fn accepted_entries<L: Layout>(
     }
     let entries = s.player(player).remembered_mana().iter();
     for (i, mana) in (0u8..).zip(entries) {
-        if paying.accepts(t, mana.restriction, mana.chosen_type)
+        if paying.accepts(s, t, mana.restriction, mana.chosen_type)
             && !out.push_if_room((
                 i,
                 u8::try_from(mana.color.index()).expect("one of six mana kinds"),
-                t.restriction(mana.restriction).rider.is_some(),
+                paying.rides(t, mana.restriction),
             ))
         {
             break;
@@ -670,7 +690,7 @@ pub(super) fn taps_beside_sacrifice<L: Layout>(
             a.produces().includes(color)
                 && paying.is_none_or(|paying| {
                     (a.spend().and_then(|r| t.restriction_id(r)))
-                        .is_some_and(|id| paying.accepts(t, id, chosen_type(s, slot)))
+                        .is_some_and(|id| paying.accepts(s, t, id, chosen_type(s, slot)))
                 })
         })
         .is_some()
@@ -747,8 +767,7 @@ pub(super) fn add_units<L: Layout>(
 }
 
 /// Spends the mana that remembers at `index` in `player`'s pool on what `paying` is for. Its
-/// rider, if it has one, becomes a rule change on the spell, for as long as the spell stays
-/// on the stack (CR 106.6), whose card is the source of the mana.
+/// rider, if it has one, does what it says to the spell ([`rider::ride`]).
 pub(super) fn spend<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -758,13 +777,12 @@ pub(super) fn spend<L: Layout>(
 ) -> Result<ManaColor, Full> {
     let mana = s.spend_remembered_mana(player, index);
     debug_assert!(
-        paying.accepts(t, mana.restriction, mana.chosen_type),
+        paying.accepts(s, t, mana.restriction, mana.chosen_type),
         "mana spent on what its restriction refuses"
     );
-    if let (Some(rider), Some(spell)) = (t.restriction(mana.restriction).rider, paying.object) {
-        let id = t.rule_id(rider).expect("a rider the game numbered");
-        let change = Continuous::Rule(Subject::Object(spell.into()), id);
-        s.start_effect(mana.source, change, Duration::Indefinite)?;
+    let restriction = t.restriction(mana.restriction);
+    if let (Some(rider), Some(spell)) = (restriction.rider, paying.object) {
+        rider::ride(s, t, player, mana.source, spell, restriction, rider)?;
     }
     Ok(mana.color)
 }

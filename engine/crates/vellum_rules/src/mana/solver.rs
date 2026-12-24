@@ -441,7 +441,7 @@ fn offer<L: Layout, const MEMORY: bool, const COLORS: bool>(
 ) -> bool {
     // The sacrifice count fits below the high bit because Large has 1,024 object slots.
     // Use the high bit for the rider so cached outcomes stay two bytes apiece.
-    let rider = u16::from(MEMORY && sources.rides(PlanRef::plain(p))) << 15;
+    let rider = u16::from(MEMORY && sources.rides(PlanRef::plain(p)) > 0) << 15;
     // The colors a plan for a spell that reads them spends go in the five bits below it.
     let colors = if COLORS {
         u16::from(p.colors & colors::COLORS) << 10
@@ -458,6 +458,9 @@ fn offer<L: Layout, const MEMORY: bool, const COLORS: bool>(
             q.left == p.left
                 && cached == outcome
                 && (!MEMORY || q.remembered == p.remembered)
+                && (!MEMORY
+                    || !sources.counts_riders()
+                    || sources.rides(PlanRef::plain(q)) == sources.rides(PlanRef::plain(p)))
                 && (sources.costly.is_none() || same_price(sources, p, q))
         });
     match found {
@@ -605,6 +608,7 @@ pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
         && !sources.has_several()
         && sources.remembered().is_empty()
         && sources.extras.is_empty()
+        && !sources.counts_riders()
     {
         Some(if sources.has_memory() && sources.has_rider() {
             2
@@ -739,7 +743,7 @@ pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
         // restricted mana.
         kept.entries.as_mut_slice().sort_by_key(|p| {
             let p = PlanRef::resolve(p, sequences);
-            let rides = !sources.rides(p);
+            let rides = std::cmp::Reverse(sources.rides(p));
             (
                 sources.sacrificed(p),
                 floating(p.plan),

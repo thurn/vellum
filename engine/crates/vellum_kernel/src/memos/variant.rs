@@ -48,7 +48,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TurnsUpWhenUsed
             | Memo::Damaged | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
-            | Memo::CastFromGraveyard
+            | Memo::CastFromGraveyard(_)
             | Memo::Cast
             | Memo::Solved
             | Memo::Monstrous
@@ -109,6 +109,7 @@ impl<L: Layout> Memo<L> {
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
             | (Memo::TargetedBy(a), Memo::TargetedBy(b)) => a == b,
             (Memo::Resolutions(a, _), Memo::Resolutions(b, _)) => a == b,
+            (Memo::CastFromGraveyard(a), Memo::CastFromGraveyard(b)) => a == b,
             (Memo::AbilityUsedThisTurn(a), Memo::AbilityUsedThisTurn(b))
             | (Memo::AbilityUsedOnce(a), Memo::AbilityUsedOnce(b)) => a == b,
             // Several cards may be spliced onto one spell, two copies of one card among them
@@ -157,7 +158,7 @@ impl<L: Layout> Memo<L> {
             Memo::Marks(marks) => Memo::Marks(marks),
             Memo::CombatBand(band) => Memo::CombatBand(slot(band)),
             Memo::Prepared(copy) => Memo::Prepared(copy.map(slot)),
-            Memo::CastFromGraveyard => Memo::CastFromGraveyard,
+            Memo::CastFromGraveyard(card_type) => Memo::CastFromGraveyard(card_type),
             Memo::Damaged => Memo::Damaged,
             Memo::Resolutions(k, n) => Memo::Resolutions(k, number(n)),
             Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability),

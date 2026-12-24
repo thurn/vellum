@@ -13,7 +13,7 @@ pub use devotion::devotion_symbols;
 pub use hybrid::Hybrid;
 pub use monocolored::Monocolored;
 pub use payment::{HybridCounts, SymbolCount};
-pub use restriction::{AlsoPays, ManaRestriction};
+pub use restriction::{AlsoPays, ManaRestriction, Rider};
 
 use crate::effect::Amount;
 use crate::filter::Filter;

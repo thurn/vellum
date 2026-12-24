@@ -15,6 +15,8 @@
 //! objects makes a way of casting of its own ([`vellum_card::GraveyardGrant`]), so the parts are paid as those
 //! of any other casting option are.
 //!
+//! Another permission is for a land and a spell of each permanent type each turn ([`each_type`]).
+//!
 //! Implements: none. Finds the permissions a static ability gives for casting legality.
 
 use vellum_card::{Castings, CostPart, CounterKind, Face, FaceIx, Governed, Words};
@@ -34,6 +36,9 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 
 use super::steps::top;
+
+mod each_type;
+pub(super) use each_type::{asks, choose, decision, lands, play_land};
 
 /// The permanent whose unused permission lets `player` cast `face` from their graveyard with
 /// `x` as the value of X, if one does: the first such permanent in battlefield order. None
@@ -119,6 +124,14 @@ fn life_in<'a>(parts: impl Iterator<Item = &'a CostPart>) -> u8 {
         .fold(0, u8::saturating_add)
 }
 
+/// Whether a permanent's permission for each turn lets `player` cast `face` from their graveyard
+/// with `x` as the value of X: one for a spell ([`permitter`]), or one for a spell of each
+/// permanent type ([`each_type::open_types`]).
+fn by_permanent<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face, x: u8) -> bool {
+    permitter(s, t, player, face, x).is_some()
+        || !each_type::open_types(s, t, player, face).is_empty()
+}
+
 /// Whether some permission of a permanent, used up or not by other casts, lets `player` cast
 /// `face` from their graveyard with `x` as the value of X, whatever it costs.
 pub(super) fn allows<L: Layout>(
@@ -128,7 +141,7 @@ pub(super) fn allows<L: Layout>(
     face: &Face,
     x: u8,
 ) -> bool {
-    permitter(s, t, player, face, x).is_some()
+    by_permanent(s, t, player, face, x)
         || rule(s, t, player, face, x).is_some()
         || (t.keyed_grants().graveyard())
             .is_some_and(|grant| rule_change::accepts(grant.spells, face, x.into()))
@@ -137,7 +150,7 @@ pub(super) fn allows<L: Layout>(
 
 /// The rule change that casting `face` from `player`'s graveyard relies on, if one does: one that
 /// asks for no life, or one that asks for some where no permanent's permission for each turn
-/// ([`permitter`]) accepts the spell. The player would choose which permission they use (see
+/// ([`by_permanent`]) accepts the spell. The player would choose which permission they use (see
 /// [CR 601.3]), and this takes the one that costs the least.
 ///
 /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
@@ -149,7 +162,7 @@ pub(super) fn relied_on<L: Layout>(
     x: u8,
 ) -> Option<(RuleId, u8)> {
     rule(s, t, player, face, x)
-        .filter(|&(_, life)| life == 0 || permitter(s, t, player, face, x).is_none())
+        .filter(|&(_, life)| life == 0 || !by_permanent(s, t, player, face, x))
 }
 
 /// Whether a permission of a permanent lets `player` cast `face` of the card in `slot` from
@@ -172,7 +185,7 @@ pub(super) fn permits<L: Layout>(
     x: u8,
 ) -> bool {
     let Some((_, asked)) = relied_on(s, t, player, face, x) else {
-        return permitter(s, t, player, face, x).is_some();
+        return by_permanent(s, t, player, face, x);
     };
     asked == 0 || {
         let parts = life_in(face.cost_parts(costs, t.keyed_grants()));
@@ -272,7 +285,7 @@ pub(super) fn still_permits<L: Layout>(
     };
     let face = t.def(card).face(face);
     s.cast_from_graveyard_by(object).map_or_else(
-        || permitter(s, t, player, face, x).is_some(),
+        || s.graveyard_type_of(object).is_some() || by_permanent(s, t, player, face, x),
         |id| accepts(t, id, face, x),
     )
 }
@@ -349,7 +362,9 @@ pub(super) fn sources<L: Layout>(
                 && s.abilities(t, slot)
                     .any(|(_, ability)| ability.graveyard_cast().is_some())
         });
-    if any_unused || !rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard).is_empty()
+    if any_unused
+        || each_type::any_open(s, t, player)
+        || !rule_change::permissions(s, t, player, RuleKind::CastFromGraveyard).is_empty()
     {
         s.zone(crate::state::ZoneKey::Of(player, Zone::Graveyard))
     } else {
@@ -389,6 +404,9 @@ pub(super) fn use_permission<L: Layout>(
         return Ok(());
     }
     let face = t.def(card).face(face);
+    if let Some(card_type) = s.graveyard_type_of(object) {
+        return each_type::use_type(s, t, player, card_type);
+    }
     if let Some(permitter) = permitter(s, t, player, face, x) {
         // The permission did what it says: a spell was cast for it.
         #[cfg(debug_assertions)]
@@ -398,7 +416,10 @@ pub(super) fn use_permission<L: Layout>(
         {
             crate::coverage::hit(ability);
         }
-        s.remember(permitter, Memo::CastFromGraveyard)?;
+        s.remember(permitter, Memo::CastFromGraveyard(None))?;
+    } else if let Some(card_type) = each_type::first_open(s, t, player, face) {
+        // An X too large for the permission the cast began under is one of its type.
+        return each_type::use_type(s, t, player, card_type);
     }
     Ok(())
 }

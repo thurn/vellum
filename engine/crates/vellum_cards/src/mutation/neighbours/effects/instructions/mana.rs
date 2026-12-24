@@ -3,7 +3,7 @@
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AlsoPays, Amount, BasicLandTypes, Behavior, ColorChooser, Colors, Effect, Face,
-    ManaColor, ManaRestriction, ManaSet, OneColorTerms, Players, RuleChange, Term, ZoneSet,
+    ManaColor, ManaRestriction, ManaSet, OneColorTerms, Players, Rider, RuleChange, Term, ZoneSet,
 };
 use vellum_kernel::table::is_simple;
 
@@ -253,7 +253,8 @@ fn spend_and_control(ability: &Ability, valid: &Placed, out: &mut Neighbours<Abi
 }
 
 /// Neighbours of what some mana may be spent on: its cast filter, the zones a spell is cast from,
-/// any filter on the sources of abilities it pays for, and any rider's players.
+/// any filter on the sources of abilities it pays for, its rider dropped, and the players of a
+/// rider that changes a rule.
 fn restrictions(
     restriction: &'static ManaRestriction,
     accepts: &dyn Fn(&'static ManaRestriction) -> bool,
@@ -313,10 +314,19 @@ fn restrictions(
             out.push((format!("spend abilities {name}"), with_sources(f)));
         }
     }
-    if let Some(rider) = restriction.rider {
+    if restriction.rider.is_some() {
+        let next = leak(ManaRestriction {
+            rider: None,
+            ..*restriction
+        });
+        if accepts(next) {
+            out.push(("spend with no rider".to_owned(), next));
+        }
+    }
+    if let Some(Rider::Rule(rider)) = restriction.rider {
         let with_rider = |players| {
             leak(ManaRestriction {
-                rider: Some(leak(RuleChange { players, ..*rider })),
+                rider: Some(Rider::Rule(leak(RuleChange { players, ..*rider }))),
                 ..*restriction
             })
         };

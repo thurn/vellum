@@ -81,6 +81,7 @@ impl Ability {
             | OfKind::Exert(_)
             | OfKind::Firebending
             | OfKind::CastFromGraveyard(_)
+            | OfKind::PlayFromGraveyardEachType
             | OfKind::BandsWithOther(_)
             | OfKind::SpecialAction
             | OfKind::Splice(_)

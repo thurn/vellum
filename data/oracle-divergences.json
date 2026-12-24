@@ -1433,5 +1433,12 @@
     "scenario": "Lamplight Phoenix asks nothing when the other cards can't reach 4",
     "cr": "CR 701.59b (https://yawgatog.com/resources/magic-rules/#R70159b): \"If a player is given the choice to collect evidence but is unable to exile cards with total mana value N or greater from their graveyard (usually because there aren't enough cards to do so) they can't choose to collect evidence.\"",
     "reason": "Forge counts the Phoenix toward its own evidence, but it is exiled by the instruction before the evidence, so the other cards can't reach 4."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Secluded Courtyard",
+    "scenario": "The Courtyard's mana activates no ability of a creature of another type",
+    "cr": "CR 106.6 (https://yawgatog.com/resources/magic-rules/#R1066): \"Some spells or abilities that produce mana restrict how that mana can be spent, have an additional effect that affects the spell or ability that mana is spent on, or create a delayed triggered ability (see rule 603.7a) that triggers when that mana is spent.\"",
+    "reason": "XMage offers Shivan Dragon's ability with only Secluded Courtyard's mana, whose chosen type is Elf, to pay for it."
   }
 ]

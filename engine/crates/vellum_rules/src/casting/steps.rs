@@ -120,10 +120,10 @@ pub(crate) fn begin_cast<L: Layout>(
         None
     };
     // A permanent that lets the cards it exiled be cast says so of the card while it is in
-    // exile, so what it says of paying for the spell is read now and started on the spell.
-    let any_type = resolving.is_none()
-        && permission.is_none()
-        && super::exiled::permission(s, t, player, slot).is_some_and(|p| p.any_mana);
+    // exile, so what it says of paying for the spell is read now and started on the spell. A rule
+    // change about such spells applies whatever permission lets this one be cast.
+    let standing = resolving.is_none() && permission.is_none();
+    let any_type = super::exiled::begins_any_type(s, t, player, slot, face, standing);
     // The rule change that lets a player cast the top card of their library for life is about
     // the card there, so what it asks is noted before the card moves (see CR 601.2a).
     let for_life =
@@ -203,12 +203,29 @@ pub(crate) fn begin_cast<L: Layout>(
         ..Casting::new(player, kind, announcing(s, t, free))
     }
     .with_graveyard_permission(from_graveyard_permission);
-    if t.can(Capability::CastResolutionTriggers) && super::gift::asks(s, t) {
-        c.step = CastStep::Gift;
+    if from_graveyard_permission && graveyard::asks(s, t, player)? {
+        c.step = CastStep::GraveyardType;
     } else {
-        splice_or_announce(s, t, &mut c)?;
+        begin_announcing(s, t, &mut c)?;
     }
     advance(s, t, sink, c)
+}
+
+/// Turns to the first thing the spell's caster announces, once it is settled what lets them cast
+/// it: `c` is at the first step of announcing the spell ([`announcing`]), and a gift's opponent is
+/// chosen before that.
+#[inline]
+pub(super) fn begin_announcing<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &mut Casting<L>,
+) -> Result<(), Full> {
+    if t.can(Capability::CastResolutionTriggers) && super::gift::asks(s, t) {
+        c.step = CastStep::Gift;
+        Ok(())
+    } else {
+        splice_or_announce(s, t, c)
+    }
 }
 
 /// Goes on from the choice of a gift's opponent, if there was one: `c` is at the first step of
@@ -265,6 +282,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::Modes(_)
         | CastStep::Divide { .. }
         | CastStep::Splice
+        | CastStep::GraveyardType
         | CastStep::Reduced
         | CastStep::CostChoice
         | CastStep::Gift => Ok(()),
@@ -325,6 +343,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::Objects(_)
             | CastStep::Outlet { .. }
             | CastStep::Splice
+            | CastStep::GraveyardType
             | CastStep::Reduced
             | CastStep::CostChoice
             | CastStep::Gift => {

@@ -20,7 +20,7 @@ static CREATURE_OF_THE_CHOSEN_TYPE: ManaRestriction = ManaRestriction {
     cast: Filter::All(&[creature(), Filter::Chosen(ChosenKind::CreatureType)]),
     from: ZoneSet::ALL,
     also: AlsoPays::Nothing,
-    rider: Some(&CANT_BE_COUNTERED),
+    rider: Some(Rider::Rule(&CANT_BE_COUNTERED)),
 };
 
 /// The colored mana can pay a qualifying spell's kicker or other additional cost. Spending

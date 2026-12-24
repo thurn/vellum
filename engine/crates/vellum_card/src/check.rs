@@ -121,7 +121,7 @@ impl CardDef {
             );
             let grants = both(
                 check_abilities(face, face.grants, true),
-                check_excepts(face),
+                both(check_excepts(face), check_granted_riders(face.grants)),
             );
             let rules = both(casting::conditions(face, has_source), flanking::face(face));
             let keywords = both(
@@ -187,17 +187,72 @@ const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -
         // Exert, and a permanent that enters as a copy, name their linked "when you do"
         // ability by index, a reflexive one of the face.
         if let Some(linked) = abilities[i].when_you_do()
-            && !(linked.index() < abilities.len()
-                && matches!(
-                    abilities[linked.index()].trigger(),
-                    Some(t) if t.delayed && matches!(t.event, crate::TriggerEvent::Reflexive)
-                ))
+            && !is_reflexive(abilities, linked)
+        {
+            return Err(Malformed::Delayed);
+        }
+        // Mana that triggers an ability as it is spent names it by index too.
+        if let Some(restriction) = abilities[i].spend()
+            && let Some(crate::Rider::Triggers { ability, .. }) = restriction.rider
+            && !is_reflexive(abilities, ability)
+        {
+            return Err(Malformed::Delayed);
+        }
+        if let Some(restriction) = abilities[i].spend()
+            && let Some(sources) = restriction.also.ability_sources()
+            && !source_reads_chosen_directly(*sources)
+        {
+            return Err(Malformed::ChosenSource);
+        }
+        i += 1;
+    }
+    Ok(())
+}
+
+/// Whether a filter on the sources of the abilities some mana pays for reads no chosen value but
+/// as a part of a [`crate::Filter::All`] itself: a payment asks the other parts once, of the
+/// source, and the chosen value of each mana it would spend.
+const fn source_reads_chosen_directly(filter: crate::Filter) -> bool {
+    if !filter.reads_chosen() {
+        return true;
+    }
+    let crate::Filter::All(parts) = filter else {
+        return false;
+    };
+    let mut i = 0;
+    while i < parts.len() {
+        if !matches!(parts[i], crate::Filter::Chosen(_)) && parts[i].reads_chosen() {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Whether no ability of `grants` makes mana that triggers an ability as it is spent
+/// ([`crate::Rider::Triggers`]): that names one of the abilities of the card whose permanent
+/// makes the mana, which is another card's for a granted ability.
+const fn check_granted_riders(grants: &[Ability]) -> Checked {
+    let mut i = 0;
+    while i < grants.len() {
+        if let Some(restriction) = grants[i].spend()
+            && matches!(restriction.rider, Some(crate::Rider::Triggers { .. }))
         {
             return Err(Malformed::Delayed);
         }
         i += 1;
     }
     Ok(())
+}
+
+/// Whether the ability at `ix` of `abilities` is one written with [`crate::Trigger::REFLEXIVE`],
+/// which triggers only as another of them says.
+const fn is_reflexive(abilities: &[Ability], ix: crate::AbilityIx) -> bool {
+    ix.index() < abilities.len()
+        && matches!(
+            abilities[ix.index()].trigger(),
+            Some(t) if t.delayed && matches!(t.event, crate::TriggerEvent::Reflexive)
+        )
 }
 
 /// Checks every own ability on every face of `emblem` with no source object: an emblem sits

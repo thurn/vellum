@@ -1,8 +1,9 @@
 //! What the mana a mana ability makes may be spent on ([`ManaRestriction`]).
 
-use crate::continuous::RuleChange;
+use crate::continuous::{Duration, Modification, RuleChange};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
+use crate::index::AbilityIx;
 
 /// What the mana a mana ability makes may be spent on, and what it does to the spell it pays
 /// for ([CR 106.6]): "Some spells or abilities that produce mana restrict how that mana can be
@@ -30,9 +31,47 @@ pub struct ManaRestriction {
     pub from: ZoneSet,
     /// What else it may pay for, besides casting the spells `cast` accepts.
     pub also: AlsoPays,
-    /// What it does to the spell it is spent on: a rule change on that spell, for as long as
-    /// the spell is on the stack.
-    pub rider: Option<&'static RuleChange>,
+    /// What it does to the spell it is spent on, or to nothing of an ability or another cost.
+    pub rider: Option<Rider>,
+}
+
+/// What mana does to the spell it is spent on ([CR 106.6]): "Some spells or abilities that
+/// produce mana restrict how that mana can be spent, have an additional effect that affects the
+/// spell or ability that mana is spent on, or create a delayed triggered ability (see rule
+/// 603.7a) that triggers when that mana is spent." Each mana spent does it once ([CR 106.6a]):
+/// "If the spell or ability creates a continuous effect or replacement effect if the mana is
+/// spent, a separate effect is created once for each mana produced."
+///
+/// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+/// [CR 106.6a]: https://yawgatog.com/resources/magic-rules/#R1066a
+#[derive(Clone, Copy, Debug)]
+pub enum Rider {
+    /// A rule change on that spell, for as long as it is on the stack: "and that spell can't be
+    /// countered" (Cavern of Souls).
+    Rule(&'static RuleChange),
+    /// A continuous effect on that spell and on the permanent it becomes, if `spells` accepts the
+    /// spell as the mana is spent: "If that mana is spent on a Dragon creature spell, it gains
+    /// haste until end of turn." (Carnelian Orb of Dragonkind).
+    Gains {
+        spells: Filter,
+        modifications: &'static [Modification],
+        duration: Duration,
+    },
+    /// The face's own ability `ability`, written with [`crate::Trigger::REFLEXIVE`], triggers on
+    /// that spell if `spells` accepts it: "When that mana is spent to cast a red instant or
+    /// sorcery spell, copy that spell and you may choose new targets for the copy."
+    /// (Pyromancer's Goggles). The ability finds the spell as [`crate::Objects::TriggeredOn`].
+    Triggers { spells: Filter, ability: AbilityIx },
+}
+
+impl Rider {
+    /// The spells it does something to, for a rider that names them.
+    pub const fn spells(self) -> Option<Filter> {
+        match self {
+            Rider::Rule(_) => None,
+            Rider::Gains { spells, .. } | Rider::Triggers { spells, .. } => Some(spells),
+        }
+    }
 }
 
 /// What mana under a [`ManaRestriction`] may pay for besides casting the spells its `cast`

@@ -285,7 +285,7 @@ fn target_outcome<L: Layout>(
     let mut spare_total = 0usize;
     if paying.reads_restrictions(t) {
         for mana in after.player(player).remembered_mana() {
-            if paying.accepts(t, mana.restriction, mana.chosen_type) {
+            if paying.accepts(after, t, mana.restriction, mana.chosen_type) {
                 if spare_total >= UNITS - pool_total {
                     return TargetOutcome::OutOfBounds;
                 }
@@ -348,7 +348,7 @@ fn spare_units<L: Layout>(
     let mut spare = Vec::new();
     if paying.reads_restrictions(t) {
         for mana in s.player(player).remembered_mana() {
-            if paying.accepts(t, mana.restriction, mana.chosen_type) {
+            if paying.accepts(s, t, mana.restriction, mana.chosen_type) {
                 if spare.len() >= UNITS {
                     return None;
                 }

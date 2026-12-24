@@ -552,6 +552,7 @@ impl<L: Layout> State<L> {
             | CastStep::Plan
             | CastStep::Objects(_)
             | CastStep::Splice
+            | CastStep::GraveyardType
             | CastStep::Reduced
             | CastStep::CostChoice
             | CastStep::Gift => None,

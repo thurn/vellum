@@ -114,7 +114,18 @@ impl<L: Layout> State<L> {
     /// one AND.
     #[inline]
     pub fn cast_from_graveyard_this_turn(&self, slot: L::Slot) -> bool {
-        (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::CastFromGraveyard)
+        (self.memos).has(Kinds::USED_THIS_TURN, slot, Memo::CastFromGraveyard(None))
+    }
+
+    /// Whether the permanent in `slot` has used its permission to play a card of the card type
+    /// numbered `card_type` from a graveyard this turn ([`Memo::CastFromGraveyard`]).
+    #[inline]
+    pub fn graveyard_type_used(&self, slot: L::Slot, card_type: u8) -> bool {
+        self.memos.has(
+            Kinds::USED_THIS_TURN,
+            slot,
+            Memo::CastFromGraveyard(Some(card_type)),
+        )
     }
 
     /// Whether this ability of the permanent has been used this turn.
@@ -459,7 +470,7 @@ impl<L: Layout> State<L> {
             let done = self.memos.end(|e| {
                 !matches!(
                     e.memo,
-                    Memo::CastFromGraveyard
+                    Memo::CastFromGraveyard(_)
                         | Memo::Damaged
                         | Memo::Resolutions(..)
                         | Memo::AbilityUsedThisTurn(_)

@@ -560,7 +560,7 @@ fn spendable<L: Layout>(
     let chosen_type = crate::mana::chosen_type(s, slot);
     paying.reads_restrictions(t)
         && t.restriction_id(restriction)
-            .is_some_and(|id| paying.accepts(t, id, chosen_type))
+            .is_some_and(|id| paying.accepts(s, t, id, chosen_type))
 }
 
 /// Whether `player` meets a mana ability's "Activate only if you control" and "Activate only

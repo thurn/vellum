@@ -218,6 +218,12 @@ impl RuleKind {
             (Governed::CastExiledWithThis { .. }, When::AsUsual) => {
                 for_controller(RuleKind::CastExiledWithThis)
             }
+            (Governed::PlayFromExile { cards, .. }, When::AsUsual) => {
+                if !of_a_permanent(cards) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::PlayFromExile)
+            }
             (Governed::BlockAnyNumber(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
             }
@@ -375,6 +381,12 @@ impl RuleKind {
             (Governed::SpendAsAnyColor(_), When::AsUsual) => {
                 for_controller(RuleKind::SpendAsAnyColor)
             }
+            (Governed::SpendAnyTypeToCast(spells), When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::SpendAnyTypeToCast)
+            }
             (Governed::MaximumHandSize(_), When::AsUsual) => for_players(RuleKind::MaximumHandSize),
             (Governed::ExtraLandPlays(n), When::AsUsual) if n > 0 => {
                 for_players(RuleKind::ExtraLandPlays)
@@ -438,6 +450,8 @@ impl RuleKind {
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromGraveyard { .. }
                 | Governed::SpendAsAnyColor(_)
+                | Governed::SpendAnyTypeToCast(_)
+                | Governed::PlayFromExile { .. }
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
                 | Governed::BeSacrificed(_)

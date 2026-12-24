@@ -133,7 +133,7 @@ impl<L: Layout> State<L> {
                 | Memo::Resolutions(..)
                 | Memo::AbilityUsedThisTurn(_)
                 | Memo::AbilityTriggered { .. }
-                | Memo::CastFromGraveyard
+                | Memo::CastFromGraveyard(_)
                 | Memo::ManaSpent(_)
                 | Memo::ColorSpent(_, _)
                 | Memo::ControlledBy(_)

@@ -12,8 +12,8 @@ use super::super::replicate;
 use super::super::spent;
 use super::super::targets::{target_candidates, target_options};
 use super::{
-    advance, after_mana, announcing, pay_total, settle_optional_payment, splice_or_announce,
-    target_spec, top,
+    advance, after_mana, announcing, begin_announcing, pay_total, settle_optional_payment,
+    splice_or_announce, target_spec, top,
 };
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
@@ -75,6 +75,7 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Phyrexian => phyrexian::decision(s, t, c)?,
         CastStep::Replicate { most } => replicate::decision(t, top(s), c.player, most)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
+        CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
         CastStep::Reduced if c.kind == CastKind::Activation => {
             super::super::x_from_cost::decision(s, t, c)
         }
@@ -173,6 +174,11 @@ pub(crate) fn perform<L: Layout>(
             };
             c.replicates = count;
             c.step = super::super::modal::first(s, t, top(s));
+        }
+        CastStep::GraveyardType => {
+            super::super::graveyard::choose(s, num("a card type"))?;
+            c.step = announcing(s, t, c.free());
+            begin_announcing(s, t, &mut c)?;
         }
         // One card spliced at a time, until none is left to splice or the player is done.
         CastStep::Splice => {

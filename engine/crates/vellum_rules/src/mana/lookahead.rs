@@ -420,7 +420,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         }
     }
     // The cards a permanent exiled and lets the player cast, but not one it asks life for.
-    ahead = crate::casting::castable_from_exile(s, t, player).fold(ahead, |mut ahead, slot| {
+    ahead = crate::casting::spells_in_exile(s, t, player).fold(ahead, |mut ahead, slot| {
         if crate::casting::life_cost_for_mana(s, t, player, slot, crate::card::FaceIx::FRONT)
             .is_some()
         {

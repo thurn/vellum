@@ -1,11 +1,14 @@
 //! What a mana ability's mana may be spent on ([`ManaRestriction`]).
 
 use super::super::Ctx;
+use super::super::abilities::sentences;
 use super::super::filters::Kind;
-use crate::continuous::{Governed, RuleChange, When};
+use super::super::words::duration_suffix;
+use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
+use crate::effect::{Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
-use crate::{AlsoPays, ManaRestriction};
+use crate::{AbilityIx, AlsoPays, Behavior, ManaRestriction, Rider};
 
 impl Ctx {
     /// "Spend this mana only to cast a creature spell of the chosen type, and that spell
@@ -17,6 +20,85 @@ impl Ctx {
         &mut self,
         restriction: &'static ManaRestriction,
     ) -> String {
+        let named = match restriction.rider {
+            Some(Rider::Gains {
+                spells,
+                modifications,
+                duration,
+            }) => Some(self.gained_as_spent(spells, modifications, duration)),
+            Some(Rider::Triggers { ability, .. }) => Some(self.triggered_as_spent(ability)),
+            Some(Rider::Rule(_)) | None => None,
+        };
+        // Mana that pays for anything says only what it does to the spells its rider names.
+        if restriction.also == AlsoPays::Everything
+            && restriction.cast == Filter::Any
+            && let Some(rider) = named
+        {
+            return rider;
+        }
+        let only = self.spend_only_on(restriction);
+        match named {
+            Some(rider) => format!("{only} {rider}"),
+            None => only,
+        }
+    }
+
+    /// "If that mana is spent on a Dragon creature spell, it gains haste until end of turn."
+    fn gained_as_spent(
+        &mut self,
+        spells: Filter,
+        modifications: &'static [Modification],
+        duration: Duration,
+    ) -> String {
+        let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
+        self.it_next.set(true);
+        let change = self.modify(Objects::This, modifications);
+        self.it_next.set(false);
+        let lasts = duration_suffix(duration, &self.this);
+        format!("If that mana is spent on {spell}, {change}{lasts}.")
+    }
+
+    /// "When that mana is spent to cast a red instant or sorcery spell, copy that spell and you
+    /// may choose new targets for the copy."
+    fn triggered_as_spent(&mut self, ability: AbilityIx) -> String {
+        let Some(ability) = self
+            .face
+            .and_then(|face| face.abilities.get(ability.index()))
+        else {
+            return "[an ability of no face]".to_owned();
+        };
+        let mut clauses = self.delayed(ability);
+        if let Behavior::Data(Effect::CopySpell {
+            new_targets: true, ..
+        }) = ability.body()
+            && let [copy, targets] = clauses.as_slice()
+        {
+            clauses = vec![format!("{copy} and {targets}")];
+        }
+        sentences(&clauses)
+    }
+
+    /// The spells whose casting triggers the ability being written as this face's mana is spent
+    /// on them ([`Rider::Triggers`]), if mana of the face does.
+    pub(in crate::render) fn triggering_mana(&self) -> Option<Filter> {
+        let (face, trigger) = (self.face?, self.trigger?);
+        face.abilities.iter().find_map(|mana| {
+            let Some(Rider::Triggers { spells, ability }) = mana.spend()?.rider else {
+                return None;
+            };
+            let named = face.abilities.get(ability.index())?.trigger()?;
+            std::ptr::eq(named, trigger).then_some(spells)
+        })
+    }
+
+    /// "when that mana is spent to cast a red instant or sorcery spell"
+    pub(in crate::render) fn mana_spent_on(&mut self, spells: Filter) -> String {
+        let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
+        format!("when that mana is spent to cast {spell}")
+    }
+
+    /// [`Ctx::spend_only`] less a rider that names the spells it is about.
+    fn spend_only_on(&mut self, restriction: &'static ManaRestriction) -> String {
         if restriction.also == AlsoPays::Everything {
             let spell = self
                 .noun(Filter::Not(&restriction.cast), Kind::Spell)
@@ -27,13 +109,13 @@ impl Ctx {
             .noun(restriction.cast, Kind::Spell)
             .indefinite(Kind::Spell);
         let rider = match restriction.rider {
-            Some(&RuleChange {
+            Some(Rider::Rule(&RuleChange {
                 what: Governed::Counter(_),
                 when: When::Never,
                 ..
-            }) => ", and that spell can't be countered",
-            Some(_) => ", and that spell is changed",
-            None => "",
+            })) => ", and that spell can't be countered",
+            Some(Rider::Rule(_)) => ", and that spell is changed",
+            Some(Rider::Gains { .. } | Rider::Triggers { .. }) | None => "",
         };
         if let AlsoPays::AbilitiesOf(&abilities) = restriction.also {
             // "Spend this mana only to cast colorless Eldrazi spells or activate abilities of

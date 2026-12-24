@@ -160,6 +160,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
         | Governed::SpendAsAnyColor(_)
+        | Governed::SpendAnyTypeToCast(_)
+        | Governed::PlayFromExile { .. }
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)

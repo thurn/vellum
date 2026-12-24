@@ -68,6 +68,10 @@ pub enum CastStep<L: Layout = Small> {
     /// before the total is determined. Also choosing the permanent whose sacrifice settles the X
     /// of an activated ability ([`vellum_card::Ability::x_from_cost`]), before its targets.
     Reduced,
+    /// Choosing which card type the spell is cast from a graveyard as, where a permission for one
+    /// of each permanent type ([`vellum_card::Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]) leaves
+    /// several of its types open: before anything else is announced.
+    GraveyardType,
     /// Choosing which alternative of a choice of costs to pay, as "blight 2 or pay {1}"
     /// offers, before the total cost is determined (see CR 601.2b and see CR 601.2f), in a game
     /// whose cards have one.

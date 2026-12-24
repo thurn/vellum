@@ -232,7 +232,7 @@ impl Ctx {
 
     /// A delayed triggered ability made in the middle of an effect: "at the beginning of the
     /// next end step, untap up to two lands" (CR 603.7a).
-    fn delayed(&mut self, ability: &'static crate::Ability) -> Vec<String> {
+    pub(super) fn delayed(&mut self, ability: &'static crate::Ability) -> Vec<String> {
         let saved = (
             self.targets,
             std::mem::take(&mut self.mentioned),

@@ -741,6 +741,24 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .into_iter()
             .map(|(name, f)| (name, G::EnteringCausesNoTriggers(f)))
             .collect(),
+        G::SpendAnyTypeToCast(filter) => filters(filter)
+            .into_iter()
+            .map(|(name, f)| (name, G::SpendAnyTypeToCast(f)))
+            .collect(),
+        G::PlayFromExile { cards, any_mana } => {
+            let mut out: Neighbours<Governed> = filters(cards)
+                .into_iter()
+                .map(|(name, cards)| (name, G::PlayFromExile { cards, any_mana }))
+                .collect();
+            if any_mana {
+                let any_mana = false;
+                out.push((
+                    "its own colors of mana".to_owned(),
+                    G::PlayFromExile { cards, any_mana },
+                ));
+            }
+            out
+        }
         // A number of extra land plays of none is refused by the card table.
         G::ExtraLandPlays(n) => costs::unsigned(n)
             .filter(|&n| n > 0)

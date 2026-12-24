@@ -95,6 +95,10 @@ impl Ctx {
     /// What the trigger event was about: "that card", "that spell", "that creature"
     /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
     pub(super) fn triggered_on(&self) -> String {
+        // "When that mana is spent to cast a red instant or sorcery spell, copy that spell".
+        if self.triggering_mana().is_some() {
+            return "that spell".to_owned();
+        }
         let said = self.triggered_noun();
         if said == "that creature" && self.triggered_on_is_it() {
             return "it".to_owned();

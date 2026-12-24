@@ -1468,8 +1468,17 @@ public final class VellumForgeHarness {
             boolean withoutManaCost = "WithoutManaCost".equals(cost);
             SpellAbility chosen = null;
             SpellAbility plain = null;
+            // A permission for a spell of each permanent type is one permission for each type in
+            // Forge, which its text names, where Vellum asks for the type once the cast begins
+            // (its purpose "card-type").
+            JsonObject type = card.isInZone(ZoneType.Graveyard) ? takeFollowingFor(player, "card-type") : null;
             for (SpellAbility sa : card.getAllPossibleAbilities(player, true)) {
                 String mode = spellMode(sa);
+                String asType = sa.getMayPlayOption() == null ? null
+                        : sa.getMayPlayOption().getAbility().getParam("MayPlayText");
+                if (type != null && !type.get("name").getAsString().equals(asType)) {
+                    continue;
+                }
                 if (!matchesSpell(sa, step) || card.getOwner() != player && !sa.canPlay()) {
                     continue;
                 }
@@ -2541,14 +2550,23 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * The mana of `color` in `player`'s pool that may be spent on anything. Vellum keeps
-         * mana whose spending is restricted (CR 106.6) apart, and its asserts leave it out.
+         * Whether the mana that `part` makes remembers what it may be spent on, or what it does to
+         * the spell it is spent on (CR 106.6): a keyword it gives, or an ability it triggers.
+         */
+        static boolean remembers(forge.game.spellability.AbilityManaPart part) {
+            return !part.getManaRestrictions().isEmpty() || part.getKeywords() != null
+                    || part.getTriggersWhenSpent();
+        }
+
+        /**
+         * The mana of `color` in `player`'s pool that remembers nothing. Vellum keeps the mana
+         * that does (CR 106.6) apart, and its asserts leave it out.
          */
         int unrestrictedMana(Player player, byte color) {
             int amount = 0;
             for (Mana mana : player.getManaPool()) {
                 if (mana.getColor() == color && (mana.getManaAbility() == null
-                        || mana.getManaAbility().getManaRestrictions().isEmpty())) {
+                        || !remembers(mana.getManaAbility()))) {
                     amount++;
                 }
             }
@@ -3337,7 +3355,7 @@ public final class VellumForgeHarness {
                             || !ability.getParamOrDefault("Amount", "1").equals(made.has("amount") ? made.get("amount").getAsString() : "1"))) {
                         continue;
                     }
-                    boolean kind = part.getManaRestrictions().isEmpty() != restricted;
+                    boolean kind = Run.remembers(part) == restricted;
                     // An ability that makes two of a color offers it as "U U".
                     boolean ofColor = java.util.Arrays.stream(option.getValue().split(" "))
                             .allMatch(color::equals);

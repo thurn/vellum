@@ -84,7 +84,8 @@ fn reference_units<L: Layout>(
         }
     }
     for mana in s.player(player).remembered_mana() {
-        if paying.reads_restrictions(t) && paying.accepts(t, mana.restriction, mana.chosen_type) {
+        if paying.reads_restrictions(t) && paying.accepts(s, t, mana.restriction, mana.chosen_type)
+        {
             units
                 .push(crate::card::ManaSet::one(mana.color).colors)
                 .ok()?;

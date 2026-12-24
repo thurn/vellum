@@ -181,6 +181,7 @@ impl<L: Layout> Relayout for Pending<L> {
                     CastStep::Target { left } => CastStep::Target { left },
                     CastStep::Plan => CastStep::Plan,
                     CastStep::Splice => CastStep::Splice,
+                    CastStep::GraveyardType => CastStep::GraveyardType,
                     CastStep::Reduced => CastStep::Reduced,
                     CastStep::CostChoice => CastStep::CostChoice,
                     CastStep::Gift => CastStep::Gift,

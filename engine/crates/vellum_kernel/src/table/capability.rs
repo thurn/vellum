@@ -629,11 +629,12 @@ vellum_card::bit_kinds! {
         /// decision reads the face's condition before it holds the spell to sorcery timing.
         FlashConditions = 147,
         /// A permanent lets its controller cast the cards it exiled
-        /// ([`vellum_card::Governed::CastExiledWithThis`]), so the priority decision looks for
+        /// ([`vellum_card::Governed::CastExiledWithThis`]) or play some exiled cards
+        /// ([`vellum_card::Governed::PlayFromExile`]), so the priority decision looks for
         /// those cards, and a cast from exile reads the permission's terms.
         CastsExiled = 148,
-        /// A permission lets mana of any type be spent to cast a card, so the cost of a cast under
-        /// a permission is checked for it.
+        /// A permission lets mana of any type be spent to cast a card, or a rule change does for
+        /// some spells, so the cost of a cast is checked for it.
         AnyTypeMana = 149,
         /// A permission lasts until its source exiles another card
         /// ([`crate::state::Duration::UntilAnotherExiled`]), so a card's exile ends it.

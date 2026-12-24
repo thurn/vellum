@@ -29,12 +29,14 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
                 .get_or_init(|| rule_change::SpellCosts::of(s, t, self.player))
                 .apply(s, t, self.player, spell, face, x, cost)?
         };
-        // "Mana of any type can be spent to cast those spells": the spell will be paid for so.
-        if crate::casting::exiled::permission(s, t, self.player, spell).is_some_and(|p| p.any_mana)
-        {
-            return Ok(cost.as_any_type());
-        }
-        Ok(cost)
+        Ok(crate::casting::exiled::as_paid(
+            s,
+            t,
+            self.player,
+            spell,
+            face,
+            cost,
+        ))
     }
 
     /// [`Situation::apply_spell_cost`] with `less` generic mana off for what the caster would
@@ -54,11 +56,14 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         less: u64,
     ) -> Result<ManaCost<u64>, Full> {
         let cost = rule_change::reduced_spell_cost(s, t, self.player, spell, face, x, cost, less)?;
-        if crate::casting::exiled::permission(s, t, self.player, spell).is_some_and(|p| p.any_mana)
-        {
-            return Ok(cost.as_any_type());
-        }
-        Ok(cost)
+        Ok(crate::casting::exiled::as_paid(
+            s,
+            t,
+            self.player,
+            spell,
+            face,
+            cost,
+        ))
     }
 
     /// [`Situation::apply_spell_cost`] of a cast with the options `costs`, with what the face

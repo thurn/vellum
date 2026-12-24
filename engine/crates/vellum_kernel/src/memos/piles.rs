@@ -54,7 +54,7 @@ impl<L: Layout> State<L> {
                 | Memo::Resolutions(..)
                 | Memo::AbilityUsedThisTurn(_)
                 | Memo::AbilityTriggered { .. }
-                | Memo::CastFromGraveyard
+                | Memo::CastFromGraveyard(_)
                 | Memo::ClassLevel(_)
                 | Memo::Modes(_)
                 | Memo::ColorsSpent(_)

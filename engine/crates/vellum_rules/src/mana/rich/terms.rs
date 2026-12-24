@@ -321,10 +321,10 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             let Some(id) = t.restriction_id(restriction) else {
                 continue;
             };
-            if !paying.accepts(t, id, remembered::chosen_type(s, slot)) {
+            if !paying.accepts(s, t, id, remembered::chosen_type(s, slot)) {
                 continue;
             }
-            (true, restriction.rider.is_some())
+            (true, paying.rides(t, id))
         } else {
             (false, false)
         };

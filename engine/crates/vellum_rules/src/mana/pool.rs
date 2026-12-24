@@ -520,9 +520,9 @@ impl<L: Layout> Funds<L> {
         restricted: &[remembered::Restricted<L>],
     ) -> bool {
         let entries = remembered::accepted_entries(s, t, self.player, paying);
-        let any_source = restricted
-            .iter()
-            .any(|r| !exclude.contains(r.slot) && paying.accepts(t, r.restriction, r.chosen_type));
+        let any_source = restricted.iter().any(|r| {
+            !exclude.contains(r.slot) && paying.accepts(s, t, r.restriction, r.chosen_type)
+        });
         if !any_source && entries.is_empty() {
             return false;
         }
@@ -534,7 +534,7 @@ impl<L: Layout> Funds<L> {
             && s.has_mana_changes()
             && restricted.iter().any(|r| {
                 !exclude.contains(r.slot)
-                    && paying.accepts(t, r.restriction, r.chosen_type)
+                    && paying.accepts(s, t, r.restriction, r.chosen_type)
                     && super::changes::matches_any(s, t, r.slot)
             })
         {
@@ -564,7 +564,7 @@ impl<L: Layout> Funds<L> {
     ) -> Supply<L> {
         let entries = remembered::accepted_entries(s, t, self.player, paying);
         let mut u = self.without_sources(s, t, exclude & self.slots);
-        for r in usable::usable(t, restricted, exclude, paying) {
+        for r in usable::usable(s, t, restricted, exclude, paying) {
             match self.plain_source_capacity(s, t, r.slot) {
                 // Tapped for either ability, it makes the most the two can say together.
                 Some((kinds, 1)) => {
@@ -657,7 +657,7 @@ impl<L: Layout> Funds<L> {
             reads
                 && restricted
                     .iter()
-                    .any(|r| r.slot == slot && paying.accepts(t, r.restriction, r.chosen_type))
+                    .any(|r| r.slot == slot && paying.accepts(s, t, r.restriction, r.chosen_type))
         };
         let alternatives = t.can(Capability::SacrificeAlternative);
         let objects = objects & !exclude;
@@ -756,7 +756,7 @@ impl<L: Layout> Funds<L> {
         }
         if paying.reads_restrictions(t) {
             for source in remembered::restricted_sources(s, t, self.player)?.iter() {
-                if paying.accepts(t, source.restriction, source.chosen_type) {
+                if paying.accepts(s, t, source.restriction, source.chosen_type) {
                     sources.insert(source.slot);
                 }
             }

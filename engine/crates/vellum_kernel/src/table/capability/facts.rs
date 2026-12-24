@@ -9,6 +9,7 @@ use vellum_card::{
 };
 
 use super::super::TableError;
+use super::body::exile_facts;
 use super::keywords::counter_capabilities;
 use super::{Capabilities, Capability};
 use crate::rule_changes::Unchecked;
@@ -737,17 +738,15 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::CastFromGraveyard { .. }),
         Capability::CastsFromGraveyard,
     );
-    found |= Capabilities::when(
-        matches!(rule.what, Governed::CastExiledWithThis { .. }),
-        Capability::CastsExiled,
-    ) | Capabilities::when(
-        matches!(
-            rule.what,
-            Governed::SpellCosts { nth: Some(_), .. }
-                | Governed::AlternativeCost { nth: Some(_), .. }
-        ),
-        Capability::TracksSpellCasts,
-    );
+    found |= exile_facts(rule)
+        | Capabilities::when(
+            matches!(
+                rule.what,
+                Governed::SpellCosts { nth: Some(_), .. }
+                    | Governed::AlternativeCost { nth: Some(_), .. }
+            ),
+            Capability::TracksSpellCasts,
+        );
     // A rule may give any spell a keyword that pays with objects.
     found |= Capabilities::when(
         matches!(rule.what, Governed::GrantPayment { .. }),

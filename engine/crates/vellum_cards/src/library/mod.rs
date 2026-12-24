@@ -88,6 +88,7 @@ pub mod linked;
 pub mod linked_search_and_attached;
 mod lose_hold_choose;
 pub mod mana;
+mod mana_riders;
 pub mod mana_triggers;
 pub mod memory;
 pub mod modal_triggers;
@@ -103,6 +104,7 @@ pub mod pawprints;
 pub mod permanent_statics;
 pub mod piles;
 pub mod pilots;
+mod played_from_elsewhere;
 pub mod punisher;
 pub mod references;
 pub mod remembered_turn;
@@ -251,6 +253,8 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     linked::BY_CARD,
     memory::BY_CARD,
     mana::BY_CARD,
+    mana_riders::BY_CARD,
+    played_from_elsewhere::BY_CARD,
     mana_triggers::BY_CARD,
     modal_triggers::BY_CARD,
     modified::BY_CARD,

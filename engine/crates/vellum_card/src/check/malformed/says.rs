@@ -158,7 +158,7 @@ impl Malformed {
                 "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target or `Objects::Those`, whose controller and numbers are kept"
             }
             Malformed::Delayed => {
-                "`Effect::Delay` or `Effect::ExtraTurn` must name, by index, one of the face's own abilities whose trigger is delayed (`Trigger::next()`; for an extra turn, a step trigger of that turn), and a delay carries one object, not a set such as `Objects::All`. `Effect::Reflexive` must name one whose trigger is `Trigger::REFLEXIVE`, which `Effect::Delay` may name only for a carried object this turn. `Effect::GrantTrigger` must name one whose trigger states a duration (`Trigger::until`), which no `Effect::Delay` may name"
+                "`Effect::Delay` or `Effect::ExtraTurn` must name, by index, one of the face's own abilities whose trigger is delayed (`Trigger::next()`; for an extra turn, a step trigger of that turn), and a delay carries one object, not a set such as `Objects::All`. `Effect::Reflexive`, and `Rider::Triggers` of a face's own mana ability, must name one whose trigger is `Trigger::REFLEXIVE`, which `Effect::Delay` may name only for a carried object this turn. `Effect::GrantTrigger` must name one whose trigger states a duration (`Trigger::until`), which no `Effect::Delay` may name"
             }
             Malformed::Carried => {
                 "`Objects::Carried` and `Amount::Carried` work only in a delayed triggered ability (`Trigger::next()`), `Objects::Carried` also in a \"becomes attached\" or \"one or more ... enter\" trigger, and `Amount::Carried` also in a damage, life-gain, \"whenever you attack\" or \"one or more\" counters-put trigger: name the object or the amount directly here"
@@ -211,6 +211,9 @@ impl Malformed {
             }
             Malformed::KeywordChoice => {
                 "`Effect::ModifyByChoice` needs two or more choices, each a `Modification::AddKeywords` of exactly one keyword"
+            }
+            Malformed::ChosenSource => {
+                "a filter on the sources of the abilities that mana pays for may read `Filter::Chosen` only as a direct part of a `Filter::All`"
             }
             Malformed::ManaCombination => {
                 "`Effect::AddManaInAnyCombination` needs two or more colors: use `Effect::AddManaOfKind` for one"

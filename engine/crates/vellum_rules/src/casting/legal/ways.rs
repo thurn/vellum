@@ -661,7 +661,7 @@ fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
     if !t.rules_of(RuleKind::CastFromLibraryTop).is_empty() {
         cards |= library_top::source(s, t, player);
     }
-    cards | super::super::exiled::castable_from_exile(s, t, player)
+    cards | super::super::exiled::spells_in_exile(s, t, player)
 }
 
 /// The cards in `player`'s graveyard that they have permission to play, regardless of timing

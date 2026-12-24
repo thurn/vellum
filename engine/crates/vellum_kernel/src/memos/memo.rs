@@ -156,10 +156,12 @@ pub enum Memo<L: Layout = Small> {
     /// A bare slot: every way the copy can leave exile, other than being cast, sets it to
     /// `None` first (the kernel contract, "Object references", says why).
     Prepared(Option<L::Slot>),
-    /// This permanent used its permission to cast from a graveyard once each turn
-    /// ([`vellum_card::Ability::cast_from_graveyard_each_turn`]) this turn. Each turn begins
-    /// with none ([`State::forget_used_this_turn`]); a permanent entering later is new.
-    CastFromGraveyard,
+    /// This permanent used a permission to cast from a graveyard this turn: `None`, its one for a
+    /// spell each turn ([`vellum_card::Ability::cast_from_graveyard_each_turn`]), or the one for a
+    /// card of this card type, by its place in [`crate::chosen::CARD_TYPES`]
+    /// ([`vellum_card::Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]), one memo for each type. Each turn
+    /// begins with none ([`State::forget_used_this_turn`]); a permanent entering later is new.
+    CastFromGraveyard(Option<u8>),
     /// The controller the layer results last gave this permanent, where that is not its base
     /// controller: what the next results are compared with to find a permanent whose
     /// controller a static ability changed ([`State::note_control_changes`]). Kept only in a
@@ -437,7 +439,7 @@ impl<L: Layout> Memo<L> {
             Memo::Solved | Memo::Monstrous | Memo::Marks(_) | Memo::RingBearer(_) => Kinds::SOLVED,
             Memo::CombatBand(_) => Kinds::COMBAT_BAND,
             Memo::Prepared(_) => Kinds::PREPARED,
-            Memo::CastFromGraveyard
+            Memo::CastFromGraveyard(_)
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
@@ -485,7 +487,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
-            | Memo::CastFromGraveyard
+            | Memo::CastFromGraveyard(_)
             | Memo::Cast
             | Memo::ClassLevel(_)
             | Memo::CombatBand(_)
@@ -596,7 +598,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Cast
             | Memo::CombatBand(_)
             | Memo::Prepared(_)
-            | Memo::CastFromGraveyard
+            | Memo::CastFromGraveyard(_)
             | Memo::ControlledBy(_)
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
@@ -661,7 +663,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)
             | Memo::AbilityTriggered { .. }
-            | Memo::CastFromGraveyard
+            | Memo::CastFromGraveyard(_)
             | Memo::Cast
             | Memo::ClassLevel(_)
             | Memo::CombatBand(_)

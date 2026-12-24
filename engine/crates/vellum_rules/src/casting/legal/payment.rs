@@ -3,7 +3,7 @@
 //! Implements: none. Checks whether a spell's total cost can be paid.
 
 use super::super::costs::{self, From};
-use super::super::{owed, payment_keywords, start};
+use super::super::{exiled, owed, payment_keywords, start};
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
@@ -181,7 +181,8 @@ pub(in crate::casting) fn permitted_cost<L: Layout>(
         return cost;
     }
     if let From::Resolution { any_mana, .. } = from {
-        return paid_so::<L>(any_mana, cost);
+        let any = any_mana || exiled::begins_any_type(s, t, player, slot, face, false);
+        return paid_so::<L>(any, cost);
     }
     under_permission(s, t, player, slot, face, cost)
 }
@@ -196,7 +197,8 @@ fn under_permission<L: Layout>(
     face: FaceIx,
     cost: PaymentCost<L>,
 ) -> PaymentCost<L> {
-    let any = start::permission(s, t, player, slot, face).is_some_and(|p| p.terms.any_mana);
+    let any = start::permission(s, t, player, slot, face).is_some_and(|p| p.terms.any_mana)
+        || exiled::begins_any_type(s, t, player, slot, face, false);
     paid_so::<L>(any, cost)
 }
 
