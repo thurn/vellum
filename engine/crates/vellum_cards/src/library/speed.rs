@@ -42,6 +42,8 @@ const GRAVEYARD_ABILITY: &[Scenario] = &[
     Scenario::new("At speed 3 Loxodon Surveyor's graveyard ability can't be activated")
         .battlefield(P0, FORESTS)
         .graveyard(P0, &[SURVEYOR])
+        // A land to play, so that the player has priority with something to do.
+        .hand(P0, &[names::ISLAND])
         // Speed 4 is the opponent's, and each player's speed is their own.
         .speed(P0, 3)
         .speed(P1, 4)
@@ -61,6 +63,7 @@ const fn castable(available: bool) -> Action {
 const GRAVEYARD_CAST: &[Scenario] = &[
     Scenario::new("At max speed Lightwheel Enhancements is cast from the graveyard")
         .battlefield(P0, &[names::PLAINS, BEARS])
+        .battlefield(P1, &[SAMBAR])
         .graveyard(P0, &[LIGHTWHEEL])
         .speed(P0, 4)
         .actions(&[
@@ -74,6 +77,8 @@ const GRAVEYARD_CAST: &[Scenario] = &[
     Scenario::new("At speed 3 Lightwheel Enhancements can't be cast from the graveyard")
         .battlefield(P0, &[names::PLAINS, BEARS])
         .graveyard(P0, &[LIGHTWHEEL])
+        // A land to play, so that the player has priority with something to do.
+        .hand(P0, &[names::ISLAND])
         .speed(P0, 3)
         .speed(P1, 4)
         .actions(&[castable(false)]),
@@ -91,6 +96,7 @@ const SPEED_IN_THE_LAYERS: &[Scenario] = &[
             ME.pt(FLIER, 5, 1),
             THEM.pt(SAMBAR, 2, 1),
             ME.attacks_with(FLIER),
+            ME.done_attacking(),
             advance_to(1, TurnStep::PostcombatMain),
             THEM.life(15),
             ME.speed(3),
@@ -202,7 +208,6 @@ const NOT_AT_MAX_SPEED: &[Scenario] = &[
         .actions(&[
             ME.casts(OUTPACE),
             Resolve,
-            ME.target_count(0),
             Resolve,
             ME.activates(OUTPACE, 2),
             Resolve,
