@@ -105,8 +105,9 @@ impl super::Client {
         Some(layout)
     }
 
-    /// The right edge of the permanents in the viewer's back row, where the profile writes a
-    /// prompt's question in the desktop's dock. The dock's title is written right of it.
+    /// The right edge of the permanents in the back row at the bottom of the table, where the
+    /// profile writes a prompt's question in the desktop's dock. The dock's title is written right
+    /// of it. On a table of more than two players the row beside the dock is another player's.
     pub(super) fn back_row_right(&self) -> Option<f32> {
         let table = self.show.table();
         self.features.prompts.answerable_prompt()?;
@@ -118,9 +119,7 @@ impl super::Client {
         let (row_top, _) = game_hud::prompts::bar::back_row(table.profile(), self.layout_window());
         view.objects
             .iter()
-            .filter(|object| {
-                object.zone == ZoneName::Battlefield && object.table_side() == Side::YOU
-            })
+            .filter(|object| object.zone == ZoneName::Battlefield)
             .filter_map(|object| objects.card_pose(usize::from(object.slot.0)))
             .map(|pose| corner_bounds(camera.card_box(&pose).0))
             // The creatures stand above the row, with what is attached to them.

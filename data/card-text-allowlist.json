@@ -1255,5 +1255,13 @@
     "extra": [
       "owner"
     ]
+  },
+  "Cloudpost": {
+    "reason": "wording",
+    "note": "A subtype named without \"card\" or \"spell\" means a permanent on the battlefield (CR 109.2), so \"each Locus\" and \"each Locus on the battlefield\" count the same lands.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": []
   }
 }

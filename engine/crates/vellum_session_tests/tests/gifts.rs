@@ -3,9 +3,12 @@
 use crate::common::english;
 use crate::play::Play;
 use vellum_cards::CARDS;
-use vellum_cards::names::{GRIZZLY_BEARS, NOCTURNAL_HUNGER, SCRAPSHOOTER, SWAMP};
+use vellum_cards::names::{
+    COUNTERSPELL, GRIZZLY_BEARS, ISLAND, NOCTURNAL_HUNGER, SCRAPSHOOTER, SWAMP,
+};
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::{Observation, Seat, TurnStep};
+use vellum_scenario::Action::Resolve;
 use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_session::StopsSetting;
 use vellum_session::prompt::ShapeBody;
@@ -62,9 +65,13 @@ fn on_the_stack(costs: Castings) -> Vec<(Vec<PaidCost>, Option<String>)> {
         face: FaceIx::FRONT,
         costs,
     };
+    // The opponent can counter the spell, so the game stops for them while it is on the stack,
+    // before the `Resolve` that follows. `visit` shows the decision open at each action.
     let scenario = BASE
         .hand(P0, &[NOCTURNAL_HUNGER])
-        .actions(Vec::leak(vec![cast]));
+        .battlefield(P1, &[GRIZZLY_BEARS, ISLAND, ISLAND])
+        .hand(P1, &[COUNTERSPELL])
+        .actions(Vec::leak(vec![cast, Resolve]));
     let mut seen = Vec::new();
     vellum_scenario::visit(&CARDS, &scenario, |t, s, _| {
         for viewer in [Seat::P0, Seat::P1] {

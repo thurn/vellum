@@ -101,13 +101,14 @@ pub(super) fn bar_column(profile: Profile) -> Element {
 /// The band fades out toward its edges, so its ends need the most room.
 const BAND_REACH: (f32, f32) = (space::M, DOCK_RIGHT);
 
-/// Keeps the dock's `words`, its question or subtitle, off the viewer's back row of permanents.
+/// Keeps the dock's `words`, its question or subtitle, off the back row of permanents beside it.
 /// `below` is the height of the dock's controls under them, at the dock's own scale.
 ///
 /// A question of one line is wider than the buttons, so it reached left over a permanent at the
 /// row's right end, with nothing behind its letters. It wraps in the room right of the row
-/// instead. Where the row leaves less room than a button's width, the words stand over the row
-/// and take the dark band that a question written across the table has.
+/// instead, with a gap before the row where there is room for one. Where the row leaves less
+/// room than a button's width, the words stand over the row and take the dark band that a
+/// question written across the table has.
 ///
 /// The words stand at the dock's right edge. The stepper of an X makes the dock wider than the
 /// room beside the row, and words at the dock's left edge lay over the row there.
@@ -129,8 +130,8 @@ pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> E
     }
     // A short window's dock is scaled about a corner nearer the window's edge.
     let right = slot.rect.right() + DOCK_RIGHT * (1.0 - scale);
-    let room = (right - row_right - space::M) / scale;
-    let width = room.max(size::BUTTON_WIDTH);
+    let room = (right - row_right) / scale;
+    let width = (room - space::M / scale).max(size::BUTTON_WIDTH);
     if let Some(fixed) = words.style.width.filter(|&fixed| fixed > width) {
         // A long question reaches left of the dock by a negative margin.
         words.style.margin[3] = (words.style.margin[3] + fixed - width).min(0.0);

@@ -17,9 +17,9 @@ const WEAVING: &str = names::SEASON_OF_WEAVING;
 const BOLD: &str = names::SEASON_OF_THE_BOLD;
 const CREATURE: &str = props::GREEN_CREATURE.card;
 const FLIER: &str = props::COLORLESS_CREATURE.card;
-const ARTIFACT: &str = names::TORMODS_CRYPT;
+const ARTIFACT: &str = props::EQUIPMENT.card;
 const ENCHANTMENT: &str = names::GLORIOUS_ANTHEM;
-const WALL: &str = names::WALL_OF_OMENS;
+const SAMBAR: &str = props::VANILLA.card;
 
 /// The caster chooses the mode printed at `index`, counted from 0.
 const fn mode(index: u8) -> Action {
@@ -62,6 +62,7 @@ pub const GATHERINGS: &[Scenario] = &[
             ME.tapped(CREATURE, 0),
         ]),
     Scenario::new("Season of Gathering destroys artifacts and then enchantments")
+        .interaction(&[ENCHANTMENT])
         .hand(P0, &[GATHERING])
         .battlefield(
             P0,
@@ -119,6 +120,7 @@ pub const WEAVINGS: &[Scenario] = &[
             ME.controls(CREATURE, 2),
         ]),
     Scenario::new("Season of Weaving copies a creature and returns all but the token")
+        .interaction(&[ENCHANTMENT])
         .hand(P0, &[WEAVING])
         .battlefield(
             P0,
@@ -132,7 +134,7 @@ pub const WEAVINGS: &[Scenario] = &[
                 CREATURE,
             ],
         )
-        .battlefield(P1, &[WALL, ENCHANTMENT])
+        .battlefield(P1, &[SAMBAR, ENCHANTMENT])
         .actions(&[
             ME.casts(WEAVING),
             mode(1),
@@ -141,7 +143,7 @@ pub const WEAVINGS: &[Scenario] = &[
             ME.controls(CREATURE, 1),
             ME.has(Zone::Hand, CREATURE, 1),
             ME.controls(names::ISLAND, 6),
-            THEM.has(Zone::Hand, WALL, 1),
+            THEM.has(Zone::Hand, SAMBAR, 1),
             THEM.has(Zone::Hand, ENCHANTMENT, 1),
         ]),
 ];
@@ -185,7 +187,7 @@ pub const BOLDS: &[Scenario] = &[
         .hand(P0, &[BOLD, ARTIFACT, ARTIFACT, ARTIFACT])
         .library(P0, &[names::ISLAND; 5])
         .library(P1, &[names::ISLAND; 5])
-        .battlefield(P0, &[names::MOUNTAIN; 5])
+        .battlefield(P0, &[names::MOUNTAIN; 6])
         .battlefield(P1, &[CREATURE; 3])
         .actions(&[
             ME.casts(BOLD),

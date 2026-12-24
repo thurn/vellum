@@ -8,7 +8,7 @@ use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick, Scenario};
 use vellum_scenario_types::{ME, Permanent, Resolve, THEM, advance_to, stack};
 
-use crate::names;
+use crate::{names, props};
 
 const ODIN: &str = names::SUMMON_PRIMAL_ODIN;
 const PROGRESS: &str = names::STEADY_PROGRESS;
@@ -25,10 +25,11 @@ const TERRA: &str = names::TERRA_MAGICAL_ADEPT;
 const ESPER_TERRA: &str = "Esper Terra";
 const FRAGMENTS: &str = names::CRYSTAL_FRAGMENTS;
 const ALEXANDER: &str = "Summon: Alexander";
-const ELVES: &str = names::LLANOWAR_ELVES;
+const THOPTER: &str = props::COLORLESS_CREATURE.card;
 const SCALES: &str = names::HARDENED_SCALES;
-const PACK: &str = names::BRIARPACK_ALPHA;
-const BEARS: &str = names::GRIZZLY_BEARS;
+const WOLF: &str = props::GREEN_WHITE_CREATURE.card;
+const BEARS: &str = props::GREEN_CREATURE.card;
+const COUNTER: &str = props::INSTANT.card;
 const PRINCESS: &str = names::BELOVED_PRINCESS;
 const KILLER: &str = names::GIANT_KILLER;
 const VINE: &str = names::LEAVES_FROM_THE_VINE;
@@ -156,9 +157,8 @@ const RETURNS: &[Scenario] = &[
 /// Summon: Fenrir's chapter II waits, one turn, for the next creature spell.
 const HOWL: &[Scenario] = &[
     Scenario::new("Only the next creature spell enters with the additional counter")
-        .interaction(&[ELVES])
         .battlefield(P0, &[FOREST; 5])
-        .hand(P0, &[FENRIR, BEARS, ELVES])
+        .hand(P0, &[FENRIR, BEARS, THOPTER])
         .library(P0, &[SWAMP; 6])
         .actions(&[
             ME.casts(FENRIR),
@@ -167,12 +167,12 @@ const HOWL: &[Scenario] = &[
             ME.done_picking(),
             advance_to(3, TurnStep::PrecombatMain),
             Resolve,
-            ME.casts(ELVES),
+            ME.casts(THOPTER),
             stack(2),
             Resolve,
             Resolve,
-            ME.pt(ELVES, 2, 2),
-            ME.counters(ELVES, CounterKind::PlusOne, 1),
+            ME.pt(THOPTER, 1, 3),
+            ME.counters(THOPTER, CounterKind::PlusOne, 1),
             ME.casts(BEARS),
             stack(1),
             Resolve,
@@ -180,9 +180,9 @@ const HOWL: &[Scenario] = &[
         ]),
     // The counters are put on the creature by an effect, so one more joins them.
     Scenario::new("Hardened Scales adds to the additional counter")
-        .interaction(&[SCALES, ELVES])
+        .interaction(&[SCALES])
         .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, SCALES])
-        .hand(P0, &[FENRIR, ELVES])
+        .hand(P0, &[FENRIR, THOPTER])
         .library(P0, &[SWAMP; 6])
         .actions(&[
             ME.casts(FENRIR),
@@ -191,16 +191,15 @@ const HOWL: &[Scenario] = &[
             ME.done_picking(),
             advance_to(3, TurnStep::PrecombatMain),
             Resolve,
-            ME.casts(ELVES),
+            ME.casts(THOPTER),
             Resolve,
             Resolve,
-            ME.counters(ELVES, CounterKind::PlusOne, 2),
+            ME.counters(THOPTER, CounterKind::PlusOne, 2),
         ]),
     Scenario::new("Chapter III draws for a tie for the greatest power")
-        .interaction(&[PACK])
         .at(3, P0, TurnStep::Upkeep)
         .permanents(P0, &[Permanent::new(FENRIR).counters(CounterKind::Lore, 2)])
-        .battlefield(P1, &[PACK])
+        .battlefield(P1, &[WOLF])
         .library(P0, &[SWAMP; 6])
         .actions(&[
             advance_to(3, TurnStep::PrecombatMain),
@@ -213,12 +212,13 @@ const HOWL: &[Scenario] = &[
 /// creature spell of the turn, judged as each was cast.
 const HUMANS: &[Scenario] = &[
     Scenario::new("The first Human creature spell of a turn gets a counter for each Wolf")
-        .battlefield(P0, &[FOREST, PLAINS, PLAINS, TORGAL, PACK])
-        .hand(P0, &[ELVES, PRINCESS, KILLER])
+        .interaction(&[PRINCESS, KILLER])
+        .battlefield(P0, &[PLAINS, PLAINS, TORGAL, WOLF])
+        .hand(P0, &[THOPTER, PRINCESS, KILLER])
         .actions(&[
-            ME.casts(ELVES),
+            ME.casts(THOPTER),
             Resolve,
-            ME.counters(ELVES, CounterKind::PlusOne, 0),
+            ME.counters(THOPTER, CounterKind::PlusOne, 0),
             ME.casts(PRINCESS),
             Resolve,
             Resolve,
@@ -228,22 +228,23 @@ const HUMANS: &[Scenario] = &[
             ME.counters(KILLER, CounterKind::PlusOne, 0),
         ]),
     Scenario::new("A countered Human creature spell was still the first of the turn")
-        .interaction(&[names::COUNTERSPELL])
+        .interaction(&[PRINCESS, KILLER])
         .battlefield(P0, &[PLAINS, PLAINS, TORGAL])
         .hand(P0, &[PRINCESS, KILLER])
         .battlefield(P1, &[ISLAND, ISLAND])
-        .hand(P1, &[names::COUNTERSPELL])
+        .hand(P1, &[COUNTER])
         .actions(&[
             ME.casts(PRINCESS),
             Resolve,
             ME.passes(),
-            THEM.casts(names::COUNTERSPELL),
+            THEM.casts(COUNTER),
             ME.has(Zone::Graveyard, PRINCESS, 1),
             ME.casts(KILLER),
             ME.controls(KILLER, 1),
             ME.counters(KILLER, CounterKind::PlusOne, 0),
         ]),
     Scenario::new("A Human creature spell cast before Torgal entered was the first")
+        .interaction(&[PRINCESS, KILLER])
         .battlefield(P0, &[PLAINS, PLAINS, PLAINS, FOREST])
         .hand(P0, &[PRINCESS, TORGAL, KILLER])
         .actions(&[
@@ -261,6 +262,7 @@ const HUMANS: &[Scenario] = &[
 /// counter, and each counter put on it passes a chapter (see CR 715.2b).
 pub const LORE: &[Scenario] = &[
     Scenario::new("Two lore counters on a token copy trigger both chapters they pass")
+        .interaction(&[VINE])
         .battlefield(
             P0,
             &[
@@ -286,6 +288,7 @@ pub const LORE: &[Scenario] = &[
             ME.controls("Food Token", 1),
         ]),
     Scenario::new("The token copy is sacrificed at the next end step though no counter was put")
+        .interaction(&[VINE])
         .battlefield(
             P0,
             &[
@@ -305,6 +308,7 @@ pub const LORE: &[Scenario] = &[
         ]),
     // Hardened Scales is no Saga, so nothing is asked, and the token is sacrificed all the same.
     Scenario::new("A token copy that is no Saga gets no counter and is sacrificed")
+        .interaction(&[SCALES])
         .battlefield(
             P0,
             &[
@@ -331,10 +335,10 @@ const PREVENTED: &[Scenario] = &[
         .battlefield(
             P0,
             &[
-                PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, FOREST, FRAGMENTS,
+                PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, FOREST, FRAGMENTS,
             ],
         )
-        .hand(P0, &[ELVES])
+        .hand(P0, &[BEARS])
         .battlefield(P1, &[MOUNTAIN, MOUNTAIN])
         .hand(P1, &[names::SHOCK, names::SHOCK])
         .actions(&[
@@ -342,13 +346,13 @@ const PREVENTED: &[Scenario] = &[
             Resolve,
             ME.controls(ALEXANDER, 1),
             Resolve,
-            ME.casts(ELVES),
+            ME.casts(BEARS),
             Resolve,
             ME.passes(),
             THEM.casts(names::SHOCK),
-            THEM.targets(ELVES),
+            THEM.targets(BEARS),
             Resolve,
-            ME.controls(ELVES, 1),
+            ME.controls(BEARS, 1),
             THEM.has(Zone::Graveyard, names::SHOCK, 1),
             ME.passes(),
             THEM.casts(names::SHOCK),
@@ -360,7 +364,7 @@ const PREVENTED: &[Scenario] = &[
         .battlefield(
             P0,
             &[
-                PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, FRAGMENTS, ELVES,
+                PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, FRAGMENTS, BEARS,
             ],
         )
         .battlefield(P1, &[MOUNTAIN, PUNK])
@@ -371,8 +375,8 @@ const PREVENTED: &[Scenario] = &[
             Resolve,
             ME.passes(),
             THEM.casts(names::SHOCK),
-            THEM.targets(ELVES),
-            ME.controls(ELVES, 0),
+            THEM.targets(BEARS),
+            ME.controls(BEARS, 0),
         ]),
 ];
 

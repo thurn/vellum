@@ -8,10 +8,11 @@ use vellum_engine::Zone;
 use vellum_scenario::{P0, Scenario};
 use vellum_scenario_types::{ME, Resolve};
 
-use crate::names;
+use crate::{names, props};
 
 const STARGAZE: &str = names::STARGAZE;
-const BEARS: &str = names::GRIZZLY_BEARS;
+const BEARS: &str = props::GREEN_CREATURE.card;
+const INSTANT: &str = props::INSTANT.card;
 
 /// With X = 2 and three cards in the library, Stargaze looks at all three, keeps two and puts
 /// the third into the graveyard beside itself, and its caster loses 2 life.
@@ -20,7 +21,7 @@ pub const SCENARIOS: &[Scenario] =
         Scenario::new("Stargaze for 2 keeps two of a library of three and loses 2 life")
             .battlefield(P0, &[names::SWAMP; 4])
             .hand(P0, &[STARGAZE])
-            .library(P0, &[BEARS, names::LIGHTNING_BOLT, names::ISLAND])
+            .library(P0, &[BEARS, INSTANT, names::ISLAND])
             .actions(&[
                 ME.casts(STARGAZE),
                 ME.x(2),
@@ -29,7 +30,7 @@ pub const SCENARIOS: &[Scenario] =
                 ME.picks(names::ISLAND),
                 ME.has(Zone::Hand, BEARS, 1),
                 ME.has(Zone::Hand, names::ISLAND, 1),
-                ME.has(Zone::Graveyard, names::LIGHTNING_BOLT, 1),
+                ME.has(Zone::Graveyard, INSTANT, 1),
                 ME.life(18),
             ]),
     ];
