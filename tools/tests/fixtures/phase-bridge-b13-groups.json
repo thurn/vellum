@@ -1,0 +1,1026 @@
+{
+  "Metal Fatigue": {
+    "name": "Metal Fatigue",
+    "oracle_text": "Tap all artifacts.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "SetTapState",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "scope": {
+            "type": "All"
+          },
+          "state": {
+            "type": "Tap"
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Tap all artifacts.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Shrieking Mogg": {
+    "name": "Shrieking Mogg",
+    "oracle_text": "Haste\nWhen this creature enters, tap all other creatures.",
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "SetTapState",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "Another"
+                }
+              ]
+            },
+            "scope": {
+              "type": "All"
+            },
+            "state": {
+              "type": "Tap"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": null,
+        "destination": "Battlefield",
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When ~ enters, tap all other creatures.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ]
+  },
+  "Displacement Wave": {
+    "name": "Displacement Wave",
+    "oracle_text": "Return all nonland permanents with mana value X or less to their owners' hands.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "BounceAll",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent",
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": [
+              {
+                "type": "Cmc",
+                "comparator": "LE",
+                "value": {
+                  "type": "Ref",
+                  "qty": {
+                    "type": "Variable",
+                    "name": "X"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Return all nonland permanents with mana value X or less to their owners' hands.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "River's Rebuke": {
+    "name": "River's Rebuke",
+    "oracle_text": "Return all nonland permanents target player controls to their owner's hand.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "BounceAll",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent",
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": "TargetPlayer",
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Return all nonland permanents target player controls to their owner's hand.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Reduce to Dreams": {
+    "name": "Reduce to Dreams",
+    "oracle_text": "Return all artifacts and enchantments to their owners' hands.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "BounceAll",
+          "target": {
+            "type": "Or",
+            "filters": [
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Artifact"
+                ],
+                "controller": null,
+                "properties": []
+              },
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Enchantment"
+                ],
+                "controller": null,
+                "properties": []
+              }
+            ]
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Return all artifacts and enchantments to their owners' hands.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Echoing Truth": {
+    "name": "Echoing Truth",
+    "oracle_text": "Return target nonland permanent and all other permanents with the same name as that permanent to their owners' hands.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Bounce",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent",
+              {
+                "Non": "Land"
+              }
+            ],
+            "controller": null,
+            "properties": []
+          },
+          "destination": null
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "BounceAll",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Permanent"
+              ],
+              "controller": null,
+              "properties": [
+                {
+                  "type": "Another"
+                },
+                {
+                  "type": "SameNameAsParentTarget"
+                }
+              ]
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false,
+          "instruction_join": "ListSlot"
+        },
+        "duration": null,
+        "description": "Return target nonland permanent and all other permanents with the same name as that permanent to their owners' hands.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Mutilate": {
+    "name": "Mutilate",
+    "oracle_text": "All creatures get -1/-1 until end of turn for each Swamp you control.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "PumpAll",
+          "power": {
+            "type": "Quantity",
+            "value": {
+              "type": "Multiply",
+              "factor": -1,
+              "inner": {
+                "type": "Ref",
+                "qty": {
+                  "type": "ObjectCount",
+                  "filter": {
+                    "type": "Typed",
+                    "type_filters": [
+                      {
+                        "Subtype": "Swamp"
+                      }
+                    ],
+                    "controller": "You",
+                    "properties": []
+                  }
+                }
+              }
+            }
+          },
+          "toughness": {
+            "type": "Quantity",
+            "value": {
+              "type": "Multiply",
+              "factor": -1,
+              "inner": {
+                "type": "Ref",
+                "qty": {
+                  "type": "ObjectCount",
+                  "filter": {
+                    "type": "Typed",
+                    "type_filters": [
+                      {
+                        "Subtype": "Swamp"
+                      }
+                    ],
+                    "controller": "You",
+                    "properties": []
+                  }
+                }
+              }
+            }
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "All creatures get -1/-1 until end of turn for each Swamp you control.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Planar Despair": {
+    "name": "Planar Despair",
+    "oracle_text": "Domain — All creatures get -1/-1 until end of turn for each basic land type among lands you control.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "PumpAll",
+          "power": {
+            "type": "Quantity",
+            "value": {
+              "type": "Multiply",
+              "factor": -1,
+              "inner": {
+                "type": "Ref",
+                "qty": {
+                  "type": "BasicLandTypeCount",
+                  "controller": "You"
+                }
+              }
+            }
+          },
+          "toughness": {
+            "type": "Quantity",
+            "value": {
+              "type": "Multiply",
+              "factor": -1,
+              "inner": {
+                "type": "Ref",
+                "qty": {
+                  "type": "BasicLandTypeCount",
+                  "controller": "You"
+                }
+              }
+            }
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "Domain — All creatures get -1/-1 until end of turn for each basic land type among lands you control.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Flowstone Slide": {
+    "name": "Flowstone Slide",
+    "oracle_text": "All creatures get +X/-X until end of turn.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "PumpAll",
+          "power": {
+            "type": "Variable",
+            "value": "X"
+          },
+          "toughness": {
+            "type": "Variable",
+            "value": "-X"
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": null,
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "All creatures get +X/-X until end of turn.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Roilmage's Trick": {
+    "name": "Roilmage's Trick",
+    "oracle_text": "Converge — Creatures your opponents control get -X/-0 until end of turn, where X is the number of colors of mana spent to cast this spell.\nDraw a card.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "PumpAll",
+          "power": {
+            "type": "Quantity",
+            "value": {
+              "type": "Multiply",
+              "factor": -1,
+              "inner": {
+                "type": "ClampMin",
+                "inner": {
+                  "type": "Ref",
+                  "qty": {
+                    "type": "ManaSpentToCast",
+                    "scope": "SelfObject",
+                    "metric": {
+                      "type": "DistinctColors"
+                    }
+                  }
+                },
+                "minimum": 0
+              }
+            }
+          },
+          "toughness": {
+            "type": "Fixed",
+            "value": 0
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": "Opponent",
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Draw",
+            "count": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Controller"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false,
+          "sub_link": "SequentialSibling"
+        },
+        "duration": "UntilEndOfTurn",
+        "description": "Converge — Creatures your opponents control get -X/-0 until end of turn, where X is the number of colors of mana spent to cast this spell.\nDraw a card.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Akroma's Vengeance": {
+    "name": "Akroma's Vengeance",
+    "oracle_text": "Destroy all artifacts, creatures, and enchantments.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "DestroyAll",
+          "target": {
+            "type": "Or",
+            "filters": [
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Artifact"
+                ],
+                "controller": null,
+                "properties": []
+              },
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": []
+              },
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Enchantment"
+                ],
+                "controller": null,
+                "properties": []
+              }
+            ]
+          },
+          "cant_regenerate": false
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Destroy all artifacts, creatures, and enchantments.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      },
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "Draw",
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "type": "Controller"
+          }
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [],
+                "generic": 3
+              }
+            },
+            {
+              "type": "Discard",
+              "count": {
+                "type": "Fixed",
+                "value": 1
+              },
+              "filter": null,
+              "random": false,
+              "self_ref": true
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "activation_zone": "Hand",
+        "ability_tag": {
+          "type": "Cycling"
+        },
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false,
+        "consumes_source": true
+      }
+    ],
+    "triggers": []
+  },
+  "Wrap in Vigor": {
+    "name": "Wrap in Vigor",
+    "oracle_text": "Regenerate each creature you control.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "Regenerate",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": "You",
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": "Regenerate each creature you control.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Alabaster Dragon": {
+    "name": "Alabaster Dragon",
+    "oracle_text": "Flying\nWhen this creature dies, shuffle it into its owner's library.",
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "ChangesZone",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "ChangeZone",
+            "origin": null,
+            "destination": "Library",
+            "target": {
+              "type": "SelfRef"
+            },
+            "owner_library": true,
+            "library_shuffle": {
+              "type": "TerminalShuffle"
+            },
+            "enter_transformed": false,
+            "enter_tapped": false,
+            "enters_attacking": false
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Shuffle",
+              "target": {
+                "type": "Owner"
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "SelfRef"
+        },
+        "origin": "Battlefield",
+        "destination": "Graveyard",
+        "trigger_zones": [
+          "Graveyard"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "When ~ dies, shuffle it into its owner's library.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ]
+  },
+  "Rishadan Pawnshop": {
+    "name": "Rishadan Pawnshop",
+    "oracle_text": "{2}, {T}: Shuffle target nontoken permanent you control into its owner's library.",
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "ChangeZone",
+          "origin": null,
+          "destination": "Library",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Permanent"
+            ],
+            "controller": "You",
+            "properties": [
+              {
+                "type": "NonToken"
+              }
+            ]
+          },
+          "owner_library": true,
+          "library_shuffle": {
+            "type": "TerminalShuffle"
+          },
+          "enter_transformed": false,
+          "enter_tapped": false,
+          "enters_attacking": false
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [],
+                "generic": 2
+              }
+            },
+            {
+              "type": "Tap"
+            }
+          ]
+        },
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Shuffle",
+            "target": {
+              "type": "ParentTargetOwner"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "{2}, {T}: Shuffle target nontoken permanent you control into its owner's library.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Gandalf, Wandering Wizard": {
+    "name": "Gandalf, Wandering Wizard",
+    "oracle_text": "Ward {3} (Whenever this creature becomes the target of a spell or ability an opponent controls, counter it unless that player pays {3}.)\n{6}: Gandalf's owner shuffles him into their library and draws three cards.",
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "ChangeZone",
+          "origin": null,
+          "destination": "Library",
+          "target": {
+            "type": "SelfRef"
+          },
+          "owner_library": true,
+          "library_shuffle": {
+            "type": "TerminalShuffle"
+          },
+          "enter_transformed": false,
+          "enter_tapped": false,
+          "enters_attacking": false
+        },
+        "cost": {
+          "type": "Mana",
+          "cost": {
+            "type": "Cost",
+            "shards": [],
+            "generic": 6
+          }
+        },
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "Shuffle",
+            "target": {
+              "type": "Owner"
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Draw",
+              "count": {
+                "type": "Fixed",
+                "value": 3
+              },
+              "target": {
+                "type": "Owner"
+              }
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false
+          },
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "{6}: ~'s owner shuffles him into their library and draws three cards.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Cuombajj Witches": {
+    "name": "Cuombajj Witches",
+    "oracle_text": "{T}: This creature deals 1 damage to any target and 1 damage to any target of an opponent's choice.",
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "DealDamage",
+          "amount": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "type": "Any"
+          }
+        },
+        "cost": {
+          "type": "Tap"
+        },
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "DealDamage",
+            "amount": {
+              "type": "Fixed",
+              "value": 1
+            },
+            "target": {
+              "type": "Any"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "duration": null,
+        "description": "{T}: ~ deals 1 damage to any target and 1 damage to any target of an opponent's choice.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Angel's Trumpet": {
+    "name": "Angel's Trumpet",
+    "oracle_text": "All creatures have vigilance.\nAt the beginning of each player's end step, tap all untapped creatures that player controls that didn't attack this turn. This artifact deals damage to the player equal to the number of creatures tapped this way.",
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "Phase",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "SetTapState",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Creature"
+              ],
+              "controller": "ScopedPlayer",
+              "properties": [
+                {
+                  "type": "Untapped"
+                },
+                {
+                  "type": "Not",
+                  "prop": {
+                    "type": "AttackedThisTurn"
+                  }
+                }
+              ]
+            },
+            "scope": {
+              "type": "All"
+            },
+            "state": {
+              "type": "Tap"
+            }
+          },
+          "cost": null,
+          "sub_ability": {
+            "kind": "Spell",
+            "effect": {
+              "type": "Unimplemented",
+              "name": "unparsed_quantity",
+              "description": "deal damage to the player equal to the number of creatures tapped this way"
+            },
+            "cost": null,
+            "sub_ability": null,
+            "duration": null,
+            "description": null,
+            "target_prompt": null,
+            "condition": null,
+            "optional_targeting": false,
+            "optional": false,
+            "forward_result": false,
+            "sub_link": "SequentialSibling"
+          },
+          "duration": "UntilEndOfTurn",
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": null,
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": "End",
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": {
+          "type": "Player"
+        },
+        "valid_source": null,
+        "description": "At the beginning of each player's end step, tap all untapped creatures that player controls that didn't attack this turn. ~ deals damage to the player equal to the number of creatures tapped this way.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ]
+  }
+}

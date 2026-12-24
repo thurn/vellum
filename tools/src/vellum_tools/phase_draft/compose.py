@@ -118,6 +118,10 @@ def ability(
     if drops_rider(body, child, build.description):
         child = None
     child = merged_shuffle(body, child)
+    # The bridge module is imported when a translation runs, as it imports this package.
+    from .bridge.b13_groups import merged_owner_shuffle
+
+    child = merged_owner_shuffle(body, child)
     optional = node.take("optional", False)
     if type(optional) is not bool:
         raise Unsupported("ability.optional: expected a boolean", "ability.optional")
