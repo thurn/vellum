@@ -19,7 +19,7 @@ from ..node import Json, Node, Unsupported, items, tag
 from ..registry import ABILITY_FIELDS, EFFECT_CHOICES, Reader, Wrapper
 from ..targets import take_another, typed_filters
 
-AT_RESOLUTION = ("at_resolution", {"at_resolution": {}})
+AT_RESOLUTION: tuple[object, ...] = ("at_resolution", {"at_resolution": {}})
 # The effects read here. Another effect with `target_choice_timing` is refused; one with
 # only `selection` is left to its own reader, which must read that field.
 KINDS = ("Bounce", "ChangeZone", "PutCounter", "CastFromZone")
