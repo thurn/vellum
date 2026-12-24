@@ -628,6 +628,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-tallies.json"
     ],
+    "tools/tests/test_phase_bridge_b13_tokens2.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-tokens2.json"
+    ],
     "tools/tests/test_phase_bridge_b13_trigopt.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-trigopt.json"

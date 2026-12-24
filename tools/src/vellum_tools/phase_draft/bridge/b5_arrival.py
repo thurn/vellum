@@ -11,7 +11,8 @@ store) with its name, types, colors, power, toughness and keywords. Any other to
 the player who creates it (CR 111.2):
 `Controller` is `you()`; an opponent is read only from the exact wording the description
 gives ("target opponent creates", "each opponent creates"); "its controller creates" is the
-controller of the ability's last target (Phase's `ParentTargetController`).
+controller of the ability's last target (Phase's `ParentTargetController`, see
+`b13_token_owner`).
 
 Phase drops "that's tapped and attacking" from some `CopyTokenOf` nodes (Flamerush
 Rider's flags are both false), so a copy is read as attacking from the flags or from the
@@ -32,6 +33,7 @@ from ..build import Build, token_constant, token_face
 from ..node import COLORS, Json, Node, Unsupported, fixed, number, tag
 from ..registry import EFFECTS, TOKEN_ABILITIES, TokenAbilities
 from ..targets import objects_of
+from .b13_token_owner import controller_says, creating_words
 
 # Predefined tokens (CR 111.10): Phase's name, Vellum's static in `crate::tokens`, and the
 # types Phase gives them. Each is a colorless artifact with no power, toughness or keywords;
@@ -143,7 +145,7 @@ def owner(value: object, build: Build) -> str:
             "Token.owner: an opponent the description does not name",
             "Token.owner:Typed",
         )
-    if kind == "ParentTargetController" and "its controller creates" in description:
+    if kind == "ParentTargetController" and controller_says(description):
         node.finish()
         return f"controller_of(nth_target({build.parent_target()}))"
     raise Unsupported(f"Token.owner: unsupported {kind!r}", f"Token.owner:{kind}")
@@ -196,7 +198,7 @@ def unaccounted_clause(build: Build) -> bool:
     fields do not: a quoted ability, or a "with", "has" or "gains" clause, once the
     keywords have been read."""
     clause = CREATE_CLAUSE.search(build.description)
-    text = clause.group(0) if clause else build.description
+    text = creating_words(clause.group(0) if clause else build.description)
     text = TOKEN_WITH.sub("tokens", text)
     return bool(re.search(r"[\"“”]|\b(?:with|has|have|gains?|gets?)\b", text, re.I))
 
@@ -279,8 +281,9 @@ def cast_face(record: Json) -> Json:
 
 def fixed_stat(value: object) -> str | None:
     """A token's power or toughness as the store spells it, or None for no value."""
-    if value is None:
-        return None
+    # "*" is what `b13_tokens` puts here for an X/X token, as the store spells it.
+    if value is None or value == "*":
+        return value
     if tag(value) != "Fixed":
         raise Unsupported(
             "Token: power or toughness is not fixed", "effect:Token.power"
@@ -301,7 +304,11 @@ def named_static(code: Node, name: str, build: Build) -> str:
     # Phase gives a noncreature token no abilities, so only a creature token, whose
     # abilities are its keywords, is read.
     kinds = code.fields.get("types")
-    if not isinstance(kinds, list) or "Creature" not in kinds:
+    # A noncreature token with quoted abilities ("a Planet land token named New Planet
+    # with "..."") is matched to its record as a creature token is.
+    if not isinstance(kinds, list) or (
+        "Creature" not in kinds and not code.fields.get("static_abilities")
+    ):
         raise Unsupported(
             f"Token.name: no predefined token {name!r}", "effect:Token.name"
         )
