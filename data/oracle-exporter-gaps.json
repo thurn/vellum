@@ -2804,5 +2804,23 @@
     "card": "Threats Around Every Corner",
     "scenario": "generated 10: search for 1 of several cards from hand",
     "gap": "XMage asks for a choice during the manifest dread and library search that the exporter does not script (\"Missing CHOICE def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Moldering Gym // Weight Room",
+    "scenario": "generated 19: unlock Weight Room on the battlefield with filter partners",
+    "gap": "XMage's manifest dread asks which card to manifest in a way the exporter writes no CHOICE command for"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Greenhouse // Rickety Gazebo",
+    "scenario": "generated 10: cast back face from hand",
+    "gap": "XMage asks which milled permanent cards to return, and the exporter writes no CHOICE command for that pick"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Greenhouse // Rickety Gazebo",
+    "scenario": "generated 19: unlock Rickety Gazebo on the battlefield",
+    "gap": "XMage asks which milled permanent cards to return, and the exporter writes no CHOICE command for that pick"
   }
 ]

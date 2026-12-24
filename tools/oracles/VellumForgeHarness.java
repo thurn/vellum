@@ -2430,7 +2430,11 @@ public final class VellumForgeHarness {
             String name = ref.get("name").isJsonNull() ? null : ref.get("name").getAsString();
             int left = ref.get("index").getAsInt();
             for (Card card : player.getCardsIn(zone)) {
-                if ((card.isFaceDown() ? name == null : named(card, name)) && left-- == 0) {
+                // A face-down card and a Room with both doors locked have no name (CR 708.2a, 709.5).
+                boolean matches = name == null
+                        ? card.isFaceDown() || card.getName().isEmpty()
+                        : !card.isFaceDown() && named(card, name);
+                if (matches && left-- == 0) {
                     return card;
                 }
             }
