@@ -44,6 +44,18 @@ was not found and fixed in the same session. Newest first.
   listed `Effect::Mill` among the effects it asks about without a test. Guard:
   `MAY_MILL` in `engine/crates/vellum_cards/src/library/library_acts.rs`.
 
+- **Two creatures that can block any number of creatures counted as blocking an
+  attacker that only one may block.** The search for the most blocking
+  requirements a declaration can obey asked whether each kind of such a blocker
+  had an attacker left, not whether each creature had one. It could therefore
+  count a declaration that nobody can make, and a creature that can't block
+  alone could be offered with no legal way to finish. `each_blocks` in
+  `vellum_rules/src/combat/requirements/blocks/search.rs` now gives each blocker
+  an attacker of its own to count. Guard:
+  `creatures_that_block_if_able_match_the_enumerating_reference` in
+  `vellum_rules_tests/tests/all/combat/requirements.rs`, whose boards mix these
+  creatures and compare every declaration with a full enumeration.
+
 - **In a game with several opponents, a gift always went to the next player.**
   Casting Into the Flood Maw or Scrapshooter with the gift promised never asked
   which opponent gets it, though the cost is "you may choose an opponent" (CR

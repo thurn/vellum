@@ -52,6 +52,7 @@ impl Ctx {
             Players::OwnerOf(objects) => format!("{} owner", self.objects_possessive(objects)),
             Players::ThatPlayer => match self.group {
                 Some(group) => self.player(group),
+                None if self.opponent_attacks() => "that opponent".to_owned(),
                 None => self.that_player.unwrap_or("that player").to_owned(),
             },
             Players::EachOther(players) => match *players {
@@ -110,6 +111,16 @@ impl Ctx {
             | Players::Unable
             | Players::EachOther(_)) => format!("{}'s", self.player(other)),
         }
+    }
+
+    /// Whether the trigger is an opponent's attack, whose player is then "that opponent":
+    /// "Whenever an opponent attacks with creatures, ... that opponent loses 3 life and you draw a
+    /// card."
+    pub(in crate::render) fn opponent_attacks(&self) -> bool {
+        self.trigger.is_some_and(|trigger| {
+            matches!(trigger.event, TriggerEvent::PlayerAttacks(_))
+                && trigger.whose == Players::EachOpponent
+        })
     }
 
     /// Whether the trigger is a permanent an opponent controls dying, whose controller is then

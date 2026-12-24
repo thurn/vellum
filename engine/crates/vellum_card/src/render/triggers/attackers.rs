@@ -44,6 +44,10 @@ impl Ctx {
             | Subject::ThisOr(_) => return format!("whenever {attack}"),
         };
         let attackers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        // "Whenever an opponent attacks with creatures".
+        if trigger.whose == Players::EachOpponent && declared == Declared::ANY {
+            return format!("whenever {attack} with {other}{attackers}");
+        }
         let how_many = declared_count(declared);
         // Argent Dais's "Whenever two or more creatures attack": any player's attack.
         if trigger.whose == Players::EachPlayer

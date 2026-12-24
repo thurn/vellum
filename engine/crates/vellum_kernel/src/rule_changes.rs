@@ -16,6 +16,7 @@ use vellum_card::{
     RuleChange,
 };
 
+mod classify;
 mod kinds;
 mod number;
 mod set;

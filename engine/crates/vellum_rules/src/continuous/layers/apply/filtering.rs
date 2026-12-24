@@ -17,6 +17,10 @@ use crate::table::GameTable;
 /// Whether the permanent at battlefield position `i` passes `filter` using the layer
 /// results so far. Layers do not change tapped status or mana value, so read those
 /// from the object.
+#[allow(
+    clippy::too_many_lines,
+    reason = "every filter is read or refused explicitly"
+)]
 pub(super) fn passes<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
@@ -126,6 +130,7 @@ pub(super) fn passes<L: Layout>(
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
@@ -200,6 +205,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Owned(_)
         | Filter::Tapped
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

@@ -153,6 +153,7 @@ pub(super) fn combat_words(what: Governed) -> String {
             }
         },
         Governed::MustAttack(_) => "with creatures that attack each combat if able".to_owned(),
+        Governed::BlocksAnyIfAble(_) => "with creatures that block if able".to_owned(),
         Governed::AttacksOthersIfAble(_) => {
             "whom creatures attack another player rather than, each combat if able".to_owned()
         }
@@ -203,6 +204,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::PlayLandsFrom(_)
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
+        | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }
@@ -238,6 +240,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -503,6 +506,7 @@ impl RuleChange {
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
+                | Governed::BlocksAnyIfAble(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::Goaded
@@ -536,6 +540,9 @@ impl RuleChange {
             }
             (Governed::TriggersAgain { .. }, _) => {
                 "with triggered abilities that trigger an additional time".to_owned()
+            }
+            (Governed::EnteringCausesNoTriggers(_), _) => {
+                "with permanents whose entering causes no abilities to trigger".to_owned()
             }
             (Governed::CastExiledWithThis { .. }, _) => {
                 "able to cast the cards a permanent exiled".to_owned()

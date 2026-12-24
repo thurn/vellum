@@ -144,6 +144,7 @@ impl Filter {
             | Filter::ManaCostHasX
             | Filter::InZone(_)
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -292,6 +293,7 @@ impl Filter {
             | Filter::OwnedByController
             | Filter::Tapped
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked

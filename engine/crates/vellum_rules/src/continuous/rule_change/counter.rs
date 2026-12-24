@@ -137,6 +137,7 @@ fn matches_spell<L: Layout>(
         | Filter::Targets { .. }
         | Filter::InZone(_)
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => unreachable!("the table only accepts spell characteristics"),

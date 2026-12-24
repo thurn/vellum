@@ -55,6 +55,7 @@ impl Filter {
             | Filter::Owned(_)
             | Filter::OwnedByController
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -133,6 +134,7 @@ impl Filter {
             | Filter::OwnedByController
             | Filter::Tapped
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -190,6 +192,7 @@ impl Filter {
             | Filter::Owned(_)
             | Filter::OwnedByController
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -270,6 +273,7 @@ impl Filter {
             | Filter::OwnedByController
             | Filter::Tapped
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -322,6 +326,7 @@ impl Filter {
             | Filter::Colored
             | Filter::OwnedByController
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -439,6 +444,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Tapped
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -509,6 +515,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Tapped
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -582,6 +589,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Tapped
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked
@@ -655,6 +663,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Tapped
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked

@@ -187,6 +187,15 @@ pub enum Filter {
     /// Is currently attacking. This includes creatures that entered the battlefield
     /// attacking and ends when the creature leaves combat.
     Attacking,
+    /// Is attacking "you" or a planeswalker "you" control, never a battle you protect (see
+    /// [CR 508.1b]): the active player "announces which player, planeswalker, or battle each of
+    /// the chosen creatures is attacking." Tomik, Wielder of Law's "if two or more of those
+    /// creatures are attacking you and/or planeswalkers you control" counts them. No static
+    /// ability of a permanent may ask it, because the layers don't watch who controls the
+    /// planeswalker.
+    ///
+    /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
+    AttackingYouOrYourPlaneswalkers,
     /// An attacking creature that no creature blocked, as ninjutsu's cost names it
     /// ([CR 509.1h]): "An attacking creature with one or more creatures declared as blockers
     /// for it becomes a blocked creature; one with no creatures declared as blockers for it

@@ -109,6 +109,7 @@ pub mod seasons;
 pub mod second_halves;
 pub mod shared;
 pub mod shields;
+pub mod silent_entries;
 pub mod small_triggers;
 pub mod speed;
 pub mod standing_conditions;
@@ -258,6 +259,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     exempted::BY_CARD,
     standing_conditions::BY_CARD,
     shields::BY_CARD,
+    silent_entries::BY_CARD,
     small_triggers::BY_CARD,
     standing_rules::BY_CARD,
     station::BY_CARD,

@@ -19,7 +19,9 @@ use crate::table::GameTable;
 struct NormalClass {
     tracked: Vec<usize>,
     /// For each of `tracked`, how many requirements each blocker of the class obeys by
-    /// blocking that attacker alone ([`RuleKind::BlocksIfAble`](crate::state::RuleKind)).
+    /// blocking that attacker alone ([`RuleKind::BlocksIfAble`](crate::state::RuleKind)), with
+    /// those it obeys by blocking anything
+    /// ([`RuleKind::BlocksAnyIfAble`](crate::state::RuleKind)).
     pairs: Vec<u16>,
     can_block_plain: bool,
     alone: bool,
@@ -37,6 +39,8 @@ struct AnyClass {
     /// Each requirement to block one attacker of `restricted`, obeyed when that attacker ends
     /// with its minimum.
     restricted_pairs: Vec<usize>,
+    /// How many requirements to block each blocker of the class obeys by blocking anything.
+    required: u16,
     can_block_plain: bool,
     alone: bool,
     count: u16,
@@ -133,6 +137,7 @@ pub(super) fn best_block<L: Layout>(
         let is_blocking = o.is_blocking() || is_extra_blocker;
         if is_blocking {
             already_blockers_count += 1;
+            pairs_fixed += board.any_required(slot);
             let alone = board.has_alone_rule && cant_block_alone(s, t, slot);
             if already_blockers_count == 1 {
                 already_alone = alone;
@@ -192,6 +197,7 @@ pub(super) fn best_block<L: Layout>(
         } else {
             pairs_of(slot)
         };
+        let required = board.any_required(slot);
         let any_number = multiple && rule_change::can_block_any_number(s, t, slot);
         if any_number {
             let mut unrestricted = Vec::new();
@@ -212,6 +218,7 @@ pub(super) fn best_block<L: Layout>(
                     && c.restricted == restricted
                     && c.unrestricted_pairs == unrestricted_pairs
                     && c.restricted_pairs == restricted_pairs
+                    && c.required == required
                     && c.can_block_plain == can_block_plain
                     && c.alone == alone
             }) {
@@ -224,6 +231,7 @@ pub(super) fn best_block<L: Layout>(
                     restricted,
                     unrestricted_pairs,
                     restricted_pairs,
+                    required,
                     can_block_plain,
                     alone,
                     count: 1,
@@ -234,14 +242,14 @@ pub(super) fn best_block<L: Layout>(
         } else {
             // Order tracked attackers by the most requirements a block obeys first, for
             // tighter pruning.
-            let gain = |i: usize| tracked_attackers[i].mb + pairs[i];
+            let gain = |i: usize| tracked_attackers[i].mb + pairs[i] + required;
             tracked.sort_unstable_by(|&a, &b| {
                 gain(b)
                     .cmp(&gain(a))
                     .then_with(|| tracked_attackers[b].mbb.cmp(&tracked_attackers[a].mbb))
                     .then_with(|| a.cmp(&b))
             });
-            let class_pairs: Vec<u16> = tracked.iter().map(|&i| pairs[i]).collect();
+            let class_pairs: Vec<u16> = tracked.iter().map(|&i| pairs[i] + required).collect();
             if let Some(existing) = normal.iter_mut().find(|c| {
                 c.tracked == tracked
                     && c.pairs == class_pairs
@@ -282,6 +290,7 @@ pub(super) fn best_block<L: Layout>(
                 * (any[i].unrestricted_mb
                     + any[i].restricted_mb
                     + any[i].unrestricted_pairs
+                    + any[i].required
                     + restricted_pairs);
     }
 
@@ -533,9 +542,10 @@ impl BlockSearch {
                     any_restricted[atk] += k;
                 }
                 if restricted_only {
-                    any_chosen_restricted_only.push(any_idx);
+                    any_chosen_restricted_only.extend(std::iter::repeat_n(any_idx, usize::from(k)));
                 }
-                self.pairs_chosen += k * self.any[any_idx].unrestricted_pairs;
+                self.pairs_chosen +=
+                    k * (self.any[any_idx].unrestricted_pairs + self.any[any_idx].required);
                 for _ in 0..k {
                     let pairs = &self.any[any_idx].restricted_pairs;
                     self.pairs_at_minimum.extend_from_slice(pairs);
@@ -561,7 +571,8 @@ impl BlockSearch {
             );
             if k > 0 {
                 if restricted_only {
-                    any_chosen_restricted_only.pop();
+                    let len = any_chosen_restricted_only.len();
+                    any_chosen_restricted_only.truncate(len - usize::from(k));
                 }
                 for &atk in &self.any[any_idx].unrestricted {
                     counts[atk] -= k;
@@ -569,7 +580,8 @@ impl BlockSearch {
                 for &atk in &self.any[any_idx].restricted {
                     any_restricted[atk] -= k;
                 }
-                self.pairs_chosen -= k * self.any[any_idx].unrestricted_pairs;
+                self.pairs_chosen -=
+                    k * (self.any[any_idx].unrestricted_pairs + self.any[any_idx].required);
                 let added = usize::from(k) * self.any[any_idx].restricted_pairs.len();
                 let len = self.pairs_at_minimum.len();
                 self.pairs_at_minimum.truncate(len - added);
@@ -578,6 +590,53 @@ impl BlockSearch {
                 return;
             }
         }
+    }
+
+    /// Whether each of `chosen`, blockers of any number of attackers given by their class that can
+    /// block only attackers with a minimum or a maximum, blocks at least one of them: an attacker
+    /// whose minimum is reached, and that not too many others block.
+    #[cold]
+    #[inline(never)]
+    fn each_blocks(&self, counts: &[u16], any_restricted: &[u16], chosen: &[usize]) -> bool {
+        let room: Vec<usize> = (self.attackers.iter().enumerate())
+            .map(|(i, a)| match a.kept(counts[i] + any_restricted[i]) {
+                Some(_) => usize::from(a.maximum.saturating_sub(counts[i])),
+                None => 0,
+            })
+            .collect();
+        let mut blocks = vec![None; chosen.len()];
+        (0..chosen.len()).all(|blocker| {
+            let mut tried = vec![false; room.len()];
+            self.find_block(blocker, chosen, &room, &mut blocks, &mut tried)
+        })
+    }
+
+    /// Finds `blocker` an attacker with room left, moving the blockers already given one to
+    /// others where that makes room.
+    fn find_block(
+        &self,
+        blocker: usize,
+        chosen: &[usize],
+        room: &[usize],
+        blocks: &mut [Option<usize>],
+        tried: &mut [bool],
+    ) -> bool {
+        for &attacker in &self.any[chosen[blocker]].restricted {
+            if room[attacker] == 0 || std::mem::replace(&mut tried[attacker], true) {
+                continue;
+            }
+            let there: Vec<usize> = (0..blocks.len())
+                .filter(|&other| blocks[other] == Some(attacker))
+                .collect();
+            if there.len() < room[attacker]
+                || (there.into_iter())
+                    .any(|other| self.find_block(other, chosen, room, blocks, tried))
+            {
+                blocks[blocker] = Some(attacker);
+                return true;
+            }
+        }
+        false
     }
 
     /// Evaluates a complete assignment at a leaf, resolving attackers' minimums for `any_number`
@@ -595,16 +654,10 @@ impl BlockSearch {
         if total_blockers == 1 && sole_alone {
             return;
         }
-        // Each chosen class that can block only attackers with a minimum must
-        // actually block at least one attacker whose minimum can be reached.
-        for &any_idx in any_chosen_restricted_only {
-            let can_block_any = self.any[any_idx].restricted.iter().any(|&atk| {
-                let a = &self.attackers[atk];
-                counts[atk] < a.maximum && a.kept(counts[atk] + any_restricted[atk]).is_some()
-            });
-            if !can_block_any {
-                return;
-            }
+        if !any_chosen_restricted_only.is_empty()
+            && !self.each_blocks(counts, any_restricted, any_chosen_restricted_only)
+        {
+            return;
         }
         let mut obeyed = self.pairs_fixed + self.pairs_chosen;
         for &i in &self.pairs_at_minimum {

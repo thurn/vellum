@@ -35,6 +35,7 @@ impl Filter {
             Filter::AttachedTo(_)
             | Filter::AttackedThisTurn
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Blocked
             | Filter::Blocking
             | Filter::Chosen(_)

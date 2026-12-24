@@ -11,7 +11,8 @@ use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 use super::look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 use super::subject::MatchSubject;
-use super::{ability, fires, times};
+use super::times::{self, times};
+use super::{ability, fires};
 use crate::card::Words;
 use crate::fixed::Full;
 use crate::layout::Layout;
@@ -51,6 +52,13 @@ pub(super) fn match_delayed<L: Layout>(
     t: &GameTable,
     e: &MatchedEvent<L>,
 ) -> Result<(), Full> {
+    // An entry causes a waiting ability to trigger no more than a permanent's own.
+    if let MatchedEvent::Enters { object, .. } = *e
+        && s.is_current(object)
+        && times::is_silent(s, t, object.slot)
+    {
+        return Ok(());
+    }
     let turn = s.turn().number();
     let mut i = 0;
     while i < s.delayed().len() {

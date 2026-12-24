@@ -52,6 +52,13 @@ static BLOCKS_FLIERS: RuleChange = RuleChange {
     },
     when: When::AsUsual,
 };
+static ONE_BLOCKER_AT_MOST: RuleChange =
+    vellum_card::prelude::blocked_by(Objects::This, vellum_card::BlockedBy::AtMost(1));
+static BLOCKS_IF_ABLE: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::BlocksAnyIfAble(Objects::This),
+    when: When::AsUsual,
+};
 static MUST_ATTACK: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::MustAttack(Objects::This),
@@ -198,6 +205,36 @@ rule_card!(
     &[Ability::rule_change(&BLOCK_ANY)]
 );
 rule_card!(
+    EAGER,
+    "Eager",
+    Keywords::NONE,
+    &[Ability::rule_change(&BLOCKS_IF_ABLE)]
+);
+rule_card!(
+    EAGER_SHY,
+    "EagerShy",
+    Keywords::NONE,
+    &[
+        Ability::rule_change(&BLOCKS_IF_ABLE),
+        Ability::rule_change(&ALONE_BOTH),
+    ]
+);
+rule_card!(
+    EAGER_GUARD,
+    "EagerGuard",
+    Keywords::NONE,
+    &[
+        Ability::rule_change(&BLOCKS_IF_ABLE),
+        Ability::rule_change(&BLOCK_ANY),
+    ]
+);
+rule_card!(
+    NARROW,
+    "Narrow",
+    Keywords::NONE,
+    &[Ability::rule_change(&ONE_BLOCKER_AT_MOST)]
+);
+rule_card!(
     NO_BLOCK,
     "NoBlock",
     Keywords::NONE,
@@ -263,6 +300,10 @@ const POOL: &[&CardDef] = &[
     &SHY_RECKLESS,
     &SHY_FLIER,
     &GUARD,
+    &EAGER,
+    &EAGER_SHY,
+    &EAGER_GUARD,
+    &NARROW,
     &NO_BLOCK,
     &NO_ATTACK,
     &BANDER,
@@ -290,6 +331,25 @@ const CREATURES: &[&str] = &[
     "NoAttack",
 ];
 
+/// Creatures that must block if able beside those whose requirements and restrictions compete
+/// with that one.
+const BLOCKERS_IF_ABLE: &[&str] = &[
+    "Vanilla",
+    "Flier",
+    "Menace",
+    "Three",
+    "Narrow",
+    "Lured",
+    "Prey",
+    "PreyMenace",
+    "Shy",
+    "Guard",
+    "NoBlock",
+    "Eager",
+    "EagerShy",
+    "EagerGuard",
+];
+
 fn next_rng(rng: &mut u64) -> u64 {
     *rng ^= *rng << 13;
     *rng ^= *rng >> 7;
@@ -299,29 +359,30 @@ fn next_rng(rng: &mut u64) -> u64 {
 
 static CARDS: CardTable = CardTable::new(POOL);
 
-/// Puts one to four random creatures on each side of `g`, and an Arbiter on one board in
+/// Puts one to four random creatures of `creatures` on each side of `g` (at most `most_attackers`
+/// on the attacking side), and an Arbiter on one board in
 /// eight, drawing from `rng`.
-fn put_seeded_board(g: &mut Game, rng: &mut u64) {
+fn put_seeded_board(g: &mut Game, rng: &mut u64, creatures: &[&'static str], most_attackers: u64) {
     let active = g.attacker;
     let defender = g.defender();
-    let n_atk = 1 + (next_rng(rng) % 4) as usize;
+    let n_atk = 1 + (next_rng(rng) % most_attackers) as usize;
     let n_def = 1 + (next_rng(rng) % 4) as usize;
 
     let mut atk_counts = [0u8; 16];
     for _ in 0..n_atk {
-        let mut idx = (next_rng(rng) as usize) % CREATURES.len();
+        let mut idx = (next_rng(rng) as usize) % creatures.len();
         while atk_counts[idx] >= 3 {
-            idx = (idx + 1) % CREATURES.len();
+            idx = (idx + 1) % creatures.len();
         }
         atk_counts[idx] += 1;
-        g.put(active, CREATURES[idx]);
+        g.put(active, creatures[idx]);
     }
     let mut guards = 0usize;
     let mut def_counts = [0u8; 16];
     for _ in 0..n_def {
-        let mut idx = (next_rng(rng) as usize) % CREATURES.len();
+        let mut idx = (next_rng(rng) as usize) % creatures.len();
         // Keep at most 2 `Guard`s so brute-force enumeration stays fast.
-        if CREATURES[idx] == "Guard" {
+        if creatures[idx].ends_with("Guard") {
             if guards >= 2 {
                 idx = 0;
             } else {
@@ -329,10 +390,10 @@ fn put_seeded_board(g: &mut Game, rng: &mut u64) {
             }
         }
         while def_counts[idx] >= 3 {
-            idx = (idx + 1) % CREATURES.len();
+            idx = (idx + 1) % creatures.len();
         }
         def_counts[idx] += 1;
-        g.put(defender, CREATURES[idx]);
+        g.put(defender, creatures[idx]);
     }
     // Each Arbiter joins one board in eight, and no board has two.
     let arbiters = [
@@ -347,7 +408,20 @@ fn put_seeded_board(g: &mut Game, rng: &mut u64) {
 
 #[test]
 fn requirements_match_enumerating_reference_on_300_seeded_boards() {
-    let mut deck: Vec<(u8, &str)> = CREATURES.iter().map(|&name| (3, name)).collect();
+    check_seeded_boards(CREATURES, 4);
+}
+
+#[test]
+fn creatures_that_block_if_able_match_the_enumerating_reference() {
+    // The small layout records three attackers for one blocker, which a creature that can block
+    // any number of them reaches here.
+    check_seeded_boards(BLOCKERS_IF_ABLE, 3);
+}
+
+/// Compares the declarations of 300 seeded boards of `creatures`, each side's drawn at random with
+/// at most `most_attackers` on the attacking side, with the reference.
+fn check_seeded_boards(creatures: &[&'static str], most_attackers: u64) {
+    let mut deck: Vec<(u8, &str)> = creatures.iter().map(|&name| (3, name)).collect();
     deck.push((1, "ArbiterAtk"));
     deck.push((1, "ArbiterBlk1"));
     deck.push((1, "ArbiterBlk2"));
@@ -364,7 +438,7 @@ fn requirements_match_enumerating_reference_on_300_seeded_boards() {
     for seed in 0..300u64 {
         let mut rng = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(1);
         let mut g = Game::with_table(t.clone(), seed);
-        put_seeded_board(&mut g, &mut rng);
+        put_seeded_board(&mut g, &mut rng, creatures, most_attackers);
 
         // Advance to DeclareAttackers.
         loop {

@@ -96,6 +96,43 @@ fn pairs_in_force<L: Layout>(
     pairs
 }
 
+/// The creatures of `player` that must block if able, whatever they block
+/// ([`RuleKind::BlocksAnyIfAble`]), each with how many requirements say so (see [CR 509.1c]):
+/// "The defending player checks each creature they control to see whether it's affected by any
+/// requirements (effects that say a creature must block, or that it must block if some condition
+/// is met)." Nothing in a game with no such requirement.
+///
+/// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+fn must_block_any<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: crate::ids::Seat,
+) -> Vec<(L::Slot, u16)> {
+    let of_kind = t.rules_of(RuleKind::BlocksAnyIfAble);
+    if of_kind.is_empty() {
+        return Vec::new();
+    }
+    must_block_in_force(s, t, player, of_kind)
+}
+
+/// [`must_block_any`] in a game with a requirement to block.
+#[cold]
+#[inline(never)]
+fn must_block_in_force<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: crate::ids::Seat,
+    of_kind: Rules,
+) -> Vec<(L::Slot, u16)> {
+    (s.battlefield().iter())
+        .filter(|&&slot| counts_as_blocker(s, slot, player))
+        .filter_map(|&slot| {
+            let count = combat_rules_on(s, t, slot).common(of_kind).iter().count();
+            (count > 0).then(|| (slot, u16::try_from(count).unwrap_or(u16::MAX)))
+        })
+        .collect()
+}
+
 /// The attackers and already declared blockers, which are the same for every proposed pick.
 pub(super) struct BlockBoard<L: Layout> {
     pub(super) attackers: Bitboard<L::Slot>,
@@ -103,6 +140,9 @@ pub(super) struct BlockBoard<L: Layout> {
     /// Each requirement of a creature to block one attacker, as (blocker, attacker): the
     /// attacker is always tracked.
     pairs: Vec<BlockPair<L::Slot>>,
+    /// Each creature that must block if able and how many requirements say so, each obeyed once
+    /// it blocks anything. Every attacker is tracked while there is one.
+    any: Vec<(L::Slot, u16)>,
     plain: Bitboard<L::Slot>,
     declared: Bitboard<L::Slot>,
     limit: u16,
@@ -123,6 +163,7 @@ impl<L: Layout> BlockBoard<L> {
             attackers: Bitboard::EMPTY,
             tracked: Vec::new(),
             pairs: Vec::new(),
+            any: must_block_any(s, t, player),
             plain: Bitboard::EMPTY,
             declared: Bitboard::EMPTY,
             limit: u16::from(limit),
@@ -152,7 +193,13 @@ impl<L: Layout> BlockBoard<L> {
             let mbb =
                 u16::try_from(rules.common(must_be_blocked).iter().count()).unwrap_or(u16::MAX);
             let (minimum, maximum) = blocker_counts(s, t, slot);
-            if mb != 0 || mbb != 0 || minimum > 1 || maximum != u16::MAX || paired {
+            if mb != 0
+                || mbb != 0
+                || minimum > 1
+                || maximum != u16::MAX
+                || paired
+                || !board.any.is_empty()
+            {
                 board.tracked.push((
                     slot,
                     TrackedAttacker {
@@ -190,6 +237,11 @@ impl<L: Layout> BlockBoard<L> {
             return false;
         }
         let mut obeyed = self.pairs_obeyed(s);
+        for &(blocker, count) in &self.any {
+            if self.declared.contains(blocker) {
+                obeyed += count;
+            }
+        }
         for (_, attacker) in &self.tracked {
             if attacker.already != 0 {
                 if attacker.already < attacker.minimum || attacker.already > attacker.maximum {
@@ -293,6 +345,13 @@ impl<L: Layout> BlockBoard<L> {
                 best_block(self, s, t, extra, goal)
             }
         }
+    }
+
+    /// How many requirements to block `blocker` obeys by blocking anything.
+    fn any_required(&self, blocker: L::Slot) -> u16 {
+        (self.any.iter())
+            .find(|&&(slot, _)| slot == blocker)
+            .map_or(0, |&(_, count)| count)
     }
 
     fn within_limit(&self, able: Bitboard<L::Slot>) -> Bitboard<L::Slot> {

@@ -202,6 +202,7 @@ fn departed<L: Layout>(
         | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Renowned
         | Filter::Unpaired

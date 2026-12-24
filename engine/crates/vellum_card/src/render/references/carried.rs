@@ -31,7 +31,7 @@ impl Ctx {
 
     /// Whether the trigger is about a declaration of attackers, so that what it carries is
     /// those attackers: "whenever one or more creatures attack you, those creatures ...".
-    pub(super) fn carries_attackers(&self) -> bool {
+    pub(in super::super) fn carries_attackers(&self) -> bool {
         self.trigger
             .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::PlayerAttacks(_)))
     }
