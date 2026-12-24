@@ -194,6 +194,9 @@ class Build:
     # already says "you may" itself (a hidden choice), so compose adds no `may(..)`.
     optional: bool = False
     chose_itself: bool = False
+    # The Oracle lines an ability's reader found it to say, where they are more than Phase's
+    # description of it: a modal ability's header and "•" lines. Set for one attempt.
+    said: str = ""
     # The face's "Cast this spell only …" line and its Condition expression.
     cast_condition: tuple[str, str] | None = None
     # `CastingOption` expressions for the face's `.casting(&[..])`.

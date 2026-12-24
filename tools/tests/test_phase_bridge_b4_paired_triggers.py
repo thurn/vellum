@@ -70,10 +70,10 @@ def test_both_optional_triggers_share_one_may() -> None:
     ]
 
 
-def test_elder_gargaroth_requires_a_modal_reader() -> None:
+def test_elder_gargaroths_modes_are_not_shared_by_a_paired_trigger() -> None:
     with pytest.raises(Unsupported) as error:
         read("Elder Gargaroth", Build())
-    assert error.value.node_kind == "ability.modal"
+    assert error.value.node_kind == "modal.trigger"
 
 
 def test_two_abilities_cannot_share_one_limit() -> None:

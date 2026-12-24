@@ -27,7 +27,7 @@ from .library_shuffle import merged_shuffle
 from .mana_abilities import mana_ability, refuse
 from .node import Json, Node, Unsupported, items, node_kind, tag
 from .player_scopes import acting_players
-from .registry import EFFECTS, REPLACEMENTS, TARGET_HEADS
+from .registry import EFFECTS, MODAL_ABILITIES, REPLACEMENTS, TARGET_HEADS
 from .rider import drops_rider
 from .target_counts import TargetCounts, target_counts
 from .target_numbers import later_target, named_targets
@@ -91,6 +91,10 @@ def ability(
     if not parent:
         build.new_ability()
     trigger = hoisted_trigger(trigger, build)
+    if isinstance(value, dict) and cast(Json, value).get("modal") is not None:
+        if parent:
+            raise Unsupported("ability.modal: on a later link", "ability.modal@chain")
+        return MODAL_ABILITIES.reader("modal")(cast(Json, value), build, trigger)
     node = Node(value, "ability")
     kind = node.take("kind")
     if not parent:

@@ -593,6 +593,25 @@ def equip(node: Json, lines: list[str]) -> Json | None:
     return {"Equip": mana} if node == expected else None
 
 
+def mode_words(modal: object, lines: list[str], context: render_diff.Context) -> None:
+    """Writes each of a `modal` object's `mode_descriptions` as its "•" line does, where the
+    line differs only in how it names the card."""
+    if not isinstance(modal, dict):
+        return
+    descriptions = cast(Json, modal).get("mode_descriptions")
+    if not isinstance(descriptions, list):
+        return
+    said = cast(list[str], descriptions)
+    for i, description in enumerate(said):
+        for line in lines:
+            if (
+                line.startswith("• ")
+                and render_diff.unify_self_reference(line[2:], context) == description
+            ):
+                said[i] = line[2:]
+                break
+
+
 def card(entry: Json, lines: list[str], context: render_diff.Context) -> Json:
     result = entry.copy()
     for field in (
@@ -616,18 +635,21 @@ def card(entry: Json, lines: list[str], context: render_diff.Context) -> Json:
             result["keywords"] = keywords
     # Some readers check the printed subject ("this creature", for example).
     # Recover it only from a line with the very same self references.
-    modal = result.get("modal")
-    if isinstance(modal, dict) and isinstance(modal.get("mode_descriptions"), list):
-        descriptions = cast(list[str], modal["mode_descriptions"])
-        for i, description in enumerate(descriptions):
-            for line in lines:
-                if (
-                    line.startswith("• ")
-                    and render_diff.unify_self_reference(line[2:], context)
-                    == description
-                ):
-                    descriptions[i] = line[2:]
-                    break
+    mode_words(result.get("modal"), lines, context)
+    for node in cast(list[Json], result.get("abilities", [])):
+        mode_words(node.get("modal"), lines, context)
+    for node in cast(list[Json], result.get("triggers", [])):
+        execute = node.get("execute")
+        if not isinstance(execute, dict) or not cast(Json, execute).get("modal"):
+            continue
+        mode_words(cast(Json, execute)["modal"], lines, context)
+        # The trigger's own words, before the choice its modes' header says.
+        for line in lines:
+            said = line.rpartition(", choose ")[0]
+            if said and render_diff.unify_self_reference(said, context) == node.get(
+                "description"
+            ):
+                node["description"] = said
     for field in ("abilities", "triggers", "replacements", "static_abilities"):
         for node in cast(list[Json], result.get(field, [])):
             description = node.get("description")

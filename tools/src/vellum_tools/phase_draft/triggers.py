@@ -7,6 +7,7 @@ from typing import cast
 
 from .ability_conditions import gate, gated
 from .build import Ability, Build
+from .modal_words import header, paragraph
 from .node import Json, Node, Unsupported, tag
 from . import amounts
 from .registry import (
@@ -52,6 +53,8 @@ def abilities(value: object, build: Build | None = None) -> list[Ability]:
     that rejects it, the trigger is read again with only the `execute`'s mark, which
     `compose.ability` reads, so that the effect is never wrapped twice."""
     build = build if build is not None else Build()
+    if has_modes(value):
+        return modal(value, build)
     mark, uses = build.mark(), set(build.uses)
     try:
         return read(value, build)
@@ -61,6 +64,32 @@ def abilities(value: object, build: Build | None = None) -> list[Ability]:
             raise
         build.rollback(mark, uses)
         return read(once, build)
+
+
+def has_modes(value: object) -> bool:
+    execute = cast(Json, value).get("execute") if isinstance(value, dict) else None
+    return isinstance(execute, dict) and cast(Json, execute).get("modal") is not None
+
+
+def modal(value: object, build: Build) -> list[Ability]:
+    """A trigger with modes. Its effects are its modes', so a reader that adds one, or
+    wraps the effect it expects, would lose what it adds."""
+    if cast(Json, value).get("optional", False) is not False:
+        raise Unsupported("trigger: optional modes", "modal.optional")
+    # Matched by its lines even when rejected, so the rejection names them.
+    trigger = cast(Json, value)
+    listed = cast(Json, cast(Json, trigger["execute"])["modal"]).get(
+        "mode_descriptions"
+    )
+    words = trigger.get("description")
+    if isinstance(listed, list) and isinstance(words, str):
+        texts = [str(text) for text in cast(list[object], listed)]
+        if found := header(build.oracle_lines, texts, words):
+            build.said = paragraph(found[0], texts)
+    result = read(value, build)
+    if any(a.effects or ".choosing(&" not in a.builder for a in result):
+        raise Unsupported("trigger: modes this event does not take", "modal.trigger")
+    return result
 
 
 def optional_once(value: object) -> Json | None:

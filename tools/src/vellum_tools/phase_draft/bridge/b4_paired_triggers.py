@@ -68,6 +68,11 @@ def paired(mode: str) -> TriggerReader:
             raise Unsupported(f"{path}: conditional triggers do not merge", path)
         node.finish()
 
+        if execute.fields.get("modal") is not None:
+            # The two abilities would share the modes, not an effect.
+            raise Unsupported(
+                f"{mode}.execute.modal: modes on a paired trigger", "modal.trigger"
+            )
         first_builder = f"Ability::triggered(&Trigger::{first})"
         drafted = ability(execute.fields, build, first_builder)
         effect = drafted.effect_expression()

@@ -28,6 +28,7 @@ from .draft_borrow import rendered_candidates as rendered_candidates
 from .draft_reading import Candidate as Candidate
 from .phase_draft import shapes
 from .phase_draft.bridge import b13_duals, b13_keywords, b13_words
+from .phase_draft.modal_words import missing_description
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
 from .draft_tokens import crate_token_faces, made_tokens
@@ -229,7 +230,7 @@ def phase_candidates(
             reading.attempt(
                 str(description or ""),
                 lambda: convert(raw),
-                None if isinstance(description, str) and description else field_name,
+                missing_description(raw, description, field_name),
                 another=clause_text.excludes_self(field_name, raw),
             )
     if listed_intrinsic:

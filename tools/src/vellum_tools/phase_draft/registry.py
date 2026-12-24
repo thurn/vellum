@@ -217,8 +217,6 @@ ABILITY_FIELD_ORDER: tuple[str, ...] = (
     "min_x_value",
     "announced_x",
     "cant_be_copied",
-    "modal",
-    "mode_abilities",
     "pawprint_row",
     # How Phase joined the links of the chain.
     "sub_link",
@@ -422,3 +420,9 @@ ALL: dict[str, Listed] = {
     "TOKEN_ABILITIES": TOKEN_ABILITIES,
     "PLAYER_SCOPES": PLAYER_SCOPES,
 }
+
+# An ability with modes: its raw node, and the builder of the triggered ability it is, or "".
+ModalReader = Callable[[Json, Build, str], Ability]
+MODAL_ABILITIES: Registry[ModalReader] = Registry(
+    "modal", "ability.modal", bridge_only=True
+)

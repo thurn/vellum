@@ -1,0 +1,783 @@
+{
+ "Energy Chamber": {
+  "name": "Energy Chamber",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of your upkeep, choose one —\n• Put a +1/+1 counter on target artifact creature.\n• Put a charge counter on target noncreature artifact.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [],
+      "duration": null,
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "modal": {
+      "min_choices": 1,
+      "max_choices": 1,
+      "mode_count": 2,
+      "mode_descriptions": [
+       "Put a +1/+1 counter on target artifact creature.",
+       "Put a charge counter on target noncreature artifact."
+      ],
+      "allow_repeat_modes": false,
+      "chooser": {
+       "type": "Controller"
+      }
+     },
+     "mode_abilities": [
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "PutCounter",
+        "counter_type": "P1P1",
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "target": {
+         "type": "Typed",
+         "type_filters": [
+          "Artifact",
+          "Creature"
+         ],
+         "controller": null,
+         "properties": []
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "PutCounter",
+        "counter_type": "charge",
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "target": {
+         "type": "Typed",
+         "type_filters": [
+          "Artifact",
+          {
+           "Non": "Creature"
+          }
+         ],
+         "controller": null,
+         "properties": []
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      }
+     ],
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "c0880a44-27d5-4e21-915c-678ee46fa3d9",
+  "metadata": {
+   "source_printing_ids": [
+    "f4e2f775-75dd-4c18-a378-b503b29a6388"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "5DN",
+   "DDF"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Cankerbloom": {
+  "name": "Cankerbloom",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Fungus"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{1}, Sacrifice this creature: Choose one —\n• Destroy target artifact.\n• Destroy target enchantment.\n• Proliferate. (Choose any number of permanents and/or players, then give each another counter of each kind already there.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [],
+     "duration": null,
+     "target": null
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "modal": {
+     "min_choices": 1,
+     "max_choices": 1,
+     "mode_count": 3,
+     "mode_descriptions": [
+      "Destroy target artifact.",
+      "Destroy target enchantment.",
+      "Proliferate."
+     ],
+     "allow_repeat_modes": false,
+     "chooser": {
+      "type": "Controller"
+     }
+    },
+    "mode_abilities": [
+     {
+      "kind": "Activated",
+      "effect": {
+       "type": "Destroy",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "cant_regenerate": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     {
+      "kind": "Activated",
+      "effect": {
+       "type": "Destroy",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Enchantment"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "cant_regenerate": false
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     {
+      "kind": "Activated",
+      "effect": {
+       "type": "Proliferate"
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     }
+    ],
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "d5b80895-621a-40df-bf48-6c7295658f21",
+  "metadata": {
+   "source_printing_ids": [
+    "02272f89-dd8e-4a07-8bd4-b33ad4e12888",
+    "667c68ab-be1c-4172-b1e0-a6cf040259ae",
+    "89b39293-6f57-4294-85fc-c718bdbb4d40",
+    "bbfb112b-a148-4c28-9ba6-af535ec2d4fd"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ONE",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2023-02-04",
+    "text": "An ability that triggers \"Whenever you proliferate\" triggers even if you chose no permanents or players while doing so."
+   },
+   {
+    "date": "2023-02-04",
+    "text": "If a permanent ever has both +1/+1 counters and -1/-1 counters on it at the same time, they're removed in pairs as a state-based action so that the permanent has only one of those kinds of counters on it."
+   },
+   {
+    "date": "2023-02-04",
+    "text": "If a player or permanent has more than one kind of counter on it, and you choose for it to get additional counters, it must get one of each kind of counter it already has. You can't have it get just one kind of counter it already has and not the others."
+   },
+   {
+    "date": "2023-02-04",
+    "text": "Players can respond to a spell or ability whose effect includes proliferating. Once that spell or ability starts to resolve, however, and its controller chooses which permanents and players will get new counters, it's too late for anyone to respond."
+   },
+   {
+    "date": "2023-02-04",
+    "text": "To proliferate, you can choose any permanent that has a counter, including ones controlled by opponents. You can choose any player who has a counter, including opponents. You can't choose cards in any zone other than the battlefield, even if they have counters on them."
+   },
+   {
+    "date": "2023-02-04",
+    "text": "You don't have to choose every permanent or player that has a counter, only the ones you want to add another counter to. Since \"any number\" includes zero, you don't have to choose any permanents at all, and you don't have to choose any players at all."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Three Bowls of Porridge": {
+  "name": "Three Bowls of Porridge",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Food"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{2}, {T}: Choose one that hasn't been chosen —\n• This artifact deals 2 damage to target creature.\n• Tap target creature.\n• Sacrifice this artifact. You gain 3 life.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [],
+     "duration": null,
+     "target": null
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "modal": {
+     "min_choices": 1,
+     "max_choices": 1,
+     "mode_count": 3,
+     "mode_descriptions": [
+      "~ deals 2 damage to target creature.",
+      "Tap target creature.",
+      "Sacrifice ~. You gain 3 life."
+     ],
+     "allow_repeat_modes": false,
+     "constraints": [
+      {
+       "type": "NoRepeatThisGame"
+      }
+     ],
+     "chooser": {
+      "type": "Controller"
+     }
+    },
+    "mode_abilities": [
+     {
+      "kind": "Activated",
+      "effect": {
+       "type": "DealDamage",
+       "amount": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     {
+      "kind": "Activated",
+      "effect": {
+       "type": "SetTapState",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "scope": {
+        "type": "Single"
+       },
+       "state": {
+        "type": "Tap"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     {
+      "kind": "Activated",
+      "effect": {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "GainLife",
+        "amount": {
+         "type": "Fixed",
+         "value": 3
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false,
+       "sub_link": "SequentialSibling"
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     }
+    ],
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "5369e40a-5fd6-4a9d-bdc9-4af510449649",
+  "metadata": {
+   "source_printing_ids": [
+    "a508e040-d1e5-46aa-8404-1adc18f0f8bd"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "WOE"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Flash Thompson, Spider-Fan": {
+  "name": "Flash Thompson, Spider-Fan",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Citizen"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flash\nWhen Flash Thompson enters, choose one or both —\n• Heckle — Tap target creature.\n• Hero Worship — Untap target creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flash"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [],
+      "duration": null,
+      "target": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "modal": {
+      "min_choices": 1,
+      "max_choices": 2,
+      "mode_count": 2,
+      "mode_descriptions": [
+       "Heckle — Tap target creature.",
+       "Hero Worship — Untap target creature."
+      ],
+      "allow_repeat_modes": false,
+      "chooser": {
+       "type": "Controller"
+      }
+     },
+     "mode_abilities": [
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "SetTapState",
+        "target": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": null,
+         "properties": []
+        },
+        "scope": {
+         "type": "Single"
+        },
+        "state": {
+         "type": "Tap"
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      {
+       "kind": "Spell",
+       "effect": {
+        "type": "SetTapState",
+        "target": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": null,
+         "properties": []
+        },
+        "scope": {
+         "type": "Single"
+        },
+        "state": {
+         "type": "Untap"
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      }
+     ],
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "f536a518-160e-4267-89da-3d34accc6d2c",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "42c86f90-bb24-4b68-8754-f1469cd3ea9e",
+    "44cf372b-f668-45e9-981e-4533295dcc74"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MSC",
+   "OM1",
+   "SPM"
+  ],
+  "rulings": [
+   {
+    "date": "2025-09-19",
+    "text": "If you choose both modes, the first mode will happen, then the second mode will happen. In particular, this means that if you choose the same target for both modes, it will be tapped before it is untapped."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ }
+}

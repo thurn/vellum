@@ -65,10 +65,12 @@ class Reading:
         leaving nothing of a rejected ability in `build`."""
         build = self.build
         mark, uses = build.mark(), set(build.uses)
+        build.said = ""
         try:
             if missing_description is not None:
                 raise Unsupported(f"{missing_description}: missing description")
             drafted = convert()
+            text = build.said or text
             if not drafted:
                 raise Unsupported("Phase node: no ability")
             following = tuple(drafted[1:]) + tuple(Ability(e) for e in build.following)
@@ -98,7 +100,9 @@ class Reading:
             )
         except Unsupported as error:
             build.rollback(mark, uses)
-            self.rejected.append(Clause(text, str(error), error.node_kind))
+            self.rejected.append(
+                Clause(build.said or text, str(error), error.node_kind)
+            )
 
     def keyword(self, name: str, value: object) -> None:
         build = self.build

@@ -28,6 +28,7 @@ Casting options. `casting_options` holds one node per option, keyed by its `kind
 
 from __future__ import annotations
 
+import re
 from typing import cast
 
 from .amounts import condition
@@ -69,6 +70,8 @@ COUNTS = {1: "one", 2: "two", 3: "three", 4: "four"}
 REPEAT = "You may choose the same mode more than once."
 ADDITIONAL = "As an additional cost to cast this spell, "
 NONE = "ManaCost::NONE"
+# The name before a mode's instructions.
+LABEL: re.Pattern[str] = re.compile(r"(?P<name>[A-Z][A-Za-z0-9',!. -]*?) — (?=[A-Z])")
 
 
 def keys(field: str, value: object) -> list[str]:
@@ -121,9 +124,13 @@ def casting_options(value: object, build: Build) -> list[tuple[str, Ability]]:
     return result
 
 
-def modes(texts: list[str], raws: list[object], build: Build) -> list[str]:
+def modes(
+    texts: list[str], raws: list[object], build: Build, head: str = "Ability::spell()"
+) -> list[str]:
     """The `Mode::new(..)` expression of each mode, given its Oracle text (without the
-    bullet) and its Phase `Spell` ability. Each mode has its own targets."""
+    bullet) and its Phase `Spell` ability. Each mode has its own targets. A mode's name
+    ("Sell Contraband — ") is its label. `head` is the builder of the ability the modes
+    belong to, which a mode may add nothing to."""
     if len(texts) != len(raws):
         raise Unsupported(
             "modal: the modes are not one spell ability each", "modal.modes"
@@ -132,15 +139,21 @@ def modes(texts: list[str], raws: list[object], build: Build) -> list[str]:
     for text, raw in zip(texts, raws, strict=True):
         if f"• {text}" not in build.oracle_lines:
             raise Unsupported(f"modal: no Oracle line for mode {text!r}", "modal.modes")
+        label = LABEL.match(text)
+        said = text[label.end() :] if label else text
         build.new_ability()
-        build.description = text
-        mode = ability(raw, build)
-        if mode.builder != "Ability::spell()" or not mode.effects:
+        build.description = said
+        if head != "Ability::spell()" and isinstance(raw, dict):
+            # Compared with the targets the mode's words name.
+            raw = {**cast(Json, raw), "description": said}
+        mode = ability(raw, build, "" if head == "Ability::spell()" else head)
+        if mode.builder != head or not mode.effects:
             raise Unsupported(
                 f"modal: mode {text!r} is not a spell effect", "modal.modes"
             )
+        named = f'.costed(ManaCost::NONE, Some("{label["name"]}"))' if label else ""
         drafted.append(
-            f"Mode::new(&{mode.effect_expression()}, &[{', '.join(mode.targets)}])"
+            f"Mode::new(&{mode.effect_expression()}, &[{', '.join(mode.targets)}]){named}"
         )
     build.description = ""
     build.new_ability()
