@@ -618,6 +618,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-trigopt.json"
     ],
+    "tools/tests/test_phase_bridge_b13_players.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-players.json"
+    ],
     "tools/tests/test_phase_bridge_b13_trigsubj.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-trigsubj.json"

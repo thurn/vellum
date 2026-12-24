@@ -1,0 +1,1056 @@
+{
+ "aether sting": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "name": "Aether Sting",
+  "non_ability_text": null,
+  "oracle_text": "Whenever an opponent casts a creature spell, this enchantment deals 1 damage to that player.",
+  "power": null,
+  "printings": [
+   "UDS"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2009-10-01",
+    "text": "The ability triggers when an opponent casts a creature spell, and goes on the stack above that spell. As such, the ability will deal 1 damage to that player before the creature enters."
+   }
+  ],
+  "scryfall_oracle_id": "61105cb5-d7a1-4021-a006-dd1b947dfa68",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever an opponent casts a creature spell, ~ deals 1 damage to that player.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "TriggeringPlayer"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": "Opponent",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "alley grifters": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Mercenary"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Alley Grifters",
+  "non_ability_text": null,
+  "oracle_text": "Whenever this creature becomes blocked, defending player discards a card.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "MMQ"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "It triggers only once even if blocked by more than one creature."
+   }
+  ],
+  "scryfall_oracle_id": "399af8ea-7a6f-4f43-bd39-dc29a6e75e06",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ becomes blocked, defending player discards a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "DefendingPlayer"
+      },
+      "type": "Discard"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "BecomesBlocked",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "creature bond": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "5d89669b-f08a-400c-8673-7ffd91c05f5d",
+    "90e7626d-0b49-4ab8-91f6-4921448a4520"
+   ]
+  },
+  "name": "Creature Bond",
+  "non_ability_text": null,
+  "oracle_text": "Enchant creature\nWhen enchanted creature dies, this Aura deals damage equal to that creature's toughness to the creature's controller.",
+  "power": null,
+  "printings": [
+   "2ED",
+   "30A",
+   "3ED",
+   "4BB",
+   "4ED",
+   "CED",
+   "CEI",
+   "FBB",
+   "LEA",
+   "LEB",
+   "SUM"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "70492e32-ba4d-4314-b016-892fb15f7a23",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When enchanted creature dies, ~ deals damage equal to that creature's toughness to the creature's controller.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "scope": {
+         "type": "Demonstrative"
+        },
+        "type": "Toughness"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "type": "ParentTargetController"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "dingus egg": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "67f3315d-186a-49eb-839c-23db06c2ce13",
+    "96c1dbff-d105-41ce-b707-ac1d0cb9aa99"
+   ]
+  },
+  "name": "Dingus Egg",
+  "non_ability_text": null,
+  "oracle_text": "Whenever a land is put into a graveyard from the battlefield, this artifact deals 2 damage to that land's controller.",
+  "power": null,
+  "printings": [
+   "2ED",
+   "30A",
+   "3ED",
+   "4BB",
+   "4ED",
+   "5ED",
+   "6ED",
+   "7ED",
+   "8ED",
+   "CED",
+   "CEI",
+   "FBB",
+   "LEA",
+   "LEB",
+   "SUM"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "1973f1e9-aa14-49dc-bafe-be17b30ba288",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a land is put into a graveyard from the battlefield, ~ deals 2 damage to that land's controller.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "ParentTargetController"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Land"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "dismal failure": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Counter target spell. Its controller discards a card.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "StackSpell"
+     },
+     "type": "Counter"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "ParentTargetController"
+      },
+      "type": "Discard"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "name": "Dismal Failure",
+  "non_ability_text": null,
+  "oracle_text": "Counter target spell. Its controller discards a card.",
+  "power": null,
+  "printings": [
+   "PLC"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "1feeb881-ebe6-4afb-ba31-3d116d8ab7a1",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "heroes' reunion": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Target player gains 7 life.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "type": "Fixed",
+      "value": 7
+     },
+     "player": {
+      "type": "Player"
+     },
+     "type": "GainLife"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green",
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Green",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "62d908da-a488-4f2b-a4a9-aedaae6a3ead",
+    "99b56515-f688-495c-b721-2b9abc6628c2"
+   ]
+  },
+  "name": "Heroes' Reunion",
+  "non_ability_text": null,
+  "oracle_text": "Target player gains 7 life.",
+  "power": null,
+  "printings": [
+   "ARC",
+   "DDG",
+   "INV",
+   "RTR"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "beab66e0-2b6c-478f-ba42-8c0c216a527e",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "howling mine": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "3a509149-9864-4622-8122-21a723defaa8",
+    "3c76eaaf-58c9-4ef9-bf0a-7aa66397fa7d",
+    "5abb0ef7-8ca2-4115-9441-4163943f1cfb",
+    "a2fe2fec-f49b-4b90-b9e0-0d14d45fecdb",
+    "a595b81f-f707-4c68-94bf-b77f7b529031",
+    "afe62264-058d-4337-a793-a66eb42551f7",
+    "b87c9191-1408-4aca-9061-bfb5b101c3ad",
+    "cdae9939-03a4-4561-92cd-01f498d29a7a",
+    "d7ae7be5-9c44-4707-9450-5074412a4c9f",
+    "d8de4687-0e36-4d9e-a280-90b561977fd6",
+    "e658c071-8501-4559-aa1e-776284c5fe4a"
+   ]
+  },
+  "name": "Howling Mine",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of each player's draw step, if this artifact is untapped, that player draws an additional card.",
+  "power": null,
+  "printings": [
+   "10E",
+   "2ED",
+   "30A",
+   "3ED",
+   "4BB",
+   "4ED",
+   "5ED",
+   "6ED",
+   "7ED",
+   "8ED",
+   "9ED",
+   "BRR",
+   "C16",
+   "CED",
+   "CEI",
+   "CMD",
+   "FBB",
+   "LEA",
+   "LEB",
+   "M10",
+   "PLST",
+   "PS11",
+   "PTC",
+   "SLD",
+   "SUM",
+   "TRC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "If Howling Mine leaves the battlefield before it resolves, then the last known tap or untap state of the card is used for resolution."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "It does not trigger at all if this is tapped at the start of the draw step, and it checks this again on resolution."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "The additional draw is separate from any other draw during your draw step. It happens when the triggered ability resolves."
+   },
+   {
+    "date": "2013-04-15",
+    "text": "The triggered ability is put onto the stack after you have already drawn your card for the turn."
+   }
+  ],
+  "scryfall_oracle_id": "d26b27db-a567-4631-b4b6-7294222fbdd1",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "condition": {
+      "type": "SourceIsTapped"
+     },
+     "type": "Not"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each player's draw step, if ~ is untapped, that player draws an additional card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "ScopedPlayer"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Draw",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "leeching sliver": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Sliver"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "888ca52b-1270-4587-804d-1d08b07d7c5d",
+    "971f81ce-8731-4ff7-9bd8-8d108217fad2"
+   ]
+  },
+  "name": "Leeching Sliver",
+  "non_ability_text": null,
+  "oracle_text": "Whenever a Sliver you control attacks, defending player loses 1 life.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "J21",
+   "M15",
+   "SLD"
+  ],
+  "rarities": [
+   "uncommon",
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2014-07-18",
+    "text": "Abilities that Slivers grant, as well as power/toughness boosts, are cumulative. However, for some abilities, like indestructible and the ability granted by Belligerent Sliver, having more than one instance of the ability doesn\u2019t provide any additional benefit."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "If you change the creature type of a Sliver you control so it\u2019s no longer a Sliver, it will no longer be affected by its own ability. Its ability will continue to affect other Sliver creatures you control."
+   },
+   {
+    "date": "2014-07-18",
+    "text": "Slivers in this set affect only Sliver creatures you control. They don\u2019t grant bonuses to your opponents\u2019 Slivers. This is the same way Slivers from the Magic 2014 core set worked, while Slivers in earlier sets granted bonuses to all Slivers."
+   }
+  ],
+  "scryfall_oracle_id": "f104b361-8000-4eda-b530-1502528e09f9",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a Sliver you control attacks, defending player loses 1 life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "DefendingPlayer"
+      },
+      "type": "LoseLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Sliver"
+      }
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "sign in blood": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "declares_chosen_group": 2147483648,
+    "description": "Target player draws two cards and loses 2 life.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Player"
+     },
+     "type": "Draw"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "group": 2147483648,
+       "type": "DeclaredPlayer"
+      },
+      "type": "LoseLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "0111bf5d-7132-4cf2-b27d-efba3ad9477a",
+    "0bc5b585-6bff-4027-88fa-3eecc6d598f6",
+    "12f94c5a-684e-4a48-8280-f0e3db712d75",
+    "1975ed97-acb8-4bb6-804a-e5da725d876e",
+    "3705ee27-9725-42ee-8d3b-481cdb8c9250",
+    "51f3fa4d-c326-4b3f-a2c2-a80e2083d7de",
+    "52a4ae24-0c0f-4f74-acec-38c21188bb3f",
+    "572e9d19-263b-4c6c-a7f0-143d3d5a4bc5",
+    "61388c28-9428-473c-973a-0a82b6b83d62",
+    "64f6600b-36c4-43bd-8c01-cfbca402ecd6",
+    "79a1b47b-0ae0-4e3f-82d6-27d376ee4022",
+    "96f4824c-61d4-4ffa-904e-c8ae97350704",
+    "9f9cead6-7806-4c51-abd1-62c3b8f366b5",
+    "b89d9372-8682-4a61-a003-8bccfbb6cbb4",
+    "e3fcd51a-77d2-41bc-b1ca-02f23c95a74e",
+    "e5ae9dea-98b4-4088-864c-8ca4b1da86e6"
+   ]
+  },
+  "name": "Sign in Blood",
+  "non_ability_text": null,
+  "oracle_text": "Target player draws two cards and loses 2 life.",
+  "power": null,
+  "printings": [
+   "ARC",
+   "C14",
+   "CM2",
+   "CMD",
+   "DDD",
+   "DSC",
+   "FDC",
+   "GN3",
+   "GVL",
+   "M10",
+   "M11",
+   "M13",
+   "M15",
+   "MM2",
+   "P10",
+   "PLST",
+   "PRM",
+   "SCD",
+   "SLD",
+   "STA"
+  ],
+  "rarities": [
+   "common",
+   "rare"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "c6207f6a-a624-4754-88f5-dbe700c841ff",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ }
+}
