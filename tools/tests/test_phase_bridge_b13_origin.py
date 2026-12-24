@@ -105,4 +105,4 @@ def test_a_returned_permanent_that_gains_a_type_is_rejected() -> None:
     proposal = drafted("rise from the grave")
     assert not proposal.complete
     fields = {issue.node_kind.partition("@")[0] for issue in proposal.unresolved}
-    assert fields == {"ability.entry_onset"}
+    assert fields == {"effect:ChangeZone.enters_under"}

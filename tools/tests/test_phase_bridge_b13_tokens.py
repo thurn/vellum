@@ -46,10 +46,13 @@ def test_attach_to_the_creature_that_triggered() -> None:
     assert result.endswith(".effect(&attach(this(), that_card()))")
 
 
-def test_attaching_another_equipment_is_refused() -> None:
+def test_attaching_an_object_of_an_unknown_kind_is_refused() -> None:
+    raw = cast(dict[str, object], node("Auriok Windwalker", "abilities"))
+    effect = cast(dict[str, object], raw["effect"])
+    raw = {**raw, "effect": {**effect, "attachment": {"type": "NoSuchKind"}}}
     with pytest.raises(Unsupported) as error:
-        compose.ability(node("Auriok Windwalker", "abilities"), Build())
-    assert error.value.node_kind == "effect.attached"
+        compose.ability(raw, Build())
+    assert error.value.node_kind == "target:NoSuchKind"
 
 
 def test_a_role_is_created_attached_to_the_target() -> None:

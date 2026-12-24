@@ -78,6 +78,11 @@ def test_an_effect_that_starts_as_a_token_enters_is_refused() -> None:
     grant.pop("sub_link", None)
     node = {**token, "sub_ability": grant}
     node.pop("sub_link", None)
+    static = copy.deepcopy(grant)
+    static["effect"]["static_abilities"][0]["modifications"] = [  # type: ignore[index]
+        {"type": "NoSuchKind"}
+    ]
+    node = {**node, "sub_ability": static}
     with pytest.raises(Unsupported) as raised:
         phase_draft.ability(node, build)
     assert raised.value.node_kind == "ability.entry_onset@entering"
