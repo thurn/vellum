@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::ClawsOut
             Filter::All(&[Filter::Subtype(Subtype::Cat), Filter::Whose(&Players::You)]),
         )))),
         Ability::spell().effect(&modify(
-            &permanents(creature_you_control()),
+            permanents(creature_you_control()),
             &[Modification::ModifyPt(2, 2)],
             Duration::EndOfTurn,
         )),
