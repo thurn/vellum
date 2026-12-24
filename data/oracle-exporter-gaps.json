@@ -2327,5 +2327,11 @@
     "card": "United Battlefront",
     "scenario": "generated 14: take the last of 7 cards looked at from hand",
     "gap": "Only one of the seven cards looked at can be taken. XMage stops with the script's resolve and later steps unrun (\"must have 0 actions but found 93\"); the cause on XMage's side was not determined. XMage's card uses the same filter as the definition, and Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jeskai Devotee",
+    "scenario": "generated 5: tap ability 1 for mana on the battlefield",
+    "gap": "XMage has one paid mana ability, \"{1}: Add {U}, {R}, or {W}\", that asks for the color as it resolves. The exporter looks for one ability per color and does not find \"{1}: Add {W}\"."
   }
 ]

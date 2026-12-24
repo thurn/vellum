@@ -88,14 +88,6 @@
       "player"
     ]
   },
-  "Gigastorm Titan": {
-    "reason": "wording",
-    "note": "The cost is set before this spell counts as cast, so \"a spell this turn\" is exactly another spell.",
-    "missing": [
-      "another"
-    ],
-    "extra": []
-  },
   "Glasspool Mimic // Glasspool Shore": {
     "reason": "wording",
     "note": "A creature you control is on the battlefield, so \"any creature you control on the battlefield\" names the same permanents.",

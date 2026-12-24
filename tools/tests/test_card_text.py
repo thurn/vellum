@@ -312,3 +312,17 @@ def test_two_wordings_of_one_instruction_have_the_same_words(
 ) -> None:
     diff = compared(oracle, rendered)
     assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
+
+
+def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
+    cost = "This spell costs {2} less to cast if you've cast %s spell this turn."
+    diff = render_diff.compare(
+        "Bear",
+        [Face("Bear", cost % "another", spell=True)],
+        [Face("Bear", cost % "a", spell=True)],
+    )
+    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
+    drawn = "Draw a card if you've cast %s spell this turn."
+    assert card_text.problems(
+        {"Bear": compared(drawn % "another", drawn % "a")}, {}, {}, ()
+    )

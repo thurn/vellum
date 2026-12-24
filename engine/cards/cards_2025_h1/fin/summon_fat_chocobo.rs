@@ -12,7 +12,7 @@
 use crate::prelude::*;
 
 // Token printings as made by: Summon: Fat Chocobo
-static BIRD: CardDef = Token::BirdToken
+static BIRD: CardDef = Token::BirdTokenG
     .abilities(&[Ability::triggered(&Trigger::of(
         TriggerEvent::Enters,
         vellum_card::Subject::A(Filter::All(&[land(), yours()])),
