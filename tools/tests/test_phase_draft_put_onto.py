@@ -65,5 +65,7 @@ def test_every_put_onto_literal_names_every_field() -> None:
         for body in text.split(OPENING)[1:]
     ]
     assert fields and literals
-    wrong = {place: sorted(named ^ fields) for place, named in literals if named != fields}
+    wrong = {
+        place: sorted(named ^ fields) for place, named in literals if named != fields
+    }
     assert not wrong, f"fields missing from or unknown to PutOnto: {wrong}"
