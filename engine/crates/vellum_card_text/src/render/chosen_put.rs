@@ -4,6 +4,7 @@
 use super::Ctx;
 use super::arrival::arrival_counters;
 use super::filters::Kind;
+use crate::Zone;
 use crate::effect::{Effect, Objects, Players, PutOnto};
 
 impl Ctx {
@@ -17,6 +18,9 @@ impl Ctx {
         choose: &Effect,
         next: &Effect,
     ) -> Option<String> {
+        if let Some(clause) = self.put_from_hand_or_graveyard(choose, next) {
+            return Some(clause);
+        }
         let (
             &Effect::Choose {
                 player,
@@ -97,5 +101,61 @@ impl Ctx {
             self.put_from_hand = Some("it".to_owned());
         }
         Some(clause)
+    }
+
+    /// "You may put a land card from your hand or graveyard onto the battlefield": a pick
+    /// among the cards of both zones that pass one filter.
+    fn put_from_hand_or_graveyard(&mut self, choose: &Effect, next: &Effect) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::And(
+                        &Objects::InZoneOf {
+                            zone: Zone::Hand,
+                            players: &Players::You,
+                            filter,
+                        },
+                        &Objects::InZoneOf {
+                            zone: Zone::Graveyard,
+                            players: &Players::You,
+                            filter: other,
+                        },
+                    ),
+                optional,
+                ..
+            },
+            &Effect::PutOntoBattlefield(&PutOnto {
+                objects: Objects::Those,
+                under: Some(Players::You),
+                tapped,
+                linked: false,
+                attacking: None,
+                counters,
+                changed: &[],
+                attacking_if: None,
+            }),
+        ) = (choose, next)
+        else {
+            return None;
+        };
+        if filter != other {
+            return None;
+        }
+        self.may |= optional;
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        let tapped = if tapped { " tapped" } else { "" };
+        let counters = if counters.is_empty() {
+            String::new()
+        } else {
+            format!(" with {} on it", arrival_counters(counters))
+        };
+        Some(self.clause(Players::You, ("put", "puts"), |c| {
+            let kind = Kind::Card(None);
+            let noun = c.noun(filter, kind).indefinite(kind);
+            format!("{noun} from your hand or graveyard onto the battlefield{tapped}{counters}")
+        }))
     }
 }

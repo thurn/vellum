@@ -67,6 +67,14 @@ impl Ctx {
             Condition::Is(objects, Filter::AttackedThisTurn) => {
                 format!("{} attacked this turn", self.objects(objects))
             }
+            // "If another Desert was returned this way": the permanent returned is another one.
+            Condition::Is(Objects::Other(&Objects::Those), filter)
+                if self.done_this_way == Some("returned") =>
+            {
+                let kind = super::filters::Kind::Permanent;
+                let noun = self.noun(filter, kind).singular(kind);
+                format!("another {noun} was returned this way")
+            }
             Condition::Is(objects, filter) => self.is_condition(objects, filter),
             Condition::CardIs(objects, filter) => self.card_is(objects, filter, true),
             Condition::FirstCountersThisTurn(_) => {

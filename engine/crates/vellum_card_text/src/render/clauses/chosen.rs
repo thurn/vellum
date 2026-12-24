@@ -262,57 +262,6 @@ impl Ctx {
         }))
     }
 
-    /// "Look at the top card of your library. If it's a land card, you may reveal it and put
-    /// it into your hand. If you don't put the card into your hand, you may put it into your
-    /// graveyard."
-    pub(super) fn look_then_may_take(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        let [
-            look @ Effect::LookAt {
-                player: Players::You,
-                cards:
-                    Objects::LibraryTop {
-                        players: Players::You,
-                        count: Amount::Fixed(1),
-                    },
-            },
-            Effect::Choose {
-                player: Players::You,
-                among: Objects::Matching(Objects::Those, filter),
-                optional: true,
-                ..
-            },
-            Effect::Reveal(Objects::Those),
-            Effect::ReturnToHand(Objects::Those),
-            Effect::If {
-                condition: Condition::Not(Condition::Did),
-                then:
-                    Effect::May {
-                        player: Players::You,
-                        effect:
-                            Effect::PutIntoGraveyard(Objects::LibraryTop {
-                                players: Players::You,
-                                count: Amount::Fixed(1),
-                            }),
-                    },
-                otherwise: None,
-            },
-        ] = effects
-        else {
-            return None;
-        };
-        let mut clauses = self.effect(look);
-        let kind = super::super::filters::Kind::Card(None);
-        let card = self.noun(*filter, kind).indefinite(kind);
-        clauses.push(format!(
-            "if it's {card}, you may reveal it and put it into your hand"
-        ));
-        clauses.push(
-            "if you don't put the card into your hand, you may put it into your graveyard"
-                .to_owned(),
-        );
-        Some(clauses)
-    }
-
     /// "Destroy all creatures and enchantments. Draw a card for each permanent destroyed
     /// this way": "that many" right after the destruction counts what it destroyed.
     pub(super) fn drawn_for_destroyed(

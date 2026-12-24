@@ -117,6 +117,7 @@ pub(super) fn plural(noun: &str) -> String {
     match noun {
         "Mouse" => return "Mice".to_owned(),
         "Hero" => return "Heroes".to_owned(),
+        "Ox" => return "Oxen".to_owned(),
         _ => {}
     }
     // "Elves", "Dwarves", "Wolves": the creature types whose "f" becomes "ves".

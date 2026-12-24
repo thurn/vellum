@@ -99,33 +99,7 @@ impl Ctx {
         if face.named_only {
             return self.named_only_tokens(token.name, count, adjectives);
         }
-        // CR 612.4: "A token’s subtypes and rules text are defined by the spell or ability
-        // that created the token."
-        let subtypes: Vec<&str> = face
-            .subtypes
-            .read(&self.words)
-            .iter()
-            .map(crate::Subtype::name)
-            .collect();
-        let subtypes = subtypes.join(" ");
-        // Changeling supplies every creature type to the face. For a token named from its
-        // type line (CR 111.4), its name preserves the subtypes the creating effect actually says.
-        // A token named for exactly its subtypes keeps the order its name gives them, which
-        // is the order of its type line ("Scorpion Dragon"), not the order Vellum stores them.
-        let in_name_order = |printed: &str| {
-            let mut named: Vec<&str> = printed.split(' ').collect();
-            let mut stored: Vec<&str> = subtypes.split(' ').collect();
-            named.sort_unstable();
-            stored.sort_unstable();
-            named == stored
-        };
-        let subtypes = if let Some(printed) = token.name.strip_suffix(" Token")
-            && (face.keywords.contains(Keywords::CHANGELING) || in_name_order(printed))
-        {
-            printed
-        } else {
-            &subtypes
-        };
+        let subtypes = &self.token_subtypes(token, face);
         let (one, many) = if let (Some(power), Some(toughness)) = (face.power, face.toughness) {
             let all_colors = face.defined_colors() == crate::Colors::ALL;
             let colors = said_first(face.defined_colors());
@@ -146,7 +120,10 @@ impl Ctx {
             }
             // An ability of a token is the token's own, so its quoted text names the
             // token ("Sacrifice this token: Add {C}."), not the spell that creates it.
-            let spell_this = std::mem::replace(&mut self.this, "this token".to_owned());
+            // A token that sets its own size has no size in the sentence, and a named one
+            // calls itself by its name: "Beau's power and toughness are each equal to ...".
+            let (own_size, this) = token_self_reference(token, face, subtypes, size);
+            let spell_this = std::mem::replace(&mut self.this, this);
             // The size is said as its power and toughness ("an X/X"), not quoted.
             keywords.extend(self.token_abilities(face));
             self.this = spell_this;
@@ -160,7 +137,12 @@ impl Ctx {
                 supertypes.push(' ');
             }
             let size = size.map_or_else(|| format!("{power}/{toughness}"), str::to_owned);
-            let named = format!("{adjectives}{supertypes}{size} {colors}{subtypes} {types}");
+            let spaced = if own_size {
+                String::new()
+            } else {
+                format!("{size} ")
+            };
+            let named = format!("{adjectives}{supertypes}{spaced}{colors}{subtypes} {types}");
             let (is_all, are_all) = said_last(all_colors);
             // A token the effect names, as "create Marit Lage, a legendary 20/20 black Avatar
             // creature token" does. One the effect doesn't name is named by its subtypes and
@@ -210,6 +192,37 @@ impl Ctx {
             );
         }
         self.count_of(count, &one, &many)
+    }
+
+    /// The subtypes of a token, as the text that creates it says them.
+    fn token_subtypes(&mut self, token: &CardDef, face: &Face) -> String {
+        // CR 612.4: "A token’s subtypes and rules text are defined by the spell or ability
+        // that created the token."
+        let subtypes: Vec<&str> = face
+            .subtypes
+            .read(&self.words)
+            .iter()
+            .map(crate::Subtype::name)
+            .collect();
+        let subtypes = subtypes.join(" ");
+        // Changeling supplies every creature type to the face. For a token named from its
+        // type line (CR 111.4), its name preserves the subtypes the creating effect actually says.
+        // A token named for exactly its subtypes keeps the order its name gives them, which
+        // is the order of its type line ("Scorpion Dragon"), not the order Vellum stores them.
+        let in_name_order = |printed: &str| {
+            let mut named: Vec<&str> = printed.split(' ').collect();
+            let mut stored: Vec<&str> = subtypes.split(' ').collect();
+            named.sort_unstable();
+            stored.sort_unstable();
+            named == stored
+        };
+        if let Some(printed) = token.name.strip_suffix(" Token")
+            && (face.keywords.contains(Keywords::CHANGELING) || in_name_order(printed))
+        {
+            printed.to_owned()
+        } else {
+            subtypes
+        }
     }
 
     /// A token without power and toughness that the effect names: "a colorless artifact token
@@ -308,6 +321,39 @@ impl Ctx {
         }
         said
     }
+}
+
+/// Whether an ability of the token sets its size, so that the sentence leaves it out, and what
+/// the token calls itself. `size` is what the effect gives it, which is still said: "an X/X".
+fn token_self_reference(
+    token: &CardDef,
+    face: &Face,
+    subtypes: &str,
+    size: Option<&str>,
+) -> (bool, String) {
+    let own_size = size.is_none() && face.abilities.iter().any(sets_own_size);
+    let this = if own_size && token.name != format!("{subtypes} Token") {
+        token.name.to_owned()
+    } else {
+        "this token".to_owned()
+    };
+    (own_size, this)
+}
+
+/// Whether `ability` defines both the power and the toughness of its own object.
+fn sets_own_size(ability: &Ability) -> bool {
+    ability.layer().is_some_and(|layer| {
+        layer.affected == Objects::This
+            && layer.modifications.iter().any(|modification| {
+                matches!(
+                    modification,
+                    Modification::DefinePt {
+                        power: Some(_),
+                        toughness: Some(_),
+                    }
+                )
+            })
+    })
 }
 
 /// "A 4/4 Dragon creature token named Reliquary Dragon that's all colors. It has flying, ...".

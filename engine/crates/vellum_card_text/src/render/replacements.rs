@@ -593,6 +593,43 @@ impl Ctx {
         Some(super::abilities::sentences(&[text]))
     }
 
+    /// "If you control five or more untapped lands, this creature enters with two +1/+1
+    /// counters and a lifelink counter on it": two "enters with counters" replacements of one
+    /// paragraph with the same condition.
+    pub(super) fn two_counters_under_one_condition(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let counters = |a: &Ability| {
+            matches!(
+                a.replacement(),
+                Some(Replacement {
+                    rewrite: Rewrite::EntersWithCounters(..),
+                    ..
+                })
+            )
+        };
+        if !counters(before)
+            || !counters(ability)
+            || before.condition().is_none()
+            || before.condition() != ability.condition()
+        {
+            return None;
+        }
+        let first = self.paragraph(before);
+        let second = self.paragraph(ability);
+        let (first, condition) = first.strip_suffix('.')?.split_once(" if ")?;
+        let (second, _) = second.strip_suffix('.')?.split_once(" if ")?;
+        let first = first.strip_suffix(" on it")?;
+        let (_, more) = second.split_once(" enters with ")?;
+        let first = match first.strip_prefix("This ") {
+            Some(rest) => format!("this {rest}"),
+            None => first.to_owned(),
+        };
+        Some(format!("If {condition}, {first} and {more}."))
+    }
+
     /// "Look at an opponent's hand", of one player of several.
     fn look_at_hand(&mut self, players: Players) -> String {
         let whose = if players == Players::EachOpponent {

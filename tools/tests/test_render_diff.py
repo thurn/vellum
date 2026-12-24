@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import card, card_store, render_diff, render_phrases
+from vellum_tools import card, card_store, card_words, render_diff, render_phrases
 from vellum_tools.render_diff import Context, Face
 
 PLAIN: Context = Context(())
@@ -467,3 +467,22 @@ def test_drop_additional_counter_reads_it_as_a_counter_on_a_card_put_there() -> 
         "Each other creature you control enters with an additional +1/+1 counter on it."
     )
     assert render_diff.drop_additional_counter(enters, PLAIN) == enters
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "It gets -1/-1 for each Desert.",
+            "It gets an additional -1/-1 for each Desert.",
+        ),
+        ("Return it to the battlefield.", "Return that card to the battlefield."),
+        ("If it's a land card, draw.", "If it was a land card, draw."),
+        (
+            "You may cast it until the end of your next turn.",
+            "Until the end of your next turn, you may cast that card.",
+        ),
+    ],
+)
+def test_phrases_oracle_uses_both_ways_read_alike(oracle: str, rendered: str) -> None:
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

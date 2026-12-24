@@ -51,6 +51,17 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str]] = [
+    # A second change of size is "additional" or not.
+    (r"\bgets an additional (?=[+-])", "gets "),
+    # A delayed return names the exiled card "it" or "that card".
+    (r"\breturn (?:it|that card) to the battlefield\b", "return it to the battlefield"),
+    # Whether the card a condition asks about "is" or "was" of a kind, after it was exiled.
+    (r"\bif it was a (\w+) card\b", r"if it's a \1 card"),
+    # The duration of a permission to use one card stands before or after it.
+    (
+        r"\buntil the end of your next turn, you may (cast|play) that card\b",
+        r"you may \1 it until the end of your next turn",
+    ),
     # A void spell's "[X]. Void — [Y] instead if [void]." renders as "If [void], [Y].
     # Otherwise, [X].". A spell's paragraphs are one, so the ability word is mid-text. Both
     # rewrites are tied to void, so no other "otherwise" is read away.

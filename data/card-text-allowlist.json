@@ -128,15 +128,6 @@
       "owner"
     ]
   },
-  "Goblin Negotiation": {
-    "reason": "wording",
-    "note": "\"X damage\" and \"the excess damage dealt this way\" give the same number of Goblins.",
-    "missing": [
-      "amount",
-      "x"
-    ],
-    "extra": []
-  },
   "Grow from the Ashes": {
     "reason": "wording",
     "note": "A search for cards with a stated quality may always find fewer (CR 701.23b), so searching for two cards and for up to two are the same.",
@@ -1039,14 +1030,6 @@
       "player"
     ]
   },
-  "Kastral, the Windcrested": {
-    "reason": "wording",
-    "note": "Cards from your own hand or graveyard enter under your control anyway, so \"under your control\" adds nothing.",
-    "missing": [],
-    "extra": [
-      "control"
-    ]
-  },
   "Scavenger's Talent": {
     "reason": "wording",
     "note": "A card from your own graveyard enters under your control anyway, so \"under your control\" adds nothing.",
@@ -1525,22 +1508,6 @@
     ],
     "extra": []
   },
-  "Glassworks // Shattered Yard": {
-    "reason": "wording",
-    "note": "\"This Room\" is the permanent that has the ability, which the renderer prints as its own name.",
-    "missing": [
-      "room"
-    ],
-    "extra": []
-  },
-  "Roaring Furnace // Steaming Sauna": {
-    "reason": "wording",
-    "note": "\"This Room\" is the permanent that has the ability, which the renderer prints as its own name.",
-    "missing": [
-      "room"
-    ],
-    "extra": []
-  },
   "Greenhouse // Rickety Gazebo": {
     "reason": "wording",
     "note": "The up to two cards are chosen from among your milled cards, so their owner's hand is your hand.",
@@ -1601,5 +1568,13 @@
     "extra": [
       "another"
     ]
+  },
+  "Freestrider Commando": {
+    "reason": "wording",
+    "note": "A permanent that wasn't cast had no mana spent on it, so \"if no mana was spent to cast it\" covers both halves of \"if it wasn't cast or no mana was spent to cast it\".",
+    "missing": [
+      "wasn't"
+    ],
+    "extra": []
   }
 }

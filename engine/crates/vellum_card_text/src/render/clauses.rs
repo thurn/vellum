@@ -9,11 +9,13 @@ use super::words::{colors, list};
 use crate::Join;
 use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{
-    Amount, Condition, Effect, Objects, Players, PutTo, Regeneration, Span, Taken, Tally,
+    Amount, Comparison, Condition, Effect, Objects, Players, PutTo, Regeneration, Span, Taken,
+    Tally,
 };
 use crate::filter::Filter;
 use crate::ids::TurnStep;
 use crate::trigger::TriggerEvent;
+use crate::{Duration, Modification, Stat};
 
 mod any_number;
 pub use any_number::render_any_number;
@@ -22,6 +24,7 @@ mod delayed_tokens;
 mod exchange;
 mod exile;
 mod instead;
+mod looks;
 mod moved;
 mod named_x;
 mod pairs;
@@ -287,7 +290,8 @@ impl Ctx {
         let state_you = self.other_subject && matches!(condition, Condition::HasChosenName(_))
             || did
                 && matches!(previous, Some(Effect::Unless { player, .. }) if *player != Players::You);
-        let trailing = trails(condition, otherwise);
+        let greatest = greatest_power_of_all(condition);
+        let trailing = greatest || trails(condition, otherwise);
         // "Create a 1/1 white Cat creature token. Then if you have the city's blessing, ...":
         // a check of the city's blessing after another instruction starts its own sentence
         // with "Then", because that instruction can be what gives the blessing.
@@ -307,6 +311,7 @@ impl Ctx {
         );
         let named_target = self.destroyed_target_in_graveyard(condition, previous);
         let condition = match &named_target {
+            _ if greatest => "no other creature has greater power".to_owned(),
             Some((_, name)) => format!("{name} is put into a graveyard this way"),
             None => total.unwrap_or_else(|| self.condition_after(condition, previous)),
         };
@@ -375,6 +380,8 @@ impl Ctx {
             .or_else(|| self.if_you_did_not(effects))
             .or_else(|| self.any_number_tapped(effects))
             .or_else(|| self.any_number_from_milled(effects))
+            .or_else(|| self.draw_for_each_who_did_not_discard(effects))
+            .or_else(|| self.return_then_if_another(effects))
         {
             return clauses;
         }
@@ -575,6 +582,26 @@ impl Ctx {
             return clauses;
         }
         match (previous, effect) {
+            // "Target creature gets -2/-2 until end of turn. It gets an additional -1/-1 until
+            // end of turn for each Desert you control."
+            (
+                Some(&Effect::Modify {
+                    objects: before,
+                    modifications: [Modification::ModifyPt(..)],
+                    duration: Duration::EndOfTurn,
+                }),
+                &Effect::Modify {
+                    objects,
+                    modifications: [Modification::ModifyPtBy { .. }],
+                    duration: Duration::EndOfTurn,
+                },
+            ) if before == objects => {
+                let mut clauses = self.effect(effect);
+                if let Some(first) = clauses.first_mut() {
+                    *first = additional_until_end_of_turn(first);
+                }
+                clauses
+            }
             // "Exile X target creatures. Return the exiled cards to the battlefield ...".
             (
                 Some(Effect::Exile(exiled @ Objects::Target(_))),
@@ -782,6 +809,32 @@ fn trails(condition: Condition, otherwise: Option<&Effect>) -> bool {
             Condition::CastSpellOfColor(..) | Condition::Compare(Amount::Fewest(..), ..)
         )
     }
+}
+
+/// "It gets -1/-1 for each Desert you control until end of turn" as a second change of size:
+/// "it gets an additional -1/-1 until end of turn for each Desert you control".
+fn additional_until_end_of_turn(clause: &str) -> String {
+    let clause = clause.replacen(" gets ", " gets an additional ", 1);
+    match clause
+        .strip_suffix(" until end of turn")
+        .and_then(|rest| rest.split_once(" for each "))
+    {
+        Some((change, each)) => format!("{change} until end of turn for each {each}"),
+        None => clause,
+    }
+}
+
+/// Whether `condition` asks that a target's power be the greatest among all creatures.
+fn greatest_power_of_all(condition: Condition) -> bool {
+    let Condition::Compare(
+        Amount::Power(Objects::Target(_)),
+        Comparison::AtLeast,
+        Amount::Greatest(Stat::Power, &Objects::All { zone, filter }),
+    ) = condition
+    else {
+        return false;
+    };
+    zone == crate::Zone::Battlefield && filter == Filter::Types(crate::Types::CREATURE)
 }
 
 /// An action said of another player: "discard a card" becomes "discards a card".

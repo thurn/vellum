@@ -95,6 +95,15 @@ impl Ctx {
         } else {
             ""
         };
+        // The spell may have an X of its own, so this amount is not called X.
+        if matches!(count, Amount::ExcessDamage(_)) {
+            let two = self.tokens_with_adjectives(token, Amount::Fixed(2), adjective);
+            let tokens = two.strip_prefix("two ").unwrap_or(&two);
+            return format!(
+                "a number of {tokens} equal to the amount of excess damage dealt to that \
+                 creature this way"
+            );
+        }
         let tokens = self.tokens_with_adjectives(token, count, adjective);
         match self.arrival_words(arrival, count) {
             Some(words) => format!("{tokens} {words}"),

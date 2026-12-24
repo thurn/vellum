@@ -1529,6 +1529,9 @@
     ],
     "tools/tests/test_given_costs.py": [
       "data/oracle-token-names.json"
+    ],
+    "tools/tests/test_render_diff.py": [
+      "data/catalogs.json"
     ]
   }
 }

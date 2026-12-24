@@ -209,7 +209,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
         }
         previous = Some(ability);
     }
-    indestructible_after_entering(face, &mut lines);
+    reorder_opening(face, &mut lines);
     append_closing_paragraphs(&mut ctx, face, &mut lines, combined || trailing_haste, fuse);
     lines.join("\n")
 }
@@ -226,6 +226,27 @@ fn indestructible_after_entering(face: &Face, lines: &mut [String]) {
             .is_some_and(|next| next.starts_with("This ") && next.ends_with(" enters tapped."))
     {
         lines.swap(at, at + 1);
+    }
+}
+
+/// The paragraphs Oracle text prints in another order than the definition gives them.
+fn reorder_opening(face: &Face, lines: &mut [String]) {
+    indestructible_after_entering(face, lines);
+    cost_before_keywords(face, lines);
+}
+
+/// "This spell costs {1} less to cast for each creature card in your graveyard." comes before
+/// "Flying". "Flash" stays first.
+fn cost_before_keywords(face: &Face, lines: &mut [String]) {
+    let keywords = keywords(face.keywords);
+    if keywords.is_empty() || face.keywords.contains(Keywords::FLASH) {
+        return;
+    }
+    if lines.len() > 1
+        && lines[0] == capitalized(&keywords.join(", "))
+        && lines[1].contains(" less to cast for each ")
+    {
+        lines.swap(0, 1);
     }
 }
 
