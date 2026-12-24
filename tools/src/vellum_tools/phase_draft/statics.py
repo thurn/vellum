@@ -338,15 +338,10 @@ def set_side(side: str):  # type: ignore[no-untyped-def]
 def add_keyword(node: Node, build: Build) -> str:
     """`AddKeyword` of a keyword that is a `Keywords` flag."""
     keyword = node.take("keyword")
+    if isinstance(keyword, str) and keyword in GRANTED_KEYWORDS:
+        return GRANTED_KEYWORDS.reader(keyword)(None, build)
     if isinstance(keyword, str):
         name = re.sub(r"(?<!^)(?=[A-Z])", "_", keyword).upper()
-        if name == "FLANKING":
-            # Flanking is a keyword flag and a triggered ability, and a grant of it must
-            # list both (`Modification::grant(n)` of `Ability::flanking()` beside the
-            # flag). One modification cannot say both halves, so the grant is refused.
-            raise Unsupported(
-                f"AddKeyword: unsupported {keyword!r}", "AddKeyword:Flanking"
-            )
         if name in FLAGS:
             return f"Modification::AddKeywords(Keywords::{name})"
         raise Unsupported(
@@ -461,12 +456,14 @@ def hoisted(build: Build, read: object) -> str:
     delayed trigger, a token) is refused, since its indexes would count the granting
     face's lists."""
     targets, description, scope = list(build.targets), build.description, build.scope
-    before = build.mark()
+    before = build.mark(named=False)
     try:
         ability = read()  # type: ignore[operator]
     finally:
         build.targets, build.description, build.scope = targets, description, scope
-    if build.mark() != before:
+    # A token constant or a card-local static is named, not counted, so the granted
+    # ability may add one.
+    if build.mark(named=False) != before:
         raise Unsupported("grant: hoists more than its ability", "grant.hoists")
     build.grants.append(ability.expression())
     return f"Modification::grant({len(build.grants) - 1})"

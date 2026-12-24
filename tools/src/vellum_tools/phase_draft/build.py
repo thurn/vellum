@@ -401,8 +401,9 @@ class Build:
         lists."""
         return self.placed + len(self.following)
 
-    def mark(self) -> tuple[int, ...]:
-        """The sizes of the card-level parts, so a rejected ability leaves none behind."""
+    def mark(self, *, named: bool = True) -> tuple[int, ...]:
+        """The sizes of the card-level parts, so a rejected ability leaves none behind.
+        Without `named`, the parts an expression reaches by name are left out."""
         return tuple(
             len(part)
             for part in (
@@ -412,13 +413,12 @@ class Build:
                 self.additional,
                 self.face_lines,
                 self.excepts,
-                self.creating,
                 self.flags,
-                self.statics,
                 self.drops,
                 self.optional_drops,
                 self.splits,
                 self.following,
+                *((self.creating, self.statics) if named else ()),
             )
         )
 
@@ -431,13 +431,13 @@ class Build:
                 self.additional,
                 self.face_lines,
                 self.excepts,
-                self.creating,
                 self.flags,
-                self.statics,
                 self.drops,
                 self.optional_drops,
                 self.splits,
                 self.following,
+                self.creating,
+                self.statics,
             ),
             mark,
             strict=True,

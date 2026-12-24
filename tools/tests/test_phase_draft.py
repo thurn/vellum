@@ -300,13 +300,13 @@ def test_a_mana_ability_limited_to_once_each_turn_is_rejected() -> None:
     assert phase_draft.ability(KOZILEKS_TRANSLATOR_MANA).expression()
 
 
-def test_a_grant_of_flanking_is_rejected_but_another_keyword_is_granted() -> None:
+def test_a_grant_of_flanking_needs_the_word_but_a_flag_keyword_does_not() -> None:
     build = phase_draft.Build(oracle_lines=[])
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.statics.modification(
             {"type": "AddKeyword", "keyword": "Flanking"}, build
         )
-    assert raised.value.node_kind == "AddKeyword:Flanking"
+    assert raised.value.node_kind == "AddKeyword:Flanking.wording"
     assert (
         phase_draft.statics.modification(
             {"type": "AddKeyword", "keyword": "FirstStrike"}, build
