@@ -125,7 +125,8 @@ impl Daemon {
             trees.clone(),
         )));
         registry.register(Box::new(BriefVerb(claims.clone())));
-        registry.register(Box::new(ReleaseVerb(claims.clone())));
+        let own_server = Arc::new(std::sync::OnceLock::new());
+        register_holding_verbs(&mut registry, session, &trees, &cloud, &claims, &own_server)?;
         registry.register(Box::new(CloseVerb(claims.clone())));
         registry.register(Box::new(tell));
         for (verb, _) in assemble::long_verbs(&checks, &landing, &idle) {
@@ -134,14 +135,6 @@ impl Daemon {
         }
         registry.register(Box::new(WhyVerb { checks }));
         registry.register(Box::new(SyncVerb { landing }));
-        let own_server = Arc::new(std::sync::OnceLock::new());
-        registry.register(Box::new(super::cloud_turn::CloudTurnEndedVerb {
-            session: ignite_core::ids::SessionId::new(session.tokens.session.as_str())
-                .map_err(|error| Error::Invalid(error.to_string()))?,
-            trees: trees.clone(),
-            claims: claims.clone(),
-            server: own_server.clone(),
-        }));
         let local = Arc::new(Mutex::new(base.open()?));
         let steps = crate::steps::global();
         let checkout = base.options.repo.clone();
@@ -170,6 +163,35 @@ impl Daemon {
             options: base.options,
         })
     }
+}
+
+/// Registers `release` and `turn-ended`, which also act on a ticket that no tree holds.
+fn register_holding_verbs(
+    registry: &mut Registry,
+    session: &CloudSessionFile,
+    trees: &Trees,
+    cloud: &Arc<CloudHub>,
+    claims: &Arc<Claims>,
+    server: &Arc<std::sync::OnceLock<std::sync::Weak<Server>>>,
+) -> Result<()> {
+    let holding = Arc::new(super::cloud_release::CloudHolding {
+        session: ignite_core::ids::SessionId::new(session.tokens.session.as_str())
+            .map_err(|error| Error::Invalid(error.to_string()))?,
+        trees: trees.clone(),
+        hub: cloud.clone(),
+    });
+    registry.register(Box::new(super::cloud_release::CloudReleaseVerb {
+        inner: ReleaseVerb(claims.clone()),
+        claims: claims.clone(),
+        holding: holding.clone(),
+        server: server.clone(),
+    }));
+    registry.register(Box::new(super::cloud_turn::CloudTurnEndedVerb {
+        holding,
+        claims: claims.clone(),
+        server: server.clone(),
+    }));
+    Ok(())
 }
 
 fn record_verb_timing(base: &Base) -> Result<()> {

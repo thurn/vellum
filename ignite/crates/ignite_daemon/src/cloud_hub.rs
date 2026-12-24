@@ -39,7 +39,7 @@ use ignite_core::protocol::hub::{
 };
 use ignite_core::protocol::tell::{CloudTell, CloudTold};
 use ignite_core::protocol::tickets::{
-    BatchReply, BatchRequest, FeedBatch, LeaseOp, LeaseReply, Operation, TicketDetail,
+    BatchReply, BatchRequest, FeedBatch, LeaseOp, LeaseReply, Operation, Status, TicketDetail,
 };
 use ignite_core::tipround::{TipCandidate, TipCandidateUpdate};
 use ignite_core::traits::{Error, Hub, Result};
@@ -160,6 +160,15 @@ impl CloudHub {
     /// The ticket the session's token was minted for.
     pub fn ticket_id(&self) -> &TicketId {
         &self.session.tokens.ticket
+    }
+
+    /// Whether the hub has the session's ticket in progress for it. The hub claims a cloud
+    /// ticket at the launch, before there is a tree. This reads the ticket without its history,
+    /// which the read in `ignite start` asks for.
+    pub fn holds_own_ticket(&self) -> Result<bool> {
+        let detail: TicketDetail = self.get(&format!("/tickets/{}", self.ticket_id()))?;
+        Ok(detail.ticket.status == Status::InProgress
+            && detail.ticket.assignee.as_deref() == Some(self.session.tokens.session.as_str()))
     }
 
     /// The machine the session works as, `cloud-<session>`.
