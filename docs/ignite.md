@@ -5678,10 +5678,9 @@ After a repair lands on the train, the order is:
    whether it arrived.
 3. The copy's gate ends when `staging` moves from the commit the copy was built
    on. The copy then waits for the `staging` lease ahead of every queued
-   landing, for at most 15 minutes.
-   If the tip is still the one it was gated on, it is pushed. Otherwise the copy
-   is replayed and gated again while it holds the lease, for at most 15 minutes,
-   and then pushed.
+   landing, for at most 15 minutes. If the tip is still the one it was gated on,
+   it is pushed. Otherwise the copy is replayed and gated again while it holds
+   the lease, for at most 15 minutes, and then pushed.
 4. When the train needs that machine, such as for a newer repair, the copy ends
    its gate or its wait, gives back the lease if it holds it, and is tried again
    later. The repair gets an adaptation ticket only for a conflict, a failed
